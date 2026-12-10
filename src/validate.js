@@ -19,6 +19,7 @@ import { checkTableSpec, validateExpression, validateTableSpec } from './connect
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 import { extractViews, viewProblems } from './views.js';
+import { isPageTag } from './page_tags.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -496,6 +497,11 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
 
     if (Object.hasOwn(RESOURCES, name)) {
       const address = element.attributes?.find((attribute) => attribute.name === RESOURCES[name])?.value?.trim();
+      // The line that loads bi-components.js or layout.css (a Claude artifact, a page of your own): the frame of
+      // embedDashboard removes it, and has both already (src/page_tags.js)
+      if (element.type === 'open' && isPageTag(name, element.attributes)) {
+        continue;
+      }
       if (sandbox && address && !LOCAL_ADDRESS.test(address)) {
         warning('external-resource', offset, name, RESOURCES[name], `<${name} ${RESOURCES[name]}="${address}">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself.`);
       }

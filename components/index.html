@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/266a4d5fdc78/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/7f0bdf36d881/">
 </head>
   
   
@@ -2850,7 +2850,7 @@
 </tr>
 <tr>
 <td><a href="#data-sources">Data sources</a></td>
-<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code> <code>&lt;source-cube&gt;</code> <code>&lt;source-supabase&gt;</code> <code>&lt;source-claude-mcp&gt;</code></td>
+<td><code>&lt;source-table&gt;</code> <code>&lt;source-view&gt;</code> <code>&lt;source-api&gt;</code> <code>&lt;source-cube&gt;</code> <code>&lt;source-supabase&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#explore-a-table">Explore a table</a></td>
@@ -4096,7 +4096,8 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has either <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> elements, or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code>, one <code>&lt;source-supabase&gt;</code> or one <code>&lt;source-claude-mcp&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers. The one exception is a <code>&lt;source-view&gt;</code> for an engine that takes <a href="../guides/sandbox/#views-written-by-the-model">views</a>: the server checks and runs it, and the frame never gets its SQL.</p>
+<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../guides/mcp-apps/#a-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector.</p>
+<p>A <code>&lt;source-view&gt;</code> is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With <code>&lt;source-table&gt;</code>, it is a view of the database in the browser. With <code>&lt;source-api&gt;</code> and in a Claude artifact, each table-mode query on its name leaves with its SQL, <code>view: { sql, date_column }</code>, for the server to check and run at each run (<code>views_engine</code> of <code>bi_components.views</code> accepts it; see <a href="../guides/sandbox/#views-written-by-the-model">Views written by the model</a>). <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code> have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
 <p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
@@ -4140,7 +4141,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Without <code>url</code>: set <code>element.data = records</code>, then call <code>element.load(true)</code>; <code>element.measures = { ... }</code> gives a file of measures as an object. It emits <code>data-loaded</code> when its data is ready.</p>
 </details>
 <h3 id="source-view">Source view<a class="headerlink" href="#source-view" title="Permanent link">¶</a></h3>
-<p>A SQL query over the tables of the page, used as a table. It takes <code>name</code> and <code>date-column</code> as above. A script reads it with <code>window.dashboard.query('top_days')</code>.</p>
+<p>A SQL query used as a table: <code>table="top_days"</code>. It takes <code>name</code> and <code>date-column</code> as above, and installs no connector. With <code>&lt;source-table&gt;</code>, it reads the tables of the page, and a script reads it with <code>window.dashboard.query('top_days')</code>; with <code>&lt;source-api&gt;</code> or in a Claude artifact, it reads the tables of the server, which checks its SQL at each query (see Data sources above).</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-view</span> <span class="na">name</span><span class="o">=</span><span class="s">"top_days"</span><span class="p">&gt;</span>
   select date, sum(revenue) as revenue from orders group by 1 order by 2 desc limit 5
 <span class="p">&lt;/</span><span class="nt">source-view</span><span class="p">&gt;</span>
@@ -4250,44 +4251,6 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tbody>
 </table>
 <p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/supabase/">Supabase</a>.</p>
-</details>
-<h3 id="source-claude-mcp">Source Claude MCP<a class="headerlink" href="#source-claude-mcp" title="Permanent link">¶</a></h3>
-<p>In a Claude artifact: sends the queries of the page to an MCP connector of the person who looks at it, with their own connection and rights, through the capability of the page <code>window.claude.use("mcp")</code>. The tool, <code>run_queries</code> by default, takes <code>{"queries": {id: QuerySpec}}</code> and answers <code>{"answers": {id: {rows, meta} | {error}}}</code> in its <code>structuredContent</code>: the protocol of <code>&lt;source-api&gt;</code>. See <a href="../guides/mcp-apps/#a-dashboard-in-a-claude-artifact">A dashboard in a Claude artifact</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-claude-mcp</span> <span class="na">server</span><span class="o">=</span><span class="s">"Sales MCP"</span><span class="p">&gt;&lt;/</span><span class="nt">source-claude-mcp</span><span class="p">&gt;</span>
-</code></pre></div>
-<details class="info">
-<summary>Attributes of a source Claude MCP</summary>
-<table>
-<thead>
-<tr>
-<th>Attribute</th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>server</code></td>
-<td>The connector, as named in Claude and in the capability the artifact declares.</td>
-</tr>
-<tr>
-<td><code>tool</code></td>
-<td>The tool that answers a batch of queries: <code>run_queries</code> by default.</td>
-</tr>
-<tr>
-<td><code>stale-time</code></td>
-<td>How long the figures Claude keeps stay fresh (<code>5m</code> by default): older, they are shown at once, then asked again. A duration: <code>30s</code>, <code>5m</code>, <code>1h</code>, or seconds.</td>
-</tr>
-<tr>
-<td><code>refetch-interval</code></td>
-<td>Asks again at this interval while the page is open (<code>15m</code>). None by default.</td>
-</tr>
-<tr>
-<td><code>gc-time</code></td>
-<td>How long Claude keeps figures no page uses: <code>1d</code> by default.</td>
-</tr>
-</tbody>
-</table>
-<p>Outside claude.ai, every component says where to open the dashboard. The element shows what the viewer can do: "Allow" when the connector waits for their approval, "Retry" after an error that may pass. Its <code>status</code> property, also sent as a <code>bic:claude-mcp</code> event, gives <code>{ state, code, message, action, computedAt, storedAt }</code>; each answer has <code>meta.computed_at</code> (computed by the server) and <code>meta.stored_at</code> (kept by Claude).</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
 <p>Four components to look at a dataset, before or instead of building its dashboard.</p>
@@ -4637,7 +4600,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/266a4d5fdc78/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/7f0bdf36d881/bi-components.js"></script>
 
 
 

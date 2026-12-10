@@ -2869,7 +2869,7 @@
 <tbody>
 <tr>
 <td><code>bi-components.js</code></td>
-<td>In your page, with <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code></td>
+<td>In your page, with <code>&lt;source-table&gt;</code></td>
 <td><code>duckdb-wasm.js</code></td>
 </tr>
 <tr>
@@ -2946,7 +2946,7 @@
 </tr>
 <tr>
 <td><code>registerSource(config)</code></td>
-<td>Static page only. Used by <code>&lt;source-table&gt;</code> / <code>&lt;source-view&gt;</code>: <code>{ name, url \| data \| sql, columns, dateColumn }</code>.</td>
+<td>Page of its own only. Used by <code>&lt;source-table&gt;</code> / <code>&lt;source-view&gt;</code>: <code>{ name, url \| data \| sql, columns, dateColumn }</code>. DuckDB-WASM takes all of them; <code>&lt;source-api&gt;</code> and the connector of a Claude artifact take a view (<code>{ name, sql, dateColumn }</code>) and send it with each table-mode query on its name, as <code>view: { sql, date_column }</code>; Cube and Supabase refuse the queries on a view.</td>
 </tr>
 <tr>
 <td><code>sql(query)</code></td>

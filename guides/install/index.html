@@ -2929,9 +2929,14 @@
 <td>When a score card has a spreadsheet format. Once.</td>
 </tr>
 <tr>
+<td><code>layout.css</code>, <code>inter.woff2</code></td>
+<td>The same folder</td>
+<td>In a page of its own that loads <code>bi-components.js</code> with a classic <code>&lt;script&gt;</code>, unless it links a <code>layout.css</code> itself or the script says <code>data-layout="false"</code> (<a href="../customization/#layout">Layout</a>). A frame of a Host gets <code>layout.css</code> from the Host.</td>
+</tr>
+<tr>
 <td>DuckDB-WASM</td>
 <td>jsDelivr</td>
-<td>In a static page only, when the first <code>&lt;source-table&gt;</code> loads.</td>
+<td>In a static page only, when the first <code>&lt;source-table&gt;</code> loads: only <code>&lt;source-table&gt;</code> installs it (a <code>&lt;source-view&gt;</code> uses the connector of the page).</td>
 </tr>
 <tr>
 <td>The Parquet and JSON readers of DuckDB</td>
@@ -2945,7 +2950,7 @@
 </tr>
 </tbody>
 </table>
-<p>A page with <code>&lt;source-api&gt;</code>, and a sandboxed frame, download neither DuckDB-WASM nor its readers.</p>
+<p>A page with <code>&lt;source-api&gt;</code>, a page of Claude, a page with no source tag, and a sandboxed frame, download neither DuckDB-WASM nor its readers.</p>
 <h3 id="serving-everything-yourself">Serving everything yourself<a class="headerlink" href="#serving-everything-yourself" title="Permanent link">¶</a></h3>
 <p>Copy the <code>dist/</code> folder (from the npm package, or each file from the addresses above: <code>bi-components.js</code>, <code>bi-components-host.js</code>, <code>echarts.js</code>, <code>ssf.js</code>) and serve it from your own domain, as it is. A sandbox then reaches no third party, provided its <code>resources</code> are yours too.</p>
 <p>In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloaded from there by the library itself.</p>

@@ -205,7 +205,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Layout](#layout) | `<tab-group>` |
-| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` `<source-claude-mcp>` |
+| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
@@ -1226,7 +1226,9 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>`, one `<source-supabase>` or one `<source-claude-mcp>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
+
+A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
@@ -1250,7 +1252,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 ### Source view
 
-A SQL query over the tables of the page, used as a table. It takes `name` and `date-column` as above. A script reads it with `window.dashboard.query('top_days')`.
+A SQL query used as a table: `table="top_days"`. It takes `name` and `date-column` as above, and installs no connector. With `<source-table>`, it reads the tables of the page, and a script reads it with `window.dashboard.query('top_days')`; with `<source-api>` or in a Claude artifact, it reads the tables of the server, which checks its SQL at each query (see Data sources above).
 
 ``` html
 <source-view name="top_days">
@@ -1312,25 +1314,6 @@ Sends the queries of the page to a [Supabase](guides/supabase.md) project, from 
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
     Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/supabase.md).
-
-### Source Claude MCP
-
-In a Claude artifact: sends the queries of the page to an MCP connector of the person who looks at it, with their own connection and rights, through the capability of the page `window.claude.use("mcp")`. The tool, `run_queries` by default, takes `{"queries": {id: QuerySpec}}` and answers `{"answers": {id: {rows, meta} | {error}}}` in its `structuredContent`: the protocol of `<source-api>`. See [A dashboard in a Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact).
-
-``` html
-<source-claude-mcp server="Sales MCP"></source-claude-mcp>
-```
-
-??? info "Attributes of a source Claude MCP"
-    | Attribute | |
-    |---|---|
-    | `server` | The connector, as named in Claude and in the capability the artifact declares. |
-    | `tool` | The tool that answers a batch of queries: `run_queries` by default. |
-    | `stale-time` | How long the figures Claude keeps stay fresh (`5m` by default): older, they are shown at once, then asked again. A duration: `30s`, `5m`, `1h`, or seconds. |
-    | `refetch-interval` | Asks again at this interval while the page is open (`15m`). None by default. |
-    | `gc-time` | How long Claude keeps figures no page uses: `1d` by default. |
-
-    Outside claude.ai, every component says where to open the dashboard. The element shows what the viewer can do: "Allow" when the connector waits for their approval, "Retry" after an error that may pass. Its `status` property, also sent as a `bic:claude-mcp` event, gives `{ state, code, message, action, computedAt, storedAt }`; each answer has `meta.computed_at` (computed by the server) and `meta.stored_at` (kept by Claude).
 
 ## Explore a table
 
@@ -5223,6 +5206,8 @@ It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, anothe
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
 
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](sandbox.md#views-written-by-the-model).
+
 ## Who is looking
 
 Your server decides what each person may see. How it knows who is asking is up to you:
@@ -5593,7 +5578,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](mcp-apps.md)), and in a Claude artifact `<source-claude-mcp server="...">` sends them to it, with the rights of the viewer ([A dashboard in a Claude artifact](mcp-apps.md#a-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](mcp-apps.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A dashboard in a Claude artifact](mcp-apps.md#a-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -8288,8 +8273,8 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
       result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with
       no query. A dashboard of measures only is live: its interface asks run_queries;
     - run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered
-      (answer_batch). Visible to the model too, so that a Claude artifact with source-claude-mcp can call it: an
-      artifact is not an MCP App, and does not see a tool kept for the app.
+      (answer_batch). Visible to the model too, so that a Claude artifact (bi-components.js in a page of claude.ai)
+      can call it: an artifact is not an MCP App, and does not see a tool kept for the app.
 
     One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
     the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
@@ -8613,23 +8598,16 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     def run_queries(
         queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
     ) -> ToolResult:
-        """Called by the dashboards themselves (the interface of show_dashboard, or a Claude artifact with
-        source-claude-mcp), not by the model: to read figures, call query_data. Answers each query of a batch:
+        """Called by the dashboards themselves (the interface of show_dashboard, a Claude artifact), not by the model:
+        to read figures, call query_data. Answers each query of a batch:
         structuredContent { answers: { id: { rows, meta } | { error } } }."""
         if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
             return refused(f"queries must be an object of at most {MAX_QUERIES} queries")
         computed_at = now()
 
-        def resolve(spec: Any) -> Any:
-            # A view of the dashboard (source-view): its SQL comes with the query (the interface keeps it, never the frame),
-            # and is checked again at each run (check_view) before it runs
-            if isinstance(spec, dict) and spec.get("mode") == "table" and isinstance(spec.get("view"), dict):
-                view = spec["view"]
-                token = registry.register([{"name": spec.get("table"), "sql": view.get("sql"), "date_column": view.get("date_column")}])
-                return engine.query({key: value for key, value in spec.items() if key != "view"}, RIGHTS, views=token)
-            return engine.query(spec, RIGHTS)
-
-        answers = answer_batch(queries, resolve, max_queries=MAX_QUERIES)["answers"]
+        # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the interface or the artifact
+        # keeps it, never the frame), and views_engine checks it again at each run (check_view) before it runs
+        answers = answer_batch(queries, lambda spec: engine.query(spec, RIGHTS), max_queries=MAX_QUERIES)["answers"]
         # The same limits as a result of query_data, and one for the whole batch: a page, not an export
         size = 0
         for name, answer in answers.items():
@@ -8732,18 +8710,21 @@ The [README of the example](https://github.com/unytics/bi-components/tree/main/d
 
 ## A dashboard in a Claude artifact
 
-A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. With `<source-claude-mcp>`, the components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
+A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
+
+The page is the HTML of a live dashboard of `show_dashboard`, and one line that loads the library:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">
-
-<source-claude-mcp server="Sales MCP"></source-claude-mcp>
 <period-filter default="90d"></period-filter>
 <value-filter dimension="region"></value-filter>
 <score-card measure="revenue"></score-card>
 <bar-chart measure="revenue" by="region"></bar-chart>
 ```
+
+No source tag: where `window.claude.use` exists and the page names no source (`<source-api>`, `<source-table>`, `<source-cube>`, `<source-supabase>`), `bi-components.js` installs the connector of Claude itself. It asks `mcp.listTools()` and sends the queries to the first connector whose tools include `run_queries` (the servers of the artifact itself, `kind: "artifact"`, are left out); there is no tag nor attribute to name another. When none has it, the components and a status bar at the top of the page say so ("None of your connectors answers run_queries..."), with "Retry". DuckDB-WASM is never installed in such a page. A `<source-view>` is no source: its view goes with each table-mode query on its name, as `view: { sql, date_column }` (the shape `run_queries` of the example server takes, checked again at each run by `views_engine`). `claude.use("mcp")` can take up to a minute to answer `null` in a viewer that never answers: past 90 s (30 s for `listTools()`), the page says where to open the dashboard rather than wait.
+
+The same HTML works unchanged in the four places: `show_dashboard` (and the validators, in JavaScript and Python) accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, an MCP App, a page with a fake `window.claude` and a plain page.
 
 The artifact declares the capability it uses, the connector by its name in Claude and the one tool the page calls:
 
@@ -8751,13 +8732,15 @@ The artifact declares the capability it uses, the connector by its name in Claud
 { "mcp": { "servers": [{ "server": "Sales MCP", "tools": ["run_queries"] }] } }
 ```
 
+`listTools()` only lists the connectors of this declaration that the viewer has: the first one with `run_queries` is the one declared. Its answer, as the runtime of claude.ai documents it: `{ servers: [{ server, kind, authStatus, tools: [{ name, description }] }] }`.
+
 The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`reference_text(..., artifact=True)`): named measures only, no date written in the page (a `<period-filter>` with a relative default), filters and clicks as in a live dashboard.
 
-**How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (`stale-time`, 5 minutes, and `gc-time`, a day, by default): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
+**How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (5 minutes fresh, then a day unused: fixed): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
 
-**Errors.** Each code of the capability has its own text, in English and in French. A transient error (`server_unavailable`, `rate_limited`, `upstream_error`...) keeps the figures shown, and the element offers "Retry"; a refusal (`needs_reauth`, `server_not_connected`, `blocked_by_policy`, `approval_required`...) takes them away. A watch never asks the person for their approval: on `approval_required`, the element shows "Allow", which makes one call (`mcp.callTool`), the one that opens the request. Outside claude.ai (`window.claude.use("mcp")` gives `null`), each component says: "Open this dashboard in claude.ai, with the connector Sales MCP, to see its figures."
+**Errors.** Each code of the capability has its own text, in English and in French. A transient error (`server_unavailable`, `rate_limited`, `upstream_error`...) keeps the figures shown, and the status bar at the top of the page offers "Retry"; a refusal (`needs_reauth`, `server_not_connected`, `blocked_by_policy`, `approval_required`...) takes them away. A watch never asks the person for their approval: on `approval_required`, the status bar shows "Allow", which makes one call (`mcp.callTool`), the one that opens the request. Where `window.claude.use("mcp")` gives `null` (a copy of the page that cannot use connectors), each component says: "Open this dashboard in claude.ai, with the connector of its figures, to see them."
 
-**When the figures were computed.** Each answer has `meta.computed_at` (the server) and `meta.stored_at` (when Claude kept it); the element's `status`, also sent as a `bic:claude-mcp` event, gives the latest of each (`computedAt`, `storedAt`).
+**When the figures were computed.** Each answer has `meta.computed_at` (the server) and `meta.stored_at` (when Claude kept it); the `status` of `window.dashboard`, also sent to the document as a `bic:claude-mcp` event, gives the latest of each (`computedAt`, `storedAt`).
 
 ## Security
 
@@ -9510,13 +9493,15 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 
 ### Use it
 
-**A page of your own**, one line, before or after the script:
+**A page of your own** that loads the components as a module or in a bundle, one line, before or after the script (a classic `<script>` adds it itself, below):
 
 ``` html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">
 ```
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
+
+**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing.
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
@@ -10129,11 +10114,12 @@ Two numbers, which move apart:
 | `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
 | `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](custom-charts.md)). Once. |
 | `ssf.js` | The same folder | When a score card has a spreadsheet format. Once. |
-| DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads. |
+| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>`, unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
+| DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads: only `<source-table>` installs it (a `<source-view>` uses the connector of the page). |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
 
-A page with `<source-api>`, and a sandboxed frame, download neither DuckDB-WASM nor its readers.
+A page with `<source-api>`, a page of Claude, a page with no source tag, and a sandboxed frame, download neither DuckDB-WASM nor its readers.
 
 ### Serving everything yourself
 
@@ -10454,7 +10440,7 @@ BI Components are **decoupled from the way queries are executed**. A component o
 
 | File | Where it runs | Connector it installs |
 |---|---|---|
-| `bi-components.js` | In your page, with `<source-table>` or `<source-view>` | `duckdb-wasm.js` |
+| `bi-components.js` | In your page, with `<source-table>` | `duckdb-wasm.js` |
 | | In your page, with `<source-api url="...">` | `http-api.js` |
 | | In a frame of `embedDashboard`, which marks its document with `<meta name="bi-components" content="embedded">` | `iframe-bridge.js` |
 | `bi-components-host.js` | In your page, the Host of sandboxed frames | `host-bridge.js`: the other end of `iframe-bridge.js` |
@@ -10478,7 +10464,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `theme` | `{ mode: "light" \| "dark", palette: string[] }`. |
 | `subscribe(callback)` | `callback({ type })` is called on every change: `filters`, `dateRange`, `options`, `variables`, `theme`, `sourcesReady`, and in a frame `capabilities` (the Host started or stopped accepting downloads or prints). Returns `unsubscribe()`. |
 | `sync({ theme, variables, filters, dateRange, options })` | Pushes a state from outside: how a page of your own switches to dark mode, and what a Host's `setState` does in a frame. |
-| `registerSource(config)` | Static page only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. |
+| `registerSource(config)` | Page of its own only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. DuckDB-WASM takes all of them; `<source-api>` and the connector of a Claude artifact take a view (`{ name, sql, dateColumn }`) and send it with each table-mode query on its name, as `view: { sql, date_column }`; Cube and Supabase refuse the queries on a view. |
 | `sql(query)` | Static page only. Runs raw SQL on the local database and returns the rows. |
 | `refresh()` | With `<source-api>` only. Every component asks again. |
 | `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |

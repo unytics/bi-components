@@ -646,7 +646,7 @@ export function createCubeConnector(settings, options = {}) {
       }
     }));
     return { answers: Object.fromEntries(entries) };
-  }, { ...options, win, refusedBy: 'cube' });
+  }, { ...options, win, refusedBy: 'cube', views: false });
   const askAgain = dashboard.refresh;
   // Another url, token or token-url: a new engine (and /meta read again), then every component asks again
   dashboard.refresh = () => {

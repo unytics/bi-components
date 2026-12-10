@@ -452,7 +452,7 @@ export function createSupabaseConnector(settings, options = {}) {
       }
     }));
     return { answers: Object.fromEntries(entries) };
-  }, { ...options, win, refusedBy: 'supabase' });
+  }, { ...options, win, refusedBy: 'supabase', views: false });
   const askAgain = dashboard.refresh;
   // Another url, key, token or client: a new engine (and the capabilities read again), then every component asks again
   dashboard.refresh = () => {

@@ -200,13 +200,6 @@ Shared attributes: format.
 - storage-key: Where supabase-js keeps the session: sb-<project>-auth-token by default.
 - rest-path: The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself.
 
-<source-claude-mcp server="Sales MCP"></source-claude-mcp>
-<source-claude-mcp>: A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights.
-- server: The connector, as named in Claude.
-- tool: run_queries by default.
-- stale-time: How long kept figures stay fresh: 5m.
-- refetch-interval: Asks again at this interval: 15m.
-
 ## Explore a table
 
 <bar-chart-grid table="orders" measure="count(*)" by="channel, country" horizontal limit="8"></bar-chart-grid>

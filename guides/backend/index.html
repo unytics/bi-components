@@ -2949,6 +2949,7 @@
 </div>
 <p>It refuses <code>sum(cost)</code> (unknown column), <code>(select 1)</code>, <code>read_csv('...')</code>, another table, and the <code>where</code> attribute (a free condition). <code>restrict_filters</code> keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a <code>QueryError</code>, a <code>ValueError</code>: the endpoint of step 2 already turns it into the error of that query.</p>
 <p>The loop of that endpoint is in the package too: <code>answer_batch(body, resolve)</code> calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See <a href="../python/">Python, FastAPI, Streamlit</a>.</p>
+<p>A <code>&lt;source-view&gt;</code> of the page goes with each table-mode query on its name: <code>{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }</code>. Refuse it, or run it with <code>views_engine</code> of <code>bi_components.views</code>, which checks its SQL (<code>check_view</code>: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: <code>answer_batch(body, lambda spec: engine.query(spec, rights))</code>. See <a href="../sandbox/#views-written-by-the-model">Views written by the model</a>.</p>
 <h2 id="who-is-looking">Who is looking<a class="headerlink" href="#who-is-looking" title="Permanent link">¶</a></h2>
 <p>Your server decides what each person may see. How it knows who is asking is up to you:</p>
 <table>
