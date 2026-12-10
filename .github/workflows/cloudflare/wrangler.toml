@@ -1,14 +1,14 @@
-# Deployed by deploy.sh, which ../deploy-playground.yml and ../deploy-example-apps.yml run after their Cloud Run
+# Deployed by deploy.sh, which ../deploy-streamlit-and-cube.yml and ../deploy-example-apps.yml run after their Cloud Run
 # services. The Cloud Run URLs are given at deploy time, one variable per service (see deploy.sh):
-#   wrangler deploy --var PLAYGROUND_ORIGIN:<url> --var CUBE_ORIGIN:<url> --var AI_SDK_ORIGIN:<url> ...
+#   wrangler deploy --var SERVER_ORIGIN:<url> --var CUBE_ORIGIN:<url> --var AI_SDK_ORIGIN:<url> ...
 name = "bi-components-router"
 main = "worker.js"
 # 2025-04-02 or later: the cf options of fetch() (NO_EDGE_CACHE in worker.js) take precedence over the cache rules of the zone
 compatibility_date = "2025-06-01"
 workers_dev = false
 routes = [
-  # the Python examples (playground, streamlit-basic), Cube (cube-api), the example applications
-  # (ai-sdk/live, mcp-app/mcp) and the examples that were renamed or removed (the other
+  # the example server (playground, mcp-app/mcp), streamlit-basic, Cube (cube-api), the example applications
+  # (ai-sdk/live) and the examples that were renamed or removed (the other
   # examples pass through)
   { pattern = "unytics.io/bi-components/examples*", zone_name = "unytics.io" },
   # old addresses, redirected

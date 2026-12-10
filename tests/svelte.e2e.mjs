@@ -2,7 +2,7 @@
 // publishes it, in a browser:
 //
 //   npm run build && npm run build:apps -- svelte
-//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox app
+//   uvicorn server:app --app-dir docs/examples/server --port 8001        the API of the sandbox app
 //   API_URL=http://127.0.0.1:8001 node tests/svelte.e2e.mjs
 //   SITE=site API_URL=... node tests/svelte.e2e.mjs      the app of the built site (mkdocs build), on the library of the
 //                                                       site: the version the site runs (svelte-static)

@@ -1,6 +1,6 @@
 # The Cube server of the example as one image, for Cloud Run (or any container platform): the configuration, the
 # data model and the orders inside it. It serves https://unytics.io/bi-components/examples/cube/ (deployed by
-# .github/workflows/deploy-playground.yml, behind the Cloudflare Worker).
+# .github/workflows/deploy-streamlit-and-cube.yml, behind the Cloudflare Worker).
 #
 # Build from the root of the repository, which holds the example data:
 #

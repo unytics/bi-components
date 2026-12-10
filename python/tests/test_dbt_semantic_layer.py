@@ -500,7 +500,7 @@ class ParityTest(unittest.TestCase):
         cls.connection = orders_connection()
         cls.transport = FakeSemanticLayer(metricflow_backend(cls.connection), running=1)
         cls.dbt = engine(cls.transport, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
-        cls.playground = load_measures(EXAMPLES / "playground" / "core" / "measures.yaml").duckdb(cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
+        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
 
     def same(self, spec, row_level_filters=None):
         expected = self.playground.query(spec, row_level_filters)

@@ -2,14 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { currentPath, NO_EDGE_CACHE } from '../.github/workflows/cloudflare/worker.js';
 
-const ORIGIN = 'https://bi-components-playground-123.europe-west1.run.app';
+const ORIGIN = 'https://bi-components-example-server-123.europe-west1.run.app';
 const BASIC = 'https://bi-components-streamlit-example-123.europe-west1.run.app';
 const CUBE = 'https://bi-components-cube-123.europe-west1.run.app';
 const AI_SDK = 'https://bi-components-ai-sdk-123.europe-west1.run.app';
-const MCP_APP = 'https://bi-components-mcp-app-123.europe-west1.run.app';
 const ORIGINS = {
-  PLAYGROUND_ORIGIN: ORIGIN, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE, AI_SDK_ORIGIN: AI_SDK,
-  MCP_APP_ORIGIN: MCP_APP,
+  SERVER_ORIGIN: ORIGIN, STREAMLIT_BASIC_ORIGIN: BASIC, CUBE_ORIGIN: CUBE, AI_SDK_ORIGIN: AI_SDK,
 };
 
 // What Cloudflare answered the Worker when a zone rule cached everything for 2 hours
@@ -110,7 +108,7 @@ test('the Streamlit application is forwarded to its own service, WebSocket upgra
     assert.equal(forwarded.length, 1, path);
     assert.equal(forwarded[0].url, `${origin}/bi-components/examples/${path}/_stcore/stream`);
     assert.equal(forwarded[0].headers.get('upgrade'), 'websocket');
-    const missing = await call(`https://unytics.io/bi-components/examples/${path}/`, { env: { PLAYGROUND_ORIGIN: ORIGIN } });
+    const missing = await call(`https://unytics.io/bi-components/examples/${path}/`, { env: { SERVER_ORIGIN: ORIGIN } });
     assert.equal(missing.response.status, 503);
     assert.equal(missing.forwarded.length, 0);
   }
@@ -132,7 +130,7 @@ test('the example applications are forwarded to their service; the pages of thei
   for (const [url, origin] of [
     ['https://unytics.io/bi-components/examples/ai-sdk/live', AI_SDK],
     ['https://unytics.io/bi-components/examples/ai-sdk/live/api/chat', AI_SDK],
-    ['https://unytics.io/bi-components/examples/mcp-app/mcp', MCP_APP],
+    ['https://unytics.io/bi-components/examples/mcp-app/mcp', ORIGIN],   // the same service as the playground
   ]) {
     const { forwarded } = await call(url, { method: 'POST', body: '{}' });
     assert.equal(forwarded.length, 1, url);
@@ -150,7 +148,7 @@ test('the example applications are forwarded to their service; the pages of thei
     const { forwarded } = await call(url);
     assert.equal(forwarded[0].url, url, 'the static site');
   }
-  const missing = await call('https://unytics.io/bi-components/examples/mcp-app/mcp', { env: { PLAYGROUND_ORIGIN: ORIGIN } });
+  const missing = await call('https://unytics.io/bi-components/examples/mcp-app/mcp', { env: { CUBE_ORIGIN: CUBE } });
   assert.equal(missing.response.status, 503);
 });
 

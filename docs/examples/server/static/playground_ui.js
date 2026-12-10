@@ -4,12 +4,11 @@
 // itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
 // Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
 //
-// The same file is served by two interchangeable servers. It talks to them through two functions:
+// Served by docs/examples/server (playground.py). It talks to the server through two functions:
 //   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, engine, views, queries: { id: query } }`
 //     (`views`: the token the server gave the dashboard for its views, with the exploration engine)
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
-// `startHttp` (plain HTTP, servers/fastapi) and the default export (a Streamlit component,
-// servers/streamlit) are the two ways of plugging them.
+// `startHttp` plugs them on plain HTTP: GET api/config once, POST api/queries for each batch, POST api/ask for a question.
 //
 // One engine is not on the server: Cube. With it, this page answers the queries itself, as a Host with DuckDB-WASM
 // does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
@@ -25,7 +24,6 @@ const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
 const RESOURCES = __RESOURCES__;
 const COALESCING_WINDOW_MS = 10;
 const FONT_FACES = __FONT_FACES__;
-const instances = new WeakMap();  // parentElement -> state of one mounted playground
 
 const ICONS = {
   sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
@@ -216,7 +214,7 @@ function create(root, data, send, ask) {
       inst.unsettledSpecs.set(rpcId, payload);
       // Fixed window, never restarted by a new query: charts (t = 0) and batched score cards (t = 4 ms)
       // leave in the same batch. The batch holds every query still waiting, not only the new ones,
-      // so nothing is lost when a server drops a request to serve a newer one (Streamlit does).
+      // so nothing is lost when a server drops a request to serve a newer one.
       if (!inst.timer) {
         inst.timer = setTimeout(() => {
           inst.timer = null;
@@ -530,7 +528,7 @@ function destroy(inst) {
   inst.root.replaceChildren();
 }
 
-// ---------------------------------------------------------------- plain HTTP (servers/fastapi)
+// ---------------------------------------------------------------- plain HTTP
 // GET <api>/config once, then POST <api>/queries for each batch.
 export async function startHttp(root, { api = "api" } = {}) {
   const config = await fetch(`${api}/config`);
@@ -567,35 +565,4 @@ export async function startHttp(root, { api = "api" } = {}) {
     }
   }, ask);
   return () => destroy(inst);
-}
-
-// ---------------------------------------------------------------- Streamlit component (servers/streamlit)
-// Queries leave as the component value `pending_queries`; answers come back in `data.settled_queries`
-// at the next rerun. A question to the model leaves as `ask`, its answer comes back in `data.answers`.
-export default function ({ parentElement, data, setStateValue }) {
-  let inst = instances.get(parentElement);
-  if (!inst) {
-    const questions = new Map();  // question id -> its promise, settled by a later rerun
-    const ask = (question, history, engine) => new Promise((resolve) => {
-      const id = `q${Date.now().toString(36)}${questions.size}`;
-      questions.set(id, resolve);
-      inst.setStateValue("ask", { id, question, history, engine });
-    });
-    inst = create(parentElement.querySelector(".pg"), data, (batch) => inst.setStateValue("pending_queries", batch), ask);
-    inst.questions = questions;
-    instances.set(parentElement, inst);
-  }
-  inst.setStateValue = setStateValue;
-  inst.data = data;
-  settle(inst, data.settled_queries);
-  for (const [id, answer] of Object.entries(data.answers || {})) {
-    inst.questions.get(id)?.(answer);
-    inst.questions.delete(id);
-  }
-  inst.renderMenu();  // the figures of the last batch
-
-  return () => {
-    destroy(inst);
-    instances.delete(parentElement);
-  };
 }

@@ -3,7 +3,7 @@
 // the Markdown page of the site (fastapi-direct.md, in the built site only) and its sandbox (fastapi-sandbox, plain HTML).
 //
 //   npm run build && npm run build:apps -- react vue
-//   uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001      the API of the sandbox apps
+//   uvicorn server:app --app-dir docs/examples/server --port 8001        the API of the sandbox apps
 //   API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
 //   SITE=site API_URL=... node tests/apps.e2e.mjs      the apps of the built site (mkdocs build), on the library of the site:
 //                                                     the version of each the site runs (react-sandbox, vue-static,

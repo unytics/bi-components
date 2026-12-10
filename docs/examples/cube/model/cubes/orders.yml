@@ -1,5 +1,5 @@
 # The orders of the examples, described to Cube. Each measure and dimension has the name it has in
-# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
+# docs/examples/data/measures.json, docs/examples/server/engines/measures.yaml and the dbt project
 # docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
 #
 # What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:

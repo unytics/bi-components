@@ -55,7 +55,7 @@ The dashboard is the HTML of the React and Vue sandbox apps, as a model writes i
 - An [attachment](https://svelte.dev/docs/svelte/@attach) (`{@attach sandbox}`) creates the frame when the `<div>` is in the page, and destroys it when it leaves. The module of the Host is imported there, in the browser.
 - `resolveQuery` (`src/lib/queries.js`, as in the React app) sends the queries of one render in one `POST`, with the viewer. It reads `profile` when a batch leaves: another viewer never creates the frame again. `$effect` calls `dashboard.setState`, and the dashboard asks again.
 
-**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS. In a real app, `profile` is not sent by the browser: the server reads who is looking from the session.
+**The server** is the example server (FastAPI) of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS. In a real app, `profile` is not sent by the browser: the server reads who is looking from the session.
 
 ## Published under a path
 
@@ -84,8 +84,8 @@ npm run dev
 The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 ```bash

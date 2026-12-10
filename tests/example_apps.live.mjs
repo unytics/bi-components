@@ -1,9 +1,10 @@
 // The example applications as they run on Cloud Run, in a real browser: the chat of the AI SDK in recorded mode,
-// the MCP server over HTTP, and the image of the FastAPI app in front of Cube (not online). Each address given is
-// checked; the others are skipped.
+// the example server (the MCP server over HTTP, and the playground and its API, in the same service), and the image
+// of the FastAPI app in front of Cube (not online). Each address given is checked; the others are skipped.
 //
 //   AI_SDK_URL=http://localhost:8081/bi-components/examples/ai-sdk/live \
 //   MCP_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
+//   PLAYGROUND_URL=http://localhost:8082/bi-components/examples/playground/ \
 //   CUBE_BACKEND_URL=http://localhost:8083/cube/app/ \
 //   node tests/example_apps.live.mjs
 //
@@ -15,12 +16,13 @@
 //   show_dashboard (the rows of the result kept in the dashboard, a live or wrong dashboard refused), run_queries (a
 //   view outside the allowed tables refused), save_artifact and the page of the saved artifact: a Host that draws
 //   it in Chromium in a sandboxed frame, where a script of the artifact runs, its queries answered by the server;
+// - the playground: its page, its configuration, and its queries answered with the rights of the viewer it names;
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
 
 import assert from 'node:assert/strict';
 import { loadPlaywright } from './e2e/harness.mjs';
 
-const { AI_SDK_URL, MCP_URL, CUBE_BACKEND_URL } = process.env;
+const { AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL } = process.env;
 const TIMEOUT = Number(process.env.TIMEOUT_MS || 90000);
 
 let failed = false;
@@ -118,6 +120,31 @@ if (MCP_URL) {
     assert.deepEqual(answers.a.rows.map((row) => row.region), ['North', 'Paris area', 'South', 'West']);
     assert.ok(answers.a.meta.computed_at);
     assert.match(answers.b.error, /may not read/);
+  });
+}
+
+// --- the playground, over HTTP: the same server as MCP ---
+
+if (PLAYGROUND_URL) {
+  await check('Playground: the page, its configuration, and its queries with the rights of the viewer', async () => {
+    const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;
+    const page = await fetch(base);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /import \{ startHttp \} from "\.\/playground\.js\?v=\w{16}"/);
+    const config = await (await fetch(new URL('api/config', base))).json();
+    assert.deepEqual(config.profiles.map((profile) => profile.id), ['global_hq', 'western_europe', 'unprovisioned']);
+    assert.equal(config.engines[0].id, 'measures');
+    assert.ok(config.conversations.length > 0);
+    const ask = (profile) => fetch(new URL('api/queries', base), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ profile, queries: { a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['country'] } } }),
+    }).then((response) => response.json());
+    const western = await ask('western_europe');
+    assert.deepEqual(western.answers.a.rows.map((row) => row.country).sort(), ['France', 'Germany', 'Spain']);
+    assert.equal(western.last_batch.engine, 'File of measures');
+    assert.ok(western.answers.a.meta.computed_at);
+    assert.match((await ask('unprovisioned')).answers.a.error, /Access denied/);
   });
 }
 

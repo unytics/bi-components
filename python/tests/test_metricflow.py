@@ -4,7 +4,7 @@ measures engine on the orders of the examples.
     uv run --isolated --no-project --python 3.13 --with pyyaml --with duckdb --with "metricflow>=0.214,<0.215" \\
         python -m unittest python/tests/test_metricflow.py
 
-The same queries go to the measures engine (docs/examples/playground/core/measures.yaml and
+The same queries go to the measures engine (docs/examples/server/engines/measures.yaml and
 docs/examples/data/measures.json) and to MetricFlow (the dbt project docs/examples/metricflow): the rows must
 be the same, within rounding. Skipped when MetricFlow or DuckDB is not installed. With dbt (dbt-metricflow
 and dbt-duckdb), a test also checks that docs/examples/metricflow/semantic_manifest.json is the one dbt writes.
@@ -92,7 +92,7 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.metricflow = metricflow_engine(PROJECT / "semantic_manifest.json", cls.connection, params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = load_measures(EXAMPLES / "playground" / "core" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         cls.examples = load_measures({**data, "table": "orders"}).duckdb(cls.connection)
 

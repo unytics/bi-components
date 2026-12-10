@@ -2,7 +2,7 @@
 and its policy, query_data, show_dashboard with the entries of state (frozen figures only), run_queries,
 save_artifact and the page of a saved artifact (a Host), the data moved to end yesterday.
 
-    pytest docs/examples/mcp-app          # from the root of the repository, with requirements.txt installed
+    pytest docs/examples/server          # from the root of the repository, with requirements.txt installed
 """
 
 from __future__ import annotations
@@ -23,8 +23,10 @@ from fastmcp import Client
 
 # Today, for the server: the file ends on 9 December 2026, so its dates are not moved and the figures below hold
 os.environ["DEMO_TODAY"] = "2026-12-10"
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import demo_data  # noqa: E402
 import server  # noqa: E402
+import tools  # noqa: E402
 
 URI = "ui://bi-components/dashboard.html"
 
@@ -32,7 +34,7 @@ URI = "ui://bi-components/dashboard.html"
 def run(steps):
     """Runs `steps(client)` with a client of the server, in memory."""
     async def main():
-        async with Client(server.mcp) as client:
+        async with Client(server.app.state.mcp) as client:
             return await steps(client)
     return asyncio.run(main())
 
@@ -125,7 +127,7 @@ def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
     # At most 20 rows for the model; the server keeps them all
     daily, extract = query(measures=["revenue"], time="day", period=["2026-11-01", "2026-11-30"])
     assert extract["row_count"] == 30 and len(extract["rows"]) == 20
-    assert len(server.results[daily]["rows"]) == 30
+    assert len(server.results.get(daily)["rows"]) == 30
 
 
 def test_query_data_with_sql_checked_by_check_view():
@@ -200,7 +202,7 @@ def test_a_result_of_two_columns_of_grain_is_drawn_by_both():
 
 def test_a_result_no_longer_in_memory_is_computed_again_from_its_query():
     name, _ = query(measures=["revenue"], by=["region"], period=["2026-10-01", "2026-10-31"])
-    first = server.results.pop(name)
+    first = server.results.forget(name)
     result = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>'})
     assert not result.is_error
     assert state_entries(result.structured_content["html"])[name]["rows"] == first["rows"]
@@ -291,13 +293,13 @@ def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypat
     by_day = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"], "date_granularity": "day", "limit": 2001}
     result = call("run_queries", {"queries": {"days": by_day}})
     assert "more than 2000 rows" in result.structured_content["answers"]["days"]["error"]
-    monkeypatch.setattr(server, "MAX_BYTES", 600)
+    monkeypatch.setattr(tools, "MAX_BYTES", 600)
     result = call("run_queries", {"queries": {"stores": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}})
     assert "more than 0 KB" in result.structured_content["answers"]["stores"]["error"]
-    monkeypatch.setattr(server, "MAX_BYTES", 256 * 1024)
+    monkeypatch.setattr(tools, "MAX_BYTES", 256 * 1024)
     queries = {name: {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]} for name in ("a", "b")}
     weight = len(json.dumps(call("run_queries", {"queries": {"a": queries["a"]}}).structured_content["answers"]["a"], ensure_ascii=False))
-    monkeypatch.setattr(server, "MAX_BATCH_BYTES", weight + 100)  # room for one answer, not two
+    monkeypatch.setattr(tools, "MAX_BATCH_BYTES", weight + 100)  # room for one answer, not two
     answers = call("run_queries", {"queries": queries}).structured_content["answers"]
     assert "rows" in answers["a"]
     assert f"answers of this batch are more than {(weight + 100) // 1024} KB" in answers["b"]["error"]
@@ -433,7 +435,7 @@ def test_the_api_of_the_artifacts_is_run_queries():
     host = {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "date_range": ["2026-11-01", "2026-11-30"],
             "view": {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}}
     rows_in_november = client.post("/mcp/api/queries", json={"queries": {"0": host}}).json()["answers"]["0"]["rows"]
-    total = server.connection.execute("select sum(revenue) from sales where region = 'South' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]
+    total = server.sales.execute("select sum(revenue) from sales where region = 'South' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]
     assert sorted(row["store"] for row in rows_in_november) == ["Marseille", "Nice", "Toulon"]
     assert sum(row["sum(revenue)"] for row in rows_in_november) == pytest.approx(total)
     assert client.post("/mcp/api/queries", json={"queries": "no"}).status_code == 400
@@ -442,16 +444,16 @@ def test_the_api_of_the_artifacts_is_run_queries():
 # --- the data, moved so that they end yesterday ---
 
 def test_the_data_end_yesterday_whatever_the_day():
-    path = server.DATA / "sales.csv"
+    path = demo_data.SALES_CSV
     for today, shift in [(datetime.date(2026, 12, 10), 0), (datetime.date(2027, 3, 1), 81), (datetime.date(2026, 12, 1), -9)]:
         connection = duckdb.connect(":memory:")
-        assert server.load_sales(connection, path, today) == shift
+        assert demo_data.load_sales(connection, path, today) == shift
         first, last, rows = connection.execute("select min(date), max(date), count(*) from sales").fetchone()
         assert last == today - datetime.timedelta(days=1)
         assert first == datetime.date(2025, 9, 1) + datetime.timedelta(days=shift)
         assert rows == 12 * ((datetime.date(2025, 12, 31) - datetime.date(2025, 9, 1)).days + 1 + (datetime.date(2026, 12, 9) - datetime.date(2026, 9, 1)).days + 1)
     # The file itself is never changed, and the server of these tests did not move it
-    assert server.SHIFT == 0 and server.LAST_DAY == "2026-12-09"
+    assert server.last_day == "2026-12-09"
 
 
 def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
@@ -460,8 +462,8 @@ def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
     shown = call("show_dashboard", {"html": html})
     assert not shown.is_error, shown.content[0].text
     size = len(json.dumps({"content": [{"type": "text", "text": shown.content[0].text}], "structuredContent": shown.structured_content}, ensure_ascii=False))
-    assert 30_000 < size <= server.MAX_SHOWN
-    monkeypatch.setattr(server, "MAX_SHOWN", size - 1)
+    assert 30_000 < size <= tools.MAX_SHOWN
+    monkeypatch.setattr(tools, "MAX_SHOWN", size - 1)
     refused = call("show_dashboard", {"html": html})
     assert refused.is_error and refused.structured_content is None
     assert f"more than {size - 1:,}" in refused.content[0].text and "Cite fewer results" in refused.content[0].text
@@ -469,6 +471,6 @@ def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
 
 def test_a_result_of_query_data_fits_in_a_result_of_show_dashboard():
     # Any one result fits under the cap, with room for its HTML
-    assert server.MAX_STATE_BYTES < server.MAX_SHOWN
+    assert tools.MAX_STATE_BYTES < tools.MAX_SHOWN
     refused = call("query_data", {"sql": "select date, store, region, revenue, tickets from sales where date >= '2026-09-01'"})
     assert refused.is_error and "more than 100,000 characters" in refused.content[0].text

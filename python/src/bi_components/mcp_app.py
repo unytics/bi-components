@@ -10,7 +10,7 @@ its model reads.
 The page of the interface loads `bi-components-host.js` and calls `showMcpDashboard`, which shows the dashboard
 of each result of `show_dashboard` (frozen figures, whose rows the server wrote in it) in the sandboxed frame of
 `embedDashboard` (src/mcp_app.js). A live dashboard is a Claude artifact (artifact_text, artifact_problems). The
-client lets the page load files from the origins of `resource_domains` only. docs/examples/mcp-app/server.py serves
+client lets the page load files from the origins of `resource_domains` only. docs/examples/server/tools.py serves
 both with FastMCP. Pure: no dependency.
 """
 

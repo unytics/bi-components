@@ -36,9 +36,11 @@ from bi_components import Conversation
 from bi_components.streamlit import conversation, dashboard
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "playground"))  # the engine is shared with the playground
+sys.path.insert(0, str(HERE.parent / "server"))  # the engine and the data are those of the example server
 
-from core.semantic_engine import MODEL, semantic_engine  # noqa: E402
+from demo_data import orders_connection  # noqa: E402
+from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
+from engines.duckdb import measures_engine  # noqa: E402
 from toy_model import toy_model  # noqa: E402
 
 EXAMPLES = HERE.parent
@@ -86,8 +88,8 @@ PROFILES = {
 
 @st.cache_resource
 def orders_engine():
-    """The measures of playground/core/measures.yaml, on the orders of the documentation."""
-    return semantic_engine(EXAMPLES / "data" / "orders.csv")
+    """The measures of server/engines/measures.yaml, on the orders of the documentation."""
+    return measures_engine(orders_connection(EXAMPLES / "data" / "orders.csv"))
 
 
 @st.cache_resource

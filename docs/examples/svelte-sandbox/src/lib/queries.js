@@ -34,7 +34,7 @@ export function createResolveQuery(url, body, waitMs = 10) {
   });
 }
 
-// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+// The viewers of the server (docs/examples/server/identity.py): their rights are applied there
 export const PROFILES = {
   global_hq: 'Global HQ: every country',
   western_europe: 'Western Europe: France, Germany, Spain',

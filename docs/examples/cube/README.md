@@ -61,7 +61,7 @@ npx bi-components test-engine http://127.0.0.1:8000/api/queries
 
 ## On Cloud Run
 
-The workflow `deploy-playground.yml` builds `Dockerfile` (from the root of the repository) and deploys it as `bi-components-cube`; the site forwards `/bi-components/examples/cube-api/` to it. Its secret is the GitHub secret `CUBE_API_SECRET` if there is one, else the public one of the example: the data is the public sample orders, nothing else.
+The workflow `deploy-streamlit-and-cube.yml` builds `Dockerfile` (from the root of the repository) and deploys it as `bi-components-cube`; the site forwards `/bi-components/examples/cube-api/` to it. Its secret is the GitHub secret `CUBE_API_SECRET` if there is one, else the public one of the example: the data is the public sample orders, nothing else.
 
 `Dockerfile.app` builds `app.py` and its pages as one image (from the root of the repository). The site does not run it: the job `cube` of `tests.yml` builds it and checks its two pages in Chromium, in front of a real Cube. `app.py` reads:
 

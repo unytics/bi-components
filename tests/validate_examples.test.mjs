@@ -15,7 +15,7 @@ const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
 // Files of docs/examples/ whose components are not all meant to be right
 const NOT_DASHBOARDS = {
   // A server: it names <source-api> in a comment
-  'docs/examples/playground/servers/fastapi/main.py': true,
+  'docs/examples/server/server.py': true,
   // Applications on A2UI, json-render and Markdoc: they name the tags in comments, and write them from the props or the text
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
@@ -27,17 +27,15 @@ const NOT_DASHBOARDS = {
   // Its simulated server: it names <source-view> in comments, and reads it with a regular expression
   'docs/examples/conversation-artifacts/mock_server.js': true,
   // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
-  'docs/examples/playground/test_playground.py': true,
+  'docs/examples/server/tests/test_playground.py': true,
   // The tests of the MCP server: they write dashboards that cite the results the server names (table="{name}"),
   // and dashboards written to be refused
-  'docs/examples/mcp-app/test_server.py': true,
+  'docs/examples/server/tests/test_mcp.py': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
-  'docs/examples/playground/core/system_prompt.md': 'blocks',
+  'docs/examples/server/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',
-  'docs/examples/playground/README.md': 'blocks',
+  'docs/examples/server/README.md': 'blocks',
   'docs/examples/streamlit-basic/README.md': 'blocks',
-  'docs/examples/playground/servers/fastapi/README.md': 'blocks',
-  'docs/examples/playground/servers/streamlit/README.md': 'blocks',
 };
 
 // Components written to be refused, to show the refusal: the only errors the examples may give

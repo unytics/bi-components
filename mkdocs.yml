@@ -178,9 +178,8 @@ hooks:
 # The sources of the applications among the examples: not pages. Their pages (examples/ai-sdk.md...) include
 # their files with pymdownx.snippets, from the repository.
 exclude_docs: |
-  /examples/playground/
+  /examples/server/
   /examples/streamlit-basic/
-  /examples/mcp-app/
   /examples/open-webui/
   /examples/ai-sdk/
   /examples/cube/

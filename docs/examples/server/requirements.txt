@@ -1,0 +1,13 @@
+# The example server (server.py). Install from the root of the repository, after `npm ci && npm run build`:
+#   pip install -r docs/examples/server/requirements.txt
+# FastMCP is pinned: its major versions follow the MCP SDK for Python, which renames fields.
+fastmcp==4.2.8
+fastapi>=0.115
+uvicorn>=0.30
+duckdb>=2.0.1
+# The Python package of BI Components, from this repository (it carries dist/). In an application of your own:
+# bi-components[yaml,sqlglot], and the extras of the engines you keep: metricflow (engines/metricflow.py), dbt
+# (engines/dbt_semantic_layer.py). yaml reads engines/measures.yaml; sqlglot checks the SQL of query_data and of the views.
+./python[yaml,sqlglot,metricflow,dbt]
+# fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04 (TypeError in get_logger)
+opentelemetry-api<1.46
