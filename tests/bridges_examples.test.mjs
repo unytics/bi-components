@@ -3,13 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import * as aiSdk from '../docs/examples/ai-sdk/lib/dashboard.mjs';
 import * as aiSdkRecorded from '../docs/examples/ai-sdk/lib/recorded.mjs';
 import { answerQueries } from '../docs/examples/ai-sdk/lib/engine.mjs';
 import { resolveQuery } from '../docs/examples/ai-sdk/lib/queries.mjs';
 import { dashboardFromHtml, dashboardToHtml } from '../src/dashboard_json.js';
-import { openDuckDB } from '../bin/mcp.mjs';
 
 let hasDuckDB = true;
 try {
@@ -17,6 +17,46 @@ try {
 }
 catch {
   hasDuckDB = false;
+}
+
+// Rows as plain JSON: numbers, text, dates as YYYY-MM-DD
+function plain(value) {
+  if (typeof value === 'bigint') {
+    return Number(value);
+  }
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, value.getUTCHours() || value.getUTCMinutes() || value.getUTCSeconds() ? 19 : 10);
+  }
+  return value !== null && typeof value === 'object' ? String(value) : value;
+}
+
+// DuckDB-WASM in Node (a dev dependency): run(sql) gives the rows, as the engine of the example gets them
+async function openDuckDB() {
+  const require = createRequire(import.meta.url);
+  const duckdb = require('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs');
+  const dist = path.dirname(require.resolve('@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs'));
+  const bundles = {
+    mvp: { mainModule: path.join(dist, 'duckdb-mvp.wasm'), mainWorker: path.join(dist, 'duckdb-node-mvp.worker.cjs') },
+    eh: { mainModule: path.join(dist, 'duckdb-eh.wasm'), mainWorker: path.join(dist, 'duckdb-node-eh.worker.cjs') },
+  };
+  const db = await duckdb.createDuckDB(bundles, new duckdb.VoidLogger(), duckdb.NODE_RUNTIME);
+  await db.instantiate();
+  db.open({ query: { castBigIntToDouble: true } });
+  const connection = db.connect();
+  return async (sql) => {
+    const table = connection.query(sql);
+    // Arrow gives a date as milliseconds: written as a date, as the other engines do
+    const dates = table.schema.fields.filter((field) => /^(Date|Timestamp)/.test(String(field.type))).map((field) => field.name);
+    return table.toArray().map((row) => {
+      const values = Object.fromEntries(Object.entries(row.toJSON()).map(([key, value]) => [key, plain(value)]));
+      for (const name of dates) {
+        if (typeof values[name] === 'number') {
+          values[name] = plain(new Date(values[name]));
+        }
+      }
+      return values;
+    });
+  };
 }
 
 const HTML = '<period-filter presets="ytd, last_year"></period-filter>\n<div class="grid grid-cols-2 gap-4">\n  <score-card measure="revenue" compare="year"></score-card>\n  <bar-chart measure="revenue" by="country" horizontal></bar-chart>\n</div>';

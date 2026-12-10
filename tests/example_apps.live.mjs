@@ -11,8 +11,9 @@
 // against https://unytics.io (deploy-example-apps.yml, without the Cube app). Checks:
 // - the chat: a recorded question draws the refused dashboard's errors, then a dashboard whose components are all
 //   drawn with data from the server, with no console error;
-// - MCP: initialize, tools/list, then show_dashboard (one dashboard shown, one refused) and run_queries, whose rows
-//   stay within the rights of the session;
+// - MCP: initialize, tools/list, the resource of the interface and the library it loads, query_data then
+//   show_dashboard (the rows of the result kept in the dashboard, a wrong dashboard refused), run_queries (a view
+//   outside the allowed tables refused);
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
 
 import assert from 'node:assert/strict';
@@ -50,28 +51,48 @@ async function rpc(method, params = {}) {
 }
 
 if (MCP_URL) {
-  await check('MCP: initialize and tools/list', async () => {
+  await check('MCP: initialize, tools/list and the resource of the interface', async () => {
     const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bi-components-tests', version: '1' } });
     assert.equal(init.serverInfo.name, 'bi-components-dashboards');
     const { tools } = await rpc('tools/list');
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'run_queries', 'show_dashboard']);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'query_data', 'run_queries', 'show_dashboard']);
     assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint), 'every tool is read-only');
+    assert.deepEqual(tools.find((tool) => tool.name === 'run_queries')._meta.ui.visibility, ['app']);
+    const { contents: [page] } = await rpc('resources/read', { uri: 'ui://bi-components/dashboard.html' });
+    assert.equal(page.mimeType, 'text/html;profile=mcp-app');
+    // The interface loads the library from the server itself, which answers it to a frame of any origin
+    const script = page.text.match(/from "([^"]+bi-components-host\.js)"/)[1];
+    assert.deepEqual(page._meta.ui.csp.resourceDomains, [new URL(script).origin]);
+    const library = await fetch(new URL('static/bi-components-host.js', `${MCP_URL.replace(/\/$/, '')}/`));
+    assert.equal(library.status, 200);
+    assert.equal(library.headers.get('access-control-allow-origin'), '*');
+    assert.match(await library.text(), /showMcpDashboard/);
   });
 
-  await check('MCP: show_dashboard shows a valid dashboard and refuses a wrong one', async () => {
-    const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="sum(revenue)" by="country" table="orders"></bar-chart>' } });
+  await check('MCP: query_data, then show_dashboard keeps the rows of the result it cites; a wrong dashboard is refused', async () => {
+    const read = await rpc('tools/call', { name: 'query_data', arguments: { measures: ['revenue', 'tickets'], by: ['region'], period: ['2026-11-01', '2026-11-30'] } });
+    assert.ok(!read.isError, JSON.stringify(read.content));
+    const extract = JSON.parse(read.content[0].text.split('\n')[0]);
+    assert.match(extract.id, /^q_[0-9a-f]{8}$/);
+    assert.equal(extract.totals.revenue, 1690700);
+    const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="revenue"></bar-chart>` } });
     assert.ok(!shown.isError, JSON.stringify(shown.content));
-    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="sum(profit)" by="country" table="orders"></bar-chart>' } });
+    assert.ok(shown.structuredContent.html.includes(`data-bi-state="${extract.id}"`));
+    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="profit" by="region"></bar-chart>' } });
     assert.equal(refused.isError, true);
     assert.match(refused.content[0].text, /profit/);
   });
 
-  await check('MCP: run_queries answers from DuckDB, within the rights of the session', async () => {
-    const result = await rpc('tools/call', { name: 'run_queries', arguments: { queries: { a: { mode: 'table', table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'], filters: {} } } } });
+  await check('MCP: run_queries answers a live dashboard from DuckDB, and refuses a view outside the allowed tables', async () => {
+    const result = await rpc('tools/call', { name: 'run_queries', arguments: { queries: {
+      a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'], date_range: ['2026-11-01', '2026-11-30'] },
+      b: { mode: 'table', table: 'leak', metrics: ['count(*)'], dimensions: [], view: { sql: 'select * from information_schema.tables' } },
+    } } });
     assert.ok(!result.isError, JSON.stringify(result.content));
-    const answers = result.structuredContent?.answers || JSON.parse(result.content[0].text).answers;
-    const countries = answers.a.rows.map((row) => row.country).sort();
-    assert.deepEqual(countries, ['France', 'Germany', 'Italy', 'Spain'], 'Belgium, outside the rights, never appears');
+    const { answers } = result.structuredContent;
+    assert.deepEqual(answers.a.rows.map((row) => row.region), ['North', 'Paris area', 'South', 'West']);
+    assert.ok(answers.a.meta.computed_at);
+    assert.match(answers.b.error, /may not read/);
   });
 }
 

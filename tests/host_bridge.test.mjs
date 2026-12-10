@@ -402,7 +402,7 @@ function fakePage() {
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
     'DashboardJsonError', 'correctionMessage', 'createConversation', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
-    'embedDashboard', 'extractHtml', 'extractViews', 'fetchCapabilities', 'mcpAppResource', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'embedDashboard', 'extractHtml', 'extractViews', 'fetchCapabilities', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
     'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file

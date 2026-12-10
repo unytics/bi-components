@@ -2935,7 +2935,7 @@ await check('mcp app: the interface in a fake client draws the result of the ser
   assert.equal(log.initialize.protocolVersion, '2026-01-26');
   assert.equal(log.notifications[0], 'ui/initialize');
   assert.equal(log.notifications[1], 'ui/notifications/initialized');
-  assert.ok(log.domains.length === 2, JSON.stringify(log.domains));
+  assert.ok(log.domains.length === 1, JSON.stringify(log.domains));
   // The result of the server is shown, never the raw arguments of the model
   assert.equal(await frame.evaluate(() => document.getElementById('raw')), null);
   assert.ok(await frame.evaluate(() => document.querySelector('#countries') !== null));
@@ -2965,6 +2965,25 @@ await check('mcp app: the interface in a fake client draws the result of the ser
   // It did post to every window above it: the client, which listens to its own frame only, ignored it
   assert.ok(log.strangers.includes('ui/message'), JSON.stringify(log.strangers));
   assert.ok(!log.notifications.includes('ui/message'));
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('mcp app: a visual of the conversation reads the rows show_dashboard wrote in it, without any call of run_queries', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=state`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:error']);
+  assert.match(await text(frame, '#total'), /1[\s,.]?690[\s,.]?700/);
+  const regions = await frame.evaluate(() => document.querySelector('#regions').chart.getOption());
+  assert.deepEqual(regions.xAxis[0].data, ['North', 'Paris area', 'South', 'West']);
+  assert.deepEqual(regions.series[0].data.map((point) => (typeof point === 'object' ? point.value : point)), [350500, 554800, 428700, 356700]);
+  assert.match(await text(frame, '#stores'), /Dunkirk/);
+  // A result the page does not hold: said, and never asked of the server instead
+  assert.match(await text(frame, '#missing'), /Figures not kept: the result q_deadbeef is not in this page/);
+  const log = await page.evaluate(() => window.mcp);
+  assert.deepEqual(log.calls, [], 'no call of run_queries');
+  assert.ok(!log.notifications.includes('tools/call'));
   assert.deepEqual(page.problems, []);
   await page.close();
 });

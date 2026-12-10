@@ -57,7 +57,7 @@ A click on a bar filters the rest of the page. No server: DuckDB-WASM answers in
 | [**2 · Your backend**](https://unytics.io/bi-components/guides/backend/) | You | Your server, one `POST` per render | `<source-api url="/api/queries">` and one endpoint |
 | [**3 · Sandbox**](https://unytics.io/bi-components/guides/sandbox/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard(element, { html, resolveQuery })` |
 
-For a model: `npx bi-components validate dashboard.html --setup sandbox` checks what it wrote, and `npx bi-components mcp --engine https://example.com/api/queries` serves dashboards on your engine in Claude or ChatGPT. See [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
+For a model: `npx bi-components validate dashboard.html --setup sandbox` checks what it wrote, and [an MCP server in Python](https://unytics.io/bi-components/guides/mcp-apps/) shows them in Claude or ChatGPT. See [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
 
 ## Install
 
