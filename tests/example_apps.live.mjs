@@ -162,7 +162,10 @@ async function open(url) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.problems = [];
-  page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
+  // A script that Cloudflare injects in a page it serves (Web Analytics, its beacon), refused by the policy of the
+  // page: not a problem of the app, which asks for no-transform; any other refused script stays one
+  const injected = (text) => /Content Security Policy/i.test(text) && text.includes('static.cloudflareinsights.com');
+  page.on('console', (message) => message.type() === 'error' && !injected(message.text()) && page.problems.push(message.text()));
   page.on('pageerror', (error) => page.problems.push(String(error)));
   const response = await page.goto(url, { timeout: TIMEOUT });
   assert.equal(response.status(), 200, `${url}: HTTP ${response.status()}`);

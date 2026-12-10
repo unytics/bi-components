@@ -18,7 +18,9 @@ POLICY = "; ".join([
     "default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
     "font-src 'self' data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ])
-HEADERS = {"Content-Security-Policy": POLICY, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+# no-transform: a proxy keeps the page as it is. Cloudflare injects no script into it (Web Analytics, its beacon,
+# which the policy above would refuse); refer to developers.cloudflare.com/web-analytics/faq.
+HEADERS = {"Content-Security-Policy": POLICY, "Cache-Control": "no-store, no-transform", "X-Content-Type-Options": "nosniff"}
 
 
 def in_script(value: Any) -> str:
