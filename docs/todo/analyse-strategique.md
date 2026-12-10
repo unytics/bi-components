@@ -15,7 +15,7 @@ robots: noindex, nofollow
 
 ## 0. En une page
 
-- **Ce qu'on vient de construire est la bonne base.** Le modèle lit les chiffres (`query_data`), répond dans la conversation avec des visuels figés, et un tableau de bord vivant devient un artefact qui interroge le serveur avec les droits de qui l'ouvre. Le même HTML marche dans Claude, dans une page de l'application (`save_artifact`) et dans une page simple. Peu de projets ouverts ont tout cela.
+- **Ce qu'on vient de construire est la bonne base.** Le modèle lit les chiffres (`query_data`), répond dans la conversation avec des visuels figés, et un tableau de bord vivant devient un artefact qui interroge le serveur avec les droits de qui l'ouvre. Le même HTML marche dans Claude, dans une page de l'application (`save_artifact`) et dans une page simple. À notre connaissance, aucun projet ouvert n'a tout cela ensemble.
 - **Mais « des tableaux de bord dans l'assistant » est devenu une commodité.** Claude Data (GA le 10 novembre 2026), les artefacts qui appellent directement un connecteur (MotherDuck le documente), les serveurs MCP de Snowflake, dbt, Cube, Rill, Lightdash, Metabase, Evidence, et WrenAI en open source couvrent déjà « poser une question, voir un graphique ». Un modèle sait aussi écrire un artefact en Chart.js qui appelle l'outil `query` d'un connecteur, sans aucune bibliothèque.
 - **Ce qui reste à nous** : **un serveur MCP analytique que l'entreprise héberge**, sur **son** moteur, qui répond pareil dans **plusieurs clients** (Claude, ChatGPT, sa propre application), dont **les artefacts restent chez elle** (même HTML, rejouable hors de Claude), avec **des chiffres auxquels on peut se fier** (le texte ne contredit pas le visuel, l'heure et la requête de chaque chiffre). L'indépendance et la confiance ne sont pas des produits à part : c'est le message de la direction 1.
 - **Le risque d'absorption par les assistants est élevé** pour qui vit dans un seul assistant. Chaque investissement doit servir ce qu'aucun assistant ne fera : plusieurs clients, l'application de l'entreprise, la propriété des artefacts et de la sémantique, plusieurs modèles, un moteur maison (§4).
@@ -248,7 +248,7 @@ robots: noindex, nofollow
 ### Questions ouvertes pour le mainteneur
 
 1. **Pour qui, d'abord ?** Des personnes qui ont déjà Claude ou ChatGPT au travail (où Claude Data est en face), ou des lecteurs sans compte dans l'application de l'entreprise (la niche de la [stratégie](strategy.md#la-niche-et-son-epaisseur)) ? Le même serveur sert les deux, mais pas le même message ni le même premier chantier.
-2. **Le premier client** déploiera-t-il la forme MCP + artefacts, et sur quel client (Claude, ChatGPT, Open WebUI, son application) ? C'est le terrain le plus direct pour le jalon 1.
+2. **Le terrain du jalon 1** : le moteur du premier client, ou un entrepôt de démonstration ? Et sur quel client d'abord (Claude, ChatGPT, Open WebUI, notre Host) ?
 3. **Les données vers le fournisseur du modèle** : `query_data` envoie des extraits au modèle. Quelle position par défaut, et faut-il un modèle auto-hébergé dès le départ ?
 4. **Le dépôt open data** : sous quel nom, quel budget de calcul pour le serveur public, quels jeux de données en premier ?
 5. **Le modèle économique d'Unytics** : service d'intégration, produit, ou ni l'un ni l'autre pour l'instant ? La réponse change la place des directions 2 et 4.
