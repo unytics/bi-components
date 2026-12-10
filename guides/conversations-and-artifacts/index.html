@@ -2786,7 +2786,7 @@
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The page names no source. <code>bi-components.js</code> sees <code>window.claude.use</code> and installs the connector of Claude (<code>src/connectors/claude-mcp.js</code>): it asks <code>listTools()</code> and calls <code>run_queries</code> on the first connector that has it. The artifact declares the connector and the tool it uses, <code>{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}</code>; <code>listTools()</code> only lists the declared connectors the viewer has, so the one that answers is the declared one. The viewer's own connection is used, with their rights; Claude asks for their consent when it needs to (the page shows "Allow"). A <code>&lt;source-view&gt;</code> is allowed for what the measures cannot say: its SQL leaves with each query, and the server checks it again at each run.</p>
-<p><strong>Saved in your application.</strong> When the person asks, the model calls <code>save_artifact</code> with the same HTML. The server checks it as a live dashboard (no <code>table="q_..."</code>, no date written in the SQL of a view), keeps it with a version, and serves it at <code>/artifacts/{id}</code>: the same HTML, the library of the server, and a <code>&lt;source-api&gt;</code> to <code>/api/queries</code>, which is the same function as <code>run_queries</code>, with the rights of whoever opens the page.</p>
+<p><strong>Saved in your application.</strong> When the person asks, the model calls <code>save_artifact</code> with the same HTML. The server checks it as a live dashboard (no <code>table="q_..."</code>, no date written in the SQL of a view), keeps it with a version, and serves at <code>/artifacts/{id}</code> a Host page that shows it with <code>embedDashboard</code>, in a sandboxed frame: the scripts the model wrote run there, as in a Claude artifact, with no access to the server's origin, cookies or API. The Host answers the queries of the frame through <code>/api/queries</code>, the same function as <code>run_queries</code>, with the rights of whoever opens the page; the SQL of a <code>&lt;source-view&gt;</code> stays in the Host, which sends it with each query on the view.</p>
 <p><strong>In your own application</strong>, a dashboard written by a model goes in <code>embedDashboard</code>: one sandboxed iframe with no network, whose queries the Host answers (<code>resolveQuery</code>), with the session of the page. See the <a href="../sandbox/">sandbox setup</a>.</p>
 <h2 id="who-loads-what-who-runs-the-queries">Who loads what, who runs the queries<a class="headerlink" href="#who-loads-what-who-runs-the-queries" title="Permanent link">¶</a></h2>
 <table>
@@ -2810,8 +2810,8 @@
 </tr>
 <tr>
 <td>A saved artifact, <code>/artifacts/{id}</code></td>
-<td>The server: the same HTML with its own <code>bi-components.js</code> and a <code>&lt;source-api&gt;</code></td>
-<td><code>/api/queries</code> on the server, the same function as <code>run_queries</code>, with the rights of the viewer</td>
+<td>A Host page of the server imports its <code>bi-components-host.js</code>; <code>embedDashboard</code> gives its frame the server's <code>bi-components.js</code> and <code>layout.css</code>, in place of the script line</td>
+<td>The Host, through <code>/api/queries</code> on the server, the same function as <code>run_queries</code>, with the rights of the viewer; the frame has no network</td>
 </tr>
 <tr>
 <td>Your application</td>
@@ -2859,7 +2859,7 @@
 <li><strong>The SQL of a view is checked at each run</strong> (<code>check_view</code>: one <code>SELECT</code>, the allowed tables only, no table function), not only when the artifact is saved. There is no signature: a viewer can run a <code>SELECT</code> on the allowed tables within their own rights, which they already can with <code>query_data</code>.</li>
 <li><strong>Size caps.</strong> A result of <code>query_data</code>: 2,000 rows and 100,000 characters. A result of <code>show_dashboard</code>: 120,000 characters. An answer of <code>run_queries</code>: 2,000 rows and 256 KB, 1 MB per call. The HTML of a dashboard or an artifact: 200,000 characters.</li>
 <li><strong>Only the server writes the figures of the conversation</strong>; an entry of state written by the model is removed, and a visual never queries.</li>
-<li><strong>A saved artifact runs no script of its HTML</strong>: its page allows the scripts of the server only (<code>script-src 'self'</code>).</li>
+<li><strong>A saved artifact runs its scripts in a sandboxed frame only</strong>: its page is a Host that holds the HTML as escaped JSON, never as markup, and shows it with <code>embedDashboard</code>; the frame has an opaque origin and no network.</li>
 </ul>
 <p>More in <a href="../mcp-apps/#security">MCP Apps, Security</a> and the <a href="../security/">security model</a>.</p>
 <h2 id="known-limits">Known limits<a class="headerlink" href="#known-limits" title="Permanent link">¶</a></h2>
