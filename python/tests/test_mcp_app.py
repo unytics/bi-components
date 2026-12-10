@@ -63,6 +63,17 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("- sales: date, region, revenue", text)
         self.assertTrue(text.rstrip().endswith("Today is 2026-12-09."))
 
+    def test_a_dashboard_in_a_claude_artifact_only_when_asked(self):
+        self.assertNotIn("Claude artifact", reference_text(CAPABILITIES))
+        text = reference_text(CAPABILITIES, artifact=True)
+        self.assertIn("## A dashboard in a Claude artifact", text)
+        self.assertIn('<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>', text)
+        self.assertIn('{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}', text)
+        self.assertIn("no date written in the page", text)
+        self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, artifact="https://example.com/b.js"))
+        # Short: it goes in a prompt
+        self.assertLess(len(text) - len(reference_text(CAPABILITIES)), 900)
+
     def test_the_comparisons_of_the_engine(self):
         self.assertIn('compare="year" (Same period, a year before)', engine_text(CAPABILITIES))
         self.assertNotIn("own", engine_text(CAPABILITIES))

@@ -50,7 +50,9 @@ def test_the_tools_and_their_audience():
     assert sorted(tools) == ["bi_components_reference", "query_data", "run_queries", "show_dashboard"]
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
     assert tools["show_dashboard"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["model", "app"]}
-    assert tools["run_queries"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["app"]}
+    # run_queries is for the dashboards: the MCP App, and a Claude artifact, which only sees what the model sees
+    assert tools["run_queries"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["model", "app"]}
+    assert "not by the model" in tools["run_queries"]["description"] and "query_data" in tools["run_queries"]["description"]
     assert "ui" not in tools["query_data"].get("_meta", {})
 
 
@@ -237,3 +239,34 @@ def test_run_queries_answers_each_query_and_refuses_a_view_outside_the_allowed_t
 def test_run_queries_refuses_too_many_queries():
     result = call("run_queries", {"queries": {str(i): {"mode": "semantic", "metrics": ["revenue"]} for i in range(101)}})
     assert result.is_error
+
+
+def test_run_queries_answers_as_structured_content_with_a_short_text():
+    result = call("run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}})
+    assert not result.is_error
+    assert result.structured_content == {"answers": result.structured_content["answers"]}
+    assert len(result.structured_content["answers"]["a"]["rows"]) == 12
+    assert result.content[0].text == "1 queries answered, 0 refused."
+
+
+def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypatch):
+    by_day = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"], "date_granularity": "day", "limit": 2001}
+    result = call("run_queries", {"queries": {"days": by_day}})
+    assert "more than 2000 rows" in result.structured_content["answers"]["days"]["error"]
+    monkeypatch.setattr(server, "MAX_BYTES", 600)
+    result = call("run_queries", {"queries": {"stores": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}})
+    assert "more than 0 KB" in result.structured_content["answers"]["stores"]["error"]
+    monkeypatch.setattr(server, "MAX_BYTES", 256 * 1024)
+    queries = {name: {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]} for name in ("a", "b")}
+    weight = len(json.dumps(call("run_queries", {"queries": {"a": queries["a"]}}).structured_content["answers"]["a"], ensure_ascii=False))
+    monkeypatch.setattr(server, "MAX_BATCH_BYTES", weight + 100)  # room for one answer, not two
+    answers = call("run_queries", {"queries": queries}).structured_content["answers"]
+    assert "rows" in answers["a"]
+    assert f"answers of this batch are more than {(weight + 100) // 1024} KB" in answers["b"]["error"]
+
+
+def test_the_reference_says_how_to_write_a_dashboard_in_a_claude_artifact():
+    text = call("bi_components_reference", {}).content[0].text
+    assert "## A dashboard in a Claude artifact" in text
+    assert '<source-claude-mcp server="NAME"></source-claude-mcp>' in text
+    assert '{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}' in text

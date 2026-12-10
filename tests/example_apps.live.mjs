@@ -57,7 +57,7 @@ if (MCP_URL) {
     const { tools } = await rpc('tools/list');
     assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'query_data', 'run_queries', 'show_dashboard']);
     assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint), 'every tool is read-only');
-    assert.deepEqual(tools.find((tool) => tool.name === 'run_queries')._meta.ui.visibility, ['app']);
+    assert.deepEqual(tools.find((tool) => tool.name === 'run_queries')._meta.ui.visibility, ['model', 'app']);  // a Claude artifact calls it too
     const { contents: [page] } = await rpc('resources/read', { uri: 'ui://bi-components/dashboard.html' });
     assert.equal(page.mimeType, 'text/html;profile=mcp-app');
     // The interface loads the library from the server itself, which answers it to a frame of any origin

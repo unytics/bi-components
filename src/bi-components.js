@@ -15,6 +15,8 @@
 //   a token for the viewer (cube.js);
 // - in a page of your own with <source-supabase url="https://<project>.supabase.co">: Postgres, through the
 //   function bi.bi_query, with the session of the signed-in user (supabase.js);
+// - in a Claude artifact with <source-claude-mcp server="Sales MCP">: an MCP connector of the person who looks at
+//   it, through the capability of the page window.claude.use("mcp") (claude-mcp.js);
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
 //   and the connectors of a page are never run there.
@@ -29,7 +31,8 @@ else {
   import('./connectors/http-api.js');
   import('./connectors/cube.js');
   import('./connectors/supabase.js');
-  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api>, <source-cube> or <source-supabase>
+  import('./connectors/claude-mcp.js');
+  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api>, <source-cube>, <source-supabase> or <source-claude-mcp>
   import('./components/source_tables.js');
   import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
 }

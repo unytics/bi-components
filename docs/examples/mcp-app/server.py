@@ -11,7 +11,9 @@ Four tools, written with FastMCP on the modules of the Python package:
 - show_dashboard (for the model): checks the HTML (validate_dashboard), then writes in it one entry of state per
   result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with
   no query. A dashboard of measures only is live: its interface asks run_queries;
-- run_queries (for the interface only): the queries of a live dashboard, checked and answered (answer_batch).
+- run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered
+  (answer_batch). Visible to the model too, so that a Claude artifact with source-claude-mcp can call it: an
+  artifact is not an MCP App, and does not see a tool kept for the app.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
 the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
@@ -77,6 +79,7 @@ MAX_BYTES = 256 * 1024          # its size, as JSON
 EXTRACT_ROWS = 20               # the rows the model reads
 MAX_HTML = 200_000
 MAX_QUERIES = 100
+MAX_BATCH_BYTES = 1024 * 1024   # the answers of one call of run_queries, as JSON
 MAX_RESULTS = 200               # results kept in memory (their specs: ten times more)
 MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component")
 
@@ -239,7 +242,7 @@ def dashboard_page() -> str:
 def bi_components_reference() -> str:
     """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
     dimensions of the sales, what query_data may read, and the rules of the frame."""
-    return reference_text(CAPABILITIES, context=CONTEXT)
+    return reference_text(CAPABILITIES, context=CONTEXT, artifact=True)
 
 
 @mcp.tool(title="Read figures", annotations=READ_ONLY)
@@ -329,12 +332,14 @@ def show_dashboard(
 
 @mcp.tool(
     title="Run the queries of a dashboard", annotations=READ_ONLY,
-    app=AppConfig(resource_uri=RESOURCE_URI, visibility=["app"]),
+    app=AppConfig(resource_uri=RESOURCE_URI, visibility=["model", "app"]),
 )
 def run_queries(
-    queries: Annotated[dict[str, Any], Field(description="{ id: query }")],
+    queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
 ) -> ToolResult:
-    """Used by the dashboard itself, not by the model."""
+    """Called by the dashboards themselves (the interface of show_dashboard, or a Claude artifact with
+    source-claude-mcp), not by the model: to read figures, call query_data. Answers each query of a batch:
+    structuredContent { answers: { id: { rows, meta } | { error } } }."""
     if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
         return refused(f"queries must be an object of at most {MAX_QUERIES} queries")
     computed_at = now()
@@ -349,9 +354,22 @@ def run_queries(
         return engine.query(spec, RIGHTS)
 
     answers = answer_batch(queries, resolve, max_queries=MAX_QUERIES)["answers"]
-    for answer in answers.values():
-        if "rows" in answer:
-            answer["meta"] = {**answer["meta"], "computed_at": computed_at}
+    # The same limits as a result of query_data, and one for the whole batch: a page, not an export
+    size = 0
+    for name, answer in answers.items():
+        if "rows" not in answer:
+            continue
+        answer["meta"] = {**answer["meta"], "computed_at": computed_at}
+        if len(answer["rows"]) > MAX_ROWS:
+            answers[name] = {"error": f"The result has more than {MAX_ROWS} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
+            continue
+        weight = len(json.dumps(answer, ensure_ascii=False, default=str))
+        if weight > MAX_BYTES:
+            answers[name] = {"error": f"The result is more than {MAX_BYTES // 1024} KB: aggregate more, or ask for fewer columns."}
+        elif size + weight > MAX_BATCH_BYTES:
+            answers[name] = {"error": f"The answers of this batch are more than {MAX_BATCH_BYTES // 1024} KB: fewer components, or more aggregated figures."}
+        else:
+            size += weight
     refused_count = sum(1 for answer in answers.values() if "error" in answer)
     return ToolResult(
         content=text(f"{len(answers) - refused_count} queries answered, {refused_count} refused."),
