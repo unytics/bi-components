@@ -1,15 +1,17 @@
-// The look of a dashboard in a page of its own (a Claude artifact, a plain HTML page): bi-components.js, loaded by
-// a classic <script>, adds layout.css and the font Inter from its own folder, so that the page looks as a frame of
-// embedDashboard does with the same tags. Not in a frame of embedDashboard (it has both), not in a page that links a
-// layout.css itself, not when the script says data-layout="false", and not as a module or in a bundle (no
-// `document.currentScript` named bi-components.js: an application styles its own pages).
+// The look of a dashboard in a page of its own (a Claude artifact, a plain HTML page, served or opened from disk):
+// bi-components.js, loaded by a classic <script> from an http(s) or file: address, adds layout.css and the font Inter
+// from its own folder, so that the page looks as a frame of embedDashboard does with the same tags. Not in a frame of
+// embedDashboard (it has both), not in a page that links a layout.css itself, not when the script says
+// data-layout="false", and not as a module or in a bundle (no `document.currentScript` named bi-components.js: an
+// application styles its own pages).
 import { isLayoutStylesheet, isLibraryScript } from './page_tags.js';
 
 // dist/inter.woff2: Inter (SIL Open Font License, dist/inter-LICENSE.txt), latin, every weight
 export const FONT_FILE = 'inter.woff2';
 export const FONT_STACK = '"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-// The files next to the script, or null when the script is not bi-components.js
+// The files next to the script, or null when the script is not bi-components.js, or not at an http(s) or file:
+// address (blob:, data:...: no folder to read them from)
 export function pageStyleFiles(src) {
   let url;
   try {
@@ -18,7 +20,7 @@ export function pageStyleFiles(src) {
   catch {
     return null;
   }
-  if (!/^https?:$/.test(url.protocol) || !isLibraryScript(url.pathname)) {
+  if (!/^(https?|file):$/.test(url.protocol) || !isLibraryScript(url.pathname)) {
     return null;
   }
   return { layout: new URL('layout.css', url).href, font: new URL(FONT_FILE, url).href };

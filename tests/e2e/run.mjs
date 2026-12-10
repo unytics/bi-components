@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { launch, startServer, open, settle, dashboardFrame, HELPERS, ROOT } from './harness.mjs';
 
 const session = await launch();
@@ -1023,6 +1024,21 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   assert.ok(await plain.evaluate(() => document.fonts.check('16px Inter')));
   assert.deepEqual(plain.problems, []);
   await plain.close();
+});
+
+await check('a plain page opened from disk (file://): layout.css added by bi-components.js from its folder, and applied', async () => {
+  const address = pathToFileURL(path.join(ROOT, 'tests/e2e/pages/page_style_file.html')).href;
+  const layout = pathToFileURL(path.join(ROOT, 'dist/layout.css')).href;
+  const page = await open(context, address);
+  await page.waitForFunction(() => document.getElementById('bic-layout')?.sheet);
+  assert.equal(await page.evaluate(() => document.getElementById('bic-layout').href), layout);
+  assert.ok((await page.evaluate(() => document.getElementById('bic-font').textContent)).includes(`url("${layout.replace(/layout\.css$/, 'inter.woff2')}")`));
+  // The rules of layout.css apply: the body is the grid of a dashboard, with no margin
+  const body = await page.evaluate(() => { const style = getComputedStyle(document.body); return { display: style.display, margin: style.margin }; });
+  assert.deepEqual(body, { display: 'grid', margin: '0px' });
+  // Not the font itself: a browser may refuse a font at a file: address (Firefox), and the page then uses the fallback
+  assert.deepEqual(page.problems.filter((problem) => !problem.includes('inter.woff2')), []);
+  await page.close();
 });
 
 await check('the same HTML with a <source-view>: its view goes with the queries on its name, to run_queries and to <source-api>', async () => {

@@ -27,6 +27,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Fixed
 
+- A plain HTML page opened from disk (`file://`) that loads `bi-components.js` with a classic `<script>` gets `layout.css` and the font Inter from the folder of that script, as a served page does: only an `http(s)` script got them (`pageStyleFiles` in `src/page_style.js`). A script at a `blob:` or `data:` address still adds nothing. A browser may refuse the font at a `file:` address (Firefox): the page then uses the system font.
 - A tag that cites a result of the conversation (`table="q_..."`) takes `column as Label`: `measure="ca_2025 as CA 2025"` reads the column `ca_2025` and shows "CA 2025", `sort-by` names the label or the column, and `by` may label its columns too. `show_dashboard` refused it ("has no column ca_2025 as CA 2025"), and so did the browser. In the browser (`src/state_results.js`) and on the server (`result_problems`), with tests in both.
 - `<data-table>` no longer cuts a word in the middle in a narrow frame ("Sout h"): a column is as wide as its longest word at least (`overflow-wrap: break-word`, not `anywhere`), and the table scrolls instead.
 
