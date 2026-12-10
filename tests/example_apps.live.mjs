@@ -12,8 +12,9 @@
 // - the chat: a recorded question draws the refused dashboard's errors, then a dashboard whose components are all
 //   drawn with data from the server, with no console error;
 // - MCP: initialize, tools/list, the resource of the interface and the library it loads, query_data then
-//   show_dashboard (the rows of the result kept in the dashboard, a wrong dashboard refused), run_queries (a view
-//   outside the allowed tables refused);
+//   show_dashboard (the rows of the result kept in the dashboard, a live or wrong dashboard refused), run_queries (a
+//   view outside the allowed tables refused), save_artifact and the page of the saved artifact, drawn in Chromium
+//   with its queries answered by the server;
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
 
 import assert from 'node:assert/strict';
@@ -55,14 +56,16 @@ if (MCP_URL) {
     const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'bi-components-tests', version: '1' } });
     assert.equal(init.serverInfo.name, 'bi-components-dashboards');
     const { tools } = await rpc('tools/list');
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'query_data', 'run_queries', 'show_dashboard']);
-    assert.ok(tools.every((tool) => tool.annotations?.readOnlyHint), 'every tool is read-only');
-    assert.deepEqual(tools.find((tool) => tool.name === 'run_queries')._meta.ui.visibility, ['model', 'app']);  // a Claude artifact calls it too
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ['bi_components_reference', 'query_data', 'run_queries', 'save_artifact', 'show_dashboard']);
+    assert.ok(tools.every((tool) => tool.name === 'save_artifact' || tool.annotations?.readOnlyHint), 'every tool but save_artifact is read-only');
+    assert.equal(tools.find((tool) => tool.name === 'run_queries')._meta?.ui, undefined);  // for a Claude artifact, which sees what the model sees
+    assert.deepEqual(tools.find((tool) => tool.name === 'save_artifact')._meta.ui.visibility, ['model']);
     const { contents: [page] } = await rpc('resources/read', { uri: 'ui://bi-components/dashboard.html' });
     assert.equal(page.mimeType, 'text/html;profile=mcp-app');
     // The interface loads the library from the server itself, which answers it to a frame of any origin
     const script = page.text.match(/from "([^"]+bi-components-host\.js)"/)[1];
-    assert.deepEqual(page._meta.ui.csp.resourceDomains, [new URL(script).origin]);
+    // The server, and jsDelivr: a result is shown with the version of the library that checked it
+    assert.deepEqual(page._meta.ui.csp.resourceDomains, [new URL(script).origin, 'https://cdn.jsdelivr.net']);
     const library = await fetch(new URL('static/bi-components-host.js', `${MCP_URL.replace(/\/$/, '')}/`));
     assert.equal(library.status, 200);
     assert.equal(library.headers.get('access-control-allow-origin'), '*');
@@ -80,27 +83,34 @@ if (MCP_URL) {
   });
 
   await check('MCP: query_data, then show_dashboard keeps the rows of the result it cites; a wrong dashboard is refused', async () => {
-    const read = await rpc('tools/call', { name: 'query_data', arguments: { measures: ['revenue', 'tickets'], by: ['region'], period: ['2026-11-01', '2026-11-30'] } });
+    // The data move every day (they end yesterday): every date, and the totals the engine gives run_queries too
+    const read = await rpc('tools/call', { name: 'query_data', arguments: { measures: ['revenue', 'tickets'], by: ['region'] } });
     assert.ok(!read.isError, JSON.stringify(read.content));
     const extract = JSON.parse(read.content[0].text.split('\n')[0]);
     assert.match(extract.id, /^q_[0-9a-f]{8}$/);
-    assert.equal(extract.totals.revenue, 1690700);
+    const answered = await rpc('tools/call', { name: 'run_queries', arguments: { queries: { all: { mode: 'semantic', metrics: ['revenue'], dimensions: [] } } } });
+    assert.equal(extract.totals.revenue, answered.structuredContent.answers.all.rows[0].revenue);
     const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="revenue"></bar-chart>` } });
     assert.ok(!shown.isError, JSON.stringify(shown.content));
     assert.ok(shown.structuredContent.html.includes(`data-bi-state="${extract.id}"`));
+    assert.match(shown.structuredContent.version, /^\d+\.\d+\.\d+/);
     // A model names the columns of a result with labels of its own
-    const sql = "select region, sum(revenue) filter (where date between '2025-09-01' and '2025-11-30') as ca_2025, sum(revenue) filter (where date between '2026-09-01' and '2026-11-30') as ca_2026, ca_2026 / ca_2025 - 1 as evolution from sales group by region";
+    const sql = "select region, sum(revenue) filter (where date < current_date - interval 200 day) as ca_2025, sum(revenue) filter (where date >= current_date - interval 200 day) as ca_2026, ca_2026 / ca_2025 - 1 as evolution from sales group by region";
     const compared = JSON.parse((await rpc('tools/call', { name: 'query_data', arguments: { sql } })).content[0].text.split('\n')[0]).id;
     const labels = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${compared}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>` } });
     assert.ok(!labels.isError, JSON.stringify(labels.content));
-    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="profit" by="region"></bar-chart>' } });
+    const refused = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="region" measure="profit"></bar-chart>` } });
     assert.equal(refused.isError, true);
     assert.match(refused.content[0].text, /profit/);
+    // A live dashboard is an artifact, never a visual of the conversation
+    const live = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: '<bar-chart measure="revenue" by="region"></bar-chart>' } });
+    assert.equal(live.isError, true);
+    assert.match(live.content[0].text, /reads no result of query_data/);
   });
 
   await check('MCP: run_queries answers a live dashboard from DuckDB, and refuses a view outside the allowed tables', async () => {
     const result = await rpc('tools/call', { name: 'run_queries', arguments: { queries: {
-      a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'], date_range: ['2026-11-01', '2026-11-30'] },
+      a: { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] },
       b: { mode: 'table', table: 'leak', metrics: ['count(*)'], dimensions: [], view: { sql: 'select * from information_schema.tables' } },
     } } });
     assert.ok(!result.isError, JSON.stringify(result.content));
@@ -113,7 +123,7 @@ if (MCP_URL) {
 
 // --- the pages, in Chromium ---
 
-const pages = [AI_SDK_URL, CUBE_BACKEND_URL].some(Boolean);
+const pages = [AI_SDK_URL, MCP_URL, CUBE_BACKEND_URL].some(Boolean);
 const playwright = pages ? await loadPlaywright() : null;
 if (pages && !playwright) {
   console.log('Playwright is not installed: the pages of the example applications are not checked.');
@@ -172,6 +182,30 @@ if (AI_SDK_URL) {
   await check('AI SDK: a recorded question draws a dashboard answered by the server', () => checkChat(AI_SDK_URL, async (page, question) => {
     await page.getByRole('button', { name: question }).click();
   }));
+}
+
+if (MCP_URL) {
+  await check('MCP: save_artifact keeps a live dashboard, whose page draws every component with the queries of this server', async () => {
+    const version = (await rpc('tools/call', { name: 'bi_components_reference', arguments: {} })).content[0].text.match(/bi-components@([0-9.]+)\/dist\/bi-components\.js/)[1];
+    const html = [
+      `<script src="https://cdn.jsdelivr.net/npm/bi-components@${version}/dist/bi-components.js" defer></script>`,
+      '<period-filter default="this_month"></period-filter>',
+      '<score-card measure="revenue"></score-card>',
+      '<bar-chart measure="revenue" by="region"></bar-chart>',
+      '<source-view name="south" date-column="date">select date, store, revenue from sales where region = \'South\'</source-view>',
+      '<data-table table="south" by="store" measure="sum(revenue) as revenue"></data-table>',
+    ].join('\n');
+    const saved = await rpc('tools/call', { name: 'save_artifact', arguments: { title: 'Stores (test)', html } });
+    assert.ok(!saved.isError, JSON.stringify(saved.content));
+    const { id, version: artifactVersion, url } = saved.structuredContent;
+    assert.equal(artifactVersion, 1);
+    assert.equal(url, `${MCP_URL.replace(/\/$/, '')}/artifacts/${id}`);
+    const page = await open(url);
+    const { states } = await drawnDashboard(page, { frames: false });
+    assert.equal(states.length, 3, states.join(' '));
+    assert.deepEqual(page.problems, []);  // a script refused by the policy of the page would be one
+    await page.context().close();
+  });
 }
 
 if (CUBE_BACKEND_URL) {

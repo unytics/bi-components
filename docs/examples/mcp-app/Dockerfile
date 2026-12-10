@@ -1,5 +1,5 @@
 # The MCP server of the example as one image, for Cloud Run (or any container platform): a remote MCP server over
-# streamable HTTP, read-only, on fake sales that never change. It serves https://unytics.io/bi-components/examples/mcp-app/mcp
+# streamable HTTP, on fake sales (their dates moved to end yesterday). It serves https://unytics.io/bi-components/examples/mcp-app/mcp
 # (deployed by .github/workflows/deploy-example-apps.yml, behind the Cloudflare Worker).
 #
 # Build from the root of the repository: Node.js builds dist/ (the files the interface loads), then the image runs

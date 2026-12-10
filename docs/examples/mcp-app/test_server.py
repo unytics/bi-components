@@ -1,5 +1,6 @@
 """The MCP server of the example, through the in-memory client of FastMCP: the tools and their _meta.ui, the resource
-and its policy, query_data, show_dashboard with the entries of state, run_queries.
+and its policy, query_data, show_dashboard with the entries of state (frozen figures only), run_queries,
+save_artifact and the page of a saved artifact, the data moved to end yesterday.
 
     pytest docs/examples/mcp-app          # from the root of the repository, with requirements.txt installed
 """
@@ -7,14 +8,21 @@ and its policy, query_data, show_dashboard with the entries of state, run_querie
 from __future__ import annotations
 
 import asyncio
+import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
+import duckdb
+
 import pytest
+from bi_components.mcp_app import library_version
 from fastmcp import Client
 
+# Today, for the server: the file ends on 9 December 2026, so its dates are not moved and the figures below hold
+os.environ["DEMO_TODAY"] = "2026-12-10"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import server  # noqa: E402
 
@@ -47,21 +55,29 @@ def state_entries(html: str) -> dict[str, dict]:
 
 def test_the_tools_and_their_audience():
     tools = {tool.name: tool.model_dump(by_alias=True, exclude_none=True) for tool in run(lambda client: client.list_tools())}
-    assert sorted(tools) == ["bi_components_reference", "query_data", "run_queries", "show_dashboard"]
-    assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
+    assert sorted(tools) == ["bi_components_reference", "query_data", "run_queries", "save_artifact", "show_dashboard"]
+    assert all(tool["annotations"]["readOnlyHint"] for name, tool in tools.items() if name != "save_artifact")
     assert tools["show_dashboard"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["model", "app"]}
-    # run_queries is for the dashboards: the MCP App, and a Claude artifact, which only sees what the model sees
-    assert tools["run_queries"]["_meta"]["ui"] == {"resourceUri": URI, "visibility": ["model", "app"]}
+    # run_queries is for a Claude artifact, which only sees what the model sees; the MCP App never calls it
+    assert "ui" not in tools["run_queries"].get("_meta", {})
     assert "not by the model" in tools["run_queries"]["description"] and "query_data" in tools["run_queries"]["description"]
     assert "ui" not in tools["query_data"].get("_meta", {})
+    # save_artifact writes: not read-only, for the model only, and only when the person asks
+    assert tools["save_artifact"]["annotations"]["readOnlyHint"] is False
+    assert tools["save_artifact"]["_meta"]["ui"] == {"visibility": ["model"]}
+    assert "only when the person asks" in tools["save_artifact"]["description"]
+    assert "same HTML" in tools["save_artifact"]["description"]
+    assert "show_artifact" not in json.dumps(tools)
 
 
 def test_the_resource_and_its_policy():
     listed = run(lambda client: client.list_resources())
-    assert [resource.model_dump(by_alias=True, exclude_none=True)["_meta"]["ui"] for resource in listed] == [{"csp": {"resourceDomains": ["http://localhost:8080"]}, "prefersBorder": False}]
+    # The server, and jsDelivr: a result is shown with the version of the library that checked it
+    domains = ["http://localhost:8080", "https://cdn.jsdelivr.net"]
+    assert [resource.model_dump(by_alias=True, exclude_none=True)["_meta"]["ui"] for resource in listed] == [{"csp": {"resourceDomains": domains}, "prefersBorder": False}]
     content = run(lambda client: client.read_resource(URI))[0]
     assert content.mime_type == "text/html;profile=mcp-app"
-    assert content.meta["ui"]["csp"] == {"resourceDomains": ["http://localhost:8080"]}
+    assert content.meta["ui"]["csp"] == {"resourceDomains": domains}
     # The interface loads the library from the server itself, under the MCP endpoint
     assert 'import { showMcpDashboard } from "http://localhost:8080/mcp/static/bi-components-host.js";' in content.text
     # Each dashboard gets Inter, served here too (the origin of resourceDomains covers it), and keeps the look of the
@@ -69,6 +85,8 @@ def test_the_resource_and_its_policy():
     options = json.loads(re.search(r"showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);", content.text).group(1))
     assert options["resources"] == ["http://localhost:8080/mcp/static/fonts/inter.css", "http://localhost:8080/mcp/static/fonts/inter-latin-wght-normal.woff2"]
     assert options["hostStyles"] is False
+    # The version of the files of the server: a result of this version is shown with them
+    assert options["version"] == library_version()
 
 
 def test_the_files_the_interface_loads_are_served_with_cors():
@@ -89,7 +107,9 @@ def test_the_reference():
     assert "# BI Components: tags and attributes" in text
     assert 'table="q_...", with by and measure naming its columns' in text
     assert "- basket: Average basket, eur." in text
-    assert "Today is 2026-12-09" in text
+    assert "Today is 2026-12-10: the data end yesterday, 2026-12-09." in text
+    assert f"bi-components@{library_version()}/dist/bi-components.js" in text
+    assert "save_artifact, with the same HTML" in text
 
 
 def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
@@ -137,6 +157,8 @@ def test_show_dashboard_writes_the_entries_of_the_results_it_cites_only():
     assert sum(row["revenue"] for row in entries[regions]["rows"]) == 1690700
     assert entries[regions]["meta"]["computed_at"]
     assert '{"revenue":1}' not in shown
+    # The version of the library that checked it, for the interface to show it with that version later
+    assert result.structured_content["version"] == library_version()
     # The model reads a summary, not the data
     text = result.content[0].text
     assert "2 components" in text and regions in text and "removed" in text
@@ -184,15 +206,31 @@ def test_a_result_no_longer_in_memory_is_computed_again_from_its_query():
     assert state_entries(result.structured_content["html"])[name]["rows"] == first["rows"]
 
 
-def test_a_live_dashboard_has_no_state():
-    result = call("show_dashboard", {"html": '<period-filter></period-filter>\n<bar-chart measure="revenue" by="region" compare="year"></bar-chart>'})
-    assert not result.is_error, result.content[0].text
-    assert "data-bi-state" not in result.structured_content["html"]
-    assert "live dashboard" in result.content[0].text
+@pytest.mark.parametrize("html", [
+    '<bar-chart measure="revenue" by="region"></bar-chart>',
+    '<period-filter></period-filter>\n<bar-chart measure="revenue" by="region" compare="year"></bar-chart>',
+    '<source-view name="south" date-column="date">select date, store, revenue from sales</source-view>\n<bar-chart table="south" measure="sum(revenue)" by="store"></bar-chart>',
+])
+def test_show_dashboard_refuses_a_live_dashboard(html):
+    result = call("show_dashboard", {"html": html})
+    assert result.is_error and result.structured_content is None
+    text = result.content[0].text
+    assert "reads no result of query_data" in text
+    assert "call query_data, then cite its result" in text and "Claude artifact" in text
+
+
+def test_show_dashboard_refuses_any_filter_even_next_to_a_live_component():
+    name, _ = query(measures=["revenue"], by=["region"], period=["2026-11-01", "2026-11-30"])
+    for html in [
+        f'<value-filter dimension="region" choices="North, South"></value-filter>\n<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>',
+        f'<period-filter default="this_month"></period-filter>\n<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>\n<score-card measure="revenue"></score-card>',
+    ]:
+        result = call("show_dashboard", {"html": html})
+        assert result.is_error and "cannot be filtered" in result.content[0].text, result.content[0].text
 
 
 @pytest.mark.parametrize("html, message", [
-    ('<bar-chart measure="profit" by="region"></bar-chart>', "profit"),
+    ('<bar-chart table="q_00000000" by="region" measure="profit"></bar-chart>', "not a result of query_data"),
     ('<bar-chart table="q_00000000" by="region" measure="revenue"></bar-chart>', "not a result of query_data"),
     ('<bar-chart table="sales" by="region" measure="sum(revenue)"></bar-chart>', "Unknown table: sales"),
     ('<fancy-chart></fancy-chart>', "fancy-chart"),
@@ -265,22 +303,131 @@ def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypat
     assert f"answers of this batch are more than {(weight + 100) // 1024} KB" in answers["b"]["error"]
 
 
-def test_the_reference_says_how_to_write_a_dashboard_in_a_claude_artifact():
+def test_the_reference_says_how_to_write_a_live_dashboard_in_a_claude_artifact():
     text = call("bi_components_reference", {}).content[0].text
-    assert "## A dashboard in a Claude artifact" in text
-    assert "with no source tag" in text
-    assert '{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}' in text
+    assert "## A live dashboard in a Claude artifact" in text
+    assert 'default="this_month" for "this month"' in text
+    assert "show_dashboard shows frozen figures only" in text
 
 
-def test_the_html_of_an_artifact_is_shown_as_it_is():
-    # The same HTML as in a Claude artifact: its script line (and a layout.css) are accepted, the frame removes them
-    html = (
-        '<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>\n'
-        '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">\n'
-        '<period-filter default="90d"></period-filter>\n<bar-chart measure="revenue" by="region"></bar-chart>'
-    )
-    result = call("show_dashboard", {"html": html})
+# --- save_artifact, and the page of a saved artifact ---
+
+ARTIFACT = (
+    '<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>\n'
+    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">\n'
+    '<period-filter default="this_month"></period-filter>\n<value-filter dimension="region"></value-filter>\n'
+    '<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="store"></bar-chart>\n'
+    '<source-view name="south" date-column="date">select date, store, revenue from sales where region = \'South\'</source-view>\n'
+    '<data-table table="south" by="store" measure="sum(revenue) as revenue"></data-table>'
+)
+
+
+def save(**arguments):
+    return call("save_artifact", {"title": "Stores", "html": ARTIFACT, **arguments})
+
+
+def test_save_artifact_saves_a_live_dashboard_and_its_versions():
+    result = save()
     assert not result.is_error, result.content[0].text
-    # Any other script is still refused
-    refused = call("show_dashboard", {"html": '<script src="https://cdn.example/chart.js"></script>\n<bar-chart measure="revenue" by="region"></bar-chart>'})
-    assert refused.is_error and "cannot load an address" in refused.content[0].text
+    saved = result.structured_content
+    assert re.fullmatch(r"[0-9a-f]{16}", saved["id"])
+    assert saved == {"id": saved["id"], "version": 1, "url": f"http://localhost:8080/mcp/artifacts/{saved['id']}"}
+    assert saved["url"] in result.content[0].text
+    kept = server.artifacts.get(saved["id"])
+    assert kept["title"] == "Stores" and kept["html"] == ARTIFACT and kept["author"] is None and kept["created_at"]
+    # The same artifact again: a new version, the latest shown; another call without id: another artifact
+    again = save(title="Stores, by region", artifact=saved["id"]).structured_content
+    assert (again["id"], again["version"]) == (saved["id"], 2)
+    assert server.artifacts.get(saved["id"])["title"] == "Stores, by region"
+    assert server.artifacts.get(saved["id"], 1)["title"] == "Stores"
+    assert save().structured_content["id"] != saved["id"]
+    unknown = save(artifact="0" * 16)
+    assert unknown.is_error and "leave artifact out" in unknown.content[0].text
+
+
+@pytest.mark.parametrize("html, message", [
+    ('<bar-chart table="q_1a2b3c4d" by="region" measure="revenue"></bar-chart>', "reads no result of query_data"),
+    ('<source-view name="november" date-column="date">select date, revenue from sales where date >= \'2026-11-01\'</source-view>\n'
+     '<bar-chart table="november" measure="sum(revenue)" by="date"></bar-chart>', "writes the dates 2026-11-01"),
+    ('<source-view name="leak">select * from information_schema.tables</source-view>\n<data-table table="leak" by="table_name" measure="count(*)"></data-table>', "information_schema"),
+    ('<bar-chart measure="profit" by="region"></bar-chart>', "profit"),
+    ('<p>No component</p>', "no component"),
+])
+def test_save_artifact_refuses_what_a_live_dashboard_may_not_hold(html, message):
+    result = call("save_artifact", {"title": "Wrong", "html": html})
+    assert result.is_error and "was not saved" in result.content[0].text
+    assert message in result.content[0].text, result.content[0].text
+
+
+def test_the_page_of_a_saved_artifact_asks_the_api_of_this_server():
+    from fastapi.testclient import TestClient
+    client = TestClient(server.app)
+    saved = save().structured_content
+    response = client.get(f"/mcp/artifacts/{saved['id']}")
+    assert response.status_code == 200 and "text/html" in response.headers["content-type"]
+    page = response.text
+    # The same tags, the library of this server instead of jsDelivr, and a <source-api> to /api/queries
+    assert "<title>Stores</title>" in page
+    assert '<script src="/mcp/static/bi-components.js" defer></script>' in page
+    assert '<source-api url="/mcp/api/queries"></source-api>' in page
+    assert "cdn.jsdelivr.net" not in page
+    assert '<bar-chart measure="revenue" by="store"></bar-chart>' in page and "<source-view name=\"south\"" in page
+    # Written by a model: no script of its own runs on this origin
+    policy = response.headers["content-security-policy"]
+    assert "script-src 'self'" in policy and "unsafe-inline" not in policy.split("style-src")[0]
+    assert client.get(f"/mcp/artifacts/{saved['id']}?version=1").status_code == 200
+    assert client.get(f"/mcp/artifacts/{saved['id']}?version=9").status_code == 404
+    assert client.get("/mcp/artifacts/nothing").status_code == 404
+
+
+def test_the_api_of_the_artifacts_is_run_queries():
+    from fastapi.testclient import TestClient
+    client = TestClient(server.app)
+    queries = {
+        "named": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "date_range": ["2026-11-01", "2026-11-30"]},
+        "view": {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "view": {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}},
+        "outside": {"mode": "table", "table": "leak", "metrics": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
+    }
+    answers = client.post("/mcp/api/queries", json={"queries": queries}).json()["answers"]
+    by_tool = call("run_queries", {"queries": queries}).structured_content["answers"]
+    assert sum(row["revenue"] for row in answers["named"]["rows"]) == 1690700
+    rows = lambda answer: sorted(answer["rows"], key=lambda row: json.dumps(row, sort_keys=True))  # noqa: E731 - no order asked
+    assert rows(answers["named"]) == rows(by_tool["named"])
+    assert rows(answers["view"]) == rows(by_tool["view"])
+    assert "may not read" in answers["outside"]["error"]
+    assert client.post("/mcp/api/queries", json={"queries": "no"}).status_code == 400
+
+
+# --- the data, moved so that they end yesterday ---
+
+def test_the_data_end_yesterday_whatever_the_day():
+    path = server.DATA / "sales.csv"
+    for today, shift in [(datetime.date(2026, 12, 10), 0), (datetime.date(2027, 3, 1), 81), (datetime.date(2026, 12, 1), -9)]:
+        connection = duckdb.connect(":memory:")
+        assert server.load_sales(connection, path, today) == shift
+        first, last, rows = connection.execute("select min(date), max(date), count(*) from sales").fetchone()
+        assert last == today - datetime.timedelta(days=1)
+        assert first == datetime.date(2025, 9, 1) + datetime.timedelta(days=shift)
+        assert rows == 12 * ((datetime.date(2025, 12, 31) - datetime.date(2025, 9, 1)).days + 1 + (datetime.date(2026, 12, 9) - datetime.date(2026, 9, 1)).days + 1)
+    # The file itself is never changed, and the server of these tests did not move it
+    assert server.SHIFT == 0 and server.LAST_DAY == "2026-12-09"
+
+
+def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
+    name, _ = query(measures=["revenue"], by=["store"], time="day", period=["2026-09-01", "2026-11-30"])
+    html = f'<data-table table="{name}" by="store, date" measure="revenue"></data-table>'
+    shown = call("show_dashboard", {"html": html})
+    assert not shown.is_error, shown.content[0].text
+    size = len(json.dumps({"content": [{"type": "text", "text": shown.content[0].text}], "structuredContent": shown.structured_content}, ensure_ascii=False))
+    assert 30_000 < size <= server.MAX_SHOWN
+    monkeypatch.setattr(server, "MAX_SHOWN", size - 1)
+    refused = call("show_dashboard", {"html": html})
+    assert refused.is_error and refused.structured_content is None
+    assert f"more than {size - 1:,}" in refused.content[0].text and "Cite fewer results" in refused.content[0].text
+
+
+def test_a_result_of_query_data_fits_in_a_result_of_show_dashboard():
+    # Any one result fits under the cap, with room for its HTML
+    assert server.MAX_STATE_BYTES < server.MAX_SHOWN
+    refused = call("query_data", {"sql": "select date, store, region, revenue, tickets from sales where date >= '2026-09-01'"})
+    assert refused.is_error and "more than 100,000 characters" in refused.content[0].text

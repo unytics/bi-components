@@ -1,7 +1,8 @@
 // Generates docs/examples/data/sales.csv: the fake sales of the prototype of a conversation that keeps its figures
 // (docs/examples/conversation-artifacts/mock_server.js), frozen at 10:00 UTC on 9 December 2026. One row per store
 // and per day: twelve stores in four regions, September to December 2025 and September 2026 to 9 December 2026.
-// November 2026: 1,690,700 € and 24,940 tickets. The MCP server of docs/examples/mcp-app reads it.
+// November 2026: 1,690,700 € and 24,940 tickets. The MCP server of docs/examples/mcp-app reads it, its dates moved so
+// that the last one is yesterday (load_sales of its server.py).
 //   node docs/examples/data/generate_sales.mjs
 import { writeFileSync } from 'node:fs';
 import { query, reset } from '../conversation-artifacts/mock_server.js';

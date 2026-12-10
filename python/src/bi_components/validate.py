@@ -110,11 +110,17 @@ RAW_TEXT = ("script", "style")
 VOID = ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
 
 # The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
-# The components that show data, and the filters of the page: a filter in a page of frozen figures only (every
-# component reads a result of query_data, table="q_...") is an error. The figures of a result never change.
+# The components that show data, and the filters of the page: a filter in a page of frozen figures (a component reads
+# a result of query_data, table="q_...") is an error: the figures of a result never change. With frozen_only (the
+# conversation), every data component must read one.
 DATA_KINDS = ("chart", "value", "table", "explore")
 PAGE_FILTERS = ("period-filter", "value-filter", "option-filter")
 FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.'
+
+
+def _not_frozen(name: str) -> str:
+    return f'<{name}> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table="q_...". A live dashboard (named measures, filters) is an artifact.'
+
 ROW = "bi-row"
 OLD_CLASSES = {"bic-row": "bi-row", "bic-dashboard": "bi-dashboard"}
 
@@ -504,6 +510,7 @@ def validate_dashboard(
     checks: str = "engine",
     max_limit: int = 10000,
     views: Any = None,
+    frozen_only: bool = False,
     manifest: dict | None = None,  # noqa: A002 - another manifest than the one of the package (a test, a fork)
 ) -> dict[str, Any]:
     """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
@@ -519,6 +526,8 @@ def validate_dashboard(
     - `max_limit`: the biggest `limit` the engine accepts (`validate_spec`).
     - `views`: the `ViewRegistry` of the server, when the engine takes `<source-view>` (`capabilities.views`, which
       it gives when `capabilities` is not): each view is checked as the server will check it, with its columns.
+    - `frozen_only`: every component that shows data reads a result of query_data (`table="q_..."`), and no
+      filter of the page: a visual of the conversation (`show_dashboard`).
 
     Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
     if setup is not None and setup not in SETUPS:
@@ -650,10 +659,9 @@ def validate_dashboard(
     sources: dict[str, dict] = {}  # name -> {tag, date_column} of the first <source-table> or <source-view> of that name
     dated: list[dict] = []  # the tags with `table` the period of the page applies to, or that need a date column
     period_filter = False
-    # Frozen figures (table="q_..."): a filter of the page serves only the live components, if any
+    # Frozen figures (table="q_..."): no filter of the page next to them
     page_filters: list[tuple[str, int]] = []  # the names and lines of the <period-filter>, <value-filter> and <option-filter>
     frozen_data = 0
-    live_data = 0
     components = 0
     unknown_tags = 0
 
@@ -934,8 +942,8 @@ def validate_dashboard(
         if tag["kind"] in DATA_KINDS:
             if has_table and is_state_result(attrs.get("table")):
                 frozen_data += 1
-            else:
-                live_data += 1
+            elif frozen_only:
+                error("not-frozen", line, name, None, _not_frozen(name))
         if name in PAGE_FILTERS:
             page_filters.append((name, line))
         one_measure = (known.get("measure") or {}).get("type") == "measure"
@@ -1104,8 +1112,8 @@ def validate_dashboard(
     for name, lines_open in open_tags.items():
         for line in lines_open:
             error("unclosed-tag", line, name, None, f"<{name}> is not closed: what follows ends up inside it and disappears. Add </{name}>.")
-    # Every component of the page reads frozen figures: a filter would change nothing, and a reader would think it did
-    if frozen_data and not live_data:
+    # Frozen figures: a filter would change nothing, and a reader would think it did
+    if frozen_data or frozen_only:
         for name, line in page_filters:
             error("frozen-filter", line, name, None, FROZEN_FILTER)
     if not components and not unknown_tags:

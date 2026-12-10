@@ -931,7 +931,7 @@ await check('the connector of a page: a source tag installs its own, else Claude
   await claude.close();
 });
 
-await check('the same HTML: one fragment, with its script line, in embedDashboard, an MCP App, a Claude artifact and a plain page', async () => {
+await check('the same HTML: one fragment, with its script line, in embedDashboard, a Claude artifact and a plain page', async () => {
   const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
   const fragment = fragmentOf('same_html_plain.html');
   assert.equal(fragmentOf('same_html_claude.html'), fragment);
@@ -957,27 +957,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   assert.deepEqual(embed.problems, []);
   await embed.close();
 
-  step('2. an MCP App: the result of show_dashboard is the fragment, its queries go to run_queries');
-  const app = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=external`);
-  await app.addScriptTag({ url: `${url}/tests/e2e/pages/same_html_data.js` });
-  await app.evaluate(async () => {
-    const script = new URL('../../../dist/bi-components-host.js', location.href).href;
-    const resource = [
-      '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '</head>', '<body>', '<div id="dashboard"></div>',
-      '<script type="module">', `import { showMcpDashboard } from ${JSON.stringify(script)};`,
-      "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});", '<\/script>', '</body>', '</html>',
-    ].join('\n');
-    const html = await window.sameHtmlFragment();
-    window.startClient({ resource, domains: [new URL(script).origin], result: { content: [{ type: 'text', text: 'Dashboard shown.' }], structuredContent: { html } }, answer: async (queries) => window.sameHtmlRunQueries(queries) });
-  });
-  const appFrame = await dashboardFrame(app);
-  await drawn(appFrame, '150');
-  assert.ok((await app.evaluate(() => window.mcp.calls.length)) >= 1);
-  assert.equal(await appFrame.evaluate(() => document.body.querySelector('script')), null);
-  assert.deepEqual(app.problems, []);
-  await app.close();
-
-  step('3. a Claude artifact: no source tag, the connector that has run_queries is found, DuckDB never installed');
+  step('2. a Claude artifact: no source tag, the connector that has run_queries is found, DuckDB never installed');
   const claude = await open(context, `${url}/tests/e2e/pages/same_html_claude.html`);
   await drawn(claude, '300');  // kept (x1), then fresh (x2)
   const fake = await claude.evaluate(() => window.fakeClaude);
@@ -991,7 +971,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   assert.deepEqual(claude.problems, []);
   await claude.close();
 
-  step('3b. a Claude artifact whose connectors have no run_queries: a clear message, and Retry');
+  step('2b. a Claude artifact whose connectors have no run_queries: a clear message, and Retry');
   const missing = await open(context, `${url}/tests/e2e/pages/same_html_claude.html?scenario=no-server`);
   await settle(missing);
   assert.match(await text(missing, 'score-card'), /Aucun de vos connecteurs ne répond à run_queries/);
@@ -1000,7 +980,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   assert.deepEqual(missing.problems, []);
   await missing.close();
 
-  step('4. a plain page: its own source, and the look of a dashboard (layout.css, Inter) added by bi-components.js');
+  step('3. a plain page: its own source, and the look of a dashboard (layout.css, Inter) added by bi-components.js');
   const plain = await context.newPage();
   plain.problems = [];
   plain.on('console', (message) => message.type() === 'error' && plain.problems.push(`console.error: ${message.text()}`));
@@ -3186,46 +3166,44 @@ await check('views in a sandboxed frame: the frame never gets the SQL of a <sour
   await page.close();
 });
 
-await check('mcp app: the interface in a fake client draws the result of the server, batches its queries, takes its height and tells the model', async () => {
+await check('mcp app: the interface in a fake client draws the rows show_dashboard wrote in the result, takes its height, calls no tool, and a script of the dashboard reaches nothing', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html`);
   // Three frames deep: client > interface (policy of the client, frame-src 'none') > frame of the library > dashboard
   const frame = await dashboardFrame(page);
   await settle(frame);
   assert.equal(await frame.evaluate(() => window.origin), 'null');
-  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'bar-chart:ready']);
-  const mcp = () => page.evaluate(() => window.mcp);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:error', 'bar-chart:error']);
 
   step('the protocol');
-  let log = await mcp();
+  let log = await page.evaluate(() => window.mcp);
   assert.equal(log.initialize.protocolVersion, '2026-01-26');
   assert.equal(log.notifications[0], 'ui/initialize');
   assert.equal(log.notifications[1], 'ui/notifications/initialized');
   assert.ok(log.domains.length === 1, JSON.stringify(log.domains));
   // The result of the server is shown, never the raw arguments of the model
   assert.equal(await frame.evaluate(() => document.getElementById('raw')), null);
-  assert.ok(await frame.evaluate(() => document.querySelector('#countries') !== null));
 
-  step('the queries of a render leave together');
-  const queries = log.calls.reduce((sum, count) => sum + count, 0);
-  assert.ok(queries >= 3 && log.calls.length < queries, JSON.stringify(log.calls));
+  step('the figures of the entries of state');
+  assert.match(await text(frame, '#total'), /1[\s,.]?690[\s,.]?700/);
+  const regions = await frame.evaluate(() => document.querySelector('#regions').chart.getOption());
+  assert.deepEqual(regions.xAxis[0].data, ['North', 'Paris area', 'South', 'West']);
+  assert.deepEqual(regions.series[0].data.map((point) => (typeof point === 'object' ? point.value : point)), [350500, 554800, 428700, 356700]);
+  assert.match(await text(frame, '#stores'), /Dunkirk/);
+  // A result the page does not hold: said, and never asked of the server instead
+  assert.match(await text(frame, '#missing'), /Figures not kept: the result q_deadbeef is not in this page/);
+  // A tag that cites no result: no engine in the conversation
+  assert.match(await text(frame, '#live'), /results of query_data only/);
 
   step('the height of the dashboard, then of the interface');
   const viewHeight = (await page.locator('#view').boundingBox()).height;
-  assert.ok(log.sizes.length >= 1 && viewHeight > 500, `${viewHeight} ${JSON.stringify(log.sizes)}`);
+  assert.ok(log.sizes.length >= 1 && viewHeight > 400, `${viewHeight} ${JSON.stringify(log.sizes)}`);
   assert.equal(log.sizes.at(-1).height, Math.round(viewHeight));
 
-  step('a click on a bar filters the other components, and the model is told');
-  const before = await text(frame, '#card');
-  await clickChart(page, frame, '#countries', 'Italy');
-  assert.notEqual(await text(frame, '#card'), before);
-  await page.waitForFunction(() => window.mcp.contexts.some((context) => context.includes('country = Italy')), null, { timeout: 10000 });
-  log = await mcp();
-  const description = log.contexts.at(-1);
-  assert.match(description, /Filters: country = Italy\./);
-  assert.match(description, /count\(\*\) \(table orders\): 1 row/);
-  assert.match(description, /sum\(revenue\) by channel \(table orders\)/);
-
-  step('a script of the dashboard reaches nothing');
+  step('no tool is called, nothing is told to the model, and a script of the dashboard reaches nothing');
+  log = await page.evaluate(() => window.mcp);
+  assert.deepEqual(log.calls, []);
+  assert.ok(!log.notifications.includes('tools/call'));
+  assert.deepEqual(log.contexts, []);
   assert.deepEqual(log.messages, []);
   // It did post to every window above it: the client, which listens to its own frame only, ignored it
   assert.ok(log.strangers.includes('ui/message'), JSON.stringify(log.strangers));
@@ -3234,22 +3212,14 @@ await check('mcp app: the interface in a fake client draws the result of the ser
   await page.close();
 });
 
-await check('mcp app: a visual of the conversation reads the rows show_dashboard wrote in it, without any call of run_queries', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=state`);
+await check('mcp app: a result of a version jsDelivr cannot give is shown with the files of the server', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=labels&version=0.0.1`);
   const frame = await dashboardFrame(page);
   await settle(frame);
-  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:error']);
-  assert.match(await text(frame, '#total'), /1[\s,.]?690[\s,.]?700/);
-  const regions = await frame.evaluate(() => document.querySelector('#regions').chart.getOption());
-  assert.deepEqual(regions.xAxis[0].data, ['North', 'Paris area', 'South', 'West']);
-  assert.deepEqual(regions.series[0].data.map((point) => (typeof point === 'object' ? point.value : point)), [350500, 554800, 428700, 356700]);
-  assert.match(await text(frame, '#stores'), /Dunkirk/);
-  // A result the page does not hold: said, and never asked of the server instead
-  assert.match(await text(frame, '#missing'), /Figures not kept: the result q_deadbeef is not in this page/);
-  const log = await page.evaluate(() => window.mcp);
-  assert.deepEqual(log.calls, [], 'no call of run_queries');
-  assert.ok(!log.notifications.includes('tools/call'));
-  assert.deepEqual(page.problems, []);
+  assert.deepEqual(await states(frame), ['bar-chart:ready', 'data-table:ready', 'data-table:ready']);
+  assert.ok(await frame.evaluate(() => [...document.scripts].some((script) => script.src.endsWith('/dist/bi-components.js') && !script.src.includes('jsdelivr'))));
+  // The attempt on jsDelivr, refused, is the only problem
+  assert.ok(page.problems.every((problem) => /404|bi-components@0\.0\.1/.test(problem)), JSON.stringify(page.problems));
   await page.close();
 });
 
