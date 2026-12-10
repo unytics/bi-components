@@ -23,6 +23,7 @@ import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';
+import { FONT_FILE, fontCss } from '../page_style.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -530,18 +531,20 @@ body { margin: 0; color: #141413; background: #fff; font-family: system-ui, -app
 
 // The document a Host prints: the copy of the dashboard (`html`, untrusted, cleaned by sanitizeSnapshot),
 // with the Host's own `css` and stylesheets (`styles`, addresses of .css files), under a policy that lets no
-// script run but the Host's, and nothing load but those stylesheets. Pure: no DOM.
-export function buildPrintDocument({ html = '', css = '', styles = [], lang = 'en', title = 'Dashboard' } = {}) {
+// script run but the Host's, and nothing load but those stylesheets and their fonts (`fonts`, addresses of .woff2
+// files: Inter, which every frame gets). Pure: no DOM.
+export function buildPrintDocument({ html = '', css = '', styles = [], fonts = [], lang = 'en', title = 'Dashboard' } = {}) {
   if (typeof html !== 'string' || html.length > MAX_PRINT_BYTES) {
     fail('The copy to print is not a text of 20 MB at most');
   }
   const sources = styles.map(fileSource);
+  const fontSources = fonts.map(fileSource);
   const csp = [
     "default-src 'none'",
     `script-src '${PRINT_SCRIPT_HASH}'`,
     ["style-src 'unsafe-inline'", ...sources].join(' '),
     'img-src data:',
-    'font-src data:',
+    ['font-src data:', ...fontSources].join(' '),
     "form-action 'none'",
     "base-uri 'none'",
     "frame-src 'none'",
@@ -1000,6 +1003,12 @@ export function layoutFile(components) {
   return new URL('layout.css', components).href;
 }
 
+// Inter, next to bi-components.js (dist/inter.woff2): the font of the components, in a frame as in a page of its own
+// (src/page_style.js), so that a dashboard looks the same wherever it is shown
+export function fontFile(components) {
+  return new URL(FONT_FILE, components).href;
+}
+
 const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
@@ -1092,7 +1101,7 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
+  const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
   if (typeof layout !== 'boolean') {
     fail('layout must be true (the default: layout.css next to bi-components.js lays out the dashboard) or false (your own CSS, in resources or css)');
   }
@@ -1101,10 +1110,13 @@ export function embedDashboard(container, options = {}) {
   // Checked now, not when the first dashboard is shown, and resolved once: a page whose address changes
   // (a route of a single-page app) still gives every dashboard the same files.
   const script = componentsFile(components, base);
-  // layout.css first: in the layer "bic", below any rule of the Host whatever the order; first, all the same
-  const { head } = frameResources([...(layout ? [layoutFile(script)] : []), ...resources], base);
+  // layout.css and Inter first: in the layer "bic", below any rule of the Host whatever the order; first, all the same.
+  // The font is only allowed (a font is not linked): the @font-face of `css` loads it
+  const { head } = frameResources([...(layout ? [layoutFile(script), fontFile(script)] : []), ...resources], base);
+  const css = layout ? `${fontCss(fontFile(script))}\n${hostCss}` : hostCss;
   const files = head.map((resource) => resource.href || resource.src);
   const stylesheets = head.filter((resource) => resource.type === 'style').map((resource) => resource.href);
+  const fonts = head.filter((resource) => resource.type === 'font').map((resource) => resource.href);
 
   const iframe = container.ownerDocument.createElement('iframe');
   iframe.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
@@ -1157,7 +1169,7 @@ export function embedDashboard(container, options = {}) {
       printing = true;
       try {
         const copy = await bridge.requestPrint();
-        const page = buildPrintDocument({ html: copy, css, styles: stylesheets, lang, title });
+        const page = buildPrintDocument({ html: copy, css, styles: stylesheets, fonts, lang, title });
         await printInFrame(container.ownerDocument, page);
         bridge.emit('print', { printed: true });
       }

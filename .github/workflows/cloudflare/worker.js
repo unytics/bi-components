@@ -63,6 +63,9 @@ const MOVED = [
   // the CopilotKit chat was removed (in the history, see CHANGELOG.md): its app leads to the same chat on the AI SDK.
   // Its page, examples/copilotkit/, is redirected by mkdocs-redirects (mkdocs.yml).
   [`${SITE}/examples/copilotkit/live`, `${SITE}/examples/ai-sdk/live`],
+  // The prototype of a conversation that keeps its figures (a static page, its server simulated) became the
+  // playground: its thread, its panel and its tools are those of the MCP server
+  [`${SITE}/examples/conversation-artifacts`, `${SITE}/examples/playground`],
   // Two services that showed an example a second time are no longer online (their code stays in the repository):
   // the playground served by Streamlit leads to the playground, and Cube through your backend, page and app, to the
   // page of the Cube example, which describes it (mkdocs-redirects also redirects the page, for other hosts).

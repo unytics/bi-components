@@ -1,29 +1,36 @@
-// The interface of the playground: a chat assistant with a side panel.
+// The interface of the playground: a chat assistant whose answers are written with the tools of the MCP server, and
+// a side panel for the dashboards it saves. The same model as in Claude:
 //
-// It runs in the page, with the privileges of the page, so it never puts dashboard HTML in the page
-// itself: a dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
-// Everything a visitor clicks is handled here; the server only answers the queries of the dashboard.
+//   - the thread: the messages stay in this page. Each visual of an answer (a result of show_dashboard) is a sandboxed
+//     frame of its own, under the text, with the figures the server wrote in it (table="q_..."): frozen, it asks
+//     nothing, as a visual of a conversation in Claude;
+//   - the panel: a live dashboard (a result of save_artifact), shown as the page of a saved artifact shows it, whose
+//     queries go to the server (api/queries) with the rights of the viewer, by the engine they chose.
+//
+// It runs in the page, with the privileges of the page, so it never puts dashboard HTML in the page itself: a
+// dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard. The look is
+// conversation.css of the library (the thread, the visuals, the cards, the panel), which the page of a saved artifact
+// links too, and layout.css and Inter in every frame.
 //
 // Served by docs/examples/server (playground.py). It talks to the server through two functions:
-//   - `send(batch)`: the queries still waiting for an answer, `{ seq, profile, engine, views, queries: { id: query } }`
-//     (`views`: the token the server gave the dashboard for its views, with the exploration engine)
+//   - `send(batch)`: the queries of the panel still waiting for an answer, `{ seq, profile, engine, queries: { id: query } }`
 //   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
-// `startHttp` plugs them on plain HTTP: GET api/config once, POST api/queries for each batch, POST api/ask for a question.
+// `startHttp` plugs them on plain HTTP: GET api/config once, POST api/queries for each batch, POST api/ask for a
+// question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...).
 //
-// One engine is not on the server: Cube. With it, this page answers the queries itself, as a Host with DuckDB-WASM
-// does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
-// (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token; Cube applies
-// its own rules to each query: another viewer is another token.
-import { embedDashboard } from "__BI_COMPONENTS_HOST__";
+// One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
+// DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
+// (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
+import { embedDashboard, extractViews } from "__BI_COMPONENTS_HOST__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
 
-// What every dashboard gets besides BI Components (`resources` of embedDashboard): a CSS framework, which
-// the frame downloads. Part of the component code: sent once, not on every rerun.
+// What every dashboard gets besides BI Components, layout.css and Inter (`resources` of embedDashboard)
 const RESOURCES = __RESOURCES__;
 const COALESCING_WINDOW_MS = 10;
-const FONT_FACES = __FONT_FACES__;
+// What a tag of a visual of the conversation that cites no result shows: a visual asks nothing (as src/mcp_app.js)
+const FROZEN = 'A visual of the conversation shows the results of query_data only (table="q_..."): ask for a live dashboard.';
 
 const ICONS = {
   sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
@@ -94,8 +101,8 @@ function skeleton(data) {
       </div>
     </form>
     <p class="pg-note">${data.model
-      ? `Each dashboard is checked before it is shown, and sent back to the model when it is wrong. Queries are served by ${escapeHtml(data.server)}.`
-      : `Recorded demo, no model connected. Dashboards and queries are real, served by ${escapeHtml(data.server)}.`}</p>
+      ? `The model calls the tools of the MCP server: ${escapeHtml((data.tools || []).join(", "))}. Queries are served by ${escapeHtml(data.server)}.`
+      : `Recorded demo, no model connected. The tools, the visuals and the queries are real, served by ${escapeHtml(data.server)}.`}</p>
   </div>
 </main>
 <bi-artifact-panel role="region" aria-label="Dashboard">
@@ -121,9 +128,10 @@ function skeleton(data) {
   </bi-panel-header>
   <bi-panel-body>
     <div class="bic-host-root" data-view="preview"></div>
-    <bi-code-view data-view="code" hidden><pre data-slot="code"></pre></bi-code-view>
+    <bi-code-view data-view="empty" hidden><p>No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.</p></bi-code-view>
+    <bi-code-view data-view="code" hidden><p>The HTML the model gave save_artifact: the same as a Claude artifact.</p><pre data-slot="code"></pre></bi-code-view>
     <bi-code-view data-view="prompt" hidden>
-      <p>What a model is given before the conversation starts: the components, and the names of your measures. Nothing about SQL or tables.</p>
+      <p>What a model is given: the system prompt of this page, and what the tool bi_components_reference answers with the engine chosen. The tools are those of the MCP server.</p>
       <pre data-slot="prompt"></pre>
     </bi-code-view>
   </bi-panel-body>
@@ -133,8 +141,8 @@ function skeleton(data) {
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
     <h2 id="pg-dialog-title">This playground is not connected to a model</h2>
     <p>The conversations in the sidebar are <b>recorded examples</b>: no language model is running behind this page, so it cannot answer a new request.</p>
-    <p>Everything else is real. Each dashboard is the HTML a model would write. It runs in a sandboxed frame, and every figure is computed on the server with the rights of the person looking at it.</p>
-    <p><b>Connecting a model takes two things</b>: the system prompt shown in the Prompt view of the panel, and your own measures in place of this sample data.</p>
+    <p>Everything else is real. The recorded calls go through the tools of the MCP server: the figures of each visual come from query_data, and each dashboard of the panel runs in a sandboxed frame, its figures computed on the server with the rights of the person looking at it.</p>
+    <p><b>Connecting a model takes two things</b>: a function that calls it with the tools (the Prompt view of the panel shows what it is given), and your own measures in place of this sample data.</p>
     <p>Want this on your company's data?</p>
     <div class="pg-dialog-actions">
       <a class="pg-primary" href="${escapeHtml(data.contact.url)}" target="_blank" rel="noopener">${escapeHtml(data.contact.label)}</a>
@@ -144,40 +152,52 @@ function skeleton(data) {
 </div>`;
 }
 
-// The text a model wrote for a message of a recorded conversation: its sentences, then its dashboard
-const asWritten = (message) => (message.dashboard ? `${message.text}\n\n\`\`\`html\n${message.dashboard.html.trim()}\n\`\`\`` : message.text);
-
-function create(root, data, send, ask) {
-  if (FONT_FACES && !document.getElementById("bic-playground-fonts")) {
-    // @font-face only applies when declared in the page itself, not inside the component
-    const style = document.createElement("style");
-    style.id = "bic-playground-fonts";
-    style.textContent = FONT_FACES;
-    document.head.append(style);
+// The dashboards of the panel in a conversation: each artifact (id), with its versions in the order they were saved
+function artifactsOf(conversation) {
+  const found = new Map();
+  for (const message of conversation.messages) {
+    for (const part of message.parts || []) {
+      if (part.type === "artifact") {
+        const versions = found.get(part.id) || [];
+        versions.push(part);
+        found.set(part.id, versions);
+      }
+    }
   }
+  return found;
+}
+
+// The calls of the model, one line each: what it sent (never the HTML, shown by the visual or the panel) and what came back
+function toolCalls(calls) {
+  const names = [...new Set(calls.map((call) => call.name))].join(", ");
+  const refused = calls.filter((call) => call.error).length;
+  return `<bi-tool-calls><details><summary>${calls.length} ${calls.length === 1 ? "call" : "calls"}: ${escapeHtml(names)}${refused ? ` (${refused} refused)` : ""}</summary><ol>${calls.map((call) =>
+    `<li${call.error ? " data-error" : ""}><b>${escapeHtml(call.name)}</b>${call.input ? `<code>${escapeHtml(call.input)}</code>` : ""}<code>${escapeHtml(call.output)}</code></li>`).join("")}</ol></details></bi-tool-calls>`;
+}
+
+function create(root, data, send, ask, loadArtifact, loadReference) {
   root.innerHTML = skeleton(data);
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
   const conversations = [...data.conversations];
   const requested = new URLSearchParams(window.location.search).get("c");
   const opened = conversations.find((conversation) => conversation.id === requested) || conversations[0];
-  // The engine a conversation was written for (the one with Cube's comparisons), when this server offers it
-  const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine) ? conversation.engine : null;
+  // The engine a conversation was written for (Cube, the exploration), when this server offers it
+  const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine && !item.disabled) ? conversation.engine : null;
 
   const inst = {
     root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
-    batchSeq: 0, rpcSeq: 0, liveSeq: 0, asking: false, loaded: null,
+    batchSeq: 0, rpcSeq: 0, liveSeq: 0, asking: false, loaded: null, visuals: [], views: {},
     ui: {
       conversation: opened,
-      versions: {},                   // conversation id -> version on screen (the last one by default)
+      shown: {},                      // conversation id -> { id, version } of the dashboard in the panel (the last one by default)
       view: "preview",
       profile: data.profiles[0].id,   // who is looking: sent with every batch, applied by Python
-      engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, Cube, or the dbt Semantic Layer
+      engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, Cube...
       theme: "light",
     },
   };
   root.dataset.nav = narrow() ? "closed" : "open";
-  root.dataset.panel = narrow() ? "closed" : "open";
   root.dataset.wide = "false";  // "true": the dashboard alone, without the conversation
 
   // Cube, asked by this page: one engine per token (it reads Cube's data model once), so a query asked for a viewer
@@ -195,7 +215,7 @@ function create(root, data, send, ask) {
     // The options of the page that are params of Cube go with the query (option-filter values)
     return engine.query(spec, { options: inst.dashboard.state.options });
   }
-  // The sandboxed frame, and the rules every query of a dashboard goes through
+  // The panel: the sandboxed frame of the live dashboard, and the rules every query of it goes through
   inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
     resources: RESOURCES,
     lang: "en",
@@ -207,8 +227,10 @@ function create(root, data, send, ask) {
       // Checked by embedDashboard (sanitizeSpec) like any other, then asked to Cube from this page
       if (viaCube()) { return askCube(spec); }
       const excludeDiscounts = spec.params?.exclude_discounts === true || inst.dashboard.state.options.exclude_discounts === true;
-      const params = excludeDiscounts ? { exclude_discounts: true } : {};
-      const payload = { ...spec, params };  // a named query comes with the filters and period of the viewer
+      // A query on a view of the dashboard carries its SQL, read by this page in the HTML of the dashboard (the frame
+      // never gets it); the server checks it again at each run, as for the page of a saved artifact
+      const view = spec.mode === "table" && Object.hasOwn(inst.views, spec.table) ? { view: inst.views[spec.table] } : {};
+      const payload = { ...spec, ...view, params: excludeDiscounts ? { exclude_discounts: true } : {} };
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
       inst.unsettledSpecs.set(rpcId, payload);
@@ -219,19 +241,38 @@ function create(root, data, send, ask) {
         inst.timer = setTimeout(() => {
           inst.timer = null;
           if (inst.unsettledSpecs.size > 0) {
-            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, views: inst.views, queries: Object.fromEntries(inst.unsettledSpecs) });
+            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, queries: Object.fromEntries(inst.unsettledSpecs) });
           }
         }, COALESCING_WINDOW_MS);
       }
       return answer;
     },
   });
-  // The prompt of the chosen engine: Cube's data model, or the views of the exploration engine
-  const systemPrompt = () => (inst.data.engines || []).find((item) => item.id === inst.ui.engine)?.system_prompt || inst.data.system_prompt;
+  // What a model is given with the chosen engine: the system prompt, and what bi_components_reference answers, asked
+  // of the server the first time the Prompt view shows it
+  const references = new Map();  // engine -> text
+  const systemPrompt = () => {
+    const name = (inst.data.engines || []).find((item) => item.id === inst.ui.engine)?.name;
+    return `${inst.data.system_prompt.trim()}\n\n# What bi_components_reference answers${name ? ` (${name})` : ""}\n\n${references.get(inst.ui.engine) ?? "…"}`;
+  };
+  function loadPrompt() {
+    const engine = inst.ui.engine;
+    if (references.has(engine) || !loadReference) { return; }
+    references.set(engine, "…");
+    loadReference(engine).then((text) => { references.set(engine, text); }, () => { references.delete(engine); })
+      .finally(() => { if (inst.ui.view === "prompt") { slot("prompt").textContent = systemPrompt(); } });
+  }
 
-  const dashboards = () => inst.ui.conversation.messages.filter((message) => message.dashboard).map((message) => message.dashboard);
-  const version = () => Math.min(inst.ui.versions[inst.ui.conversation.id] ?? Infinity, dashboards().length - 1);
   const profile = () => inst.data.profiles.find((item) => item.id === inst.ui.profile);
+  // The dashboard of the panel: the one chosen in this conversation, or its last one
+  function shown() {
+    const all = artifactsOf(inst.ui.conversation);
+    if (all.size === 0) { return null; }
+    const chosen = inst.ui.shown[inst.ui.conversation.id];
+    const versions = all.get(chosen?.id) || [...all.values()].at(-1);
+    const index = chosen && all.has(chosen.id) ? Math.min(Math.max(chosen.index, 0), versions.length - 1) : versions.length - 1;
+    return { versions, index, artifact: versions[index] };
+  }
 
   function renderNav() {
     slot("recents").innerHTML = conversations.map((conversation) =>
@@ -248,7 +289,7 @@ function create(root, data, send, ask) {
     slot("menu").innerHTML = `<div class="pg-menu-label">Viewing as</div>
       ${inst.data.profiles.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="profile" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.profile}">
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
-      <div class="pg-menu-note">Dashboards run with the rights of the person looking at them. Row-level security is applied on the server.</div>
+      <div class="pg-menu-note">The dashboard of the panel runs with the rights of the person looking at it, applied on the server. The visuals of the conversation keep the figures read when it was held.</div>
       <hr>${(inst.data.engines || []).length > 1 ? `<div class="pg-menu-label">Metrics engine</div>
       ${inst.data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === inst.ui.engine}"${item.disabled ? ` disabled aria-disabled="true"` : ""}>
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.disabled || item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
@@ -265,66 +306,123 @@ function create(root, data, send, ask) {
         : "No query yet."}</div>`;
   }
 
-  function renderThread() {
-    const current = version();
-    let index = -1;
-    slot("title").textContent = inst.ui.conversation.title;
-    slot("recorded").hidden = Boolean(inst.ui.conversation.live);
-    slot("thread").innerHTML = inst.ui.conversation.messages.map((message, number) => {
-      if (message.role === "user") {
-        return `<bi-message from="user">${escapeHtml(message.text)}</bi-message>`;
-      }
-      if (message.pending) {
-        return `<bi-message from="assistant" class="pg-pending"><p>Writing the dashboard, then checking it...</p></bi-message>`;
-      }
-      let card = "";
-      if (message.dashboard) {
-        index += 1;
-        card = `<bi-artifact-card><button data-action="show-version" data-index="${index}" aria-current="${index === current}">
-          <span class="bic-artifact-card-icon">${icon("dashboard", 20, 1.5)}</span>
-          <span class="bic-artifact-card-text"><b>${escapeHtml(message.dashboard.title)}</b><small>Dashboard · Version ${index + 1}</small></span>
-          <span class="bic-artifact-card-open">Open</span></button></bi-artifact-card>`;
-      }
-      return `<bi-message from="assistant">${paragraphs(message.text)}${card}
-        <div class="pg-actions">
-          <button class="pg-icon-btn small" data-action="copy-message" data-number="${number}" title="Copy" aria-label="Copy">${icon("copy", 15)}</button>
-          <button class="pg-icon-btn small" data-action="new-chat" title="Retry" aria-label="Retry">${icon("retry", 15)}</button>
-        </div></bi-message>`;
-    }).join("");
+  // --- the thread ---
+
+  // The frozen visuals on screen: one embedDashboard each. They ask nothing: their figures are in their HTML
+  function mountVisual(element, part) {
+    const visual = embedDashboard(element, {
+      html: part.html,
+      title: part.title || "Visual",
+      resources: RESOURCES,
+      lang: "en",
+      theme: inst.ui.theme,
+      autoHeight: true,
+      resolveQuery: () => Promise.reject(new Error(FROZEN)),
+    });
+    inst.visuals.push(visual);
   }
 
+  function messageElement(message, number) {
+    const element = document.createElement("bi-message");
+    element.setAttribute("from", message.role);
+    if (message.role === "user") {
+      element.textContent = message.text;
+      return element;
+    }
+    if (message.pending) {
+      element.setAttribute("pending", "");
+      element.setAttribute("aria-label", "The model is answering");
+      return element;
+    }
+    const parts = message.parts || [];
+    const html = [];
+    const visuals = [];
+    for (let index = 0; index < parts.length; index += 1) {
+      const part = parts[index];
+      if (part.type === "text") {
+        html.push(paragraphs(part.text));
+      }
+      else if (part.type === "tool") {
+        const calls = [part];
+        while (parts[index + 1]?.type === "tool") { calls.push(parts[++index]); }
+        html.push(toolCalls(calls));
+      }
+      else if (part.type === "visual") {
+        html.push(`<bi-visual>${part.title ? `<figcaption>${escapeHtml(part.title)}</figcaption>` : ""}<div data-visual="${visuals.length}"></div></bi-visual>`);
+        visuals.push(part);
+      }
+      else if (part.type === "artifact") {
+        html.push(`<bi-artifact-card><button data-action="show-artifact" data-id="${escapeHtml(part.id)}" data-version="${part.version}">
+          <span class="bic-artifact-card-icon">${icon("dashboard", 20, 1.5)}</span>
+          <span class="bic-artifact-card-text"><b>${escapeHtml(part.title)}</b><small>Dashboard · Version ${part.version}</small></span>
+          <span class="bic-artifact-card-open">Open</span></button></bi-artifact-card>`);
+      }
+    }
+    html.push(`<div class="pg-actions">
+      <button class="pg-icon-btn small" data-action="copy-message" data-number="${number}" title="Copy" aria-label="Copy">${icon("copy", 15)}</button>
+      <button class="pg-icon-btn small" data-action="new-chat" title="Retry" aria-label="Retry">${icon("retry", 15)}</button>
+    </div>`);
+    element.innerHTML = html.join("");
+    // Mounted once the element is in the page (embedDashboard writes its frame there)
+    element.mountVisuals = () => visuals.forEach((part, index) => mountVisual(element.querySelector(`[data-visual="${index}"]`), part));
+    return element;
+  }
+
+  function renderThread() {
+    inst.visuals.forEach((visual) => visual.destroy());
+    inst.visuals = [];
+    slot("title").textContent = inst.ui.conversation.title;
+    slot("recorded").hidden = Boolean(inst.ui.conversation.live || inst.ui.conversation.saved);
+    const elements = inst.ui.conversation.messages.map(messageElement);
+    slot("thread").replaceChildren(...elements);
+    elements.forEach((element) => element.mountVisuals?.());
+    markCards();
+  }
+
+  // The card of the dashboard on screen
+  function markCards() {
+    const current = shown()?.artifact;
+    for (const button of root.querySelectorAll('[data-action="show-artifact"]')) {
+      button.setAttribute("aria-current", String(Boolean(current) && button.dataset.id === current.id && Number(button.dataset.version) === current.version));
+    }
+  }
+
+  // --- the panel ---
+
   function renderPanel() {
-    const all = dashboards();
-    const current = version();
-    const dashboard = all[current] ?? { title: "No dashboard yet", html: "" };  // a new chat, before its first answer
-    slot("panel-title").textContent = dashboard.title;
-    slot("version").innerHTML = `<span class="pg-long">Version </span>${current + 1}<span class="pg-long"> of </span><span class="pg-short"> / </span>${all.length}`;
-    root.querySelector('[data-action="version"][data-step="-1"]').disabled = current <= 0;
-    root.querySelector('[data-action="version"][data-step="1"]').disabled = current >= all.length - 1;
-    slot("code").innerHTML = highlight(dashboard.html.trim());
+    const current = shown();
+    const artifact = current?.artifact;
+    const view = artifact ? inst.ui.view : (inst.ui.view === "prompt" ? "prompt" : "empty");
+    slot("panel-title").textContent = artifact ? artifact.title : "No dashboard yet";
+    slot("version").innerHTML = artifact
+      ? `<span class="pg-long">Version </span>${artifact.version}<span class="pg-long"> of </span><span class="pg-short"> / </span>${current.versions.at(-1).version}`
+      : "";
+    root.querySelector('[data-action="version"][data-step="-1"]').disabled = !current || current.index <= 0;
+    root.querySelector('[data-action="version"][data-step="1"]').disabled = !current || current.index >= current.versions.length - 1;
+    slot("code").innerHTML = artifact ? highlight(artifact.html.trim()) : "";
+    if (view === "prompt") { loadPrompt(); }
     slot("prompt").textContent = systemPrompt();
     for (const button of root.querySelectorAll('[data-action="view"]')) {
-      button.setAttribute("aria-pressed", String(button.dataset.view === inst.ui.view));
+      button.setAttribute("aria-pressed", String(button.dataset.view === view));
     }
-    for (const view of root.querySelectorAll("bi-panel-body > [data-view]")) {
-      view.hidden = view.dataset.view !== inst.ui.view;  // the frame stays mounted: the dashboard is never reloaded
+    for (const element of root.querySelectorAll("bi-panel-body > [data-view]")) {
+      element.hidden = element.dataset.view !== view;  // the frame stays mounted: the dashboard is never reloaded
     }
     slot("open-panel").hidden = root.dataset.panel === "open";
-    slot("copy").hidden = inst.ui.view === "preview";  // there is text to copy in the Code and Prompt views only
+    slot("copy").hidden = view === "preview" || view === "empty";  // there is text to copy in the Code and Prompt views only
 
-    const key = `${inst.ui.conversation.id}:${current}`;
+    const key = artifact ? `${artifact.id}:${artifact.version}` : null;
     if (inst.loaded !== key) {
-      // Another dashboard: the iframe document is replaced. The selection is reset; theme and viewer are kept,
-      // and the engine, which a conversation written for Cube may have changed
+      // Another dashboard: the iframe document is replaced. The selection is reset; theme, viewer and engine are kept
       inst.loaded = key;
       inst.inFlight.forEach((waiting) => waiting.reject(new Error("Dashboard replaced")));
       inst.inFlight.clear();
       inst.unsettledSpecs.clear();
-      // The views of the dashboard stay on the server: the page only holds their token, for its queries.
-      // embedDashboard takes the views out of what the frame gets.
-      inst.views = dashboard.views || null;
-      inst.dashboard.load(dashboard.html, { variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
+      // The views of the dashboard stay in this page: embedDashboard takes them out of what the frame gets
+      inst.views = Object.fromEntries(extractViews(artifact?.html || "").views.map(({ name, sql, date_column: column }) => [name, { sql, ...(column ? { date_column: column } : {}) }]));
+      inst.dashboard.load(artifact?.html || "", { variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
     }
+    markCards();
   }
 
   function render() {
@@ -350,17 +448,26 @@ function create(root, data, send, ask) {
     slot("account").setAttribute("aria-expanded", String(open));
   }
 
+  // The panel is open when the conversation has a dashboard (on a wide screen)
+  function openConversation(conversation) {
+    inst.ui.conversation = conversation;
+    // A conversation written for Cube or the exploration is shown with that engine
+    inst.ui.engine = engineOf(conversation) || inst.ui.engine;
+    inst.ui.view = "preview";
+    root.dataset.panel = !narrow() && artifactsOf(conversation).size > 0 ? "open" : "closed";
+    render();
+    root.querySelector(".pg-scroll").scrollTop = 0;
+  }
+
   // A conversation with the connected model: a new one, or one that goes on from a recorded conversation
   function startLive(from = null) {
     const live = {
       id: `live-${++inst.liveSeq}`, title: from ? from.title : "New chat", live: true,
       messages: from ? [...from.messages] : [],
-      history: from ? from.messages.map((message) => ({ role: message.role, content: asWritten(message) })) : [],
+      history: from ? [...(from.history || [])] : [],
     };
     conversations.unshift(live);
-    inst.ui.conversation = live;
-    inst.ui.view = "preview";
-    render();
+    openConversation(live);
     return live;
   }
 
@@ -369,25 +476,32 @@ function create(root, data, send, ask) {
     const pending = { role: "assistant", pending: true };
     live.messages.push({ role: "user", text: question }, pending);
     inst.asking = true;
-    renderThread();
+    const thread = slot("thread");
+    const pendingElements = [messageElement(live.messages.at(-2), live.messages.length - 2), messageElement(pending, live.messages.length - 1)];
+    thread.append(...pendingElements);
+    root.querySelector(".pg-scroll").scrollTop = root.querySelector(".pg-scroll").scrollHeight;
     let message;
     try {
-      const answer = await inst.ask(question, live.history, inst.ui.engine);
-      if (answer.error) { throw new Error(answer.error); }
+      const answer = await inst.ask({ question, history: live.history, engine: inst.ui.engine, profile: inst.ui.profile });
       live.history = answer.history;
       if (live.title === "New chat") { live.title = answer.title; }
-      const problems = answer.ok ? "" : `\n\nThe dashboard still had problems after ${answer.corrections} corrections, so it is not shown:\n${answer.problems.map((problem) => `- ${problem}`).join("\n")}`;
-      message = { role: "assistant", text: `${answer.reply || (answer.ok ? "Here is the dashboard." : "")}${problems}`.trim() };
-      if (answer.ok) { message.dashboard = { title: answer.title, html: answer.html, views: answer.views || null }; }
+      message = { role: "assistant", parts: answer.parts.length ? answer.parts : [{ type: "text", text: "The model gave no answer." }] };
     }
     catch (error) {
-      message = { role: "assistant", text: error.message || "The model could not answer." };
+      message = { role: "assistant", parts: [{ type: "text", text: error.message || "The model could not answer." }] };
     }
     live.messages[live.messages.indexOf(pending)] = message;
     inst.asking = false;
-    if (message.dashboard) { delete inst.ui.versions[live.id]; }  // the newest version
+    const saved = message.parts.filter((part) => part.type === "artifact").at(-1);
+    if (saved) { inst.ui.shown[live.id] = null; }  // the newest dashboard
     if (inst.ui.conversation === live) {
-      render();
+      const element = messageElement(message, live.messages.length - 1);
+      pendingElements[1].replaceWith(element);
+      element.mountVisuals?.();
+      if (saved && !narrow()) { root.dataset.panel = "open"; inst.ui.view = "preview"; }
+      renderNav();
+      renderPanel();
+      slot("title").textContent = live.title;
       root.querySelector(".pg-scroll").scrollTop = root.querySelector(".pg-scroll").scrollHeight;
     }
     else {
@@ -414,35 +528,35 @@ function create(root, data, send, ask) {
       if (wide) { inst.navBeforeWide = root.dataset.nav; root.dataset.nav = "closed"; }
       else { root.dataset.nav = inst.navBeforeWide || "open"; }
     },
-    "copy-code": () => copy(inst.ui.view === "prompt" ? systemPrompt() : dashboards()[version()].html.trim()),
-    "copy-message": (target) => copy(inst.ui.conversation.messages[Number(target.dataset.number)].text),
-    conversation(target) {
-      inst.ui.conversation = conversations.find((conversation) => conversation.id === target.dataset.id);
-      // A conversation written for Cube is shown with Cube (the dashboard is loaded again below)
-      inst.ui.engine = engineOf(inst.ui.conversation) || inst.ui.engine;
-      inst.ui.view = "preview";
-      window.history.replaceState(null, "", `?c=${encodeURIComponent(inst.ui.conversation.id)}`);
-      if (narrow()) { root.dataset.nav = "closed"; }
-      render();
-      root.querySelector(".pg-scroll").scrollTop = 0;
+    "copy-code": () => copy(inst.ui.view === "prompt" ? systemPrompt() : shown()?.artifact.html.trim() || ""),
+    "copy-message": (target) => {
+      const message = inst.ui.conversation.messages[Number(target.dataset.number)];
+      copy((message.parts || []).filter((part) => part.type === "text").map((part) => part.text).join("\n\n"));
     },
-    "show-version"(target) {
-      inst.ui.versions[inst.ui.conversation.id] = Number(target.dataset.index);
+    conversation(target) {
+      window.history.replaceState(null, "", `?c=${encodeURIComponent(target.dataset.id)}`);
+      if (narrow()) { root.dataset.nav = "closed"; }
+      openConversation(conversations.find((conversation) => conversation.id === target.dataset.id));
+    },
+    "show-artifact"(target) {
+      const versions = artifactsOf(inst.ui.conversation).get(target.dataset.id) || [];
+      inst.ui.shown[inst.ui.conversation.id] = { id: target.dataset.id, index: versions.findIndex((part) => part.version === Number(target.dataset.version)) };
       inst.ui.view = "preview";
       root.dataset.panel = "open";
-      renderThread();
       renderPanel();
     },
     version(target) {
-      inst.ui.versions[inst.ui.conversation.id] = version() + Number(target.dataset.step);
-      renderThread();
+      const current = shown();
+      inst.ui.shown[inst.ui.conversation.id] = { id: current.artifact.id, index: current.index + Number(target.dataset.step) };
       renderPanel();
     },
     view(target) { inst.ui.view = target.dataset.view; renderPanel(); },
     theme(target) {
-      // Pushed to the running dashboard: no reload, no flicker, no query
+      // Pushed to the running dashboards: no reload, no flicker, no query
       inst.ui.theme = target.dataset.mode;
-      inst.dashboard.setState({ theme: { ...inst.dashboard.state.theme, mode: inst.ui.theme } });
+      for (const dashboard of [inst.dashboard, ...inst.visuals]) {
+        dashboard.setState({ theme: { ...dashboard.state.theme, mode: inst.ui.theme } });
+      }
       renderMenu();
     },
     engine(target) {
@@ -454,7 +568,7 @@ function create(root, data, send, ask) {
       }
       setMenu(false);
       renderMenu();
-      renderPanel();  // the prompt of that engine
+      renderPanel();  // the reference of that engine
     },
     profile(target) {
       if (target.dataset.id !== inst.ui.profile) {
@@ -503,7 +617,19 @@ function create(root, data, send, ask) {
   });
 
   inst.renderMenu = renderMenu;
-  render();
+  openConversation(opened);
+
+  // A dashboard opened by its address (save_artifact gives ?artifact=...): shown in the panel, on its own
+  const address = new URLSearchParams(window.location.search);
+  if (address.get("artifact") && loadArtifact) {
+    loadArtifact(address.get("artifact"), address.get("version")).then((saved) => {
+      const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
+      const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions}.` };
+      const conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
+      conversations.unshift(conversation);
+      openConversation(conversation);
+    }, () => toast("This dashboard is no longer on the server"));
+  }
   return inst;
 }
 
@@ -522,6 +648,7 @@ function settle(inst, answers) {
 
 function destroy(inst) {
   inst.dashboard.destroy();
+  inst.visuals.forEach((visual) => visual.destroy());
   clearTimeout(inst.timer);
   inst.root.removeEventListener("click", inst.onClick);
   document.removeEventListener("keydown", inst.onKey);
@@ -529,15 +656,25 @@ function destroy(inst) {
 }
 
 // ---------------------------------------------------------------- plain HTTP
-// GET <api>/config once, then POST <api>/queries for each batch.
+// GET <api>/config once, then POST <api>/queries for each batch of the panel, POST <api>/ask for each question.
 export async function startHttp(root, { api = "api" } = {}) {
   const config = await fetch(`${api}/config`);
   if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
   const asked = new Set();  // queries already on their way: a batch repeats every query still waiting
-  // A question to the connected model: the server runs the conversation loop and answers with a checked dashboard
-  const ask = async (question, history, engine) => {
-    const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, engine }) });
+  // A question to the connected model: the server runs the loop of agent.py, the model calling the MCP tools
+  const ask = async (body) => {
+    const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!response.ok) { throw new Error(response.status === 404 ? "No model is connected." : "The model could not answer. Try again in a moment."); }
+    return response.json();
+  };
+  const loadReference = async (engine) => {
+    const response = await fetch(`${api}/reference${engine ? `?engine=${encodeURIComponent(engine)}` : ""}`);
+    if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
+    return (await response.json()).reference;
+  };
+  const loadArtifact = async (id, version) => {
+    const response = await fetch(`${api}/artifacts/${encodeURIComponent(id)}${version ? `?version=${encodeURIComponent(version)}` : ""}`);
+    if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
     return response.json();
   };
   const inst = create(root, { ...await config.json(), last_batch: null }, async (batch) => {
@@ -549,7 +686,7 @@ export async function startHttp(root, { api = "api" } = {}) {
       const response = await fetch(`${api}/queries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, views: batch.views, queries }),
+        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, queries }),
       });
       if (!response.ok) { throw new Error(`The server refused the queries (HTTP ${response.status})`); }
       const body = await response.json();
@@ -563,6 +700,6 @@ export async function startHttp(root, { api = "api" } = {}) {
     finally {
       ids.forEach((rpcId) => asked.delete(rpcId));
     }
-  }, ask);
+  }, ask, loadArtifact, loadReference);
   return () => destroy(inst);
 }

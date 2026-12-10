@@ -112,4 +112,4 @@ The same script, with two differences:
 - **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](customization.md#in-a-sandboxed-frame) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
-The system prompt of the playground teaches a model these few lines: see [Generative AI](generative-ai.md#the-system-prompt). Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).
+See [Generative AI](generative-ai.md#the-system-prompt) to teach a model these few lines. Every member of `window.dashboard` is listed in the [JavaScript API](api.md#windowdashboard).

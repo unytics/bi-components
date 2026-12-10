@@ -2,7 +2,7 @@
 
 One FastAPI app, one container, one Cloud Run service. It serves:
 
-- **the playground** (<https://unytics.io/bi-components/examples/playground/>): a chat whose answers are dashboards, conversations on the left, the dashboard on the right, with the HTML and the system prompt behind it. Its page calls the API of this server (`api/config`, `api/queries`, `api/ask`);
+- **the playground** (<https://unytics.io/bi-components/examples/playground/>): a conversation as in Claude, whose model calls the tools of the MCP server below. Each answer shows its figures in the thread, frozen, one sandboxed frame per visual; the live dashboards it saves open in a panel on the right, with their HTML, their versions and the system prompt. Its page calls the API of this server (`api/config`, `api/queries`, `api/ask`, `api/artifacts`, `api/reference`);
 - **an MCP server** (`https://unytics.io/bi-components/examples/mcp-app/mcp`, streamable HTTP, no authentication, read-only, on fake sales), whose answers are dashboards drawn in the conversation by the clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps) (Claude, ChatGPT...), and the page of the dashboards it saves.
 
 ## In one minute
@@ -14,9 +14,9 @@ Every query of a dashboard reaches an **engine**, with the **rights** of whoever
 | Engine (`engines/`) | DuckDB on CSV files, with a file of measures; MetricFlow, the dbt Semantic Layer and Cube for the playground's "Metrics engine" choice | your warehouse, your semantic layer |
 | Stores (`stores.py`) | the results of `query_data` and the saved dashboards, in memory | object storage and a database |
 | Identity (`identity.py`) | profiles chosen in the playground's account menu; no sign-in on the MCP side | your sign-in (cookie, OAuth token of the MCP session) |
-| Agent (`agent.py`) | recorded conversations; a model when `BIC_MODEL` names one | your model provider |
+| Agent (`agent.py`) | the loop of the playground's model, on the tools of the MCP server; recorded conversations, or a model when `BIC_MODEL` names one | your model provider |
 
-No language model runs online: the conversations of the playground are recorded (`conversations.py`). Everything after the model is real: each dashboard runs in a sandboxed frame, and each query is answered by an engine of this server.
+No language model runs online: the conversations of the playground are recorded (`conversations.py`): the calls a model made, replayed through the same tools when the server starts. Everything after the model is real: each tool call, each visual in its sandboxed frame, each query answered by an engine of this server.
 
 How the MCP App works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/). The model as a whole: [Conversations and artifacts](https://unytics.io/bi-components/guides/conversations-and-artifacts/). Writing dashboards with a model: [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
 
@@ -35,12 +35,12 @@ server/
 │   ├── cube.py, cube_meta.json  Cube, which the playground page asks itself, from the browser
 ├── stores.py              MemoryResultStore, MemoryArtifactStore: in memory (see "Deploy")
 ├── identity.py            DemoIdentity: the viewer profiles, the rights of an MCP session
-├── agent.py               the model of the playground: the system prompt, the conversation loop of the package
+├── agent.py               the model of the playground: the system prompt, the loop that calls the tools of tools.py
 ├── demo_data.py           the fake sales (MCP) and the sample orders (playground), loaded into DuckDB
 ├── playground.py          the playground page: its HTML, its interface code, what api/config answers
-├── conversations.py       the recorded conversations of the playground
-├── system_prompt.md       what a model is given: the components, the layout, the data dictionary
-├── artifact_page.py       the page of a dashboard saved by save_artifact (a Host, the HTML in a sandboxed frame)
+├── conversations.py       the recorded conversations of the playground: the tool calls of each answer
+├── system_prompt.md       what the playground adds to the instructions of the MCP server (the reference is a tool)
+├── artifact_page.py       the page of a dashboard saved by save_artifact: the panel of the playground, alone
 ├── static/                playground_ui.js and .css (the interface of the playground), artifact.js (the saved page)
 ├── tests/                 test_mcp.py, test_playground.py, test_components.py: pytest docs/examples/server
 ├── requirements.txt       FastMCP (pinned), FastAPI, uvicorn, DuckDB, the Python package of the repository
@@ -69,7 +69,7 @@ uvicorn server:app --app-dir docs/examples/server --port 8080
 - the playground: <http://localhost:8080/>;
 - the MCP endpoint: `http://localhost:8080/mcp`. To try its tools without a client: `npx @modelcontextprotocol/inspector`, then connect to that address.
 
-The first start downloads two open-source fonts of the playground from jsDelivr into `.vendor_cache/` (git-ignored); later starts need no network. The playground page imports the published build of BI Components (see "What the playground's frame loads").
+The playground page imports the published build of BI Components (see "What the playground's frames load").
 
 | Variable | |
 |---|---|
@@ -77,11 +77,10 @@ The first start downloads two open-source fonts of the playground from jsDelivr 
 | `PLAYGROUND_PATH` | The path of the playground page, empty (the root) by default; `bi-components/examples/playground` online. |
 | `BIC_MODEL` | The model of the playground, as `module:function` (see "Connect a model"). None by default: the reply box says that no model is connected. |
 | `CONTACT_URL`, `CONTACT_LABEL` | The contact button of that dialog (the issues of the repository by default). |
-| `BIC_VIEWS_SECRET` | The key that signs the views of the "Exploration (views)" engine, 32 characters or more. Without it, a key derived from a public text: the server checks the views of a token again whenever it reads one. |
 | `DBT_SL_TOKEN`, `DBT_SL_ENVIRONMENT_ID`, `DBT_SL_HOST` | The dbt Semantic Layer of the playground (`DBT_SL_HOST` outside the US); shown disabled without them. |
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
 | `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
-| `STATIC_DIR`, `FONTS_DIR` | Where `dist/` and `inter-latin-wght-normal.woff2` are: those of the repository by default. |
+| `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
 | `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
 | `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the fake sales end the day before. The date of the server by default. |
 
@@ -89,43 +88,53 @@ The playground's API also answers [`fastapi-direct.md`](../fastapi-direct.md), a
 
 ## The playground
 
+**What it is.** The page is a Host, as Claude is: a thread of messages, and a panel. The model of the playground calls the **same tools as a model in Claude**, with the same descriptions and the same reference: `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact` (`agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP; there is no second set of tools). So:
+
+- each answer is text, the calls of the model (open them to read their input and their result), and its **visuals**: what `show_dashboard` drew, frozen figures (`table="q_..."`, the rows written in the HTML), each in a sandboxed frame of its own that asks nothing of the server;
+- a **live dashboard** is an artifact, saved by `save_artifact` when the person asks for one: a card in the thread opens it in the **panel**, where its queries go to `api/queries` with the rights of the viewer and the engine chosen, as on the page `/mcp/artifacts/{id}` of the MCP server (the same look, `conversation.css`). Each new version is a new card; the panel lists the versions.
+
 **What to try.**
 
-- **The recorded conversations**: each assistant answer has a card that opens the dashboard as it was at that point.
-- **The views of the panel**: the dashboard (Preview), the HTML written by the model (Code), and the system prompt it was given (Prompt). "Expand" shows the dashboard alone.
-- **"When the model invents a measure"**: the unknown name is refused and shown in the component, then corrected at the next turn.
-- **"Stress test"**: a dashboard that tries to leave its sandbox and to read what it should not.
-- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow, Cube, the dbt Semantic Layer when the server has its token, and "Exploration (views)", where a model may write [views](../../guides/sandbox.md#views-written-by-the-model): one SELECT on `orders` and `countries`, which the server checks, signs and runs), light / dark, and the figures of the last batch of queries.
-- **"Cube: the same weekdays last year"**: a dashboard answered by [Cube](../../guides/semantic-layers.md#in-a-sandboxed-frame), which the page asks itself with the token of the viewer; the frame never sees a token. The tokens are public, signed with the public secret of the example (`PROFILES` in `identity.py`), because the data is the public sample orders.
+- **The recorded conversations**: the questions of a person, and what a model did, replayed through the tools when the server starts.
+- **The views of the panel**: the dashboard (Preview), its HTML (Code), and what the model is given (Prompt: the system prompt, then what `bi_components_reference` answers with the engine chosen). "Expand" shows the dashboard alone.
+- **"When the model invents a measure"**: `query_data` refuses the unknown name, the model reads the refusal and corrects itself.
+- **"Stress test"**: an artifact that tries to leave its sandbox and to read what it should not.
+- **The account menu** (bottom of the sidebar): three viewer profiles for row-level security (one with no country granted, refused everywhere), the metrics engine (the file of measures, MetricFlow, Cube, the dbt Semantic Layer when the server has its token, and "Exploration (views)", where a model may write [views](../../guides/sandbox.md#views-written-by-the-model): one SELECT on `orders` and `countries`, which the server checks at each run), light / dark, and the figures of the last batch of queries.
+- **"Cube: the same weekdays last year"**: an artifact answered by [Cube](../../guides/semantic-layers.md#in-a-sandboxed-frame), which the page asks itself with the token of the viewer; the frame never sees a token. The tokens are public, signed with the public secret of the example (`PROFILES` in `identity.py`), because the data is the public sample orders.
 
-**How queries travel.**
+**How the queries of the panel travel.**
 
 ```
 Sandboxed iframe                 The page (static/playground_ui.js)              The server
 components, custom scripts  ->   embedDashboard validates each query
+                                 adds the SQL of a <source-view>
                                  gathers them for 10 ms                     ->   POST api/queries: profile, engine, queries
                                                                                  validate again, the rights of the profile
                                  resolves each waiting query                <-   one answer per query
 ```
 
-With Cube, the queries do not reach the server: the page answers them with `createCubeEngine` and the token of the viewer.
+With Cube, the queries do not reach the server: the page answers them with `createCubeEngine` and the token of the viewer. A visual of the thread sends no query: its figures are in its HTML.
 
-**What the playground's frame loads.** The page imports `bi-components-host.js` and links `conversation.css` from `https://unytics.io/bi-components/dist/` (the build of the main branch); each frame downloads `bi-components.js`, `layout.css` and, for a chart, `echarts.js` from the same folder, and nothing else: the policy of the frame names these files. `BI_COMPONENTS_URL` gives another address for `bi-components.js`, e.g. a released version on jsDelivr. A change you make to `src/` is therefore not seen: serve your build (`python3 -m http.server 8000` at the root) and start the server with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`.
+**What the playground's frames load.** The page imports `bi-components-host.js` and links `conversation.css` from `https://unytics.io/bi-components/dist/` (the build of the main branch); each frame downloads `bi-components.js`, `layout.css`, `inter.woff2` and, for a chart, `echarts.js` from the same folder, and nothing else: the policy of the frame names these files. `BI_COMPONENTS_URL` gives another address for `bi-components.js`, e.g. a released version on jsDelivr. A change you make to `src/` is therefore not seen: start the server with `BI_COMPONENTS_URL=http://localhost:8080/mcp/static/bi-components.js`, the build of your clone that the MCP server serves.
 
-**Connect a model.** Name a function that calls your model in `BIC_MODEL`, as `module:function`, and the reply box works:
+**Connect a model.** Name a function that calls your model in `BIC_MODEL`, as `module:function`, and the reply box works. It gets the tools as `tools/list` of the MCP server gives them, and returns a text, its calls, or both:
 
 ```python
 # my_models.py, next to where you start the server (or anywhere on PYTHONPATH)
-def ask(*, system, messages):
-    """system: the prompt of system_prompt.md, filled in. messages: [{"role", "content"}]. Returns the text."""
-    return my_client.complete(system=system, messages=messages)   # your provider, your SDK
+def ask(*, system, messages, tools):
+    # messages: {"role": "user", "content": text}
+    #           {"role": "assistant", "content": text, "tool_calls": [{"id", "name", "arguments": {...}}]}
+    #           {"role": "tool", "tool_call_id": id, "name": name, "content": text, "is_error": bool}
+    # tools:    [{"name", "description", "input_schema"}]
+    reply = my_client.complete(system=system, messages=..., tools=...)   # your provider, your SDK
+    return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
 ```
 
 ```bash
 BIC_MODEL=my_models:ask uvicorn server:app --app-dir docs/examples/server --port 8080
 ```
 
-The server runs the conversation loop of the package (`Conversation`, see `agent.py`): the model writes, the validator checks the dashboard and its queries against the engine, the problems go back to the model at most twice, and the page shows only a dashboard that passed. To try it with no key, the toy model of the Streamlit example: `BIC_MODEL=toy_model:toy_model PYTHONPATH=docs/examples/streamlit-basic`.
+The server runs the loop of `agent.py`: the model calls a tool, the tool answers (or refuses, and says why), at most 12 times per question; `query_data` reads with the rights of the viewer of the page. The page keeps the conversation and sends it back with each question.
 
 ## The MCP server
 
@@ -174,7 +183,7 @@ Write down the client, its version or the date, and the result of each step in t
 ## Security
 
 - **Read-only, with the rights of the viewer.** Every query goes through the engine with the rights of whoever looks (`identity.py`): the playground's profile, the MCP session. An empty list of allowed values means "access denied", never "no restriction"; an unknown or missing profile sees nothing.
-- **Nothing the page sends is trusted.** The engine rebuilds every query from the names it knows, rejects unknown fields and applies the rights; SQL names come from white lists and every value is a query parameter. The SQL of a view is checked by `check_view` (one SELECT, on the allowed tables) each time it runs, including from a signed token.
+- **Nothing the page sends is trusted.** The engine rebuilds every query from the names it knows, rejects unknown fields and applies the rights; SQL names come from white lists and every value is a query parameter. The SQL of a view is checked by `check_view` (one SELECT, on the allowed tables) each time it runs, on the server, never from what the page says of it.
 - **Bounded answers.** 2,000 rows and 256 KB per answer, 100 queries and 1 MB per batch (`tools.py`).
 - **Frozen dashboards in the conversation.** `show_dashboard` draws only results the server computed, and refuses filters and live queries.
 - **Sandboxed frames.** The HTML a model writes only lives in `<iframe sandbox="allow-scripts">`, behind `embedDashboard`, in the playground and on the page of a saved artifact; the frame can download only the files of the library, and never sees a token. See the [security model](../../guides/security.md).
@@ -186,13 +195,13 @@ docker build -f docs/examples/server/Dockerfile -t bi-components-example-server 
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-example-server
 ```
 
-The image prepares the interface of the playground (and downloads its fonts) at build time; it holds no copy of the page's BI Components, which come from the published site.
+The image prepares the interface of the playground at build time; it holds no copy of the page's BI Components, which come from the published site.
 
 Online, [`.github/workflows/deploy-example-apps.yml`](../../../.github/workflows/deploy-example-apps.yml) deploys it as the Cloud Run service `bi-components-example-server`, with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp` and `PLAYGROUND_PATH=bi-components/examples/playground`, behind a Cloudflare Worker that sends both paths of `unytics.io` to it ([`.github/workflows/cloudflare/`](../../../.github/workflows/cloudflare)).
 
 **One instance at most (`--max-instances 1`).** The stores of this example are in memory: a result of `query_data` or a dashboard saved by `save_artifact` on one instance would be missing on the next request if it reached another one. Swap `stores.py` for a store that lasts (object storage for the HTML, a database for the rest) and the server can run as many instances as you like: the engines, the identity and the API keep nothing between two requests.
 
-`tests/example_apps.live.mjs` checks the image over HTTP, in the continuous integration and after each deploy: the MCP server (`initialize`, `tools/list`, the resource and its policy, `query_data` then `show_dashboard`, `run_queries`, `save_artifact`, whose page is drawn in Chromium), and the playground (its page, `api/config`, `api/queries` with the rights of a profile).
+`tests/example_apps.live.mjs` checks the image over HTTP, in the continuous integration and after each deploy: the MCP server (`initialize`, `tools/list`, the resource and its policy, `query_data` then `show_dashboard`, `run_queries`, `save_artifact`, whose page is drawn in Chromium), and the playground (its page, `api/config`, `api/queries` with the rights of a profile), and the same visual drawn in the playground, on the page of a saved artifact and on a static page, with the same font, colors and card (the style of `conversation.css` and `layout.css`).
 
 ## Tests
 
@@ -200,4 +209,4 @@ Online, [`.github/workflows/deploy-example-apps.yml`](../../../.github/workflows
 pytest docs/examples/server
 ```
 
-No browser, no network, no model (a fake one): `test_mcp.py` calls the tools with the in-memory client of FastMCP, `test_playground.py` the playground's API over HTTP, `test_components.py` plugs another engine, store and identity into `create_app`.
+No browser, no network, no model (a fake one): `test_mcp.py` calls the tools with the in-memory client of FastMCP, `test_playground.py` the playground's API over HTTP and the loop of its model (a fake model that calls the tools), `test_components.py` plugs another engine, store and identity into `create_app`.

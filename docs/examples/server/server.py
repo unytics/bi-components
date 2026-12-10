@@ -51,9 +51,6 @@ PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/
 PLAYGROUND_PATH = os.environ.get("PLAYGROUND_PATH", "").strip("/")
 # The files of the library the interface of the MCP App loads: dist/ of the repository, or of the image
 STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
-# Inter (SIL Open Font License), the font of the dashboards of the MCP App: the file of the npm package
-# @fontsource-variable/inter (a devDependency of the repository, copied in the image). Latin: French, the euro sign.
-FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
 
 
 # ==================================================================================================== Configuration
@@ -69,41 +66,41 @@ engines = (
     .add("measures", "File of measures", "measures.yaml, compiled to SQL by the Python package", measures_engine(orders))
     .add("metricflow", "MetricFlow", "The semantic layer of dbt, on the dbt project of the examples", *metricflow_engine(orders))
     .add("dbt_sl", "dbt Semantic Layer", "The same dbt project, served by dbt Cloud", *dbt_semantic_layer_engine())
-    # The views a model writes are signed by the server with BIC_VIEWS_SECRET (the same for every instance). Without
-    # it, a key derived from a public text: the views of a token are checked again whenever it is read, so a token
-    # written by someone else runs no more than a model could write, on the public sample orders.
+    # The views a model writes come with each query of their dashboard, and are checked again at each run
     .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
-         DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000,
-                      secret=os.environ.get("BIC_VIEWS_SECRET") or hashlib.sha256(b"bi-components playground: public sample orders").hexdigest()))
+         DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
 )
 cube = CubeFromThePage()   # asked by the playground page itself, from the browser
 
-# 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most.
+# 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most. The dashboards the
+#    model of the playground saves are kept apart: their queries go to the engines of the playground.
 results = MemoryResultStore()
 artifacts = MemoryArtifactStore()
+playground_artifacts = MemoryArtifactStore()
 
 # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
 identity = DemoIdentity()
 
-# 4. The model of the playground (agent.py): BIC_MODEL="module:function", or none.
-agent = Agent(*model_from_env(), measures=ORDERS_MEASURES, engines=engines, cube=cube)
-
-# 5. What the model is told of the data of the MCP tools
+# 4. What the model is told of the data: of the MCP tools, and of the playground
 months = [row[0] for row in sales.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
 last_day = sales.execute("select max(date) from sales").fetchone()[0].isoformat()
 CONTEXT = (f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(months)}. "
            f"Today is {today().isoformat()}: the data end yesterday, {last_day}.")
+first_order, last_order = (day.isoformat() for day in orders.execute("select min(date), max(date) from orders").fetchone())
+ORDERS_CONTEXT = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_order} to {last_order}, "
+                  "in five countries. A <period-filter> of a live dashboard: presets and no default (the page opens on the last "
+                  "six months of the data).")
+
+# 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
+#    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.
+agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
+              context=ORDERS_CONTEXT, public_url=PUBLIC_URL)
 
 
 # ==================================================================================================== The app
 
 # The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
 mimetypes.add_type("font/woff2", ".woff2")
-FONT_CSS = (
-    '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
-    'src: url("inter-latin-wght-normal.woff2") format("woff2"); }\n'
-    ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
-)
 # The interface files of the playground never change while the server runs: asked by their fingerprint, kept for good
 IMMUTABLE = "public, max-age=31536000, immutable"
 
@@ -113,14 +110,14 @@ class Batch(BaseModel):
     apps of React, Vue and Svelte)."""
     profile: str | None = None   # who is looking; a real application reads it from the signed-in session (identity.py)
     engine: str | None = None    # the id of an engine of the page; the default for any other value
-    views: str | None = None     # "explore": the token of the views of the dashboard, which the server checked and signed
-    queries: dict[str, Any]
+    queries: dict[str, Any]      # a query on a view of the dashboard carries its SQL (view), checked at each run
 
 
 class Question(BaseModel):
     question: str
-    history: list[Any] = []
-    engine: str | None = None    # "cube": the model is told the data model of Cube; "explore": it may write views
+    history: list[Any] = []      # the messages /api/ask gave back: the questions, the calls of the model, their results
+    engine: str | None = None    # the engine of the tools: "cube" checks against what Cube declares; "explore" reads views
+    profile: str | None = None   # who asks: query_data reads with their rights
 
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
@@ -182,11 +179,6 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
     def artifact_script() -> FileResponse:
         return FileResponse(HERE / "static" / "artifact.js", media_type="text/javascript", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
-    @app.get(f"{mcp_path}/static/fonts/inter.css")
-    def font_stylesheet() -> Response:
-        return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
-
-    app.mount(f"{mcp_path}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
     app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
 
     # --- the playground page and its API ---
@@ -229,21 +221,34 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             run_queries. Each query was already checked in the page by embedDashboard; it is checked again here."""
             engine_id, chosen = playground.engines.get(batch.engine)
             rights = identity.rights(batch.profile)
-            # The views of the dashboard travel as the token the server signed (explore only)
-            resolve = (lambda spec: chosen.query(spec, rights, views=batch.views)) if engine_id == "explore" else (lambda spec: chosen.query(spec, rights))
             started = time.perf_counter()
             try:
-                answers = answer_queries(batch.queries, resolve)
+                answers = answer_queries(batch.queries, lambda spec: chosen.query(spec, rights))
             except ValueError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
             figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
             return {"answers": answers, "last_batch": figures}
 
+        @router.get("/api/reference")
+        def reference(engine: str | None = None) -> dict:
+            """What the tool bi_components_reference answers the model with the engine chosen: the Prompt view."""
+            return {"engine": playground.agent.engine_id(engine), "reference": playground.agent.reference(engine)}
+
+        @router.get("/api/artifacts/{artifact}")
+        def saved_artifact(artifact: str, version: int | None = None) -> dict:
+            """A dashboard the model of the playground saved (save_artifact gives its address, ?artifact=...): the page
+            shows it in its panel. Its HTML is data, shown in a sandboxed frame only."""
+            saved = playground.artifacts.get(artifact, version)
+            if saved is None:
+                raise HTTPException(status_code=404, detail="No such artifact")
+            return {**saved, "versions": len(playground.artifacts.versions(artifact))}
+
         @router.post("/api/ask")
         def ask(body: Question) -> dict:
-            """The conversation loop of the package: the model writes, the validator checks, the model corrects."""
+            """The loop of agent.py: the model calls the tools of the MCP server (query_data, show_dashboard,
+            save_artifact), whose refusals it reads and corrects, until it answers."""
             try:
-                return playground.agent.ask(body.question, body.history, engine_id=body.engine)
+                return playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile)
             except LookupError as error:
                 raise HTTPException(status_code=404, detail=str(error)) from error
             except ValueError as error:

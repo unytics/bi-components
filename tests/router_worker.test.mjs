@@ -63,6 +63,7 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/conference_hall/forward_data_conference/', 'https://unytics.io/bi-components/examples/conference-proposals/'],
     // the CopilotKit chat was removed: its app leads to the chat on the AI SDK (its page: mkdocs-redirects)
     ['https://unytics.io/bi-components/examples/copilotkit/live', 'https://unytics.io/bi-components/examples/ai-sdk/live'],
+    ['https://unytics.io/bi-components/examples/conversation-artifacts/', 'https://unytics.io/bi-components/examples/playground/'],
     ['https://unytics.io/bi-components/examples/copilotkit/live/?q=1', 'https://unytics.io/bi-components/examples/ai-sdk/live/?q=1'],
     // two services no longer online: the Streamlit playground leads to the playground, Cube through your backend
     // (its page and its app) to the page of the Cube example

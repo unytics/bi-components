@@ -20,12 +20,10 @@ const NOT_DASHBOARDS = {
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
   'docs/examples/generative-ui/markdoc.js': true,
-  // The prototype of a conversation: its tags cite the identifier the simulated server returns (table="${ids.regions}").
-  // The Host checks each dashboard the agent writes with validateDashboard and the capabilities of the engine.
-  'docs/examples/conversation-artifacts/scenarios.js': true,
-  'docs/examples/conversation-artifacts/host.js': true,
-  // Its simulated server: it names <source-view> in comments, and reads it with a regular expression
-  'docs/examples/conversation-artifacts/mock_server.js': true,
+  // The recorded conversations of the playground: their frozen visuals cite the results of query_data by their
+  // order ("$q1"), which the replay replaces with the names the tool gave. Their artifacts are checked by
+  // docs/examples/server/tests/test_playground.py, and are cases of tests/fixtures/validate_dashboard.json.
+  'docs/examples/server/conversations.py': true,
   // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
   'docs/examples/server/tests/test_playground.py': true,
   // The tests of the MCP server: they write dashboards that cite the results the server names (table="{name}"),

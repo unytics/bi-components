@@ -1,19 +1,21 @@
 /* Look of the playground: a chat assistant with a side panel. Applies inside the component only.
 
-   The thread, the cards of the dashboards and the panel that shows one (its header, its views, the Code view) are
-   conversation.css of BI Components, which the page links before this file, from the same build as the
-   components (core/playground.py, stylesheets). Its colours are the default theme of the library. Below, what is
-   the playground's own: the sidebar, the composer, the account menu, the dialog, the narrow screens. */
+   The thread, the visuals of the answers, the cards of the dashboards and the panel that shows one (its header,
+   its views, the Code view), and the font, Inter, are conversation.css of BI Components, which the page links before
+   this file, from the same build as the components (playground.py, stylesheets): the page of a saved artifact links
+   the same file, and every frame gets layout.css and Inter. Its colours are the default theme of the library. Below,
+   what is the playground's own: the sidebar, the composer, the account menu, the dialog, the narrow screens. */
 .pg {
   --bg: #faf9f5; --nav: #f5f4ed; --bubble: #f0eee6; --white: #ffffff;
   --hover: rgba(20, 20, 19, .05); --active: rgba(20, 20, 19, .08);
   --line: rgba(31, 30, 29, .12); --line-strong: rgba(31, 30, 29, .22);
   --ink: #141413; --ink-2: #3d3d3a; --muted: #73726c; --faint: #a3a199;
   --clay: #c96442; --clay-hover: #b5573a;
-  --sans: "BIC Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --serif: "BIC Serif", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  /* The fonts of the playground, which conversation.css reads (its colours are the defaults of the library) */
+  /* The fonts of the playground, which conversation.css reads: Inter, which it declares, and a reading font for the
+     text of the assistant (its colours are the defaults of the library) */
   --bic-font: var(--sans); --bic-message-font: var(--serif);
   position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden;
   background: var(--bg); color: var(--ink); font: 400 14px/1.4 var(--sans); letter-spacing: -.003em;

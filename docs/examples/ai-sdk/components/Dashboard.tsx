@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { embedDashboard } from '../../../../dist/bi-components-host.js';
 import { resolveQuery } from '../lib/queries.mjs';
 
-// The components the frame loads, and layout.css, echarts.js and ssf.js next to them: the build of the repository,
+// The components the frame loads, and layout.css, inter.woff2, echarts.js and ssf.js next to them: the build of the repository,
 // served by app/bi-components/[file]/route.ts. BASE_PATH: the path the app is served under ('' locally).
 const BASE = process.env.BASE_PATH || '';
 const COMPONENTS = `${BASE}/bi-components/bi-components.js`;

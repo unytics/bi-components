@@ -41,7 +41,6 @@ nav:
       - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
       - A live dashboard in a Claude artifact: examples/claude-artifact.md
       - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
-      - "A conversation that keeps its figures (prototype)": https://unytics.io/bi-components/examples/conversation-artifacts/
   - Components: components.md
   - Guides:
     - Get started: guides/index.md

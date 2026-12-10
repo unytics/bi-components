@@ -115,7 +115,8 @@ class ReferenceTest(unittest.TestCase):
 
     def test_the_comparisons_of_the_engine(self):
         self.assertIn('compare="year" (Same period, a year before)', engine_text(CAPABILITIES))
-        self.assertNotIn("own", engine_text(CAPABILITIES))
+        self.assertNotIn("own", engine_text(CAPABILITIES))  # a comparison the components cannot draw
+        self.assertIn('compare="yoy_364" (Same weekdays)', engine_text({**CAPABILITIES, "comparisons": [{"name": "yoy_364", "label": "Same weekdays"}]}))
         self.assertIn("no compare attribute", engine_text({**CAPABILITIES, "comparisons": []}))
 
 

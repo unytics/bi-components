@@ -29,7 +29,7 @@ const SITE = process.env.SITE && path.resolve(process.env.SITE);
 const APPS = (process.env.APPS || (SITE ? 'react-sandbox,vue-static,fastapi-direct' : 'react-static,react-sandbox,vue-static,vue-sandbox,fastapi-sandbox')).split(',');
 // Pages of plain HTML, not built: served from the repository as the site has them (examples/<page>/, src/, dist/)
 const PLAIN = ['fastapi-sandbox'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 for (const app of APPS) {
   if (PLAIN.includes(app) && !SITE) {
@@ -79,13 +79,16 @@ const server = http.createServer(async (request, response) => {
     : match
       ? path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html')
       : plain && (!plain[1] || PLAIN.includes(plain[1])) && path.join(ROOT, plain[1] ? 'docs' : '', pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+  let content;
   try {
-    // A sandboxed frame has no origin: it may load bi-components.js only when served with this header, as GitHub Pages does
-    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
-    response.end(await readFile(file));
+    content = await readFile(file);
   } catch {
     response.writeHead(404).end('Not found');
+    return;
   }
+  // A sandboxed frame has no origin: it may load bi-components.js (and a font) only when served with this header, as GitHub Pages does
+  response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
+  response.end(content);
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;

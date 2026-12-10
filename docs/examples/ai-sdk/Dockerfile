@@ -10,7 +10,7 @@
 # BASE_PATH is the path the app is served under, fixed at build time (basePath of next.config.mjs):
 # --build-arg BASE_PATH= serves it at the root.
 
-# dist/ of the repository: the frames load bi-components.js, layout.css, echarts.js and ssf.js from it
+# dist/ of the repository: the frames load bi-components.js, layout.css, inter.woff2, echarts.js and ssf.js from it
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./

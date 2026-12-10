@@ -22,6 +22,7 @@ from typing import Any, Iterable
 from urllib.parse import urlsplit
 
 from ._attributes import COMPARISONS, split_list
+from .comparisons import COMPARISON_METHODS
 from .conversation import components_reference
 from .measures import measures_text
 from .sql import split_alias
@@ -187,7 +188,8 @@ def engine_text(capabilities: dict | None) -> str:
         words = {name: word for word, name in COMPARISONS.items()}
         items = [item if isinstance(item, dict) else {"name": item} for item in comparisons]
         labelled = lambda text, item: f"{text} ({item['label']})" if item.get("label") else text  # noqa: E731
-        known = [labelled(f'compare="{words[item["name"]]}"', item) for item in items if item.get("name") in words]
+        # year, month, previous for the usual ones; another one the components draw by its name (compare="yoy_364")
+        known = [labelled(f'compare="{words.get(item["name"], item["name"])}"', item) for item in items if item.get("name") in words or item.get("name") in COMPARISON_METHODS]
         sections += ["", f"Comparisons, in a live dashboard: {', '.join(known)}." if known else "The engine knows no comparison: no compare attribute."]
     return "\n".join(sections).strip()
 

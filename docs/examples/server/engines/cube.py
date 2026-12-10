@@ -43,3 +43,21 @@ class CubeFromThePage:
 
     def prompt_text(self) -> str:
         return self.engine.prompt_text()
+
+
+class CubeForTheTools:
+    """Cube as the tools of the playground's model see it (agent.py): what Cube declares, against which show_dashboard
+    and save_artifact check a dashboard (its names, its comparisons such as yoy_364), and the rows of `rows`, an
+    engine of this server on the same orders, for query_data. This server never asks Cube for rows: the page does,
+    for the dashboards of its panel, with the token of the viewer."""
+
+    def __init__(self, cube: CubeFromThePage, rows):
+        self.cube = cube
+        self.rows = rows
+
+    @property
+    def capabilities(self) -> dict:
+        return self.cube.capabilities
+
+    def query(self, spec, rights=None):
+        return self.rows.query(spec, rights)

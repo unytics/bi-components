@@ -82,10 +82,10 @@ def test_the_resource_and_its_policy():
     assert content.meta["ui"]["csp"] == {"resourceDomains": domains}
     # The interface loads the library from the server itself, under the MCP endpoint
     assert 'import { showMcpDashboard } from "http://localhost:8080/mcp/static/bi-components-host.js";' in content.text
-    # Each dashboard gets Inter, served here too (the origin of resourceDomains covers it), and keeps the look of the
-    # library: not the colours and the font of the client
+    # Each dashboard gets layout.css and Inter next to bi-components.js, as every frame of embedDashboard (the origin of
+    # resourceDomains covers them), and keeps the look of the library: not the colours and the font of the client
     options = json.loads(re.search(r"showMcpDashboard\(document\.getElementById\('dashboard'\), (.*)\);", content.text).group(1))
-    assert options["resources"] == ["http://localhost:8080/mcp/static/fonts/inter.css", "http://localhost:8080/mcp/static/fonts/inter-latin-wght-normal.woff2"]
+    assert options["resources"] == []
     assert options["hostStyles"] is False
     # The version of the files of the server: a result of this version is shown with them
     assert options["version"] == library_version()
@@ -94,14 +94,13 @@ def test_the_resource_and_its_policy():
 def test_the_files_the_interface_loads_are_served_with_cors():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
-    for path, kind in [("bi-components-host.js", "javascript"), ("layout.css", "text/css"), ("fonts/inter.css", "text/css"), ("fonts/inter-latin-wght-normal.woff2", "font/woff2")]:
+    for path, kind in [("bi-components-host.js", "javascript"), ("layout.css", "text/css"), ("inter.woff2", "font/woff2"), ("conversation.css", "text/css")]:
         response = client.get(f"/mcp/static/{path}")
         assert response.status_code == 200, path
         assert kind in response.headers["content-type"], path
         assert response.headers["access-control-allow-origin"] == "*"
-    stylesheet = client.get("/mcp/static/fonts/inter.css").text
-    assert 'src: url("inter-latin-wght-normal.woff2") format("woff2")' in stylesheet
-    assert '--bic-font: "Inter"' in stylesheet
+    # The look of the Hosts (the page of a saved artifact, the playground) declares Inter, next to it
+    assert '@font-face { font-family: "Inter"' in client.get("/mcp/static/conversation.css").text
 
 
 def test_the_reference():
@@ -398,10 +397,10 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     assert '<script type="module" src="/mcp/artifact.js"></script>' in page
     data = page.split('id="artifact-data">', 1)[1].split("</script>", 1)[0]
     assert "<" not in data and ">" not in data and "&" not in data
-    assert artifact_data(page) == {
-        "title": "Stores </title><b>&</b>", "html": html, "queries": "/mcp/api/queries",
-        "resources": ["/mcp/static/fonts/inter.css", "/mcp/static/fonts/inter-latin-wght-normal.woff2"],
-    }
+    assert artifact_data(page) == {"title": "Stores </title><b>&</b>", "html": html, "queries": "/mcp/api/queries"}
+    # The look of the playground's panel: conversation.css of the library, its header and its body
+    assert '<link rel="stylesheet" href="/mcp/static/conversation.css">' in page
+    assert "<bi-artifact-panel" in page and "<bi-panel-header>" in page and "<bi-panel-body>" in page
     assert "<bar-chart" not in page and "<source-view" not in page and "<source-api" not in page
     assert "Version 1 of 1" in page
     # Scripts: the files of this server, and inline scripts, which this page has none of: the frame of embedDashboard

@@ -725,7 +725,7 @@ await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js nex
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
   assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js;`));
   const loaded = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
-  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/layout.css`, `${DIST}/ssf.js`]);
+  assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/inter.woff2`, `${DIST}/layout.css`, `${DIST}/ssf.js`]);  // Inter: the font of layout.css
   // Any other file of that folder is refused
   const other = await frame.evaluate((src) => new Promise((resolve) => {
     const element = Object.assign(document.createElement('script'), { src, onload: () => resolve('loaded'), onerror: () => resolve('blocked') });
@@ -741,7 +741,7 @@ await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js nex
   await settle(frame);
   assert.match(await text(frame, 'score-card'), /Revenue 12\.3k/);
   frame = await dashboardFrame(page);
-  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/layout.css`, `${url}/dist/ssf.js`]);
+  assert.deepEqual(await frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort()), [`${url}/dist/bi-components.js`, `${url}/dist/inter.woff2`, `${url}/dist/layout.css`, `${url}/dist/ssf.js`]);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -1539,283 +1539,6 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   assert.equal(card.delta, variation(wanted.value, wanted.previous));
   assert.equal(card.label, 'vs previous period');
   assert.deepEqual(card.points, [4]);
-  assert.deepEqual(page.problems, []);
-  await page.close();
-});
-
-await check('conversation and artifacts · prototype: a scripted conversation, answers drawn from the state with no query, an artifact of named measures only on request, its period filter, one view checked at save and again at each run (a changed view refused, its SQL never in the frame), Code views, refresh, save and reopen', async () => {
-  const page = await open(context, `${url}/docs/examples/conversation-artifacts/index.html?speed=8`);  // ?speed: the same turns, faster
-  await page.waitForFunction(() => window.demo && document.querySelector('#console').textContent.includes('conversation'));
-  // The document of a frame of embedDashboard is nested in the iframe it creates: the one under `selector`
-  const inner = async (selector, ready, arg) => {
-    for (let i = 0; i < 100; i++) {
-      const outer = await (await page.$(`${selector} iframe`)).contentFrame();
-      const frame = outer?.childFrames()[0];
-      if (frame && !frame.isDetached() && await frame.evaluate(ready, arg).catch(() => false)) {
-        return frame;
-      }
-      await page.waitForTimeout(100);
-    }
-    throw new Error(`no frame under ${selector}`);
-  };
-  const threadFrame = (messages) => inner('#thread', (n) => Boolean(window.conversationFrame && document.querySelectorAll('bi-message:not([data-streaming])').length === n), messages);
-  const logged = (type, direction) => page.evaluate(([t, d]) => [...document.querySelectorAll(`#console details[data-type="${t}"]`)].filter((entry) => !d || entry.classList.contains(d)).length, [type, direction]);
-  const chartData = (frame) => frame.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')
-    .map((element) => JSON.stringify([element.getAttribute('table'), element.chart.getOption().series[0].data])));
-  const cards = (frame) => frame.evaluate(() => document.querySelectorAll('bi-artifact-card').length);
-  // The values of the first bar chart of a frame, and of its first score card
-  const bars = (frame) => frame.evaluate(() => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data));
-  const firstCard = (frame) => frame.evaluate(() => window.bic.components().find((element) => element.localName === 'score-card').shadowRoot.textContent.replace(/\s+/g, ' '));
-  const consoleText = () => page.evaluate(() => document.getElementById('console').textContent);
-  // The period of the <period-filter> of the artifact, typed in its two dates as a viewer would
-  const choosePeriod = (frame, start, end) => frame.evaluate(([from, to]) => {
-    const filter = document.querySelector('period-filter');
-    for (const [name, value] of [['start', from], ['end', to]]) {
-      const input = filter.shadowRoot.querySelector(`input[name="${name}"]`);
-      input.value = value;
-      input.dispatchEvent(new Event('change'));
-    }
-  }, [start, end]);
-  // One click: a whole turn
-  const play = async () => {
-    const position = await page.evaluate(() => window.demo.position);
-    await page.click('#step');
-    await page.waitForFunction((p) => window.demo.busy === false && window.demo.position === p + 1, position);
-  };
-  const turn = play;  // one click: the question, the agent thinking, its answer
-  assert.equal(await page.locator('#step').textContent(), 'Start the conversation');
-  const total = await page.evaluate(() => window.demo.steps);
-
-  step('turn 1: query_data, a state entry, a key figure; no card');
-  // While the agent thinks: the question in the thread, a loader in place of the answer, the button disabled
-  await page.click('#step');
-  assert.ok(await page.locator('#step').isDisabled());
-  const loading = await inner('#thread', () => Boolean(document.querySelector('bi-message[from="assistant"][pending]')));
-  assert.equal(await loading.evaluate(() => document.querySelector('bi-message[from="user"]').textContent), await page.evaluate(() => window.demo.firstQuestion));
-  assert.equal(await loading.evaluate(() => getComputedStyle(document.querySelector('bi-message[pending]'), '::after').content), '""');
-  await page.waitForFunction(() => window.demo.busy === false && window.demo.position === 1);
-  assert.equal(await page.locator('#step').textContent(), 'Continue');
-  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Turn 1 / ${total}`));
-  let thread = await threadFrame(2);
-  // The loader is gone, and the text came in several pieces before the final message
-  assert.equal(await thread.evaluate(() => document.querySelectorAll('bi-message[pending]').length), 0);
-  assert.ok(await thread.evaluate(() => Math.min(...Object.values(window.conversationFrame.streamed))) > 1);
-  assert.equal(await thread.evaluate(() => window.conversationFrame.pending), 1);
-  await settle(thread);
-  assert.equal(await page.evaluate(() => window.demo.counts.server), 1);  // query_data, once
-  assert.deepEqual(await states(thread), ['score-card:ready']);
-  assert.equal(await cards(thread), 0);
-  assert.match(await thread.evaluate(() => document.querySelector('.figures-time').textContent), /Figures of 10:00 UTC/);
-  // conversation.css of BI Components, as in the thread of the playground: the bubble of the person, the reading
-  // font of the assistant
-  assert.deepEqual(await thread.evaluate(() => [getComputedStyle(document.querySelector('bi-message[from="user"]')).backgroundColor,
-    getComputedStyle(document.querySelector('bi-message[from="assistant"] p')).fontSize]), ['rgb(240, 238, 230)', '16px']);
-  assert.match(await thread.evaluate(() => document.querySelector('meta[http-equiv]').content), /connect-src 'none'/);
-  assert.equal(await thread.evaluate(() => window.origin), 'null');
-
-  step('turn 2: a chart; turn 3: a table, a chart of the previous result, a state entry of the model removed');
-  await turn();
-  await turn();
-  thread = await threadFrame(6);
-  await settle(thread);
-  assert.deepEqual(await states(thread), ['score-card:ready', 'bar-chart:ready', 'data-table:ready', 'bar-chart:ready']);
-  assert.equal(await page.evaluate(() => window.demo.counts.server), 3);  // the previous result is cited, not queried again
-  assert.equal(await cards(thread), 0);
-  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
-  assert.equal(await page.evaluate(() => window.demo.conversation.stats.refusedQueries), 0);
-  assert.equal(await thread.evaluate(() => document.querySelectorAll('script[data-bi-state]').length), 3);
-  assert.match(await page.evaluate(() => document.getElementById('console').textContent), /removed from the message of the model: <script data-bi-state="q_[0-9a-f]{8}">/);
-  assert.match(await page.evaluate(() => document.getElementById('console').textContent), /the agent cites q_[0-9a-f]{8}, already in the state/);
-  // The state of the thread: columns, rows, time; no SQL
-  assert.doesNotMatch(await page.evaluate(() => window.demo.conversation.text), /from sales|signature/);
-
-  step('the Code view of the conversation: the text of the Host');
-  await page.click('[data-pane="thread"] [data-view="code"]');
-  assert.match(await page.locator('#thread-code-text').textContent(), /<script type="application\/json" data-bi-state="q_[0-9a-f]{8}">/);
-  assert.equal(await page.locator('#thread-code-text').textContent(), await page.evaluate(() => window.demo.conversation.text));
-  // Each state entry right after the answer that queried it, its JSON one key and one row per line; the lines wrap
-  assert.match(await page.locator('#thread-code-text').textContent(), /<\/bi-message>\n<script type="application\/json" data-bi-state="q_[0-9a-f]{8}">\n\{\n  "columns": \[\n    \{/);
-  assert.equal(await page.locator('#thread-code-text').evaluate((pre) => getComputedStyle(pre).whiteSpace), 'pre-wrap');
-  assert.ok(await page.locator('#thread-copy').isVisible());
-  // The code replaces the frame: the frame is not drawn under it
-  assert.ok(await page.locator('#thread iframe').isHidden());
-  assert.ok(await page.locator('#thread-code-text').isVisible());
-  await page.click('[data-pane="thread"] [data-view="preview"]');
-  assert.ok(await page.locator('#thread-code').isHidden());
-  assert.ok(await page.locator('#thread iframe').isVisible());
-
-  step('turn 4: the person asks for a dashboard; named measures and a period filter, no SQL to check; a card');
-  await turn();
-  thread = await threadFrame(8);
-  assert.equal(await cards(thread), 1);
-  assert.equal(await logged('save_artifact', 'server'), 1);
-  const saved1 = await page.evaluate(() => window.demo.artifacts.d_1.versions[0]);
-  assert.doesNotMatch(saved1, /<source-view|select |"rows"|q_[0-9a-f]{8}/);
-  assert.match(saved1, /<period-filter default="2026-11-01, 2026-11-30"/);
-  assert.match(saved1, /<score-card measure="revenue">/);
-  assert.match(saved1, /<bar-chart measure="revenue" by="region"/);
-  assert.match(await consoleText(), /save_artifact d_1 no source-view to check/);
-  assert.match(await consoleText(), /validateDashboard with the capabilities of the engine: no error/);
-
-  step('the card opens the artifact in the panel: named measures, on the period of the question, with the time of its figures');
-  const threadRegions = await bars(thread);  // revenue by region, November 2026, in the state of the thread
-  const threadTotal = await firstCard(thread);
-  await thread.click('bi-artifact-card button');
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
-  let panel = await inner('#panel', () => Boolean(window.dashboard && document.querySelector('.computed-at')?.textContent.includes('UTC')));
-  await settle(panel);
-  assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:00:00 UTC/);
-  assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card').hasAttribute('data-open')));
-  // Its queries are named measures with the period of its filter, never SQL
-  assert.match(await consoleText(), /measures semantic \["revenue"[^\n]*period 2026-11-01 to 2026-11-30/);
-  assert.equal(await logged('replay', 'server'), 0);
-  assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
-  // On November, the figures of the thread: the same table, the same engine
-  assert.equal(await bars(panel), threadRegions);
-  assert.match(await firstCard(panel), /Revenue/);
-  assert.match(threadTotal, /1,690,700|1\.69/);
-  assert.match(await firstCard(panel), /1,690,700|1\.69/);
-
-  step('another period in the period filter of the artifact: other figures; the thread does not move');
-  const threadFigures = await chartData(thread);
-  await choosePeriod(panel, '2026-10-01', '2026-10-31');
-  await panel.waitForFunction((november) => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data) !== november, threadRegions);
-  await settle(panel);
-  assert.match(await consoleText(), /period 2026-10-01 to 2026-10-31/);
-  assert.notEqual(await bars(panel), threadRegions);
-  assert.doesNotMatch(await firstCard(panel), /1,690,700|1\.69/);
-  assert.deepEqual(await chartData(thread), threadFigures);
-  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
-  // December, the month in progress: the sales of today are coming in
-  await choosePeriod(panel, '2026-12-01', '2026-12-09');
-  await panel.waitForFunction(() => window.dashboard.filters.getDateRange()?.[0] === '2026-12-01');
-  await page.waitForFunction(() => document.getElementById('console').textContent.includes('period 2026-12-01 to 2026-12-09'));
-  await settle(panel);
-  const before = await bars(panel);
-
-  step('the Code view of the artifact: saved, then received by the frame; tags of measures, no SQL');
-  await page.click('[data-pane="panel"] [data-view="code"]');
-  assert.match(await page.locator('#panel-code-text').textContent(), /<period-filter default="2026-11-01, 2026-11-30"/);
-  assert.doesNotMatch(await page.locator('#panel-code-text').textContent(), /source-view|select /);
-  assert.ok(await page.locator('#panel iframe').isHidden());
-  await page.click('[data-panel-code="received"]');
-  assert.doesNotMatch(await page.locator('#panel-code-text').textContent(), /source-view|from sales/);
-  assert.match(await page.locator('#panel-code-text').textContent(), /<bar-chart measure="revenue" by="region"/);
-  await page.click('[data-panel-code="saved"]');
-  await page.click('[data-pane="panel"] [data-view="preview"]');
-  assert.ok(await page.locator('#panel iframe').isVisible());
-
-  step('a request the thread forges opens nothing');
-  await thread.evaluate(() => parent.postMessage({ type: 'open-artifact', ref: 'd_9', version: 1 }, '*'));
-  await page.waitForFunction(() => document.getElementById('console').textContent.includes('open-artifact refused: d_9 v1'));
-  assert.equal(await page.locator('#version').textContent(), 'Version 1 of 1');
-
-  step('refresh: a new time from the server, and the sales made since then');
-  const replays = await page.evaluate(() => window.demo.counts.server);
-  await panel.click('.refresh');
-  await panel.waitForFunction(() => !document.querySelector('.computed-at').textContent.includes('10:00:00'));
-  await panel.waitForFunction((old) => JSON.stringify(window.bic.components().find((element) => element.localName === 'bar-chart').chart.getOption().series[0].data) !== old, before);
-  await settle(panel);
-  assert.match(await panel.evaluate(() => document.querySelector('.computed-at').textContent), /Figures of 10:07:13 UTC/);
-  assert.ok(await page.evaluate(() => window.demo.counts.server) > replays);
-  assert.notEqual(await bars(panel), before);  // the figures of December moved a little
-
-  step('turn 5: a change gives version 2 of the same artifact, in the same panel frame');
-  await turn();
-  assert.equal(await page.locator('#step').textContent(), 'Restart');
-  assert.match(await page.locator('#step-count').textContent(), new RegExp(`Turn ${total} / ${total}`));
-  thread = await threadFrame(10);
-  assert.equal(await cards(thread), 2);
-  await thread.locator('bi-artifact-card[version="2"] button').click();
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
-  panel = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
-  await settle(panel);
-  assert.deepEqual((await states(panel)).filter((state) => !/filter/.test(state)), ['score-card:ready', 'score-card:ready', 'score-card:ready', 'bar-chart:ready', 'data-table:ready', 'data-table:ready', 'bar-chart:ready']);
-  assert.equal(await page.locator('#panel iframe').count(), 1);  // one panel frame, loaded again
-  assert.ok(await thread.evaluate(() => document.querySelector('bi-artifact-card[version="2"]').hasAttribute('data-open') && !document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open')));
-  // One <source-view>, for what no measure says (a window over the region), checked by the server at the save, with
-  // no date in it, then checked again at each run
-  const saved2 = await page.evaluate(() => window.demo.artifacts.d_1.versions[1]);
-  assert.equal((saved2.match(/<source-view /g) || []).length, 1);
-  assert.match(saved2, /<source-view name="region_share" date-column="date" refresh="1h">/);
-  assert.doesNotMatch(saved2, /'\d{4}-\d{2}/);
-  assert.match(await consoleText(), /checked: region_share \(one SELECT, tables sales, no date\)/);
-  assert.ok(await logged('replay', 'server') > 0);
-  assert.equal(await logged('replay result', 'server-in'), await logged('replay', 'server'));
-  assert.match(await consoleText(), /region_share: SQL checked again \(one SELECT, allowed tables, no date\), rights of the viewer applied/);
-  // The frame never gets the SQL: not in its document, not in a message to or from it
-  assert.doesNotMatch(await panel.evaluate(() => document.documentElement.outerHTML), /from sales|source-view/);
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#console details.panel-in, #console details.panel-out')].filter((entry) => /from sales|over \(partition/.test(entry.textContent)).length), 0);
-  // The period of the page applies to the date column of the view, its filters to its columns: with the North
-  // only, its three stores share the whole revenue of the region
-  assert.match(await consoleText(), /replay region_share \["sum\(revenue\) \/ sum\(region_revenue\) as share_of_region"\] by store period 2026-11-01 to 2026-11-30/);
-  await panel.evaluate(() => window.dashboard.filters.set('region', 'North'));
-  await panel.waitForFunction(() => window.bic.components().filter((element) => element.localName === 'bar-chart')[1].chart.getOption().series[0].data.length === 3);
-  await settle(panel);
-  const shares = await panel.evaluate(() => window.bic.components().filter((element) => element.localName === 'bar-chart')[1].chart.getOption().series[0].data.map((point) => (typeof point === 'object' ? point.value : point)));
-  assert.ok(Math.abs(shares.reduce((a, b) => a + Number(b), 0) - 1) < 1e-4, JSON.stringify(shares) + await page.evaluate(() => [...document.querySelectorAll('#console summary')].map((s) => s.textContent).filter((t) => /replay|measures/.test(t)).join('\n')));
-  assert.match(await consoleText(), /filters \{"region":"North"\}/);
-  // The stores against a year earlier: a comparison the engine computes on its measures (compare="year"), the basket
-  // of Lille 6.1 % lower, as the thread said
-  assert.match(await consoleText(), /measures semantic \["revenue","basket"\] by store period 2026-11-01 to 2026-11-30 filters \{"region":"North"\} compared yoy/);
-  const stores = await panel.evaluate(() => window.bic.components().filter((element) => element.localName === 'data-table')[1].shadowRoot.textContent.replace(/\s+/g, ' '));
-  assert.match(stores, /Lille.*[−-]6\.1/);
-  // A saved view changed to read a table that is not allowed: refused at the next run, the frame shows the error
-  const replays2 = await logged('replay', 'server');
-  await page.evaluate(() => { window.demo.artifacts.d_1.versions[1] = window.demo.artifacts.d_1.versions[1].replace('from sales', 'from customers'); });
-  await page.click('#version-previous');
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');
-  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
-  await page.click('#version-next');
-  await page.waitForFunction(() => document.getElementById('console').textContent.includes('table not allowed: customers'));
-  const tampered = await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2);
-  await settle(tampered);
-  assert.ok((await states(tampered)).includes('bar-chart:error'), JSON.stringify(await states(tampered)));
-  assert.ok(await logged('replay refused', 'server-in') > 0);
-  assert.ok(await logged('replay', 'server') > replays2);
-  await page.evaluate(() => { window.demo.artifacts.d_1.versions[1] = window.demo.artifacts.d_1.versions[1].replace('from customers', 'from sales'); });
-  // The header of the panel, as in the playground: the previous version, in the same frame
-  await page.click('#version-previous');
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of 2');
-  await thread.waitForFunction(() => document.querySelector('bi-artifact-card[version="1"]').hasAttribute('data-open'));
-  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
-  assert.equal(await page.locator('#panel iframe').count(), 1);
-  await page.click('#version-next');
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 2 of 2');
-  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 2 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
-
-  step('the theme of the dashboards, as in the playground');
-  await page.click('#theme [data-mode="dark"]');
-  await inner('#panel', () => document.documentElement.dataset.theme === 'dark');
-  await page.click('#theme [data-mode="light"]');
-  await inner('#panel', () => document.documentElement.dataset.theme === 'light');
-
-  step('save, then reopen: the same figures, no query');
-  const figures = await chartData(thread);
-  assert.equal(figures.length, 2);
-  const answered = await thread.evaluate(() => window.conversationFrame.answered);
-  await page.click('#reopen');
-  await page.waitForFunction(() => window.demo.reopened);
-  thread = await inner('#thread', () => Boolean(window.conversationFrame?.answered === 4));
-  await settle(thread);
-  assert.ok(answered >= 4);
-  assert.deepEqual(await chartData(thread), figures);
-  assert.equal(await page.evaluate(() => window.demo.counts.server - window.demo.counts.serverAtReopen), 0);
-  assert.equal(await page.evaluate(() => window.demo.conversation.stats.refusedQueries), 0);
-  assert.equal(await logged('QUERY_REQ', 'thread-in'), 0);
-  assert.match(await page.locator('#counts').textContent(), /since the last reopen: 0/);
-  // A card of the reopened thread still opens its artifact
-  await thread.locator('bi-artifact-card[version="1"] button').click();
-  await page.waitForFunction(() => document.getElementById('version').textContent === 'Version 1 of ' + (window.demo.artifacts.d_1?.versions.length));
-  await settle(await inner('#panel', () => document.querySelectorAll('bar-chart').length === 1 && document.querySelector('.computed-at')?.textContent.includes('UTC')));
-
-  step('restart: an empty conversation');
-  await page.click('#step');
-  await page.waitForFunction(() => window.demo.position === 0);
-  assert.equal(await page.locator('#step').textContent(), 'Start the conversation');
-  thread = await threadFrame(0);
-  assert.equal(await page.evaluate(() => window.demo.counts.server), 0);
-  assert.deepEqual(await page.evaluate(() => Object.keys(window.demo.artifacts)), []);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -2664,10 +2387,10 @@ await check('playground with Cube: the Host asks Cube for a sandboxed dashboard,
   page.problems = [];
   page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-  // Every request a frame of the dashboard makes, other than the files its policy names (scripts)
+  // Every request a frame of the dashboard makes, other than the files its policy names (scripts, layout.css, Inter)
   const fromFrames = [];
   page.on('request', (request) => {
-    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document', 'font'].includes(request.resourceType())) {
       fromFrames.push(`${request.resourceType()} ${request.url()}`);
     }
   });
@@ -2847,7 +2570,7 @@ await check('supabase, its sandbox source: the Host signs in and calls bi.bi_que
   page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
   page.on('request', (request) => {
-    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document'].includes(request.resourceType())) {
+    if (request.frame() !== page.mainFrame() && !['script', 'stylesheet', 'document', 'font'].includes(request.resourceType())) {
       fromFrames.push(`${request.resourceType()} ${request.url()}`);
     }
   });
@@ -4535,8 +4258,11 @@ await check('print a sandboxed dashboard: only with the option, from a checked c
     assert.ok(shape.height > 2500, `several sheets: ${shape.height} px`);
   }
   await copy.close();
-  // Nothing loaded by the print frame but the stylesheets of the Host: here layout.css, which every frame gets
-  assert.deepEqual(requests.filter((address) => !address.startsWith('data:')), [`${url}/dist/layout.css`], 'nothing loaded by the print frame but layout.css');
+  // Nothing loaded by the print frame but the stylesheets of the Host: here layout.css and its font, which every frame gets
+  // (Inter when the browser has not kept it from the frame)
+  const loaded = requests.filter((address) => !address.startsWith('data:'));
+  assert.ok(loaded.includes(`${url}/dist/layout.css`), loaded.join(' '));
+  assert.deepEqual(loaded.filter((address) => ![`${url}/dist/layout.css`, `${url}/dist/inter.woff2`].includes(address)), [], 'nothing loaded by the print frame but layout.css and Inter');
   assert.deepEqual(await page.evaluate(() => window.errors), []);
   assert.deepEqual(page.problems, []);
   await page.close();
