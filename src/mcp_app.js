@@ -12,91 +12,22 @@
 // user), ui/open-link, ui/update-model-context and any tool the client lets the interface call. In the frame
 // it has the messages of iframe-bridge.js only, and every query passes sanitizeSpec here, then the server.
 //
-// On the server, `mcpAppResource({ script })` writes the resource of the interface (ui://...). On the page of
-// that resource, `showMcpDashboard(element)` shows the dashboard of each result of the tool `show_dashboard`
-// (its `structuredContent.html`, which the server checked) and asks the tool `run_queries` for the data.
+// The server (docs/examples/mcp-app/server.py, in Python with FastMCP) writes the resource of the interface
+// (ui://..., bi_components.mcp_app). On the page of that resource, `showMcpDashboard(element)` shows the dashboard
+// of each result of the tool `show_dashboard` (its `structuredContent.html`, which the server checked). A tag that
+// cites a result of query_data (table="q_...") reads the rows the server wrote in that HTML (src/state_results.js):
+// no query. The other tags ask the tool `run_queries` for their data.
 
 import { embedDashboard } from './connectors/host-bridge.js';
 import { describeView } from './host_view.js';
+import { extractViews } from './views.js';
 
-export const MCP_APP_MIME_TYPE = 'text/html;profile=mcp-app';
 export const MCP_APP_PROTOCOL_VERSION = '2026-01-26';
 
 const BATCH_WINDOW_MS = 10;           // the queries of one render leave in one call, as with <source-api>
 const MAX_QUERIES_PER_CALL = 100;
 const CONTEXT_DELAY_MS = 1000;        // the model is told what is on screen 1 s after the last change
 const MAX_ANSWERS = 50;               // the latest answers kept for describeView
-
-
-// ---------------------------------------------------------------------------
-// The resource, written on the server
-// ---------------------------------------------------------------------------
-
-// `script` and `resources` are addresses of files; the client lets the interface load them from their
-// origins only (`_meta.ui.csp.resourceDomains`).
-function origin(url, label) {
-  let parsed;
-  try {
-    parsed = new URL(url);
-  }
-  catch {
-    throw new Error(`${label} must be a full address, got ${String(url).slice(0, 100)}`);
-  }
-  if (!/^https?:$/.test(parsed.protocol)) {
-    throw new Error(`${label} must be an http(s) address, got ${String(url).slice(0, 100)}`);
-  }
-  return parsed.origin;
-}
-
-// JSON in a <script>: nothing in it can close the element
-const inScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-
-// The `ui://` resource of the interface, as an entry of the `contents` of `resources/read`:
-//
-//   mcpAppResource({
-//     script: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js',  // a pinned version
-//     resources: ['https://example.com/brand/bi-components-theme.css'],                    // what every dashboard gets
-//     css: ':root { --bic-primary: #4f46e5; }',
-//   })
-//   -> { uri, mimeType, text, _meta: { ui: { csp: { resourceDomains }, prefersBorder, domain } } }
-//
-// The page loads `script` (bi-components-host.js), whose frames load the bi-components.js next to it.
-export function mcpAppResource({ uri = 'ui://bi-components/dashboard.html', script, resources = [], css = '', lang = 'en', prefersBorder = false, domain } = {}) {
-  if (typeof uri !== 'string' || !uri.startsWith('ui://')) {
-    throw new Error(`The address of an MCP App resource starts with ui://, got ${String(uri).slice(0, 100)}`);
-  }
-  if (typeof script !== 'string' || !/\.m?js$/.test(new URL(script, 'https://x.invalid').pathname)) {
-    throw new Error('mcpAppResource needs script: the address of bi-components-host.js, with a pinned version');
-  }
-  if (!Array.isArray(resources) || resources.some((resource) => typeof resource !== 'string')) {
-    throw new Error('resources must be a list of addresses');
-  }
-  const domains = Array.from(new Set([origin(script, 'script'), ...resources.map((resource) => origin(resource, 'A resource'))]));
-  const text = [
-    '<!doctype html>',
-    `<html lang="${String(lang).replace(/[^\w-]/g, '')}">`,
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; }</style>',
-    '</head>',
-    '<body>',
-    '<div id="dashboard"></div>',
-    '<script type="module">',
-    `import { showMcpDashboard } from ${inScript(script)};`,
-    `showMcpDashboard(document.getElementById('dashboard'), ${inScript({ resources, css, lang })});`,
-    '</script>',
-    '</body>',
-    '</html>',
-  ].join('\n');
-  return {
-    uri,
-    mimeType: MCP_APP_MIME_TYPE,
-    text,
-    // `domain`: the origin some clients give the interface (ChatGPT asks for it to publish an app)
-    _meta: { ui: { csp: { resourceDomains: domains }, prefersBorder, ...(domain ? { domain: String(domain) } : {}) } },
-  };
-}
 
 
 // ---------------------------------------------------------------------------
@@ -167,6 +98,7 @@ export function startMcpApp(options) {
   let hostContext = {};
   let hostCapabilities = {};
   let dashboard = null;
+  let views = {};              // name -> <source-view> of the dashboard shown
   let closed = false;
 
   const post = (message) => client.postMessage({ jsonrpc: '2.0', ...message }, '*');
@@ -224,10 +156,14 @@ export function startMcpApp(options) {
     }
   }
 
-  // Each query the frame sent, once sanitizeSpec rebuilt it (embedDashboard calls this)
+  // Each query the frame sent, once sanitizeSpec rebuilt it (embedDashboard calls this). A query on a <source-view>
+  // of the dashboard leaves with the SQL of the view, which embedDashboard kept from the frame: the server checks it
+  // again at each run.
   function resolveQuery(spec) {
+    const view = spec.mode === 'table' && Object.hasOwn(views, spec.table) ? views[spec.table] : null;
+    const sent = view ? { ...spec, view: { sql: view.sql, ...(view.date_column ? { date_column: view.date_column } : {}) } } : spec;
     return new Promise((resolve, reject) => {
-      queue.push({ id: `q${++queryCount}`, spec, resolve, reject });
+      queue.push({ id: `q${++queryCount}`, spec: sent, resolve, reject });
       if (queue.length >= maxQueriesPerCall) {
         win.clearTimeout(flushTimer);
         flush();
@@ -277,6 +213,7 @@ export function startMcpApp(options) {
       return;
     }
     answers.clear();
+    views = Object.fromEntries(extractViews(html).views.map((view) => [view.name, view]));
     if (dashboard) {
       dashboard.load(html);
       return;

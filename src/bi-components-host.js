@@ -44,12 +44,11 @@ export { extractViews } from './views.js';
 // null for an engine that does not answer: it keeps working, nothing more is checked.
 export { fetchCapabilities } from './capabilities.js';
 
-// MCP Apps: the interface of a dashboard in the conversation of an assistant. On the server, mcpAppResource
-// writes its resource; on its page, showMcpDashboard shows each dashboard of the tool show_dashboard.
+// MCP Apps: the interface of a dashboard in the conversation of an assistant. On the page of its resource (written
+// by the server, bi_components.mcp_app in Python), showMcpDashboard shows each dashboard of the tool show_dashboard.
 export function showMcpDashboard(container, options = {}) {
   return showMcp(container, { components: COMPONENTS, ...options });
 }
-export { mcpAppResource } from './mcp_app.js';
 
 // The conversation loop: createConversation({ model, measures }).ask(question) returns a dashboard that passes
 // validateDashboard, after at most two corrections. `model` is your function: no provider is built in.

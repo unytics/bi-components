@@ -2324,10 +2324,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#showmcpdashboardelement-options-and-mcpappresourceoptions" class="md-nav__link">
+  <a href="#showmcpdashboardelement-options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        showMcpDashboard(element, options) and mcpAppResource(options)
+        showMcpDashboard(element, options)
       
     </span>
   </a>
@@ -2759,10 +2759,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#showmcpdashboardelement-options-and-mcpappresourceoptions" class="md-nav__link">
+  <a href="#showmcpdashboardelement-options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        showMcpDashboard(element, options) and mcpAppResource(options)
+        showMcpDashboard(element, options)
       
     </span>
   </a>
@@ -3276,43 +3276,9 @@
 <span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">describeView</span><span class="p">(</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">answers</span><span class="p">);</span>
 </code></pre></div>
 <p><code>answers</code> is a list or a <code>Map</code> of <code>{ spec, rows }</code>. <code>options</code>: <code>maxRows</code> per answer (10), <code>maxLength</code> of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.</p>
-<h2 id="showmcpdashboardelement-options-and-mcpappresourceoptions"><code>showMcpDashboard(element, options)</code> and <code>mcpAppResource(options)</code><a class="headerlink" href="#showmcpdashboardelement-options-and-mcpappresourceoptions" title="Permanent link">¶</a></h2>
-<p>The interface of an <a href="../mcp-apps/">MCP App</a>: a dashboard in the conversation of an assistant. Both are exported by <code>bi-components-host.js</code>.</p>
-<p>On the server, <code>mcpAppResource</code> writes the <code>ui://</code> resource, as an entry of the <code>contents</code> of <code>resources/read</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="nx">mcpAppResource</span><span class="p">({</span><span class="w"> </span><span class="nx">script</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js'</span><span class="w"> </span><span class="p">})</span>
-<span class="c1">// -&gt; { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }</span>
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Option</th>
-<th></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>script</code></td>
-<td><strong>Required.</strong> The address of <code>bi-components-host.js</code>, with a pinned version. Its frames load the <code>bi-components.js</code> next to it.</td>
-</tr>
-<tr>
-<td><code>uri</code></td>
-<td><code>'ui://bi-components/dashboard.html'</code> by default.</td>
-</tr>
-<tr>
-<td><code>resources</code>, <code>css</code>, <code>lang</code></td>
-<td>Given to <code>embedDashboard</code> for every dashboard. The origins of <code>script</code> and <code>resources</code> become <code>resourceDomains</code>.</td>
-</tr>
-<tr>
-<td><code>prefersBorder</code></td>
-<td><code>false</code> by default.</td>
-</tr>
-<tr>
-<td><code>domain</code></td>
-<td>The origin of your app, as <code>_meta.ui.domain</code>. ChatGPT asks for it to publish an app.</td>
-</tr>
-</tbody>
-</table>
-<p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
+<h2 id="showmcpdashboardelement-options"><code>showMcpDashboard(element, options)</code><a class="headerlink" href="#showmcpdashboardelement-options" title="Permanent link">¶</a></h2>
+<p>The interface of an <a href="../mcp-apps/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>mcp_app_page(script, resources=..., css=..., lang=...)</code> and <code>resource_domains(script, resources)</code> of <code>bi_components.mcp_app</code> give its HTML and the origins of its policy.</p>
+<p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang })</code>. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. A query in table mode on a <code>&lt;source-view&gt;</code> of the dashboard leaves with the SQL of the view (<code>view: { sql, date_column }</code>), which the frame never sees. A tag whose <code>table</code> names an entry of state in the page (<code>table="q_..."</code>, a <code>&lt;script type="application/json" data-bi-state&gt;</code> written by the server) reads its rows and sends no query. Its queries go to the tool <code>run_queries</code> as <code>{ queries: { id: query } }</code>, and it expects <code>structuredContent: { answers: { id: { rows, meta } | { error } } }</code>. Other options: <code>queryTool</code> (<code>'run_queries'</code>), <code>timeoutMs</code> (30,000), <code>describe</code> (<code>true</code>: tell the model what is on screen after each change, with <code>describeView</code>), <code>onError(error)</code>.</p>
 <h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
 <p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
 <h2 id="the-json-form">The JSON form<a class="headerlink" href="#the-json-form" title="Permanent link">¶</a></h2>

@@ -6,6 +6,8 @@
 // It never touches the network. url_state.js reads the address of the page; query_spec.js says what a filter is.
 import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
+import { isStateResult, readState, answerFromState } from './state_results.js';
+import { msg } from './i18n.js';
 
 // The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
 // the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
@@ -217,6 +219,16 @@ export function createDashboard(engine, initialState = {}) {
     query(specOrQueryId, options = {}) {
       return whenReady.then(() => {
         const spec = typeof specOrQueryId === 'string' ? specOrQueryId : withState(specOrQueryId);
+        // A result of query_data (table="q_..."): read from its entry of state in the page (state_results.js),
+        // never from the engine. Without its entry, the figures were not kept: no query in its place.
+        if (spec && spec.mode === 'table' && isStateResult(spec.table)) {
+          const id = spec.table.trim();
+          const entry = readState(doc, id);
+          if (!entry) {
+            throw new Error(msg('error.not_kept', { id }, doc?.documentElement));
+          }
+          return answerFromState(id, entry, spec);
+        }
         return engine.query(spec, { timeoutMs: 30000, ...options });
       });
     },
