@@ -2770,7 +2770,7 @@
 <ol>
 <li><strong>The model reads.</strong> It calls <code>query_data</code>: named measures and dimensions, or one <code>SELECT</code> the server checks. It gets an extract (the columns, at most 20 rows, the totals) and the name of the result, <code>q_</code> and 8 hexadecimal digits. The server ran the query with the rights of the person who converses, and keeps the whole result (2,000 rows and 100,000 characters at most).</li>
 <li><strong>The model answers</strong> from the extract, in its text.</li>
-<li><strong>The model draws</strong> with <code>show_dashboard</code>: tags that cite the result, <code>&lt;bar-chart table="q_9250f54d" by="region" measure="revenue"&gt;</code>. The server checks the HTML and writes the rows of each result it cites in it, as <code>&lt;script type="application/json" data-bi-state="q_..."&gt;</code> blocks. Only the server writes them: one written by the model is removed.</li>
+<li><strong>The model draws</strong> with <code>show_dashboard</code>: tags that cite the result, <code>&lt;bar-chart table="q_9250f54d" by="country" measure="revenue"&gt;</code>. The server checks the HTML and writes the rows of each result it cites in it, as <code>&lt;script type="application/json" data-bi-state="q_..."&gt;</code> blocks. Only the server writes them: one written by the model is removed.</li>
 </ol>
 <p><code>show_dashboard</code> accepts frozen figures only. Every component cites a result, and no filter is allowed; nothing is clickable (no cross-filter, no legend that hides a series), hover and tooltips stay. A visual sends no query and calls no tool. The whole result is at most 120,000 characters, under what Claude shows (about 150,000); a larger one is refused and the model is told to cite fewer or more aggregated results.</p>
 <p><strong>Kept by the client.</strong> Claude or ChatGPT keeps the result of the tool with the conversation, and draws it again with our <code>ui://</code> resource, which it reads from the server each time. Reopened, the visual shows the same figures, with no query. Each visual keeps the version of the library that produced it (<code>structuredContent.version</code>), loaded from jsDelivr, so a later release does not break an old conversation. The interface comes from the connector: when the person removes the connector, the visuals of the server are no longer shown; when they add it again, they come back.</p>
@@ -2880,7 +2880,7 @@
 <li><strong>The first connector that has <code>run_queries</code> answers.</strong> There is no tag to name another; the declaration of the artifact decides which connectors are listed.</li>
 <li><strong>The name of the connector must match.</strong> The declaration names the connector as it is named in Claude. A colleague who opens a shared artifact needs a connector of that name; otherwise the page says that none of their connectors answers <code>run_queries</code>.</li>
 <li><strong>No connector, no visual.</strong> Removing the connector hides the frozen visuals as well as the live ones.</li>
-<li><strong>No authentication in the example.</strong> Every session sees every store, and a saved artifact has no author; OAuth for third-party clients is planned.</li>
+<li><strong>No authentication in the example.</strong> Every session sees every country, and a saved artifact has no author; OAuth for third-party clients is planned.</li>
 </ul>
 
 

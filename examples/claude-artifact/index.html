@@ -2700,18 +2700,18 @@
 <p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">Source of the server on GitHub</a> · <a href="../../guides/conversations-and-artifacts/">Guide</a></p>
 <p>A Claude artifact is a page of claude.ai. With the MCP server of the <a href="../../guides/mcp-apps/#run-the-example">MCP App example</a> as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.</p>
 <h2 id="the-page">The page<a class="headerlink" href="#the-page" title="Permanent link">¶</a></h2>
-<p>The tags of a live dashboard, on the named measures of the server (<code>revenue</code>, <code>tickets</code>, <code>basket</code>; dimensions <code>region</code>, <code>store</code>), and one script line at an exact version of the library. No source tag: in Claude, <code>bi-components.js</code> finds <code>window.claude</code> and sends the queries to <code>run_queries</code>.</p>
+<p>The tags of a live dashboard, on the named measures of the server (<code>revenue</code>, <code>orders</code>, <code>avg_order_value</code>...; dimensions <code>country</code>, <code>channel</code>, <code>category</code>), and one script line at an exact version of the library. No source tag: in Claude, <code>bi-components.js</code> finds <code>window.claude</code> and sends the queries to <code>run_queries</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 
 <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Sales<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"this_month"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bi-row</span><span class="p">&gt;</span>
   <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-  <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"tickets"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
-  <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"basket"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">bi-row</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"store"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"category"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">time</span><span class="o">=</span><span class="s">"day"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The period follows the calendar: <code>this_month</code> is always the current month, and the data of the example end yesterday. Two dates (<code>default="2026-11-01, 2026-11-30"</code>) give a fixed period.</p>
@@ -2723,11 +2723,11 @@
 <h2 id="ask-claude-for-one">Ask Claude for one<a class="headerlink" href="#ask-claude-for-one" title="Permanent link">¶</a></h2>
 <ol>
 <li>Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code>, or your own. Turn it on in the conversation.</li>
-<li>Ask: "Make me a dashboard of revenue by store, with a period filter, as an artifact."</li>
+<li>Ask: "Make me a dashboard of revenue by category, with a period filter, as an artifact."</li>
 <li>Claude reads <code>bi_components_reference</code>, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a <code>&lt;period-filter&gt;</code> whose default is the relative period of the question. It writes the artifact; the page calls <code>run_queries</code>, not the model.</li>
 <li>To keep it outside Claude, ask: "Save it in the application." The model calls <code>save_artifact</code> with the same HTML, and gives the address of the page the server serves, <code>/artifacts/{id}</code>, whose queries go to <code>/api/queries</code> with the rights of whoever opens it.</li>
 </ol>
-<p>The artifact is not the frozen chart of the conversation: for "how did each region do this month?", the model reads the figures with <code>query_data</code> and draws them with <code>show_dashboard</code>, with no filter. See <a href="../../guides/conversations-and-artifacts/">Conversations and artifacts</a>.</p>
+<p>The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with <code>query_data</code> and draws them with <code>show_dashboard</code>, with no filter. See <a href="../../guides/conversations-and-artifacts/">Conversations and artifacts</a>.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">¶</a></h2>
 <ul>
 <li>The script line needs that version of <code>bi-components</code> on npm, which jsDelivr serves.</li>

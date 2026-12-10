@@ -4558,20 +4558,20 @@ A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App ex
 
 ## The page
 
-The tags of a live dashboard, on the named measures of the server (`revenue`, `tickets`, `basket`; dimensions `region`, `store`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
+The tags of a live dashboard, on the named measures of the server (`revenue`, `orders`, `avg_order_value`...; dimensions `country`, `channel`, `category`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
 
 <h1>Sales</h1>
 <period-filter default="this_month"></period-filter>
-<value-filter dimension="region"></value-filter>
+<value-filter dimension="country"></value-filter>
 <bi-row>
   <score-card measure="revenue"></score-card>
-  <score-card measure="tickets"></score-card>
-  <score-card measure="basket"></score-card>
+  <score-card measure="orders"></score-card>
+  <score-card measure="avg_order_value"></score-card>
 </bi-row>
-<bar-chart measure="revenue" by="store"></bar-chart>
+<bar-chart measure="revenue" by="category"></bar-chart>
 <line-chart measure="revenue" time="day"></line-chart>
 ```
 
@@ -4590,11 +4590,11 @@ The artifact declares the connector it calls, by its name in Claude, and the one
 ## Ask Claude for one
 
 1. Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): `https://unytics.io/bi-components/examples/mcp-app/mcp`, or your own. Turn it on in the conversation.
-2. Ask: "Make me a dashboard of revenue by store, with a period filter, as an artifact."
+2. Ask: "Make me a dashboard of revenue by category, with a period filter, as an artifact."
 3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
 4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
 
-The artifact is not the frozen chart of the conversation: for "how did each region do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Conversations and artifacts](../guides/conversations-and-artifacts.md).
+The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Conversations and artifacts](../guides/conversations-and-artifacts.md).
 
 ## Limits
 
@@ -8201,7 +8201,7 @@ A dashboard is the same HTML wherever it is shown: tags such as `<score-card mea
 
 1. **The model reads.** It calls `query_data`: named measures and dimensions, or one `SELECT` the server checks. It gets an extract (the columns, at most 20 rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The server ran the query with the rights of the person who converses, and keeps the whole result (2,000 rows and 100,000 characters at most).
 2. **The model answers** from the extract, in its text.
-3. **The model draws** with `show_dashboard`: tags that cite the result, `<bar-chart table="q_9250f54d" by="region" measure="revenue">`. The server checks the HTML and writes the rows of each result it cites in it, as `<script type="application/json" data-bi-state="q_...">` blocks. Only the server writes them: one written by the model is removed.
+3. **The model draws** with `show_dashboard`: tags that cite the result, `<bar-chart table="q_9250f54d" by="country" measure="revenue">`. The server checks the HTML and writes the rows of each result it cites in it, as `<script type="application/json" data-bi-state="q_...">` blocks. Only the server writes them: one written by the model is removed.
 
 `show_dashboard` accepts frozen figures only. Every component cites a result, and no filter is allowed; nothing is clickable (no cross-filter, no legend that hides a series), hover and tooltips stay. A visual sends no query and calls no tool. The whole result is at most 120,000 characters, under what Claude shows (about 150,000); a larger one is refused and the model is told to cite fewer or more aggregated results.
 
@@ -8271,7 +8271,7 @@ More in [MCP Apps, Security](mcp-apps.md#security) and the [security model](secu
 - **The first connector that has `run_queries` answers.** There is no tag to name another; the declaration of the artifact decides which connectors are listed.
 - **The name of the connector must match.** The declaration names the connector as it is named in Claude. A colleague who opens a shared artifact needs a connector of that name; otherwise the page says that none of their connectors answers `run_queries`.
 - **No connector, no visual.** Removing the connector hides the frozen visuals as well as the live ones.
-- **No authentication in the example.** Every session sees every store, and a saved artifact has no author; OAuth for third-party clients is planned.
+- **No authentication in the example.** Every session sees every country, and a saved artifact has no author; OAuth for third-party clients is planned.
 
 ---
 
@@ -8280,7 +8280,7 @@ Address: https://unytics.io/bi-components/guides/mcp-apps/
 
 # MCP Apps: a dashboard in the conversation
 
-Give an assistant one MCP server, and "how did the stores do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
+Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
 This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
@@ -8305,7 +8305,7 @@ The server has five tools, one resource, and two routes of its own:
 **A visual of the conversation**: the model calls `query_data`, writes its answer from the extract, then draws the result with tags that cite it, `table="q_..."`, `by` and `measure` naming its columns. `show_dashboard` writes the rows of each result cited in the HTML it returns, and of those only:
 
 ```html
-<bar-chart table="q_9250f54d" by="region" measure="revenue"></bar-chart>
+<bar-chart table="q_9250f54d" by="country" measure="revenue"></bar-chart>
 <script type="application/json" data-bi-state="q_9250f54d">{"columns": [...], "rows": [...], "meta": {"computed_at": "..."}}</script>
 ```
 
@@ -8335,11 +8335,11 @@ client (Claude, ChatGPT...)
 - The interface shows `structuredContent.html` of the result, which the server checked. It never shows the arguments of the call (`ui/notifications/tool-input`), which the server did not check.
 - The frame takes the height of the dashboard, at most 5,000 px or the `maxHeight` of the client, and the interface tells the client its height.
 - The theme and the language of the client (`hostContext.theme`, `locale`) are given to the dashboard, and a change of theme follows without a reload. Its colours and font (`styles.variables`) too, unless the server keeps the look of the library (`hostStyles: false`, as the example does: the dashboards look as in the playground, `layout.css` and Inter, light or dark).
-- A tag that cites a result names its columns as they are, or with a label of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` reads the columns `ca_2025` and `evolution` and shows "CA 2025" and "Évolution"; `format` and `sort-by` name the label or the column. `by` names every text or date column of the result (`by="region, month"` for a result by region and month).
+- A tag that cites a result names its columns as they are, or with a label of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` reads the columns `ca_2025` and `evolution` and shows "CA 2025" and "Évolution"; `format` and `sort-by` name the label or the column. `by` names every text or date column of the result (`by="country, month"` for a result by country and month).
 
 ## Run the example
 
-[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `tools.py` (the five tools and the resource), wired in `server.py`, where the engine, the stores and the identity are each one line to change. It runs on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
+[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `tools.py` (the five tools and the resource), wired in `server.py`, where the engine, the stores and the identity are each one line to change. It runs on the sample orders of the documentation, the same data as the playground: 3,836 orders in five countries, with a table `countries` for joins. The file (`docs/examples/data/orders.csv`) ends on 30 November 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`demo_data.py`): a relative period, `this_month` or `30d`, always has data. Named measures: `revenue`, `net_revenue`, `orders`, `units`, `avg_order_value`, `discount_rate`, on `country`, `channel` and `category`. No key is needed to run it.
 
 **Try it online.** The server runs at this address, over streamable HTTP, read-only, with no authentication:
 
@@ -8587,7 +8587,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         @mcp.tool(title="How to write a dashboard", annotations=read_only)
         def bi_components_reference() -> str:
             """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
-            dimensions of the sales, what query_data may read, and the rules of the frame and of an artifact."""
+            dimensions of the data, what query_data may read, and the rules of the frame and of an artifact."""
             return reference_text(engine.capabilities, context=context, artifact=True, save_tool="save_artifact")
 
         @mcp.tool(title="Read figures", annotations=read_only)
@@ -8759,7 +8759,6 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     from typing import Annotated, Any
     from urllib.parse import urlsplit
 
-    from bi_components import load_measures
     from fastapi import APIRouter, Body, FastAPI, HTTPException, Request, Response
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.middleware.gzip import GZipMiddleware
@@ -8770,7 +8769,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     from agent import Agent, model_from_env
     from artifact_page import HEADERS as ARTIFACT_HEADERS
     from artifact_page import artifact_page
-    from demo_data import SALES_MEASURES, orders_connection, sales_connection, today
+    from demo_data import data_dates, orders_connection, today
     from engines import Engines
     from engines.cube import CubeFromThePage
     from engines.dbt_semantic_layer import dbt_semantic_layer_engine
@@ -8793,12 +8792,12 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
     # ==================================================================================================== Configuration
 
-    # 1. What answers the queries (engines/). The MCP tools and the artifacts read the sales; the playground page offers
-    #    a choice of engines on the orders (the first is its default).
-    sales = sales_connection()
-    engine = DuckDBEngine(sales, load_measures(SALES_MEASURES))
+    # 1. What answers the queries (engines/), on one dataset: the sample orders, ending yesterday (demo_data.py). The MCP
+    #    tools and the artifacts read them with the file of measures and the views of the model; the playground page
+    #    offers a choice of engines on the same orders (the first is its default).
+    orders = orders_connection(day=today())
+    engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
 
-    orders = orders_connection()
     engines = (
         Engines()
         .add("measures", "File of measures", "measures.yaml, compiled to SQL by the Python package", measures_engine(orders))
@@ -8808,7 +8807,10 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
              DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
     )
-    cube = CubeFromThePage()   # asked by the playground page itself, from the browser
+    # Asked by the playground page itself, from the browser. Cube keeps its own copy of the orders, with the dates of the
+    # file: the tools of its model read the same rows (measures_engine on the file), not those moved to end yesterday.
+    file_orders = orders_connection()
+    cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
 
     # 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most. The dashboards the
     #    model of the playground saves are kept apart: their queries go to the engines of the playground.
@@ -8819,20 +8821,18 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
     identity = DemoIdentity()
 
-    # 4. What the model is told of the data: of the MCP tools, and of the playground
-    months = [row[0] for row in sales.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
-    last_day = sales.execute("select max(date) from sales").fetchone()[0].isoformat()
-    CONTEXT = (f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(months)}. "
-               f"Today is {today().isoformat()}: the data end yesterday, {last_day}.")
-    first_order, last_order = (day.isoformat() for day in orders.execute("select min(date), max(date) from orders").fetchone())
-    ORDERS_CONTEXT = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_order} to {last_order}, "
-                      "in five countries. A <period-filter> of a live dashboard: presets and no default (the page opens on the last "
-                      "six months of the data).")
+    # 4. What the model is told of the data: the same for the MCP tools and the playground
+    first_day, last_day = (day.isoformat() for day in data_dates(orders))
+    CONTEXT = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_day} to {last_day}, in five "
+               f"countries. Today is {today().isoformat()}: the data end yesterday, {last_day}.")
+    PLAYGROUND_CONTEXT = (f"{CONTEXT}\n\nWith Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates "
+                          f"are those of the file: from {cube.dates[0].isoformat()} to {cube.dates[1].isoformat()}. A <period-filter> of a live dashboard: "
+                          "presets and no default (the page opens on the last 26 weeks of the data).")
 
     # 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
     #    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.
     agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
-                  context=ORDERS_CONTEXT, public_url=PUBLIC_URL)
+                  context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL)
 
 
     # ==================================================================================================== The app
@@ -9003,7 +9003,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return app
 
 
-    playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube)
+    playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube, last_day=data_dates(orders)[1])
     app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT)
     ```
 
@@ -9021,7 +9021,7 @@ pytest docs/examples/server                           # the tests of the server,
 | Variable | |
 |---|---|
 | `PUBLIC_URL` | The public address of the MCP endpoint, `http://localhost:8080/mcp` by default. The endpoint is served at its path, and the interface loads `PUBLIC_URL/static/bi-components-host.js`: the client lets it load from that origin only. Behind a tunnel, give the address of the tunnel. |
-| `STATIC_DIR`, `DATA_DIR` | Where `dist/` and `sales.csv` are: those of the repository by default. |
+| `STATIC_DIR`, `DATA_DIR` | Where `dist/` and `orders.csv` are: those of the repository by default. |
 
 ### The online server
 
@@ -9041,7 +9041,7 @@ Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `
 - **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
 - **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.
 
-Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."
+Then ask: "How did each country do this month? Show it in a chart." Then: "Make me a dashboard of revenue by category, with a period filter, as an artifact." Then: "Save it in the application."
 
 The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/server#check-a-client) lists the steps to check a client.
 
@@ -9056,9 +9056,9 @@ The page is the tags of a live dashboard, and one line that loads the library at
 ```html
 <script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
 <period-filter default="this_month"></period-filter>
-<value-filter dimension="region"></value-filter>
+<value-filter dimension="country"></value-filter>
 <score-card measure="revenue"></score-card>
-<bar-chart measure="revenue" by="region"></bar-chart>
+<bar-chart measure="revenue" by="category"></bar-chart>
 ```
 
 No source tag: where `window.claude.use` exists and the page names no source (`<source-api>`, `<source-table>`, `<source-cube>`, `<source-supabase>`), `bi-components.js` installs the connector of Claude itself. It asks `mcp.listTools()` and sends the queries to the first connector whose tools include `run_queries` (the servers of the artifact itself, `kind: "artifact"`, are left out); there is no tag nor attribute to name another. When none has it, the components and a status bar at the top of the page say so ("None of your connectors answers run_queries..."), with "Retry". DuckDB-WASM is never installed in such a page. A `<source-view>` is no source: its view goes with each table-mode query on its name, as `view: { sql, date_column }` (the shape `run_queries` of the example server takes, checked again at each run by `views_engine`). `claude.use("mcp")` can take up to a minute to answer `null` in a viewer that never answers: past 90 s (30 s for `listTools()`), the page says where to open the dashboard rather than wait.
@@ -9098,7 +9098,7 @@ The dashboard is written by a model: it is untrusted code, as in the [sandbox se
 
 **The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
 
-**The server is the guard.** `run_queries` and `/api/queries` are for the artifacts, not the model, but anyone with the developer tools can call them: the server checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
+**The server is the guard.** `run_queries` and `/api/queries` are for the artifacts, not the model, but anyone with the developer tools can call them: the server checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every country; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
 
 **Only the server writes the figures of the conversation.** The entries of state are written by `show_dashboard`, from results it computed; an entry written by the model is removed. A visual of the conversation never queries and calls no tool: its figures are those of the result, kept by the client with the conversation.
 
@@ -9138,7 +9138,7 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
-- **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every store, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
+- **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every country, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
 - **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see [Conversations and artifacts](conversations-and-artifacts.md).
 
 ---
