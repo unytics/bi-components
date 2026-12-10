@@ -32,7 +32,7 @@ The model gets a **system prompt** that describes the tags and your data diction
 This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures-and-sql.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
 
 ``` text
---8<-- "docs/examples/playground/core/system_prompt.md"
+--8<-- "docs/examples/server/system_prompt.md"
 ```
 
 Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
@@ -128,7 +128,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-engine.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
-| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
+| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) gives its own. |
 | `maxCorrections` | 2. |
 | `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |

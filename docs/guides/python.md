@@ -11,7 +11,7 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 | Setup | In Python you write | Example |
 |---|---|---|
 | [2 · Your backend](backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI or Streamlit |
+| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit-basic/) |
 
 ## FastAPI in ten lines
 
@@ -168,17 +168,16 @@ The expressions are still read as DuckDB, the language of the library: the dashb
 
 One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 
-## Four examples, one engine
+## Three examples, one engine
 
-All four run on the same [file of measures](measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) only loads the data and declares a named query. The playground can also answer with [MetricFlow](semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.
+All three run on the same [file of measures](measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.
 
 | | What it is | Source |
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/), served by FastAPI** | Setup 3. A chat product: a static page and two endpoints, one for the configuration of the page, one for each batch of queries. The usual shape of a web application. | [`servers/fastapi`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
-| **The same playground, served by Streamlit** | Setup 3. The same interface as one full-page Streamlit component of its own. Not online: run it on your machine. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](mcp-apps.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 
-The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame. The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers.
+The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
 
-Each example has a README with its commands: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) (FastAPI or Streamlit, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
+Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).

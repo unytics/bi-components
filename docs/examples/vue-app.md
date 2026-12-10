@@ -49,7 +49,7 @@ The app shows it, and answers its queries:
 --8<-- "docs/examples/vue-sandbox/src/queries.js"
 ```
 
-**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
+**The server** is the example server (FastAPI) of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/server/server.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
 
 In a real app, `profile` is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.
 
@@ -80,8 +80,8 @@ npm run dev
 The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 ```bash

@@ -11,12 +11,14 @@ npm ci && npm run build
 ```
 
 ```bash
-pip install -r docs/examples/playground/servers/streamlit/requirements.txt
+pip install -r docs/examples/streamlit-basic/requirements.txt
 ```
 
 ```bash
 streamlit run docs/examples/streamlit-basic/app.py
 ```
+
+Or its image, as online (`Dockerfile`, deployed by `.github/workflows/deploy-streamlit-and-cube.yml`): `docker build -f docs/examples/streamlit-basic/Dockerfile -t bi-components-streamlit-basic .` then `docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-streamlit-basic`.
 
 `app.py` is the whole example: native widgets, then one call.
 
@@ -28,7 +30,7 @@ dashboard(html, resolve_query=resolve_query, height=720, theme="light", state={"
 
 `dashboard` comes from the Python package of BI Components. In an application of your own: `pip install "bi-components[streamlit]"`. Here the requirements install it from this repository (`./python`), which is why `npm run build` comes first: the package carries the built `bi-components.js` and `bi-components-host.js`, and Streamlit serves them. The browser of the visitor downloads nothing from a CDN.
 
-`resolve_query` gets each query of the dashboard and returns its rows. The engine it calls comes from the playground's [`core/`](../playground/core) folder; the playground's README explains what is checked on the server. The [playground](../playground) itself is a different kind of application, a chat product with two interchangeable servers (FastAPI or Streamlit).
+`resolve_query` gets each query of the dashboard and returns its rows. The engine it calls, and the data, come from the [example server](../server) (`engines/duckdb.py`, `demo_data.py`), whose README explains what is checked on the server. That server, which runs the [playground](https://unytics.io/bi-components/examples/playground/), is a different kind of application: a chat product on FastAPI.
 
 What the answers depend on besides the queries (the viewer) is given in `state["variables"]`: when one changes, the dashboard asks again. See the [Python guide](https://unytics.io/bi-components/guides/python/).
 

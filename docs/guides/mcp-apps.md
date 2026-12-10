@@ -59,7 +59,7 @@ client (Claude, ChatGPT...)
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is the server: one file, `server.py`, with FastMCP, FastAPI and DuckDB, on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
+[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `tools.py` (the five tools and the resource), wired in `server.py`, where the engine, the stores and the identity are each one line to change. It runs on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
 
 **Try it online.** The server runs at this address, over streamable HTTP, read-only, with no authentication:
 
@@ -72,18 +72,24 @@ Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), o
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load) and the font of the dashboards (`/mcp/static/fonts/inter.css` and the file of [Inter](https://rsms.me/inter/), under the SIL Open Font License, from the npm package `@fontsource-variable/inter`), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
-mcp_app = mcp.http_app(path=MCP_PATH, stateless_http=True, json_response=True)
+mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
 app = FastAPI(lifespan=mcp_app.lifespan)
-app.mount(f"{MCP_PATH}/static", StaticFiles(directory=STATIC), name="static")
+app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
 ```
 
 The parts that come from the package: `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `validate_spec`, `check_view`, `answer_batch` and the engine of a [file of measures](measures-and-sql.md#a-file-of-measures) on DuckDB.
 
-??? example "`server.py`: the MCP server"
+??? example "`tools.py`: the MCP server"
+
+    ```python title="tools.py"
+    --8<-- "docs/examples/server/tools.py"
+    ```
+
+??? example "`server.py`: the wiring, and the HTTP app"
 
     ```python title="server.py"
-    --8<-- "docs/examples/mcp-app/server.py"
+    --8<-- "docs/examples/server/server.py"
     ```
 
 ### Run it locally
@@ -92,9 +98,9 @@ From a clone of the repository, at its root:
 
 ```bash
 npm ci && npm run build                               # dist/: the package carries it, the server serves it
-pip install -r docs/examples/mcp-app/requirements.txt
-uvicorn server:app --app-dir docs/examples/mcp-app --port 8080     # http://localhost:8080/mcp
-pytest docs/examples/mcp-app                          # the tests of the server, with the client of FastMCP
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8080     # http://localhost:8080/mcp (and the playground at /)
+pytest docs/examples/server                           # the tests of the server, with the client of FastMCP
 ```
 
 | Variable | |
@@ -104,11 +110,11 @@ pytest docs/examples/mcp-app                          # the tests of the server,
 
 ### The online server
 
-`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` are kept in memory.
+`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` and the saved dashboards are kept in memory (`stores.py`; a store that lasts lifts the limit).
 
 ```bash
-docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .
-docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp bi-components-mcp-app
+docker build -f docs/examples/server/Dockerfile -t bi-components-example-server .
+docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-example-server
 ```
 
 **A shortcut of the example.** The name of a result is the hash of its query, and the server keeps the query next to the result. When a result is no longer in memory, `show_dashboard` computes it again from its query: the data of the example do not change while the server runs, so the figures are those the model read. On live data, a server refuses instead ("call query_data again"), or keeps the results in a shared store.
@@ -122,7 +128,7 @@ Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `
 
 Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."
 
-The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client.
+The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/server#check-a-client) lists the steps to check a client.
 
 ## A live dashboard in a Claude artifact
 
@@ -161,7 +167,7 @@ The tool is the `run_queries` of the example server, with the protocol of `<sour
 When the person asks to save the artifact, the model calls `save_artifact({ title, html })` with the same HTML as the Claude artifact, or `save_artifact({ title, html, artifact })` to save a new version of an artifact saved before. Its description says to call it only then; there is no tool that shows an artifact in the conversation, and no "Explorer" button.
 
 - **Checked as a live dashboard**: `validate_dashboard` (named measures, a `<source-view>` checked by `check_view` as at each run, filters allowed), and `artifact_problems` of `bi_components.mcp_app`: no `table="q_..."` (an artifact has no state), no date written in the SQL of a view. Entries of state written in the HTML are removed. With errors, nothing is saved and the model reads them.
-- **Kept** with its title, its version (1, then one more each time the same `artifact` is saved), `created_at`, and its author: the identity of the token of the session (`get_access_token()`), none in the example, which has no authentication. The example keeps them in memory (`ArtifactStore`, lost at a restart): a real server keeps them in its database, with the same `save` and `get`.
+- **Kept** with its title, its version (1, then one more each time the same `artifact` is saved), `created_at`, and its author: the identity of the token of the session (`get_access_token()`), none in the example, which has no authentication. The example keeps them in memory (`MemoryArtifactStore` of `stores.py`, lost at a restart, hence one instance at most): a real server keeps them in its database, with a class of the same methods, `save`, `get` and `versions`, given to `create_app`.
 - **Answered** with `structuredContent: { id, version, url }`, `url` being `PUBLIC_URL/artifacts/{id}`.
 - **Served** at that address (`?version=n` for an earlier one) by a Host page, as every page that shows HTML written by a model: its title, its version, the time of its figures, and `artifact.js` of the example, which loads `bi-components-host.js` of the server and shows the HTML with `embedDashboard`, in a sandboxed frame (`sandbox="allow-scripts"`, no network). The scripts of the model run there, as in a Claude artifact, with no access to the origin of the server, its cookies or its API. `embedDashboard` leaves out the script line (jsDelivr) and the `layout.css` line, since the frame has both from the server, and keeps the `<source-view>` on the side of the Host: the page adds the SQL of a view to each query on its name (`view: { sql, date_column }`), and sends the queries of the frame to `PUBLIC_URL/api/queries`, answered by the same function, engine and rights as `run_queries` (`check_view` again at each run), with the session of whoever opens the page. The HTML reaches the page as data, JSON in a `<script type="application/json">` in which `<`, `>` and `&` are escaped, never as its markup.
 
@@ -199,7 +205,7 @@ What the library and the example are tested for:
 | | How |
 |---|---|
 | The protocol of the interface: initialize, the result of the tool, no tool called, theme, the arguments of the model never shown | Unit tests against a fake client (`tests/mcp_app.test.mjs`) |
-| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a live dashboard and filters refused), `run_queries` (a view outside the allowed tables refused), `save_artifact` (versions, a `q_` or a date in a view refused), the page of a saved artifact (a Host, its HTML as escaped JSON, the scripts of the model allowed) and `/api/queries` on a view, the data moved to end yesterday | `pytest docs/examples/mcp-app` with the in-memory client of FastMCP; over HTTP against the image, the page of a saved artifact drawn in Chromium, in its sandboxed frame, where a script of the artifact runs and cannot reach the page (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
+| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a live dashboard and filters refused), `run_queries` (a view outside the allowed tables refused), `save_artifact` (versions, a `q_` or a date in a view refused), the page of a saved artifact (a Host, its HTML as escaped JSON, the scripts of the model allowed) and `/api/queries` on a view, the data moved to end yesterday | `pytest docs/examples/server` with the in-memory client of FastMCP; over HTTP against the image, the page of a saved artifact drawn in Chromium, in its sandboxed frame, where a script of the artifact runs and cannot reach the page (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
 | A visual of the conversation drawn from its entries of state, with no call of a tool; a result the page does not hold says "figures not kept"; a tag that cites none says so | Browser test (`tests/e2e/pages/mcp_app.html`), and unit tests (`tests/state_results.test.mjs`) |
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, the height follows, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
@@ -211,7 +217,7 @@ What the library and the example are tested for:
 3. **Calls of `run_queries`.** A Claude artifact makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
-The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
+The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/server#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
 
 ## Not yet
 

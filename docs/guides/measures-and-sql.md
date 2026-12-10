@@ -196,7 +196,7 @@ Params:
 - exclude_discounts: true or false.
 ```
 
-Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml).
+Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
 
 ## Direct SQL
 

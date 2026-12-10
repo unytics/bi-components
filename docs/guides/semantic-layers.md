@@ -35,7 +35,7 @@ For all three, `engine.query(spec, row_level_filters=None, options=None)` return
 | From the browser | No | No: [why](#why-there-is-no-connector-for-the-browser) | Yes: [`<source-cube>`](#from-the-browser), or the Host of a sandbox |
 | Choose it when | You want no dependency on a hosted service, or DuckDB | Your project already runs in dbt Cloud, with its credentials and caching | Your measures are already in Cube, or you want its caching, pre-aggregations and access policies |
 
-The three answer the [same queries](#what-they-answer), and refuse the same ones. The example of each is on the orders of the examples, under the names of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json) and of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml): `revenue`, `orders`, `avg_order_value`, `country`...
+The three answer the [same queries](#what-they-answer), and refuse the same ones. The example of each is on the orders of the examples, under the names of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json) and of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml): `revenue`, `orders`, `avg_order_value`, `country`...
 
 ## MetricFlow
 

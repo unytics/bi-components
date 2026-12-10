@@ -23,7 +23,7 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 ```
 
 ```bash
-npm ci && npm run build && pip install -r docs/examples/playground/servers/fastapi/requirements.txt -r docs/examples/playground/servers/streamlit/requirements.txt httpx && python3 -m unittest discover python/tests && python3 -m unittest docs/examples/playground/test_playground.py
+npm ci && npm run build && pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit-basic/requirements.txt httpx jsonschema pytest && python3 -m unittest discover python/tests && python3 -m pytest docs/examples/server
 ```
 
 ```bash
@@ -32,11 +32,11 @@ npm run build && pip install mkdocs-material mkdocs-redirects && mkdocs build --
 
 The pages of the site load `src/bi-components.js`: `mkdocs serve` keeps it, so an edit of `src/` shows at once. `mkdocs build` publishes the built files of `dist/` in `assets/bi-components/<hash>/` and points the pages there instead, so that a browser never keeps an old library after a deploy ([`scripts/versioned_library.py`](scripts/versioned_library.py)). A page of the site loads the library with that one script, not with modules of `src/components/`.
 
-The React, Vue and SvelteKit apps of the examples are built with Vite, two per framework (`docs/examples/react-static`, `react-sandbox`, and so on), and the Docusaurus site with Docusaurus, each with its own `package.json`. The site runs one app per framework, at `examples/react-sandbox/`, `examples/vue-static/` and `examples/svelte-static/`, and the Docusaurus site at `examples/docusaurus/` (`--apps`: the check requires them); the browser tests open all of them. The Docusaurus site has no lock file: `npm run build:apps` installs it with `npm install`, and `npm run build:apps -- react vue svelte` (both apps of each framework) leaves it out (then `--apps=react-sandbox,vue-static,svelte-static`). The browser tests of the React, Vue and SvelteKit apps need the FastAPI server of the playground; the Docusaurus site needs none (`node tests/docusaurus.e2e.mjs`):
+The React, Vue and SvelteKit apps of the examples are built with Vite, two per framework (`docs/examples/react-static`, `react-sandbox`, and so on), and the Docusaurus site with Docusaurus, each with its own `package.json`. The site runs one app per framework, at `examples/react-sandbox/`, `examples/vue-static/` and `examples/svelte-static/`, and the Docusaurus site at `examples/docusaurus/` (`--apps`: the check requires them); the browser tests open all of them. The Docusaurus site has no lock file: `npm run build:apps` installs it with `npm install`, and `npm run build:apps -- react vue svelte` (both apps of each framework) leaves it out (then `--apps=react-sandbox,vue-static,svelte-static`). The browser tests of the React, Vue and SvelteKit apps need the example server (the playground's API); the Docusaurus site needs none (`node tests/docusaurus.e2e.mjs`):
 
 ```bash
 npm run build && npm run build:apps && mkdocs build --strict && python3 scripts/versioned_library.py site --apps
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001 &
+uvicorn server:app --app-dir docs/examples/server --port 8001 &
 API_URL=http://127.0.0.1:8001 node tests/apps.e2e.mjs
 API_URL=http://127.0.0.1:8001 node tests/svelte.e2e.mjs
 ```
@@ -55,7 +55,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | `packages/` | The React and Vue components (`bi-components/react`, `bi-components/vue`): thin wrappers of the tags, plain ES modules. `attributes.d.ts` is written by `npm run build` from the manifest |
 | `python/` | The Python package (`pip install bi-components`): the checks and the SQL compiler of `src/connectors/`, ported, and the Streamlit component |
 | `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (one page per setup, then topics and reference) and `examples/` |
-| `docs/examples/playground/` | The playground: one interface, two interchangeable servers (FastAPI, Streamlit), DuckDB |
+| `docs/examples/server/` | The example server: the playground and the MCP server in one FastAPI app, with its engines, stores and identity as parts to swap |
 | `evals/` | The public set of [evaluations](https://unytics.io/bi-components/guides/evals/): 50 questions on the sample data, the recorded answers and their results |
 | `tests/` | Unit tests (`*.test.mjs`), the cases shared with the Python package (`fixtures/`) and browser tests (`e2e/`) |
 

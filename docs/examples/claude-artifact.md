@@ -1,6 +1,6 @@
 # A live dashboard in a Claude artifact
 
-[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) · [Guide](../guides/conversations-and-artifacts.md)
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/conversations-and-artifacts.md)
 
 A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../guides/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
 

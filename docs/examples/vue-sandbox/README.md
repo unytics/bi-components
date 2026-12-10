@@ -12,8 +12,8 @@ From a clone of the repository (the app takes BI Components from it: `"bi-compon
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 Then, in a second terminal:
