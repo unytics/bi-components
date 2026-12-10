@@ -5289,6 +5289,42 @@
    "warnings": []
   },
   {
+   "name": "the lines that load the library itself are accepted in a sandbox, any other address is not",
+   "options": "sandbox",
+   "html": "<script src=\"https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js\" defer></script>\n<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css\">\n<script src=\"../dist/bi-components.min.js?v=2\"></script>\n<script src=\"https://cdn.example/not-bi-components.js.map\"></script>\n<script src=\"https://cdn.example/bi-components.jsx\"></script>\n<link rel=\"preload\" href=\"https://cdn.example/layout.css\">\n<link rel=\"stylesheet\" href=\"https://cdn.example/layout.css.evil\">\n<score-card measure=\"revenue\"></score-card>",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "external-resource",
+     "line": 4,
+     "tag": "script",
+     "attribute": "src",
+     "message": "<script src=\"https://cdn.example/not-bi-components.js.map\">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself."
+    },
+    {
+     "code": "external-resource",
+     "line": 5,
+     "tag": "script",
+     "attribute": "src",
+     "message": "<script src=\"https://cdn.example/bi-components.jsx\">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself."
+    },
+    {
+     "code": "external-resource",
+     "line": 6,
+     "tag": "link",
+     "attribute": "href",
+     "message": "<link href=\"https://cdn.example/layout.css\">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself."
+    },
+    {
+     "code": "external-resource",
+     "line": 7,
+     "tag": "link",
+     "attribute": "href",
+     "message": "<link href=\"https://cdn.example/layout.css.evil\">: a sandboxed frame cannot load an address, unless the Host allows this one. Put the code or the styles in the page itself."
+    }
+   ]
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},

@@ -1862,8 +1862,7 @@
             "String",
             "Number"
           ],
-          "description": "The connector, as named in Claude.",
-          "required": true
+          "description": "The connector in Claude, or the first with run_queries."
         },
         "tool": {
           "type": [

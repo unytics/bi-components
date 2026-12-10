@@ -418,9 +418,8 @@ export const MANIFEST = {
       summary: 'A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights.',
       sandbox: 'refused',
       example: '<source-claude-mcp server="Sales MCP"></source-claude-mcp>',
-      requires: [['server']],
       attributes: {
-        server: { type: 'text', description: 'The connector, as named in Claude.' },
+        server: { type: 'text', description: 'The connector in Claude, or the first with run_queries.' },
         tool: { type: 'text', description: 'run_queries by default.' },
         'stale-time': { type: 'text', description: 'How long kept figures stay fresh: 5m.' },
         'refetch-interval': { type: 'text', description: 'Asks again at this interval: 15m.' },

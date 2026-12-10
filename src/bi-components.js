@@ -15,24 +15,32 @@
 //   a token for the viewer (cube.js);
 // - in a page of your own with <source-supabase url="https://<project>.supabase.co">: Postgres, through the
 //   function bi.bi_query, with the session of the signed-in user (supabase.js);
-// - in a Claude artifact with <source-claude-mcp server="Sales MCP">: an MCP connector of the person who looks at
-//   it, through the capability of the page window.claude.use("mcp") (claude-mcp.js);
+// - in a Claude artifact (window.claude.use exists) with no source tag: an MCP connector of the person who looks
+//   at it, the first that answers run_queries, through the capability of the page window.claude.use("mcp")
+//   (claude-mcp.js). <source-claude-mcp server="Sales MCP"> names the connector. DuckDB-WASM is never installed
+//   there unless the page has a <source-table>;
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
 //   and the connectors of a page are never run there.
 //
 // Without any build, this file also works as a module:
 // <script type="module" src=".../src/bi-components.js">.
+//
+// Outside a frame, in a page of its own, it also brings the look of a dashboard: layout.css and the font Inter, from
+// its own folder (page_style.js), unless the page links a layout.css itself.
+import { addPageStyle } from './page_style.js';
+
 const embedded = document.querySelector('meta[name="bi-components"]')?.content === 'embedded';
 if (embedded) {
   import('./connectors/iframe-bridge.js');
 }
 else {
+  addPageStyle();
   import('./connectors/http-api.js');
   import('./connectors/cube.js');
   import('./connectors/supabase.js');
-  import('./connectors/claude-mcp.js');
-  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a <source-api>, <source-cube>, <source-supabase> or <source-claude-mcp>
+  import('./connectors/claude-mcp.js').then(({ useClaudeWhenNoSource }) => useClaudeWhenNoSource());
+  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a source tag, or is in Claude
   import('./components/source_tables.js');
   import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
 }

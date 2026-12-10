@@ -31,6 +31,10 @@ export const MESSAGES = {
     // <source-claude-mcp>: a dashboard in a Claude artifact, answered by an MCP connector of the viewer
     'mcp.connecting': 'Connecting to the connector {server}…',
     'mcp.unavailable': 'Open this dashboard in claude.ai, with the connector {server}, to see its figures.',
+    // With no server named: the connector is the first one that answers {tool}
+    'mcp.connecting_any': 'Connecting to your connectors…',
+    'mcp.unavailable_any': 'Open this dashboard in claude.ai, with the connector of its figures, to see them.',
+    'mcp.no_server': 'None of your connectors answers {tool}: add the connector of the dashboards in Claude (Settings, Connectors), and allow this dashboard to use it.',
     'mcp.allow': 'Allow',
     'mcp.retry': 'Retry',
     'mcp.unknown': 'The connector {server} did not answer the queries: {message}',
@@ -210,6 +214,9 @@ export const MESSAGES = {
     'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
     'mcp.connecting': 'Connexion au connecteur {server}…',
     'mcp.unavailable': 'Ouvrez ce tableau de bord dans claude.ai, avec le connecteur {server}, pour voir ses chiffres.',
+    'mcp.connecting_any': 'Connexion à vos connecteurs…',
+    'mcp.unavailable_any': 'Ouvrez ce tableau de bord dans claude.ai, avec le connecteur de ses chiffres, pour les voir.',
+    'mcp.no_server': 'Aucun de vos connecteurs ne répond à {tool} : ajoutez le connecteur des tableaux de bord dans Claude (Paramètres, Connecteurs), et autorisez ce tableau de bord à l\'utiliser.',
     'mcp.allow': 'Autoriser',
     'mcp.retry': 'Réessayer',
     'mcp.unknown': 'Le connecteur {server} n\'a pas répondu aux requêtes : {message}',

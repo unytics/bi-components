@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>The same dashboard HTML: in a frame of embedDashboard</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 700px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+  <script src="same_html_data.js"></script>
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    // The fragment of same_html_plain.html, as it is: its <script> and <link> lines included
+    window.fragment = await window.sameHtmlFragment();
+    window.specs = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html: window.fragment,
+      lang: 'fr',
+      onRuntimeError: (error) => console.error('runtime error of the frame', error),
+      async resolveQuery(spec) {
+        window.specs.push(spec);
+        return window.sameHtmlAnswer(spec);
+      },
+    });
+  </script>
+</body>
+</html>

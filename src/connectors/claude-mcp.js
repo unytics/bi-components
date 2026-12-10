@@ -1,8 +1,14 @@
 // Claude connector: `window.dashboard` for a page shown as a Claude artifact, whose queries are answered by an MCP
 // connector of the person who looks at it, with their own connection and rights. No server of your own.
 //
-//   <source-claude-mcp server="Sales MCP"></source-claude-mcp>
 //   <script src=".../bi-components.js" defer></script>
+//   <score-card measure="revenue"></score-card>
+//
+// In a page where `window.claude.use` exists (a Claude artifact) and that names no source (<source-api>,
+// <source-table>...), bi-components.js puts a <source-claude-mcp> at the start of the body itself
+// (useClaudeWhenNoSource): the same tags as in a frame of embedDashboard, and one script line. With no `server`, the
+// connector is the first one whose tools include `run_queries` (`mcp.listTools()`). <source-claude-mcp
+// server="Sales MCP"> names it instead.
 //
 // The page asks Claude for its MCP capability (`await window.claude.use("mcp")`, null outside claude.ai), then
 // calls one tool of the connector, `run_queries` by default, with the same protocol as <source-api>:
@@ -40,6 +46,12 @@ const MAX_WATCHES = 48;
 export const DEFAULT_TOOL = 'run_queries';
 export const DEFAULT_STALE_TIME_MS = 5 * 60 * 1000;
 export const DEFAULT_GC_TIME_MS = 24 * 60 * 60 * 1000;
+// `claude.use("mcp")` may take a minute to say null (a viewer that never answers): past this, the page says where
+// to open the dashboard rather than wait for ever. listTools() gets less.
+export const USE_TIMEOUT_MS = 90 * 1000;
+export const LIST_TIMEOUT_MS = 30 * 1000;
+// The tags that name where the data of a page comes from: a page with none of them, in Claude, asks a connector
+export const SOURCE_TAGS = 'source-api, source-cube, source-supabase, source-claude-mcp, source-table';
 
 // The refusals: the figures shown are taken away (they may be those of someone else, or no longer allowed)
 export const REFUSALS = new Set([
@@ -97,15 +109,54 @@ export function readAnswers(result) {
 
 const iso = (time) => (Number.isFinite(time) ? new Date(time).toISOString() : undefined);
 
+// The connector that answers `tool`, from what `mcp.listTools()` gives: { servers: [{ server, kind, authStatus,
+// tools: [{ name, description }] }] }. The first one whose tools include it; Claude's own servers of the artifact
+// (kind "artifact") never. null when none does.
+export function findServer(list, tool = DEFAULT_TOOL) {
+  const servers = Array.isArray(list?.servers) ? list.servers : Array.isArray(list) ? list : [];
+  for (const entry of servers) {
+    if (!entry || entry.kind === 'artifact' || typeof entry.server !== 'string' || !entry.server) {
+      continue;
+    }
+    const tools = Array.isArray(entry.tools) ? entry.tools : [];
+    if (tools.some((item) => (typeof item === 'string' ? item : item?.name) === tool)) {
+      return entry.server;
+    }
+  }
+  return null;
+}
 
-// settings: { server, tool, staleTime, gcTime, refetchInterval }, read again for each watch (the element).
-// options: { win, element (the language of the texts), batchWindowMs, maxQueriesPerRequest, maxWatches, onStatus }
+// A promise that settles with `fallback` (a value, or an error to throw) when `promise` takes longer than `ms`
+function deadline(win, promise, ms, fallback) {
+  let timer;
+  const expired = new Promise((resolve, reject) => {
+    timer = win.setTimeout(() => (fallback instanceof Error || fallback?.code ? reject(fallback) : resolve(fallback)), ms);
+  });
+  return Promise.race([promise, expired]).finally(() => win.clearTimeout(timer));
+}
+
+
+// settings: { server, tool, staleTime, gcTime, refetchInterval }, read again for each watch (the element). With no
+// server, the first connector whose tools include `tool` (findServer).
+// options: { win, element (the language of the texts), batchWindowMs, maxQueriesPerRequest, maxWatches, onStatus,
+// useTimeoutMs, listTimeoutMs }
 export function createClaudeMcpConnector(settings, options = {}) {
   const win = options.win || globalThis.window;
   const batchWindowMs = options.batchWindowMs ?? BATCH_WINDOW_MS;
   const maxQueries = options.maxQueriesPerRequest || MAX_QUERIES_PER_REQUEST;
   const maxWatches = options.maxWatches || MAX_WATCHES;
-  const text = (key, params = {}) => msg(key, { server: settings.server, tool: settings.tool || DEFAULT_TOOL, ...params }, options.element);
+  const useTimeoutMs = options.useTimeoutMs ?? USE_TIMEOUT_MS;
+  const listTimeoutMs = options.listTimeoutMs ?? LIST_TIMEOUT_MS;
+  const tool = () => settings.tool || DEFAULT_TOOL;
+  let detected = null;        // the server listTools() gave, when the settings name none
+  let detection = null;       // its promise
+  let detectionError = null;
+  const server = () => settings.server || detected || '';
+  // The texts that name the server have a version of their own while it is not known (`<key>_any`)
+  const text = (key, params = {}) => {
+    const any = !server() && msg(`${key}_any`, {}, 'en') !== `${key}_any` ? `${key}_any` : key;
+    return msg(any, { server: server(), tool: tool(), ...params }, options.element);
+  };
 
   const latest = new Map();   // options.key (one per component) -> caller
   const current = new Map();  // options.key -> the query it shows
@@ -128,8 +179,7 @@ export function createClaudeMcpConnector(settings, options = {}) {
   function getMcp() {
     if (!mcpPromise) {
       update();
-      mcpPromise = Promise.resolve()
-        .then(() => (typeof win.claude?.use === 'function' ? win.claude.use('mcp') : null))
+      mcpPromise = deadline(win, Promise.resolve().then(() => (typeof win.claude?.use === 'function' ? win.claude.use('mcp') : null)), useTimeoutMs, null)
         .catch(() => null)
         .then((capability) => {
           mcp = capability || null;
@@ -138,6 +188,38 @@ export function createClaudeMcpConnector(settings, options = {}) {
         });
     }
     return mcpPromise;
+  }
+
+  // The server of the queries: the one of the settings, else the first connector that answers the tool. Rejects
+  // with { code, message } when none does, or when listTools() fails.
+  function getServer(capability) {
+    if (settings.server) {
+      return Promise.resolve(settings.server);
+    }
+    if (detected) {
+      return Promise.resolve(detected);
+    }
+    if (!detection) {
+      detectionError = null;
+      const timeout = { code: 'server_unavailable', message: 'listTools did not answer', retryable: true };
+      detection = deadline(win, Promise.resolve().then(() => capability.listTools()), listTimeoutMs, timeout)
+        .then((list) => {
+          const found = findServer(list, tool());
+          if (!found) {
+            throw { code: 'no_server', message: '' };
+          }
+          detected = found;
+          return found;
+        })
+        .catch((error) => {
+          detectionError = mcpError(error);
+          detection = null;  // asked again by the next queries, or "Retry"
+          update();
+          throw detectionError;
+        });
+      update();
+    }
+    return detection;
   }
 
   // --- the answers ---
@@ -210,7 +292,11 @@ export function createClaudeMcpConnector(settings, options = {}) {
   function errorText(error) {
     const params = { message: String(error.message || '').slice(0, 300) };
     const own = text(`mcp.${error.code}`, params);
-    return own === `mcp.${error.code}` ? text('mcp.unknown', params) : own;
+    if (own !== `mcp.${error.code}`) {
+      return own;
+    }
+    // listTools() failed: what the page cannot say of a server it does not know
+    return server() ? text('mcp.unknown', params) : text('mcp.no_server', params);
   }
 
   const inUse = (watch) => Array.from(watch.ids.keys()).some((key) => pinned.has(key) || Array.from(current.values()).includes(key));
@@ -331,7 +417,7 @@ export function createClaudeMcpConnector(settings, options = {}) {
     keys.forEach((key) => index.set(key, watch));
     keys.forEach((key) => callersOf.get(key).forEach((caller) => serve(caller, watch)));
     try {
-      const unsubscribe = capability.watchTool(settings.server, settings.tool || DEFAULT_TOOL, input, (event) => onWatch(watch, event), cacheOptions(true));
+      const unsubscribe = capability.watchTool(server(), tool(), input, (event) => onWatch(watch, event), cacheOptions(true));
       if (watch.closed) {
         unsubscribe?.();
       }
@@ -359,6 +445,13 @@ export function createClaudeMcpConnector(settings, options = {}) {
     const capability = await getMcp();
     if (!capability) {
       callers.forEach((caller) => settle(caller, { error: text('mcp.unavailable') }));
+      return;
+    }
+    try {
+      await getServer(capability);
+    }
+    catch (error) {
+      callers.forEach((caller) => settle(caller, { error: errorText(mcpError(error)) }));
       return;
     }
     // A watch opened meanwhile may hold some of them
@@ -431,6 +524,13 @@ export function createClaudeMcpConnector(settings, options = {}) {
     if (mcp === null) {
       return { state: 'unavailable', code: 'unavailable', message: text('mcp.unavailable') };
     }
+    if (!server()) {
+      if (detectionError) {
+        // A connector added or allowed meanwhile is found by "Retry"
+        return { state: 'error', code: detectionError.code, message: errorText(detectionError), action: 'retry' };
+      }
+      return detection ? { state: 'connecting', message: text('mcp.connecting') } : { state: 'ready' };
+    }
     const shown = Array.from(watches).filter(inUse);
     const failed = shown.filter((watch) => watch.error);
     // The one the person can act on first: an approval, then a refusal, then the others
@@ -462,13 +562,16 @@ export function createClaudeMcpConnector(settings, options = {}) {
   // The figures asked again: Claude forgets what it kept, the watches that failed are opened again
   async function refresh() {
     const capability = await (mcpPromise || getMcp());
+    detectionError = null;
     for (const watch of Array.from(watches)) {
       if (watch.error && !watch.answers) {
         close(watch);
       }
     }
     try {
-      await capability?.invalidate?.(settings.server, settings.tool || DEFAULT_TOOL);
+      if (server()) {
+        await capability?.invalidate?.(server(), tool());
+      }
     }
     catch {
       // nothing kept
@@ -487,7 +590,7 @@ export function createClaudeMcpConnector(settings, options = {}) {
     }
     const [first, ...others] = blocked.sort((a, b) => Number(inUse(b)) - Number(inUse(a)));
     try {
-      const result = await capability.callTool(settings.server, settings.tool || DEFAULT_TOOL, first.input, cacheOptions(false));
+      const result = await capability.callTool(server(), tool(), first.input, cacheOptions(false));
       onWatch(first, { type: 'data', result });
     }
     catch (error) {
@@ -500,9 +603,12 @@ export function createClaudeMcpConnector(settings, options = {}) {
     return true;
   }
 
-  // Another server or tool: nothing of the previous one is kept
+  // Another server or tool: nothing of the previous one is kept, and the server is looked for again
   function reset() {
     Array.from(watches).forEach(close);
+    detected = null;
+    detection = null;
+    detectionError = null;
     update();
     emit('variables');
   }
@@ -519,6 +625,7 @@ export function createClaudeMcpConnector(settings, options = {}) {
   Object.assign(dashboard, { refresh, approve, reset });
   Object.defineProperties(dashboard, {
     status: { get: () => status || compute() },
+    server: { get: () => server() || null },
     watchCount: { get: () => watches.size },
   });
   return dashboard;
@@ -536,9 +643,38 @@ export function parseDuration(value) {
 }
 
 
+// A page of Claude: `window.claude.use` exists (an artifact of claude.ai), and it is not a frame of embedDashboard
+export function inClaude(win = globalThis.window) {
+  return typeof win?.claude?.use === 'function' && win.document?.querySelector?.('meta[name="bi-components"]')?.content !== 'embedded';
+}
+
+// In a page of Claude that names no source (SOURCE_TAGS), a <source-claude-mcp> with no server, at the start of the
+// body: it finds the connector itself, and shows what the viewer can do (allow, retry). Once the page is parsed: a
+// script without `defer` runs before the tags. Returns whether it will.
+export function useClaudeWhenNoSource(win = globalThis.window) {
+  if (!inClaude(win)) {
+    return false;
+  }
+  const doc = win.document;
+  const add = () => {
+    if (!doc.querySelector(SOURCE_TAGS)) {
+      doc.body.prepend(doc.createElement('source-claude-mcp'));
+    }
+  };
+  if (doc.readyState === 'loading') {
+    doc.addEventListener('DOMContentLoaded', add, { once: true });
+  }
+  else {
+    add();
+  }
+  return true;
+}
+
+
 // <source-claude-mcp server="Sales MCP" tool="run_queries" stale-time="5m" refetch-interval="15m">
 //
-// - server: the name of the MCP connector, as the person has it in Claude (and as the artifact declares it).
+// - server: the name of the MCP connector, as the person has it in Claude (and as the artifact declares it). Without
+//   it, the first connector of the page whose tools include `tool` (findServer).
 // - tool: the tool that answers a batch of queries, run_queries by default.
 // - stale-time: how long the figures Claude kept are fresh (5m by default); older, they are shown, then asked again.
 // - gc-time: how long Claude keeps them unused (1d by default).

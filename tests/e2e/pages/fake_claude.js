@@ -1,13 +1,16 @@
-// A fake `window.claude` for tests/e2e/pages/source_claude_mcp.html: `use("mcp")` gives a capability whose
-// connector "Sales MCP" answers as run_queries, from two regions. ?scenario=
+// A fake `window.claude` for the pages of a Claude artifact (tests/e2e/pages/source_claude_mcp.html,
+// same_html_claude.html): `use("mcp")` gives a capability whose connector "Sales MCP" answers as run_queries, from
+// two regions. listTools() answers as claude.ai does: { servers: [{ server, kind, authStatus, tools: [{ name,
+// description }] }] }, the server of the artifact itself first. ?scenario=
 // - cached (default): each watch replays figures kept by Claude (x1), then the fresh ones (x2) arrive;
 // - approval: the watches fail with approval_required until a call (callTool) is made;
+// - no-server: no connector of the page has run_queries;
 // - none: no capability (a page outside claude.ai).
 // window.fakeClaude records what the page asked.
 (() => {
   const scenario = new URLSearchParams(location.search).get('scenario') || 'cached';
   const REGIONS = { North: 100, South: 50 };
-  const record = window.fakeClaude = { watches: [], calls: [], open: 0, approved: false };
+  const record = window.fakeClaude = { watches: [], calls: [], lists: 0, open: 0, approved: false };
 
   function answer(spec, factor) {
     const regions = Object.entries(REGIONS).filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
@@ -52,6 +55,17 @@
       return result(input, 1);
     },
     async invalidate() {},
+    async listTools() {
+      record.lists += 1;
+      const tool = (name) => ({ name, description: '', annotations: { readOnlyHint: true } });
+      return {
+        servers: [
+          { server: 'artifacts_data', kind: 'artifact', authStatus: 'connected', tools: [tool('run_queries')] },
+          { server: 'Calendar', authStatus: 'connected', tools: [tool('list_events')] },
+          ...(scenario === 'no-server' ? [] : [{ server: 'Sales MCP', authStatus: 'unknown', tools: [tool('query_data'), tool('run_queries')] }]),
+        ],
+      };
+    },
   };
   if (scenario !== 'none') {
     window.claude = { use: async (name) => (name === 'mcp' ? mcp : null) };

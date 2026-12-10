@@ -22,6 +22,7 @@ import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { extractViews } from '../views.js';
+import { withoutPageTags } from '../page_tags.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -1180,7 +1181,8 @@ export function embedDashboard(container, options = {}) {
       bridge.emit('load', { html_length: String(nextHtml ?? '').length });
       // The <source-view> elements stay with the Host: the SQL of a view is for the server (src/views.js), and the
       // frame, which never runs it, sends table="name" only
-      const body = extractViews(String(nextHtml ?? '')).html;
+      // The lines that load bi-components.js and layout.css (written for a page of its own) go too: the frame has both
+      const body = extractViews(withoutPageTags(String(nextHtml ?? ''))).html;
       iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },

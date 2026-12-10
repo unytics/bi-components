@@ -612,7 +612,7 @@ export interface SourceSupabaseAttributes {
 
 /** <source-claude-mcp>: A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights. */
 export interface SourceClaudeMcpAttributes {
-  /** The connector, as named in Claude. */
+  /** The connector in Claude, or the first with run_queries. */
   server?: string;
   /** run_queries by default. */
   tool?: string;

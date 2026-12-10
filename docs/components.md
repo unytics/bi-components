@@ -1123,7 +1123,7 @@ Sends the queries of the page to a [Supabase](guides/supabase.md) project, from 
 
 ### Source Claude MCP
 
-In a Claude artifact: sends the queries of the page to an MCP connector of the person who looks at it, with their own connection and rights, through the capability of the page `window.claude.use("mcp")`. The tool, `run_queries` by default, takes `{"queries": {id: QuerySpec}}` and answers `{"answers": {id: {rows, meta} | {error}}}` in its `structuredContent`: the protocol of `<source-api>`. See [A dashboard in a Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact).
+In a Claude artifact: sends the queries of the page to an MCP connector of the person who looks at it, with their own connection and rights, through the capability of the page `window.claude.use("mcp")`. The tool, `run_queries` by default, takes `{"queries": {id: QuerySpec}}` and answers `{"answers": {id: {rows, meta} | {error}}}` in its `structuredContent`: the protocol of `<source-api>`. Optional: in a page of Claude that names no source, `bi-components.js` adds one, with no `server`. See [A dashboard in a Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact).
 
 ``` html
 <source-claude-mcp server="Sales MCP"></source-claude-mcp>
@@ -1132,7 +1132,7 @@ In a Claude artifact: sends the queries of the page to an MCP connector of the p
 ??? info "Attributes of a source Claude MCP"
     | Attribute | |
     |---|---|
-    | `server` | The connector, as named in Claude and in the capability the artifact declares. |
+    | `server` | The connector, as named in Claude and in the capability the artifact declares. Without it, the first connector of the page whose tools include the tool (`mcp.listTools()`). |
     | `tool` | The tool that answers a batch of queries: `run_queries` by default. |
     | `stale-time` | How long the figures Claude keeps stay fresh (`5m` by default): older, they are shown at once, then asked again. A duration: `30s`, `5m`, `1h`, or seconds. |
     | `refetch-interval` | Asks again at this interval while the page is open (`15m`). None by default. |

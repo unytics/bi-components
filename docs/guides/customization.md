@@ -151,13 +151,15 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 
 ### Use it
 
-**A page of your own**, one line, before or after the script:
+**A page of your own** that loads the components as a module or in a bundle, one line, before or after the script (a classic `<script>` adds it itself, below):
 
 ``` html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/layout.css">
 ```
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
+
+**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing.
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 

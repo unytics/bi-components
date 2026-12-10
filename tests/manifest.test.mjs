@@ -156,8 +156,9 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
 // <source-supabase> (Supabase from the browser): 700 more. <bi-row>, a tag with its example, instead of a class
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> (a dashboard in a
-// Claude artifact, answered by an MCP connector of the viewer): 18,440 -> 18,807, 367 more.
-const REFERENCE_BUDGET = 18820;
+// Claude artifact, answered by an MCP connector of the viewer): 18,440 -> 18,807, 367 more. Its server optional (the
+// first connector with run_queries): 18,807 -> 18,828, 21 more.
+const REFERENCE_BUDGET = 18830;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

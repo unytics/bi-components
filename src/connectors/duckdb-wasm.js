@@ -401,7 +401,8 @@ export function useDuckDB() {
 }
 
 // (an element with id="dashboard" also shows up as window.dashboard; a <source-api>, <source-cube>,
-// <source-supabase> or <source-claude-mcp> installs its own)
-if (typeof window.dashboard?.query !== 'function' && !document.querySelector('source-api, source-cube, source-supabase, source-claude-mcp')) {
+// <source-supabase> or <source-claude-mcp> installs its own). Not in a page of Claude (window.claude.use): its
+// figures come from a connector (claude-mcp.js), and DuckDB-WASM starts only for a <source-table>.
+if (typeof window.dashboard?.query !== 'function' && typeof window.claude?.use !== 'function' && !document.querySelector('source-api, source-cube, source-supabase, source-claude-mcp')) {
   useDuckDB();
 }

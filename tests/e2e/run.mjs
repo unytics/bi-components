@@ -843,6 +843,8 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   assert.equal((await fake()).watches.length, 1);  // the filter, the card and the chart: one watch
   assert.deepEqual(Object.keys((await fake()).watches[0].input.queries), ['q1', 'q2', 'q3']);
   assert.deepEqual((await fake()).watches[0].options, { cache: { staleTime: 300000, gcTime: 86400000 } });
+  assert.equal((await fake()).lists, 0);  // the tag names its server: listTools() is not asked
+  assert.equal(await page.evaluate(() => document.querySelectorAll('source-claude-mcp').length), 1);
   await page.waitForFunction(() => window.bic.text('score-card').includes('300'));
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
   assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').status.computedAt), '2026-12-10T02:00:00Z');
@@ -885,6 +887,101 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   assert.equal(await none.evaluate(() => typeof window.dashboard.sql), 'undefined');  // no DuckDB in its place
   assert.deepEqual(none.problems, []);
   await none.close();
+});
+
+await check('the same HTML: one fragment, with its script line, in embedDashboard, an MCP App, a Claude artifact and a plain page', async () => {
+  const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
+  const fragment = fragmentOf('same_html_plain.html');
+  assert.equal(fragmentOf('same_html_claude.html'), fragment);
+  assert.match(fragment, /^<script src="[^"]*bi-components\.js" defer><\/script>\n/);
+  assert.doesNotMatch(fragment, /<source-/);
+  // The components of the fragment, drawn with the figures of the two regions (North 100, South 50)
+  async function drawn(frame, total) {
+    await settle(frame);
+    await frame.waitForFunction((value) => window.bic.text('score-card').includes(value), total, { timeout: 15000 });
+    assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready']);
+    assert.ok(await frame.evaluate(() => window.bic.find('value-filter').shadowRoot.textContent.includes('North')));
+    assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data), ['North', 'South']);
+  }
+
+  step('1. embedDashboard: the script line is removed, the frame has its own library');
+  const embed = await open(context, `${url}/tests/e2e/pages/same_html_embed.html`);
+  const frame = await dashboardFrame(embed);
+  await drawn(frame, '150');
+  assert.equal(await embed.evaluate(() => window.fragment), fragment);
+  assert.equal(await frame.evaluate(() => document.querySelectorAll('script[src*="bi-components.js"]').length), 1);  // the frame's, in its head
+  assert.equal(await frame.evaluate(() => document.body.querySelector('script')), null);
+  assert.equal(await frame.evaluate(() => document.getElementById('bic-layout')), null);  // its layout.css is the Host's
+  assert.deepEqual(embed.problems, []);
+  await embed.close();
+
+  step('2. an MCP App: the result of show_dashboard is the fragment, its queries go to run_queries');
+  const app = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=external`);
+  await app.addScriptTag({ url: `${url}/tests/e2e/pages/same_html_data.js` });
+  await app.evaluate(async () => {
+    const script = new URL('../../../dist/bi-components-host.js', location.href).href;
+    const resource = [
+      '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '</head>', '<body>', '<div id="dashboard"></div>',
+      '<script type="module">', `import { showMcpDashboard } from ${JSON.stringify(script)};`,
+      "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});", '<\/script>', '</body>', '</html>',
+    ].join('\n');
+    const html = await window.sameHtmlFragment();
+    window.startClient({ resource, domains: [new URL(script).origin], result: { content: [{ type: 'text', text: 'Dashboard shown.' }], structuredContent: { html } }, answer: async (queries) => window.sameHtmlRunQueries(queries) });
+  });
+  const appFrame = await dashboardFrame(app);
+  await drawn(appFrame, '150');
+  assert.ok((await app.evaluate(() => window.mcp.calls.length)) >= 1);
+  assert.equal(await appFrame.evaluate(() => document.body.querySelector('script')), null);
+  assert.deepEqual(app.problems, []);
+  await app.close();
+
+  step('3. a Claude artifact: no source tag, the connector that has run_queries is found, DuckDB never installed');
+  const claude = await open(context, `${url}/tests/e2e/pages/same_html_claude.html`);
+  await drawn(claude, '300');  // kept (x1), then fresh (x2)
+  const fake = await claude.evaluate(() => window.fakeClaude);
+  assert.equal(fake.lists, 1);
+  assert.ok(fake.watches.length >= 1);
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.equal(await claude.evaluate(() => document.querySelectorAll('source-claude-mcp').length), 1);  // put there by bi-components.js
+  assert.equal(await claude.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.ok(await claude.evaluate(() => document.getElementById('bic-layout')?.href.endsWith('/dist/layout.css')));
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+
+  step('3b. a Claude artifact whose connectors have no run_queries: a clear message, and Retry');
+  const missing = await open(context, `${url}/tests/e2e/pages/same_html_claude.html?scenario=no-server`);
+  await settle(missing);
+  assert.match(await text(missing, 'score-card'), /Aucun de vos connecteurs ne répond à run_queries/);
+  assert.match(await missing.evaluate(() => document.querySelector('source-claude-mcp').shadowRoot.textContent), /Aucun de vos connecteurs[^]*Réessayer/);
+  assert.equal(await missing.evaluate(() => window.fakeClaude.watches.length), 0);
+  assert.deepEqual(missing.problems, []);
+  await missing.close();
+
+  step('4. a plain page: its own source, and the look of a dashboard (layout.css, Inter) added by bi-components.js');
+  const plain = await context.newPage();
+  plain.problems = [];
+  plain.on('console', (message) => message.type() === 'error' && plain.problems.push(`console.error: ${message.text()}`));
+  plain.on('pageerror', (error) => plain.problems.push(`exception: ${error.message}`));
+  plain.on('requestfailed', (request) => plain.problems.push(`request failed: ${request.url().slice(0, 120)}`));
+  await plain.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answer = (spec) => {
+      const regions = [['North', 100], ['South', 50]].filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
+      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      return { rows: spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))], meta: {} };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await plain.goto(`${url}/tests/e2e/pages/same_html_plain.html`);
+  await drawn(plain, '150');
+  assert.ok(await plain.evaluate(() => document.getElementById('bic-layout')?.href.endsWith('/dist/layout.css')));
+  assert.match(await plain.evaluate(() => document.getElementById('bic-font').textContent), /dist\/inter\.woff2/);
+  assert.match(await plain.evaluate(() => getComputedStyle(document.body).fontFamily), /Inter/);
+  await plain.evaluate(() => document.fonts.ready);
+  assert.ok(await plain.evaluate(() => document.fonts.check('16px Inter')));
+  assert.deepEqual(plain.problems, []);
+  await plain.close();
 });
 
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
