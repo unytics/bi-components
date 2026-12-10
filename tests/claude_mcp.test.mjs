@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClaudeMcpConnector, readAnswers, stableKey, findServer, inClaude, useClaudeWhenNoSource, SOURCE_TAGS, ERROR_CODES, STALE_TIME_MS, GC_TIME_MS } from '../src/connectors/claude-mcp.js';
+import { createClaudeMcpConnector, readAnswers, stableKey, findServer, ERROR_CODES, STALE_TIME_MS, GC_TIME_MS } from '../src/connectors/claude-mcp.js';
 import { msg } from '../src/i18n.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -344,51 +344,4 @@ test('claude.use("mcp") that never answers: the page says where to open it, afte
   const dashboard = createClaudeMcpConnector({ win, useTimeoutMs: 20, onStatus: (status) => statuses.push(status) });
   await assert.rejects(dashboard.query(card('revenue')), { message: 'Open this dashboard in claude.ai, with the connector of its figures, to see them.' });
   assert.equal(statuses.at(-1).state, 'unavailable');
-});
-
-// A document as useClaudeWhenNoSource reads it; `installed` counts the connectors it installs
-function fakePage({ claude = true, embedded = false, sources = [], readyState = 'interactive' } = {}) {
-  const installed = [];
-  const listeners = [];
-  const doc = {
-    readyState,
-    querySelector(selector) {
-      if (selector === 'meta[name="bi-components"]') {
-        return embedded ? { content: 'embedded' } : null;
-      }
-      assert.equal(selector, SOURCE_TAGS);
-      return sources.length ? { localName: sources[0] } : null;
-    },
-    addEventListener: (type, listener) => listeners.push([type, listener]),
-  };
-  const win = { document: doc, ...(claude ? { claude: { use: async () => null } } : {}) };
-  return { win, installed, listeners, install: (given) => installed.push(given) };
-}
-
-test('detection: in a page of Claude with no source tag, the connector of Claude installs itself, and nowhere else', () => {
-  const page = fakePage();
-  assert.equal(inClaude(page.win), true);
-  assert.equal(useClaudeWhenNoSource(page.win, page.install), true);
-  assert.deepEqual(page.installed, [page.win]);
-  // Not without window.claude, not in a frame of embedDashboard (nor an MCP App), not when the page names its source
-  for (const options of [{ claude: false }, { embedded: true }]) {
-    const other = fakePage(options);
-    assert.equal(inClaude(other.win), false);
-    assert.equal(useClaudeWhenNoSource(other.win, other.install), false);
-    assert.deepEqual(other.installed, []);
-  }
-  assert.equal(inClaude({ document: fakePage().win.document, claude: {} }), false);  // claude without use
-  for (const source of ['source-api', 'source-table', 'source-cube', 'source-supabase']) {
-    const named = fakePage({ sources: [source] });
-    useClaudeWhenNoSource(named.win, named.install);
-    assert.deepEqual(named.installed, [], source);
-  }
-  assert.deepEqual(SOURCE_TAGS.split(', '), ['source-api', 'source-cube', 'source-supabase', 'source-table']);
-  // A script without defer: once the page is parsed
-  const early = fakePage({ readyState: 'loading' });
-  useClaudeWhenNoSource(early.win, early.install);
-  assert.deepEqual(early.installed, []);
-  assert.equal(early.listeners[0][0], 'DOMContentLoaded');
-  early.listeners[0][1]();
-  assert.equal(early.installed.length, 1);
 });

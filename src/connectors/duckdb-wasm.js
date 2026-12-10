@@ -2,6 +2,8 @@
 // inside the browser. Everything is static: data files are fetched then queried locally.
 //
 //   <script type="module" src=".../src/connectors/duckdb-wasm.js"></script>
+//   <script type="module" src=".../src/components/source_tables.js"></script>
+//   <source-table name="orders" url="orders.parquet"></source-table>      (installs it: there is no default connector)
 //
 // Two languages, as with a backend: SQL expressions on a table (components with a `table` attribute), and named
 // measures (without `table`) when a <source-table measures-file="measures.json"> gives the file of measures that
@@ -392,17 +394,11 @@ function duckdb() {
   return duckdbDashboard;
 }
 
-// Called by <source-table> and <source-view>: a page reached without reloading (instant navigation) may
-// come after a page whose <source-api>, <source-cube> or <source-supabase> installed another connector.
+// Called by <source-table> and <source-view>, the only ones that install DuckDB-WASM: it is no connector by default
+// (src/connectors/no_source.js). A page reached without reloading (instant navigation) may come after a page whose
+// <source-api>, <source-cube> or <source-supabase> installed another connector.
 export function useDuckDB() {
   if (window.dashboard !== duckdb()) {
     installDashboard(duckdb());
   }
-}
-
-// (an element with id="dashboard" also shows up as window.dashboard; a <source-api>, <source-cube> or
-// <source-supabase> installs its own). Not in a page of Claude (window.claude.use): its figures come from a
-// connector (claude-mcp.js), and DuckDB-WASM starts only for a <source-table>.
-if (typeof window.dashboard?.query !== 'function' && typeof window.claude?.use !== 'function' && !document.querySelector('source-api, source-cube, source-supabase')) {
-  useDuckDB();
 }

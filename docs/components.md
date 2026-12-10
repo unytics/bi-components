@@ -1034,7 +1034,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
+Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` and `<source-view>` only), and a source tag added later installs its connector. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
 
 ### Source table
 

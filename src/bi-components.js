@@ -5,8 +5,8 @@
 //   <script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
 //
 // Where it runs decides where the data comes from:
-// - in a page of your own: DuckDB-WASM, in the browser, on the files of <source-table> (downloaded from
-//   jsDelivr when the first table or query needs it);
+// - in a page of your own with <source-table> or <source-view>: DuckDB-WASM, in the browser, on the files of
+//   <source-table> (downloaded from jsDelivr when the first table or query needs it). Only these tags install it;
 // - in a page of your own with <source-api url="/api/queries">: your backend, one POST per batch of queries
 //   (http-api.js). Each <source-api> added to the page installs it, with a fresh state, and each
 //   <source-table> puts DuckDB-WASM back: a site that changes pages without reloading them (instant
@@ -17,7 +17,9 @@
 //   function bi.bi_query, with the session of the signed-in user (supabase.js);
 // - in a Claude artifact (window.claude.use exists) with no source tag: an MCP connector of the person who looks
 //   at it, the first that answers run_queries, through the capability of the page window.claude.use("mcp")
-//   (claude-mcp.js), with no tag. DuckDB-WASM is never installed there unless the page has a <source-table>;
+//   (claude-mcp.js), with no tag;
+// - in a page of your own with no source tag, outside Claude: no data. Each component says "No data source"
+//   (no_source.js), and a source tag added later installs its connector in its place;
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
 //   and the connectors of a page are never run there.
@@ -38,9 +40,9 @@ else {
   import('./connectors/http-api.js');
   import('./connectors/cube.js');
   import('./connectors/supabase.js');
-  import('./connectors/claude-mcp.js').then(({ useClaudeWhenNoSource }) => useClaudeWhenNoSource());
-  import('./connectors/duckdb-wasm.js');  // installed at once unless the page has a source tag, or is in Claude
-  import('./components/source_tables.js');
+  import('./components/source_tables.js');  // <source-table> and <source-view>: DuckDB-WASM, never installed otherwise
+  // No source tag: the connector of Claude in a page of Claude, else a dashboard that says "No data source"
+  import('./connectors/no_source.js').then(({ chooseConnector }) => chooseConnector());
   import('./components/url_state.js');  // <url-state>: a frame cannot read or write the address of the page
 }
 

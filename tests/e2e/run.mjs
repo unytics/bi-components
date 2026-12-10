@@ -890,6 +890,46 @@ await check('claude artifact: a page answered by an MCP connector of the viewer,
   await none.close();
 });
 
+await check('the connector of a page: a source tag installs its own, else Claude in a page of Claude, else "No data source"; never DuckDB-WASM by default', async () => {
+  const watch = async (address) => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.duckdb = [];
+    page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('request', (request) => /duckdb/i.test(request.url()) && page.duckdb.push(request.url()));
+    await page.goto(address);
+    return page;
+  };
+
+  step('no source tag, no window.claude: each component says so, filters still work, no DuckDB-WASM');
+  const none = await watch(`${url}/tests/e2e/pages/no_source.html`);
+  await settle(none);
+  assert.match(await text(none, 'score-card'), /No data source/);
+  assert.equal(await none.evaluate(() => window.dashboard.noSource), true);
+  await none.evaluate(() => window.dashboard.filters.set('country', 'Germany'));
+  assert.equal(await none.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.deepEqual(none.duckdb, []);
+
+  step('a <source-table> added later installs DuckDB-WASM in its place: the components ask it again');
+  await none.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<source-table name="orders" url="../data/orders_sample.parquet" date-column="date"></source-table>'));
+  await none.waitForFunction(() => typeof window.dashboard.sql === 'function');
+  await none.waitForFunction(() => /Orders \d/.test(window.bic.text('score-card')), null, { timeout: 60000 });
+  assert.ok(none.duckdb.length > 0);
+  assert.deepEqual(none.problems, []);
+  await none.close();
+
+  step('a page of Claude with no tag: its connector, and DuckDB-WASM never downloaded');
+  const claude = await watch(`${url}/tests/e2e/pages/same_html_claude.html`);
+  await settle(claude);
+  await claude.waitForFunction(() => window.bic.text('score-card').includes('300'));
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.deepEqual(claude.duckdb, []);
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+});
+
 await check('the same HTML: one fragment, with its script line, in embedDashboard, an MCP App, a Claude artifact and a plain page', async () => {
   const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
   const fragment = fragmentOf('same_html_plain.html');

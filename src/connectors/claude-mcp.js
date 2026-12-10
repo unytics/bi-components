@@ -4,9 +4,9 @@
 //   <script src=".../bi-components.js" defer></script>
 //   <score-card measure="revenue"></score-card>
 //
-// In a page where `window.claude.use` exists (a Claude artifact) and that names no other source (<source-api>,
-// <source-table>, <source-cube>, <source-supabase>), bi-components.js installs this connector itself
-// (useClaudeWhenNoSource): the same tags as in a frame of embedDashboard, and one script line. The server is the
+// In a page where `window.claude.use` exists (a Claude artifact) and that names no source (<source-api>,
+// <source-table>, <source-view>, <source-cube>, <source-supabase>), bi-components.js installs this connector itself
+// (chooseConnector, src/connectors/no_source.js): the same tags as in a frame of embedDashboard, and one script line. The server is the
 // first connector of the page whose tools include `run_queries` (`mcp.listTools()`), never one of the artifact itself.
 //
 // The page asks Claude for its MCP capability (`await window.claude.use("mcp")`, null when it cannot run here), then
@@ -51,8 +51,6 @@ export const GC_TIME_MS = 24 * 60 * 60 * 1000;
 // to open the dashboard rather than wait for ever. listTools() gets less.
 export const USE_TIMEOUT_MS = 90 * 1000;
 export const LIST_TIMEOUT_MS = 30 * 1000;
-// The tags that name where the data of a page comes from: a page with none of them, in Claude, asks a connector
-export const SOURCE_TAGS = 'source-api, source-cube, source-supabase, source-table';
 
 // The refusals: the figures shown are taken away (they may be those of someone else, or no longer allowed)
 export const REFUSALS = new Set([
@@ -617,27 +615,6 @@ export function createClaudeMcpConnector(options = {}) {
 // A page of Claude: `window.claude.use` exists (an artifact of claude.ai), and it is not a frame of embedDashboard
 export function inClaude(win = globalThis.window) {
   return typeof win?.claude?.use === 'function' && win.document?.querySelector?.('meta[name="bi-components"]')?.content !== 'embedded';
-}
-
-// In a page of Claude that names no other source (SOURCE_TAGS), once it is parsed (a script without `defer` runs
-// before the tags): installs the connector, and the status bar at the start of the body. Returns whether it will.
-export function useClaudeWhenNoSource(win = globalThis.window, install = installClaude) {
-  if (!inClaude(win)) {
-    return false;
-  }
-  const doc = win.document;
-  const run = () => {
-    if (!doc.querySelector(SOURCE_TAGS)) {
-      install(win);
-    }
-  };
-  if (doc.readyState === 'loading') {
-    doc.addEventListener('DOMContentLoaded', run, { once: true });
-  }
-  else {
-    run();
-  }
-  return true;
 }
 
 const BAR_CSS = `

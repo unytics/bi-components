@@ -27,6 +27,8 @@ export const MESSAGES = {
     'error.refused': 'The server refused the queries (HTTP {status})',
     // A tag that cites a result of query_data (table="q_...") the page does not hold
     'error.not_kept': 'Figures not kept: the result {id} is not in this page.',
+    // A page of its own with no source tag, outside Claude (connectors/no_source.js)
+    'error.no_source': 'No data source: this page names none (<source-table>, <source-api>...).',
     'error.no_bins': 'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and answers meta.bins.',
     // A dashboard in a Claude artifact, answered by an MCP connector of the viewer (connectors/claude-mcp.js)
     'mcp.connecting': 'Connecting to your connectors…',
@@ -208,6 +210,7 @@ export const MESSAGES = {
     'error.timeout': 'Pas de réponse après {seconds} s',
     'error.refused': 'Le serveur a refusé les requêtes (HTTP {status})',
     'error.not_kept': 'Chiffres non conservés : le résultat {id} n\'est pas dans cette page.',
+    'error.no_source': 'Aucune source de données : cette page n\'en nomme aucune (<source-table>, <source-api>...).',
     'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
     'mcp.connecting': 'Connexion à vos connecteurs…',
     'mcp.unavailable': 'Ouvrez ce tableau de bord dans claude.ai, avec le connecteur de ses chiffres, pour les voir.',
