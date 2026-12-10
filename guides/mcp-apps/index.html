@@ -2727,7 +2727,7 @@
 <tr>
 <td><code>ui://bi-components/dashboard.html</code></td>
 <td>the client</td>
-<td>The interface: a small page that loads <code>bi-components-host.js</code> from the server itself and calls <code>showMcpDashboard</code>. Its policy (<code>_meta.ui.csp.resourceDomains</code>) names the origin of the server.</td>
+<td>The interface: a small page that loads <code>bi-components-host.js</code> from the server itself and calls <code>showMcpDashboard</code>. Its policy (<code>_meta.ui.csp.resourceDomains</code>, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server.</td>
 </tr>
 </tbody>
 </table>
@@ -2750,7 +2750,8 @@
 <li>The interface shows <code>structuredContent.html</code> of the result, which the server checked. It never shows the arguments of the call (<code>ui/notifications/tool-input</code>), which the server did not check.</li>
 <li>The queries of one render leave in one call of <code>run_queries</code> (10 ms, 100 queries at most), and each gets its own answer or error. A visual of the conversation sends none.</li>
 <li>The frame takes the height of the dashboard, at most 5,000 px or the <code>maxHeight</code> of the client, and the interface tells the client its height.</li>
-<li>The theme, the language and the colors of the client (<code>hostContext.theme</code>, <code>locale</code>, <code>styles.variables</code>) are given to the dashboard, and a change of theme follows without a reload.</li>
+<li>The theme and the language of the client (<code>hostContext.theme</code>, <code>locale</code>) are given to the dashboard, and a change of theme follows without a reload. Its colours and font (<code>styles.variables</code>) too, unless the server keeps the look of the library (<code>hostStyles: false</code>, as the example does: the dashboards look as in the playground, <code>layout.css</code> and Inter, light or dark).</li>
+<li>A tag that cites a result names its columns as they are, or with a label of its own: <code>measure="ca_2025 as CA 2025, evolution as Évolution"</code> reads the columns <code>ca_2025</code> and <code>evolution</code> and shows "CA 2025" and "Évolution"; <code>format</code> and <code>sort-by</code> name the label or the column. <code>by</code> names every text or date column of the result (<code>by="region, month"</code> for a result by region and month).</li>
 <li>One second after the viewer changes the selection, the interface tells the model what is on screen with <code>ui/update-model-context</code>: the filters and the period, then the first ten rows of each answer, 4,000 characters at most (<a href="../api/#describeviewstate-answers-options"><code>describeView</code></a>).</li>
 </ul>
 <h2 id="run-the-example">Run the example<a class="headerlink" href="#run-the-example" title="Permanent link">¶</a></h2>
@@ -2759,7 +2760,7 @@
 <div class="highlight"><pre><span></span><code>https://unytics.io/bi-components/examples/mcp-app/mcp
 </code></pre></div>
 <p>Add it in Claude or ChatGPT as a custom connector (<a href="#connect-it">Connect it</a>), or open it with <code>npx @modelcontextprotocol/inspector</code>. It is <a href="#what-was-tested">not yet checked in a client</a>.</p>
-<p>One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (<code>/mcp/static/bi-components-host.js</code>, and the <code>bi-components.js</code>, <code>layout.css</code> and <code>echarts.js</code> its frames load), with <code>Access-Control-Allow-Origin: *</code>, which a module imported from the frame of a client needs:</p>
+<p>One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (<code>/mcp/static/bi-components-host.js</code>, and the <code>bi-components.js</code>, <code>layout.css</code> and <code>echarts.js</code> its frames load) and the font of the dashboards (<code>/mcp/static/fonts/inter.css</code> and the file of <a href="https://rsms.me/inter/">Inter</a>, under the SIL Open Font License, from the npm package <code>@fontsource-variable/inter</code>), with <code>Access-Control-Allow-Origin: *</code>, which a module imported from the frame of a client needs, and a font too:</p>
 <div class="highlight"><pre><span></span><code><span class="n">mcp_app</span> <span class="o">=</span> <span class="n">mcp</span><span class="o">.</span><span class="n">http_app</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">MCP_PATH</span><span class="p">,</span> <span class="n">stateless_http</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">json_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">mcp_app</span><span class="o">.</span><span class="n">lifespan</span><span class="p">)</span>
 <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MCP_PATH</span><span class="si">}</span><span class="s2">/static"</span><span class="p">,</span> <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">STATIC</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"static"</span><span class="p">)</span>
@@ -2784,7 +2785,9 @@
 <span class="sd">- run_queries (for the interface only): the queries of a live dashboard, checked and answered (answer_batch).</span>
 
 <span class="sd">One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in</span>
-<span class="sd">the image, no Node.js when it runs). The data: docs/examples/data/sales.csv, fake sales that never change, in DuckDB.</span>
+<span class="sd">the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:</span>
+<span class="sd">layout.css and that font, in the light or dark theme of the client, not its colours. The data:</span>
+<span class="sd">docs/examples/data/sales.csv, fake sales that never change, in DuckDB.</span>
 
 <span class="sd">PUBLIC_URL is the public address of the MCP endpoint (http://localhost:8080/mcp by default): its path is where the</span>
 <span class="sd">endpoint is served, and the interface loads PUBLIC_URL/static/bi-components-host.js from there.</span>
@@ -2795,6 +2798,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">mimetypes</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
@@ -2804,7 +2808,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Response</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.staticfiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">StaticFiles</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastMCP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastmcp.apps</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppConfig</span><span class="p">,</span> <span class="n">ResourceCSP</span>
@@ -2824,6 +2828,20 @@
 <span class="n">PUBLIC_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"PUBLIC_URL"</span><span class="p">,</span> <span class="s2">"http://localhost:8080/mcp"</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
 <span class="n">MCP_PATH</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">PUBLIC_URL</span><span class="p">)</span><span class="o">.</span><span class="n">path</span> <span class="ow">or</span> <span class="s2">"/mcp"</span>
 <span class="n">SCRIPT</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PUBLIC_URL</span><span class="si">}</span><span class="s2">/static/bi-components-host.js"</span>
+<span class="c1"># Inter (SIL Open Font License), served by this server: the file of the npm package @fontsource-variable/inter (a</span>
+<span class="c1"># devDependency of the repository, copied in the image). Latin: the accents of French, and the euro sign.</span>
+<span class="n">FONTS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"FONTS_DIR"</span><span class="p">,</span> <span class="n">HERE</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="s2">"node_modules"</span> <span class="o">/</span> <span class="s2">"@fontsource-variable"</span> <span class="o">/</span> <span class="s2">"inter"</span> <span class="o">/</span> <span class="s2">"files"</span><span class="p">))</span>
+<span class="n">FONT_FILE</span> <span class="o">=</span> <span class="s2">"inter-latin-wght-normal.woff2"</span>
+<span class="c1"># The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2</span>
+<span class="n">mimetypes</span><span class="o">.</span><span class="n">add_type</span><span class="p">(</span><span class="s2">"font/woff2"</span><span class="p">,</span> <span class="s2">".woff2"</span><span class="p">)</span>
+<span class="n">FONT_CSS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s1">'@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '</span>
+    <span class="sa">f</span><span class="s1">'src: url("</span><span class="si">{</span><span class="n">FONT_FILE</span><span class="si">}</span><span class="s1">") format("woff2"); </span><span class="se">}}\n</span><span class="s1">'</span>
+    <span class="s1">':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }</span><span class="se">\n</span><span class="s1">'</span>
+<span class="p">)</span>
+<span class="c1"># What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads, which</span>
+<span class="c1"># the policy of the frame must name too)</span>
+<span class="n">RESOURCES</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PUBLIC_URL</span><span class="si">}</span><span class="s2">/static/fonts/inter.css"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">PUBLIC_URL</span><span class="si">}</span><span class="s2">/static/fonts/</span><span class="si">{</span><span class="n">FONT_FILE</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
 
 <span class="n">MAX_ROWS</span> <span class="o">=</span> <span class="mi">2000</span>                 <span class="c1"># rows of a result of query_data</span>
 <span class="n">MAX_BYTES</span> <span class="o">=</span> <span class="mi">256</span> <span class="o">*</span> <span class="mi">1024</span>          <span class="c1"># its size, as JSON</span>
@@ -2980,11 +2998,12 @@
 
 <span class="nd">@mcp</span><span class="o">.</span><span class="n">resource</span><span class="p">(</span>
     <span class="n">RESOURCE_URI</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"dashboard"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Dashboard"</span><span class="p">,</span>
-    <span class="n">app</span><span class="o">=</span><span class="n">AppConfig</span><span class="p">(</span><span class="n">csp</span><span class="o">=</span><span class="n">ResourceCSP</span><span class="p">(</span><span class="n">resource_domains</span><span class="o">=</span><span class="n">resource_domains</span><span class="p">(</span><span class="n">SCRIPT</span><span class="p">)),</span> <span class="n">prefers_border</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">app</span><span class="o">=</span><span class="n">AppConfig</span><span class="p">(</span><span class="n">csp</span><span class="o">=</span><span class="n">ResourceCSP</span><span class="p">(</span><span class="n">resource_domains</span><span class="o">=</span><span class="n">resource_domains</span><span class="p">(</span><span class="n">SCRIPT</span><span class="p">,</span> <span class="n">RESOURCES</span><span class="p">)),</span> <span class="n">prefers_border</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
 <span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">dashboard_page</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data."""</span>
-    <span class="k">return</span> <span class="n">mcp_app_page</span><span class="p">(</span><span class="n">SCRIPT</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">"""The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data.</span>
+<span class="sd">    The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""</span>
+    <span class="k">return</span> <span class="n">mcp_app_page</span><span class="p">(</span><span class="n">SCRIPT</span><span class="p">,</span> <span class="n">resources</span><span class="o">=</span><span class="n">RESOURCES</span><span class="p">,</span> <span class="n">host_styles</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
 
 <span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"How to write a dashboard"</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">READ_ONLY</span><span class="p">)</span>
@@ -3140,6 +3159,12 @@
     <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
 
 
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MCP_PATH</span><span class="si">}</span><span class="s2">/static/fonts/inter.css"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">font_stylesheet</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">FONT_CSS</span><span class="p">,</span> <span class="n">media_type</span><span class="o">=</span><span class="s2">"text/css"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Cache-Control"</span><span class="p">:</span> <span class="s2">"public, max-age=3600"</span><span class="p">})</span>
+
+
+<span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MCP_PATH</span><span class="si">}</span><span class="s2">/static/fonts"</span><span class="p">,</span> <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">FONTS</span><span class="p">,</span> <span class="n">check_dir</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"fonts"</span><span class="p">)</span>
 <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MCP_PATH</span><span class="si">}</span><span class="s2">/static"</span><span class="p">,</span> <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">STATIC</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"static"</span><span class="p">)</span>
 <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">mcp_app</span><span class="p">)</span>
 </code></pre></div>
@@ -3232,7 +3257,7 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <p><strong>Not yet tested in Claude nor in ChatGPT.</strong> What depends on the client:</p>
 <ol>
 <li><strong>Frames in the frame of the client.</strong> The dashboard is two sandboxed frames below the interface, written with <code>srcdoc</code>. Browsers do not apply <code>frame-src</code> to a <code>srcdoc</code> frame (the browser test runs with <code>frame-src 'none'</code>), so no <code>frameDomains</code> should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A <code>srcdoc</code> frame has no origin to declare in <code>frameDomains</code>: if a client blocks it, the dashboard cannot be shown there as it is.</li>
-<li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code>, and <code>echarts.js</code> and <code>layout.css</code> next to it, from the server itself (<code>https://unytics.io</code> for the online one). A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client.</li>
+<li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code>, and <code>echarts.js</code> and <code>layout.css</code> next to it, and the font, from the server itself (<code>https://unytics.io</code> for the online one). A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (<code>style-src</code>, <code>font-src</code>), as the specification says. The font is a file, not a <code>data:</code> address, which the policy of the specification does not allow for fonts.</li>
 <li><strong>Calls of <code>run_queries</code>.</strong> A client "MAY" ask the user before a call of the interface, or limit them. A live dashboard makes one call per render and one per click; a visual of the conversation, none.</li>
 <li><strong>The length of the reference.</strong> It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.</li>
 </ol>

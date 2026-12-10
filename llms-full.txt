@@ -980,7 +980,7 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
     | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
     | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](guides/sandbox.md#links). |
-    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, in double quotes when it has spaces: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
+    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 
@@ -8195,7 +8195,7 @@ The server has four tools and one resource:
 | `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked by `check_view` (`bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 256 KB at most. |
 | `show_dashboard({ html, title })` | the model | Checks the HTML with `validate_dashboard`. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites (`table="q_..."`) and answers a short summary for the model, and the HTML in `structuredContent`, for the interface only. |
 | `run_queries({ queries })` | the interface only (`visibility: ["app"]`) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`. |
-| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`) names the origin of the server. |
+| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server. |
 
 ### Two kinds of dashboards
 
@@ -8225,7 +8225,8 @@ client (Claude, ChatGPT...)
 - The interface shows `structuredContent.html` of the result, which the server checked. It never shows the arguments of the call (`ui/notifications/tool-input`), which the server did not check.
 - The queries of one render leave in one call of `run_queries` (10 ms, 100 queries at most), and each gets its own answer or error. A visual of the conversation sends none.
 - The frame takes the height of the dashboard, at most 5,000 px or the `maxHeight` of the client, and the interface tells the client its height.
-- The theme, the language and the colors of the client (`hostContext.theme`, `locale`, `styles.variables`) are given to the dashboard, and a change of theme follows without a reload.
+- The theme and the language of the client (`hostContext.theme`, `locale`) are given to the dashboard, and a change of theme follows without a reload. Its colours and font (`styles.variables`) too, unless the server keeps the look of the library (`hostStyles: false`, as the example does: the dashboards look as in the playground, `layout.css` and Inter, light or dark).
+- A tag that cites a result names its columns as they are, or with a label of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` reads the columns `ca_2025` and `evolution` and shows "CA 2025" and "Évolution"; `format` and `sort-by` name the label or the column. `by` names every text or date column of the result (`by="region, month"` for a result by region and month).
 - One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
 
 ## Run the example
@@ -8240,7 +8241,7 @@ https://unytics.io/bi-components/examples/mcp-app/mcp
 
 Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. It is [not yet checked in a client](#what-was-tested).
 
-One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs:
+One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load) and the font of the dashboards (`/mcp/static/fonts/inter.css` and the file of [Inter](https://rsms.me/inter/), under the SIL Open Font License, from the npm package `@fontsource-variable/inter`), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
 mcp_app = mcp.http_app(path=MCP_PATH, stateless_http=True, json_response=True)
@@ -8270,7 +8271,9 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     - run_queries (for the interface only): the queries of a live dashboard, checked and answered (answer_batch).
 
     One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
-    the image, no Node.js when it runs). The data: docs/examples/data/sales.csv, fake sales that never change, in DuckDB.
+    the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
+    layout.css and that font, in the light or dark theme of the client, not its colours. The data:
+    docs/examples/data/sales.csv, fake sales that never change, in DuckDB.
 
     PUBLIC_URL is the public address of the MCP endpoint (http://localhost:8080/mcp by default): its path is where the
     endpoint is served, and the interface loads PUBLIC_URL/static/bi-components-host.js from there.
@@ -8281,6 +8284,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     import datetime
     import hashlib
     import json
+    import mimetypes
     import os
     import re
     import secrets
@@ -8290,7 +8294,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     from urllib.parse import urlsplit
 
     import duckdb
-    from fastapi import FastAPI
+    from fastapi import FastAPI, Response
     from fastapi.staticfiles import StaticFiles
     from fastmcp import FastMCP
     from fastmcp.apps import AppConfig, ResourceCSP
@@ -8310,6 +8314,20 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/")
     MCP_PATH = urlsplit(PUBLIC_URL).path or "/mcp"
     SCRIPT = f"{PUBLIC_URL}/static/bi-components-host.js"
+    # Inter (SIL Open Font License), served by this server: the file of the npm package @fontsource-variable/inter (a
+    # devDependency of the repository, copied in the image). Latin: the accents of French, and the euro sign.
+    FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
+    FONT_FILE = "inter-latin-wght-normal.woff2"
+    # The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
+    mimetypes.add_type("font/woff2", ".woff2")
+    FONT_CSS = (
+        '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
+        f'src: url("{FONT_FILE}") format("woff2"); }}\n'
+        ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
+    )
+    # What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads, which
+    # the policy of the frame must name too)
+    RESOURCES = [f"{PUBLIC_URL}/static/fonts/inter.css", f"{PUBLIC_URL}/static/fonts/{FONT_FILE}"]
 
     MAX_ROWS = 2000                 # rows of a result of query_data
     MAX_BYTES = 256 * 1024          # its size, as JSON
@@ -8466,11 +8484,12 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
     @mcp.resource(
         RESOURCE_URI, name="dashboard", title="Dashboard",
-        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT)), prefers_border=False),
+        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT, RESOURCES)), prefers_border=False),
     )
     def dashboard_page() -> str:
-        """The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data."""
-        return mcp_app_page(SCRIPT)
+        """The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data.
+        The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
+        return mcp_app_page(SCRIPT, resources=RESOURCES, host_styles=False)
 
 
     @mcp.tool(title="How to write a dashboard", annotations=READ_ONLY)
@@ -8626,6 +8645,12 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return {"ok": True}
 
 
+    @app.get(f"{MCP_PATH}/static/fonts/inter.css")
+    def font_stylesheet() -> Response:
+        return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
+
+
+    app.mount(f"{MCP_PATH}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
     app.mount(f"{MCP_PATH}/static", StaticFiles(directory=STATIC), name="static")
     app.mount("/", mcp_app)
     ```
@@ -8704,7 +8729,7 @@ What the library and the example are tested for:
 **Not yet tested in Claude nor in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
-2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client.
+2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, and the font, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
 3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A live dashboard makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
@@ -10496,7 +10521,7 @@ const dashboard = embedDashboard(container, options);
 | `json` | The dashboard in its [JSON form](#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
-| `resources` | A list of addresses, stylesheets (`.css`) and classic scripts (`.js`), every dashboard gets, in this order, before the components. Anything else is refused. |
+| `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
 | `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](customization.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
@@ -10595,9 +10620,9 @@ const text = describeView(dashboard.state, answers);
 
 ## `showMcpDashboard(element, options)`
 
-The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
+The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
 
-The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. A query in table mode on a `<source-view>` of the dashboard leaves with the SQL of the view (`view: { sql, date_column }`), which the frame never sees. A tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows and sends no query. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
+The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (`host_styles=False` of `mcp_app_page`). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. A query in table mode on a `<source-view>` of the dashboard leaves with the SQL of the view (`view: { sql, date_column }`), which the frame never sees. A tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows and sends no query. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
 
 ## `createConversation(options)`
 

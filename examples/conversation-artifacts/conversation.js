@@ -10,7 +10,7 @@
 // The Host keeps the text of the document. It adds messages and state entries to its text, then sends them to the
 // frame, which adds them to its own copy. It never reads the document of the frame back: saving is keeping `text`.
 // `onChange(text)` is called each time that text changes (the Code view of the page shows it).
-import { embedDashboard } from '../../assets/bi-components/5c5b1b0ecd7c/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard } from '../../assets/bi-components/d821b008dc83/bi-components-host.js';  // built by `npm run build`
 
 const OWN_TYPES = ['ready', 'open-artifact'];
 // What only the Host writes, removed from a message of the model: the state, the cards, the envelope. And what the

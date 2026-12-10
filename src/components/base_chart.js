@@ -6,7 +6,7 @@
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 
-import { buildQuerySpec, displayName, splitList } from '../query_spec.js';
+import { buildQuerySpec, displayName, namedIn, splitList } from '../query_spec.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
 import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
@@ -397,7 +397,7 @@ class ChartElement extends HTMLElement {
     const own = parseFormats(this.getAttribute('format'));
     const { shared } = parseFormat(this.getAttribute('format'));
     const formats = Object.fromEntries(columns.map((column) => [column,
-      own[column] ?? own[displayName(column)] ?? ((shared && (spec.metrics || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
+      namedIn(own, column) ?? ((shared && (spec.metrics || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
     return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
   }
 
