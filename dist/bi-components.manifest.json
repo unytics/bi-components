@@ -1875,6 +1875,40 @@
         }
       }
     },
+    "source-claude-mcp": {
+      "kind": "source",
+      "summary": "A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights.",
+      "sandbox": "refused",
+      "example": "<source-claude-mcp server=\"Sales MCP\"></source-claude-mcp>",
+      "requires": [
+        [
+          "server"
+        ]
+      ],
+      "attributes": {
+        "server": {
+          "type": "text",
+          "description": "The connector, as named in Claude."
+        },
+        "tool": {
+          "type": "text",
+          "description": "run_queries by default."
+        },
+        "stale-time": {
+          "type": "text",
+          "description": "How long kept figures stay fresh: 5m."
+        },
+        "refetch-interval": {
+          "type": "text",
+          "description": "Asks again at this interval: 15m."
+        },
+        "gc-time": {
+          "type": "text",
+          "internal": true,
+          "description": "How long Claude keeps unused figures: 1d."
+        }
+      }
+    },
     "bar-chart-grid": {
       "kind": "explore",
       "summary": "One bar chart per dimension, to explore a table.",

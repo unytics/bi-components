@@ -1940,6 +1940,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-dashboard-in-a-claude-artifact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A dashboard in a Claude artifact
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2638,6 +2649,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-dashboard-in-a-claude-artifact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A dashboard in a Claude artifact
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2721,8 +2743,8 @@
 </tr>
 <tr>
 <td><code>run_queries({ queries })</code></td>
-<td>the interface only (<code>visibility: ["app"]</code>)</td>
-<td>Answers the queries of a live dashboard: each checked (<code>validate_spec</code>, <code>check_view</code> for a view), then answered by the engine (<code>answer_batch</code>), with <code>meta.computed_at</code>.</td>
+<td>the dashboards, not the model (<code>visibility: ["model", "app"]</code>, read-only)</td>
+<td>Answers the queries of a live dashboard: each checked (<code>validate_spec</code>, <code>check_view</code> for a view), then answered by the engine (<code>answer_batch</code>), with <code>meta.computed_at</code>, in <code>structuredContent: {answers}</code>, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a <a href="#a-dashboard-in-a-claude-artifact">Claude artifact</a> can call it; its description tells the model to call <code>query_data</code> instead.</td>
 </tr>
 <tr>
 <td><code>ui://bi-components/dashboard.html</code></td>
@@ -2782,7 +2804,9 @@
 <span class="sd">- show_dashboard (for the model): checks the HTML (validate_dashboard), then writes in it one entry of state per</span>
 <span class="sd">  result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with</span>
 <span class="sd">  no query. A dashboard of measures only is live: its interface asks run_queries;</span>
-<span class="sd">- run_queries (for the interface only): the queries of a live dashboard, checked and answered (answer_batch).</span>
+<span class="sd">- run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered</span>
+<span class="sd">  (answer_batch). Visible to the model too, so that a Claude artifact with source-claude-mcp can call it: an</span>
+<span class="sd">  artifact is not an MCP App, and does not see a tool kept for the app.</span>
 
 <span class="sd">One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in</span>
 <span class="sd">the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:</span>
@@ -2848,6 +2872,7 @@
 <span class="n">EXTRACT_ROWS</span> <span class="o">=</span> <span class="mi">20</span>               <span class="c1"># the rows the model reads</span>
 <span class="n">MAX_HTML</span> <span class="o">=</span> <span class="mi">200_000</span>
 <span class="n">MAX_QUERIES</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">MAX_BATCH_BYTES</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>   <span class="c1"># the answers of one call of run_queries, as JSON</span>
 <span class="n">MAX_RESULTS</span> <span class="o">=</span> <span class="mi">200</span>               <span class="c1"># results kept in memory (their specs: ten times more)</span>
 <span class="n">MODEL_WARNINGS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"unknown-tag"</span><span class="p">,</span> <span class="s2">"unknown-attribute"</span><span class="p">,</span> <span class="s2">"external-resource"</span><span class="p">,</span> <span class="s2">"no-component"</span><span class="p">)</span>
 
@@ -3010,7 +3035,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">bi_components_reference</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and</span>
 <span class="sd">    dimensions of the sales, what query_data may read, and the rules of the frame."""</span>
-    <span class="k">return</span> <span class="n">reference_text</span><span class="p">(</span><span class="n">CAPABILITIES</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="n">CONTEXT</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">reference_text</span><span class="p">(</span><span class="n">CAPABILITIES</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="n">CONTEXT</span><span class="p">,</span> <span class="n">artifact</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 
 <span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Read figures"</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">READ_ONLY</span><span class="p">)</span>
@@ -3100,12 +3125,14 @@
 
 <span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">(</span>
     <span class="n">title</span><span class="o">=</span><span class="s2">"Run the queries of a dashboard"</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">READ_ONLY</span><span class="p">,</span>
-    <span class="n">app</span><span class="o">=</span><span class="n">AppConfig</span><span class="p">(</span><span class="n">resource_uri</span><span class="o">=</span><span class="n">RESOURCE_URI</span><span class="p">,</span> <span class="n">visibility</span><span class="o">=</span><span class="p">[</span><span class="s2">"app"</span><span class="p">]),</span>
+    <span class="n">app</span><span class="o">=</span><span class="n">AppConfig</span><span class="p">(</span><span class="n">resource_uri</span><span class="o">=</span><span class="n">RESOURCE_URI</span><span class="p">,</span> <span class="n">visibility</span><span class="o">=</span><span class="p">[</span><span class="s2">"model"</span><span class="p">,</span> <span class="s2">"app"</span><span class="p">]),</span>
 <span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_queries</span><span class="p">(</span>
-    <span class="n">queries</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"{ id: query }"</span><span class="p">)],</span>
+    <span class="n">queries</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"{ id: query }: the queries of the components of a dashboard"</span><span class="p">)],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ToolResult</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Used by the dashboard itself, not by the model."""</span>
+<span class="w">    </span><span class="sd">"""Called by the dashboards themselves (the interface of show_dashboard, or a Claude artifact with</span>
+<span class="sd">    source-claude-mcp), not by the model: to read figures, call query_data. Answers each query of a batch:</span>
+<span class="sd">    structuredContent { answers: { id: { rows, meta } | { error } } }."""</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_QUERIES</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">refused</span><span class="p">(</span><span class="sa">f</span><span class="s2">"queries must be an object of at most </span><span class="si">{</span><span class="n">MAX_QUERIES</span><span class="si">}</span><span class="s2"> queries"</span><span class="p">)</span>
     <span class="n">computed_at</span> <span class="o">=</span> <span class="n">now</span><span class="p">()</span>
@@ -3120,9 +3147,22 @@
         <span class="k">return</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">RIGHTS</span><span class="p">)</span>
 
     <span class="n">answers</span> <span class="o">=</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="n">resolve</span><span class="p">,</span> <span class="n">max_queries</span><span class="o">=</span><span class="n">MAX_QUERIES</span><span class="p">)[</span><span class="s2">"answers"</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">answer</span> <span class="ow">in</span> <span class="n">answers</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-        <span class="k">if</span> <span class="s2">"rows"</span> <span class="ow">in</span> <span class="n">answer</span><span class="p">:</span>
-            <span class="n">answer</span><span class="p">[</span><span class="s2">"meta"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">answer</span><span class="p">[</span><span class="s2">"meta"</span><span class="p">],</span> <span class="s2">"computed_at"</span><span class="p">:</span> <span class="n">computed_at</span><span class="p">}</span>
+    <span class="c1"># The same limits as a result of query_data, and one for the whole batch: a page, not an export</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">answer</span> <span class="ow">in</span> <span class="n">answers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="s2">"rows"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">answer</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">answer</span><span class="p">[</span><span class="s2">"meta"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">answer</span><span class="p">[</span><span class="s2">"meta"</span><span class="p">],</span> <span class="s2">"computed_at"</span><span class="p">:</span> <span class="n">computed_at</span><span class="p">}</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">answer</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">])</span> <span class="o">&gt;</span> <span class="n">MAX_ROWS</span><span class="p">:</span>
+            <span class="n">answers</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"The result has more than </span><span class="si">{</span><span class="n">MAX_ROWS</span><span class="si">}</span><span class="s2"> rows: aggregate more (fewer dimensions, a coarser time, a limit)."</span><span class="p">}</span>
+            <span class="k">continue</span>
+        <span class="n">weight</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">answer</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">weight</span> <span class="o">&gt;</span> <span class="n">MAX_BYTES</span><span class="p">:</span>
+            <span class="n">answers</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"The result is more than </span><span class="si">{</span><span class="n">MAX_BYTES</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">1024</span><span class="si">}</span><span class="s2"> KB: aggregate more, or ask for fewer columns."</span><span class="p">}</span>
+        <span class="k">elif</span> <span class="n">size</span> <span class="o">+</span> <span class="n">weight</span> <span class="o">&gt;</span> <span class="n">MAX_BATCH_BYTES</span><span class="p">:</span>
+            <span class="n">answers</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"The answers of this batch are more than </span><span class="si">{</span><span class="n">MAX_BATCH_BYTES</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">1024</span><span class="si">}</span><span class="s2"> KB: fewer components, or more aggregated figures."</span><span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">size</span> <span class="o">+=</span> <span class="n">weight</span>
     <span class="n">refused_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">answer</span> <span class="ow">in</span> <span class="n">answers</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">answer</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ToolResult</span><span class="p">(</span>
         <span class="n">content</span><span class="o">=</span><span class="n">text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">refused_count</span><span class="si">}</span><span class="s2"> queries answered, </span><span class="si">{</span><span class="n">refused_count</span><span class="si">}</span><span class="s2"> refused."</span><span class="p">),</span>
@@ -3208,10 +3248,28 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 </ul>
 <p>Then ask: "How did each region do in November 2026? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter."</p>
 <p>The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client">README of the example</a> lists the steps to check a client.</p>
+<h2 id="a-dashboard-in-a-claude-artifact">A dashboard in a Claude artifact<a class="headerlink" href="#a-dashboard-in-a-claude-artifact" title="Permanent link">¶</a></h2>
+<p>A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: <code>await window.claude.use("mcp")</code>. With <code>&lt;source-claude-mcp&gt;</code>, the components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css"</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">source-claude-mcp</span> <span class="na">server</span><span class="o">=</span><span class="s">"Sales MCP"</span><span class="p">&gt;&lt;/</span><span class="nt">source-claude-mcp</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"90d"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The artifact declares the capability it uses, the connector by its name in Claude and the one tool the page calls:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mcp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"servers"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"server"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sales MCP"</span><span class="p">,</span><span class="w"> </span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"run_queries"</span><span class="p">]</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>The tool is the <code>run_queries</code> of the example server, with the protocol of <code>&lt;source-api&gt;</code>: <code>{"queries": {id: QuerySpec}}</code> in, <code>structuredContent: {"answers": {id: {rows, meta} | {error}}}</code> out. An artifact is not an MCP App: it does not see a tool whose <code>visibility</code> is <code>["app"]</code>, which is why the example server shows <code>run_queries</code> to the model too, with a description that sends the model to <code>query_data</code>. <code>bi_components_reference</code> tells the model how to write such a page (<code>reference_text(..., artifact=True)</code>): named measures only, no date written in the page (a <code>&lt;period-filter&gt;</code> with a relative default), filters and clicks as in a live dashboard.</p>
+<p><strong>How the figures arrive.</strong> The queries of a render are one watch (<code>mcp.watchTool</code>), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (<code>stale-time</code>, 5 minutes, and <code>gc-time</code>, a day, by default): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). <code>refresh()</code> of the dashboard forgets what Claude kept (<code>mcp.invalidate</code>).</p>
+<p><strong>Errors.</strong> Each code of the capability has its own text, in English and in French. A transient error (<code>server_unavailable</code>, <code>rate_limited</code>, <code>upstream_error</code>...) keeps the figures shown, and the element offers "Retry"; a refusal (<code>needs_reauth</code>, <code>server_not_connected</code>, <code>blocked_by_policy</code>, <code>approval_required</code>...) takes them away. A watch never asks the person for their approval: on <code>approval_required</code>, the element shows "Allow", which makes one call (<code>mcp.callTool</code>), the one that opens the request. Outside claude.ai (<code>window.claude.use("mcp")</code> gives <code>null</code>), each component says: "Open this dashboard in claude.ai, with the connector Sales MCP, to see its figures."</p>
+<p><strong>When the figures were computed.</strong> Each answer has <code>meta.computed_at</code> (the server) and <code>meta.stored_at</code> (when Claude kept it); the element's <code>status</code>, also sent as a <code>bic:claude-mcp</code> event, gives the latest of each (<code>computedAt</code>, <code>storedAt</code>).</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">¶</a></h2>
 <p>The dashboard is written by a model: it is untrusted code, as in the <a href="../security/">sandbox setup</a>. Three things are particular to MCP Apps.</p>
 <p><strong>The dashboard never runs in the interface.</strong> The interface can call <code>ui/message</code> (write in the conversation as the user), <code>ui/open-link</code>, <code>ui/update-model-context</code> (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of <code>embedDashboard</code>, has none of these: it only has the messages of the frame, every query passes <code>sanitizeSpec</code> in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.</p>
-<p><strong>The server is the guard.</strong> The interface runs in the user's browser, inside the client. <code>run_queries</code> is hidden from the model, but anyone with the developer tools can call it: it checks every query, and the SQL of a view at each run (<code>check_view</code>: one <code>SELECT</code>, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).</p>
+<p><strong>The server is the guard.</strong> The interface runs in the user's browser, inside the client. <code>run_queries</code> is for the dashboards, not the model, but anyone with the developer tools can call it: it checks every query, and the SQL of a view at each run (<code>check_view</code>: one <code>SELECT</code>, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).</p>
 <p><strong>Only the server writes the figures of the conversation.</strong> The entries of state are written by <code>show_dashboard</code>, from results it computed; an entry written by the model is removed. A visual of the conversation never queries: its figures are those of the result, kept by the client with the conversation.</p>
 <p><strong>What the model is told comes from the Host, and from the data.</strong> <code>describeView</code> is built from the state the interface holds and the answers it received, never from text of the frame: a script of the dashboard cannot write in the context of the model. The values come from the database, so text stored in the data reaches the model, as in any tool result.</p>
 <p>A script of the dashboard can still post a message to every window above it, the client included (<code>window.top.postMessage</code>). The specification asks the client to check that a message comes from the frame of the interface; the <a href="#what-was-tested">tests</a> check that a client that does so ignores it.</p>
