@@ -27,6 +27,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -60,6 +61,8 @@ SCRIPT = f"{PUBLIC_URL}/static/bi-components-host.js"
 # devDependency of the repository, copied in the image). Latin: the accents of French, and the euro sign.
 FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
 FONT_FILE = "inter-latin-wght-normal.woff2"
+# The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
+mimetypes.add_type("font/woff2", ".woff2")
 FONT_CSS = (
     '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
     f'src: url("{FONT_FILE}") format("woff2"); }}\n'
