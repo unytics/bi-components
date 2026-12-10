@@ -9,7 +9,7 @@ robots: noindex, nofollow
 
 The third roadmap, kept for its briefs. All twelve items were built on 8 December 2026, in 1.8.0 and 1.9.0. The [current roadmap](../index.md) follows the [strategy of December 2026](../strategy.md).
 
-This list comes from the [strategic analysis](../analyse-strategique-2026-12.md) of December 2026. It no longer comes from the comparison pages, as the two first lists did. The [twenty items before it](index.md) are done, and 1.7.0 shipped what the analysis asked of the site: the new positioning, the security wording, named measures on files and the new comparison pages.
+This list comes from the [strategic analysis](analyse-strategique-2026-12.md) of December 2026. It no longer comes from the comparison pages, as the two first lists did. The [twenty items before it](index.md) are done, and 1.7.0 shipped what the analysis asked of the site: the new positioning, the security wording, named measures on files and the new comparison pages.
 
 The goal changed with the positioning. BI Components does not try to catch up with BI tools. It aims to be **the obvious answer for a team that has its own metrics engine** and wants dashboards in its apps, written by its developers and by an LLM. What makes a team adopt it is now **a stable contract, measured quality and a kit for the other apps**, not new chart types.
 
