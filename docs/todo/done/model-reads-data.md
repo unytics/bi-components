@@ -1,5 +1,5 @@
 ---
-title: Le modèle lit les chiffres (cadrage)
+title: Le modèle lit les chiffres (cadrage, archivé)
 search:
   exclude: true
 robots: noindex, nofollow
@@ -7,7 +7,9 @@ robots: noindex, nofollow
 
 # Le modèle lit les chiffres, puis les dessine : document de cadrage
 
-*9 décembre 2026, sur `origin/main` (e3e0716) ; mis à jour le 10 décembre (94f535b) : MCP first, serveur MCP en Python avec FastMCP (§1, §5) ; puis décisions du mainteneur du 10 décembre (§4 : 1, 2, 3, 10, 11, 12, 19 à 24). Cadrage du [pari 1](strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine) et des [items 1 et 2 de la feuille de route](index.md#1-le-modele-lit-les-chiffres-decisions-et-brief).* **Le prototype fait foi : [une conversation qui garde ses chiffres, des artefacts qui rejouent](https://unytics.io/bi-components/examples/conversation-artifacts/)** (source : [`docs/examples/conversation-artifacts/`](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts), test navigateur « conversation and artifacts » dans `tests/e2e/run.mjs`). Ce document garde les règles, le plan et les décisions.
+**Archivé le 2026-12-10**, remplacé par les guides [Conversations and artifacts](../../guides/conversations-and-artifacts.md), [MCP Apps](../../guides/mcp-apps.md) et l'exemple [A live dashboard in a Claude artifact](../../examples/claude-artifact.md).
+
+*9 décembre 2026, sur `origin/main` (e3e0716) ; mis à jour le 10 décembre (94f535b) : MCP first, serveur MCP en Python avec FastMCP (§1, §5) ; puis décisions du mainteneur du 10 décembre (§4 : 1, 2, 3, 10, 11, 12, 19 à 24). Cadrage du [pari 1](../strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine) et des [items 1 et 2 de la feuille de route](../index.md#1-le-modele-lit-les-chiffres-decisions-et-brief).* **Le prototype fait foi : [une conversation qui garde ses chiffres, des artefacts qui rejouent](https://unytics.io/bi-components/examples/conversation-artifacts/)** (source : [`docs/examples/conversation-artifacts/`](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts), test navigateur « conversation and artifacts » dans `tests/e2e/run.mjs`). Ce document garde les règles, le plan et les décisions.
 
 ## 1. En bref
 
