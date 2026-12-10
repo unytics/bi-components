@@ -2898,14 +2898,14 @@
 <span class="c1">// The folder of bi-components.js, echarts.js and ssf.js, named once in index.html</span>
 <span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">LIBRARY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s1">'meta[name="bi-components-libraries"]'</span><span class="p">).</span><span class="nx">content</span><span class="p">,</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">href</span><span class="p">);</span>
 
-<span class="c1">// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there</span>
+<span class="c1">// The viewers of the server (docs/examples/server/identity.py): their rights are applied there</span>
 <span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">PROFILES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">global_hq</span><span class="o">:</span><span class="w"> </span><span class="s1">'Global HQ: every country'</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">western_europe</span><span class="o">:</span><span class="w"> </span><span class="s1">'Western Europe: France, Germany, Spain'</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">unprovisioned</span><span class="o">:</span><span class="w"> </span><span class="s1">'Unprovisioned: no country, refused'</span><span class="p">,</span>
 <span class="p">};</span>
 </code></pre></div>
-<p><strong>The server</strong> is the FastAPI server of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is: <code>POST api/queries</code> takes <code>{ profile, queries }</code> and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See <a href="../../guides/python/">Python, FastAPI, Streamlit</a> and its <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py">source</a>. On unytics.io the app and the server share one address, so the app calls <code>../playground/api/queries</code> and needs no CORS.</p>
+<p><strong>The server</strong> is the example server (FastAPI) of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is: <code>POST api/queries</code> takes <code>{ profile, queries }</code> and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See <a href="../../guides/python/">Python, FastAPI, Streamlit</a> and its <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/server.py">source</a>. On unytics.io the app and the server share one address, so the app calls <code>../playground/api/queries</code> and needs no CORS.</p>
 <p>In a real app, <code>profile</code> is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.</p>
 <p><strong>The frame</strong> loads <code>bi-components.js</code> by its address, and ECharts next to it: the app gives that address with <code>components</code>. <code>npm run build</code> copies the <code>dist/</code> folder of the package to <code>public/bi-components/</code>, and <code>index.html</code> names that folder once:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"bi-components-libraries"</span> <span class="na">content</span><span class="o">=</span><span class="s">"./bi-components/"</span><span class="p">&gt;</span>
@@ -2921,8 +2921,8 @@ npm<span class="w"> </span>ci
 npm<span class="w"> </span>run<span class="w"> </span>dev
 </code></pre></div>
 <p>The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/server/requirements.txt
+uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/server<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/examples/react-sandbox
 npm<span class="w"> </span>ci

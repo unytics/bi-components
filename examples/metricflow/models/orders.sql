@@ -1,5 +1,5 @@
 -- The orders of the examples, with the discount column the playground derives
--- (docs/examples/playground/core/semantic_engine.py):
+-- (docs/examples/server/demo_data.py):
 -- the same SQL, so that every engine reads the same rows. dbt runs from this folder.
 select *, round(revenue * case
     when channel = 'Marketplace' then 0.05

@@ -2725,7 +2725,7 @@
 
 
 <h1 id="a-live-dashboard-in-a-claude-artifact">A live dashboard in a Claude artifact<a class="headerlink" href="#a-live-dashboard-in-a-claude-artifact" title="Permanent link">¶</a></h1>
-<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">Source of the server on GitHub</a> · <a href="../../guides/conversations-and-artifacts/">Guide</a></p>
+<p><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">Source of the server on GitHub</a> · <a href="../../guides/conversations-and-artifacts/">Guide</a></p>
 <p>A Claude artifact is a page of claude.ai. With the MCP server of the <a href="../../guides/mcp-apps/#run-the-example">MCP App example</a> as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.</p>
 <h2 id="the-page">The page<a class="headerlink" href="#the-page" title="Permanent link">¶</a></h2>
 <p>The tags of a live dashboard, on the named measures of the server (<code>revenue</code>, <code>tickets</code>, <code>basket</code>; dimensions <code>region</code>, <code>store</code>), and one script line at an exact version of the library. No source tag: in Claude, <code>bi-components.js</code> finds <code>window.claude</code> and sends the queries to <code>run_queries</code>.</p>

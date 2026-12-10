@@ -1585,7 +1585,7 @@ Each example answers three questions: where the dashboard renders, who writes it
 
 | Example | What it shows | Source |
 |---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, [MetricFlow](../guides/semantic-layers.md#metricflow), the [dbt Semantic Layer](../guides/semantic-layers.md#dbt-semantic-layer), views written by the model, or [Cube](../guides/semantic-layers.md#cube), row-level security for the viewer, and a hostile dashboard being stopped. Served by FastAPI; the same playground runs on Streamlit on your machine ([`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit)). | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) |
+| [Playground](https://unytics.io/bi-components/examples/playground/) | Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, [MetricFlow](../guides/semantic-layers.md#metricflow), the [dbt Semantic Layer](../guides/semantic-layers.md#dbt-semantic-layer), views written by the model, or [Cube](../guides/semantic-layers.md#cube), row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file, in DuckDB-WASM. Score cards, bar, line and pie charts, a table, period and dimension filters, a light and dark switch, cross-filtering. The sandbox source shows the same `dashboard.html` in a frame. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) |
 | [Metrics explorer](metrics-explorer/index.html) | One `<metrics-explorer>` tag on the same file, with named measures: key figures, a leaderboard per dimension, a measure over time. The view lives in the address. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer) |
 
@@ -1616,8 +1616,8 @@ Each example answers three questions: where the dashboard renders, who writes it
 |---|---|---|
 | [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` checks the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), the page draws it with `embedDashboard`. [Try it online](https://unytics.io/bi-components/examples/ai-sdk/live) with recorded answers, or run it with the key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
 | [A dashboard in Open WebUI](open-webui.md) | The open-source chat, with any model: a tool server checks the dashboard with the Python validator and shows it; a refused one goes back to the model. Run with Docker; checked in Open WebUI 0.14.0 with a recorded model. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) |
-| [An MCP App](../guides/mcp-apps.md#run-the-example) | An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
-| [A live dashboard in a Claude artifact](claude-artifact.md) | The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call `run_queries` of the MCP server above, with the rights of whoever opens it; `save_artifact` keeps it as a page of the server. [Guide](../guides/conversations-and-artifacts.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) |
+| [An MCP App](../guides/mcp-apps.md#run-the-example) | An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
+| [A live dashboard in a Claude artifact](claude-artifact.md) | The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call `run_queries` of the MCP server above, with the rights of whoever opens it; `save_artifact` keeps it as a page of the server. [Guide](../guides/conversations-and-artifacts.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | [Conversations in A2UI, json-render, Markdoc](generative-ui/README.md) | One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
 | [A conversation that keeps its figures, and artifacts that replay](conversation-artifacts/index.html) (prototype) | A static page, the server simulated in it. One sandboxed frame for the whole thread, whose charts read the results kept in the document, with no query; one frame for the artifact panel, which replays its queries (the SQL of a view checked again by the server at each run), shows the time of its figures and refreshes them. A button plays a conversation step by step: answers with text, charts and tables in the thread, and a dashboard only when the person asks for one, written by the agent with the named measures of the engine and a period filter (no date in its SQL), then a second version with one `<source-view>` the server checks when it is saved and again at each run. Save and reopen the conversation: the same figures, no query. A Code view in each frame, in the look of the playground. A live view of the messages between the two frames and the Host. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts) |
 
@@ -1640,11 +1640,11 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000/docs/examples/sales-dashboard/>, or any other folder of plain HTML: `sales-dashboard-sandbox`, `sandbox-semantic-layer`, `sandbox-direct-queries`, `conversation-artifacts`, `cube-sandbox` (on the Cube of the site), `supabase-sandbox` (on the project of its `config.js`). The conversations in A2UI, json-render and Markdoc also need `npm run build:examples`. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only `dist/bi-components.js`.
 
-The Markdown examples are pages of the site, served by `mkdocs serve`. The FastAPI one needs the playground's server on another port:
+The Markdown examples are pages of the site, served by `mkdocs serve`. The FastAPI one needs the example server on another port:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-CORS_ORIGINS=http://127.0.0.1:8000 uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+CORS_ORIGINS=http://127.0.0.1:8000 uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>, or its sandbox source, <http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries> (with `python3 -m http.server 8000`).
@@ -2465,7 +2465,7 @@ The data model of Cube: its measures and dimensions have the names of the other 
 
 ```yaml title="model/cubes/orders.yml"
 # The orders of the examples, described to Cube. Each measure and dimension has the name it has in
-# docs/examples/data/measures.json, docs/examples/playground/core/measures.yaml and the dbt project
+# docs/examples/data/measures.json, docs/examples/server/engines/measures.yaml and the dbt project
 # docs/examples/metricflow, and the same meaning: the dashboards of the examples work unchanged.
 #
 # What Cube has no field for goes in `meta`, which bi_components.cube reads from /meta:
@@ -2927,7 +2927,7 @@ export function createResolveQuery(url, body, waitMs = 10) {
 // The folder of bi-components.js, echarts.js and ssf.js, named once in index.html
 export const LIBRARY = new URL(document.querySelector('meta[name="bi-components-libraries"]').content, location.href);
 
-// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+// The viewers of the server (docs/examples/server/identity.py): their rights are applied there
 export const PROFILES = {
   global_hq: 'Global HQ: every country',
   western_europe: 'Western Europe: France, Germany, Spain',
@@ -2935,7 +2935,7 @@ export const PROFILES = {
 };
 ```
 
-**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
+**The server** is the example server (FastAPI) of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/server/server.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
 
 In a real app, `profile` is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.
 
@@ -2966,8 +2966,8 @@ npm run dev
 The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 ```bash
@@ -3204,7 +3204,7 @@ export function createResolveQuery(url, body, waitMs = 10) {
 // The folder of bi-components.js, echarts.js and ssf.js, named once in index.html
 export const LIBRARY = new URL(document.querySelector('meta[name="bi-components-libraries"]').content, location.href);
 
-// The viewers of the server (docs/examples/playground/core/playground.py): their rights are applied there
+// The viewers of the server (docs/examples/server/identity.py): their rights are applied there
 export const PROFILES = {
   global_hq: 'Global HQ: every country',
   western_europe: 'Western Europe: France, Germany, Spain',
@@ -3212,7 +3212,7 @@ export const PROFILES = {
 };
 ```
 
-**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/servers/fastapi/main.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
+**The server** is the example server (FastAPI) of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. See [Python, FastAPI, Streamlit](../guides/python.md) and its [source](https://github.com/unytics/bi-components/blob/main/docs/examples/server/server.py). On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS.
 
 In a real app, `profile` is not sent by the browser: the server reads who is looking from the session (a cookie, a token). Here the menu lets you try three viewers.
 
@@ -3243,8 +3243,8 @@ npm run dev
 The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 ```bash
@@ -3487,7 +3487,7 @@ The dashboard is the HTML of the React and Vue sandbox apps, as a model writes i
 - An [attachment](https://svelte.dev/docs/svelte/@attach) (`{@attach sandbox}`) creates the frame when the `<div>` is in the page, and destroys it when it leaves. The module of the Host is imported there, in the browser.
 - `resolveQuery` (`src/lib/queries.js`, as in the React app) sends the queries of one render in one `POST`, with the viewer. It reads `profile` when a batch leaves: another viewer never creates the frame again. `$effect` calls `dashboard.setState`, and the dashboard asks again.
 
-**The server** is the FastAPI server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS. In a real app, `profile` is not sent by the browser: the server reads who is looking from the session.
+**The server** is the example server (FastAPI) of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is: `POST api/queries` takes `{ profile, queries }` and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls `../playground/api/queries` and needs no CORS. In a real app, `profile` is not sent by the browser: the server reads who is looking from the session.
 
 ## Published under a path
 
@@ -3542,8 +3542,8 @@ npm run dev
 The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:
 
 ```bash
-pip install -r docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn main:app --app-dir docs/examples/playground/servers/fastapi --port 8001
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8001
 ```
 
 ```bash
@@ -4418,7 +4418,7 @@ Open WebUI 0.14.0 (7 December 2026) has four ways to show something richer than 
 |---|---|---|
 | **A tool server of OpenAPI** (this example) | A result with `Content-Disposition: inline` and `Content-Type: text/html` is shown in a frame (`process_tool_result`, `backend/open_webui/utils/middleware.py`). Any other result goes to the model as it is. | The server checks the dashboard, shows it, and answers its queries. Written in any language; Open WebUI only needs its address. |
 | A Python tool, pasted in Workspace, Tools | The same frame for an `HTMLResponse` it returns, with an optional text for the model. | It runs inside Open WebUI, with no address of its own: nothing could answer the queries of the dashboard after it is shown, unless a second server does. |
-| An MCP server with an MCP App | Open WebUI renders [MCP Apps](../guides/mcp-apps.md) (`MCPApp.svelte`). | Each `tools/call` of the app opens a confirmation dialog. Each render of a dashboard sends one, so the user would confirm every click. The [MCP App example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is for clients that do not ask. |
+| An MCP server with an MCP App | Open WebUI renders [MCP Apps](../guides/mcp-apps.md) (`MCPApp.svelte`). | Each `tools/call` of the app opens a confirmation dialog. Each render of a dashboard sends one, so the user would confirm every click. The [MCP App example](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is for clients that do not ask. |
 | An HTML block of the model, as an artifact | Rendered from the text of the answer. | HTML written by the model, not checked by a server, and with no engine to answer it. |
 
 The frame of a tool result is `<iframe sandbox="allow-scripts allow-popups allow-downloads" srcdoc="...">` (`FullHeightIframe.svelte`): scripts run, with an opaque origin, so the page cannot read the session of Open WebUI. Two settings change it. **iframe Sandbox Allow Same Origin**, a setting of each user (Settings, Interface), adds `allow-same-origin`; leave it off. `IFRAME_CSP`, a variable of the server, adds a Content Security Policy to every such frame; empty by default. If you set one, allow the tool server in `script-src` and `connect-src`, and do not block frames: the dashboard is a frame of the page (not tested with a policy).
@@ -4551,7 +4551,7 @@ Address: https://unytics.io/bi-components/examples/claude-artifact/
 
 # A live dashboard in a Claude artifact
 
-[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) · [Guide](../guides/conversations-and-artifacts.md)
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/conversations-and-artifacts.md)
 
 A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../guides/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
 
@@ -5196,7 +5196,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: [Your metrics engine](query-engine.md). In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) does.
+It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: [Your metrics engine](query-engine.md). In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
 
 ## 3. SQL expressions and named queries
 
@@ -6413,7 +6413,7 @@ Params:
 - exclude_discounts: true or false.
 ```
 
-Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml).
+Put it in the system prompt, where the dictionary goes. The [playground](generative-ai.md) does so: its prompt has one placeholder, `{{dictionary}}`, filled from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
 
 ## Direct SQL
 
@@ -6537,7 +6537,7 @@ For all three, `engine.query(spec, row_level_filters=None, options=None)` return
 | From the browser | No | No: [why](#why-there-is-no-connector-for-the-browser) | Yes: [`<source-cube>`](#from-the-browser), or the Host of a sandbox |
 | Choose it when | You want no dependency on a hosted service, or DuckDB | Your project already runs in dbt Cloud, with its credentials and caching | Your measures are already in Cube, or you want its caching, pre-aggregations and access policies |
 
-The three answer the [same queries](#what-they-answer), and refuse the same ones. The example of each is on the orders of the examples, under the names of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json) and of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml): `revenue`, `orders`, `avg_order_value`, `country`...
+The three answer the [same queries](#what-they-answer), and refuse the same ones. The example of each is on the orders of the examples, under the names of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json) and of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml): `revenue`, `orders`, `avg_order_value`, `country`...
 
 ## MetricFlow
 
@@ -7476,7 +7476,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-engine.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
-| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) gives its own. |
+| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) gives its own. |
 | `maxCorrections` | 2. |
 | `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |
@@ -7810,7 +7810,7 @@ npx bi-components eval evals/public --answers evals/answers/reference-run --mode
 
 #### Views
 
-`evals/explore` holds ten cases for an engine that takes [views](sandbox.md#views-written-by-the-model): five questions only a view answers (the two best categories of each country, the revenue per head of each region, a 4-week moving average, the share of each channel in its country, the discounts by region), and five dashboards whose view the server must refuse (a `DELETE`, a table outside the list, a table function, two statements, a system function), each with the code it expects. `bi-components eval` does not run views yet: the playground scores the set, in Python (`ExplorationEvalsTest` of `docs/examples/playground/test_playground.py`, with sqlglot and DuckDB). An answer passes the validator with the views of the engine, and each view must give the rows of the reference query of its case: the execution accuracy of text-to-SQL, whatever SQL the model wrote.
+`evals/explore` holds ten cases for an engine that takes [views](sandbox.md#views-written-by-the-model): five questions only a view answers (the two best categories of each country, the revenue per head of each region, a 4-week moving average, the share of each channel in its country, the discounts by region), and five dashboards whose view the server must refuse (a `DELETE`, a table outside the list, a table function, two statements, a system function), each with the code it expects. `bi-components eval` does not run views yet: the playground scores the set, in Python (`ExplorationEvalsTest` of `docs/examples/server/tests/test_playground.py`, with sqlglot and DuckDB). An answer passes the validator with the views of the engine, and each view must give the rows of the reference query of its case: the execution accuracy of text-to-SQL, whatever SQL the model wrote.
 
 ## Observability
 
@@ -8380,7 +8380,7 @@ client (Claude, ChatGPT...)
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is the server: one file, `server.py`, with FastMCP, FastAPI and DuckDB, on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
+[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `tools.py` (the five tools and the resource), wired in `server.py`, where the engine, the stores and the identity are each one line to change. It runs on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
 
 **Try it online.** The server runs at this address, over streamable HTTP, read-only, with no authentication:
 
@@ -8393,104 +8393,59 @@ Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), o
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css` and `echarts.js` its frames load) and the font of the dashboards (`/mcp/static/fonts/inter.css` and the file of [Inter](https://rsms.me/inter/), under the SIL Open Font License, from the npm package `@fontsource-variable/inter`), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
-mcp_app = mcp.http_app(path=MCP_PATH, stateless_http=True, json_response=True)
+mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
 app = FastAPI(lifespan=mcp_app.lifespan)
-app.mount(f"{MCP_PATH}/static", StaticFiles(directory=STATIC), name="static")
+app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
 ```
 
 The parts that come from the package: `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `validate_spec`, `check_view`, `answer_batch` and the engine of a [file of measures](measures-and-sql.md#a-file-of-measures) on DuckDB.
 
-??? example "`server.py`: the MCP server"
+??? example "`tools.py`: the MCP server"
 
-    ```python title="server.py"
-    """An MCP server whose answers are dashboards, drawn in the conversation by clients of MCP Apps (Claude, ChatGPT...).
+    ```python title="tools.py"
+    """The MCP tools, written with FastMCP on the modules of the Python package, and `answer_queries`, the one function
+    that answers the queries of a live dashboard: run_queries (a Claude artifact), /api/queries (the page of a saved
+    artifact, the playground page) and nothing else.
 
-        pip install -r requirements.txt          # from this folder, with dist/ built at the root (npm run build)
-        uvicorn server:app --port 8080            # http://localhost:8080/mcp
-
-    Five tools, written with FastMCP on the modules of the Python package:
     - bi_components_reference (for the model): the tags, the measures and the rules;
     - query_data (for the model): runs a query of named measures, or a SELECT checked by check_view, and gives the model
       an extract (at most 20 rows, the totals) and the name of the result, q_ and 8 hexadecimal digits. The whole result
-      stays on the server;
+      stays on the server (stores.py);
     - show_dashboard (for the model): checks the HTML (validate_dashboard, frozen_only), then writes in it one entry of
       state per result it cites (table="q_..."): the visual shows those figures, now and when the conversation is
       reopened, with no query. Frozen figures only: a live dashboard is a Claude artifact;
-    - run_queries (for the artifacts, not the model): the queries of a live dashboard, checked and answered
-      (answer_batch). Visible to the model, so that a Claude artifact (bi-components.js in a page of claude.ai) can
-      call it: an artifact is not an MCP App, and does not see a tool kept for the app;
-    - save_artifact (for the model, when the person asks): keeps the HTML of a Claude artifact in the application, as a
-      version of an artifact. Its page, PUBLIC_URL/artifacts/{id}, is a Host (artifact.js): it shows the HTML in the
-      sandboxed frame of embedDashboard, where the scripts of the model run as in a Claude artifact, and answers the
-      queries of the frame through PUBLIC_URL/api/queries, with the rights of whoever opens it.
+    - run_queries (for the artifacts, not the model): the queries of a live dashboard, checked and answered. Visible to
+      the model, so that a Claude artifact (bi-components.js in a page of claude.ai) can call it: an artifact is not an
+      MCP App, and does not see a tool kept for the app;
+    - save_artifact (for the model, when the person asks): keeps the HTML of a Claude artifact, as a version of an
+      artifact. Its page, PUBLIC_URL/artifacts/{id}, is a Host (artifact_page.py).
 
-    One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
-    the image, no Node.js when it runs), Inter, the font of the playground, the page of the saved artifacts and the HTTP
-    API of their queries (the same function as run_queries). The dashboards look as in the playground:
-    layout.css and that font, in the light or dark theme of the client, not its colours. The data:
-    docs/examples/data/sales.csv, fake sales, in DuckDB, moved in time when the server starts so that their last day is
-    yesterday (DEMO_TODAY, YYYY-MM-DD, sets today: for the tests).
-
-    PUBLIC_URL is the public address of the MCP endpoint (http://localhost:8080/mcp by default): its path is where the
-    endpoint is served, and the interface loads PUBLIC_URL/static/bi-components-host.js from there.
+    Every tool reads only: the engine answers with the rights of the session (identity.py), and refuses what is not a
+    query of a component. Delete a tool by deleting its function below.
     """
 
     from __future__ import annotations
 
     import datetime
     import hashlib
-    import html as html_text
     import json
-    import mimetypes
-    import os
     import re
-    import secrets
-    from collections import OrderedDict
-    from pathlib import Path
-    from typing import Annotated, Any
-    from urllib.parse import urlsplit
+    from typing import Annotated, Any, Callable
 
-    import duckdb
-    from fastapi import Body, FastAPI, HTTPException, Response
-    from fastapi.responses import FileResponse, HTMLResponse
-    from fastapi.staticfiles import StaticFiles
+    from bi_components import answer_batch, validate_dashboard
+    from bi_components.mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
+    from bi_components.state import cited_results, with_state, without_state
     from fastmcp import FastMCP
     from fastmcp.apps import AppConfig, ResourceCSP
-    from fastmcp.server.dependencies import get_access_token
     from fastmcp.tools.base import ToolResult
     from mcp.types import TextContent, ToolAnnotations
     from pydantic import Field
 
-    from bi_components import answer_batch, load_measures, validate_dashboard
-    from bi_components.mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
-    from bi_components.state import cited_results, with_state, without_state
-    from bi_components.views import ViewRegistry, check_view, duckdb_describe, views_engine
+    from stores import now
 
-    HERE = Path(__file__).resolve().parent
-    DATA = Path(os.environ.get("DATA_DIR", HERE.parent / "data"))
-    # The files of the library: dist/ of the repository, or of the image
-    STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
-    PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/")
-    MCP_PATH = urlsplit(PUBLIC_URL).path or "/mcp"
-    SCRIPT = f"{PUBLIC_URL}/static/bi-components-host.js"
-    # Inter (SIL Open Font License), served by this server: the file of the npm package @fontsource-variable/inter (a
-    # devDependency of the repository, copied in the image). Latin: the accents of French, and the euro sign.
-    FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
-    FONT_FILE = "inter-latin-wght-normal.woff2"
-    # The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
-    mimetypes.add_type("font/woff2", ".woff2")
-    FONT_CSS = (
-        '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
-        f'src: url("{FONT_FILE}") format("woff2"); }}\n'
-        ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
-    )
-    # What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads, which
-    # the policy of the frame must name too)
-    RESOURCES = [f"{PUBLIC_URL}/static/fonts/inter.css", f"{PUBLIC_URL}/static/fonts/{FONT_FILE}"]
-
-    MAX_ROWS = 2000                 # rows of a result of query_data, and of an answer of run_queries
-    MAX_BYTES = 256 * 1024          # the size of an answer of run_queries, as JSON
+    MAX_ROWS = 2000                 # rows of a result of query_data, and of an answer of answer_queries
+    MAX_BYTES = 256 * 1024          # the size of one answer of answer_queries, as JSON
     # A result of show_dashboard is at most this many characters (its text and structuredContent, as JSON): Claude never
     # shows a widget whose tool result is more than about 150,000 (https://claude.com/docs/connectors/building/mcp-apps/
     # troubleshooting.md). A result of query_data, which show_dashboard writes in it, is at most MAX_STATE_BYTES.
@@ -8499,79 +8454,55 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     EXTRACT_ROWS = 20               # the rows the model reads
     MAX_HTML = 200_000
     MAX_QUERIES = 100
-    MAX_BATCH_BYTES = 1024 * 1024   # the answers of one call of run_queries, as JSON
-    MAX_RESULTS = 200               # results kept in memory (their specs: ten times more)
-    MAX_ARTIFACTS = 500             # artifacts kept in memory, every version of each
+    MAX_BATCH_BYTES = 1024 * 1024   # the answers of one batch, as JSON
     MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component")
-
-    # --- the data and the engine ---
-
-    SALES_COLUMNS = "{'date': 'DATE', 'region': 'VARCHAR', 'store': 'VARCHAR', 'revenue': 'BIGINT', 'tickets': 'BIGINT'}"
-
-
-    def load_sales(connection: duckdb.DuckDBPyConnection, path: Path, today: datetime.date) -> int:
-        """The table sales: the rows of the file, their dates moved by whole days so that the last one is yesterday.
-        The file never changes; the data a person explores always ends yesterday. Returns the shift, in days."""
-        read = f"read_csv(?, header = true, columns = {SALES_COLUMNS})"
-        last = connection.execute(f"select max(date) from {read}", [str(path)]).fetchone()[0]
-        shift = (today - datetime.timedelta(days=1) - last).days
-        connection.execute(f"create or replace table sales as select date + ?::integer as date, region, store, revenue, tickets from {read}", [shift, str(path)])
-        return shift
-
-
     VERSION = library_version()     # the version of the library of this server: dist/ and the package are one build
-    TODAY = datetime.date.fromisoformat(os.environ["DEMO_TODAY"]) if os.environ.get("DEMO_TODAY") else datetime.datetime.now(datetime.timezone.utc).date()
-    connection = duckdb.connect(":memory:")
-    SHIFT = load_sales(connection, DATA / "sales.csv", TODAY)
-    TABLES = {"sales": [row[0] for row in connection.execute("select column_name from information_schema.columns where table_name = 'sales' order by ordinal_position").fetchall()]}
-    model = load_measures(DATA / "sales_measures.json")
-    # No signature in this version: the registry checks the SQL of a view (check_view) at each run, and its secret only
-    # lives as long as the process. Nothing signed leaves the server.
-    registry = ViewRegistry(TABLES, secret=secrets.token_hex(32), describe=duckdb_describe(connection))
-    engine = views_engine(model.duckdb(connection, max_limit=MAX_ROWS + 1), connection, registry, max_limit=MAX_ROWS + 1)
-    CAPABILITIES = engine.capabilities
-    LAST_DAY = connection.execute("select max(date) from sales").fetchone()[0].isoformat()
-    MONTHS = [row[0] for row in connection.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
-    CONTEXT = f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(MONTHS)}. Today is {TODAY.isoformat()}: the data end yesterday, {LAST_DAY}."
-    # The user of every session sees every store: a real server takes the rights from the authentication of the session
-    RIGHTS: dict[str, list[str]] | None = None
 
 
-    def now() -> str:
-        return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-
-
-    def text(value: str) -> list[TextContent]:
-        return [TextContent(type="text", text=value)]
-
-
-    def refused(message: str) -> ToolResult:
-        return ToolResult(content=text(message), is_error=True)
+    def answer_queries(queries: Any, resolve: Callable[[dict], dict]) -> dict[str, dict]:
+        """The answers of a batch of queries of a live dashboard, `{ id: query }` -> `{ id: { rows, meta } | { error } }`.
+        `resolve(spec)` is the engine, with the rights of the viewer. A query refused does not refuse the others; the
+        detail of an error that is not a refusal goes to the log, never to the page. Raises ValueError for a batch that
+        is not one. A view of the dashboard (source-view) comes with its query (`view`), or as the token of the
+        playground: the engine checks it again at each run (check_view) before it runs."""
+        if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
+            raise ValueError(f"queries must be an object of at most {MAX_QUERIES} queries")
+        computed_at = now()
+        answers = answer_batch(queries, resolve, max_queries=MAX_QUERIES)["answers"]
+        # The same limits as a result of query_data, and one for the whole batch: a page, not an export
+        size = 0
+        for name, answer in answers.items():
+            if "rows" not in answer:
+                continue
+            answer["meta"] = {**answer["meta"], "computed_at": computed_at}
+            if len(answer["rows"]) > MAX_ROWS:
+                answers[name] = {"error": f"The result has more than {MAX_ROWS} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
+                continue
+            weight = len(json.dumps(answer, ensure_ascii=False, default=str))
+            if weight > MAX_BYTES:
+                answers[name] = {"error": f"The result is more than {MAX_BYTES // 1024} KB: aggregate more, or ask for fewer columns."}
+            elif size + weight > MAX_BATCH_BYTES:
+                answers[name] = {"error": f"The answers of this batch are more than {MAX_BATCH_BYTES // 1024} KB: fewer components, or more aggregated figures."}
+            else:
+                size += weight
+        return answers
 
 
     # --- the results of query_data ---
     #
     # The name of a result is a hash of its query, normalized: the same question gives the same name. The server keeps the
-    # whole result, and the query. A shortcut of this example, whose data do not change while it runs: when the result is no longer in
-    # memory (another instance, a restart), show_dashboard computes it again from its query. With live data, a server
-    # refuses instead ("call query_data again"): the figures the model read would not be those drawn.
-
-    results: OrderedDict[str, dict] = OrderedDict()   # id -> entry { columns, rows, meta }
-    specs: OrderedDict[str, dict] = OrderedDict()     # id -> the normalized query
+    # whole result, and the query. A shortcut of this example, whose data do not change while it runs: when the result is
+    # no longer in memory (another instance, a restart), show_dashboard computes it again from its query. With live data,
+    # a server refuses instead ("call query_data again"): the figures the model read would not be those drawn.
 
 
-    def remember(store: OrderedDict, key: str, value: Any, size: int) -> None:
-        store[key] = value
-        store.move_to_end(key)
-        while len(store) > size:
-            store.popitem(last=False)
-
-
-    def normalized(request: dict) -> dict:
-        """The query of query_data as the server runs it: a SELECT checked by check_view (the SQL sqlglot writes), or a
+    def normalized(engine: Any, request: dict) -> dict:
+        """The query of query_data as the server runs it: a SELECT checked by the engine (the SQL sqlglot writes), or a
         query of named measures with its keys sorted."""
         if request.get("sql"):
-            return {"sql": check_view(request["sql"], tables=TABLES)["sql"]}
+            if not hasattr(engine, "check_select"):
+                raise ValueError("This server answers named measures only: give measures, not sql.")
+            return {"sql": engine.check_select(request["sql"])}
         spec = {"mode": "semantic", "metrics": list(request.get("measures") or [])}
         for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
             if request.get(name):
@@ -8587,9 +8518,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return "q_" + hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:8]
 
 
-    def column_type(value: Any, declared: str | None = None) -> str:
-        if declared:
-            return declared
+    def column_type(value: Any) -> str:
         if isinstance(value, bool) or value is None:
             return "text"
         if isinstance(value, (int, float)):
@@ -8597,21 +8526,21 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return "date" if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else "text"
 
 
-    def compute(spec: dict) -> dict:
+    def compute(engine: Any, spec: dict, rights: dict | None) -> dict:
         """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
         if "sql" in spec:
-            cursor = connection.cursor().execute(f"select * from (\n{spec['sql']}\n) as result limit {MAX_ROWS + 1}")
-            names = [column[0] for column in cursor.description]
-            rows = [dict(zip(names, (plain(value) for value in row))) for row in cursor.fetchall()]
+            names, found = engine.select(spec["sql"])
+            rows = [dict(zip(names, (plain(value) for value in row))) for row in found]
             columns = [{"name": name, "type": column_type(next((row[name] for row in rows if row[name] is not None), None))} for name in names]
             meta: dict[str, Any] = {"certified": False}
         else:
-            answer = engine.query(spec, RIGHTS)
+            answer = engine.query(spec, rights)
             rows, given = answer["rows"], answer["meta"]
             keys = [*([given["time_col"]] if given.get("time_col") else []), *spec.get("dimensions", [])]
+            labels, formats = given.get("labels", {}), given.get("formats", {})
             columns = [
-                *({"name": name, "type": "date" if name == given.get("time_col") else "text", **({"label": given["labels"][name]} if name in given.get("labels", {}) else {})} for name in keys),
-                *({"name": name, "type": "number", **({"label": given["labels"][name]} if name in given.get("labels", {}) else {}), **({"format": given["formats"][name]} if name in given.get("formats", {}) else {})} for name in spec["metrics"]),
+                *({"name": name, "type": "date" if name == given.get("time_col") else "text", **({"label": labels[name]} if name in labels else {})} for name in keys),
+                *({"name": name, "type": "number", **({"label": labels[name]} if name in labels else {}), **({"format": formats[name]} if name in formats else {})} for name in spec["metrics"]),
             ]
             meta = {"certified": True}
         if len(rows) > MAX_ROWS:
@@ -8632,407 +8561,482 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         return value
 
 
-    def totals(spec: dict) -> dict | None:
+    def totals(engine: Any, spec: dict, rights: dict | None) -> dict | None:
         """The measures over the whole selection, as the engine computes them (an average basket is not a sum)."""
         if "sql" in spec or not (spec.get("dimensions") or spec.get("date_granularity")):
             return None
         whole = {key: value for key, value in spec.items() if key not in ("dimensions", "date_granularity", "sort_by", "sort_ascending", "limit")}
-        rows = engine.query(whole, RIGHTS)["rows"]
+        rows = engine.query(whole, rights)["rows"]
         return rows[0] if rows else None
 
 
-    def stored(result: str) -> dict | None:
-        """The entry of a result: in memory, or computed again from its query (data that do not change, see above)."""
-        if result in results:
-            return results[result]
-        if result in specs:
-            remember(results, result, compute(specs[result]), MAX_RESULTS)
-            return results[result]
-        return None
+    def text(value: str) -> list[TextContent]:
+        return [TextContent(type="text", text=value)]
 
 
-    # --- the MCP server ---
-
-    mcp = FastMCP(
-        "bi-components-dashboards",
-        version="1.0.0",
-        instructions=(
-            "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
-            "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
-            "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
-        ),
-    )
-    READ_ONLY = ToolAnnotations(readOnlyHint=True)
+    def refused(message: str) -> ToolResult:
+        return ToolResult(content=text(message), is_error=True)
 
 
-    @mcp.resource(
-        RESOURCE_URI, name="dashboard", title="Dashboard",
-        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT, RESOURCES, versions=True)), prefers_border=False),
-    )
-    def dashboard_page() -> str:
-        """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
-        their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-        return mcp_app_page(SCRIPT, resources=RESOURCES, host_styles=False, version=VERSION)
+    def problem_lines(problems: list[dict]) -> list[str]:
+        return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
 
 
-    @mcp.tool(title="How to write a dashboard", annotations=READ_ONLY)
-    def bi_components_reference() -> str:
-        """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
-        dimensions of the sales, what query_data may read, and the rules of the frame and of an artifact."""
-        return reference_text(CAPABILITIES, context=CONTEXT, artifact=True, save_tool="save_artifact")
+    def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "") -> FastMCP:
+        """The MCP server: its tools and the ui:// resource of its interface, on `engine`, keeping the results of
+        query_data in `results` and the saved artifacts in `artifacts` (stores.py). `public_url` is the public address of
+        the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data."""
+        script = f"{public_url}/static/bi-components-host.js"
+        # What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads,
+        # which the policy of the frame must name too). See server.py.
+        resources = [f"{public_url}/static/fonts/inter.css", f"{public_url}/static/fonts/inter-latin-wght-normal.woff2"]
+        measures = getattr(engine, "measures", None)
+        views = getattr(engine, "registry", None)
 
+        def stored(result: str) -> dict | None:
+            """The entry of a result: in memory, or computed again from its query (data that do not change, see above)."""
+            entry = results.get(result)
+            if entry is None and results.spec(result) is not None:
+                entry = compute(engine, results.spec(result), identity.session_rights())
+                results.save(result, results.spec(result), entry)
+            return entry
 
-    @mcp.tool(title="Read figures", annotations=READ_ONLY)
-    def query_data(
-        measures: Annotated[list[str], Field(description="Named measures: revenue, tickets, basket")] = [],  # noqa: B006
-        by: Annotated[list[str], Field(description="Dimensions: region, store")] = [],  # noqa: B006
-        time: Annotated[str | None, Field(description="day, week, month, quarter or year: one row per period (a column date)")] = None,
-        period: Annotated[list[str] | None, Field(description="[first day, last day], as YYYY-MM-DD")] = None,
-        filters: Annotated[dict[str, Any] | None, Field(description='{dimension: value or [values]}, e.g. {"region": "North"}')] = None,
-        sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
-        limit: Annotated[int | None, Field(description="The number of rows")] = None,
-        sql: Annotated[str | None, Field(description="Instead of measures: one SELECT on the table sales (DuckDB), for what the measures cannot say")] = None,
-    ) -> ToolResult:
-        """Runs a query on the sales and gives you an extract of its result: the columns, at most 20 rows, the totals,
-        the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
-        draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
-        request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
-        try:
-            if sql and (measures or by or time or period or filters):
-                raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
-            if not sql and not measures:
-                raise ValueError("Give measures (revenue, tickets, basket), or sql: one SELECT on sales.")
-            spec = normalized(request)
-            entry = compute(spec)
-            whole = totals(spec)
-        except ValueError as error:
-            return refused(f"query_data refused: {str(error)[:500]}")
-        name = result_id(spec)
-        remember(specs, name, spec, MAX_RESULTS * 10)
-        remember(results, name, entry, MAX_RESULTS)
-        extract = {
-            "id": name,
-            "columns": entry["columns"],
-            "row_count": len(entry["rows"]),
-            "rows": entry["rows"][:EXTRACT_ROWS],
-            **({"totals": whole} if whole else {}),
-            "computed_at": entry["meta"]["computed_at"],
-        }
-        more = f" The extract holds the first {EXTRACT_ROWS} of {len(entry['rows'])} rows." if len(entry["rows"]) > EXTRACT_ROWS else ""
-        note = f'To draw it: show_dashboard with table="{name}", by and measure naming its columns.{more}'
-        return ToolResult(content=text(f"{json.dumps(extract, ensure_ascii=False)}\n{note}"))
+        mcp = FastMCP(
+            "bi-components-dashboards",
+            version="1.0.0",
+            instructions=(
+                "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
+                "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
+                "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
+            ),
+        )
+        read_only = ToolAnnotations(readOnlyHint=True)
 
+        @mcp.resource(
+            RESOURCE_URI, name="dashboard", title="Dashboard",
+            app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, resources, versions=True)), prefers_border=False),
+        )
+        def dashboard_page() -> str:
+            """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
+            their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
+            return mcp_app_page(script, resources=resources, host_styles=False, version=VERSION)
 
-    @mcp.tool(
-        title="Show a dashboard", annotations=READ_ONLY,
-        app=AppConfig(resource_uri=RESOURCE_URI, visibility=["model", "app"]),
-    )
-    def show_dashboard(
-        html: Annotated[str, Field(description="The HTML of the dashboard: BI Components tags (call bi_components_reference first)")],
-        title: Annotated[str | None, Field(description="A short title")] = None,
-    ) -> ToolResult:
-        """Shows frozen figures in the conversation: every tag cites a result of query_data (table="q_..."), whose rows
-        the server keeps in the dashboard; no filter. A live dashboard (named measures, filters) is a Claude artifact,
-        not this tool. When it answers with errors, fix them and call it again."""
-        if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
-            return refused(f"html must be the HTML of a dashboard, of at most {MAX_HTML} characters.")
-        # Only the server writes the entries of state: any written in the HTML is removed, and said
-        written = without_state(html)
-        removed = written != html
-        checked = validate_dashboard(written, setup="sandbox", capabilities=CAPABILITIES, measures=model, views=registry, frozen_only=True)
-        problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
-        cited = cited_results(written)
-        entries: dict[str, dict] = {}
-        for result in cited:
+        @mcp.tool(title="How to write a dashboard", annotations=read_only)
+        def bi_components_reference() -> str:
+            """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
+            dimensions of the sales, what query_data may read, and the rules of the frame and of an artifact."""
+            return reference_text(engine.capabilities, context=context, artifact=True, save_tool="save_artifact")
+
+        @mcp.tool(title="Read figures", annotations=read_only)
+        def query_data(
+            measures: Annotated[list[str], Field(description="Named measures: revenue, tickets, basket")] = [],  # noqa: B006
+            by: Annotated[list[str], Field(description="Dimensions: region, store")] = [],  # noqa: B006
+            time: Annotated[str | None, Field(description="day, week, month, quarter or year: one row per period (a column date)")] = None,
+            period: Annotated[list[str] | None, Field(description="[first day, last day], as YYYY-MM-DD")] = None,
+            filters: Annotated[dict[str, Any] | None, Field(description='{dimension: value or [values]}, e.g. {"region": "North"}')] = None,
+            sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
+            limit: Annotated[int | None, Field(description="The number of rows")] = None,
+            sql: Annotated[str | None, Field(description="Instead of measures: one SELECT on the table sales (DuckDB), for what the measures cannot say")] = None,
+        ) -> ToolResult:
+            """Runs a query on the sales and gives you an extract of its result: the columns, at most 20 rows, the totals,
+            the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
+            draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
+            request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
+            rights = identity.session_rights()
             try:
-                entry = stored(result)
+                if sql and (measures or by or time or period or filters):
+                    raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
+                if not sql and not measures:
+                    raise ValueError("Give measures (revenue, tickets, basket), or sql: one SELECT on sales.")
+                spec = normalized(engine, request)
+                entry = compute(engine, spec, rights)
+                whole = totals(engine, spec, rights)
             except ValueError as error:
-                problems.append({"line": None, "message": f"{result}: {error}"})
-                continue
-            if entry is None:
-                problems.append({"line": None, "message": f'table="{result}" is not a result of query_data on this server: call query_data, then cite the name it gives.'})
-            else:
-                entries[result] = entry
-        if not problems:
-            problems = result_problems(written, entries)
-        if problems:
-            lines = [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
-            live = any(problem.get("code") in ("not-frozen", "frozen-filter") for problem in problems)
-            hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
-                    "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
-            return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(lines) + hint)
-        components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|inline-value)\b", written))
-        summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
-        if removed:
-            summary += " The entries of state written in the HTML were removed: only the server writes them."
-        # For the interface only: the model does not read the HTML again. The version of the library that checked it: the
-        # interface shows it with that version, even once the library has changed
-        shown = {"html": with_state(written, entries), "version": VERSION}
-        size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
-        if size > MAX_SHOWN:
-            return refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {MAX_SHOWN:,}, which a client does not show. "
-                           "Cite fewer results, or smaller ones: ask query_data for more aggregated figures (fewer dimensions, a coarser time, a limit).")
-        return ToolResult(content=text(summary), structured_content=shown)
+                return refused(f"query_data refused: {str(error)[:500]}")
+            name = result_id(spec)
+            results.save(name, spec, entry)
+            extract = {
+                "id": name,
+                "columns": entry["columns"],
+                "row_count": len(entry["rows"]),
+                "rows": entry["rows"][:EXTRACT_ROWS],
+                **({"totals": whole} if whole else {}),
+                "computed_at": entry["meta"]["computed_at"],
+            }
+            more = f" The extract holds the first {EXTRACT_ROWS} of {len(entry['rows'])} rows." if len(entry["rows"]) > EXTRACT_ROWS else ""
+            note = f'To draw it: show_dashboard with table="{name}", by and measure naming its columns.{more}'
+            return ToolResult(content=text(f"{json.dumps(extract, ensure_ascii=False)}\n{note}"))
 
-
-    def answer_queries(queries: Any) -> dict[str, dict]:
-        """The answers of a batch of queries of a live dashboard: { id: { rows, meta } | { error } }. run_queries (a
-        Claude artifact) and /api/queries (a saved artifact) are this one function. Raises ValueError for a batch that
-        is not one."""
-        if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
-            raise ValueError(f"queries must be an object of at most {MAX_QUERIES} queries")
-        computed_at = now()
-
-        # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the page keeps it), and
-        # views_engine checks it again at each run (check_view) before it runs
-        answers = answer_batch(queries, lambda spec: engine.query(spec, RIGHTS), max_queries=MAX_QUERIES)["answers"]
-        # The same limits as a result of query_data, and one for the whole batch: a page, not an export
-        size = 0
-        for name, answer in answers.items():
-            if "rows" not in answer:
-                continue
-            answer["meta"] = {**answer["meta"], "computed_at": computed_at}
-            if len(answer["rows"]) > MAX_ROWS:
-                answers[name] = {"error": f"The result has more than {MAX_ROWS} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
-                continue
-            weight = len(json.dumps(answer, ensure_ascii=False, default=str))
-            if weight > MAX_BYTES:
-                answers[name] = {"error": f"The result is more than {MAX_BYTES // 1024} KB: aggregate more, or ask for fewer columns."}
-            elif size + weight > MAX_BATCH_BYTES:
-                answers[name] = {"error": f"The answers of this batch are more than {MAX_BATCH_BYTES // 1024} KB: fewer components, or more aggregated figures."}
-            else:
-                size += weight
-        return answers
-
-
-    @mcp.tool(title="Run the queries of a dashboard", annotations=READ_ONLY)
-    def run_queries(
-        queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
-    ) -> ToolResult:
-        """Called by the dashboards themselves (a Claude artifact), not by the model: to read figures, call
-        query_data. Answers each query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."""
-        try:
-            answers = answer_queries(queries)
-        except ValueError as error:
-            return refused(str(error))
-        refused_count = sum(1 for answer in answers.values() if "error" in answer)
-        return ToolResult(
-            content=text(f"{len(answers) - refused_count} queries answered, {refused_count} refused."),
-            structured_content={"answers": answers},
+        @mcp.tool(
+            title="Show a dashboard", annotations=read_only,
+            app=AppConfig(resource_uri=RESOURCE_URI, visibility=["model", "app"]),
         )
+        def show_dashboard(
+            html: Annotated[str, Field(description="The HTML of the dashboard: BI Components tags (call bi_components_reference first)")],
+            title: Annotated[str | None, Field(description="A short title")] = None,
+        ) -> ToolResult:
+            """Shows frozen figures in the conversation: every tag cites a result of query_data (table="q_..."), whose rows
+            the server keeps in the dashboard; no filter. A live dashboard (named measures, filters) is a Claude artifact,
+            not this tool. When it answers with errors, fix them and call it again."""
+            if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
+                return refused(f"html must be the HTML of a dashboard, of at most {MAX_HTML} characters.")
+            # Only the server writes the entries of state: any written in the HTML is removed, and said
+            written = without_state(html)
+            removed = written != html
+            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, frozen_only=True)
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
+            cited = cited_results(written)
+            entries: dict[str, dict] = {}
+            for result in cited:
+                try:
+                    entry = stored(result)
+                except ValueError as error:
+                    problems.append({"line": None, "message": f"{result}: {error}"})
+                    continue
+                if entry is None:
+                    problems.append({"line": None, "message": f'table="{result}" is not a result of query_data on this server: call query_data, then cite the name it gives.'})
+                else:
+                    entries[result] = entry
+            if not problems:
+                problems = result_problems(written, entries)
+            if problems:
+                live = any(problem.get("code") in ("not-frozen", "frozen-filter") for problem in problems)
+                hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
+                        "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
+                return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(problem_lines(problems)) + hint)
+            components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|inline-value)\b", written))
+            summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
+            if removed:
+                summary += " The entries of state written in the HTML were removed: only the server writes them."
+            # For the interface only: the model does not read the HTML again. The version of the library that checked it:
+            # the interface shows it with that version, even once the library has changed
+            shown = {"html": with_state(written, entries), "version": VERSION}
+            size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
+            if size > MAX_SHOWN:
+                return refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {MAX_SHOWN:,}, which a client does not show. "
+                               "Cite fewer results, or smaller ones: ask query_data for more aggregated figures (fewer dimensions, a coarser time, a limit).")
+            return ToolResult(content=text(summary), structured_content=shown)
+
+        @mcp.tool(title="Run the queries of a dashboard", annotations=read_only)
+        def run_queries(
+            queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
+        ) -> ToolResult:
+            """Called by the dashboards themselves (a Claude artifact), not by the model: to read figures, call
+            query_data. Answers each query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."""
+            rights = identity.session_rights()
+            try:
+                answers = answer_queries(queries, lambda spec: engine.query(spec, rights))
+            except ValueError as error:
+                return refused(str(error))
+            refused_count = sum(1 for answer in answers.values() if "error" in answer)
+            return ToolResult(
+                content=text(f"{len(answers) - refused_count} queries answered, {refused_count} refused."),
+                structured_content={"answers": answers},
+            )
+
+        @mcp.tool(
+            title="Save an artifact in the application",
+            annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+            app=AppConfig(visibility=["model"]),
+        )
+        def save_artifact(
+            title: Annotated[str, Field(description="The title of the artifact")],
+            html: Annotated[str, Field(description="The same HTML as the Claude artifact: its script line and its tags")],
+            artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
+        ) -> ToolResult:
+            """Call only when the person asks to save the artifact in the application, with the same HTML as the Claude
+            artifact: a live dashboard (named measures, source-view, filters), no table="q_...". Saves a new artifact, or a
+            new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."""
+            title = str(title or "").strip()[:200]
+            if not title:
+                return refused("save_artifact needs a title.")
+            if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
+                return refused(f"html must be the HTML of the artifact, of at most {MAX_HTML} characters.")
+            written = without_state(html)
+            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views)
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
+            if problems:
+                return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(problem_lines(problems)))
+            try:
+                saved = artifacts.save(title=title, html=written, author=identity.author(), artifact=artifact)
+            except KeyError:
+                return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
+            url = f"{public_url}/artifacts/{saved['id']}"
+            return ToolResult(
+                content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
+                structured_content={"id": saved["id"], "version": saved["version"], "url": url},
+            )
+
+        return mcp
+    ```
+
+??? example "`server.py`: the wiring, and the HTTP app"
+
+    ```python title="server.py"
+    """One Python server for BI Components: an MCP server whose answers are dashboards (Claude, ChatGPT...), the page of
+    the artifacts it saves, the playground page (a chat whose answers are dashboards), and their HTTP API.
+
+        pip install -r docs/examples/server/requirements.txt       # at the root of the repository, after npm run build
+        uvicorn server:app --app-dir docs/examples/server --port 8080
+        # http://localhost:8080/       the playground
+        # http://localhost:8080/mcp    the MCP endpoint
+
+    This file is the wiring. Each part is chosen in the block "Configuration" below, by instantiating a class: change a
+    line to plug your engine, your store or your sign-in, and delete the files of the parts you do not use (README.md).
+    """
+
+    from __future__ import annotations
+
+    import hashlib
+    import json
+    import mimetypes
+    import os
+    import time
+    from pathlib import Path
+    from typing import Annotated, Any
+    from urllib.parse import urlsplit
+
+    from bi_components import load_measures
+    from fastapi import APIRouter, Body, FastAPI, HTTPException, Request, Response
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.middleware.gzip import GZipMiddleware
+    from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+    from fastapi.staticfiles import StaticFiles
+    from pydantic import BaseModel
+
+    from agent import Agent, model_from_env
+    from artifact_page import HEADERS as ARTIFACT_HEADERS
+    from artifact_page import artifact_page
+    from demo_data import SALES_MEASURES, orders_connection, sales_connection, today
+    from engines import Engines
+    from engines.cube import CubeFromThePage
+    from engines.dbt_semantic_layer import dbt_semantic_layer_engine
+    from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
+    from engines.metricflow import metricflow_engine
+    from identity import DemoIdentity
+    from playground import Playground
+    from stores import MemoryArtifactStore, MemoryResultStore
+    from tools import answer_queries, mcp_server
+
+    HERE = Path(__file__).resolve().parent
+    # The public address of the MCP endpoint: its path is where the endpoint is served, and the interface of the MCP App
+    # loads PUBLIC_URL/static/bi-components-host.js (the client lets it load from that origin only)
+    PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/")
+    # The path of the playground page ("" at the root), e.g. bi-components/examples/playground
+    PLAYGROUND_PATH = os.environ.get("PLAYGROUND_PATH", "").strip("/")
+    # The files of the library the interface of the MCP App loads: dist/ of the repository, or of the image
+    STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
+    # Inter (SIL Open Font License), the font of the dashboards of the MCP App: the file of the npm package
+    # @fontsource-variable/inter (a devDependency of the repository, copied in the image). Latin: French, the euro sign.
+    FONTS = Path(os.environ.get("FONTS_DIR", HERE.parents[2] / "node_modules" / "@fontsource-variable" / "inter" / "files"))
 
 
-    # --- the artifacts saved in the application ---
-    #
-    # A seam: a real server keeps them in its database, with the same three methods. In memory here, as the results of
-    # query_data: lost when the server restarts (the online server runs one instance at most).
+    # ==================================================================================================== Configuration
 
+    # 1. What answers the queries (engines/). The MCP tools and the artifacts read the sales; the playground page offers
+    #    a choice of engines on the orders (the first is its default).
+    sales = sales_connection()
+    engine = DuckDBEngine(sales, load_measures(SALES_MEASURES))
 
-    class ArtifactStore:
-        """The versions of each artifact: { id, version, title, html, author, created_at }. Saving under the id of an
-        artifact adds a version; the latest is the one shown."""
-
-        def __init__(self, size: int = MAX_ARTIFACTS):
-            self.size = size
-            self.artifacts: OrderedDict[str, list[dict]] = OrderedDict()
-
-        def save(self, *, title: str, html: str, author: str | None, artifact: str | None = None) -> dict:
-            if artifact is None:
-                artifact = secrets.token_hex(8)
-                while artifact in self.artifacts:
-                    artifact = secrets.token_hex(8)
-                versions: list[dict] = []
-            elif artifact not in self.artifacts:
-                raise KeyError(artifact)
-            else:
-                versions = self.artifacts[artifact]
-            saved = {"id": artifact, "version": len(versions) + 1, "title": title, "html": html, "author": author, "created_at": now()}
-            remember(self.artifacts, artifact, [*versions, saved], self.size)
-            return saved
-
-        def get(self, artifact: str, version: int | None = None) -> dict | None:
-            versions = self.artifacts.get(artifact) or []
-            if version is None:
-                return versions[-1] if versions else None
-            return versions[version - 1] if 0 < version <= len(versions) else None
-
-        def versions(self, artifact: str) -> list[dict]:
-            return list(self.artifacts.get(artifact) or [])
-
-
-    artifacts = ArtifactStore()
-
-
-    def author() -> str | None:
-        """Who calls the tool, from the token of the session when the server checks one (OAuth); none in this example."""
-        try:
-            token = get_access_token()
-        except Exception:  # noqa: BLE001 - no request, no authentication
-            return None
-        if token is None:
-            return None
-        claims = getattr(token, "claims", None) or {}
-        return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
-
-
-    def artifact_url(artifact: str) -> str:
-        return f"{PUBLIC_URL}/artifacts/{artifact}"
-
-
-    @mcp.tool(
-        title="Save an artifact in the application",
-        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
-        app=AppConfig(visibility=["model"]),
+    orders = orders_connection()
+    engines = (
+        Engines()
+        .add("measures", "File of measures", "measures.yaml, compiled to SQL by the Python package", measures_engine(orders))
+        .add("metricflow", "MetricFlow", "The semantic layer of dbt, on the dbt project of the examples", *metricflow_engine(orders))
+        .add("dbt_sl", "dbt Semantic Layer", "The same dbt project, served by dbt Cloud", *dbt_semantic_layer_engine())
+        # The views a model writes are signed by the server with BIC_VIEWS_SECRET (the same for every instance). Without
+        # it, a key derived from a public text: the views of a token are checked again whenever it is read, so a token
+        # written by someone else runs no more than a model could write, on the public sample orders.
+        .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
+             DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000,
+                          secret=os.environ.get("BIC_VIEWS_SECRET") or hashlib.sha256(b"bi-components playground: public sample orders").hexdigest()))
     )
-    def save_artifact(
-        title: Annotated[str, Field(description="The title of the artifact")],
-        html: Annotated[str, Field(description="The same HTML as the Claude artifact: its script line and its tags")],
-        artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
-    ) -> ToolResult:
-        """Call only when the person asks to save the artifact in the application, with the same HTML as the Claude
-        artifact: a live dashboard (named measures, source-view, filters), no table="q_...". Saves a new artifact, or a
-        new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."""
-        title = str(title or "").strip()[:200]
-        if not title:
-            return refused("save_artifact needs a title.")
-        if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
-            return refused(f"html must be the HTML of the artifact, of at most {MAX_HTML} characters.")
-        written = without_state(html)
-        checked = validate_dashboard(written, setup="sandbox", capabilities=CAPABILITIES, measures=model, views=registry)
-        problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
-        if problems:
-            lines = [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
-            return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(lines))
-        try:
-            saved = artifacts.save(title=title, html=written, author=author(), artifact=artifact)
-        except KeyError:
-            return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
-        url = artifact_url(saved["id"])
-        return ToolResult(
-            content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
-            structured_content={"id": saved["id"], "version": saved["version"], "url": url},
-        )
+    cube = CubeFromThePage()   # asked by the playground page itself, from the browser
+
+    # 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most.
+    results = MemoryResultStore()
+    artifacts = MemoryArtifactStore()
+
+    # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
+    identity = DemoIdentity()
+
+    # 4. The model of the playground (agent.py): BIC_MODEL="module:function", or none.
+    agent = Agent(*model_from_env(), measures=ORDERS_MEASURES, engines=engines, cube=cube)
+
+    # 5. What the model is told of the data of the MCP tools
+    months = [row[0] for row in sales.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
+    last_day = sales.execute("select max(date) from sales").fetchone()[0].isoformat()
+    CONTEXT = (f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(months)}. "
+               f"Today is {today().isoformat()}: the data end yesterday, {last_day}.")
 
 
-    # --- the ASGI app: the MCP endpoint, and the files of the library under it ---
+    # ==================================================================================================== The app
 
-    mcp_app = mcp.http_app(path=MCP_PATH, stateless_http=True, json_response=True)
-    app = FastAPI(lifespan=mcp_app.lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-
-
-    @app.middleware("http")
-    async def no_trailing_slash(request, call_next):
-        # The address of the endpoint with a slash at the end is the endpoint too: no redirect, whose address a proxy in
-        # front of the server would get wrong
-        if request.scope["path"] == f"{MCP_PATH}/":
-            request.scope["path"] = MCP_PATH
-        return await call_next(request)
+    # The type of the file, whatever the system knows: python:3.13-slim has no /etc/mime.types, and Python 3.13 no woff2
+    mimetypes.add_type("font/woff2", ".woff2")
+    FONT_CSS = (
+        '@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; '
+        'src: url("inter-latin-wght-normal.woff2") format("woff2"); }\n'
+        ':root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }\n'
+    )
+    # The interface files of the playground never change while the server runs: asked by their fingerprint, kept for good
+    IMMUTABLE = "public, max-age=31536000, immutable"
 
 
-    @app.middleware("http")
-    async def library_headers(request, call_next):
-        response = await call_next(request)
-        # The interface imports bi-components-host.js as a module, from a frame of the client: it needs CORS
-        if request.url.path.startswith(f"{MCP_PATH}/static/"):
-            response.headers["Access-Control-Allow-Origin"] = "*"
-        return response
+    class Batch(BaseModel):
+        """A batch of queries of the playground page (and of pages that call its API: fastapi-direct.md, the sandbox
+        apps of React, Vue and Svelte)."""
+        profile: str | None = None   # who is looking; a real application reads it from the signed-in session (identity.py)
+        engine: str | None = None    # the id of an engine of the page; the default for any other value
+        views: str | None = None     # "explore": the token of the views of the dashboard, which the server checked and signed
+        queries: dict[str, Any]
 
 
-    @app.get("/health")
-    def health() -> dict:
-        return {"ok": True}
+    class Question(BaseModel):
+        question: str
+        history: list[Any] = []
+        engine: str | None = None    # "cube": the model is told the data model of Cube; "explore": it may write views
 
 
-    @app.post(f"{MCP_PATH}/api/queries")
-    def api_queries(body: Annotated[dict[str, Any], Body()]) -> dict:
-        """The queries of the page of a saved artifact (artifact.js), with the protocol of the source-api tag: the same
-        function, engine and rights as run_queries. A real server takes the viewer from the session of the request."""
-        try:
-            return {"answers": answer_queries(body.get("queries"))}
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail=str(error)) from None
+    def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
+                   public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "") -> FastAPI:
+        """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
+        artifacts under it, and the playground page at `playground_path` (none without `playground`)."""
+        mcp_path = urlsplit(public_url).path or "/mcp"
+        mcp = mcp_server(engine=engine, results=results, artifacts=artifacts, identity=identity, public_url=public_url, context=context)
+        mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
+        app = FastAPI(lifespan=mcp_app.lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+        app.state.mcp = mcp
+        app.state.playground = playground
+        app.add_middleware(GZipMiddleware, minimum_size=1024)
+        # Pages of other origins allowed to call the API (none by default): "http://localhost:8000,https://example.com"
+        origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "").split(",") if origin.strip()]
+        if origins:
+            app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["content-type"])
+
+        @app.middleware("http")
+        async def no_trailing_slash(request, call_next):
+            # The address of the endpoint with a slash at the end is the endpoint too: no redirect, whose address a proxy
+            # in front of the server would get wrong
+            if request.scope["path"] == f"{mcp_path}/":
+                request.scope["path"] = mcp_path
+            return await call_next(request)
+
+        @app.middleware("http")
+        async def library_headers(request, call_next):
+            response = await call_next(request)
+            # The interface imports bi-components-host.js as a module, from a frame of the client: it needs CORS
+            if request.url.path.startswith(f"{mcp_path}/static/"):
+                response.headers["Access-Control-Allow-Origin"] = "*"
+            return response
+
+        @app.get("/health")
+        def health() -> dict:
+            return {"ok": True}
+
+        # --- under the MCP endpoint: the page of a saved artifact, its queries, and the files of the library ---
+
+        @app.post(f"{mcp_path}/api/queries")
+        def artifact_queries(body: Annotated[dict[str, Any], Body()]) -> dict:
+            """The queries of the page of a saved artifact (artifact.js), with the protocol of the source-api tag: the same
+            function, engine and rights as run_queries."""
+            rights = identity.session_rights()
+            try:
+                return {"answers": answer_queries(body.get("queries"), lambda spec: engine.query(spec, rights))}
+            except ValueError as error:
+                raise HTTPException(status_code=400, detail=str(error)) from None
+
+        @app.get(f"{mcp_path}/artifacts/{{artifact}}")
+        def artifact_route(artifact: str, version: int | None = None) -> HTMLResponse:
+            saved = artifacts.get(artifact, version)
+            if saved is None:
+                raise HTTPException(status_code=404, detail="No such artifact")
+            return HTMLResponse(artifact_page(saved, len(artifacts.versions(artifact)), mcp_path), headers=ARTIFACT_HEADERS)
+
+        @app.get(f"{mcp_path}/artifact.js")
+        def artifact_script() -> FileResponse:
+            return FileResponse(HERE / "static" / "artifact.js", media_type="text/javascript", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
+
+        @app.get(f"{mcp_path}/static/fonts/inter.css")
+        def font_stylesheet() -> Response:
+            return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
+
+        app.mount(f"{mcp_path}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
+        app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
+
+        # --- the playground page and its API ---
+
+        if playground is not None:
+            base = f"/{playground_path}" if playground_path else ""
+            router = APIRouter(prefix=base)
+
+            def cached_file(content: str, media_type: str, version: str | None) -> Response:
+                """Kept for good when asked by its fingerprint; checked again at each visit otherwise."""
+                current = hashlib.sha256(content.encode()).hexdigest()[:16]
+                return Response(content, media_type=media_type, headers={"Cache-Control": IMMUTABLE if version == current else "no-cache", "ETag": f'"{current}"'})
+
+            @router.get("/", response_class=HTMLResponse)
+            def page() -> HTMLResponse:
+                return HTMLResponse(playground.page_html, headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
+            @router.get("/playground.js")
+            def interface_js(v: str | None = None) -> Response:
+                return cached_file(playground.interface_js, "text/javascript", v)
+
+            @router.get("/playground.css")
+            def interface_css(v: str | None = None) -> Response:
+                return cached_file(playground.interface_css, "text/css", v)
+
+            config_body = json.dumps(playground.config()).encode()   # once: it never changes while the server runs
+            config_etag = f'"{hashlib.sha256(config_body).hexdigest()[:16]}"'
+
+            @router.get("/api/config")
+            def config(request: Request) -> Response:
+                """What the interface shows. A returning visitor is told "unchanged" instead of receiving it again."""
+                headers = {"Cache-Control": "no-cache", "ETag": config_etag}
+                if request.headers.get("if-none-match") == config_etag:
+                    return Response(status_code=304, headers=headers)
+                return Response(config_body, media_type="application/json", headers=headers)
+
+            @router.post("/api/queries")
+            def queries(batch: Batch) -> dict:
+                """The queries of the page, with the rights of the viewer, by the engine they chose: the same function as
+                run_queries. Each query was already checked in the page by embedDashboard; it is checked again here."""
+                engine_id, chosen = playground.engines.get(batch.engine)
+                rights = identity.rights(batch.profile)
+                # The views of the dashboard travel as the token the server signed (explore only)
+                resolve = (lambda spec: chosen.query(spec, rights, views=batch.views)) if engine_id == "explore" else (lambda spec: chosen.query(spec, rights))
+                started = time.perf_counter()
+                try:
+                    answers = answer_queries(batch.queries, resolve)
+                except ValueError as error:
+                    raise HTTPException(status_code=422, detail=str(error)) from error
+                figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
+                return {"answers": answers, "last_batch": figures}
+
+            @router.post("/api/ask")
+            def ask(body: Question) -> dict:
+                """The conversation loop of the package: the model writes, the validator checks, the model corrects."""
+                try:
+                    return playground.agent.ask(body.question, body.history, engine_id=body.engine)
+                except LookupError as error:
+                    raise HTTPException(status_code=404, detail=str(error)) from error
+                except ValueError as error:
+                    raise HTTPException(status_code=422, detail=str(error)) from error
+
+            app.include_router(router)
+            if base:
+                @app.get(base, include_in_schema=False)
+                def with_trailing_slash() -> RedirectResponse:
+                    return RedirectResponse(f"{base}/", status_code=308)  # the page uses relative addresses
+
+        # Last: the MCP endpoint (its app answers at mcp_path only)
+        app.mount("/", mcp_app)
+        return app
 
 
-    # The page of a saved artifact is a Host, as every page of the examples that shows HTML written by a model: it shows
-    # the artifact in the sandboxed frame of embedDashboard (artifact.js), where the scripts of the model run, with no
-    # access to this origin, its cookies or its API, and answers the queries of the frame through /api/queries with the
-    # rights of whoever opens the page. The HTML of the artifact is data of the page (JSON), never its markup.
-    HOST_SCRIPT = HERE / "artifact.js"
-    # The policy of the Host page. Scripts: the files of this server, and inline scripts, which the page itself has
-    # none of: a frame whose document is given inline (srcdoc) inherits the policy of its parent, and the frame of
-    # embedDashboard runs the inline scripts of the dashboard (its own policy, buildCsp, keeps them from the network).
-    HOST_POLICY = "; ".join([
-        "default-src 'none'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-        "font-src 'self' data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
-    ])
-
-
-    def in_script(value: Any) -> str:
-        """JSON in a <script type="application/json">: nothing in it can close the element or open a comment."""
-        return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-
-
-    def artifact_page(saved: dict, versions: int) -> str:
-        """The Host page of a saved artifact: its title and version, and artifact.js, which shows the HTML (given as
-        JSON) in the sandboxed frame of embedDashboard, and sends its queries to /api/queries."""
-        title = html_text.escape(saved["title"])
-        latest = saved["version"] == versions
-        version = f"Version {saved['version']} of {versions}" + ("" if latest else f' · <a href="{MCP_PATH}/artifacts/{saved["id"]}">the latest</a>')
-        data = {
-            "title": saved["title"],
-            "html": saved["html"],
-            "queries": f"{MCP_PATH}/api/queries",
-            "resources": [f"{MCP_PATH}/static/fonts/inter.css", f"{MCP_PATH}/static/fonts/{FONT_FILE}"],
-        }
-        return "\n".join([
-            "<!doctype html>",
-            '<html lang="en">',
-            "<head>",
-            '<meta charset="utf-8">',
-            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-            f"<title>{title}</title>",
-            f'<link rel="stylesheet" href="{MCP_PATH}/static/fonts/inter.css">',
-            "<style>",
-            "body { margin: 0; font-family: var(--bic-font, system-ui, sans-serif); color: #1f2937; background: #fff; }",
-            "header { padding: 16px 24px 8px; } h1 { margin: 0 0 4px; font-size: 1.25rem; } header p { margin: 0; color: #6b7280; font-size: 0.875rem; }",
-            "#artifact { padding: 0 8px 16px; } #artifact iframe { width: 100%; border: 0; }",
-            "</style>",
-            f'<script type="module" src="{MCP_PATH}/artifact.js"></script>',
-            "</head>",
-            "<body>",
-            "<header>",
-            f"<h1>{title}</h1>",
-            f'<p>{version} · saved {html_text.escape(saved["created_at"])}<span id="computed"></span></p>',
-            "</header>",
-            '<main id="artifact"></main>',
-            f'<script type="application/json" id="artifact-data">{in_script(data)}</script>',
-            "</body>",
-            "</html>",
-        ]) + "\n"
-
-
-    @app.get(f"{MCP_PATH}/artifacts/{{artifact}}")
-    def artifact_route(artifact: str, version: int | None = None) -> HTMLResponse:
-        saved = artifacts.get(artifact, version)
-        if saved is None:
-            raise HTTPException(status_code=404, detail="No such artifact")
-        page = artifact_page(saved, len(artifacts.versions(artifact)))
-        return HTMLResponse(page, headers={"Content-Security-Policy": HOST_POLICY, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
-
-
-    @app.get(f"{MCP_PATH}/artifact.js")
-    def artifact_script_route() -> FileResponse:
-        return FileResponse(HOST_SCRIPT, media_type="text/javascript", headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
-
-
-    @app.get(f"{MCP_PATH}/static/fonts/inter.css")
-    def font_stylesheet() -> Response:
-        return Response(FONT_CSS, media_type="text/css", headers={"Cache-Control": "public, max-age=3600"})
-
-
-    app.mount(f"{MCP_PATH}/static/fonts", StaticFiles(directory=FONTS, check_dir=False), name="fonts")
-    app.mount(f"{MCP_PATH}/static", StaticFiles(directory=STATIC), name="static")
-    app.mount("/", mcp_app)
+    playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube)
+    app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT)
     ```
 
 ### Run it locally
@@ -9041,9 +9045,9 @@ From a clone of the repository, at its root:
 
 ```bash
 npm ci && npm run build                               # dist/: the package carries it, the server serves it
-pip install -r docs/examples/mcp-app/requirements.txt
-uvicorn server:app --app-dir docs/examples/mcp-app --port 8080     # http://localhost:8080/mcp
-pytest docs/examples/mcp-app                          # the tests of the server, with the client of FastMCP
+pip install -r docs/examples/server/requirements.txt
+uvicorn server:app --app-dir docs/examples/server --port 8080     # http://localhost:8080/mcp (and the playground at /)
+pytest docs/examples/server                           # the tests of the server, with the client of FastMCP
 ```
 
 | Variable | |
@@ -9053,11 +9057,11 @@ pytest docs/examples/mcp-app                          # the tests of the server,
 
 ### The online server
 
-`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` are kept in memory.
+`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` and the saved dashboards are kept in memory (`stores.py`; a store that lasts lifts the limit).
 
 ```bash
-docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .
-docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp bi-components-mcp-app
+docker build -f docs/examples/server/Dockerfile -t bi-components-example-server .
+docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-example-server
 ```
 
 **A shortcut of the example.** The name of a result is the hash of its query, and the server keeps the query next to the result. When a result is no longer in memory, `show_dashboard` computes it again from its query: the data of the example do not change while the server runs, so the figures are those the model read. On live data, a server refuses instead ("call query_data again"), or keeps the results in a shared store.
@@ -9071,7 +9075,7 @@ Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `
 
 Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."
 
-The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client.
+The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/server#check-a-client) lists the steps to check a client.
 
 ## A live dashboard in a Claude artifact
 
@@ -9110,7 +9114,7 @@ The tool is the `run_queries` of the example server, with the protocol of `<sour
 When the person asks to save the artifact, the model calls `save_artifact({ title, html })` with the same HTML as the Claude artifact, or `save_artifact({ title, html, artifact })` to save a new version of an artifact saved before. Its description says to call it only then; there is no tool that shows an artifact in the conversation, and no "Explorer" button.
 
 - **Checked as a live dashboard**: `validate_dashboard` (named measures, a `<source-view>` checked by `check_view` as at each run, filters allowed), and `artifact_problems` of `bi_components.mcp_app`: no `table="q_..."` (an artifact has no state), no date written in the SQL of a view. Entries of state written in the HTML are removed. With errors, nothing is saved and the model reads them.
-- **Kept** with its title, its version (1, then one more each time the same `artifact` is saved), `created_at`, and its author: the identity of the token of the session (`get_access_token()`), none in the example, which has no authentication. The example keeps them in memory (`ArtifactStore`, lost at a restart): a real server keeps them in its database, with the same `save` and `get`.
+- **Kept** with its title, its version (1, then one more each time the same `artifact` is saved), `created_at`, and its author: the identity of the token of the session (`get_access_token()`), none in the example, which has no authentication. The example keeps them in memory (`MemoryArtifactStore` of `stores.py`, lost at a restart, hence one instance at most): a real server keeps them in its database, with a class of the same methods, `save`, `get` and `versions`, given to `create_app`.
 - **Answered** with `structuredContent: { id, version, url }`, `url` being `PUBLIC_URL/artifacts/{id}`.
 - **Served** at that address (`?version=n` for an earlier one) by a Host page, as every page that shows HTML written by a model: its title, its version, the time of its figures, and `artifact.js` of the example, which loads `bi-components-host.js` of the server and shows the HTML with `embedDashboard`, in a sandboxed frame (`sandbox="allow-scripts"`, no network). The scripts of the model run there, as in a Claude artifact, with no access to the origin of the server, its cookies or its API. `embedDashboard` leaves out the script line (jsDelivr) and the `layout.css` line, since the frame has both from the server, and keeps the `<source-view>` on the side of the Host: the page adds the SQL of a view to each query on its name (`view: { sql, date_column }`), and sends the queries of the frame to `PUBLIC_URL/api/queries`, answered by the same function, engine and rights as `run_queries` (`check_view` again at each run), with the session of whoever opens the page. The HTML reaches the page as data, JSON in a `<script type="application/json">` in which `<`, `>` and `&` are escaped, never as its markup.
 
@@ -9148,7 +9152,7 @@ What the library and the example are tested for:
 | | How |
 |---|---|
 | The protocol of the interface: initialize, the result of the tool, no tool called, theme, the arguments of the model never shown | Unit tests against a fake client (`tests/mcp_app.test.mjs`) |
-| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a live dashboard and filters refused), `run_queries` (a view outside the allowed tables refused), `save_artifact` (versions, a `q_` or a date in a view refused), the page of a saved artifact (a Host, its HTML as escaped JSON, the scripts of the model allowed) and `/api/queries` on a view, the data moved to end yesterday | `pytest docs/examples/mcp-app` with the in-memory client of FastMCP; over HTTP against the image, the page of a saved artifact drawn in Chromium, in its sandboxed frame, where a script of the artifact runs and cannot reach the page (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
+| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a live dashboard and filters refused), `run_queries` (a view outside the allowed tables refused), `save_artifact` (versions, a `q_` or a date in a view refused), the page of a saved artifact (a Host, its HTML as escaped JSON, the scripts of the model allowed) and `/api/queries` on a view, the data moved to end yesterday | `pytest docs/examples/server` with the in-memory client of FastMCP; over HTTP against the image, the page of a saved artifact drawn in Chromium, in its sandboxed frame, where a script of the artifact runs and cannot reach the page (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
 | A visual of the conversation drawn from its entries of state, with no call of a tool; a result the page does not hold says "figures not kept"; a tag that cites none says so | Browser test (`tests/e2e/pages/mcp_app.html`), and unit tests (`tests/state_results.test.mjs`) |
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, the height follows, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
@@ -9160,7 +9164,7 @@ What the library and the example are tested for:
 3. **Calls of `run_queries`.** A Claude artifact makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
-The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
+The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/server#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
 
 ## Not yet
 
@@ -9541,7 +9545,7 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 | Setup | In Python you write | Example |
 |---|---|---|
 | [2 · Your backend](backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI or Streamlit |
+| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit-basic/) |
 
 ## FastAPI in ten lines
 
@@ -9698,20 +9702,19 @@ The expressions are still read as DuckDB, the language of the library: the dashb
 
 One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 
-## Four examples, one engine
+## Three examples, one engine
 
-All four run on the same [file of measures](measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`semantic_engine.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py) only loads the data and declares a named query. The playground can also answer with [MetricFlow](semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.
+All three run on the same [file of measures](measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.
 
 | | What it is | Source |
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/), served by FastAPI** | Setup 3. A chat product: a static page and two endpoints, one for the configuration of the page, one for each batch of queries. The usual shape of a web application. | [`servers/fastapi`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi) |
-| **The same playground, served by Streamlit** | Setup 3. The same interface as one full-page Streamlit component of its own. Not online: run it on your machine. | [`servers/streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](mcp-apps.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
 
-The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame. The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers.
+The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
 
-Each example has a README with its commands: the [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/playground) (FastAPI or Streamlit, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
+Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
 
 ---
 

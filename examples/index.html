@@ -2634,8 +2634,8 @@
 <tbody>
 <tr>
 <td><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></td>
-<td>Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, <a href="../guides/semantic-layers/#metricflow">MetricFlow</a>, the <a href="../guides/semantic-layers/#dbt-semantic-layer">dbt Semantic Layer</a>, views written by the model, or <a href="../guides/semantic-layers/#cube">Cube</a>, row-level security for the viewer, and a hostile dashboard being stopped. Served by FastAPI; the same playground runs on Streamlit on your machine (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a>).</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">GitHub</a></td>
+<td>Recorded conversations on the left, the dashboards they produced on the right, with their HTML and the system prompt. No model; everything after it is real: the sandboxed frame, queries answered on the server by a file of measures, <a href="../guides/semantic-layers/#metricflow">MetricFlow</a>, the <a href="../guides/semantic-layers/#dbt-semantic-layer">dbt Semantic Layer</a>, views written by the model, or <a href="../guides/semantic-layers/#cube">Cube</a>, row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="sales-dashboard/">Sales dashboard</a></td>
@@ -2758,12 +2758,12 @@
 <tr>
 <td><a href="../guides/mcp-apps/#run-the-example">An MCP App</a></td>
 <td>An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code>.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="claude-artifact/">A live dashboard in a Claude artifact</a></td>
 <td>The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call <code>run_queries</code> of the MCP server above, with the rights of whoever opens it; <code>save_artifact</code> keeps it as a page of the server. <a href="../guides/conversations-and-artifacts/">Guide</a></td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app">GitHub</a></td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
 </tr>
 <tr>
 <td><a href="generative-ui/">Conversations in A2UI, json-render, Markdoc</a></td>
@@ -2810,9 +2810,9 @@
 python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8000</span>
 </code></pre></div>
 <p>Then open <a href="http://localhost:8000/docs/examples/sales-dashboard/">http://localhost:8000/docs/examples/sales-dashboard/</a>, or any other folder of plain HTML: <code>sales-dashboard-sandbox</code>, <code>sandbox-semantic-layer</code>, <code>sandbox-direct-queries</code>, <code>conversation-artifacts</code>, <code>cube-sandbox</code> (on the Cube of the site), <code>supabase-sandbox</code> (on the project of its <code>config.js</code>). The conversations in A2UI, json-render and Markdoc also need <code>npm run build:examples</code>. The pages load ECharts and DuckDB-WASM from jsDelivr; the sandboxed frames load only <code>dist/bi-components.js</code>.</p>
-<p>The Markdown examples are pages of the site, served by <code>mkdocs serve</code>. The FastAPI one needs the playground's server on another port:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
-<span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+<p>The Markdown examples are pages of the site, served by <code>mkdocs serve</code>. The FastAPI one needs the example server on another port:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/server/requirements.txt
+<span class="nv">CORS_ORIGINS</span><span class="o">=</span>http://127.0.0.1:8000<span class="w"> </span>uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/server<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <p>Then open <a href="http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries</a>, or its sandbox source, <a href="http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries">http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries</a> (with <code>python3 -m http.server 8000</code>).</p>
 <p>The React, Vue and Svelte apps run with <code>npm run dev</code>: see <a href="react-app/#run-it-locally">A React app</a>. The playground, the Streamlit example, the Cube server, the MCP server and the chats are applications: see their pages (<a href="cube/#run-it">Cube</a>, <a href="../guides/mcp-apps/#run-it-locally">MCP App</a>, <a href="ai-sdk/">AI SDK</a>, <a href="open-webui/">Open WebUI</a>) or their READMEs.</p>

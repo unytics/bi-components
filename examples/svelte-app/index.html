@@ -2943,7 +2943,7 @@
 <li>An <a href="https://svelte.dev/docs/svelte/@attach">attachment</a> (<code>{@attach sandbox}</code>) creates the frame when the <code>&lt;div&gt;</code> is in the page, and destroys it when it leaves. The module of the Host is imported there, in the browser.</li>
 <li><code>resolveQuery</code> (<code>src/lib/queries.js</code>, as in the React app) sends the queries of one render in one <code>POST</code>, with the viewer. It reads <code>profile</code> when a batch leaves: another viewer never creates the frame again. <code>$effect</code> calls <code>dashboard.setState</code>, and the dashboard asks again.</li>
 </ul>
-<p><strong>The server</strong> is the FastAPI server of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is: <code>POST api/queries</code> takes <code>{ profile, queries }</code> and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls <code>../playground/api/queries</code> and needs no CORS. In a real app, <code>profile</code> is not sent by the browser: the server reads who is looking from the session.</p>
+<p><strong>The server</strong> is the example server (FastAPI) of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is: <code>POST api/queries</code> takes <code>{ profile, queries }</code> and answers each query with the file of measures of the playground on DuckDB, after the row-level security of the viewer. On unytics.io the app and the server share one address, so the app calls <code>../playground/api/queries</code> and needs no CORS. In a real app, <code>profile</code> is not sent by the browser: the server reads who is looking from the session.</p>
 <h2 id="published-under-a-path">Published under a path<a class="headerlink" href="#published-under-a-path" title="Permanent link">¶</a></h2>
 <div class="highlight"><span class="filename">svelte-static/vite.config.js</span><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fileURLToPath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:url'</span><span class="p">;</span>
 <span class="k">import</span><span class="w"> </span><span class="nx">adapter</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sveltejs/adapter-static'</span><span class="p">;</span>
@@ -2984,8 +2984,8 @@ npm<span class="w"> </span>ci
 npm<span class="w"> </span>run<span class="w"> </span>dev
 </code></pre></div>
 <p>The sandbox app needs the FastAPI server. Start it, then the app in a second terminal:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/playground/servers/fastapi/requirements.txt
-uvicorn<span class="w"> </span>main:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/playground/servers/fastapi<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>docs/examples/server/requirements.txt
+uvicorn<span class="w"> </span>server:app<span class="w"> </span>--app-dir<span class="w"> </span>docs/examples/server<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>docs/examples/svelte-sandbox
 npm<span class="w"> </span>ci

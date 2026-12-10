@@ -2154,10 +2154,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#four-examples-one-engine" class="md-nav__link">
+  <a href="#three-examples-one-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Four examples, one engine
+        Three examples, one engine
       
     </span>
   </a>
@@ -2760,10 +2760,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#four-examples-one-engine" class="md-nav__link">
+  <a href="#three-examples-one-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Four examples, one engine
+        Three examples, one engine
       
     </span>
   </a>
@@ -2812,7 +2812,7 @@
 <tr>
 <td><a href="../sandbox/">3 · Sandbox</a></td>
 <td>The same endpoint and a page that calls <code>embedDashboard</code>, or one call in a Streamlit app</td>
-<td>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on FastAPI or Streamlit</td>
+<td>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on FastAPI, or one call in the <a href="https://unytics.io/bi-components/examples/streamlit-basic/">Streamlit example</a></td>
 </tr>
 </tbody>
 </table>
@@ -3025,8 +3025,8 @@
 <h2 id="the-same-rules-as-the-javascript">The same rules as the JavaScript<a class="headerlink" href="#the-same-rules-as-the-javascript" title="Permanent link">¶</a></h2>
 <p><code>validate_spec</code>, <code>restrict_filters</code>, <code>compile_sql</code> and <code>validate_dashboard</code> are ports of <code>sanitizeSpec</code>, <code>restrictFilters</code>, <code>compileSQL</code> and <code>validateDashboard</code>, which a JavaScript Host or a Node server uses. The test cases are data, in <a href="https://github.com/unytics/bi-components/tree/main/tests/fixtures"><code>tests/fixtures/</code></a>, read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.</p>
 <p>One difference matters. A named query (<code>dashboard.query('category_mix')</code>) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so <code>validate_spec</code> checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.</p>
-<h2 id="four-examples-one-engine">Four examples, one engine<a class="headerlink" href="#four-examples-one-engine" title="Permanent link">¶</a></h2>
-<p>All four run on the same <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/measures.yaml"><code>measures.yaml</code></a>, and the engine of the package: <code>load_measures(...).duckdb(connection)</code> calls <code>validate_spec</code> and <code>restrict_filters</code>, then looks the names up in the file. <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/playground/core/semantic_engine.py"><code>semantic_engine.py</code></a> only loads the data and declares a named query. The playground can also answer with <a href="../semantic-layers/#metricflow">MetricFlow</a>, on a dbt project with the same names: a choice of its account menu.</p>
+<h2 id="three-examples-one-engine">Three examples, one engine<a class="headerlink" href="#three-examples-one-engine" title="Permanent link">¶</a></h2>
+<p>All three run on the same <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml"><code>measures.yaml</code></a>, and the engine of the package: <code>load_measures(...).duckdb(connection)</code> calls <code>validate_spec</code> and <code>restrict_filters</code>, then looks the names up in the file. <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py"><code>engines/duckdb.py</code></a> wraps it and declares a named query; <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py"><code>demo_data.py</code></a> loads the data. The playground can also answer with <a href="../semantic-layers/#metricflow">MetricFlow</a>, on a dbt project with the same names: a choice of its account menu.</p>
 <table>
 <thead>
 <tr>
@@ -3042,14 +3042,9 @@
 <td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md"><code>fastapi-direct.md</code></a></td>
 </tr>
 <tr>
-<td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, served by FastAPI</strong></td>
-<td>Setup 3. A chat product: a static page and two endpoints, one for the configuration of the page, one for each batch of queries. The usual shape of a web application.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/fastapi"><code>servers/fastapi</code></a></td>
-</tr>
-<tr>
-<td><strong>The same playground, served by Streamlit</strong></td>
-<td>Setup 3. The same interface as one full-page Streamlit component of its own. Not online: run it on your machine.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground/servers/streamlit"><code>servers/streamlit</code></a></td>
+<td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on the example server</strong></td>
+<td>Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the <a href="../mcp-apps/">MCP server</a> of the examples.</td>
+<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server"><code>server</code></a></td>
 </tr>
 <tr>
 <td><strong><a href="https://unytics.io/bi-components/examples/streamlit-basic/">A dashboard in a Streamlit app</a></strong></td>
@@ -3058,8 +3053,8 @@
 </tr>
 </tbody>
 </table>
-<p>The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame. The two playground servers are interchangeable: one interface, one core, and a test checking that they give the same answers.</p>
-<p>Each example has a README with its commands: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/playground">playground</a> (FastAPI or Streamlit, Docker, deployment on Cloud Run) and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic"><code>streamlit-basic</code></a>.</p>
+<p>The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.</p>
+<p>Each example has a README with its commands: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">example server</a> (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic"><code>streamlit-basic</code></a>.</p>
 
 
 

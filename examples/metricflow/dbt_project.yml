@@ -1,6 +1,6 @@
 # A dbt project whose only job is to describe the orders of the examples to MetricFlow, the semantic layer of
 # dbt: the same measures and dimensions as docs/examples/data/measures.json and
-# docs/examples/playground/core/measures.yaml, under the same names. See docs/guides/semantic-layers.md.
+# docs/examples/server/engines/measures.yaml, under the same names. See docs/guides/semantic-layers.md.
 #
 #   cd docs/examples/metricflow
 #   dbt parse --profiles-dir .      # writes target/semantic_manifest.json; copy it here (indented or not)
