@@ -175,6 +175,9 @@ jobs:
           docker build -f docs/examples/server/Dockerfile -t bi-components-server .
           # The MCP server writes its own address in the page of its interface; the playground keeps its path
           docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp bi-components-server
+          # The basic Streamlit example, on its own image (deploy-streamlit-and-cube.yml)
+          docker build -f docs/examples/streamlit-basic/Dockerfile -t bi-components-streamlit-basic .
+          docker run -d --name streamlit-basic -p 8083:8080 bi-components-streamlit-basic
       - name: Install Playwright
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
@@ -186,9 +189,16 @@ jobs:
           AI_SDK_URL: http://localhost:8081/bi-components/examples/ai-sdk/live
           MCP_URL: http://localhost:8082/bi-components/examples/mcp-app/mcp
           PLAYGROUND_URL: http://localhost:8082/bi-components/examples/playground/
+      - name: The Streamlit example answers
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8083/bi-components/examples/streamlit-basic/_stcore/health && exit 0
+            sleep 2
+          done
+          exit 1
       - name: Logs of the applications
         if: always()
-        run: for app in ai-sdk server; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
+        run: for app in ai-sdk server streamlit-basic; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
 
   # <source-supabase> against a real Postgres and a real PostgREST (what a Supabase project runs): the roles and
   # auth.jwt() of Supabase (tests/fixtures/supabase/supabase.sql), sql/supabase/install.sql, the sample and its orders.
