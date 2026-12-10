@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>The same dashboard HTML: in a plain page</title>
+</head>
+<body>
+<!-- The fragment: the same text in same_html_claude.html, and what same_html_embed.html and the MCP App show
+     (tests/e2e/run.mjs checks that it is the same everywhere) -->
+<!-- fragment -->
+<script src="../../../dist/bi-components.js" defer></script>
+<h1>Revenue by region</h1>
+<value-filter dimension="region"></value-filter>
+<score-card title="Revenue" measure="revenue"></score-card>
+<bar-chart measure="revenue" by="region"></bar-chart>
+<!-- /fragment -->
+<!-- A page of its own says where its data is: here, an API (answered by the test) -->
+<source-api url="/fake-api/queries"></source-api>
+</body>
+</html>

@@ -43,7 +43,6 @@ export declare const TabGroup: Tag<A.TabGroupAttributes>;
 export declare const BiRow: Tag<A.BiRowAttributes>;
 export declare const BiDashboard: Tag<A.BiDashboardAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
-export declare const SourceClaudeMcp: Tag<A.SourceClaudeMcpAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
 export declare const MetricsExplorer: Tag<A.MetricsExplorerAttributes>;
 export declare const TablesList: Tag<A.TablesListAttributes>;

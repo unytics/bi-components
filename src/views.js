@@ -119,3 +119,46 @@ export function viewProblems(views, { tables = {}, maxViews = MAX_VIEWS } = {}) 
   }
   return problems;
 }
+
+// A query on a view leaves with its SQL, in the shape run_queries (docs/examples/mcp-app/server.py) and
+// bi_components.views take: { ...spec, view: { sql, date_column } }. The server checks it again at each run.
+// views: { name: { sql, date_column } } or a Map.
+export function withView(spec, views) {
+  if (spec?.mode !== 'table' || typeof spec.table !== 'string' || !views) {
+    return spec;
+  }
+  const view = views instanceof Map ? views.get(spec.table) : Object.hasOwn(views, spec.table) ? views[spec.table] : null;
+  return view ? { ...spec, view: { sql: view.sql, ...(view.date_column ? { date_column: view.date_column } : {}) } } : spec;
+}
+
+// The <source-view> elements of a page whose connector sends its queries to a server (<source-api>, a Claude
+// artifact): `register(config)` is the registerSource of the connector, `attach(spec)` the query as it leaves.
+// A view given or changed after a query on its name made the components ask again: `refresh()`.
+export function createPageViews(refresh) {
+  const views = new Map();
+  const asked = new Set();
+  return {
+    views,
+    attach(spec) {
+      if (spec?.mode === 'table' && typeof spec.table === 'string') {
+        asked.add(spec.table);
+      }
+      return withView(spec, views);
+    },
+    register({ name, sql, dateColumn } = {}) {
+      if (!name || typeof sql !== 'string') {
+        return false;
+      }
+      const view = { sql: sql.trim(), ...(dateColumn ? { date_column: dateColumn } : {}) };
+      const before = views.get(name);
+      if (before && before.sql === view.sql && before.date_column === view.date_column) {
+        return false;
+      }
+      views.set(name, view);
+      if (asked.has(name)) {
+        refresh();
+      }
+      return true;
+    },
+  };
+}

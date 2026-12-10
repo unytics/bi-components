@@ -122,21 +122,22 @@ def rules_text() -> str:
 
 def artifact_text(script: str = ARTIFACT_SCRIPT, tool: str = "run_queries") -> str:
     """A dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever opens it,
-    with their own rights, through `<source-claude-mcp>` (src/connectors/claude-mcp.js) and the tool `tool`."""
+    with their own rights, through the tool `tool`. The page is the HTML of show_dashboard and one script line: in
+    Claude, bi-components.js asks the first connector of the page that has `tool` (src/connectors/claude-mcp.js), and
+    show_dashboard accepts the script line as it is."""
     return "\n".join([
         "## A dashboard in a Claude artifact",
         "",
         "Only when asked for a dashboard to keep or share as an artifact: a page with no figure written in it, whose",
         f"components ask this connector when it is opened, with the rights of the viewer. The page calls {tool}: you do not.",
+        "The same tags as a live dashboard of show_dashboard, and this line first, with no source tag:",
         "",
         f'<script src="{script}" defer></script>',
-        '<source-claude-mcp server="NAME"></source-claude-mcp>',
-        '<period-filter default="90d"></period-filter>',
-        '<score-card measure="revenue"></score-card>',
         "",
-        f'NAME: this connector, as named in Claude. Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}.',
-        "Named measures only (no table, no <source-view>), no date written in the page: a <period-filter> with a relative",
-        "default (90d, mtd, last_month). Filters and clicks work as in a live dashboard.",
+        f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.',
+        "Named measures first; a <source-view> as in a live dashboard (the page sends its SQL with each query, checked",
+        "at each run), no table=\"q_...\". No date written in the page: a <period-filter> with a relative default (90d, mtd,",
+        "last_month). Filters and clicks work as in a live dashboard.",
     ])
 
 

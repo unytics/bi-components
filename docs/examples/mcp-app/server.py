@@ -12,8 +12,8 @@ Four tools, written with FastMCP on the modules of the Python package:
   result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with
   no query. A dashboard of measures only is live: its interface asks run_queries;
 - run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered
-  (answer_batch). Visible to the model too, so that a Claude artifact with source-claude-mcp can call it: an
-  artifact is not an MCP App, and does not see a tool kept for the app.
+  (answer_batch). Visible to the model too, so that a Claude artifact (bi-components.js in a page of claude.ai)
+  can call it: an artifact is not an MCP App, and does not see a tool kept for the app.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
 the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
@@ -337,23 +337,16 @@ def show_dashboard(
 def run_queries(
     queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
 ) -> ToolResult:
-    """Called by the dashboards themselves (the interface of show_dashboard, or a Claude artifact with
-    source-claude-mcp), not by the model: to read figures, call query_data. Answers each query of a batch:
+    """Called by the dashboards themselves (the interface of show_dashboard, a Claude artifact), not by the model:
+    to read figures, call query_data. Answers each query of a batch:
     structuredContent { answers: { id: { rows, meta } | { error } } }."""
     if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
         return refused(f"queries must be an object of at most {MAX_QUERIES} queries")
     computed_at = now()
 
-    def resolve(spec: Any) -> Any:
-        # A view of the dashboard (source-view): its SQL comes with the query (the interface keeps it, never the frame),
-        # and is checked again at each run (check_view) before it runs
-        if isinstance(spec, dict) and spec.get("mode") == "table" and isinstance(spec.get("view"), dict):
-            view = spec["view"]
-            token = registry.register([{"name": spec.get("table"), "sql": view.get("sql"), "date_column": view.get("date_column")}])
-            return engine.query({key: value for key, value in spec.items() if key != "view"}, RIGHTS, views=token)
-        return engine.query(spec, RIGHTS)
-
-    answers = answer_batch(queries, resolve, max_queries=MAX_QUERIES)["answers"]
+    # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the interface or the artifact
+    # keeps it, never the frame), and views_engine checks it again at each run (check_view) before it runs
+    answers = answer_batch(queries, lambda spec: engine.query(spec, RIGHTS), max_queries=MAX_QUERIES)["answers"]
     # The same limits as a result of query_data, and one for the whole batch: a page, not an export
     size = 0
     for name, answer in answers.items():

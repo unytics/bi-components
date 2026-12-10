@@ -87,6 +87,23 @@ ALWAYS_ACCEPTED = re.compile(r"^(data-|aria-|param-)|^(class|style|id|hidden|slo
 RESOURCES = {"script": "src", "link": "href", "img": "src", "iframe": "src"}
 LOCAL_ADDRESS = re.compile(r"^(data:|blob:|about:|#|javascript:)", re.IGNORECASE)
 
+# The lines that load the library itself, written for a page of its own (a Claude artifact): accepted and never
+# reported, the frame of embedDashboard removes them and has both (src/page_tags.js)
+LIBRARY_SCRIPT = re.compile(r"(?:^|/)bi-components(?:\.min)?\.js(?:[?#].*)?$", re.IGNORECASE)
+LAYOUT_STYLESHEET = re.compile(r"(?:^|/)layout(?:\.min)?\.css(?:[?#].*)?$", re.IGNORECASE)
+
+
+def is_page_tag(name: str, attributes: list[dict]) -> bool:
+    """Whether the opening tag `name` loads the library: `<script src=".../bi-components.js">` or `<link
+    rel="stylesheet" href=".../layout.css">` (isPageTag of src/page_tags.js)."""
+    values = {str(attribute["name"]).lower(): attribute.get("value") or "" for attribute in attributes or []}
+    if name == "script":
+        return bool(LIBRARY_SCRIPT.search(trim(values.get("src", ""))))
+    if name == "link":
+        return bool(re.search(r"(?:^|\s)stylesheet(?:\s|$)", values.get("rel", ""), re.IGNORECASE)) and bool(LAYOUT_STYLESHEET.search(trim(values.get("href", ""))))
+    return False
+
+
 # The content of these tags is not HTML
 RAW_TEXT = ("script", "style")
 # Elements that never have content: no closing tag
@@ -852,7 +869,7 @@ def validate_dashboard(
                 continue
 
         if name in RESOURCES:
-            if element["type"] == "open":
+            if element["type"] == "open" and not is_page_tag(name, element["attributes"]):
                 address = next((attribute["value"] for attribute in element["attributes"] if attribute["name"] == RESOURCES[name]), None)
                 address = trim(address) if address is not None else None
                 if sandbox and address and not LOCAL_ADDRESS.match(address):

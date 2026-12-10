@@ -268,5 +268,19 @@ def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypat
 def test_the_reference_says_how_to_write_a_dashboard_in_a_claude_artifact():
     text = call("bi_components_reference", {}).content[0].text
     assert "## A dashboard in a Claude artifact" in text
-    assert '<source-claude-mcp server="NAME"></source-claude-mcp>' in text
+    assert "with no source tag" in text
     assert '{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}' in text
+
+
+def test_the_html_of_an_artifact_is_shown_as_it_is():
+    # The same HTML as in a Claude artifact: its script line (and a layout.css) are accepted, the frame removes them
+    html = (
+        '<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>\n'
+        '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">\n'
+        '<period-filter default="90d"></period-filter>\n<bar-chart measure="revenue" by="region"></bar-chart>'
+    )
+    result = call("show_dashboard", {"html": html})
+    assert not result.is_error, result.content[0].text
+    # Any other script is still refused
+    refused = call("show_dashboard", {"html": '<script src="https://cdn.example/chart.js"></script>\n<bar-chart measure="revenue" by="region"></bar-chart>'})
+    assert refused.is_error and "cannot load an address" in refused.content[0].text

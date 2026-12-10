@@ -523,9 +523,19 @@ class _ViewsEngine:
 
     def query(self, payload: Any, row_level_filters: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
         """A query of the dashboard. `views`: the token of its views (`ViewRegistry.register`). A table-mode query
-        reads one of them; any other query goes to your engine."""
+        reads one of them; any other query goes to your engine.
+
+        A table-mode query may also carry its view: `{"mode": "table", "table": "top_stores", ...,
+        "view": {"sql", "date_column"}}`, as `<source-api>` and a Claude artifact send a `<source-view>` of their
+        page. It is checked here (`check_view`, then the database), at each run, before it runs."""
         if is_capabilities_query(payload):
             return {"capabilities": self.capabilities}
+        if isinstance(payload, dict) and payload.get("mode") == "table" and "view" in payload:
+            view = payload["view"]
+            if not isinstance(view, dict):
+                fail('"view" is { "sql": "select ...", "date_column": "..." }: the <source-view> of the table.')
+            payload = {key: value for key, value in payload.items() if key != "view"}
+            views = self.registry.register([{"name": payload.get("table"), "sql": view.get("sql"), "date_column": view.get("date_column")}])
         if not (isinstance(payload, dict) and payload.get("mode") == "table"):
             if views and isinstance(payload, dict) and isinstance(payload.get("filters"), dict):
                 # The filters of the page are shared by name: a click on a column of a view (region) is not a

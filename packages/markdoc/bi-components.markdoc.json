@@ -1852,42 +1852,6 @@
         }
       }
     },
-    "source-claude-mcp": {
-      "render": "source-claude-mcp",
-      "selfClosing": true,
-      "description": "A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights.",
-      "attributes": {
-        "server": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "The connector, as named in Claude.",
-          "required": true
-        },
-        "tool": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "run_queries by default."
-        },
-        "stale-time": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "How long kept figures stay fresh: 5m."
-        },
-        "refetch-interval": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "Asks again at this interval: 15m."
-        }
-      }
-    },
     "bar-chart-grid": {
       "render": "bar-chart-grid",
       "selfClosing": true,

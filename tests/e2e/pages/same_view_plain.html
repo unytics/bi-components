@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The same dashboard HTML with a view: in a plain page</title>
+</head>
+<body>
+<!-- The fragment: the same text in same_view_claude.html (tests/e2e/run.mjs checks it). Its <source-view> installs
+     no connector: it goes with the queries on its name, to the API here, to run_queries in a Claude artifact -->
+<!-- fragment -->
+<script src="../../../dist/bi-components.js" defer></script>
+<source-view name="by_region" date-column="day">select day, region, revenue from orders</source-view>
+<score-card title="Revenue" table="by_region" measure="sum(revenue)"></score-card>
+<bar-chart table="by_region" measure="sum(revenue)" by="region"></bar-chart>
+<!-- /fragment -->
+<source-api url="/fake-api/queries"></source-api>
+</body>
+</html>

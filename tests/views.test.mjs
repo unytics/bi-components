@@ -25,3 +25,14 @@ test('viewProblems says what can be said without reading the SQL', () => {
   const many = Array.from({ length: 3 }, (_, index) => ({ name: `v${index}`, sql: 'select 1', line: index + 1 }));
   assert.deepEqual(viewProblems(many, { maxViews: 2 }).map((problem) => [problem.code, problem.line]), [['view-limit', 3]]);
 });
+
+test('withView: a table-mode query on a view gets its SQL, in the shape of run_queries', async () => {
+  const { withView } = await import('../src/views.js');
+  const views = { top: { name: 'top', sql: 'select 1', date_column: 'day', line: 3 } };
+  assert.deepEqual(withView({ mode: 'table', table: 'top' }, views), { mode: 'table', table: 'top', view: { sql: 'select 1', date_column: 'day' } });
+  assert.deepEqual(withView({ mode: 'table', table: 'top' }, new Map([['top', { sql: 'select 2' }]])), { mode: 'table', table: 'top', view: { sql: 'select 2' } });
+  const other = { mode: 'table', table: 'orders' };
+  assert.equal(withView(other, views), other);
+  assert.equal(withView({ mode: 'semantic', table: 'top' }, views).view, undefined);
+  assert.equal(withView({ mode: 'table', table: 'toString' }, views).view, undefined);
+});

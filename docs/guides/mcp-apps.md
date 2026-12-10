@@ -117,18 +117,21 @@ The [README of the example](https://github.com/unytics/bi-components/tree/main/d
 
 ## A dashboard in a Claude artifact
 
-A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. With `<source-claude-mcp>`, the components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
+A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
+
+The page is the HTML of a live dashboard of `show_dashboard`, and one line that loads the library:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">
-
-<source-claude-mcp server="Sales MCP"></source-claude-mcp>
 <period-filter default="90d"></period-filter>
 <value-filter dimension="region"></value-filter>
 <score-card measure="revenue"></score-card>
 <bar-chart measure="revenue" by="region"></bar-chart>
 ```
+
+No source tag: where `window.claude.use` exists and the page names no source (`<source-api>`, `<source-table>`, `<source-cube>`, `<source-supabase>`), `bi-components.js` installs the connector of Claude itself. It asks `mcp.listTools()` and sends the queries to the first connector whose tools include `run_queries` (the servers of the artifact itself, `kind: "artifact"`, are left out); there is no tag nor attribute to name another. When none has it, the components and a status bar at the top of the page say so ("None of your connectors answers run_queries..."), with "Retry". DuckDB-WASM is never installed in such a page. A `<source-view>` is no source: its view goes with each table-mode query on its name, as `view: { sql, date_column }` (the shape `run_queries` of the example server takes, checked again at each run by `views_engine`). `claude.use("mcp")` can take up to a minute to answer `null` in a viewer that never answers: past 90 s (30 s for `listTools()`), the page says where to open the dashboard rather than wait.
+
+The same HTML works unchanged in the four places: `show_dashboard` (and the validators, in JavaScript and Python) accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, an MCP App, a page with a fake `window.claude` and a plain page.
 
 The artifact declares the capability it uses, the connector by its name in Claude and the one tool the page calls:
 
@@ -136,13 +139,15 @@ The artifact declares the capability it uses, the connector by its name in Claud
 { "mcp": { "servers": [{ "server": "Sales MCP", "tools": ["run_queries"] }] } }
 ```
 
+`listTools()` only lists the connectors of this declaration that the viewer has: the first one with `run_queries` is the one declared. Its answer, as the runtime of claude.ai documents it: `{ servers: [{ server, kind, authStatus, tools: [{ name, description }] }] }`.
+
 The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`reference_text(..., artifact=True)`): named measures only, no date written in the page (a `<period-filter>` with a relative default), filters and clicks as in a live dashboard.
 
-**How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (`stale-time`, 5 minutes, and `gc-time`, a day, by default): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
+**How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (5 minutes fresh, then a day unused: fixed): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
 
-**Errors.** Each code of the capability has its own text, in English and in French. A transient error (`server_unavailable`, `rate_limited`, `upstream_error`...) keeps the figures shown, and the element offers "Retry"; a refusal (`needs_reauth`, `server_not_connected`, `blocked_by_policy`, `approval_required`...) takes them away. A watch never asks the person for their approval: on `approval_required`, the element shows "Allow", which makes one call (`mcp.callTool`), the one that opens the request. Outside claude.ai (`window.claude.use("mcp")` gives `null`), each component says: "Open this dashboard in claude.ai, with the connector Sales MCP, to see its figures."
+**Errors.** Each code of the capability has its own text, in English and in French. A transient error (`server_unavailable`, `rate_limited`, `upstream_error`...) keeps the figures shown, and the status bar at the top of the page offers "Retry"; a refusal (`needs_reauth`, `server_not_connected`, `blocked_by_policy`, `approval_required`...) takes them away. A watch never asks the person for their approval: on `approval_required`, the status bar shows "Allow", which makes one call (`mcp.callTool`), the one that opens the request. Where `window.claude.use("mcp")` gives `null` (a copy of the page that cannot use connectors), each component says: "Open this dashboard in claude.ai, with the connector of its figures, to see them."
 
-**When the figures were computed.** Each answer has `meta.computed_at` (the server) and `meta.stored_at` (when Claude kept it); the element's `status`, also sent as a `bic:claude-mcp` event, gives the latest of each (`computedAt`, `storedAt`).
+**When the figures were computed.** Each answer has `meta.computed_at` (the server) and `meta.stored_at` (when Claude kept it); the `status` of `window.dashboard`, also sent to the document as a `bic:claude-mcp` event, gives the latest of each (`computedAt`, `storedAt`).
 
 ## Security
 

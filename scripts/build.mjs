@@ -6,6 +6,8 @@
 //   them from its own folder when a component needs them (src/libraries.js): ECharts for the first chart.
 // - dist/layout.css: the page around the components (rows, cards), src/layout.css as it is. Optional in a page of
 //   your own; embedDashboard gives it to its frames unless `layout: false`.
+// - dist/inter.woff2 (and inter-LICENSE.txt): the font Inter, which bi-components.js adds to a page of its own,
+//   with layout.css, when its <script> is a classic one (src/page_style.js).
 // - dist/conversation.css: the look of a conversation with a model (thread, messages, cards of dashboards),
 //   src/conversation.css as it is. For the page or the frame that shows a thread.
 // - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
@@ -133,6 +135,10 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
   // The look of a conversation with a model (src/conversation.css): the playground uses it for its thread
   copyFileSync(path.join(ROOT, 'src', 'conversation.css'), path.join(outdir, 'conversation.css'));
+  // The font of a page of its own (src/page_style.js): Inter, latin, every weight, with its license (SIL OFL)
+  const inter = path.dirname(require.resolve('@fontsource-variable/inter/package.json'));
+  copyFileSync(path.join(inter, 'files', 'inter-latin-wght-normal.woff2'), path.join(outdir, 'inter.woff2'));
+  copyFileSync(path.join(inter, 'LICENSE'), path.join(outdir, 'inter-LICENSE.txt'));
   return outdir;
 }
 

@@ -222,6 +222,8 @@ It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, anothe
 
 The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
 
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](sandbox.md#views-written-by-the-model).
+
 ## Who is looking
 
 Your server decides what each person may see. How it knows who is asking is up to you:

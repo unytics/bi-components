@@ -69,7 +69,12 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("## A dashboard in a Claude artifact", text)
         self.assertIn('<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>', text)
         self.assertIn('{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}', text)
-        self.assertIn("no date written in the page", text)
+        self.assertIn("No date written in the page", text)
+        # A <source-view> goes with the queries on its name: the server checks it at each run
+        self.assertIn("a <source-view> as in a live dashboard", text)
+        # No source tag: in Claude, bi-components.js finds the connector that has run_queries
+        self.assertNotIn("source-claude", text)
+        self.assertIn("with no source tag", text)
         self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, artifact="https://example.com/b.js"))
         # Short: it goes in a prompt
         self.assertLess(len(text) - len(reference_text(CAPABILITIES)), 900)
@@ -140,3 +145,19 @@ class ResultProblemsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArtifactHtmlTest(unittest.TestCase):
+    def test_the_html_of_an_artifact_passes_the_checks_of_show_dashboard(self):
+        from bi_components import validate_dashboard
+
+        html = (
+            '<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>\n'
+            '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css">\n'
+            '<score-card measure="revenue"></score-card>'
+        )
+        checked = validate_dashboard(html, setup="sandbox")
+        self.assertEqual((checked["errors"], checked["warnings"]), ([], []))
+        self.assertEqual(result_problems(html, {}), [])
+        other = validate_dashboard('<script src="https://cdn.example/chart.js"></script><score-card measure="revenue"></score-card>', setup="sandbox")
+        self.assertEqual([warning["code"] for warning in other["warnings"]], ["external-resource"])

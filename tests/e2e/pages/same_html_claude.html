@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>The same dashboard HTML: in a Claude artifact</title>
+  <!-- A fake window.claude, as claude.ai gives it to an artifact: no source tag, the connector is found by listTools() -->
+  <script src="fake_claude.js"></script>
+</head>
+<body>
+<!-- fragment -->
+<script src="../../../dist/bi-components.js" defer></script>
+<h1>Revenue by region</h1>
+<value-filter dimension="region"></value-filter>
+<score-card title="Revenue" measure="revenue"></score-card>
+<bar-chart measure="revenue" by="region"></bar-chart>
+<!-- /fragment -->
+</body>
+</html>

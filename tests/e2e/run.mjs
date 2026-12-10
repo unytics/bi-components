@@ -835,18 +835,21 @@ await check('source-api: one POST per batch, and the right connector after each 
   await page.close();
 });
 
-await check('source-claude-mcp: a Claude artifact answered by an MCP connector of the viewer (a fake window.claude)', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html`);
+await check('claude artifact: a page answered by an MCP connector of the viewer, with no source tag (a fake window.claude)', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/claude_artifact.html`);
   await settle(page);
   step('the figures Claude kept, then the fresh ones');
   const fake = () => page.evaluate(() => window.fakeClaude);
   assert.equal((await fake()).watches.length, 1);  // the filter, the card and the chart: one watch
   assert.deepEqual(Object.keys((await fake()).watches[0].input.queries), ['q1', 'q2', 'q3']);
   assert.deepEqual((await fake()).watches[0].options, { cache: { staleTime: 300000, gcTime: 86400000 } });
+  assert.equal((await fake()).lists, 1);  // the server: the first connector with run_queries
+  assert.equal(await page.evaluate(() => document.querySelectorAll('[data-bic-claude-status]').length), 1);
+  assert.equal(await page.evaluate(() => customElements.get('source-claude-mcp')), undefined);
   await page.waitForFunction(() => window.bic.text('score-card').includes('300'));
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
-  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').status.computedAt), '2026-12-10T02:00:00Z');
-  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.equal(await page.evaluate(() => window.dashboard.status.computedAt), '2026-12-10T02:00:00Z');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
   step('a click filters: a new watch, the previous one closed when no component shows it');
   await clickChart(page, page.mainFrame(), 'bar-chart', 'North');
   await page.waitForFunction(() => window.bic.text('score-card').includes('200'));
@@ -861,11 +864,11 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   await page.close();
 
   step('approval_required: "Allow" makes one call, then the figures come');
-  const approval = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=approval`);
+  const approval = await open(context, `${url}/tests/e2e/pages/claude_artifact.html?scenario=approval`);
   await settle(approval);
   assert.match(await text(approval, 'score-card'), /Autorisez ce tableau de bord à utiliser Sales MCP/);
-  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), false);
-  const button = approval.locator('source-claude-mcp button');
+  assert.equal(await approval.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), false);
+  const button = approval.locator('[data-bic-claude-status] button');
   assert.equal(await button.textContent(), 'Autoriser');
   assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 0);  // a watch never asks
   await button.click();
@@ -873,19 +876,213 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   await settle(approval);
   assert.ok((await states(approval)).every((state) => state.endsWith(':ready')), (await states(approval)).join(' '));
   assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 1);
-  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.equal(await approval.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
   assert.deepEqual(approval.problems, []);
   await approval.close();
 
-  step('outside claude.ai: every component says where to open the dashboard');
-  const none = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=none`);
+  step('claude.use("mcp") gives null: every component says where to open the dashboard');
+  const none = await open(context, `${url}/tests/e2e/pages/claude_artifact.html?scenario=null`);
   await settle(none);
-  assert.match(await text(none, 'score-card'), /Ouvrez ce tableau de bord dans claude\.ai, avec le connecteur Sales MCP/);
-  assert.match(await none.evaluate(() => document.querySelector('source-claude-mcp').shadowRoot.textContent), /Ouvrez ce tableau de bord/);
+  assert.match(await text(none, 'score-card'), /Ouvrez ce tableau de bord dans claude\.ai, avec le connecteur de ses chiffres/);
+  assert.match(await none.evaluate(() => document.querySelector('[data-bic-claude-status]').shadowRoot.textContent), /Ouvrez ce tableau de bord/);
   assert.equal(await none.evaluate(() => typeof window.dashboard.sql), 'undefined');  // no DuckDB in its place
   assert.deepEqual(none.problems, []);
   await none.close();
 });
+
+await check('the connector of a page: a source tag installs its own, else Claude in a page of Claude, else "No data source"; never DuckDB-WASM by default', async () => {
+  const watch = async (address) => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.duckdb = [];
+    page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('request', (request) => /duckdb/i.test(request.url()) && page.duckdb.push(request.url()));
+    await page.goto(address);
+    return page;
+  };
+
+  step('no source tag, no window.claude: each component says so, filters still work, no DuckDB-WASM');
+  const none = await watch(`${url}/tests/e2e/pages/no_source.html`);
+  await settle(none);
+  assert.match(await text(none, 'score-card'), /No data source/);
+  assert.equal(await none.evaluate(() => window.dashboard.noSource), true);
+  await none.evaluate(() => window.dashboard.filters.set('country', 'Germany'));
+  assert.equal(await none.evaluate(() => window.dashboard.filters.get('country')), 'Germany');
+  assert.deepEqual(none.duckdb, []);
+
+  step('a <source-table> added later installs DuckDB-WASM in its place: the components ask it again');
+  await none.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<source-table name="orders" url="../data/orders_sample.parquet" date-column="date"></source-table>'));
+  await none.waitForFunction(() => typeof window.dashboard.sql === 'function');
+  await none.waitForFunction(() => /Orders \d/.test(window.bic.text('score-card')), null, { timeout: 60000 });
+  assert.ok(none.duckdb.length > 0);
+  assert.deepEqual(none.problems, []);
+  await none.close();
+
+  step('a page of Claude with no tag: its connector, and DuckDB-WASM never downloaded');
+  const claude = await watch(`${url}/tests/e2e/pages/same_html_claude.html`);
+  await settle(claude);
+  await claude.waitForFunction(() => window.bic.text('score-card').includes('300'));
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.deepEqual(claude.duckdb, []);
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+});
+
+await check('the same HTML: one fragment, with its script line, in embedDashboard, an MCP App, a Claude artifact and a plain page', async () => {
+  const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
+  const fragment = fragmentOf('same_html_plain.html');
+  assert.equal(fragmentOf('same_html_claude.html'), fragment);
+  assert.match(fragment, /^<script src="[^"]*bi-components\.js" defer><\/script>\n/);
+  assert.doesNotMatch(fragment, /<source-/);
+  // The components of the fragment, drawn with the figures of the two regions (North 100, South 50)
+  async function drawn(frame, total) {
+    await settle(frame);
+    await frame.waitForFunction((value) => window.bic.text('score-card').includes(value), total, { timeout: 15000 });
+    assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready']);
+    assert.ok(await frame.evaluate(() => window.bic.find('value-filter').shadowRoot.textContent.includes('North')));
+    assert.deepEqual(await frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data), ['North', 'South']);
+  }
+
+  step('1. embedDashboard: the script line is removed, the frame has its own library');
+  const embed = await open(context, `${url}/tests/e2e/pages/same_html_embed.html`);
+  const frame = await dashboardFrame(embed);
+  await drawn(frame, '150');
+  assert.equal(await embed.evaluate(() => window.fragment), fragment);
+  assert.equal(await frame.evaluate(() => document.querySelectorAll('script[src*="bi-components.js"]').length), 1);  // the frame's, in its head
+  assert.equal(await frame.evaluate(() => document.body.querySelector('script')), null);
+  assert.equal(await frame.evaluate(() => document.getElementById('bic-layout')), null);  // its layout.css is the Host's
+  assert.deepEqual(embed.problems, []);
+  await embed.close();
+
+  step('2. an MCP App: the result of show_dashboard is the fragment, its queries go to run_queries');
+  const app = await open(context, `${url}/tests/e2e/pages/mcp_app.html?scenario=external`);
+  await app.addScriptTag({ url: `${url}/tests/e2e/pages/same_html_data.js` });
+  await app.evaluate(async () => {
+    const script = new URL('../../../dist/bi-components-host.js', location.href).href;
+    const resource = [
+      '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '</head>', '<body>', '<div id="dashboard"></div>',
+      '<script type="module">', `import { showMcpDashboard } from ${JSON.stringify(script)};`,
+      "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});", '<\/script>', '</body>', '</html>',
+    ].join('\n');
+    const html = await window.sameHtmlFragment();
+    window.startClient({ resource, domains: [new URL(script).origin], result: { content: [{ type: 'text', text: 'Dashboard shown.' }], structuredContent: { html } }, answer: async (queries) => window.sameHtmlRunQueries(queries) });
+  });
+  const appFrame = await dashboardFrame(app);
+  await drawn(appFrame, '150');
+  assert.ok((await app.evaluate(() => window.mcp.calls.length)) >= 1);
+  assert.equal(await appFrame.evaluate(() => document.body.querySelector('script')), null);
+  assert.deepEqual(app.problems, []);
+  await app.close();
+
+  step('3. a Claude artifact: no source tag, the connector that has run_queries is found, DuckDB never installed');
+  const claude = await open(context, `${url}/tests/e2e/pages/same_html_claude.html`);
+  await drawn(claude, '300');  // kept (x1), then fresh (x2)
+  const fake = await claude.evaluate(() => window.fakeClaude);
+  assert.equal(fake.lists, 1);
+  assert.ok(fake.watches.length >= 1);
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.equal(await claude.evaluate(() => document.querySelectorAll('[data-bic-claude-status]').length), 1);  // the status bar, put there by bi-components.js
+  assert.equal(await claude.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
+  assert.ok(await claude.evaluate(() => document.getElementById('bic-layout')?.href.endsWith('/dist/layout.css')));
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+
+  step('3b. a Claude artifact whose connectors have no run_queries: a clear message, and Retry');
+  const missing = await open(context, `${url}/tests/e2e/pages/same_html_claude.html?scenario=no-server`);
+  await settle(missing);
+  assert.match(await text(missing, 'score-card'), /Aucun de vos connecteurs ne répond à run_queries/);
+  assert.match(await missing.evaluate(() => document.querySelector('[data-bic-claude-status]').shadowRoot.textContent), /Aucun de vos connecteurs[^]*Réessayer/);
+  assert.equal(await missing.evaluate(() => window.fakeClaude.watches.length), 0);
+  assert.deepEqual(missing.problems, []);
+  await missing.close();
+
+  step('4. a plain page: its own source, and the look of a dashboard (layout.css, Inter) added by bi-components.js');
+  const plain = await context.newPage();
+  plain.problems = [];
+  plain.on('console', (message) => message.type() === 'error' && plain.problems.push(`console.error: ${message.text()}`));
+  plain.on('pageerror', (error) => plain.problems.push(`exception: ${error.message}`));
+  plain.on('requestfailed', (request) => plain.problems.push(`request failed: ${request.url().slice(0, 120)}`));
+  await plain.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answer = (spec) => {
+      const regions = [['North', 100], ['South', 50]].filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
+      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      return { rows: spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))], meta: {} };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  });
+  await plain.goto(`${url}/tests/e2e/pages/same_html_plain.html`);
+  await drawn(plain, '150');
+  assert.ok(await plain.evaluate(() => document.getElementById('bic-layout')?.href.endsWith('/dist/layout.css')));
+  assert.match(await plain.evaluate(() => document.getElementById('bic-font').textContent), /dist\/inter\.woff2/);
+  assert.match(await plain.evaluate(() => getComputedStyle(document.body).fontFamily), /Inter/);
+  await plain.evaluate(() => document.fonts.ready);
+  assert.ok(await plain.evaluate(() => document.fonts.check('16px Inter')));
+  assert.deepEqual(plain.problems, []);
+  await plain.close();
+});
+
+await check('the same HTML with a <source-view>: its view goes with the queries on its name, to run_queries and to <source-api>', async () => {
+  const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
+  assert.equal(fragmentOf('same_view_claude.html'), fragmentOf('same_view_plain.html'));
+  const VIEW = { sql: 'select day, region, revenue from orders', date_column: 'day' };
+  const duckdb = [];
+  async function load(file, route) {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('request', (request) => /duckdb/i.test(request.url()) && duckdb.push(request.url()));
+    await route?.(page);
+    await page.goto(`${url}/tests/e2e/pages/${file}`);
+    return page;
+  }
+  async function drawn(page, total) {
+    await settle(page);
+    await page.waitForFunction((value) => window.bic.text('score-card').includes(value), total, { timeout: 15000 });
+    assert.deepEqual(await states(page), ['score-card:ready', 'bar-chart:ready']);
+    assert.deepEqual(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data), ['North', 'South']);
+  }
+
+  step('1. a Claude artifact: the view is in the input of run_queries, DuckDB never downloaded');
+  const claude = await load('same_view_claude.html');
+  await drawn(claude, '300');  // kept (x1), then fresh (x2)
+  const sent = await claude.evaluate(() => window.fakeClaude.watches.flatMap((watch) => Object.values(watch.input.queries)));
+  assert.ok(sent.length >= 2);
+  for (const spec of sent) {
+    assert.equal(spec.mode, 'table');
+    assert.equal(spec.table, 'by_region');
+    assert.deepEqual(spec.view, VIEW);
+  }
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+
+  step('2. a plain page with <source-api>: the view is in the body of the request');
+  const posted = [];
+  const plain = await load('same_view_plain.html', (page) => page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answer = (spec) => {
+      posted.push(spec);
+      if (spec.mode === 'table' && !spec.view?.sql) {
+        return { error: `Unknown table: ${spec.table}` };
+      }
+      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      return { rows: spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)], meta: {} };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  }));
+  await drawn(plain, '150');
+  assert.ok(posted.length >= 2);
+  assert.ok(posted.every((spec) => spec.table === 'by_region' && JSON.stringify(spec.view) === JSON.stringify(VIEW)), JSON.stringify(posted));
+  assert.deepEqual(duckdb, []);
+  assert.deepEqual(plain.problems, []);
+  await plain.close();
+});
+
 
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);
@@ -4853,6 +5050,7 @@ await check('theme file: the colors, the palette, the font, the corners and the 
   assert.equal(fonts.filter, 'Georgia, serif');
   assert.equal(fonts.chart, 'Georgia, serif');
   assert.notEqual(fonts.page, 'Georgia, serif');
+  assert.equal(await page.evaluate(() => document.getElementById('bic-layout')), null);  // data-layout="false"
   assert.equal(fonts.theme, 'Georgia, serif');
 
   step('--bic-primary, --bic-radius and --bic-gap');

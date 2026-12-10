@@ -132,11 +132,12 @@ Two numbers, which move apart:
 | `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
 | `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](custom-charts.md)). Once. |
 | `ssf.js` | The same folder | When a score card has a spreadsheet format. Once. |
-| DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads. |
+| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>`, unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
+| DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads: only `<source-table>` installs it (a `<source-view>` uses the connector of the page). |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
 
-A page with `<source-api>`, and a sandboxed frame, download neither DuckDB-WASM nor its readers.
+A page with `<source-api>`, a page of Claude, a page with no source tag, and a sandboxed frame, download neither DuckDB-WASM nor its readers.
 
 ### Serving everything yourself
 

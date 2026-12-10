@@ -13,7 +13,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
 | [Layout](#layout) | `<tab-group>` |
-| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` `<source-claude-mcp>` |
+| [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
 The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
@@ -1034,7 +1034,9 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>`, one `<source-supabase>` or one `<source-claude-mcp>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
+
+A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
@@ -1058,7 +1060,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 ### Source view
 
-A SQL query over the tables of the page, used as a table. It takes `name` and `date-column` as above. A script reads it with `window.dashboard.query('top_days')`.
+A SQL query used as a table: `table="top_days"`. It takes `name` and `date-column` as above, and installs no connector. With `<source-table>`, it reads the tables of the page, and a script reads it with `window.dashboard.query('top_days')`; with `<source-api>` or in a Claude artifact, it reads the tables of the server, which checks its SQL at each query (see Data sources above).
 
 ``` html
 <source-view name="top_days">
@@ -1120,25 +1122,6 @@ Sends the queries of the page to a [Supabase](guides/supabase.md) project, from 
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
     Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/supabase.md).
-
-### Source Claude MCP
-
-In a Claude artifact: sends the queries of the page to an MCP connector of the person who looks at it, with their own connection and rights, through the capability of the page `window.claude.use("mcp")`. The tool, `run_queries` by default, takes `{"queries": {id: QuerySpec}}` and answers `{"answers": {id: {rows, meta} | {error}}}` in its `structuredContent`: the protocol of `<source-api>`. See [A dashboard in a Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact).
-
-``` html
-<source-claude-mcp server="Sales MCP"></source-claude-mcp>
-```
-
-??? info "Attributes of a source Claude MCP"
-    | Attribute | |
-    |---|---|
-    | `server` | The connector, as named in Claude and in the capability the artifact declares. |
-    | `tool` | The tool that answers a batch of queries: `run_queries` by default. |
-    | `stale-time` | How long the figures Claude keeps stay fresh (`5m` by default): older, they are shown at once, then asked again. A duration: `30s`, `5m`, `1h`, or seconds. |
-    | `refetch-interval` | Asks again at this interval while the page is open (`15m`). None by default. |
-    | `gc-time` | How long Claude keeps figures no page uses: `1d` by default. |
-
-    Outside claude.ai, every component says where to open the dashboard. The element shows what the viewer can do: "Allow" when the connector waits for their approval, "Retry" after an error that may pass. Its `status` property, also sent as a `bic:claude-mcp` event, gives `{ state, code, message, action, computedAt, storedAt }`; each answer has `meta.computed_at` (computed by the server) and `meta.stored_at` (kept by Claude).
 
 ## Explore a table
 
