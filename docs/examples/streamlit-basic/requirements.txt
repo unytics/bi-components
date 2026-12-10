@@ -1,0 +1,7 @@
+# The basic Streamlit example (app.py). Install from the root of the repository, after `npm ci && npm run build`:
+#   pip install -r docs/examples/streamlit-basic/requirements.txt
+streamlit>=1.56.0
+duckdb>=2.0.1
+# The Python package of BI Components, from this repository (it carries dist/). In an application of your own:
+# bi-components[streamlit,yaml]
+./python[yaml]

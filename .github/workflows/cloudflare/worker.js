@@ -1,6 +1,7 @@
 // Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
-// - the Python examples, the Cube of the Cube example and the example applications (the chat of the AI SDK, the MCP
-//   server) are forwarded to their Cloud Run service (see APPS), WebSockets included.
+// - the Python examples, the Cube of the Cube example and the example applications (the chat of the AI SDK, and the
+//   example server: the MCP server and the API of the playground, one service) are forwarded to their Cloud Run
+//   service (see APPS), WebSockets included.
 //   The path is kept as is: each application is served under its path (BASE_URL_PATH).
 // - addresses from before the project was renamed and its site reorganized are redirected for good:
 //     /static_bi/...                        -> /bi-components/...
@@ -23,14 +24,15 @@
 const SITE = '/bi-components';
 // Path of each application -> name of the variable holding the URL of its Cloud Run service
 const APPS = [
-  [`${SITE}/examples/playground`, 'PLAYGROUND_ORIGIN'],                      // served by FastAPI
+  // The example server (docs/examples/server): one service for the playground's page and API, and the MCP endpoint
+  [`${SITE}/examples/playground`, 'SERVER_ORIGIN'],
   [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
   // the REST API of Cube (docs/examples/cube), which the page examples/cube/ calls from the browser
   [`${SITE}/examples/cube-api`, 'CUBE_ORIGIN'],
   // The example applications (.github/workflows/deploy-example-apps.yml), under the page of their example, which
   // stays on the static site: examples/ai-sdk/ is the page, examples/ai-sdk/live/ the app
   [`${SITE}/examples/ai-sdk/live`, 'AI_SDK_ORIGIN'],
-  [`${SITE}/examples/mcp-app/mcp`, 'MCP_APP_ORIGIN'],          // the MCP endpoint, for Claude or another client
+  [`${SITE}/examples/mcp-app/mcp`, 'SERVER_ORIGIN'],           // the MCP endpoint, for Claude or another client
 ];
 // Never kept at the edge, whatever the cache rules of the zone say (a negative TTL means "do not cache"; it takes
 // precedence over cache rules since compatibility date 2025-04-02, see wrangler.toml)

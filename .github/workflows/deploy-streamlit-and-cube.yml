@@ -1,36 +1,35 @@
-# Deploys the Python examples to Cloud Run: one image, two services.
-#   the playground served by FastAPI, and the basic Streamlit example. (The same playground served by Streamlit,
-#   servers/streamlit, is in the image and tested, but not deployed: it was the same playground a second time.)
-# And the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the
-# browser: a third service, on its own image.
+# Deploys to Cloud Run the two examples that are not the example server, each on its own image:
+#   the basic Streamlit example (docs/examples/streamlit-basic/Dockerfile);
+#   the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the browser.
+# (The example server, the playground and the MCP server in one service, is deployed by deploy-example-apps.yml.)
 #
-# Then deploys the Cloudflare Worker that routes unytics.io to it (and to the example applications of
-# deploy-example-apps.yml).
+# Then deploys the Cloudflare Worker that routes unytics.io to them (and to the services of deploy-example-apps.yml).
 #
 # One-time setup (Google Cloud resources, then six repository secrets): see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
-name: Deploy playground
+name: Deploy Streamlit and Cube
 
 on:
   push:
     branches: [main]
     paths:
-      - 'docs/examples/playground/**'
       - 'docs/examples/streamlit-basic/**'
+      # The Streamlit example reads its data and its engine from the example server
+      - 'docs/examples/server/demo_data.py'
+      - 'docs/examples/server/engines/**'
       - 'docs/examples/cube/**'      # the Cube service: its configuration and data model
       - 'docs/examples/cube.md'      # the page whose token the Cube service must accept
-      - 'python/**'   # the Python package the image installs (its checks are the ones of the servers)
+      - 'python/**'   # the Python package the image installs
       - 'schema/**'   # the schemas of the contract, which the package carries
       - 'docs/examples/examples.css'
       - 'docs/examples/data/orders.csv'
-      - 'docs/examples/metricflow/semantic_manifest.json'   # read by the MetricFlow engine of the playground
       - 'tests/router_worker.test.mjs'
-      - '.github/workflows/deploy-playground.yml'
+      - '.github/workflows/deploy-streamlit-and-cube.yml'
       - '.github/workflows/cloudflare/**'
   workflow_dispatch:
 
 concurrency:
-  group: deploy-playground
+  group: deploy-streamlit-and-cube
   cancel-in-progress: false
 
 jobs:
@@ -41,14 +40,10 @@ jobs:
       id-token: write   # Workload Identity Federation
     env:
       # Cloud Run services (the Streamlit one keeps the name it was created with)
-      PLAYGROUND_SERVICE: bi-components-playground
       STREAMLIT_BASIC_SERVICE: bi-components-streamlit-example
       CUBE_SERVICE: bi-components-cube
       # The path of Cube's REST API under unytics.io (basePath of docs/examples/cube/cube.js)
       CUBE_BASE_PATH: /bi-components/examples/cube-api
-      # Where the "set this up at my company" button of the playground leads
-      CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
-      CONTACT_LABEL: Contact me on LinkedIn
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
     steps:
@@ -64,11 +59,11 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@v2
 
-      - name: Build the image (bundles BI Components and runs the tests)
+      - name: Build the image of the Streamlit example
         run: |
-          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA"
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit-basic:$GITHUB_SHA"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -f docs/examples/playground/Dockerfile -t "$IMAGE" .
+          docker build -f docs/examples/streamlit-basic/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Build the image of Cube (docs/examples/cube)
@@ -77,49 +72,20 @@ jobs:
           docker build -f docs/examples/cube/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
-      # Same image and service accounts for both services: SERVER chooses what runs (see the Dockerfile).
-      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only when the repository has the
-      # secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground
-      # shows the choice disabled, and the deploy goes on. --set-env-vars replaces every variable, so a secret
-      # removed from the repository is removed from the services too. BIC_VIEWS_SECRET, when the repository has it,
-      # signs the views of the "Exploration (views)" engine (without it, the playground signs with a public key).
-      - name: Deploy to Cloud Run
-        env:
-          BIC_VIEWS_SECRET: ${{ secrets.BIC_VIEWS_SECRET }}
-          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
-          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
-          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
+      # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity.
+      # The path and the allowed origin are in the image (docs/examples/streamlit-basic/Dockerfile).
+      - name: Deploy the Streamlit example to Cloud Run
         run: |
-          dbt_sl=""
-          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
-            dbt_sl="|DBT_SL_TOKEN=$DBT_SL_TOKEN|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
-            echo "The dbt Semantic Layer is on in the playground"
-          else
-            echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: the dbt Semantic Layer is off in the playground"
-          fi
-          if [ -n "$BIC_VIEWS_SECRET" ]; then
-            dbt_sl="$dbt_sl|BIC_VIEWS_SECRET=$BIC_VIEWS_SECRET"
-            echo "The views of the playground are signed with BIC_VIEWS_SECRET"
-          else
-            echo "No BIC_VIEWS_SECRET secret: the playground signs its views with a public key"
-          fi
-          deploy() {  # service, SERVER, path under unytics.io, more variables ("|NAME=value..."), extra flags
-            service=$1; server=$2; base=$3; more=$4; shift 4
-            gcloud run deploy "$service" \
-              --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
-              --project "$PROJECT_ID" \
-              --region "$REGION" \
-              --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
-              --allow-unauthenticated \
-              --cpu 1 --memory 1Gi \
-              --min-instances 0 \
-              --set-env-vars "^|^SERVER=$server|BASE_URL_PATH=$base|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
-              --quiet "$@"
-          }
-          # FastAPI keeps nothing between two requests: any instance can answer
-          deploy "$PLAYGROUND_SERVICE" fastapi bi-components/examples/playground "$dbt_sl" --max-instances 3 --timeout 60
-          # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance
-          deploy "$STREAMLIT_BASIC_SERVICE" streamlit-basic bi-components/examples/streamlit-basic "" --max-instances 1 --timeout 3600 --session-affinity
+          gcloud run deploy "$STREAMLIT_BASIC_SERVICE" \
+            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit-basic:$GITHUB_SHA" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --cpu 1 --memory 1Gi \
+            --min-instances 0 --max-instances 1 --timeout 3600 --session-affinity \
+            --clear-env-vars \
+            --quiet
 
       # Cube on the public sample orders. Its secret signs the tokens Cube accepts. The page examples/cube/ embeds a
       # long-lived token signed with the example's public secret (dev-secret-for-the-example): that is acceptable
@@ -164,7 +130,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: .github/workflows/cloudflare/deploy.sh "$PLAYGROUND_SERVICE" "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"
+        run: .github/workflows/cloudflare/deploy.sh "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"
 
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
@@ -190,12 +156,12 @@ jobs:
             echo "::warning::Cloudflare cache not purged ($what): the API token needs the Cache Purge permission (zone $ZONE_NAME)"
           }
           origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
-          prefixes() {  # host -> JSON list of the prefixes of the three applications on that host
+          prefixes() {  # host -> JSON list of the prefixes of the two applications on that host
             python3 -c 'import json, sys; host = sys.argv[1]; print(json.dumps([f"{host}/bi-components/examples/{app}" for app in sys.argv[2:]]))' \
-              "$1" playground streamlit-basic cube-api
+              "$1" streamlit-basic cube-api
           }
           purge "unytics.io" "{\"prefixes\": $(prefixes "$ZONE_NAME")}"
-          for service in "$PLAYGROUND_SERVICE" "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"; do
+          for service in "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"; do
             host=$(origin "$service")
             [ -n "$host" ] || { echo "::warning::No URL for $service: not purged"; continue; }
             purge "the service $service (as fetched by the Worker)" "{\"hosts\": [\"$host\"]}" "{\"prefixes\": $(prefixes "$host")}"

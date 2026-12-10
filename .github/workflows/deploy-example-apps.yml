@@ -1,13 +1,14 @@
 # Deploys the example applications to Cloud Run, one image and one service each:
 #   the chat of the AI SDK example (docs/examples/ai-sdk), in recorded mode: no model and no key are deployed,
 #   the recorded answers of lib/recorded.mjs reply;
-#   the MCP server of docs/examples/mcp-app (Python, FastMCP), a remote MCP server over streamable HTTP, read-only,
-#   on fake sales that never change.
+#   the example server (docs/examples/server, Python, FastAPI + FastMCP): the page and the API of the playground
+#   (examples/playground/) and a remote MCP server over streamable HTTP (examples/mcp-app/mcp), read-only, on fake
+#   data that never changes.
 # (The FastAPI app of docs/examples/cube, Dockerfile.app, is no longer deployed: the page examples/cube/ queries
-# the Cube of deploy-playground.yml from the browser. The job cube of tests.yml still builds and checks its image.)
+# the Cube of deploy-streamlit-and-cube.yml from the browser. The job cube of tests.yml still builds and checks its image.)
 # Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
 #
-# Same Google Cloud project, secrets and service accounts as deploy-playground.yml: see README.md in this folder.
+# Same Google Cloud project, secrets and service accounts as deploy-streamlit-and-cube.yml: see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
 name: Deploy example apps
 
@@ -16,9 +17,12 @@ on:
     branches: [main]
     paths:
       - 'docs/examples/ai-sdk/**'
-      - 'docs/examples/mcp-app/**'
+      - 'docs/examples/server/**'
       - 'docs/examples/data/**'
-      # The MCP server imports the Python package and its schemas (built in the image)
+      - 'docs/examples/metricflow/semantic_manifest.json'   # read by the MetricFlow engine of the playground
+      - 'docs/examples/examples.css'
+      - 'docs/assets/bi_components_logo.svg'                # the logo of the playground's page
+      # The server imports the Python package and its schemas (built in the image)
       - 'python/**'
       - 'schema/**'
       # The apps import src/ and dist/ of the repository (built in the images)
@@ -47,10 +51,15 @@ jobs:
       id-token: write   # Workload Identity Federation
     env:
       AI_SDK_SERVICE: bi-components-ai-sdk
-      MCP_APP_SERVICE: bi-components-mcp-app
+      # The example server: the playground and the MCP server
+      SERVER_SERVICE: bi-components-example-server
       # Their paths under unytics.io: under the page of each example, which stays on the static site
       AI_SDK_PATH: /bi-components/examples/ai-sdk/live
       MCP_APP_PATH: /bi-components/examples/mcp-app/mcp
+      PLAYGROUND_PATH: /bi-components/examples/playground
+      # Where the "set this up at my company" button of the playground leads
+      CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
+      CONTACT_LABEL: Contact me on LinkedIn
       SITE: https://unytics.io
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
@@ -71,18 +80,42 @@ jobs:
       - name: Build the images
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile mcp-app=docs/examples/mcp-app/Dockerfile; do
+          for pair in ai-sdk=docs/examples/ai-sdk/Dockerfile server=docs/examples/server/Dockerfile; do
             image="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/${pair%%=*}:$GITHUB_SHA"
             docker build -f "${pair#*=}" -t "$image" .
             docker push "$image"
           done
 
       # None runs without visitors. The chat keeps nothing between two requests (2 instances at most); it answers with
-      # its recorded answers (no MODEL, no key). The MCP server keeps the results of query_data in memory: one
-      # instance at most, and PUBLIC_URL, the address its interface loads the library from (the policy of the
-      # resource names its origin). --set-env-vars replaces every variable.
+      # its recorded answers (no MODEL, no key). The example server keeps the results of query_data and the saved
+      # dashboards in memory (stores.py): one instance at most, or a dashboard saved on one instance would be missing
+      # on the next. PUBLIC_URL is the address of its MCP endpoint (its interface loads the library from there, and
+      # the policy of the resource names its origin), PLAYGROUND_PATH the path of the playground.
+      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only when the repository has the
+      # secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground
+      # shows the choice disabled, and the deploy goes on. BIC_VIEWS_SECRET, when the repository has it, signs the
+      # views of the "Exploration (views)" engine (without it, the server signs with a public key).
+      # --set-env-vars replaces every variable, so a secret removed from the repository is removed from the service too.
       - name: Deploy to Cloud Run
+        env:
+          BIC_VIEWS_SECRET: ${{ secrets.BIC_VIEWS_SECRET }}
+          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
+          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
+          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
         run: |
+          more=""
+          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
+            more="|DBT_SL_TOKEN=$DBT_SL_TOKEN|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
+            echo "The dbt Semantic Layer is on in the playground"
+          else
+            echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: the dbt Semantic Layer is off in the playground"
+          fi
+          if [ -n "$BIC_VIEWS_SECRET" ]; then
+            more="$more|BIC_VIEWS_SECRET=$BIC_VIEWS_SECRET"
+            echo "The views of the playground are signed with BIC_VIEWS_SECRET"
+          else
+            echo "No BIC_VIEWS_SECRET secret: the playground signs its views with a public key"
+          fi
           deploy() {  # service, image, max instances, more flags
             service=$1; image=$2; max=$3; shift 3
             gcloud run deploy "$service" \
@@ -96,7 +129,8 @@ jobs:
               --quiet "$@"
           }
           deploy "$AI_SDK_SERVICE" ai-sdk 2
-          deploy "$MCP_APP_SERVICE" mcp-app 1 --set-env-vars "PUBLIC_URL=$SITE$MCP_APP_PATH"
+          deploy "$SERVER_SERVICE" server 1 \
+            --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more"
 
       # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
       - name: Check the services
@@ -116,22 +150,59 @@ jobs:
           url="$(origin "$AI_SDK_SERVICE")$AI_SDK_PATH"
           wait_for "$AI_SDK_SERVICE: the page" 'Recorded answers' "$url"
           wait_for "$AI_SDK_SERVICE: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
-          wait_for "$MCP_APP_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+          wait_for "$SERVER_SERVICE: the playground" '"engines"' "$(origin "$SERVER_SERVICE")$PLAYGROUND_PATH/api/config"
+          wait_for "$SERVER_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
-            "$(origin "$MCP_APP_SERVICE")$MCP_APP_PATH"
+            "$(origin "$SERVER_SERVICE")$MCP_APP_PATH"
 
-      # Cloudflare Worker on unytics.io: each application path -> its service, the Python examples of
-      # deploy-playground.yml included. See .github/workflows/cloudflare. The service URLs contain secret values
+      # Cloudflare Worker on unytics.io: each application path -> its service, the Streamlit example and Cube of
+      # deploy-streamlit-and-cube.yml included. See .github/workflows/cloudflare. The service URLs contain secret values
       # (region, project number): deploy.sh reads and uses them itself.
       - name: Deploy the Cloudflare Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$MCP_APP_SERVICE"
+        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$SERVER_SERVICE"
+
+      # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
+      # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
+      # of the service (*.run.app), not under unytics.io: both are purged. Same token and permission as the purge of
+      # publish-docs.yml ("Cache Purge" on the zone unytics.io); without it, the deploy is done and this step only warns.
+      - name: Purge the applications from the Cloudflare cache
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ZONE_NAME: unytics.io
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::warning::No CLOUDFLARE_API_TOKEN: the Cloudflare cache was not purged"; exit 0; }
+          api=https://api.cloudflare.com/client/v4
+          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/zones?name=$ZONE_NAME" | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"][0]["id"])') \
+            || { echo "::warning::Cloudflare cache not purged: the zone could not be read with this token"; exit 0; }
+          purge() {  # what (for the log), JSON body, then other bodies to try if the first is refused
+            what=$1; shift
+            for body in "$@"; do
+              answer=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+                --data "$body" "$api/zones/$zone/purge_cache" || true)
+              if echo "$answer" | grep -q '"success": *true'; then echo "Cloudflare cache purged: $what"; return 0; fi
+              echo "Refused: $(echo "$answer" | python3 -c 'import json, sys; print([e.get("message") for e in json.load(sys.stdin).get("errors", [])])' 2>/dev/null || echo "$answer")"
+            done
+            echo "::warning::Cloudflare cache not purged ($what): the API token needs the Cache Purge permission (zone $ZONE_NAME)"
+          }
+          origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
+          prefixes() {  # host -> JSON list of the prefixes of the applications of the example server on that host
+            python3 -c 'import json, sys; host = sys.argv[1]; print(json.dumps([f"{host}/bi-components/examples/{app}" for app in sys.argv[2:]]))' \
+              "$1" playground mcp-app/mcp
+          }
+          purge "unytics.io" "{\"prefixes\": $(prefixes "$ZONE_NAME")}"
+          for service in "$SERVER_SERVICE"; do
+            host=$(origin "$service")
+            [ -n "$host" ] || { echo "::warning::No URL for $service: not purged"; continue; }
+            purge "the service $service (as fetched by the Worker)" "{\"hosts\": [\"$host\"]}" "{\"prefixes\": $(prefixes "$host")}"
+          done
 
       # The applications on unytics.io, in Chromium: a recorded question draws a dashboard whose queries are
       # answered; the MCP server lists its tools, serves its interface and the library, and answers query_data,
-      # show_dashboard (with the rows of the result) and run_queries
+      # show_dashboard (with the rows of the result) and run_queries; the playground serves its page, its
+      # configuration and answers its queries with the rights of a profile
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -139,4 +210,4 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
-          AI_SDK_URL="$SITE$AI_SDK_PATH" MCP_URL="$SITE$MCP_APP_PATH" CI=1 node tests/example_apps.live.mjs
+          AI_SDK_URL="$SITE$AI_SDK_PATH" MCP_URL="$SITE$MCP_APP_PATH" PLAYGROUND_URL="$SITE$PLAYGROUND_PATH/" CI=1 node tests/example_apps.live.mjs
