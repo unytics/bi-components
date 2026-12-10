@@ -1550,6 +1550,7 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
+- **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP Apps](guides/mcp-apps.md#two-kinds-of-dashboards)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. Next to live components, the filters of the page serve those; in a page of frozen figures only, a `<period-filter>`, `<value-filter>` or `<option-filter>` is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
 - **It follows the theme** of the page: see [Theme, layout, formats, language](guides/customization.md).
 - **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
 
@@ -8212,6 +8213,8 @@ The server has four tools and one resource:
 
 A tag whose `table` names an entry of state in the page reads it (`src/state_results.js`): the rows are already aggregated, never aggregated again, and no query leaves. The client keeps the result of the tool with the conversation: reopened, the visual shows the same figures, the ones the model read. A tag that cites a result the page does not hold says "figures not kept"; it never asks the engine instead. Only the server writes these entries: one written by the model is removed.
 
+These figures are frozen: nothing in them is clickable. A click on a bar, a legend or a row filters nothing and highlights nothing, and the filters of the page do not change them (hover and tooltips stay). `validate_dashboard` refuses a `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard whose every component cites a result (`frozen-filter`); next to a live component, the filters are allowed and serve that one only. To filter and explore, make a live dashboard or an artifact.
+
 **A live dashboard**, when the person asks for one: named measures and dimensions, without `table`. It has no state: its interface asks `run_queries`, and filters, periods and comparisons work. A `<source-view>` is allowed for what the measures cannot say; `embedDashboard` keeps it from the frame, and the interface sends its SQL with each query, which the server checks again at each run.
 
 ### The interface
@@ -10746,6 +10749,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
+| `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard whose every component reads a result of `query_data` (`table="q_..."`): frozen figures are never filtered. Allowed next to a live component, which the filter serves. |
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
 | `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |

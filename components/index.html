@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/b73848b6f763/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/b53c24db7a77/">
 </head>
   
   
@@ -4596,11 +4596,12 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It shows its error</strong>: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.</li>
 <li><strong>It filters the page</strong>: a click on a value of its <code>by</code> dimension selects it, <code>Ctrl</code> / <code>Cmd</code> + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.</li>
 <li><strong>Its legend filters too</strong>, when it lists values of a dimension (a chart with <code>breakdown-by</code>, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with <code>breakdown-by</code> keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.</li>
+<li><strong>Frozen figures do neither.</strong> A component whose <code>table</code> cites a result of <code>query_data</code> (<code>table="q_..."</code>, rows written in the page, see <a href="../guides/mcp-apps/#two-kinds-of-dashboards">MCP Apps</a>) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. Next to live components, the filters of the page serve those; in a page of frozen figures only, a <code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code> or <code>&lt;option-filter&gt;</code> is an error of the validator (<code>frozen-filter</code>). To explore, make a live dashboard.</li>
 <li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, layout, formats, language</a>.</li>
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/b73848b6f763/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/b53c24db7a77/bi-components.js"></script>
 
 
 

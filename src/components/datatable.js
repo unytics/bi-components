@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml } from './base_chart.js';
 import { parseFormat, readDelta, ruleOf } from '../format.js';
-import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
+import { displayName, namedIn, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { sparklinePoints } from './sparkline.js';
 import {
@@ -176,7 +176,8 @@ class DataTable extends ChartElement {
         this.page = 0;
         this.render();
       }
-      else if (row && this.by && this.row_values?.[row.dataset.index] !== undefined) {
+      // (a row of frozen figures filters nothing)
+      else if (row && this.by && !this.frozen && this.row_values?.[row.dataset.index] !== undefined) {
         const value = this.row_values[row.dataset.index];
         this.dashboard.filters.toggle(this.by, value, { multi: event.ctrlKey || event.metaKey });
       }
@@ -386,7 +387,7 @@ class DataTable extends ChartElement {
     const link_column = template && typeof this.dashboard.open === 'function' ? pickColumns(linkNames(template).slice(0, 1), names)[0] : undefined;
     const by = this.by;
     // Only values are highlighted: a condition on the dimension (a range) selects no row
-    const selection = (by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
+    const selection = this.selected_values(by);
     // (the total row is another answer, with its own `meta`)
     const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : column.sparkline_of ? null : row[column.name]);
     // A delta is written with its sign: +4.2%
@@ -433,7 +434,7 @@ class DataTable extends ChartElement {
       column.name, column.label, arrow(column), ` class="${[column.number ? 'number' : '', column.width ? 'bic-wide' : ''].filter(Boolean).join(' ')}"${width(column)}`,
     ))).join('');
     const body = shown.map((row, index) => `
-      <tr data-index="${index}" ${by ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
+      <tr data-index="${index}" ${by && !this.frozen ? 'data-value' : ''} class="${by && selection.includes(String(row[by])) ? 'selected' : ''}">
         ${columns.map((column) => cell(row, column)).join('')}
       </tr>
     `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(this.msg('table.no_match'))}</td></tr>`;
@@ -689,7 +690,7 @@ class DataTable extends ChartElement {
     this.page = page.page;
     const by = this.by;
     this.row_values = shown.map((row) => (by ? row.data[by] : undefined));
-    const selection = (by ? selectedValues(this.dashboard.filters.get(by)) : []).map(String);
+    const selection = this.selected_values(by);
 
     // The header. The engine cannot sort on one value of the breakdown: only the "Total" column sorts.
     const arrow = (name) => (spec.sort_by !== name ? '' : spec.sort_ascending ? ' ▲' : ' ▼');
@@ -717,7 +718,7 @@ class DataTable extends ChartElement {
     };
     const body = shown.map((row, index) => {
       const classes = [row.kind === 'subtotal' ? 'bic-subtotal' : '', by && selection.includes(String(row.data[by])) ? 'selected' : ''].filter(Boolean).join(' ');
-      return `<tr data-index="${index}" ${by ? 'data-value' : ''} class="${classes}">${columns.map((column, i) => cell(row, column, i)).join('')}</tr>`;
+      return `<tr data-index="${index}" ${by && !this.frozen ? 'data-value' : ''} class="${classes}">${columns.map((column, i) => cell(row, column, i)).join('')}</tr>`;
     }).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(this.msg('table.no_match'))}</td></tr>`;
     const foot = !grid.total ? '' : `<tfoot><tr>${columns.map((column, index) => (
       index === 0 ? `<td>${escapeHtml(this.msg('table.total'))}</td>` :

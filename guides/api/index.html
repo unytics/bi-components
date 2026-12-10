@@ -3413,6 +3413,10 @@
 <td>With <code>capabilities</code>: a tag with <code>table</code> for an engine that does not accept SQL expressions, or a measure (or a <code>&lt;value-filter&gt;</code> without <code>choices</code>) for one that does not accept named measures.</td>
 </tr>
 <tr>
+<td><code>frozen-filter</code></td>
+<td>A <code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code> or <code>&lt;option-filter&gt;</code> in a dashboard whose every component reads a result of <code>query_data</code> (<code>table="q_..."</code>): frozen figures are never filtered. Allowed next to a live component, which the filter serves.</td>
+</tr>
+<tr>
 <td><code>comparison-not-accepted</code></td>
 <td>With <code>capabilities</code>: a <code>compare</code>, or a choice of <code>&lt;option-filter option="period_comparison_method"&gt;</code>, that is not one of its comparisons.</td>
 </tr>
