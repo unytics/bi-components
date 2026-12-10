@@ -345,3 +345,20 @@ test('claude.use("mcp") that never answers: the page says where to open it, afte
   await assert.rejects(dashboard.query(card('revenue')), { message: 'Open this dashboard in claude.ai, with the connector of its figures, to see them.' });
   assert.equal(statuses.at(-1).state, 'unavailable');
 });
+
+test('<source-view>: its view leaves with the table-mode queries on its name, in the input of run_queries', async () => {
+  const { dashboard, watches, changes } = setup({ reply: ({ queries }) => ({ structuredContent: { answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { rows: [{ n: 1 }] }])) } }) });
+  await dashboard.registerSource({ name: 'top_regions', sql: 'select region, revenue from orders', dateColumn: 'day' });
+  assert.deepEqual(changes, []);  // nothing asked yet
+  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'orders', metrics: ['count(*)'] });
+  const [onView, onTable] = watches.map((watch) => Object.values(watch.input.queries)[0]);
+  assert.deepEqual(onView.view, { sql: 'select region, revenue from orders', date_column: 'day' });
+  assert.equal(onView.mode, 'table');
+  assert.equal(onTable.view, undefined);
+  // Another SQL: the components ask again, a new watch (its input is not the same)
+  await dashboard.registerSource({ name: 'top_regions', sql: 'select region from orders' });
+  assert.deepEqual(changes, ['variables']);
+  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  assert.deepEqual(Object.values(watches.at(-1).input.queries)[0].view, { sql: 'select region from orders' });
+});

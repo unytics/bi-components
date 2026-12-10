@@ -1,7 +1,7 @@
-// Declares data sources to the duckdb-wasm connector, which they install when the page has another one
-// (a page reached without reloading, after a page with <source-api>). In a sandboxed iframe the data lives
-// on the Host, and these elements are not defined.
-import { whenDashboard, watchAttributes } from './base_chart.js';
+// <source-table> declares a table to the duckdb-wasm connector, which it installs (also when the page has another
+// one: a page reached without reloading, after a page with <source-api>). <source-view> gives a view to the connector
+// of the page, whichever it is. In a sandboxed iframe the data lives on the Host, and these elements are not defined.
+import { followDashboard, whenDashboard, watchAttributes } from './base_chart.js';
 import { useDuckDB } from '../connectors/duckdb-wasm.js';
 
 
@@ -59,32 +59,44 @@ class SourceTable extends HTMLElement {
 
 // <source-view name="top_companies">select company, max(stock_value) as top from stocks group by 1</source-view>
 // The view can be used as `table="top_companies"` or as a named query: `window.dashboard.query('top_companies')`.
+// It installs no connector: it gives its view to the one of the page, again each time another one is installed.
+// DuckDB-WASM (<source-table>) makes it a view of its database; <source-api> and a Claude artifact send it with
+// each query on its name, for the server to check and run (bi_components.views); Cube and Supabase have none.
 class SourceView extends HTMLElement {
 
-  async connectedCallback() {
-    useDuckDB();
+  connectedCallback() {
     if (this.sql === undefined) {
       this.sql = this.textContent;
       this.textContent = '';
     }
     this.stop_watching?.();
-    this.stop_watching = watchAttributes(this, () => this.register(true));
-    await this.register();
+    this.stop_following?.();
+    this.stop_watching = watchAttributes(this, () => this.register(window.dashboard, true));
+    this.stop_following = followDashboard((dashboard) => this.register(dashboard));
   }
 
   disconnectedCallback() {
     this.stop_watching?.();
+    this.stop_following?.();
   }
 
-  async register(force = false) {
+  async register(dashboard, force = false) {
     this.name = this.getAttribute('name');
-    const dashboard = await whenDashboard();
-    await dashboard.registerSource({
-      name: this.name,
-      sql: this.sql,
-      dateColumn: this.getAttribute('date-column') || undefined,
-      force,
-    });
+    if (typeof dashboard?.registerSource !== 'function') {
+      return;
+    }
+    try {
+      await dashboard.registerSource({
+        name: this.name,
+        sql: this.sql,
+        dateColumn: this.getAttribute('date-column') || undefined,
+        force,
+      });
+    }
+    catch (error) {
+      console.error(`<source-view name="${this.name}">:`, error);
+      return;
+    }
     this.dispatchEvent(new CustomEvent(`data-loaded:${this.name}`, { bubbles: true, composed: true }));
   }
 

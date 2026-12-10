@@ -344,16 +344,9 @@ def run_queries(
         return refused(f"queries must be an object of at most {MAX_QUERIES} queries")
     computed_at = now()
 
-    def resolve(spec: Any) -> Any:
-        # A view of the dashboard (source-view): its SQL comes with the query (the interface keeps it, never the frame),
-        # and is checked again at each run (check_view) before it runs
-        if isinstance(spec, dict) and spec.get("mode") == "table" and isinstance(spec.get("view"), dict):
-            view = spec["view"]
-            token = registry.register([{"name": spec.get("table"), "sql": view.get("sql"), "date_column": view.get("date_column")}])
-            return engine.query({key: value for key, value in spec.items() if key != "view"}, RIGHTS, views=token)
-        return engine.query(spec, RIGHTS)
-
-    answers = answer_batch(queries, resolve, max_queries=MAX_QUERIES)["answers"]
+    # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the interface or the artifact
+    # keeps it, never the frame), and views_engine checks it again at each run (check_view) before it runs
+    answers = answer_batch(queries, lambda spec: engine.query(spec, RIGHTS), max_queries=MAX_QUERIES)["answers"]
     # The same limits as a result of query_data, and one for the whole batch: a page, not an export
     size = 0
     for name, answer in answers.items():

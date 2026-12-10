@@ -394,8 +394,8 @@ function duckdb() {
   return duckdbDashboard;
 }
 
-// Called by <source-table> and <source-view>, the only ones that install DuckDB-WASM: it is no connector by default
-// (src/connectors/no_source.js). A page reached without reloading (instant navigation) may come after a page whose
+// Called by <source-table>, the only element that installs DuckDB-WASM: it is no connector by default
+// (src/connectors/no_source.js). A <source-view> gives its view to whatever connector the page has. A page reached without reloading (instant navigation) may come after a page whose
 // <source-api>, <source-cube> or <source-supabase> installed another connector.
 export function useDuckDB() {
   if (window.dashboard !== duckdb()) {

@@ -1034,7 +1034,9 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has either `<source-table>` and `<source-view>` elements, or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` and `<source-view>` only), and a source tag added later installs its connector. The one exception is a `<source-view>` for an engine that takes [views](guides/sandbox.md#views-written-by-the-model): the server checks and runs it, and the frame never gets its SQL.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
+
+A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
@@ -1058,7 +1060,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 ### Source view
 
-A SQL query over the tables of the page, used as a table. It takes `name` and `date-column` as above. A script reads it with `window.dashboard.query('top_days')`.
+A SQL query used as a table: `table="top_days"`. It takes `name` and `date-column` as above, and installs no connector. With `<source-table>`, it reads the tables of the page, and a script reads it with `window.dashboard.query('top_days')`; with `<source-api>` or in a Claude artifact, it reads the tables of the server, which checks its SQL at each query (see Data sources above).
 
 ``` html
 <source-view name="top_days">

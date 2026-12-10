@@ -69,7 +69,9 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("## A dashboard in a Claude artifact", text)
         self.assertIn('<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>', text)
         self.assertIn('{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}', text)
-        self.assertIn("no date written in the page", text)
+        self.assertIn("No date written in the page", text)
+        # A <source-view> goes with the queries on its name: the server checks it at each run
+        self.assertIn("a <source-view> as in a live dashboard", text)
         # No source tag: in Claude, bi-components.js finds the connector that has run_queries
         self.assertNotIn("source-claude", text)
         self.assertIn("with no source tag", text)

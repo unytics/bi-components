@@ -135,8 +135,9 @@ def artifact_text(script: str = ARTIFACT_SCRIPT, tool: str = "run_queries") -> s
         f'<script src="{script}" defer></script>',
         "",
         f'Declare the capability {{"mcp": {{"servers": [{{"server": "NAME", "tools": ["{tool}"]}}]}}}}, NAME: this connector as named in Claude.',
-        "Named measures only (no table, no <source-view>), no date written in the page: a <period-filter> with a relative",
-        "default (90d, mtd, last_month). Filters and clicks work as in a live dashboard.",
+        "Named measures first; a <source-view> as in a live dashboard (the page sends its SQL with each query, checked",
+        "at each run), no table=\"q_...\". No date written in the page: a <period-filter> with a relative default (90d, mtd,",
+        "last_month). Filters and clicks work as in a live dashboard.",
     ])
 
 

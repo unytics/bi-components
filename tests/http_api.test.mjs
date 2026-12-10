@@ -126,3 +126,29 @@ test('a link of a table opens in a new tab that does not know the page', async (
   await dashboard.open('https://shop.example.com/stores/M001');
   assert.deepEqual(opened, [['https://shop.example.com/stores/M001', '_blank', 'noopener,noreferrer']]);
 });
+
+test('<source-view>: its view leaves with every table-mode query on its name, and a view given late asks again', async () => {
+  const { dashboard, requests } = setup({ reply: ({ queries }) => ({ answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { rows: [{ n: 1 }] }])) }) });
+  const changes = [];
+  dashboard.subscribe((change) => changes.push(change.type));
+  // Asked before the view was given: sent without it, then asked again once it is there
+  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  assert.equal(Object.values(requests[0].body.queries)[0].view, undefined);
+  await dashboard.registerSource({ name: 'top_regions', sql: '  select region, revenue from orders  ', dateColumn: 'day' });
+  assert.deepEqual(changes, ['variables']);
+  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'orders', metrics: ['count(*)'] });
+  await dashboard.query({ mode: 'semantic', metrics: ['revenue'] });
+  const [onView, onTable, semantic] = requests.slice(1).map((request) => Object.values(request.body.queries)[0]);
+  assert.deepEqual(onView.view, { sql: 'select region, revenue from orders', date_column: 'day' });
+  assert.equal(onView.table, 'top_regions');
+  assert.equal(onTable.view, undefined);
+  assert.equal(semantic.view, undefined);
+  // The same view again changes nothing; another SQL asks again
+  await dashboard.registerSource({ name: 'top_regions', sql: 'select region, revenue from orders', dateColumn: 'day' });
+  assert.deepEqual(changes, ['variables']);
+  await dashboard.registerSource({ name: 'top_regions', sql: 'select region from orders' });
+  assert.deepEqual(changes, ['variables', 'variables']);
+  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  assert.deepEqual(Object.values(requests.at(-1).body.queries)[0].view, { sql: 'select region from orders' });
+});

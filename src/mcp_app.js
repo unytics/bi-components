@@ -20,7 +20,7 @@
 
 import { embedDashboard } from './connectors/host-bridge.js';
 import { describeView } from './host_view.js';
-import { extractViews } from './views.js';
+import { extractViews, withView } from './views.js';
 
 export const MCP_APP_PROTOCOL_VERSION = '2026-01-26';
 
@@ -160,8 +160,7 @@ export function startMcpApp(options) {
   // of the dashboard leaves with the SQL of the view, which embedDashboard kept from the frame: the server checks it
   // again at each run.
   function resolveQuery(spec) {
-    const view = spec.mode === 'table' && Object.hasOwn(views, spec.table) ? views[spec.table] : null;
-    const sent = view ? { ...spec, view: { sql: view.sql, ...(view.date_column ? { date_column: view.date_column } : {}) } } : spec;
+    const sent = withView(spec, views);
     return new Promise((resolve, reject) => {
       queue.push({ id: `q${++queryCount}`, spec: sent, resolve, reject });
       if (queue.length >= maxQueriesPerCall) {

@@ -292,6 +292,9 @@ test('cube: the connector answers the components, page options named in params i
   assert.ok(types.includes('query') && types.includes('query_refused'), types.join());
   const refused = win.events.find((event) => event.detail?.type === 'query_refused');
   assert.equal(refused.detail.refused_by, 'cube');
+  // A <source-view>: Cube has no views, the components that read one say so
+  await dashboard.registerSource({ name: 'top_regions', sql: 'select 1' });
+  await assert.rejects(dashboard.query({ table: 'top_regions', metrics: ['count(*)'] }), /The view top_regions cannot be read: views \(<source-view>\) are not supported by this source/);
   // No address: every query says what to write
   const lost = createCubeConnector({}, { win });
   await assert.rejects(lost.query({ mode: 'semantic', metrics: ['revenue'] }), /No address for Cube: <source-cube url=/);

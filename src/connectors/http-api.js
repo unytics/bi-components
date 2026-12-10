@@ -25,6 +25,7 @@ import { saveFile } from '../export.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
+import { createPageViews } from '../views.js';
 
 // Charts (sent at once) and score cards of the same render leave in the same request.
 const BATCH_WINDOW_MS = 10;
@@ -75,9 +76,14 @@ export function createHttpConnector(settings, options = {}) {
 // `{ answers: { id: { rows, meta } | { error } } }`, or throws (every query of the batch fails with its message).
 // Batching, the latest query of each component, timeouts and the `bic:event` events are here: <source-api>
 // and <source-cube> (cube.js) share them.
-// options: { batchWindowMs, maxQueriesPerRequest, win, refusedBy }
+// A <source-view> of the page: its view goes with every table-mode query on its name, as `view: { sql, date_column }`
+// (bi_components.views checks it on the server), unless `views: false` (Cube, Supabase): the components that
+// read it then say that this source has no views.
+// options: { batchWindowMs, maxQueriesPerRequest, win, refusedBy, views }
 export function createBatchConnector(send, options = {}) {
   const win = options.win || globalThis.window;
+  const sendsViews = options.views !== false;
+  const pageViews = createPageViews(() => dashboard.refresh());
   const batchWindowMs = options.batchWindowMs ?? BATCH_WINDOW_MS;
   const maxQueries = options.maxQueriesPerRequest || MAX_QUERIES_PER_REQUEST;
   const refusedBy = options.refusedBy || 'server';
@@ -150,6 +156,7 @@ export function createBatchConnector(send, options = {}) {
         const filters = dashboard.filters.getAll();
         spec = { mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
       }
+      spec = pageViews.attach(spec);
       const caller = { id: `q${++sequence}`, spec, resolve, reject, key, started: clock() };
       if (key !== undefined) {
         const previous = latest.get(key);
@@ -159,6 +166,10 @@ export function createBatchConnector(send, options = {}) {
           previous.reject(Object.assign(new Error('Replaced by a newer query'), { name: 'AbortError' }));
         }
         latest.set(key, caller);
+      }
+      if (spec.view && !sendsViews) {
+        settle(caller, { error: msg('error.view_unsupported', { table: spec.table }, win.document?.documentElement) });
+        return;
       }
       caller.timer = win.setTimeout(() => settle(caller, { error: msg('error.timeout', { seconds: formatValue(timeoutMs / 1000) }) }), timeoutMs);
       waiting.push(caller);
@@ -176,6 +187,11 @@ export function createBatchConnector(send, options = {}) {
     download: (file) => saveFile(file, win.document),
     // A link of a table: a new tab, which does not know this page
     open: (url) => { win.open(url, '_blank', 'noopener,noreferrer'); },
+    registerSource: (source) => {
+      if (!pageViews.register(source) && typeof source?.sql !== 'string') {
+        console.warn('registerSource is ignored by this connector: <source-table> installs its own (DuckDB-WASM).');
+      }
+    },
   });
   // Every component asks again (as when the Host changes the variables)
   dashboard.refresh = () => emit('variables');

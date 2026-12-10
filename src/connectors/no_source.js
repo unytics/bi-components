@@ -1,19 +1,20 @@
 // Which connector a page of its own gets (bi-components.js, outside a frame of embedDashboard):
 //
-// - a source tag installs its own: <source-api> (http-api.js), <source-cube>, <source-supabase>, <source-table> and
-//   <source-view> (DuckDB-WASM, duckdb-wasm.js). A source tag added later (a page reached without reloading) installs
+// - a source tag installs its own: <source-api> (http-api.js), <source-cube>, <source-supabase> and <source-table>
+//   (DuckDB-WASM, duckdb-wasm.js). A source tag added later (a page reached without reloading) installs
 //   its connector then, in place of the one below: the components ask it again ("dashboard-ready");
 // - no source tag, in a page of Claude (`window.claude.use`): the MCP connector of the viewer (claude-mcp.js);
 // - no source tag anywhere else: a dashboard with no data. Its components say "No data source" rather than wait
 //   for ever; filters, theme and the figures kept in the page (table="q_...") work as everywhere.
 //
-// DuckDB-WASM is never a connector by default: only <source-table> and <source-view> install it.
+// DuckDB-WASM is never a connector by default: only <source-table> installs it. A <source-view> is no source: it gives
+// its view to the connector chosen here (sent with the queries on its name, in a page of Claude).
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { saveFile } from '../export.js';
 import { msg } from '../i18n.js';
 import { inClaude, installClaude } from './claude-mcp.js';
 
-export const SOURCE_TAGS = 'source-api, source-cube, source-supabase, source-table, source-view';
+export const SOURCE_TAGS = 'source-api, source-cube, source-supabase, source-table';
 
 // The dashboard of a page with no source: every query fails with a text for the person, in the language of the page
 export function createNoSourceDashboard(win = globalThis.window) {

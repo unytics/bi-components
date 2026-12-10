@@ -41,14 +41,15 @@ test('no source tag: the connector of Claude in a page of Claude, else the dashb
 });
 
 test('a source tag, or a connector already there, keeps its own: nothing is installed', async () => {
-  for (const source of ['source-api', 'source-cube', 'source-supabase', 'source-table', 'source-view']) {
+  for (const source of ['source-api', 'source-cube', 'source-supabase', 'source-table']) {
     for (const claude of [true, false]) {
       const page = fakePage({ sources: [source], claude });
       assert.equal(await chooseConnector(page.win, page.options), null, source);
       assert.deepEqual(page.installed, [], source);
     }
   }
-  assert.deepEqual(SOURCE_TAGS.split(', '), ['source-api', 'source-cube', 'source-supabase', 'source-table', 'source-view']);
+  // A <source-view> is no source: it gives its view to the connector chosen here
+  assert.deepEqual(SOURCE_TAGS.split(', '), ['source-api', 'source-cube', 'source-supabase', 'source-table']);
   const installed = fakePage({ dashboard: { query() {} } });
   assert.equal(await chooseConnector(installed.win, installed.options), null);
   // An element with id="dashboard" is not a connector

@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import Conversation, QueryError, capabilities, load_measures, validate_dashboard  # noqa: E402
+from bi_components import answer_batch  # noqa: E402
 from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, view_problems, views_engine  # noqa: E402
 
 try:
@@ -190,6 +191,28 @@ class EngineTest(unittest.TestCase):
             self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, token="forged.token")
         with self.assertRaisesRegex(QueryError, "Unknown table"):
             self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, token="")
+
+    def test_a_query_may_carry_its_view_as_source_api_and_an_artifact_send_it(self):
+        # <source-api> and a Claude artifact send the <source-view> of their page with each query on its name: checked
+        # here (check_view, then the database) at each run, with the rights of the viewer
+        view = {"sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"}
+        spec = {"mode": "table", "table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"], "view": view}
+        answer = self.engine.query(spec, {"country": ["France"]})
+        self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
+        self.assertEqual([row["country"] for row in answer["rows"]], ["France"])
+        self.assertEqual(answer_batch({"queries": {"q1": spec}}, lambda query: self.engine.query(query, {}))["answers"]["q1"]["meta"]["view"], "by_region")
+        refused = (
+            ({"sql": "select * from information_schema.tables"}, "may not read"),
+            ({"sql": "select * from read_parquet('s3://bucket/x.parquet')"}, "table function"),
+            ({"sql": "delete from orders"}, "not one SELECT"),
+            ({"sql": "select country from orders", "date_column": "day"}, "not a column of the view"),
+            ("select 1", "the <source-view> of the table"),
+        )
+        for bad, message in refused:
+            with self.subTest(view=bad), self.assertRaisesRegex(QueryError, message):
+                self.engine.query({**spec, "view": bad}, {})
+        answers = answer_batch({"queries": {"q1": {**spec, "view": {"sql": "drop table orders"}}}}, lambda query: self.engine.query(query, {}))["answers"]
+        self.assertIn("not one SELECT", answers["q1"]["error"])
 
     def test_other_queries_go_to_the_engine(self):
         answer = self.engine.query({"mode": "semantic", "metrics": ["revenue"]}, {}, views=self.token)

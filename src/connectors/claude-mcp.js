@@ -38,6 +38,7 @@ import { saveFile } from '../export.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
+import { createPageViews } from '../views.js';
 
 const BATCH_WINDOW_MS = 10;
 const MAX_QUERIES_PER_REQUEST = 100;
@@ -475,6 +476,8 @@ export function createClaudeMcpConnector(options = {}) {
         const filters = dashboard.filters.getAll();
         spec = { mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
       }
+      // A query on a <source-view> of the page leaves with its SQL, which the server checks at each run
+      spec = pageViews.attach(spec);
       const caller = { spec, specKey: stableKey(spec), resolve, reject, key, timeoutMs, started: clock() };
       if (key !== undefined) {
         const previous = latest.get(key);
@@ -593,6 +596,7 @@ export function createClaudeMcpConnector(options = {}) {
     return true;
   }
 
+  const pageViews = createPageViews(() => emit('variables'));
   const { dashboard, emit } = createDashboard({
     query,
     ready: () => {
@@ -601,6 +605,12 @@ export function createClaudeMcpConnector(options = {}) {
     },
     download: (file) => saveFile(file, win.document),
     open: (url) => { win.open(url, '_blank', 'noopener,noreferrer'); },
+    // <source-view>: kept here, sent with the queries on its name
+    registerSource: (source) => {
+      if (!pageViews.register(source) && typeof source?.sql !== 'string') {
+        console.warn('registerSource is ignored by this connector: <source-table> installs its own (DuckDB-WASM).');
+      }
+    },
   });
   Object.assign(dashboard, { refresh, approve });
   Object.defineProperties(dashboard, {

@@ -1025,6 +1025,65 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   await plain.close();
 });
 
+await check('the same HTML with a <source-view>: its view goes with the queries on its name, to run_queries and to <source-api>', async () => {
+  const fragmentOf = (file) => readFileSync(path.join(ROOT, 'tests/e2e/pages', file), 'utf8').split('<!-- fragment -->\n')[1].split('<!-- /fragment -->')[0];
+  assert.equal(fragmentOf('same_view_claude.html'), fragmentOf('same_view_plain.html'));
+  const VIEW = { sql: 'select day, region, revenue from orders', date_column: 'day' };
+  const duckdb = [];
+  async function load(file, route) {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('request', (request) => /duckdb/i.test(request.url()) && duckdb.push(request.url()));
+    await route?.(page);
+    await page.goto(`${url}/tests/e2e/pages/${file}`);
+    return page;
+  }
+  async function drawn(page, total) {
+    await settle(page);
+    await page.waitForFunction((value) => window.bic.text('score-card').includes(value), total, { timeout: 15000 });
+    assert.deepEqual(await states(page), ['score-card:ready', 'bar-chart:ready']);
+    assert.deepEqual(await page.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data), ['North', 'South']);
+  }
+
+  step('1. a Claude artifact: the view is in the input of run_queries, DuckDB never downloaded');
+  const claude = await load('same_view_claude.html');
+  await drawn(claude, '300');  // kept (x1), then fresh (x2)
+  const sent = await claude.evaluate(() => window.fakeClaude.watches.flatMap((watch) => Object.values(watch.input.queries)));
+  assert.ok(sent.length >= 2);
+  for (const spec of sent) {
+    assert.equal(spec.mode, 'table');
+    assert.equal(spec.table, 'by_region');
+    assert.deepEqual(spec.view, VIEW);
+  }
+  assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
+  assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
+  assert.deepEqual(claude.problems, []);
+  await claude.close();
+
+  step('2. a plain page with <source-api>: the view is in the body of the request');
+  const posted = [];
+  const plain = await load('same_view_plain.html', (page) => page.route('**/fake-api/queries', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    const answer = (spec) => {
+      posted.push(spec);
+      if (spec.mode === 'table' && !spec.view?.sql) {
+        return { error: `Unknown table: ${spec.table}` };
+      }
+      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      return { rows: spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)], meta: {} };
+    };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+  }));
+  await drawn(plain, '150');
+  assert.ok(posted.length >= 2);
+  assert.ok(posted.every((spec) => spec.table === 'by_region' && JSON.stringify(spec.view) === JSON.stringify(VIEW)), JSON.stringify(posted));
+  assert.deepEqual(duckdb, []);
+  assert.deepEqual(plain.problems, []);
+  await plain.close();
+});
+
+
 await check('standalone: Parquet, CSV, JSON and records load, and every SQL type becomes a plain value', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/formats.html`);
   await settle(page);

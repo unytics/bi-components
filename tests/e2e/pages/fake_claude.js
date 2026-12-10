@@ -6,6 +6,7 @@
 // - approval: the watches fail with approval_required until a call (callTool) is made;
 // - no-server: no connector of the page has run_queries;
 // - null: claude.use("mcp") gives null (a copy of the page that cannot use connectors).
+// A table-mode query is answered only with its view (a <source-view> of the page, sent as `view: { sql }`).
 // window.fakeClaude records what the page asked.
 (() => {
   const scenario = new URLSearchParams(location.search).get('scenario') || 'cached';
@@ -13,6 +14,10 @@
   const record = window.fakeClaude = { watches: [], calls: [], lists: 0, open: 0, approved: false };
 
   function answer(spec, factor) {
+    // A table of the page is a <source-view>: the server only knows it by the view sent with the query
+    if (spec.mode === 'table' && !spec.view?.sql) {
+      return { error: `Unknown table: ${spec.table}` };
+    }
     const regions = Object.entries(REGIONS).filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
     const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount * factor]));
     const rows = spec.dimensions?.includes('region')

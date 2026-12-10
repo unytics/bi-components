@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The same dashboard HTML with a view: in a Claude artifact</title>
+  <script src="fake_claude.js"></script>
+</head>
+<body>
+<!-- fragment -->
+<script src="../../../dist/bi-components.js" defer></script>
+<source-view name="by_region" date-column="day">select day, region, revenue from orders</source-view>
+<score-card title="Revenue" table="by_region" measure="sum(revenue)"></score-card>
+<bar-chart table="by_region" measure="sum(revenue)" by="region"></bar-chart>
+<!-- /fragment -->
+</body>
+</html>
