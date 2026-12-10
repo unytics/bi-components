@@ -4991,6 +4991,7 @@ await check('theme file: the colors, the palette, the font, the corners and the 
   assert.equal(fonts.filter, 'Georgia, serif');
   assert.equal(fonts.chart, 'Georgia, serif');
   assert.notEqual(fonts.page, 'Georgia, serif');
+  assert.equal(await page.evaluate(() => document.getElementById('bic-layout')), null);  // data-layout="false"
   assert.equal(fonts.theme, 'Georgia, serif');
 
   step('--bic-primary, --bic-radius and --bic-gap');

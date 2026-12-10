@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <title>A theme file: colors, palette, font and corners of every component and chart</title>
-  <script src="../../../dist/bi-components.js" defer></script>
+  <!-- data-layout="false": no layout.css nor Inter added, the page keeps its own font (only the components read --bic-font) -->
+  <script src="../../../dist/bi-components.js" data-layout="false" defer></script>
   <!-- After the components: the theme file still wins over their defaults -->
   <link rel="stylesheet" href="theme_brand.css">
 </head>
