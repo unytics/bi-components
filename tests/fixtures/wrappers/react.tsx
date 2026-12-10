@@ -30,7 +30,7 @@ export function Generated({ html }: { html: string }) {
       ref={dashboard}
       html={html}
       resolveQuery={async (spec) => ({ rows: [], spec })}
-      components="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js"
+      components="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js"
       resources={['/brand/bi-components-theme.css']}
       theme="dark"
       autoHeight

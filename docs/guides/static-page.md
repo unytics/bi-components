@@ -208,7 +208,7 @@ The figures below are read from `orders.parquet`, published every night.
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
 ```
 
 - With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.

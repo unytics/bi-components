@@ -256,8 +256,8 @@ A Host uses five files, in one folder, and loads only the first itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 56 kB |
-| `bi-components.js` | In each frame: the components | 107 kB, downloaded once for every frame |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 59 kB |
+| `bi-components.js` | In each frame: the components | 115 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
 | `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
