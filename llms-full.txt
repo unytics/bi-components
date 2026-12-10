@@ -1226,7 +1226,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector.
 
 A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
@@ -1550,7 +1550,7 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
-- **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP Apps](guides/mcp-apps.md#two-kinds-of-dashboards)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. Next to live components, the filters of the page serve those; in a page of frozen figures only, a `<period-filter>`, `<value-filter>` or `<option-filter>` is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
+- **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP Apps](guides/mcp-apps.md#frozen-figures-in-the-conversation-live-dashboards-in-artifacts)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A `<period-filter>`, `<value-filter>` or `<option-filter>` in a page with frozen figures is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
 - **It follows the theme** of the page: see [Theme, layout, formats, language](guides/customization.md).
 - **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
 
@@ -5579,7 +5579,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](mcp-apps.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A dashboard in a Claude artifact](mcp-apps.md#a-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](mcp-apps.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -8186,23 +8186,25 @@ Address: https://unytics.io/bi-components/guides/mcp-apps/
 
 # MCP Apps: a dashboard in the conversation
 
-Give an assistant one MCP server, and "how did the stores do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get one that filters and compares, on data the server checked for this user.
+Give an assistant one MCP server, and "how did the stores do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
 This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
 ## How it works
 
-The server has four tools and one resource:
+The server has five tools, one resource, and two routes of its own:
 
 | | For | Does |
 |---|---|---|
 | `bi_components_reference()` | the model | Returns the [components reference](generative-ai.md#the-system-prompt) for the engine, the measures and dimensions, the tables a query may read, and the rules of the tools. |
-| `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked by `check_view` (`bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 256 KB at most. |
-| `show_dashboard({ html, title })` | the model | Checks the HTML with `validate_dashboard`. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites (`table="q_..."`) and answers a short summary for the model, and the HTML in `structuredContent`, for the interface only. |
-| `run_queries({ queries })` | the dashboards, not the model (`visibility: ["model", "app"]`, read-only) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](#a-dashboard-in-a-claude-artifact) can call it; its description tells the model to call `query_data` instead. |
-| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server. |
+| `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked by `check_view` (`bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. |
+| `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `validate_dashboard(..., frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
+| `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`validate_spec`, `check_view` for a view), then answered by the engine (`answer_batch`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](#a-live-dashboard-in-a-claude-artifact) can call it; its description tells the model to call `query_data` instead. |
+| `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only) | Saves the HTML of a Claude artifact in the application: see [Save an artifact](#save-an-artifact-in-the-application). |
+| `ui://bi-components/dashboard.html` | the client | The interface: a small page that loads `bi-components-host.js` from the server itself and calls `showMcpDashboard`. Its policy (`_meta.ui.csp.resourceDomains`, which the specification applies to scripts, stylesheets, images and fonts) names the origin of the server, and jsDelivr for the [version of a result](#size-and-version-of-a-result). |
+| `PUBLIC_URL/artifacts/{id}`, `PUBLIC_URL/api/queries` | a browser | A saved artifact as a page of its own, and the queries of its components, with the protocol of `<source-api>`: the same function as `run_queries`. |
 
-### Two kinds of dashboards
+### Frozen figures in the conversation, live dashboards in artifacts
 
 **A visual of the conversation**: the model calls `query_data`, writes its answer from the extract, then draws the result with tags that cite it, `table="q_..."`, `by` and `measure` naming its columns. `show_dashboard` writes the rows of each result cited in the HTML it returns, and of those only:
 
@@ -8213,9 +8215,15 @@ The server has four tools and one resource:
 
 A tag whose `table` names an entry of state in the page reads it (`src/state_results.js`): the rows are already aggregated, never aggregated again, and no query leaves. The client keeps the result of the tool with the conversation: reopened, the visual shows the same figures, the ones the model read. A tag that cites a result the page does not hold says "figures not kept"; it never asks the engine instead. Only the server writes these entries: one written by the model is removed.
 
-These figures are frozen: nothing in them is clickable. A click on a bar, a legend or a row filters nothing and highlights nothing, and the filters of the page do not change them (hover and tooltips stay). `validate_dashboard` refuses a `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard whose every component cites a result (`frozen-filter`); next to a live component, the filters are allowed and serve that one only. To filter and explore, make a live dashboard or an artifact.
+These figures are frozen: nothing in them is clickable. A click on a bar, a legend or a row filters nothing and highlights nothing (hover and tooltips stay). `show_dashboard` shows nothing else: a component that cites no result (`not-frozen`) and a `<period-filter>`, `<value-filter>` or `<option-filter>` (`frozen-filter`) are refused, with an error that tells the model to call `query_data`, or to write a Claude artifact for a live dashboard. The interface sends no query and calls no tool: a tag that cites no result says so.
 
-**A live dashboard**, when the person asks for one: named measures and dimensions, without `table`. It has no state: its interface asks `run_queries`, and filters, periods and comparisons work. A `<source-view>` is allowed for what the measures cannot say; `embedDashboard` keeps it from the frame, and the interface sends its SQL with each query, which the server checks again at each run.
+**A live dashboard**, when the person asks for one, is a [Claude artifact](#a-live-dashboard-in-a-claude-artifact): named measures and dimensions, without `table="q_..."`, and filters, periods and comparisons work. Its page asks `run_queries` with the rights of whoever opens it. A `<source-view>` is allowed for what the measures cannot say; the page sends its SQL with each query, which the server checks again at each run.
+
+### Size and version of a result
+
+**Size.** Claude never shows a widget whose tool result is more than about 150,000 characters ([MCP Apps troubleshooting](https://claude.com/docs/connectors/building/mcp-apps/troubleshooting.md)). `show_dashboard` refuses a result (its text and `structuredContent`, as JSON) of more than 120,000 characters, and asks the model to cite fewer results, or more aggregated ones. So that one result always fits, a result of `query_data` is at most 100,000 characters (and 2,000 rows).
+
+**Version.** A client keeps the results of the tools with the conversation, and shows them again by reading the `ui://` resource of today, with today's library. The API of the library changes: an old visual could break. So `show_dashboard` writes in `structuredContent.version` the version of the library that checked it (that of the package, the same source as the line of an artifact), and the interface shows it with that version: `bi-components.js`, and `layout.css`, `echarts.js` and `ssf.js` next to it, from `https://cdn.jsdelivr.net/npm/bi-components@{version}/dist/`. A result with no version, or the version of the server (`mcp_app_page(..., version=...)`), uses the files of the server, so a server built before a release works. When jsDelivr cannot give that version (not published, unreachable), the interface uses the files of the server too: a preload of the file says so first, and no other request is made. The policy of the resource allows `https://cdn.jsdelivr.net` (`resource_domains(..., versions=True)`).
 
 ### The interface
 
@@ -8223,22 +8231,19 @@ These figures are frozen: nothing in them is clickable. A click on a bar, a lege
 
 ```text
 client (Claude, ChatGPT...)
- └─ interface: showMcpDashboard        speaks MCP Apps to the client: ui/initialize, tools/call run_queries,
-     │                                  size-changed, update-model-context
+ └─ interface: showMcpDashboard        speaks MCP Apps to the client: ui/initialize, size-changed
      └─ frame of embedDashboard         sandbox="allow-scripts", no network
-         └─ the dashboard               speaks to the interface only: QUERY_REQ, FILTER_SET, SIZE
+         └─ the dashboard               speaks to the interface only: SIZE
 ```
 
 - The interface shows `structuredContent.html` of the result, which the server checked. It never shows the arguments of the call (`ui/notifications/tool-input`), which the server did not check.
-- The queries of one render leave in one call of `run_queries` (10 ms, 100 queries at most), and each gets its own answer or error. A visual of the conversation sends none.
 - The frame takes the height of the dashboard, at most 5,000 px or the `maxHeight` of the client, and the interface tells the client its height.
 - The theme and the language of the client (`hostContext.theme`, `locale`) are given to the dashboard, and a change of theme follows without a reload. Its colours and font (`styles.variables`) too, unless the server keeps the look of the library (`hostStyles: false`, as the example does: the dashboards look as in the playground, `layout.css` and Inter, light or dark).
 - A tag that cites a result names its columns as they are, or with a label of its own: `measure="ca_2025 as CA 2025, evolution as Évolution"` reads the columns `ca_2025` and `evolution` and shows "CA 2025" and "Évolution"; `format` and `sort-by` name the label or the column. `by` names every text or date column of the result (`by="region, month"` for a result by region and month).
-- One second after the viewer changes the selection, the interface tells the model what is on screen with `ui/update-model-context`: the filters and the period, then the first ten rows of each answer, 4,000 characters at most ([`describeView`](api.md#describeviewstate-answers-options)).
 
 ## Run the example
 
-[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is the server: one file, `server.py`, with FastMCP, FastAPI and DuckDB, on fake sales that never change: twelve stores in four regions, one row per store and per day, from September to December 2025 and from September 2026 to 9 December 2026 (November 2026: 1,690,700 € and 24,940 tickets). Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
+[`docs/examples/mcp-app/`](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app) is the server: one file, `server.py`, with FastMCP, FastAPI and DuckDB, on fake sales: twelve stores in four regions, one row per store and per day, about four months a year apart and three months up to yesterday. The file (`docs/examples/data/sales.csv`) ends on 9 December 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`load_sales`): a relative period, `this_month` or `30d`, always has data. Three named measures: `revenue`, `tickets`, `basket`. No key is needed to run it.
 
 **Try it online.** The server runs at this address, over streamable HTTP, read-only, with no authentication:
 
@@ -8267,22 +8272,26 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         pip install -r requirements.txt          # from this folder, with dist/ built at the root (npm run build)
         uvicorn server:app --port 8080            # http://localhost:8080/mcp
 
-    Four tools, written with FastMCP on the modules of the Python package:
+    Five tools, written with FastMCP on the modules of the Python package:
     - bi_components_reference (for the model): the tags, the measures and the rules;
     - query_data (for the model): runs a query of named measures, or a SELECT checked by check_view, and gives the model
       an extract (at most 20 rows, the totals) and the name of the result, q_ and 8 hexadecimal digits. The whole result
       stays on the server;
-    - show_dashboard (for the model): checks the HTML (validate_dashboard), then writes in it one entry of state per
-      result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with
-      no query. A dashboard of measures only is live: its interface asks run_queries;
-    - run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered
-      (answer_batch). Visible to the model too, so that a Claude artifact (bi-components.js in a page of claude.ai)
-      can call it: an artifact is not an MCP App, and does not see a tool kept for the app.
+    - show_dashboard (for the model): checks the HTML (validate_dashboard, frozen_only), then writes in it one entry of
+      state per result it cites (table="q_..."): the visual shows those figures, now and when the conversation is
+      reopened, with no query. Frozen figures only: a live dashboard is a Claude artifact;
+    - run_queries (for the artifacts, not the model): the queries of a live dashboard, checked and answered
+      (answer_batch). Visible to the model, so that a Claude artifact (bi-components.js in a page of claude.ai) can
+      call it: an artifact is not an MCP App, and does not see a tool kept for the app;
+    - save_artifact (for the model, when the person asks): keeps the HTML of a Claude artifact in the application, as a
+      version of an artifact, served at PUBLIC_URL/artifacts/{id}, whose queries go to PUBLIC_URL/api/queries.
 
     One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
-    the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
+    the image, no Node.js when it runs), Inter, the font of the playground, the saved artifacts and the HTTP API of their
+    queries (the protocol of the source-api tag, the same function as run_queries). The dashboards look as in the playground:
     layout.css and that font, in the light or dark theme of the client, not its colours. The data:
-    docs/examples/data/sales.csv, fake sales that never change, in DuckDB.
+    docs/examples/data/sales.csv, fake sales, in DuckDB, moved in time when the server starts so that their last day is
+    yesterday (DEMO_TODAY, YYYY-MM-DD, sets today: for the tests).
 
     PUBLIC_URL is the public address of the MCP endpoint (http://localhost:8080/mcp by default): its path is where the
     endpoint is served, and the interface loads PUBLIC_URL/static/bi-components-host.js from there.
@@ -8292,6 +8301,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
     import datetime
     import hashlib
+    import html as html_text
     import json
     import mimetypes
     import os
@@ -8303,16 +8313,18 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     from urllib.parse import urlsplit
 
     import duckdb
-    from fastapi import FastAPI, Response
+    from fastapi import Body, FastAPI, HTTPException, Response
+    from fastapi.responses import HTMLResponse
     from fastapi.staticfiles import StaticFiles
     from fastmcp import FastMCP
     from fastmcp.apps import AppConfig, ResourceCSP
+    from fastmcp.server.dependencies import get_access_token
     from fastmcp.tools.base import ToolResult
     from mcp.types import TextContent, ToolAnnotations
     from pydantic import Field
 
     from bi_components import answer_batch, load_measures, validate_dashboard
-    from bi_components.mcp_app import RESOURCE_URI, mcp_app_page, reference_text, resource_domains, result_problems
+    from bi_components.mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
     from bi_components.state import cited_results, with_state, without_state
     from bi_components.views import ViewRegistry, check_view, duckdb_describe, views_engine
 
@@ -8338,19 +8350,40 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     # the policy of the frame must name too)
     RESOURCES = [f"{PUBLIC_URL}/static/fonts/inter.css", f"{PUBLIC_URL}/static/fonts/{FONT_FILE}"]
 
-    MAX_ROWS = 2000                 # rows of a result of query_data
-    MAX_BYTES = 256 * 1024          # its size, as JSON
+    MAX_ROWS = 2000                 # rows of a result of query_data, and of an answer of run_queries
+    MAX_BYTES = 256 * 1024          # the size of an answer of run_queries, as JSON
+    # A result of show_dashboard is at most this many characters (its text and structuredContent, as JSON): Claude never
+    # shows a widget whose tool result is more than about 150,000 (https://claude.com/docs/connectors/building/mcp-apps/
+    # troubleshooting.md). A result of query_data, which show_dashboard writes in it, is at most MAX_STATE_BYTES.
+    MAX_SHOWN = 120_000
+    MAX_STATE_BYTES = 100_000
     EXTRACT_ROWS = 20               # the rows the model reads
     MAX_HTML = 200_000
     MAX_QUERIES = 100
     MAX_BATCH_BYTES = 1024 * 1024   # the answers of one call of run_queries, as JSON
     MAX_RESULTS = 200               # results kept in memory (their specs: ten times more)
+    MAX_ARTIFACTS = 500             # artifacts kept in memory, every version of each
     MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component")
 
     # --- the data and the engine ---
 
+    SALES_COLUMNS = "{'date': 'DATE', 'region': 'VARCHAR', 'store': 'VARCHAR', 'revenue': 'BIGINT', 'tickets': 'BIGINT'}"
+
+
+    def load_sales(connection: duckdb.DuckDBPyConnection, path: Path, today: datetime.date) -> int:
+        """The table sales: the rows of the file, their dates moved by whole days so that the last one is yesterday.
+        The file never changes; the data a person explores always ends yesterday. Returns the shift, in days."""
+        read = f"read_csv(?, header = true, columns = {SALES_COLUMNS})"
+        last = connection.execute(f"select max(date) from {read}", [str(path)]).fetchone()[0]
+        shift = (today - datetime.timedelta(days=1) - last).days
+        connection.execute(f"create or replace table sales as select date + ?::integer as date, region, store, revenue, tickets from {read}", [shift, str(path)])
+        return shift
+
+
+    VERSION = library_version()     # the version of the library of this server: dist/ and the package are one build
+    TODAY = datetime.date.fromisoformat(os.environ["DEMO_TODAY"]) if os.environ.get("DEMO_TODAY") else datetime.datetime.now(datetime.timezone.utc).date()
     connection = duckdb.connect(":memory:")
-    connection.execute("create table sales as select * from read_csv(?, header = true, columns = {'date': 'DATE', 'region': 'VARCHAR', 'store': 'VARCHAR', 'revenue': 'BIGINT', 'tickets': 'BIGINT'})", [str(DATA / "sales.csv")])
+    SHIFT = load_sales(connection, DATA / "sales.csv", TODAY)
     TABLES = {"sales": [row[0] for row in connection.execute("select column_name from information_schema.columns where table_name = 'sales' order by ordinal_position").fetchall()]}
     model = load_measures(DATA / "sales_measures.json")
     # No signature in this version: the registry checks the SQL of a view (check_view) at each run, and its secret only
@@ -8360,7 +8393,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     CAPABILITIES = engine.capabilities
     LAST_DAY = connection.execute("select max(date) from sales").fetchone()[0].isoformat()
     MONTHS = [row[0] for row in connection.execute("select distinct strftime(date, '%Y-%m') from sales order by 1").fetchall()]
-    CONTEXT = f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(MONTHS)}. Today is {LAST_DAY}, the last day of the data, which never changes."
+    CONTEXT = f"## The data\n\nFake sales of twelve stores, one row per store and per day, for the months {', '.join(MONTHS)}. Today is {TODAY.isoformat()}: the data end yesterday, {LAST_DAY}."
     # The user of every session sees every store: a real server takes the rights from the authentication of the session
     RIGHTS: dict[str, list[str]] | None = None
 
@@ -8380,7 +8413,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     # --- the results of query_data ---
     #
     # The name of a result is a hash of its query, normalized: the same question gives the same name. The server keeps the
-    # whole result, and the query. A shortcut of this example, whose data never changes: when the result is no longer in
+    # whole result, and the query. A shortcut of this example, whose data do not change while it runs: when the result is no longer in
     # memory (another instance, a restart), show_dashboard computes it again from its query. With live data, a server
     # refuses instead ("call query_data again"): the figures the model read would not be those drawn.
 
@@ -8445,8 +8478,8 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         if len(rows) > MAX_ROWS:
             raise ValueError(f"The result has more than {MAX_ROWS} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
         entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": now(), "row_count": len(rows)}}
-        if len(json.dumps(entry, ensure_ascii=False)) > MAX_BYTES:
-            raise ValueError(f"The result is more than {MAX_BYTES // 1024} KB: aggregate more, or ask for fewer columns.")
+        if len(json.dumps(entry, ensure_ascii=False)) > MAX_STATE_BYTES:
+            raise ValueError(f"The result is more than {MAX_STATE_BYTES:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
         return entry
 
 
@@ -8470,7 +8503,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
 
     def stored(result: str) -> dict | None:
-        """The entry of a result: in memory, or computed again from its query (data that never changes, see above)."""
+        """The entry of a result: in memory, or computed again from its query (data that do not change, see above)."""
         if result in results:
             return results[result]
         if result in specs:
@@ -8486,7 +8519,8 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         version="1.0.0",
         instructions=(
             "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
-            "and draw the result with show_dashboard (table=\"q_...\"). A live dashboard, of named measures, only when asked."
+            "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
+            "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
         ),
     )
     READ_ONLY = ToolAnnotations(readOnlyHint=True)
@@ -8494,19 +8528,19 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 
     @mcp.resource(
         RESOURCE_URI, name="dashboard", title="Dashboard",
-        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT, RESOURCES)), prefers_border=False),
+        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(SCRIPT, RESOURCES, versions=True)), prefers_border=False),
     )
     def dashboard_page() -> str:
-        """The interface of the dashboards: it shows the result of show_dashboard, and asks run_queries for live data.
-        The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-        return mcp_app_page(SCRIPT, resources=RESOURCES, host_styles=False)
+        """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
+        their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
+        return mcp_app_page(SCRIPT, resources=RESOURCES, host_styles=False, version=VERSION)
 
 
     @mcp.tool(title="How to write a dashboard", annotations=READ_ONLY)
     def bi_components_reference() -> str:
         """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
-        dimensions of the sales, what query_data may read, and the rules of the frame."""
-        return reference_text(CAPABILITIES, context=CONTEXT, artifact=True)
+        dimensions of the sales, what query_data may read, and the rules of the frame and of an artifact."""
+        return reference_text(CAPABILITIES, context=CONTEXT, artifact=True, save_tool="save_artifact")
 
 
     @mcp.tool(title="Read figures", annotations=READ_ONLY)
@@ -8558,15 +8592,15 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
         html: Annotated[str, Field(description="The HTML of the dashboard: BI Components tags (call bi_components_reference first)")],
         title: Annotated[str | None, Field(description="A short title")] = None,
     ) -> ToolResult:
-        """Shows a dashboard in the conversation. A tag with table="q_..." draws a result of query_data, whose rows the
-        server keeps in the dashboard; a dashboard of named measures only is live. When it answers with errors, fix
-        them and call it again."""
+        """Shows frozen figures in the conversation: every tag cites a result of query_data (table="q_..."), whose rows
+        the server keeps in the dashboard; no filter. A live dashboard (named measures, filters) is a Claude artifact,
+        not this tool. When it answers with errors, fix them and call it again."""
         if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
             return refused(f"html must be the HTML of a dashboard, of at most {MAX_HTML} characters.")
         # Only the server writes the entries of state: any written in the HTML is removed, and said
         written = without_state(html)
         removed = written != html
-        checked = validate_dashboard(written, setup="sandbox", capabilities=CAPABILITIES, measures=model, views=registry)
+        checked = validate_dashboard(written, setup="sandbox", capabilities=CAPABILITIES, measures=model, views=registry, frozen_only=True)
         problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
         cited = cited_results(written)
         entries: dict[str, dict] = {}
@@ -8584,32 +8618,34 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
             problems = result_problems(written, entries)
         if problems:
             lines = [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
-            return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(lines))
-        components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|value-filter|option-filter|period-filter|inline-value|metrics-explorer)\b", written))
-        kind = f"its figures are those of {', '.join(cited)}, kept in it" if cited else "a live dashboard: it queries the engine when it is shown"
-        summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, {kind}."
+            live = any(problem.get("code") in ("not-frozen", "frozen-filter") for problem in problems)
+            hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
+                    "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
+            return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(lines) + hint)
+        components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|inline-value)\b", written))
+        summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
         if removed:
             summary += " The entries of state written in the HTML were removed: only the server writes them."
-        # For the interface only: the model does not read the HTML again
-        return ToolResult(content=text(summary), structured_content={"html": with_state(written, entries)})
+        # For the interface only: the model does not read the HTML again. The version of the library that checked it: the
+        # interface shows it with that version, even once the library has changed
+        shown = {"html": with_state(written, entries), "version": VERSION}
+        size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
+        if size > MAX_SHOWN:
+            return refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {MAX_SHOWN:,}, which a client does not show. "
+                           "Cite fewer results, or smaller ones: ask query_data for more aggregated figures (fewer dimensions, a coarser time, a limit).")
+        return ToolResult(content=text(summary), structured_content=shown)
 
 
-    @mcp.tool(
-        title="Run the queries of a dashboard", annotations=READ_ONLY,
-        app=AppConfig(resource_uri=RESOURCE_URI, visibility=["model", "app"]),
-    )
-    def run_queries(
-        queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
-    ) -> ToolResult:
-        """Called by the dashboards themselves (the interface of show_dashboard, a Claude artifact), not by the model:
-        to read figures, call query_data. Answers each query of a batch:
-        structuredContent { answers: { id: { rows, meta } | { error } } }."""
+    def answer_queries(queries: Any) -> dict[str, dict]:
+        """The answers of a batch of queries of a live dashboard: { id: { rows, meta } | { error } }. run_queries (a
+        Claude artifact) and /api/queries (a saved artifact) are this one function. Raises ValueError for a batch that
+        is not one."""
         if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
-            return refused(f"queries must be an object of at most {MAX_QUERIES} queries")
+            raise ValueError(f"queries must be an object of at most {MAX_QUERIES} queries")
         computed_at = now()
 
-        # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the interface or the artifact
-        # keeps it, never the frame), and views_engine checks it again at each run (check_view) before it runs
+        # A view of the dashboard (source-view): its SQL comes with the query, as `view` (the page keeps it), and
+        # views_engine checks it again at each run (check_view) before it runs
         answers = answer_batch(queries, lambda spec: engine.query(spec, RIGHTS), max_queries=MAX_QUERIES)["answers"]
         # The same limits as a result of query_data, and one for the whole batch: a page, not an export
         size = 0
@@ -8627,10 +8663,115 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
                 answers[name] = {"error": f"The answers of this batch are more than {MAX_BATCH_BYTES // 1024} KB: fewer components, or more aggregated figures."}
             else:
                 size += weight
+        return answers
+
+
+    @mcp.tool(title="Run the queries of a dashboard", annotations=READ_ONLY)
+    def run_queries(
+        queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
+    ) -> ToolResult:
+        """Called by the dashboards themselves (a Claude artifact), not by the model: to read figures, call
+        query_data. Answers each query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."""
+        try:
+            answers = answer_queries(queries)
+        except ValueError as error:
+            return refused(str(error))
         refused_count = sum(1 for answer in answers.values() if "error" in answer)
         return ToolResult(
             content=text(f"{len(answers) - refused_count} queries answered, {refused_count} refused."),
             structured_content={"answers": answers},
+        )
+
+
+    # --- the artifacts saved in the application ---
+    #
+    # A seam: a real server keeps them in its database, with the same three methods. In memory here, as the results of
+    # query_data: lost when the server restarts (the online server runs one instance at most).
+
+
+    class ArtifactStore:
+        """The versions of each artifact: { id, version, title, html, author, created_at }. Saving under the id of an
+        artifact adds a version; the latest is the one shown."""
+
+        def __init__(self, size: int = MAX_ARTIFACTS):
+            self.size = size
+            self.artifacts: OrderedDict[str, list[dict]] = OrderedDict()
+
+        def save(self, *, title: str, html: str, author: str | None, artifact: str | None = None) -> dict:
+            if artifact is None:
+                artifact = secrets.token_hex(8)
+                while artifact in self.artifacts:
+                    artifact = secrets.token_hex(8)
+                versions: list[dict] = []
+            elif artifact not in self.artifacts:
+                raise KeyError(artifact)
+            else:
+                versions = self.artifacts[artifact]
+            saved = {"id": artifact, "version": len(versions) + 1, "title": title, "html": html, "author": author, "created_at": now()}
+            remember(self.artifacts, artifact, [*versions, saved], self.size)
+            return saved
+
+        def get(self, artifact: str, version: int | None = None) -> dict | None:
+            versions = self.artifacts.get(artifact) or []
+            if version is None:
+                return versions[-1] if versions else None
+            return versions[version - 1] if 0 < version <= len(versions) else None
+
+        def versions(self, artifact: str) -> list[dict]:
+            return list(self.artifacts.get(artifact) or [])
+
+
+    artifacts = ArtifactStore()
+
+
+    def author() -> str | None:
+        """Who calls the tool, from the token of the session when the server checks one (OAuth); none in this example."""
+        try:
+            token = get_access_token()
+        except Exception:  # noqa: BLE001 - no request, no authentication
+            return None
+        if token is None:
+            return None
+        claims = getattr(token, "claims", None) or {}
+        return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
+
+
+    def artifact_url(artifact: str) -> str:
+        return f"{PUBLIC_URL}/artifacts/{artifact}"
+
+
+    @mcp.tool(
+        title="Save an artifact in the application",
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+        app=AppConfig(visibility=["model"]),
+    )
+    def save_artifact(
+        title: Annotated[str, Field(description="The title of the artifact")],
+        html: Annotated[str, Field(description="The same HTML as the Claude artifact: its script line and its tags")],
+        artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
+    ) -> ToolResult:
+        """Call only when the person asks to save the artifact in the application, with the same HTML as the Claude
+        artifact: a live dashboard (named measures, source-view, filters), no table="q_...". Saves a new artifact, or a
+        new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."""
+        title = str(title or "").strip()[:200]
+        if not title:
+            return refused("save_artifact needs a title.")
+        if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
+            return refused(f"html must be the HTML of the artifact, of at most {MAX_HTML} characters.")
+        written = without_state(html)
+        checked = validate_dashboard(written, setup="sandbox", capabilities=CAPABILITIES, measures=model, views=registry)
+        problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
+        if problems:
+            lines = [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
+            return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(lines))
+        try:
+            saved = artifacts.save(title=title, html=written, author=author(), artifact=artifact)
+        except KeyError:
+            return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
+        url = artifact_url(saved["id"])
+        return ToolResult(
+            content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
+            structured_content={"id": saved["id"], "version": saved["version"], "url": url},
         )
 
 
@@ -8661,6 +8802,54 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     @app.get("/health")
     def health() -> dict:
         return {"ok": True}
+
+
+    @app.post(f"{MCP_PATH}/api/queries")
+    def api_queries(body: Annotated[dict[str, Any], Body()]) -> dict:
+        """The queries of a saved artifact, with the protocol of the source-api tag: the same function, engine and rights as
+        run_queries."""
+        try:
+            return {"answers": answer_queries(body.get("queries"))}
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from None
+
+
+    # The library line of the HTML of an artifact (jsDelivr, at its version) and its layout.css: the page served here
+    # loads the files of this server instead
+    LIBRARY_TAGS = re.compile(r"<script\b[^>]*\bsrc\s*=\s*[\"']?[^\"'>\s]*bi-components(?:\.min)?\.js[^>]*>\s*</script\s*>\s*|<link\b[^>]*\bhref\s*=\s*[\"']?[^\"'>\s]*layout(?:\.min)?\.css[^>]*>\s*", re.IGNORECASE)
+    # The HTML was written by a model: on this origin it runs no script of its own, and loads nothing from elsewhere
+    ARTIFACT_POLICY = "; ".join([
+        "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+        "font-src 'self' data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+    ])
+
+
+    def artifact_page(saved: dict) -> str:
+        """A saved artifact as a page of its own: the same HTML, the library of this server, and a source-api tag that
+        sends its queries to /api/queries, with the rights of whoever opens it."""
+        return "\n".join([
+            "<!doctype html>",
+            '<html lang="en">',
+            "<head>",
+            '<meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width, initial-scale=1">',
+            f"<title>{html_text.escape(saved['title'])}</title>",
+            f'<script src="{MCP_PATH}/static/bi-components.js" defer></script>',
+            "</head>",
+            "<body>",
+            f'<source-api url="{MCP_PATH}/api/queries"></source-api>',
+            LIBRARY_TAGS.sub("", saved["html"]).strip(),
+            "</body>",
+            "</html>",
+        ]) + "\n"
+
+
+    @app.get(f"{MCP_PATH}/artifacts/{{artifact}}")
+    def artifact_route(artifact: str, version: int | None = None) -> HTMLResponse:
+        saved = artifacts.get(artifact, version)
+        if saved is None:
+            raise HTTPException(status_code=404, detail="No such artifact")
+        return HTMLResponse(artifact_page(saved), headers={"Content-Security-Policy": ARTIFACT_POLICY, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
     @app.get(f"{MCP_PATH}/static/fonts/inter.css")
@@ -8698,7 +8887,7 @@ docker build -f docs/examples/mcp-app/Dockerfile -t bi-components-mcp-app .
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp bi-components-mcp-app
 ```
 
-**A shortcut of the example.** The name of a result is the hash of its query, and the server keeps the query next to the result. When a result is no longer in memory (a restart, another instance), `show_dashboard` computes it again from its query: the data of the example never changes, so the figures are those the model read. On live data, a server refuses instead ("call query_data again"), or keeps the results in a shared store.
+**A shortcut of the example.** The name of a result is the hash of its query, and the server keeps the query next to the result. When a result is no longer in memory, `show_dashboard` computes it again from its query: the data of the example do not change while the server runs, so the figures are those the model read. On live data, a server refuses instead ("call query_data again"), or keeps the results in a shared store.
 
 ### Connect it
 
@@ -8707,19 +8896,19 @@ Claude and ChatGPT reach a server on the internet, over HTTPS: the online one, `
 - **Claude** (claude.ai or Claude Desktop): Settings, Connectors, Add custom connector, then the address. In a conversation, turn the connector on.
 - **ChatGPT**: Settings, Apps, Advanced settings, turn developer mode on; then Create app, with the address and no authentication. In a conversation, choose the app.
 
-Then ask: "How did each region do in November 2026? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter."
+Then ask: "How did each region do this month? Show it in a chart." Then: "Make me a dashboard of revenue by store, with a period filter, as an artifact." Then: "Save it in the application."
 
 The [README of the example](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check a client.
 
-## A dashboard in a Claude artifact
+## A live dashboard in a Claude artifact
 
 A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
 
-The page is the HTML of a live dashboard of `show_dashboard`, and one line that loads the library:
+The page is the tags of a live dashboard, and one line that loads the library at the exact version of the server's package (`artifact_script()`), so that an artifact never changes under its author when the library does:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>
-<period-filter default="90d"></period-filter>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components.js" defer></script>
+<period-filter default="this_month"></period-filter>
 <value-filter dimension="region"></value-filter>
 <score-card measure="revenue"></score-card>
 <bar-chart measure="revenue" by="region"></bar-chart>
@@ -8727,7 +8916,7 @@ The page is the HTML of a live dashboard of `show_dashboard`, and one line that 
 
 No source tag: where `window.claude.use` exists and the page names no source (`<source-api>`, `<source-table>`, `<source-cube>`, `<source-supabase>`), `bi-components.js` installs the connector of Claude itself. It asks `mcp.listTools()` and sends the queries to the first connector whose tools include `run_queries` (the servers of the artifact itself, `kind: "artifact"`, are left out); there is no tag nor attribute to name another. When none has it, the components and a status bar at the top of the page say so ("None of your connectors answers run_queries..."), with "Retry". DuckDB-WASM is never installed in such a page. A `<source-view>` is no source: its view goes with each table-mode query on its name, as `view: { sql, date_column }` (the shape `run_queries` of the example server takes, checked again at each run by `views_engine`). `claude.use("mcp")` can take up to a minute to answer `null` in a viewer that never answers: past 90 s (30 s for `listTools()`), the page says where to open the dashboard rather than wait.
 
-The same HTML works unchanged in the four places: `show_dashboard` (and the validators, in JavaScript and Python) accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, an MCP App, a page with a fake `window.claude` and a plain page.
+The same HTML works unchanged in a frame of `embedDashboard`, a Claude artifact, a page saved by `save_artifact` and a plain page: the validators, in JavaScript and Python, accept the script line and a `<link rel="stylesheet" href=".../layout.css">`, and `embedDashboard` removes both before the dashboard goes into its frame, which has its own; any other script with an address is reported as before. In a page of its own (an artifact, a plain HTML page), `bi-components.js` adds `layout.css` and the font Inter from its own folder, unless the page links a `layout.css` itself: the dashboard looks as in the frame. The browser test `the same HTML` (`tests/e2e/run.mjs`) shows one fragment in `embedDashboard`, a page with a fake `window.claude` and a plain page.
 
 The artifact declares the capability it uses, the connector by its name in Claude and the one tool the page calls:
 
@@ -8737,7 +8926,18 @@ The artifact declares the capability it uses, the connector by its name in Claud
 
 `listTools()` only lists the connectors of this declaration that the viewer has: the first one with `run_queries` is the one declared. Its answer, as the runtime of claude.ai documents it: `{ servers: [{ server, kind, authStatus, tools: [{ name, description }] }] }`.
 
-The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`reference_text(..., artifact=True)`): named measures only, no date written in the page (a `<period-filter>` with a relative default), filters and clicks as in a live dashboard.
+The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`reference_text(..., artifact=True, save_tool="save_artifact")`): named measures first, no `table="q_..."`, a `<source-view>` with no date in its SQL, and a `<period-filter>` whose default is the relative period of the question (`default="this_month"` for "this month"; `this_year`, `30d`, `90d`, `365d`), two dates (`default="2026-11-01, 2026-11-30"`) only when the question names a fixed period.
+
+**Which connector, and when it is gone.** The page uses the first connector whose tools include `run_queries`; `listTools()` only lists the connectors the artifact declares, so it is the declared one. When the person removes the connector from Claude, no visual of the server renders any more, frozen (the interface of `show_dashboard` is served by the connector) or live: an accepted limit.
+
+### Save an artifact in the application
+
+When the person asks to save the artifact, the model calls `save_artifact({ title, html })` with the same HTML as the Claude artifact, or `save_artifact({ title, html, artifact })` to save a new version of an artifact saved before. Its description says to call it only then; there is no tool that shows an artifact in the conversation, and no "Explorer" button.
+
+- **Checked as a live dashboard**: `validate_dashboard` (named measures, a `<source-view>` checked by `check_view` as at each run, filters allowed), and `artifact_problems` of `bi_components.mcp_app`: no `table="q_..."` (an artifact has no state), no date written in the SQL of a view. Entries of state written in the HTML are removed. With errors, nothing is saved and the model reads them.
+- **Kept** with its title, its version (1, then one more each time the same `artifact` is saved), `created_at`, and its author: the identity of the token of the session (`get_access_token()`), none in the example, which has no authentication. The example keeps them in memory (`ArtifactStore`, lost at a restart): a real server keeps them in its database, with the same `save` and `get`.
+- **Answered** with `structuredContent: { id, version, url }`, `url` being `PUBLIC_URL/artifacts/{id}`.
+- **Served** at that address (`?version=n` for an earlier one): the same HTML, `bi-components.js` of the server instead of the jsDelivr line, and `<source-api url="PUBLIC_URL/api/queries">`, whose queries are answered by the same function, engine and rights as `run_queries`, with the rights of whoever opens the page. The HTML was written by a model: the page is served with a policy that runs only the scripts of the server (`script-src 'self'`) and connects only to it, so a `<script>` or an `onclick` of the HTML does not run there.
 
 **How the figures arrive.** The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (5 minutes fresh, then a day unused: fixed): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
 
@@ -8747,15 +8947,15 @@ The tool is the `run_queries` of the example server, with the protocol of `<sour
 
 ## Security
 
-The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](security.md). Three things are particular to MCP Apps.
+The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](security.md). Four things are particular to MCP Apps.
 
 **The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
 
-**The server is the guard.** The interface runs in the user's browser, inside the client. `run_queries` is for the dashboards, not the model, but anyone with the developer tools can call it: it checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
+**The server is the guard.** `run_queries` and `/api/queries` are for the artifacts, not the model, but anyone with the developer tools can call them: the server checks every query, and the SQL of a view at each run (`check_view`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every store; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
 
-**Only the server writes the figures of the conversation.** The entries of state are written by `show_dashboard`, from results it computed; an entry written by the model is removed. A visual of the conversation never queries: its figures are those of the result, kept by the client with the conversation.
+**Only the server writes the figures of the conversation.** The entries of state are written by `show_dashboard`, from results it computed; an entry written by the model is removed. A visual of the conversation never queries and calls no tool: its figures are those of the result, kept by the client with the conversation.
 
-**What the model is told comes from the Host, and from the data.** `describeView` is built from the state the interface holds and the answers it received, never from text of the frame: a script of the dashboard cannot write in the context of the model. The values come from the database, so text stored in the data reaches the model, as in any tool result.
+**A saved artifact runs no script of its HTML.** Its page is served from the origin of the server with a policy that allows the library of the server only (`script-src 'self'`, `connect-src 'self'`).
 
 A script of the dashboard can still post a message to every window above it, the client included (`window.top.postMessage`). The specification asks the client to check that a message comes from the frame of the interface; the [tests](#what-was-tested) check that a client that does so ignores it.
 
@@ -8772,17 +8972,17 @@ What the library and the example are tested for:
 
 | | How |
 |---|---|
-| The protocol of the interface: initialize, the result of the tool, batching, an error for one query only, timeouts, theme, the arguments of the model never shown | Unit tests against a fake client (`tests/mcp_app.test.mjs`) |
-| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a wrong dashboard refused), `run_queries` (a view outside the allowed tables refused) | `pytest docs/examples/mcp-app` with the in-memory client of FastMCP; over HTTP against the image (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
-| A visual of the conversation drawn from its entries of state, with no call of `run_queries`; a result the page does not hold says "figures not kept" | Browser test (`tests/e2e/pages/mcp_app.html?scenario=state`), and unit tests (`tests/state_results.test.mjs`) |
-| The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, a click filters, the height follows, the model is told, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
+| The protocol of the interface: initialize, the result of the tool, no tool called, theme, the arguments of the model never shown | Unit tests against a fake client (`tests/mcp_app.test.mjs`) |
+| The tools of the server: `_meta.ui` of each, the resource and its policy, `query_data` (extract, name, bounds, SQL refused by `check_view`), `show_dashboard` (entries of state for the results cited only, a live dashboard and filters refused), `run_queries` (a view outside the allowed tables refused), `save_artifact` (versions, a `q_` or a date in a view refused), the page of a saved artifact and `/api/queries`, the data moved to end yesterday | `pytest docs/examples/mcp-app` with the in-memory client of FastMCP; over HTTP against the image, the page of a saved artifact drawn in Chromium (`tests/example_apps.live.mjs`, in the CI and after each deploy) |
+| A visual of the conversation drawn from its entries of state, with no call of a tool; a result the page does not hold says "figures not kept"; a tag that cites none says so | Browser test (`tests/e2e/pages/mcp_app.html`), and unit tests (`tests/state_results.test.mjs`) |
+| The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, the height follows, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
 
 **Not yet tested in Claude nor in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js` and `layout.css` next to it, and the font, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
-3. **Calls of `run_queries`.** A client "MAY" ask the user before a call of the interface, or limit them. A live dashboard makes one call per render and one per click; a visual of the conversation, none.
+3. **Calls of `run_queries`.** A Claude artifact makes one call per render and one per click; a visual of the conversation, none.
 4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
 
 The example's [README](https://github.com/unytics/bi-components/tree/main/docs/examples/mcp-app#check-a-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
@@ -8791,8 +8991,8 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
-- **Authentication and rights per user.** The example has no authentication: every session sees every store. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
-- **Results kept across instances**, and an artifact saved on request (`save_artifact`): see the plan of [the model reads the figures](https://github.com/unytics/bi-components/blob/main/docs/todo/model-reads-data.md).
+- **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every store, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
+- **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see the plan of [the model reads the figures](https://github.com/unytics/bi-components/blob/main/docs/todo/model-reads-data.md).
 
 ---
 
@@ -10677,7 +10877,7 @@ const text = describeView(dashboard.state, answers);
 
 The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
 
-The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (`host_styles=False` of `mcp_app_page`). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. A query in table mode on a `<source-view>` of the dashboard leaves with the SQL of the view (`view: { sql, date_column }`), which the frame never sees. A tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows and sends no query. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
+The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (`host_styles=False` of `mcp_app_page`). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. It shows frozen figures only: a tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows; a tag that cites no result says that the conversation shows results of `query_data` only. No query leaves, no tool is called. A result whose `structuredContent.version` is another version than `version` (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: `version`, `timeoutMs` (30,000), `onError(error)`.
 
 ## `createConversation(options)`
 
@@ -10724,6 +10924,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](query-engine.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
+| `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
@@ -10749,7 +10950,8 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
-| `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard whose every component reads a result of `query_data` (`table="q_..."`): frozen figures are never filtered. Allowed next to a live component, which the filter serves. |
+| `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard with a component that reads a result of `query_data` (`table="q_..."`), or in any dashboard with `frozenOnly`: frozen figures are never filtered. |
+| `not-frozen` | With `frozenOnly` (a visual of the conversation, `show_dashboard`): a component that shows data and reads no result of `query_data`. A live dashboard is an artifact. |
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
 | `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |

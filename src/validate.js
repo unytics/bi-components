@@ -41,11 +41,13 @@ const RAW_TEXT = ['script', 'style'];
 const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
 
 // The classes of layout.css until 1.11, replaced by tags in 1.12.0: class -> tag
-// The components that show data, and the filters of the page: a filter in a page of frozen figures only (every
-// component reads a result of query_data, table="q_...") is an error. The figures of a result never change.
+// The components that show data, and the filters of the page: a filter in a page of frozen figures (a component
+// reads a result of query_data, table="q_...") is an error: the figures of a result never change. With frozenOnly
+// (the conversation), every data component must read one.
 const DATA_KINDS = ['chart', 'value', 'table', 'explore'];
 const PAGE_FILTERS = ['period-filter', 'value-filter', 'option-filter'];
 const FROZEN_FILTER = 'Frozen figures (table="q_…") cannot be filtered: remove the filters, or make a live dashboard / artifact to explore.';
+const NOT_FROZEN = (name) => `<${name}> reads no result of query_data: here every component draws one. Call query_data, then cite its name: table="q_...". A live dashboard (named measures, filters) is an artifact.`;
 const ROW = 'bi-row';
 const OLD_CLASSES = { 'bic-row': 'bi-row', 'bic-dashboard': 'bi-dashboard' };
 const oldClasses = (attributes) => {
@@ -328,7 +330,7 @@ function suggestAttribute(name, tag) {
 //   here, their SQL by the server (bi_components.views).
 // - manifest: another manifest than the one of the library (a test, a fork)
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, manifest = MANIFEST } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, manifest = MANIFEST } = {}) {
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
@@ -483,10 +485,9 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const sources = Object.create(null);  // name -> { tag, dateColumn } of the first <source-table> or <source-view> of that name
   const dated = [];  // the tags with `table` the period of the page applies to, or that need a date column
   let periodFilter = false;
-  // Frozen figures (table="q_..."): a filter of the page serves only the live components, if any
+  // Frozen figures (table="q_..."): no filter of the page next to them
   const pageFilters = [];  // the offsets and names of the <period-filter>, <value-filter> and <option-filter>
   let frozenData = 0;
-  let liveData = 0;
   let components = 0;
   let unknownTags = 0;
 
@@ -578,8 +579,8 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       if (hasTable && isStateResult(attrs.table)) {
         frozenData += 1;
       }
-      else {
-        liveData += 1;
+      else if (frozenOnly) {
+        error('not-frozen', offset, name, null, NOT_FROZEN(name));
       }
     }
     if (PAGE_FILTERS.includes(name)) {
@@ -961,8 +962,8 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       error('unclosed-tag', offset, name, null, `<${name}> is not closed: what follows ends up inside it and disappears. Add </${name}>.`);
     }
   }
-  // Every component of the page reads frozen figures: a filter would change nothing, and a reader would think it did
-  if (frozenData && !liveData) {
+  // Frozen figures: a filter would change nothing, and a reader would think it did
+  if (frozenData || frozenOnly) {
     for (const { name, offset } of pageFilters) {
       error('frozen-filter', offset, name, null, FROZEN_FILTER);
     }

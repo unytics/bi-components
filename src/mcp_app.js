@@ -5,29 +5,65 @@
 // the sandboxed frame of `embedDashboard`, one level below. The interface speaks the protocol to the client
 // (JSON-RPC over postMessage, no SDK) and the dashboard never does:
 //
-//   client <-> interface (showMcpDashboard: ui/initialize, tools/call, size-changed, update-model-context)
-//                 <-> frame of embedDashboard <-> dashboard (QUERY_REQ, FILTER_SET, SIZE)
+//   client <-> interface (showMcpDashboard: ui/initialize, size-changed)
+//                 <-> frame of embedDashboard <-> dashboard (QUERY_REQ, SIZE)
 //
 // Why: in the interface, a script of the dashboard could call ui/message (write in the conversation as the
 // user), ui/open-link, ui/update-model-context and any tool the client lets the interface call. In the frame
-// it has the messages of iframe-bridge.js only, and every query passes sanitizeSpec here, then the server.
+// it has the messages of iframe-bridge.js only.
 //
 // The server (docs/examples/mcp-app/server.py, in Python with FastMCP) writes the resource of the interface
 // (ui://..., bi_components.mcp_app). On the page of that resource, `showMcpDashboard(element)` shows the dashboard
-// of each result of the tool `show_dashboard` (its `structuredContent.html`, which the server checked). A tag that
-// cites a result of query_data (table="q_...") reads the rows the server wrote in that HTML (src/state_results.js):
-// no query. The other tags ask the tool `run_queries` for their data.
+// of each result of the tool `show_dashboard` (its `structuredContent.html`, which the server checked): frozen
+// figures only. A tag that cites a result of query_data (table="q_...") reads the rows the server wrote in that HTML
+// (src/state_results.js). No query leaves the conversation: a tag that cites none is refused with a message. A live
+// dashboard is an artifact (a Claude artifact asks the tool `run_queries` itself, src/connectors/claude-mcp.js).
 
 import { embedDashboard } from './connectors/host-bridge.js';
-import { describeView } from './host_view.js';
-import { extractViews, withView } from './views.js';
 
 export const MCP_APP_PROTOCOL_VERSION = '2026-01-26';
 
-const BATCH_WINDOW_MS = 10;           // the queries of one render leave in one call, as with <source-api>
-const MAX_QUERIES_PER_CALL = 100;
-const CONTEXT_DELAY_MS = 1000;        // the model is told what is on screen 1 s after the last change
-const MAX_ANSWERS = 50;               // the latest answers kept for describeView
+// Where a published version of the library is: a result of show_dashboard carries the version that checked it, and
+// is shown with that version, so that a visual of an old conversation still renders after the API changed
+export const CDN = 'https://cdn.jsdelivr.net/npm/bi-components@';
+const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const PROBE_MS = 5000;
+
+// The bi-components.js the frame of a result loads: that of `version` on jsDelivr, or `components` (the files of
+// the server) when the result has no version, or the server's own (`own`), or one that is not a version.
+export function componentsFor(version, { components, own } = {}) {
+  if (typeof version !== 'string' || !VERSION.test(version) || version === own) {
+    return components;
+  }
+  return `${CDN}${version}/dist/bi-components.js`;
+}
+
+// Whether a script can be loaded, without running it (a preload): an unpublished version answers 404 on jsDelivr
+function canLoad(url, win, ms = PROBE_MS) {
+  const doc = win.document;
+  if (!doc?.createElement || !doc.head) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const link = doc.createElement('link');
+    const done = (ok) => {
+      win.clearTimeout(timer);
+      link.remove();
+      resolve(ok);
+    };
+    const timer = win.setTimeout(() => done(false), ms);
+    link.rel = 'preload';
+    link.as = 'script';
+    link.crossOrigin = 'anonymous';
+    link.onload = () => done(true);
+    link.onerror = () => done(false);
+    link.href = url;
+    doc.head.append(link);
+  });
+}
+
+// What a tag of the conversation that reads no result of query_data shows: no engine answers in the conversation
+export const NO_ENGINE = 'A visual of the conversation shows the results of query_data only (table="q_..."): ask for a live dashboard as an artifact.';
 
 
 // ---------------------------------------------------------------------------
@@ -77,28 +113,23 @@ const resultText = (result) => (Array.isArray(result?.content) ? result.content 
 // The protocol and the Host. `showMcpDashboard` is the public API; this is its body, with the window and the
 // function that embeds given, for the tests.
 //
-// options: { container, win, embed, components, resources, css, hostStyles, lang, timeoutMs, initializeTimeoutMs,
-//            batchWindowMs, maxQueriesPerCall, contextDelayMs, describe, onError }
+// options: { container, win, embed, components, version, resources, css, hostStyles, lang, timeoutMs,
+//            initializeTimeoutMs, probe, onError }
+// - version: the version of the library the server serves (its `components`); probe(url): whether a file of another
+//   version can be loaded (a preload by default)
 export function startMcpApp(options) {
   const {
     container, win, embed, components, resources = [], css = '', lang = 'en', hostStyles: adoptHostStyles = true,
-    timeoutMs = 30000, initializeTimeoutMs = 10000, batchWindowMs = BATCH_WINDOW_MS,
-    maxQueriesPerCall = MAX_QUERIES_PER_CALL, contextDelayMs = CONTEXT_DELAY_MS, describe = true,
-    queryTool = 'run_queries',
+    timeoutMs = 30000, initializeTimeoutMs = 10000, version: own, probe = (url) => canLoad(url, win),
   } = options;
   const client = win.parent;
   const pending = new Map();   // id of a request -> { resolve, reject, timer }
-  const answers = new Map();   // query without its selection -> { spec, rows }: the latest answer of each
   let sequence = 0;            // of the requests to the client
-  let queryCount = 0;          // of the queries in a call
-  const queue = [];            // queries of the next call
-  let flushTimer = null;
-  let contextTimer = null;
-  let contextChanged = false;
   let hostContext = {};
   let hostCapabilities = {};
   let dashboard = null;
-  let views = {};              // name -> <source-view> of the dashboard shown
+  let shownWith = null;        // the bi-components.js of the frame shown
+  let showing = 0;             // the latest result: an earlier one still probing is not shown
   let closed = false;
 
   const post = (message) => client.postMessage({ jsonrpc: '2.0', ...message }, '*');
@@ -123,100 +154,37 @@ export function startMcpApp(options) {
     container.replaceChildren(paragraph);
   }
 
-  // --- queries: the frame asks, the server answers through the tool `run_queries` ---
+  // --- queries: none. The figures of the conversation are in the page; a tag that cites none gets a message ---
 
-  async function flush() {
-    flushTimer = null;
-    const batch = queue.splice(0, maxQueriesPerCall);
-    if (queue.length) {
-      flushTimer = win.setTimeout(flush, 0);
-    }
-    const queries = Object.fromEntries(batch.map((caller) => [caller.id, caller.spec]));
-    try {
-      const result = await request('tools/call', { name: queryTool, arguments: { queries } });
-      if (result?.isError) {
-        throw new Error(resultText(result) || `${queryTool} failed`);
-      }
-      const answered = result?.structuredContent?.answers || {};
-      for (const caller of batch) {
-        const answer = answered[caller.id];
-        if (!answer || typeof answer !== 'object') {
-          caller.reject(new Error('No answer for this query'));
-        }
-        else if (answer.error) {
-          caller.reject(new Error(String(answer.error).slice(0, 500)));
-        }
-        else {
-          caller.resolve({ rows: Array.isArray(answer.rows) ? answer.rows : [], meta: answer.meta && typeof answer.meta === 'object' ? answer.meta : {} });
-        }
-      }
-    }
-    catch (error) {
-      batch.forEach((caller) => caller.reject(error));
-    }
-  }
-
-  // Each query the frame sent, once sanitizeSpec rebuilt it (embedDashboard calls this). A query on a <source-view>
-  // of the dashboard leaves with the SQL of the view, which embedDashboard kept from the frame: the server checks it
-  // again at each run.
-  function resolveQuery(spec) {
-    const sent = withView(spec, views);
-    return new Promise((resolve, reject) => {
-      queue.push({ id: `q${++queryCount}`, spec: sent, resolve, reject });
-      if (queue.length >= maxQueriesPerCall) {
-        win.clearTimeout(flushTimer);
-        flush();
-      }
-      else if (!flushTimer) {
-        flushTimer = win.setTimeout(flush, batchWindowMs);
-      }
-    }).then((answer) => {
-      remember(spec, answer.rows);
-      return answer;
-    });
-  }
-
-  // --- what the model is told: the selection and the first rows, after each change, from the Host only ---
-
-  function remember(spec, rows) {
-    const { filters, date_range, ...query } = spec;  // the same chart with another selection replaces its answer
-    const key = JSON.stringify(query);
-    answers.delete(key);
-    answers.set(key, { spec, rows });
-    if (answers.size > MAX_ANSWERS) {
-      answers.delete(answers.keys().next().value);
-    }
-    if (contextChanged) {
-      scheduleContext();  // the answers of a new selection are still arriving
-    }
-  }
-
-  function scheduleContext() {
-    if (!describe || !dashboard) {
-      return;
-    }
-    contextChanged = true;
-    win.clearTimeout(contextTimer);
-    contextTimer = win.setTimeout(() => {
-      contextChanged = false;
-      const text = describeView(dashboard.state, answers);
-      request('ui/update-model-context', { content: [{ type: 'text', text }] }).catch((error) => options.onError?.(error));
-    }, contextDelayMs);
-  }
+  const resolveQuery = () => Promise.reject(new Error(NO_ENGINE));
 
   // --- the dashboard ---
 
-  function show(html) {
+  // The result is shown with the version of the library that checked it (`structuredContent.version`), from
+  // jsDelivr; the files of the server when it has none, when it is the server's own, or when jsDelivr cannot give it
+  async function showResult(content) {
+    const html = content?.html;
     if (typeof html !== 'string' || !html.trim()) {
       message('The tool result holds no dashboard.');
       return;
     }
-    answers.clear();
-    views = Object.fromEntries(extractViews(html).views.map((view) => [view.name, view]));
-    if (dashboard) {
+    const turn = ++showing;
+    let file = componentsFor(content.version, { components, own });
+    if (file !== components && !(await probe(file))) {
+      file = components;
+    }
+    if (turn === showing && !closed) {
+      show(html, file);
+    }
+  }
+
+  function show(html, file) {
+    if (dashboard && file === shownWith) {
       dashboard.load(html);
       return;
     }
+    dashboard?.destroy();
+    shownWith = file;
     const dimensions = hostContext.containerDimensions || {};
     const fixed = Number.isFinite(dimensions.height);
     container.replaceChildren();
@@ -224,7 +192,7 @@ export function startMcpApp(options) {
     // bound of the client, and the interface tells the client its new size.
     container.style.height = fixed ? '100vh' : '';
     dashboard = embed(container, {
-      ...(components ? { components } : {}),
+      ...(file ? { components: file } : {}),
       html,
       resources,
       // The colours and the font of the client, unless the server gives the dashboard its own look (hostStyles:
@@ -235,7 +203,6 @@ export function startMcpApp(options) {
       title: 'Dashboard',
       autoHeight: fixed ? false : (Number.isFinite(dimensions.maxHeight) && dimensions.maxHeight > 0 ? Math.min(dimensions.maxHeight, 5000) : true),
       resolveQuery,
-      onStateChange: scheduleContext,
       onRuntimeError: (error) => options.onError?.(error),
     });
   }
@@ -298,7 +265,7 @@ export function startMcpApp(options) {
         message(resultText(result) || 'The dashboard was refused.');
       }
       else {
-        show(result?.structuredContent?.html);
+        await showResult(result?.structuredContent);
       }
     },
     'ui/notifications/tool-cancelled': () => message('The tool call was cancelled.'),
@@ -366,12 +333,9 @@ export function startMcpApp(options) {
     get hostCapabilities() {
       return hostCapabilities;
     },
-    describe: () => describeView(dashboard?.state, answers),
     destroy() {
       closed = true;
       win.removeEventListener('message', listener);
-      win.clearTimeout(flushTimer);
-      win.clearTimeout(contextTimer);
       pending.forEach(({ timer }) => win.clearTimeout(timer));
       dashboard?.destroy();
     },
@@ -379,7 +343,8 @@ export function startMcpApp(options) {
 }
 
 // Shows, in `container`, the dashboard of each result of the tool `show_dashboard`, in the interface of an
-// MCP App. options: { components, resources, css, hostStyles, lang, timeoutMs, describe, queryTool, onError }
+// MCP App: frozen figures, whose rows the server wrote in it, with the version of the library that checked them.
+// options: { components, version, resources, css, hostStyles, lang, timeoutMs, onError }
 // - resources: stylesheets, scripts and fonts every dashboard gets (embedDashboard), besides layout.css;
 // - hostStyles: false to keep the look of the library (or of `resources`) rather than the colours and the font the
 //   client gives (`hostContext.styles`). The theme, light or dark, is the client's either way.
