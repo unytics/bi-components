@@ -1,5 +1,5 @@
 // embedConversation: the Host side of the conversation frame. A prototype kept in this example, not part of the
-// library: see docs/todo/model-reads-data.md (§7.3) for the function the library may offer later.
+// library: see docs/todo/done/model-reads-data.md (§7.3) for the function the library may offer later.
 //
 // The frame is made by embedDashboard, as for any dashboard: sandboxed, no network, bi-components.js in it. Two
 // files of this folder run in it too: rows_answer.js and conversation_frame.js, the instant engine and the protocol.

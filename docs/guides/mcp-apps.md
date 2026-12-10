@@ -4,6 +4,8 @@ Give an assistant one MCP server, and "how did the stores do in November?" is an
 
 This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
+For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read [Conversations and artifacts](conversations-and-artifacts.md) first.
+
 ## How it works
 
 The server has five tools, one resource, and two routes of its own:
@@ -124,6 +126,8 @@ The [README of the example](https://github.com/unytics/bi-components/tree/main/d
 
 ## A live dashboard in a Claude artifact
 
+The smallest page, its capability and how to ask Claude for one: [the example](../examples/claude-artifact.md).
+
 A Claude artifact (a page of claude.ai) can call the MCP connectors of the person who looks at it, through a capability of the page: `await window.claude.use("mcp")`. The components of such a page ask the connector for their figures, with the connection and the rights of whoever opens it: the page holds no figure, and a colleague who opens a shared dashboard sees their own.
 
 The page is the tags of a live dashboard, and one line that loads the library at the exact version of the server's package (`artifact_script()`), so that an artifact never changes under its author when the library does:
@@ -214,4 +218,4 @@ The example's [README](https://github.com/unytics/bi-components/tree/main/docs/e
 - **Downloads and print** in a client. They will come with `ui/download-file`, once it is stable, as the `downloads` function of `embedDashboard`.
 - **Buttons that ask the model a question** (`ui/message` from the dashboard).
 - **Authentication and rights per user** (OAuth for third-party clients: postponed). The example has no authentication: every session sees every store, and a saved artifact has no author. FastMCP verifies OAuth tokens (`JWTVerifier`, `RemoteAuthProvider`), and a tool reads the claims of the token (`get_access_token()`), to give `restrict_filters` the rights of the person.
-- **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see the plan of [the model reads the figures](https://github.com/unytics/bi-components/blob/main/docs/todo/model-reads-data.md).
+- **Results and artifacts kept across instances**: the example keeps them in memory. The figures of the conversation stay in the entries of state of each result, with no store on the server: see [Conversations and artifacts](conversations-and-artifacts.md).

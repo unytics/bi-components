@@ -6,7 +6,7 @@ An MCP server in Python, with [FastMCP](https://gofastmcp.com), whose answers ar
 
 **Try it online:** this server runs at `https://unytics.io/bi-components/examples/mcp-app/mcp` (streamable HTTP, no authentication, read-only, on fake sales). Add it in Claude or ChatGPT as below, or open it with `npx @modelcontextprotocol/inspector`.
 
-How it works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/).
+How it works and its security model: [MCP Apps guide](https://unytics.io/bi-components/guides/mcp-apps/). The model as a whole, and who answers the queries in each place: [Conversations and artifacts](https://unytics.io/bi-components/guides/conversations-and-artifacts/). The smallest artifact: [A live dashboard in a Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/).
 
 | File | |
 |---|---|

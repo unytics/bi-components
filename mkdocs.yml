@@ -39,6 +39,7 @@ nav:
       - A dashboard in Open WebUI: examples/open-webui.md
       # The page of the example is a section of the guide
       - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
+      - A live dashboard in a Claude artifact: examples/claude-artifact.md
       - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
       - "A conversation that keeps its figures (prototype)": https://unytics.io/bi-components/examples/conversation-artifacts/
   - Components: components.md
@@ -58,6 +59,7 @@ nav:
       - Generative AI: guides/generative-ai.md
       - Evaluations and observability: guides/evals.md
       - A2UI, json-render and Markdoc catalogs: guides/generative-ui-catalogs.md
+      - Conversations and artifacts: guides/conversations-and-artifacts.md
       - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
     - In your apps:
       - React, Vue, Svelte: guides/frameworks.md
