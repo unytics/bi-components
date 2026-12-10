@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A plain page opened from disk (file://)</title>
+</head>
+<body>
+<!-- Opened by tests/e2e/run.mjs at its file:// address, not through the server: bi-components.js adds layout.css
+     and the font Inter from its own folder on disk (src/page_style.js) -->
+<script src="../../../dist/bi-components.js" defer></script>
+<h1>Opened from disk</h1>
+<p>No source: only the look of the page.</p>
+</body>
+</html>

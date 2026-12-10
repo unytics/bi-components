@@ -159,7 +159,7 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
 
-**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing.
+**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, served or opened from disk at a `file://` address, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing, nor a script at a `blob:` or `data:` address. Opened from disk, a browser may refuse the font (Firefox does): the page then uses the system font.
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 

@@ -40,7 +40,7 @@ test('withoutPageTags: the lines go, and only them', () => {
   assert.equal(withoutPageTags(null), '');
 });
 
-test('pageStyleFiles: layout.css and the font next to bi-components.js, for an http(s) script of that name only', () => {
+test('pageStyleFiles: layout.css and the font next to bi-components.js, for an http(s) or file: script of that name only', () => {
   assert.deepEqual(pageStyleFiles('https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js'), {
     layout: 'https://cdn.jsdelivr.net/npm/bi-components@1/dist/layout.css',
     font: 'https://cdn.jsdelivr.net/npm/bi-components@1/dist/inter.woff2',
@@ -48,6 +48,19 @@ test('pageStyleFiles: layout.css and the font next to bi-components.js, for an h
   assert.equal(pageStyleFiles('https://example.com/assets/main.3f2a.js'), null);  // a bundle: the application styles its pages
   assert.equal(pageStyleFiles(''), null);
   assert.equal(pageStyleFiles(undefined), null);
+  // A plain page opened from disk: the files next to the script, on disk too
+  assert.deepEqual(pageStyleFiles('file:///home/me/dashboards/dist/bi-components.js'), {
+    layout: 'file:///home/me/dashboards/dist/layout.css',
+    font: 'file:///home/me/dashboards/dist/inter.woff2',
+  });
+  assert.deepEqual(pageStyleFiles('file:///C:/Users/me/bi-components.min.js?v=1'), {
+    layout: 'file:///C:/Users/me/layout.css',
+    font: 'file:///C:/Users/me/inter.woff2',
+  });
+  // No folder to read them from
+  for (const src of ['blob:https://page.example/1b4e28ba-2fa1-11d2-883f-0016d3cca427', 'data:text/javascript,1//bi-components.js', 'blob:null/bi-components.js', 'ftp://files.example/dist/bi-components.js', 'javascript:void 0//bi-components.js']) {
+    assert.equal(pageStyleFiles(src), null, src);
+  }
   assert.match(fontCss('https://x/inter.woff2'), /^@layer bic \{\n {2}@font-face \{ font-family: "Inter";[^]*url\("https:\/\/x\/inter\.woff2"\)[^]*--bic-font: "Inter"/);
 });
 
@@ -80,4 +93,16 @@ test('addPageStyle: layout.css and Inter once, from the folder of the script, un
     assert.deepEqual(other.head, []);
   }
   assert.equal(addPageStyle(fakeDocument({ links: ['/theme.css'] }).doc), true);
+});
+
+test('addPageStyle: a plain page opened from disk (file:) gets them too; a script from blob: or data: does not', () => {
+  const { doc, head } = fakeDocument({ src: 'file:///home/me/dashboards/dist/bi-components.js' });
+  assert.equal(addPageStyle(doc), true);
+  assert.equal(head[0].href, 'file:///home/me/dashboards/dist/layout.css');
+  assert.match(head[1].textContent, /url\("file:\/\/\/home\/me\/dashboards\/dist\/inter\.woff2"\)/);
+  for (const src of ['blob:https://page.example/1b4e28ba-2fa1-11d2-883f-0016d3cca427', 'data:text/javascript,1//bi-components.js']) {
+    const other = fakeDocument({ src });
+    assert.equal(addPageStyle(other.doc), false, src);
+    assert.deepEqual(other.head, []);
+  }
 });
