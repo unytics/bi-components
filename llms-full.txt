@@ -9501,7 +9501,7 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
 
-**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing.
+**A page of its own** that loads `bi-components.js` with a classic `<script>` (a plain HTML page, served or opened from disk at a `file://` address, a Claude artifact) gets `layout.css` and the font Inter (`inter.woff2`) from the folder of that script, unless it links a `layout.css` itself: the same tags look as in a frame. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A module, or a bundle of your application, adds nothing, nor a script at a `blob:` or `data:` address. Opened from disk, a browser may refuse the font (Firefox does): the page then uses the system font.
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
@@ -10114,7 +10114,7 @@ Two numbers, which move apart:
 | `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
 | `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](custom-charts.md)). Once. |
 | `ssf.js` | The same folder | When a score card has a spreadsheet format. Once. |
-| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>`, unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
+| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>` (served, or opened from disk), unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
 | DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads: only `<source-table>` installs it (a `<source-view>` uses the connector of the page). |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |
