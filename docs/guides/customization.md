@@ -163,7 +163,7 @@ It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to
 
 **A Host** gives `layout.css` to every frame, from the folder of `bi-components.js`; `layout: false` leaves it out: see [In a sandboxed frame](#in-a-sandboxed-frame).
 
-**A model**: one line of the system prompt is enough. The playground says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
+**A model**: one line of the system prompt is enough. The reference of the playground's MCP server says: *the tags in reading order, no CSS and no class: the frame lays them out. `<bi-row>` puts its children side by side; `<tab-group>` holds `<section>`s, one tab each, named by their first `<h2>`.* The reference of the components (`componentsReference`) carries the same line.
 
 ### Make it yours
 

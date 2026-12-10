@@ -176,16 +176,20 @@ def problem_lines(problems: list[dict]) -> list[str]:
     return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
 
 
-def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "") -> FastMCP:
+def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "",
+               artifact_url: Callable[[dict], str] | None = None) -> FastMCP:
     """The MCP server: its tools and the ui:// resource of its interface, on `engine`, keeping the results of
     query_data in `results` and the saved artifacts in `artifacts` (stores.py). `public_url` is the public address of
-    the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data."""
+    the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data.
+    `artifact_url(saved)`: the address save_artifact gives for a saved artifact, PUBLIC_URL/artifacts/{id} by default
+    (the playground gives its own page: playground.py)."""
     script = f"{public_url}/static/bi-components-host.js"
-    # What every dashboard gets, in its frame, besides layout.css: the font (its stylesheet, and the file it loads,
-    # which the policy of the frame must name too). See server.py.
-    resources = [f"{public_url}/static/fonts/inter.css", f"{public_url}/static/fonts/inter-latin-wght-normal.woff2"]
     measures = getattr(engine, "measures", None)
     views = getattr(engine, "registry", None)
+    # What a refusal of query_data says of the data: the names the engine declares, and the tables its SQL may read
+    dictionary = engine.capabilities.get("dictionary") or {}
+    measure_names = ", ".join(item["name"] for item in dictionary.get("measures", [])[:12])
+    tables = ", ".join((engine.capabilities.get("views") or {}).get("tables", {})) or "no table"
 
     def stored(result: str) -> dict | None:
         """The entry of a result: in memory, or computed again from its query (data that do not change, see above)."""
@@ -208,12 +212,12 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
 
     @mcp.resource(
         RESOURCE_URI, name="dashboard", title="Dashboard",
-        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, resources, versions=True)), prefers_border=False),
+        app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, versions=True)), prefers_border=False),
     )
     def dashboard_page() -> str:
         """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
         their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-        return mcp_app_page(script, resources=resources, host_styles=False, version=VERSION)
+        return mcp_app_page(script, host_styles=False, version=VERSION)
 
     @mcp.tool(title="How to write a dashboard", annotations=read_only)
     def bi_components_reference() -> str:
@@ -223,16 +227,16 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
 
     @mcp.tool(title="Read figures", annotations=read_only)
     def query_data(
-        measures: Annotated[list[str], Field(description="Named measures: revenue, tickets, basket")] = [],  # noqa: B006
-        by: Annotated[list[str], Field(description="Dimensions: region, store")] = [],  # noqa: B006
+        measures: Annotated[list[str], Field(description="Named measures, as bi_components_reference lists them")] = [],  # noqa: B006
+        by: Annotated[list[str], Field(description="Dimensions, as bi_components_reference lists them")] = [],  # noqa: B006
         time: Annotated[str | None, Field(description="day, week, month, quarter or year: one row per period (a column date)")] = None,
         period: Annotated[list[str] | None, Field(description="[first day, last day], as YYYY-MM-DD")] = None,
-        filters: Annotated[dict[str, Any] | None, Field(description='{dimension: value or [values]}, e.g. {"region": "North"}')] = None,
+        filters: Annotated[dict[str, Any] | None, Field(description="{dimension: value or [values]}")] = None,
         sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
         limit: Annotated[int | None, Field(description="The number of rows")] = None,
-        sql: Annotated[str | None, Field(description="Instead of measures: one SELECT on the table sales (DuckDB), for what the measures cannot say")] = None,
+        sql: Annotated[str | None, Field(description="Instead of measures: one SELECT (DuckDB) on the tables bi_components_reference lists, for what the measures cannot say")] = None,
     ) -> ToolResult:
-        """Runs a query on the sales and gives you an extract of its result: the columns, at most 20 rows, the totals,
+        """Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals,
         the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
         draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
         request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
@@ -241,7 +245,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
             if sql and (measures or by or time or period or filters):
                 raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
             if not sql and not measures:
-                raise ValueError("Give measures (revenue, tickets, basket), or sql: one SELECT on sales.")
+                raise ValueError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
             spec = normalized(engine, request)
             entry = compute(engine, spec, rights)
             whole = totals(engine, spec, rights)
@@ -355,7 +359,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
             saved = artifacts.save(title=title, html=written, author=identity.author(), artifact=artifact)
         except KeyError:
             return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
-        url = f"{public_url}/artifacts/{saved['id']}"
+        url = artifact_url(saved) if artifact_url else f"{public_url}/artifacts/{saved['id']}"
         return ToolResult(
             content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
             structured_content={"id": saved["id"], "version": saved["version"], "url": url},

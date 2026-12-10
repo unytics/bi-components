@@ -4,7 +4,7 @@ Language models are good at writing HTML. BI Components turn that into dashboard
 
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
-The playground is a chat with recorded conversations. For each answer you can see the dashboard, the HTML behind it and the system prompt. It is not connected to a model, but everything after the model is real: the sandbox, the validation, the queries.
+The playground is a chat with recorded conversations, whose model calls the tools of an [MCP server](mcp-apps.md), as in Claude: the figures it reads are drawn in the thread, frozen, and a dashboard to explore opens in a panel, with its HTML and the prompt. It is not connected to a model, but everything after the model is real: the tools, the sandbox, the validation, the queries.
 
 ## How it fits together
 
@@ -29,13 +29,13 @@ The model gets a **system prompt** that describes the tags and your data diction
 
 ## The system prompt
 
-This is the prompt used by the playground. The placeholder at the end is filled with your own measures, dimensions and params: with a [file of measures](measures-and-sql.md#the-text-for-a-model), `model.prompt_text()` writes it, with what each measure means and its synonyms.
+The playground gives its model the instructions of its MCP server (`{{instructions}}`), then the lines of its page, below. The rest is a tool: `bi_components_reference` answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a [file of measures](measures-and-sql.md#the-text-for-a-model) (`model.prompt_text()`), with what each measure means and its synonyms. See [Conversations and artifacts](conversations-and-artifacts.md#in-your-page-the-playground).
 
 ``` text
 --8<-- "docs/examples/server/system_prompt.md"
 ```
 
-Its "Components" section is written by hand for the playground. For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
+For your own prompt, the library publishes the same information, generated from the code and checked by its tests, so it never lags behind a release:
 
 | File | |
 |---|---|
@@ -128,7 +128,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-engine.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
-| `system` | Replace the whole system prompt. The [playground](https://github.com/unytics/bi-components/tree/main/docs/examples/server) gives its own. |
+| `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
 | `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |

@@ -159,7 +159,8 @@ jobs:
   # The example applications as Cloud Run runs them: the image of each, built and started here. The chat of the
   # AI SDK runs in recorded mode (no key): a recorded question draws a dashboard in Chromium, its
   # queries answered by DuckDB in the app. The example server lists and calls its MCP tools over HTTP, and serves the
-  # playground and its API, at their paths on unytics.io. (The Cube app is checked in the job cube, which has a Cube.)
+  # playground and its API, at their paths on unytics.io; the same visual has the same style in the playground, on the
+  # page of a saved artifact and on a static page. (The Cube app is checked in the job cube, which has a Cube.)
   example-apps:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -173,8 +174,10 @@ jobs:
           docker build -f docs/examples/ai-sdk/Dockerfile -t bi-components-ai-sdk .
           docker run -d --name ai-sdk -p 8081:8080 bi-components-ai-sdk
           docker build -f docs/examples/server/Dockerfile -t bi-components-server .
-          # The MCP server writes its own address in the page of its interface; the playground keeps its path
-          docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp bi-components-server
+          # The MCP server writes its own address in the page of its interface; the playground keeps its path, and
+          # loads the library of this commit, which the MCP server serves (not the one published on the site)
+          docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
+            -e BI_COMPONENTS_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp/static/bi-components.js bi-components-server
           # The basic Streamlit example, on its own image (deploy-streamlit-and-cube.yml)
           docker build -f docs/examples/streamlit-basic/Dockerfile -t bi-components-streamlit-basic .
           docker run -d --name streamlit-basic -p 8083:8080 bi-components-streamlit-basic
@@ -189,6 +192,8 @@ jobs:
           AI_SDK_URL: http://localhost:8081/bi-components/examples/ai-sdk/live
           MCP_URL: http://localhost:8082/bi-components/examples/mcp-app/mcp
           PLAYGROUND_URL: http://localhost:8082/bi-components/examples/playground/
+          # The same visual in the playground, on the page of an artifact and on a static page: one style
+          SAME_STYLE: 1
       - name: The Streamlit example answers
         run: |
           for i in $(seq 1 30); do

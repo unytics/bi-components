@@ -27,17 +27,13 @@ def in_script(value: Any) -> str:
 
 
 def artifact_page(saved: dict, versions: int, base: str) -> str:
-    """The Host page of a saved artifact: its title and version, and artifact.js, which shows the HTML (given as
-    JSON) in the sandboxed frame of embedDashboard, and sends its queries to `base`/api/queries."""
+    """The Host page of a saved artifact: the panel of the playground, alone (conversation.css of the library, the
+    same header and the same frame), and artifact.js, which shows the HTML (given as JSON) in the sandboxed frame of
+    embedDashboard, and sends its queries to `base`/api/queries."""
     title = html_text.escape(saved["title"])
     latest = saved["version"] == versions
     version = f"Version {saved['version']} of {versions}" + ("" if latest else f' · <a href="{base}/artifacts/{saved["id"]}">the latest</a>')
-    data = {
-        "title": saved["title"],
-        "html": saved["html"],
-        "queries": f"{base}/api/queries",
-        "resources": [f"{base}/static/fonts/inter.css", f"{base}/static/fonts/inter-latin-wght-normal.woff2"],
-    }
+    data = {"title": saved["title"], "html": saved["html"], "queries": f"{base}/api/queries"}
     return "\n".join([
         "<!doctype html>",
         '<html lang="en">',
@@ -45,20 +41,23 @@ def artifact_page(saved: dict, versions: int, base: str) -> str:
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{title}</title>",
-        f'<link rel="stylesheet" href="{base}/static/fonts/inter.css">',
+        # The look of the panel of the playground, and Inter next to it: the same file, from the same build
+        f'<link rel="stylesheet" href="{base}/static/conversation.css">',
         "<style>",
-        "body { margin: 0; font-family: var(--bic-font, system-ui, sans-serif); color: #1f2937; background: #fff; }",
-        "header { padding: 16px 24px 8px; } h1 { margin: 0 0 4px; font-size: 1.25rem; } header p { margin: 0; color: #6b7280; font-size: 0.875rem; }",
-        "#artifact { padding: 0 8px 16px; } #artifact iframe { width: 100%; border: 0; }",
+        "html, body { height: 100%; margin: 0; } body { display: flex; background: var(--bic-ground, light-dark(#faf9f5, #151a22)); color-scheme: light dark; }",
+        "bi-artifact-panel { margin: 8px; } bi-panel-header small { font-size: 12.5px; color: var(--bic-muted, light-dark(#73726c, #a2aac0)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+        "bi-panel-header a { color: inherit; }",
         "</style>",
         f'<script type="module" src="{base}/artifact.js"></script>',
         "</head>",
         "<body>",
-        "<header>",
-        f"<h1>{title}</h1>",
-        f'<p>{version} · saved {html_text.escape(saved["created_at"])}<span id="computed"></span></p>',
-        "</header>",
-        '<main id="artifact"></main>',
+        '<bi-artifact-panel role="main">',
+        "<bi-panel-header>",
+        f"<bi-panel-title>{title}</bi-panel-title>",
+        f'<small>{version} · saved {html_text.escape(saved["created_at"])}<span id="computed"></span></small>',
+        "</bi-panel-header>",
+        '<bi-panel-body><div id="artifact"></div></bi-panel-body>',
+        "</bi-artifact-panel>",
         f'<script type="application/json" id="artifact-data">{in_script(data)}</script>',
         "</body>",
         "</html>",

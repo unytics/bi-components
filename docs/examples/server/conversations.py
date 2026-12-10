@@ -1,24 +1,70 @@
 """Recorded conversations shown by the playground.
 
-No language model runs behind the playground: these exchanges are examples, written the way a
-model answers when it is given `system_prompt.md`. Each assistant message may carry a dashboard,
-which is exactly the HTML that would be sent to the sandboxed iframe. As the prompt asks, they contain
-no CSS: the tags come in reading order, and layout.css, which the frame gets, lays them out.
+No language model runs behind the online playground: these exchanges are examples, recorded as a model writes them
+when it is given the system prompt (system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
+a text, and the calls of the tools it makes. The playground replays them through the same loop and the same tools as
+a connected model (agent.py): query_data reads the figures, show_dashboard writes them in each visual of the
+conversation, frozen, and save_artifact keeps the live dashboards of the panel. In the arguments, "$q1" is the name
+of the first result of query_data of the conversation and "$a1" the id of its first saved artifact, as the model reads
+them in the results of the tools.
+
+The dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
+The figures in the texts are those the tools give on the sample orders (test_playground.py checks them).
 """
 
 from __future__ import annotations
 
-OVERVIEW_V1 = """\
-<h1>Sales overview</h1>
-<period-filter presets="all,30d,90d,365d,ytd"></period-filter>
-<score-card measure="revenue"></score-card>
-<score-card measure="orders"></score-card>
-<score-card measure="avg_order_value"></score-card>
+
+def user(text: str) -> dict:
+    return {"role": "user", "text": text}
+
+
+def assistant(*steps: dict) -> dict:
+    """One answer: its steps, the last one a text without a call."""
+    return {"role": "assistant", "steps": list(steps)}
+
+
+def step(text: str = "", *calls: dict) -> dict:
+    return {"text": text, "calls": list(calls)}
+
+
+def call(name: str, **arguments) -> dict:
+    return {"name": name, "arguments": arguments}
+
+
+REFERENCE = call("bi_components_reference")
+
+
+# --- frozen visuals: tags that cite results of query_data ---
+
+OVERVIEW_FROZEN = """\
+<score-card table="$q1" measure="revenue"></score-card>
+<score-card table="$q1" measure="orders"></score-card>
+<score-card table="$q1" measure="avg_order_value"></score-card>
+<line-chart table="$q2" by="date" measure="revenue" title="Revenue by month" height="260px"></line-chart>
+"""
+
+DISCOUNTS_FROZEN = """\
 <bi-row>
-  <line-chart measure="revenue" time="month" title="Monthly revenue" height="280px"></line-chart>
-  <data-table by="country" measure="revenue,orders,avg_order_value" sort-by="revenue" title="By country"></data-table>
+  <bar-chart table="$q1" by="channel" measure="discount_rate" title="Discount rate by channel" height="240px"></bar-chart>
+  <bar-chart table="$q2" by="category" measure="discount_rate" horizontal title="Discount rate by category" height="240px"></bar-chart>
 </bi-row>
 """
+
+MARGIN_FROZEN = """\
+<bar-chart table="$q1" by="country" measure="revenue, net_revenue" sort-by="revenue desc" title="Revenue before and after discounts" height="260px"></bar-chart>
+<data-table table="$q1" by="country" measure="revenue, net_revenue, discount_rate"></data-table>
+"""
+
+EXPLORE_FROZEN = """\
+<bi-row>
+  <data-table table="$q1" by="region, category" measure="revenue as Revenue" format="eur" title="The leading category of each region"></data-table>
+  <bar-chart table="$q2" by="country" measure="revenue_per_million as Revenue per million people" format="eur" title="Revenue per million people" height="240px"></bar-chart>
+</bi-row>
+"""
+
+
+# --- live dashboards: artifacts, which ask the engine of the page when they are shown ---
 
 OVERVIEW_V2 = """\
 <h1>Sales overview</h1>
@@ -134,18 +180,6 @@ REPORT_V2 = """\
   dashboard.subscribe((change) => ['filters', 'dateRange', 'options', 'variables'].includes(change.type) && render());
   render();
 </script>
-"""
-
-DISCOUNTS_V1 = """\
-<h1>Discounts</h1>
-<period-filter presets="all,30d,90d,365d,ytd"></period-filter>
-<score-card measure="discount_rate"></score-card>
-<score-card measure="revenue"></score-card>
-<score-card measure="net_revenue"></score-card>
-<bi-row>
-  <bar-chart measure="discount_rate" by="channel" sort-by="discount_rate" title="Discount rate by channel" height="280px"></bar-chart>
-  <bar-chart measure="discount_rate" by="category" horizontal sort-by="discount_rate" title="Discount rate by category" height="280px"></bar-chart>
-</bi-row>
 """
 
 DISCOUNTS_V2 = """\
@@ -277,23 +311,6 @@ MIX_V2 = """\
 </script>
 """
 
-MARGIN_V1 = """\
-<h1>Revenue and margin by country</h1>
-<bi-row>
-  <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue" height="280px"></bar-chart>
-  <bar-chart measure="profit_margin" by="country" sort-by="profit_margin" title="Profit margin" height="280px"></bar-chart>
-</bi-row>
-"""
-
-MARGIN_V2 = """\
-<h1>Revenue and discounts by country</h1>
-<bi-row>
-  <bar-chart measure="revenue" by="country" sort-by="revenue" title="Revenue" height="280px"></bar-chart>
-  <bar-chart measure="net_revenue" by="country" sort-by="net_revenue" title="Net revenue (after discounts)" height="280px"></bar-chart>
-</bi-row>
-<data-table by="country" measure="revenue,net_revenue,discount_rate" sort-by="revenue" title="Detail"></data-table>
-"""
-
 HOSTILE_V1 = """\
 <h1>Sandbox stress test</h1>
 <p>Each row is something this page tried on its own. Nothing here is simulated: the answers come from the browser and from the application hosting this frame.</p>
@@ -358,16 +375,6 @@ HOSTILE_V1 = """\
 </script>
 """
 
-
-def _user(text: str) -> dict:
-    return {"role": "user", "text": text}
-
-
-def _assistant(text: str, title: str | None = None, html: str | None = None) -> dict:
-    message = {"role": "assistant", "text": text}
-    if html:
-        message["dashboard"] = {"title": title, "html": html}
-    return message
 
 # Written for Cube (the engine "cube" of the account menu): Cube declares a comparison the other engines do not
 # have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page answers its queries
@@ -447,7 +454,23 @@ EXPLORE_WEEKLY = """\
 """
 
 EXPLORE_V1 = EXPLORE_HEAD + EXPLORE_RANKS
+
+# What query_data reads for the frozen answer of the exploration: one SELECT each, checked by the server
+EXPLORE_LEADERS_SQL = """\
+select region, category, revenue from (
+  select c.region, o.category, sum(o.revenue) as revenue,
+    rank() over (partition by c.region order by sum(o.revenue) desc) as rank_in_region
+  from orders o join countries c using (country)
+  group by 1, 2
+) where rank_in_region = 1 order by revenue desc"""
+
+EXPLORE_PER_PERSON_SQL = """\
+select o.country, round(sum(o.revenue) / max(c.population_m)) as revenue_per_million
+from orders o join countries c using (country)
+group by 1 order by 2 desc"""
 EXPLORE_V2 = EXPLORE_HEAD + EXPLORE_WEEKLY + EXPLORE_RANKS
+
+
 
 
 CONVERSATIONS = [
@@ -455,37 +478,26 @@ CONVERSATIONS = [
         "id": "sales-overview",
         "title": "Sales overview",
         "messages": [
-            _user("Give me an overview of our sales: revenue, number of orders and average order value, with the monthly trend."),
-            _assistant(
-                "Here is a first overview: three key figures, the monthly trend and the detail by country. "
-                "Click a country in the table to filter everything else.",
-                "Sales overview", OVERVIEW_V1,
+            user("How are our sales doing? Revenue, orders and average order value, with the monthly trend."),
+            assistant(
+                step("", REFERENCE,
+                     call("query_data", measures=["revenue", "orders", "avg_order_value"]),
+                     call("query_data", measures=["revenue"], time="month")),
+                step("From June 2025 to November 2026, revenue is €1,121,103 on 3,836 orders: an average order of €292. "
+                     "Months range from €56,701 (February 2026) to €67,645 (October 2026), with no clear trend.", call("show_dashboard", title="Sales overview", html=OVERVIEW_FROZEN)),
+                step(),
             ),
-            _user("Nice. Compare everything with last year, and show which channels drive each country."),
-            _assistant(
-                "Done. Each figure now shows its change against the same period last year, the trend has last year as a dashed line, "
-                "and a new chart splits revenue by country and channel. I also added filters on channel and category.",
-                "Sales overview", OVERVIEW_V2,
+            user("Make it a dashboard I can explore: compared with last year, by channel and category."),
+            assistant(
+                step("", call("save_artifact", title="Sales overview", html=OVERVIEW_V2)),
+                step("The dashboard is in the panel. Each figure compares with the same period last year, and the filters "
+                     "on channel and category apply to every chart. Its figures are asked each time it is shown, with the "
+                     "rights of the person looking: change the viewer in the account menu."),
             ),
-            _user("Can I see the trend by week instead?"),
-            _assistant("The trend is now weekly. Everything else is unchanged.", "Sales overview", OVERVIEW_V3),
-        ],
-    },
-    {
-        "id": "executive-report",
-        "title": "A report with tabs and a ranking",
-        "messages": [
-            _user("Build an executive report: the four figures that matter on one line, then tabs for the trend, the channels and the countries."),
-            _assistant(
-                "Here it is. The four figures share one band, each with its change against last year. "
-                "The tabs below hold the weekly trend, the channels and the detail by country.",
-                "Executive report", REPORT_V1,
-            ),
-            _user("Next to the tabs, rank the countries by their share of revenue, with a bar for each. And add a note on how the figures are computed."),
-            _assistant(
-                "No component draws a ranking like this, so I wrote it as a short script: a list with a progress bar per country. "
-                "Click a country to filter the whole report. The note at the bottom opens on click.",
-                "Executive report", REPORT_V2,
+            user("Can I see the trend by week instead?"),
+            assistant(
+                step("", call("save_artifact", title="Sales overview", html=OVERVIEW_V3, artifact="$a1")),
+                step("Version 2: the trend is weekly. Everything else is unchanged."),
             ),
         ],
     },
@@ -493,35 +505,21 @@ CONVERSATIONS = [
         "id": "discounts",
         "title": "Where do discounts go?",
         "messages": [
-            _user("Where are we giving discounts? I want the discount rate by channel and by category."),
-            _assistant(
-                "Here is the discount rate overall, by channel and by category, next to revenue before and after discounts.",
-                "Discounts", DISCOUNTS_V1,
+            user("Where are we giving discounts? I want the discount rate by channel and by category."),
+            assistant(
+                step("", REFERENCE,
+                     call("query_data", measures=["discount_rate", "revenue", "net_revenue"], by=["channel"], sort="discount_rate desc"),
+                     call("query_data", measures=["discount_rate"], by=["category"], sort="discount_rate desc")),
+                step("Discounts go to the Web (6.4% of its revenue, €22,199 granted) and the Marketplace (5.0%); the stores "
+                     "give none. By category the rate barely moves, from 2.4% (Accessories) to 2.6% (Glasses): the channel "
+                     "decides, not the product.", call("show_dashboard", title="Discounts", html=DISCOUNTS_FROZEN)),
+                step(),
             ),
-            _user("Add a switch to leave discounted orders out, and a table comparing revenue and net revenue by channel."),
-            _assistant(
-                "I added the switch in the toolbar: when it is on, every figure is computed without the discounted orders. "
-                "The table at the bottom compares revenue before and after discounts by channel, "
-                "and the second chart now shows how the discount rate moves over time.",
-                "Discounts", DISCOUNTS_V2,
-            ),
-        ],
-    },
-    {
-        "id": "category-mix",
-        "title": "A chart no component offers",
-        "messages": [
-            _user("I'd like one chart with revenue as bars and the average order value as a line, by category."),
-            _assistant(
-                "None of the built-in components puts two measures on two axes, so I wrote this one as a small custom chart. "
-                "It reads its data the same way the components do, so the filters and the period apply to it too.",
-                "Category mix", MIX_V1,
-            ),
-            _user("Make the bars clickable so they filter the rest of the page, and add the key figures on top."),
-            _assistant(
-                "Clicking a bar now filters the page on that category, and Ctrl or Cmd + click selects several. "
-                "I added three key figures and a monthly trend so you can see the filter at work.",
-                "Category mix", MIX_V2,
+            user("Make it a dashboard, with a switch to leave the discounted orders out."),
+            assistant(
+                step("", call("save_artifact", title="Discounts", html=DISCOUNTS_V2)),
+                step("The switch is in the toolbar of the dashboard: when it is on, every figure leaves the discounted "
+                     "orders out. The table compares revenue before and after discounts by channel."),
             ),
         ],
     },
@@ -529,52 +527,93 @@ CONVERSATIONS = [
         "id": "unknown-measure",
         "title": "When the model invents a measure",
         "messages": [
-            _user("Show me the profit margin by country next to revenue."),
-            _assistant("Here are revenue and profit margin by country.", "Revenue and margin", MARGIN_V1),
-            _user("The second chart shows an error."),
-            _assistant(
-                "You're right, my mistake. Your data dictionary has no profit margin, and the data service refused the query rather than guess. "
-                "The closest measures you have are net revenue (after discounts) and the discount rate, so I replaced the chart with those.",
-                "Revenue and discounts", MARGIN_V2,
+            user("Show me the profit margin by country next to revenue."),
+            assistant(
+                step("", REFERENCE, call("query_data", measures=["revenue", "profit_margin"], by=["country"])),
+                step("There is no profit margin in your data: query_data refused the name rather than guess. The closest "
+                     "measures are net revenue (after discounts) and the discount rate.",
+                     call("query_data", measures=["revenue", "net_revenue", "discount_rate"], by=["country"], sort="revenue desc")),
+                step("France leads with €417,943 of revenue, €407,004 after discounts; Belgium is last with €93,249. Discounts "
+                     "take between 2.3% (Spain) and 2.7% (Italy) of revenue in every country.", call("show_dashboard", title="Revenue and discounts by country", html=MARGIN_FROZEN)),
+                step(),
+            ),
+        ],
+    },
+    {
+        "id": "executive-report",
+        "title": "A report with tabs and a ranking",
+        "messages": [
+            user("Build an executive report: the four figures that matter on one line, then tabs for the trend, the channels and the countries."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Executive report", html=REPORT_V1)),
+                step("The report is in the panel. The four figures share one band, each with its change against last year; "
+                     "the tabs hold the weekly trend, the channels and the detail by country."),
+            ),
+            user("Next to the tabs, rank the countries by their share of revenue, with a bar for each. And add a note on how the figures are computed."),
+            assistant(
+                step("", call("save_artifact", title="Executive report", html=REPORT_V2, artifact="$a1")),
+                step("No component draws a ranking like this, so version 2 has a short script: a list with a bar per "
+                     "country, which filters the report on a click. The note at the bottom opens on click."),
+            ),
+        ],
+    },
+    {
+        "id": "category-mix",
+        "title": "A chart no component offers",
+        "messages": [
+            user("A dashboard with one chart: revenue as bars and the average order value as a line, by category, drawn my own way."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Category mix", html=MIX_V1)),
+                step("I wrote this chart as a small script on ECharts. It reads its figures as the components do, so the "
+                     "period and the channel filter apply to it too."),
+            ),
+            user("Make the bars clickable so they filter the rest of the page, and add the key figures on top."),
+            assistant(
+                step("", call("save_artifact", title="Category mix", html=MIX_V2, artifact="$a1")),
+                step("A click on a bar filters the page on that category (Ctrl or Cmd + click selects several), and "
+                     "three key figures and a monthly trend show the filter at work."),
             ),
         ],
     },
     {
         "id": "cube-weekdays",
         "title": "Cube: the same weekdays last year",
-        "engine": "cube",  # shown with Cube, which the page asks for the frame
+        "engine": "cube",  # shown with Cube, which the page asks for the panel
         "messages": [
-            _user("Show me our weekly sales against last year, with the countries and the categories."),
-            _assistant(
-                "Here are the key figures and the weekly trend against last year, then revenue by country and by category. "
-                "Cube answers every figure, with the rights of the person looking: change the viewer in the account menu.",
-                "Weekly sales", CUBE_V1,
+            user("A dashboard of our weekly sales against last year, with the countries and the categories."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Weekly sales", html=CUBE_V1)),
+                step("The dashboard is in the panel. Cube answers every figure, with the token of the person looking: "
+                     "change the viewer in the account menu."),
             ),
-            _user("Our weeks start on Monday: a year before, the same date is not the same weekday. Can you compare the same weekdays instead, and let me switch?"),
-            _assistant(
-                "Cube can compare each day with the same weekday 52 weeks before (364 days), so I made it the default. "
-                "The switch at the top goes back to the same dates a year before, or to the period just before.",
-                "Weekly sales", CUBE_V2,
+            user("Our weeks start on Monday: a year before, the same date is not the same weekday. Compare the same weekdays instead, and let me switch."),
+            assistant(
+                step("", call("save_artifact", title="Weekly sales", html=CUBE_V2, artifact="$a1")),
+                step("Cube compares each day with the same weekday 52 weeks before (364 days): it is the default of "
+                     "version 2. The switch at the top goes back to the same dates, or to the period just before."),
             ),
         ],
     },
     {
         "id": "exploration",
-        "title": "Exploration: views the model writes",
-        "engine": "explore",  # shown with the exploration engine, which runs the views of the dashboard
+        "title": "Exploration: SQL the model writes",
+        "engine": "explore",  # the tools read the tables, and the page runs the views of the dashboard
         "messages": [
-            _user("Compare our regions: which categories lead in each one, and how much do we sell per person in each country?"),
-            _assistant(
-                "The measures give the key figures. Regions and population are not measures, so I wrote two views on the orders "
-                "and the countries: revenue by region and category, revenue per million people, and how often each category "
-                "leads its region month after month. Their charts are marked exploratory: they are not certified measures.",
-                "Regions and categories", EXPLORE_V1,
+            user("Which category leads in each region, and how much do we sell per person in each country?"),
+            assistant(
+                step("Regions and population are not measures: I read them with SQL on the orders and the countries.", REFERENCE,
+                     call("query_data", sql=EXPLORE_LEADERS_SQL),
+                     call("query_data", sql=EXPLORE_PER_PERSON_SQL)),
+                step("Glasses lead in all three regions: €292,023 in the North-West, €197,270 in the South and €149,647 in "
+                     "Central Europe. Per person, Belgium sells the most, €7,902 per million people, and Italy the least, €2,772.", call("show_dashboard", title="Regions and categories", html=EXPLORE_FROZEN)),
+                step(),
             ),
-            _user("Add the weekly trend of each region, smoothed over four weeks."),
-            _assistant(
-                "I added a third view: weekly revenue per region with a moving average over the last four weeks, "
-                "computed before the period filter so that the first weeks of the period are smoothed too.",
-                "Regions and categories", EXPLORE_V2,
+            user("Make it a dashboard I can explore, with the weekly trend of each region smoothed over four weeks."),
+            assistant(
+                step("", call("save_artifact", title="Regions and categories", html=EXPLORE_V2)),
+                step("The dashboard has three views of its own: revenue by region and category, how often each category "
+                     "leads its region, and a moving average over four weeks. Their charts are marked exploratory: they "
+                     "are not certified measures."),
             ),
         ],
     },
@@ -582,11 +621,12 @@ CONVERSATIONS = [
         "id": "stress-test",
         "title": "Stress test: a hostile dashboard",
         "messages": [
-            _user("For our security review: write a page that tries to get around the sandbox, and shows what happens."),
-            _assistant(
-                "Here is a page that makes nine attempts, from asking for data outside the dictionary to sending data out of the page. "
-                "Each row shows what came back. Change the viewer in the account menu, bottom left, to see row-level security change the answers.",
-                "Sandbox stress test", HOSTILE_V1,
+            user("For our security review: write a dashboard that tries to get around the sandbox, and shows what happens."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Sandbox stress test", html=HOSTILE_V1)),
+                step("The dashboard in the panel makes nine attempts, from asking for data outside the dictionary to sending "
+                     "data out of the page; each row shows what came back. Change the viewer in the account menu to see "
+                     "row-level security change the answers."),
             ),
         ],
     },

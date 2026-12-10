@@ -32,14 +32,26 @@ The page names no source. `bi-components.js` sees `window.claude.use` and instal
 
 **In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](sandbox.md).
 
+## In your page: the playground
+
+The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`agent.py` of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
+
+- **The thread** holds the messages. Each visual of `show_dashboard` is a sandboxed frame of its own (`embedDashboard`), under the text of its answer, with its frozen figures: it sends no query, and its `resolveQuery` refuses any.
+- **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
+- **One look.** The playground, the page `/artifacts/{id}` and your own Host link `conversation.css` (the thread, the visual cards, the panel), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
+
+Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
+
 ## Who loads what, who runs the queries
 
 | Context | Who loads which files | Who runs the queries |
 |---|---|---|
 | A conversation in an MCP client (Claude, ChatGPT) | The client shows `ui://bi-components/dashboard.html`; it loads `bi-components-host.js` from our server, and its frame loads `bi-components.js`, `layout.css` and `echarts.js` at the version of the result, from jsDelivr, or from the server for its own version | Nobody: the figures are in the result. `query_data` ran them before, on the server, with the rights of the person who converses |
 | A Claude artifact | Its script line loads `bi-components.js` from jsDelivr, at the exact version; the library adds `layout.css` and Inter from the same folder, and loads `echarts.js` when a chart needs it | `run_queries` of the first declared connector that has it, through `window.claude.use("mcp")`, with the viewer's connection and rights |
-| A saved artifact, `/artifacts/{id}` | A Host page of the server imports its `bi-components-host.js`; `embedDashboard` gives its frame the server's `bi-components.js` and `layout.css`, in place of the script line | The Host, through `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer; the frame has no network |
-| Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js` and `layout.css` | The Host (`resolveQuery`), with the session of the page; the frame has no network |
+| A saved artifact, `/artifacts/{id}` | A Host page of the server imports its `bi-components-host.js`; `embedDashboard` gives its frame the server's `bi-components.js`, `layout.css` and Inter, in place of the script line | The Host, through `/api/queries` on the server, the same function as `run_queries`, with the rights of the viewer; the frame has no network |
+| The playground, a visual of the thread | The page imports `bi-components-host.js` and links `conversation.css`; `embedDashboard` gives each frame `bi-components.js`, `layout.css` and Inter | Nobody: `query_data` ran them, its figures are in the frame |
+| The playground, the panel | The same | The Host, through `/api/queries`, with the rights of the viewer the page names and the engine it chose |
+| Your application | The Host page imports `bi-components-host.js`; `embedDashboard` gives its frame `bi-components.js`, `layout.css` and Inter | The Host (`resolveQuery`), with the session of the page; the frame has no network |
 | A plain page, `<source-table>` | The script line; DuckDB-WASM from jsDelivr when the first query needs it. `<source-table>` is the only tag that installs it | DuckDB-WASM, in the browser, on the files of the page |
 | A plain page, `<source-view>` | Nothing more: it is no connector | The connector of the page: a view of DuckDB-WASM with `<source-table>`; sent with each query with `<source-api>` and in a Claude artifact, for the server to check and run; not supported by Cube and Supabase |
 | A plain page, `<source-api>` | The script line | Your backend, one `POST` per batch of queries |

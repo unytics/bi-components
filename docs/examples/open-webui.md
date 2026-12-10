@@ -34,6 +34,8 @@ Open WebUI                                    tool server (server.py)
 
 The model writes tags and names measures. It never writes SQL, and it never writes the page that runs in Open WebUI. Its HTML only runs in the innermost frame, which has no network access.
 
+One frame per dashboard, under the message that shows it, as the [playground](../guides/conversations-and-artifacts.md#in-your-page-the-playground) and Claude do. The difference: here the dashboard is live, its queries asked of the tool server each time it is shown, with the token of the user; in the playground, a visual of the thread holds frozen figures (`query_data`, then `show_dashboard` with `table="q_..."`), and a live dashboard is an artifact, opened apart. The tool server of this example has no `query_data` yet.
+
 ## Why a tool server
 
 Open WebUI 0.14.0 (7 December 2026) has four ways to show something richer than text in a conversation. They were read in its source, at that version:

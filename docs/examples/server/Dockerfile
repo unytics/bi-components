@@ -11,8 +11,8 @@
 #   docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-server
 #   # http://localhost:8080/ (the playground), http://localhost:8080/mcp
 
-# dist/ of the repository: bi-components-host.js, and the bi-components.js, layout.css, echarts.js its frames load;
-# and Inter (SIL Open Font License), from the npm package @fontsource-variable/inter, with its license
+# dist/ of the repository: bi-components-host.js, conversation.css, and the bi-components.js, layout.css, echarts.js and
+# inter.woff2 (Inter, SIL Open Font License) its frames load
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
@@ -29,7 +29,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp \
     PLAYGROUND_PATH=bi-components/examples/playground \
     STATIC_DIR=/app/dist \
-    FONTS_DIR=/app/fonts \
     # Where the "set this up at my company" button of the playground leads (empty: the issues of the repository)
     CONTACT_URL="" \
     CONTACT_LABEL="Get in touch"
@@ -39,7 +38,6 @@ COPY package.json ./
 COPY schema/ schema/
 COPY python/ python/
 COPY --from=build /repo/dist/ dist/
-COPY --from=build /repo/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 /repo/node_modules/@fontsource-variable/inter/LICENSE fonts/
 COPY docs/examples/server/requirements.txt docs/examples/server/
 RUN pip install --no-cache-dir -r docs/examples/server/requirements.txt
 # Same layout as the repository: the code reads the example data relative to itself. The semantic manifest is what
@@ -48,8 +46,7 @@ COPY docs/examples/data/sales.csv docs/examples/data/sales_measures.json docs/ex
 COPY docs/examples/metricflow/semantic_manifest.json docs/examples/metricflow/semantic_manifest.json
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/server/ docs/examples/server/
-# The interface of the playground is prepared here, not at start-up: its two fonts are downloaded into the image
-# (the disk of a container does not survive a restart)
+# The interface of the playground is prepared here, not at start-up
 RUN cd docs/examples/server && python -c "import playground; print(len(playground.build_interface_js()), 'bytes of interface code')"
 USER nobody
 EXPOSE 8080

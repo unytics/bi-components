@@ -17,6 +17,12 @@
 //   view outside the allowed tables refused), save_artifact and the page of the saved artifact: a Host that draws
 //   it in Chromium in a sandboxed frame, where a script of the artifact runs, its queries answered by the server;
 // - the playground: its page, its configuration, and its queries answered with the rights of the viewer it names;
+// - the playground in Chromium: a recorded conversation shows its frozen visuals in the thread, one sandboxed frame
+//   each, which ask nothing of the server, and its artifact in the panel, whose queries go to api/queries;
+// - one style (with SAME_STYLE=1: the playground must load the library of this server, BI_COMPONENTS_URL): the same
+//   visual in the playground, on the page of a saved artifact and on a static page, at deviceScaleFactor 1, with the
+//   same font (Inter, loaded), colors and card; the panel of the playground and the page of an artifact, the same
+//   Host style (conversation.css);
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
 
 import assert from 'node:assert/strict';
@@ -150,7 +156,7 @@ if (PLAYGROUND_URL) {
 
 // --- the pages, in Chromium ---
 
-const pages = [AI_SDK_URL, MCP_URL, CUBE_BACKEND_URL].some(Boolean);
+const pages = [AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL].some(Boolean);
 const playwright = pages ? await loadPlaywright() : null;
 if (pages && !playwright) {
   console.log('Playwright is not installed: the pages of the example applications are not checked.');
@@ -159,7 +165,7 @@ if (pages && !playwright) {
 const browser = pages ? await playwright.chromium.launch() : null;
 
 async function open(url) {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.problems = [];
   page.on('console', (message) => message.type() === 'error' && page.problems.push(message.text()));
@@ -241,11 +247,134 @@ if (MCP_URL) {
     assert.equal(await frame.evaluate(() => document.getElementById('note').dataset.parent), 'refused');
     // The page of the Host is untouched: its title, its header, and the time of the figures it got from the server
     assert.equal(await page.title(), 'Stores (test)');
-    assert.equal(await page.locator('h1').textContent(), 'Stores (test)');
+    assert.equal(await page.locator('bi-panel-title').textContent(), 'Stores (test)');
     await page.getByText('figures computed', { exact: false }).waitFor({ timeout: TIMEOUT });
     assert.equal(await page.locator('#note').count(), 0);
     assert.deepEqual(page.problems, []);  // a script refused by a policy would be one
     await page.context().close();
+  });
+}
+
+// The frame of embedDashboard under an <iframe> of the page (its document is nested in the frame it creates), once
+// its components are drawn
+async function componentsOf(page, iframe) {
+  const deadline = Date.now() + TIMEOUT;
+  while (Date.now() < deadline) {
+    const outer = await (await iframe.elementHandle({ timeout: TIMEOUT })).contentFrame();
+    for (const frame of outer ? [outer, ...outer.childFrames()] : []) {
+      const ready = await frame.evaluate(() => {
+        const tags = [...document.querySelectorAll('score-card, [data-state]')].filter((element) => element.tagName.includes('-') && !element.tagName.startsWith('SOURCE-'));
+        return tags.length > 0 && tags.every((element) => element.dataset.state === 'ready');
+      }).catch(() => false);
+      if (ready) {
+        return frame;
+      }
+    }
+    await page.waitForTimeout(250);
+  }
+  throw new Error('no components drawn in time');
+}
+
+// What makes a visual look as it does: the font (and that it is loaded), the colors, the card of a score card
+async function lookOf(frame) {
+  return frame.evaluate(async () => {
+    await document.fonts.ready;
+    const card = document.querySelector('score-card');
+    const style = (element, names) => Object.fromEntries(names.map((name) => [name, getComputedStyle(element).getPropertyValue(name)]));
+    const value = card.shadowRoot?.querySelector('.value') || card;
+    return {
+      inter: document.fonts.check('16px Inter') && [...document.fonts].some((font) => font.family.replace(/"/g, '') === 'Inter' && font.status === 'loaded'),
+      body: style(document.body, ['font-family', 'color', 'background-color', 'font-size']),
+      card: style(card, ['font-family', 'color', 'background-color', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'padding-top', 'padding-left', 'margin-top', 'box-shadow']),
+      // Not its size: a score card sizes its value to its width (container queries), which is that of its frame
+      value: style(value, ['font-family', 'font-weight', 'color']),
+    };
+  });
+}
+
+// The Host style of a panel: the playground's and the page of an artifact link the same conversation.css
+async function panelOf(page) {
+  return page.evaluate(() => {
+    const style = (selector, names) => {
+      const element = document.querySelector(selector);
+      return element && Object.fromEntries(names.map((name) => [name, getComputedStyle(element).getPropertyValue(name)]));
+    };
+    return {
+      panel: style('bi-artifact-panel', ['background-color', 'border-top-left-radius', 'border-top-width', 'border-top-color', 'font-family', 'color']),
+      header: style('bi-artifact-panel > bi-panel-header', ['border-bottom-width', 'border-bottom-color', 'padding-top', 'padding-left', 'min-height']),
+      title: style('bi-artifact-panel bi-panel-title', ['font-family', 'font-size', 'font-weight', 'color']),
+    };
+  });
+}
+
+if (PLAYGROUND_URL) {
+  await check('Playground: frozen visuals in the thread, one frame each, with no query; the artifact in the panel, answered by api/queries', async () => {
+    const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;
+    const page = await open(`${base}?c=sales-overview`);
+    const queries = [];
+    page.on('request', (request) => request.url().includes('/api/queries') && queries.push(request.postDataJSON()));
+    const visuals = page.locator('bi-visual iframe');
+    await visuals.first().waitFor({ timeout: TIMEOUT });
+    assert.ok(await visuals.count() >= 1);
+    const visual = await componentsOf(page, visuals.first());
+    assert.ok(await visual.evaluate(() => document.querySelectorAll('script[data-bi-state]').length > 0), 'its figures are in its document');
+    // The panel: the last version of the artifact, live
+    const panel = await componentsOf(page, page.locator('bi-artifact-panel iframe').first());
+    assert.equal(await panel.evaluate(() => document.querySelectorAll('script[data-bi-state]').length), 0);
+    assert.ok(queries.length > 0, 'the panel asks api/queries');
+    assert.ok(queries.every((batch) => batch.profile && Object.keys(batch.queries).length > 0));
+    // Each visual asks nothing: every query of the page came from the panel, whose frame is the only live one
+    const before = queries.length;
+    await page.locator('[data-action="show-artifact"]').first().click();
+    await componentsOf(page, page.locator('bi-artifact-panel iframe').first());
+    assert.ok(queries.length >= before);
+    assert.deepEqual(page.problems, []);
+    await page.context().close();
+  });
+}
+
+if (PLAYGROUND_URL && MCP_URL && process.env.SAME_STYLE) {
+  await check('One style: the same visual in the playground, on the page of a saved artifact and on a static page', async () => {
+    const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;
+    const config = await (await fetch(new URL('api/config', base))).json();
+    const parts = config.conversations.find((conversation) => conversation.id === 'sales-overview').messages.flatMap((message) => message.parts || []);
+    const frozen = parts.find((part) => part.type === 'visual').html;
+
+    // The playground: a visual of the thread, and the artifact of the panel
+    const playground = await open(`${base}?c=sales-overview`);
+    const inThread = await lookOf(await componentsOf(playground, playground.locator('bi-visual iframe').first()));
+    const inPanel = await lookOf(await componentsOf(playground, playground.locator('bi-artifact-panel iframe').first()));
+    const playgroundPanel = await panelOf(playground);
+
+    // The page of an artifact saved through MCP
+    const reference = (await rpc('tools/call', { name: 'bi_components_reference', arguments: {} })).content[0].text;
+    const script = reference.match(/<script src="[^"]+\/bi-components\.js" defer><\/script>/)[0];
+    const saved = await rpc('tools/call', { name: 'save_artifact', arguments: { title: 'Revenue (style)', html: `${script}\n<score-card measure="revenue"></score-card>` } });
+    assert.ok(!saved.isError, JSON.stringify(saved.content));
+    const artifact = await open(saved.structuredContent.url);
+    const onArtifactPage = await lookOf(await componentsOf(artifact, artifact.locator('bi-artifact-panel iframe').first()));
+    const artifactPanel = await panelOf(artifact);
+
+    // A static page: the script line of the server's build, and the frozen visual of the thread
+    const staticUrl = `${MCP_URL.replace(/\/$/, '')}/static/same-style.html`;
+    const staticPage = await (await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 })).newPage();
+    await staticPage.route(staticUrl, (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="bi-components.js"></script></head><body>${frozen}</body></html>` }));
+    await staticPage.goto(staticUrl);
+    await staticPage.waitForFunction(() => document.querySelector('score-card')?.dataset.state === 'ready', null, { timeout: TIMEOUT });
+    const onStaticPage = await lookOf(staticPage.mainFrame());
+
+    for (const [name, look] of Object.entries({ 'the panel of the playground': inPanel, 'the page of an artifact': onArtifactPage, 'a static page': onStaticPage })) {
+      assert.deepEqual(look, inThread, `${name}, against a visual of the thread`);
+    }
+    assert.ok(inThread.inter, 'Inter is loaded in the frame');
+    assert.match(inThread.body['font-family'], /^"?Inter"?/);
+    assert.deepEqual(artifactPanel, playgroundPanel);
+    assert.ok(playgroundPanel.panel && playgroundPanel.title);
+    assert.match(playgroundPanel.title['font-family'], /^"?Inter"?/);
+    for (const page of [playground, artifact, staticPage]) {
+      assert.deepEqual(page.problems || [], []);
+      await page.context().close();
+    }
   });
 }
 

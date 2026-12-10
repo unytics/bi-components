@@ -54,12 +54,11 @@ function resolveQuery(spec) {
   });
 }
 
-// The frame loads bi-components.js and layout.css next to the file imported above; embedDashboard leaves out the
-// lines of the artifact that load them (written for jsDelivr) and its source-view elements
+// The frame loads bi-components.js, layout.css and Inter next to the file imported above, as the frames of the
+// playground do; embedDashboard leaves out the lines of the artifact that load them (written for jsDelivr) and its
+// source-view elements. It fills the panel, and scrolls in it, as in the panel of the playground.
 embedDashboard(document.getElementById('artifact'), {
   html: data.html,
   title: data.title,
-  resources: data.resources.map((path) => new URL(path, location.href).href),
-  autoHeight: true,
   resolveQuery,
 });
