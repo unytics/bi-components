@@ -17,6 +17,12 @@ on:
       # The Streamlit example reads its data and its engine from the example server
       - 'docs/examples/server/demo_data.py'
       - 'docs/examples/server/engines/**'
+      # The Streamlit image carries dist/, built from the library
+      - 'src/**'
+      - 'scripts/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'docs/examples/cube/**'      # the Cube service: its configuration and data model
       - 'docs/examples/cube.md'      # the page whose token the Cube service must accept
       - 'python/**'   # the Python package the image installs
