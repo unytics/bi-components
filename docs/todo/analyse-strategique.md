@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # BI Components : où investir maintenant
 
-*10 décembre 2026, après 1.12.0. Document interne, franc par choix. Il sert à choisir l'orientation du projet. Il remplace l'[analyse de début décembre](done/analyse-strategique-2026-12.md) (archivée) et complète la [stratégie du 9 décembre](strategy.md), qui garde ses trois paris, son gel et la [feuille de route](index.md). Le marché vient de recherches faites le 10 décembre 2026 ; ce qui n'a pas pu être vérifié est marqué « non vérifié ».*
+*10 décembre 2026, après 1.12.0 et la fusion du playground et du serveur MCP en un seul serveur d'exemple. Document interne, franc par choix. Il sert à choisir l'orientation du projet. Il remplace l'[analyse de début décembre](done/analyse-strategique-2026-12.md) (archivée) et complète la [stratégie du 9 décembre](strategy.md), qui garde ses trois paris, son gel et la [feuille de route](index.md). Le marché vient de recherches faites le 10 décembre 2026 ; ce qui n'a pas pu être vérifié est marqué « non vérifié ».*
 
 **Échelle des notes**, partout dans ce document : **très bon**, **bon**, **moyen**, **mauvais**, **très mauvais**.
 
@@ -37,7 +37,7 @@ robots: noindex, nofollow
 | Conversation | `query_data` → extrait + `q_…` ; `show_dashboard` : chiffres figés, écrits par le serveur dans des blocs d'état, ni requête ni filtre |
 | Artefacts | Balises de mesures nommées + une ligne de script ; dans Claude, `bi-components.js` trouve seul le connecteur qui a `run_queries` (`window.claude.use("mcp")`), droits de qui regarde |
 | Hors de Claude | `save_artifact` : versions, page Host à `/artifacts/{id}`, HTML dans le frame isolé d'`embedDashboard`, requêtes par `/api/queries` (même fonction que `run_queries`) |
-| Serveur d'exemple | Python, FastMCP, une instance, mémoire, données fictives, **sans authentification** |
+| Serveur d'exemple ([`docs/examples/server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server)) | Une seule application FastAPI : le playground et son API, le serveur MCP (FastMCP), la page des artefacts sauvegardés ; une même fonction `answer_queries` pour `run_queries` et les API. Des pièces à remplacer, chacune une classe : moteur (`engines/` : DuckDB et fichier de mesures, MetricFlow, dbt Semantic Layer, Cube), stockages (`stores.py`, en mémoire), identité (`identity.py` : profils du playground, **pas d'authentification côté MCP**), agent (`agent.py`). Une instance au plus |
 | Ce qui n'est pas prouvé | L'interface MCP Apps n'est pas encore vérifiée dans Claude ni ChatGPT selon le [guide](../guides/mcp-apps.md#what-was-tested) ; la grammaire n'est pas mesurée sur de vraies questions |
 
 ---
@@ -51,8 +51,8 @@ robots: noindex, nofollow
 | Sécurité (frame sans réseau, serveur garde, SQL revérifié à chaque exécution) | **bon** | Au bon endroit et écrite honnêtement. Reste à ajouter : limites de coût par requête |
 | Contrat du moteur, plusieurs couches sémantiques | **bon** | Vrai atout multi-moteur ; manque encore les entrepôts directs (BigQuery, Snowflake) en vues SQL vérifiées, au-delà de DuckDB |
 | Grammaire faite pour un modèle | **moyen** | Courte, validée, corrigeable ; mais jamais mesurée contre l'alternative « le modèle écrit du Chart.js » |
-| Serveur MCP réutilisable | **mauvais** | C'est un exemple : pas d'authentification, état en mémoire, une instance, données fictives. Personne ne peut le brancher sur ses données sans écrire du code |
-| Authentification et droits par personne | **très mauvais** | Absents de l'exemple. Sans eux, ni la direction 1 ni la 4 n'existent en entreprise |
+| Serveur MCP réutilisable | **moyen** | Les coutures existent : un moteur, un stockage ou une identité se remplacent par une classe, en trois étapes, avec un test. Mais c'est un exemple à recopier, pas un paquet ; stockages en mémoire ; aucune identité réelle côté MCP |
+| Authentification et droits par personne | **très mauvais** | Côté MCP, absents de l'exemple : `identity.py` en est seulement la couture. Sans eux, ni la direction 1 ni la 4 n'existent en entreprise |
 | Vérification dans de vrais clients | **moyen** | Artefacts essayés à la main ; le guide liste encore des points non vérifiés (frames imbriqués dans ChatGPT, `resourceDomains`) |
 | Dépendance aux plateformes | **mauvais** | Le rendu dans la conversation dépend du connecteur, des plafonds et des politiques de chaque client (§4) |
 | Différenciation face à Claude Data | **moyen** | Réelle hors de Claude et sur un moteur maison ; faible pour une équipe déjà sur Claude avec dbt ou Snowflake |
@@ -122,7 +122,7 @@ robots: noindex, nofollow
 - **Pour** : déjà construit à 70 % ; architecture juste (figé / vivant, droits de qui regarde, même HTML) ; suit l'usage réel, qui se déplace vers les assistants ; tout le reste (directions 2, 3, 5) s'appuie dessus.
 - **Contre** : Claude Data fait la même chose dans Claude, avec certification et partage ; l'artefact « Chart.js + connecteur brut » ne demande rien à adopter.
 - **Risques** : un client change ses règles (CSP, plafonds, API d'artefacts) ; Anthropic ou OpenAI ajoutent la sauvegarde hors du client ; la grammaire n'apporte pas assez face au code libre.
-- **Ce qu'il faudrait** (par ordre) : OAuth et droits par personne (FastMCP sait vérifier les jetons) ; un stockage persistant (résultats, artefacts) derrière les coutures existantes ; un serveur installable (`pip install`, un fichier de configuration : moteur, mesures, tables autorisées) au lieu d'un exemple à recopier ; vues SQL vérifiées sur au moins un entrepôt (BigQuery ou Postgres) en plus de DuckDB ; limites de coût par requête ; la vérification datée dans Claude et ChatGPT.
+- **Ce qu'il faudrait** (par ordre) : OAuth et droits par personne (FastMCP sait vérifier les jetons), comme une vraie classe d'identité ; un stockage persistant (résultats, artefacts) derrière `stores.py` ; un serveur installable (`pip install`, un fichier de configuration : moteur, mesures, tables autorisées) au lieu d'un exemple à recopier, en gardant les pièces de `create_app` ; vues SQL vérifiées sur au moins un entrepôt (BigQuery ou Postgres) en plus de DuckDB ; limites de coût par requête ; la vérification datée dans Claude et ChatGPT.
 - **Verdict : oui, priorité 1.** Note d'intérêt : **très bon**. À condition de le rendre déployable : aujourd'hui c'est une démonstration.
 
 ### Direction 2 · Un MCP qui aide à construire la plateforme
@@ -170,7 +170,7 @@ robots: noindex, nofollow
 - **Pour** : la vitrine la moins chère (pas d'auth, pas de données privées) ; elle exerce exactement le code de la direction 1, ce qui en fait un test d'usage réel ; une galerie se partage et se référence, un exemple de ventes fictives non ; un dépôt séparé qui dépend du paquet publié prouve que le paquet est réutilisable par un tiers.
 - **Contre** : un MCP public ouvert coûte du calcul et attire les abus ; les données ouvertes ne ressemblent pas aux données d'entreprise (pas de droits, pas de mesures gouvernées), donc la démonstration montre surtout la forme ; les galeries « IA + DuckDB-WASM » existent déjà en morceaux (SQLRooms, Duck-UI, des Spaces Hugging Face), sans figé/vivant ni artefacts sauvegardés.
 - **Risques** : devenir un second produit à entretenir ; fichiers publics qui changent ou disparaissent ; CORS absent sur beaucoup de portails (à contourner par une copie en cache, avec la licence).
-- **Ce qu'il faudrait** : un serveur en lecture seule avec plafonds stricts (durée, octets lus, appels par minute) ; un catalogue court de jeux de données choisis (licence claire, CORS ou copie) avec quelques mesures nommées chacun ; la galerie en **pages simples** sur unytics.io (`<source-table>`, aucune dépendance à Claude) ; un lien depuis le site de BI Components.
+- **Ce qu'il faudrait** : le serveur d'exemple tel quel (`create_app`), avec un moteur DuckDB sur des fichiers publics à la place des ventes fictives et sans playground ; en lecture seule, avec plafonds stricts (durée, octets lus, appels par minute) ; un catalogue court de jeux de données choisis (licence claire, CORS ou copie) avec quelques mesures nommées chacun ; la galerie en **pages simples** sur unytics.io (`<source-table>`, aucune dépendance à Claude) ; un lien depuis le site de BI Components.
 - **Verdict : oui, priorité 2, petit périmètre.** Note d'intérêt : **bon**. Dépôt séparé, mais mince : il ne contient que la configuration, les données choisies et la galerie ; tout le code vit dans BI Components.
 
 ### Direction 6 (proposée) · Être le rendu des autres serveurs MCP
@@ -221,7 +221,7 @@ robots: noindex, nofollow
 
 ### Où investir, dans l'ordre
 
-1. **Un serveur MCP déployable** (direction 1, avec le message de la 3 et la confiance du §6). OAuth et droits par personne ; stockage persistant des résultats et des artefacts ; provenance (la requête d'un chiffre, lisible) et journal d'audit ; le serveur sorti de l'exemple vers le paquet Python, configuré par un fichier ; vues SQL vérifiées sur un entrepôt en plus de DuckDB ; limites de coût ; matrice de compatibilité datée (Claude, ChatGPT, notre Host).
+1. **Un serveur MCP déployable** (direction 1, avec le message de la 3 et la confiance du §6). OAuth et droits par personne ; stockage persistant des résultats et des artefacts ; provenance (la requête d'un chiffre, lisible) et journal d'audit ; les pièces de `docs/examples/server` (`create_app`, moteurs, stockages, identité) sorties de l'exemple vers le paquet Python, configurées par un fichier ; vues SQL vérifiées sur un entrepôt en plus de DuckDB ; limites de coût ; matrice de compatibilité datée (Claude, ChatGPT, notre Host).
 2. **La mesure qui décide** : sur le même serveur, les mêmes questions, comparer un artefact écrit avec les balises et un artefact écrit librement par le modèle (Chart.js + `run_queries`). Justesse des chiffres, validité au premier essai, poids du prompt, portabilité hors de Claude. Publiée avec son jeu de questions, elle sert aussi de benchmark public. Si les balises ne gagnent pas nettement, réduire la grammaire et garder le serveur comme produit.
 3. **Le démonstrateur open data** (direction 5) : dépôt mince, serveur public plafonné, galerie de pages simples sur unytics.io, le serveur inscrit dans les annuaires de Claude et de ChatGPT.
 4. **Une boucle de retour minimale** (direction 2) : journal des mesures inconnues, vues répétées et refus ; compétences servies comme prompts MCP.
@@ -260,7 +260,7 @@ robots: noindex, nofollow
 
 Consultées le 10 décembre 2026.
 
-- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/conversations-and-artifacts.md) et [MCP Apps](../guides/mcp-apps.md), exemple [A live dashboard in a Claude artifact](../examples/claude-artifact.md), serveur `docs/examples/mcp-app/server.py`, [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
+- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/conversations-and-artifacts.md) et [MCP Apps](../guides/mcp-apps.md), exemple [A live dashboard in a Claude artifact](../examples/claude-artifact.md), serveur d'exemple `docs/examples/server` (README, `server.py`, `tools.py`), [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
 - Claude Data : [GA du 10 novembre 2026](https://claude.com/changelog/claude-data-generally-available), [Get started with Claude Data](https://support.claude.com/en/articles/17454700-get-started-with-claude-data).
 - Compétences d'organisation dans Claude : [Provision and manage skills](https://support.claude.com/en/articles/13119606-provision-and-manage-skills-for-your-organization), [partage avec des groupes](https://claude.com/changelog/share-projects-and-skills-with-groups).
 - Plafond des résultats d'outil : [MCP Apps troubleshooting](https://claude.com/docs/connectors/building/mcp-apps/troubleshooting.md).
