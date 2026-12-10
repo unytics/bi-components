@@ -71,7 +71,7 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn('{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}', text)
         self.assertIn("no date written in the page", text)
         # No source tag: in Claude, bi-components.js finds the connector that has run_queries
-        self.assertNotIn("<source-claude-mcp", text)
+        self.assertNotIn("source-claude", text)
         self.assertIn("with no source tag", text)
         self.assertIn('<script src="https://example.com/b.js" defer></script>', reference_text(CAPABILITIES, artifact="https://example.com/b.js"))
         # Short: it goes in a prompt

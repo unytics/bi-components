@@ -610,18 +610,6 @@ export interface SourceSupabaseAttributes {
   restPath?: string;
 }
 
-/** <source-claude-mcp>: A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights. */
-export interface SourceClaudeMcpAttributes {
-  /** The connector in Claude, or the first with run_queries. */
-  server?: string;
-  /** run_queries by default. */
-  tool?: string;
-  /** How long kept figures stay fresh: 5m. */
-  staleTime?: string;
-  /** Asks again at this interval: 15m. */
-  refetchInterval?: string;
-}
-
 /** <bar-chart-grid>: One bar chart per dimension, to explore a table. */
 export interface BarChartGridAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
@@ -723,7 +711,6 @@ export interface TagAttributes {
   'source-api': SourceApiAttributes;
   'source-cube': SourceCubeAttributes;
   'source-supabase': SourceSupabaseAttributes;
-  'source-claude-mcp': SourceClaudeMcpAttributes;
   'bar-chart-grid': BarChartGridAttributes;
   'metrics-explorer': MetricsExplorerAttributes;
   'tables-list': TablesListAttributes;

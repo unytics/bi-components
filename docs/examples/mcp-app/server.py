@@ -12,8 +12,8 @@ Four tools, written with FastMCP on the modules of the Python package:
   result it cites (table="q_..."): the visual shows those figures, now and when the conversation is reopened, with
   no query. A dashboard of measures only is live: its interface asks run_queries;
 - run_queries (for the dashboards, not the model): the queries of a live dashboard, checked and answered
-  (answer_batch). Visible to the model too, so that a Claude artifact with source-claude-mcp can call it: an
-  artifact is not an MCP App, and does not see a tool kept for the app.
+  (answer_batch). Visible to the model too, so that a Claude artifact (bi-components.js in a page of claude.ai)
+  can call it: an artifact is not an MCP App, and does not see a tool kept for the app.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (dist/: built in
 the image, no Node.js when it runs), and Inter, the font of the playground. The dashboards look as in the playground:
@@ -337,8 +337,8 @@ def show_dashboard(
 def run_queries(
     queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
 ) -> ToolResult:
-    """Called by the dashboards themselves (the interface of show_dashboard, or a Claude artifact with
-    source-claude-mcp), not by the model: to read figures, call query_data. Answers each query of a batch:
+    """Called by the dashboards themselves (the interface of show_dashboard, a Claude artifact), not by the model:
+    to read figures, call query_data. Answers each query of a batch:
     structuredContent { answers: { id: { rows, meta } | { error } } }."""
     if not isinstance(queries, dict) or len(queries) > MAX_QUERIES:
         return refused(f"queries must be an object of at most {MAX_QUERIES} queries")

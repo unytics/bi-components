@@ -413,19 +413,6 @@ export const MANIFEST = {
         'rest-path': { type: 'text', description: 'The path of the REST API: /rest/v1 by default, "" for a PostgREST served at the url itself.' },
       },
     },
-    'source-claude-mcp': {
-      kind: 'source',
-      summary: 'A Claude artifact: the queries go to run_queries of an MCP connector of the viewer, with their rights.',
-      sandbox: 'refused',
-      example: '<source-claude-mcp server="Sales MCP"></source-claude-mcp>',
-      attributes: {
-        server: { type: 'text', description: 'The connector in Claude, or the first with run_queries.' },
-        tool: { type: 'text', description: 'run_queries by default.' },
-        'stale-time': { type: 'text', description: 'How long kept figures stay fresh: 5m.' },
-        'refetch-interval': { type: 'text', description: 'Asks again at this interval: 15m.' },
-        'gc-time': { type: 'text', internal: true, description: 'How long Claude keeps unused figures: 1d.' },
-      },
-    },
     'bar-chart-grid': {
       kind: 'explore',
       summary: 'One bar chart per dimension, to explore a table.',

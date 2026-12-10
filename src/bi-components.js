@@ -17,8 +17,7 @@
 //   function bi.bi_query, with the session of the signed-in user (supabase.js);
 // - in a Claude artifact (window.claude.use exists) with no source tag: an MCP connector of the person who looks
 //   at it, the first that answers run_queries, through the capability of the page window.claude.use("mcp")
-//   (claude-mcp.js). <source-claude-mcp server="Sales MCP"> names the connector. DuckDB-WASM is never installed
-//   there unless the page has a <source-table>;
+//   (claude-mcp.js), with no tag. DuckDB-WASM is never installed there unless the page has a <source-table>;
 // - in a frame of embedDashboard, which says so with <meta name="bi-components" content="embedded"> before
 //   the dashboard: the Host, through postMessage (iframe-bridge.js). The frame has no other network access,
 //   and the connectors of a page are never run there.

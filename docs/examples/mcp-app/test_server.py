@@ -268,7 +268,7 @@ def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypat
 def test_the_reference_says_how_to_write_a_dashboard_in_a_claude_artifact():
     text = call("bi_components_reference", {}).content[0].text
     assert "## A dashboard in a Claude artifact" in text
-    assert "with no source tag" in text and "<source-claude-mcp" not in text
+    assert "with no source tag" in text
     assert '{"mcp": {"servers": [{"server": "NAME", "tools": ["run_queries"]}]}}' in text
 
 

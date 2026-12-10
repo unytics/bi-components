@@ -1,11 +1,11 @@
-// A fake `window.claude` for the pages of a Claude artifact (tests/e2e/pages/source_claude_mcp.html,
+// A fake `window.claude` for the pages of a Claude artifact (tests/e2e/pages/claude_artifact.html,
 // same_html_claude.html): `use("mcp")` gives a capability whose connector "Sales MCP" answers as run_queries, from
 // two regions. listTools() answers as claude.ai does: { servers: [{ server, kind, authStatus, tools: [{ name,
 // description }] }] }, the server of the artifact itself first. ?scenario=
 // - cached (default): each watch replays figures kept by Claude (x1), then the fresh ones (x2) arrive;
 // - approval: the watches fail with approval_required until a call (callTool) is made;
 // - no-server: no connector of the page has run_queries;
-// - none: no capability (a page outside claude.ai).
+// - null: claude.use("mcp") gives null (a copy of the page that cannot use connectors).
 // window.fakeClaude records what the page asked.
 (() => {
   const scenario = new URLSearchParams(location.search).get('scenario') || 'cached';
@@ -67,7 +67,5 @@
       };
     },
   };
-  if (scenario !== 'none') {
-    window.claude = { use: async (name) => (name === 'mcp' ? mcp : null) };
-  }
+  window.claude = { use: async (name) => (name === 'mcp' && scenario !== 'null' ? mcp : null) };
 })();

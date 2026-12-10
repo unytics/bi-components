@@ -835,20 +835,21 @@ await check('source-api: one POST per batch, and the right connector after each 
   await page.close();
 });
 
-await check('source-claude-mcp: a Claude artifact answered by an MCP connector of the viewer (a fake window.claude)', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html`);
+await check('claude artifact: a page answered by an MCP connector of the viewer, with no source tag (a fake window.claude)', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/claude_artifact.html`);
   await settle(page);
   step('the figures Claude kept, then the fresh ones');
   const fake = () => page.evaluate(() => window.fakeClaude);
   assert.equal((await fake()).watches.length, 1);  // the filter, the card and the chart: one watch
   assert.deepEqual(Object.keys((await fake()).watches[0].input.queries), ['q1', 'q2', 'q3']);
   assert.deepEqual((await fake()).watches[0].options, { cache: { staleTime: 300000, gcTime: 86400000 } });
-  assert.equal((await fake()).lists, 0);  // the tag names its server: listTools() is not asked
-  assert.equal(await page.evaluate(() => document.querySelectorAll('source-claude-mcp').length), 1);
+  assert.equal((await fake()).lists, 1);  // the server: the first connector with run_queries
+  assert.equal(await page.evaluate(() => document.querySelectorAll('[data-bic-claude-status]').length), 1);
+  assert.equal(await page.evaluate(() => customElements.get('source-claude-mcp')), undefined);
   await page.waitForFunction(() => window.bic.text('score-card').includes('300'));
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
-  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').status.computedAt), '2026-12-10T02:00:00Z');
-  assert.equal(await page.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.equal(await page.evaluate(() => window.dashboard.status.computedAt), '2026-12-10T02:00:00Z');
+  assert.equal(await page.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
   step('a click filters: a new watch, the previous one closed when no component shows it');
   await clickChart(page, page.mainFrame(), 'bar-chart', 'North');
   await page.waitForFunction(() => window.bic.text('score-card').includes('200'));
@@ -863,11 +864,11 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   await page.close();
 
   step('approval_required: "Allow" makes one call, then the figures come');
-  const approval = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=approval`);
+  const approval = await open(context, `${url}/tests/e2e/pages/claude_artifact.html?scenario=approval`);
   await settle(approval);
   assert.match(await text(approval, 'score-card'), /Autorisez ce tableau de bord à utiliser Sales MCP/);
-  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), false);
-  const button = approval.locator('source-claude-mcp button');
+  assert.equal(await approval.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), false);
+  const button = approval.locator('[data-bic-claude-status] button');
   assert.equal(await button.textContent(), 'Autoriser');
   assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 0);  // a watch never asks
   await button.click();
@@ -875,15 +876,15 @@ await check('source-claude-mcp: a Claude artifact answered by an MCP connector o
   await settle(approval);
   assert.ok((await states(approval)).every((state) => state.endsWith(':ready')), (await states(approval)).join(' '));
   assert.equal((await approval.evaluate(() => window.fakeClaude)).calls.length, 1);
-  assert.equal(await approval.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.equal(await approval.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
   assert.deepEqual(approval.problems, []);
   await approval.close();
 
-  step('outside claude.ai: every component says where to open the dashboard');
-  const none = await open(context, `${url}/tests/e2e/pages/source_claude_mcp.html?scenario=none`);
+  step('claude.use("mcp") gives null: every component says where to open the dashboard');
+  const none = await open(context, `${url}/tests/e2e/pages/claude_artifact.html?scenario=null`);
   await settle(none);
-  assert.match(await text(none, 'score-card'), /Ouvrez ce tableau de bord dans claude\.ai, avec le connecteur Sales MCP/);
-  assert.match(await none.evaluate(() => document.querySelector('source-claude-mcp').shadowRoot.textContent), /Ouvrez ce tableau de bord/);
+  assert.match(await text(none, 'score-card'), /Ouvrez ce tableau de bord dans claude\.ai, avec le connecteur de ses chiffres/);
+  assert.match(await none.evaluate(() => document.querySelector('[data-bic-claude-status]').shadowRoot.textContent), /Ouvrez ce tableau de bord/);
   assert.equal(await none.evaluate(() => typeof window.dashboard.sql), 'undefined');  // no DuckDB in its place
   assert.deepEqual(none.problems, []);
   await none.close();
@@ -943,8 +944,8 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   assert.ok(fake.watches.length >= 1);
   assert.equal(await claude.evaluate(() => window.dashboard.server), 'Sales MCP');
   assert.equal(await claude.evaluate(() => typeof window.dashboard.sql), 'undefined');
-  assert.equal(await claude.evaluate(() => document.querySelectorAll('source-claude-mcp').length), 1);  // put there by bi-components.js
-  assert.equal(await claude.evaluate(() => document.querySelector('source-claude-mcp').hidden), true);
+  assert.equal(await claude.evaluate(() => document.querySelectorAll('[data-bic-claude-status]').length), 1);  // the status bar, put there by bi-components.js
+  assert.equal(await claude.evaluate(() => document.querySelector('[data-bic-claude-status]').hidden), true);
   assert.ok(await claude.evaluate(() => document.getElementById('bic-layout')?.href.endsWith('/dist/layout.css')));
   assert.deepEqual(claude.problems, []);
   await claude.close();
@@ -953,7 +954,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
   const missing = await open(context, `${url}/tests/e2e/pages/same_html_claude.html?scenario=no-server`);
   await settle(missing);
   assert.match(await text(missing, 'score-card'), /Aucun de vos connecteurs ne répond à run_queries/);
-  assert.match(await missing.evaluate(() => document.querySelector('source-claude-mcp').shadowRoot.textContent), /Aucun de vos connecteurs[^]*Réessayer/);
+  assert.match(await missing.evaluate(() => document.querySelector('[data-bic-claude-status]').shadowRoot.textContent), /Aucun de vos connecteurs[^]*Réessayer/);
   assert.equal(await missing.evaluate(() => window.fakeClaude.watches.length), 0);
   assert.deepEqual(missing.problems, []);
   await missing.close();

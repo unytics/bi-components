@@ -116,7 +116,7 @@ export const {
   ScoreCard, InlineValue, DataTable,
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
   TabGroup, BiRow, BiDashboard,
-  SourceView, SourceClaudeMcp,
+  SourceView,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
 } = COMPONENTS;
 export { SourceApi, SourceCube, SourceSupabase, SourceTable };

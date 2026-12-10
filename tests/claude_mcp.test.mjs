@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createClaudeMcpConnector, parseDuration, readAnswers, stableKey, findServer, inClaude, useClaudeWhenNoSource, SOURCE_TAGS, ERROR_CODES, DEFAULT_STALE_TIME_MS, DEFAULT_GC_TIME_MS } from '../src/connectors/claude-mcp.js';
+import { createClaudeMcpConnector, readAnswers, stableKey, findServer, inClaude, useClaudeWhenNoSource, SOURCE_TAGS, ERROR_CODES, STALE_TIME_MS, GC_TIME_MS } from '../src/connectors/claude-mcp.js';
 import { msg } from '../src/i18n.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -14,7 +14,7 @@ const result = (input, value, cache) => ({ content: [{ type: 'text', text: 'ok' 
 
 // A fake window.claude: `use("mcp")` gives a capability whose watches answer with `reply(input)` (a result, or an
 // error object it rejects with), on the next tick, unless `manual` (the test drives each watch).
-function setup({ reply = (input) => result(input, 1), manual = false, capability, settings = {}, ...options } = {}) {
+function setup({ reply = (input) => result(input, 1), manual = false, capability, ...options } = {}) {
   const watches = [];
   const calls = [];
   const invalidated = [];
@@ -44,10 +44,12 @@ function setup({ reply = (input) => result(input, 1), manual = false, capability
     async invalidate(...args) {
       invalidated.push(args);
     },
+    // The connector of the page that has run_queries
+    listTools: async () => ({ servers: [{ server: 'Sales MCP', authStatus: 'connected', tools: [{ name: 'run_queries', description: '' }] }] }),
   } : capability;
   const win = { setTimeout, clearTimeout, claude: mcp === 'absent' ? undefined : { use: async (name) => (name === 'mcp' ? mcp : null) } };
   const statuses = [];
-  const dashboard = createClaudeMcpConnector({ server: 'Sales MCP', ...settings }, { win, onStatus: (status) => statuses.push(status), ...options });
+  const dashboard = createClaudeMcpConnector({ win, onStatus: (status) => statuses.push(status), ...options });
   const changes = [];
   dashboard.subscribe((change) => changes.push(change.type));
   return { dashboard, watches, calls, invalidated, statuses, changes };
@@ -59,7 +61,7 @@ test('the queries of a render are one watch of run_queries, each caller gets its
   assert.equal(watches.length, 1);
   assert.equal(watches[0].server, 'Sales MCP');
   assert.equal(watches[0].tool, 'run_queries');
-  assert.deepEqual(watches[0].opts, { cache: { staleTime: DEFAULT_STALE_TIME_MS, gcTime: DEFAULT_GC_TIME_MS } });
+  assert.deepEqual(watches[0].opts, { cache: { staleTime: STALE_TIME_MS, gcTime: GC_TIME_MS } });
   assert.deepEqual(Object.keys(watches[0].input.queries), ['q1', 'q2']);
   assert.deepEqual(revenue.rows, [{ revenue: 1 }]);
   assert.deepEqual(orders.rows, [{ orders: 1 }]);
@@ -129,10 +131,10 @@ test('an error of one query goes to its caller only', async () => {
   assert.deepEqual(ok.value.rows, [{ x: 1 }]);
 });
 
-test('outside claude.ai, every query says where to open the dashboard', async () => {
+test('where claude.use("mcp") gives null, every query says where to open the dashboard', async () => {
   for (const capability of [null, 'absent']) {
     const { dashboard, statuses } = setup({ capability });
-    await assert.rejects(dashboard.query(card('revenue')), { message: 'Open this dashboard in claude.ai, with the connector Sales MCP, to see its figures.' });
+    await assert.rejects(dashboard.query(card('revenue')), { message: 'Open this dashboard in claude.ai, with the connector of its figures, to see them.' });
     await assert.rejects(dashboard.query(card('orders')), /Open this dashboard in claude\.ai/);
     assert.equal(statuses.at(-1).state, 'unavailable');
   }
@@ -192,7 +194,7 @@ test('approval_required: the watch never asks, "Allow" makes one call that opens
   assert.equal(await dashboard.approve(), true);
   assert.equal(calls.length, 1);
   assert.deepEqual(calls[0].input, watches[0].input);
-  assert.deepEqual(calls[0].opts, { cache: { staleTime: DEFAULT_STALE_TIME_MS, gcTime: DEFAULT_GC_TIME_MS } });
+  assert.deepEqual(calls[0].opts, { cache: { staleTime: STALE_TIME_MS, gcTime: GC_TIME_MS } });
   assert.deepEqual((await dashboard.query(card('revenue'), { key: 1 })).rows, [{ revenue: 7 }]);
   assert.equal(statuses.at(-1).state, 'ready');
 });
@@ -211,7 +213,7 @@ test('every code of the capability has a text, in English and in French, and the
 });
 
 test('a watch the capability refuses at once fails its queries', async () => {
-  const capability = { watchTool() { throw { code: 'not_in_manifest', message: 'not declared' }; }, callTool: async () => ({}), invalidate: async () => {} };
+  const capability = { watchTool() { throw { code: 'not_in_manifest', message: 'not declared' }; }, callTool: async () => ({}), invalidate: async () => {}, listTools: async () => ({ servers: [{ server: 'Sales MCP', tools: ['run_queries'] }] }) };
   const { dashboard } = setup({ capability });
   await assert.rejects(dashboard.query(card('revenue')), /does not declare the tool run_queries of Sales MCP/);
 });
@@ -255,28 +257,7 @@ test('a newer query of a component replaces the previous one; a late answer draw
   assert.deepEqual(changes, ['variables']);
 });
 
-test('stale-time, gc-time and refetch-interval go to the watch', async () => {
-  const { dashboard, watches } = setup({ settings: { tool: 'my_queries', staleTime: 1000, gcTime: 2000, refetchInterval: 60000 } });
-  await dashboard.query(card('revenue'));
-  assert.equal(watches[0].tool, 'my_queries');
-  assert.deepEqual(watches[0].opts, { cache: { staleTime: 1000, gcTime: 2000 }, refetchInterval: 60000 });
-  assert.equal(parseDuration('5m'), 300000);
-  assert.equal(parseDuration('30'), 30000);
-  assert.equal(parseDuration('500ms'), 500);
-  assert.equal(parseDuration('1d'), 86400000);
-  assert.equal(parseDuration(''), undefined);
-  assert.equal(parseDuration('soon'), undefined);
-});
-
-test('another server: the watches are closed and the components ask again', async () => {
-  const { dashboard, watches, changes } = setup();
-  await dashboard.query(card('revenue'), { key: 1 });
-  dashboard.reset();
-  assert.equal(watches[0].closed, true);
-  assert.deepEqual(changes, ['variables']);
-});
-
-// --- with no server: the connector of the page that has run_queries (listTools) ---
+// --- the server: the connector of the page that has run_queries (listTools) ---
 
 const LISTED = {
   servers: [
@@ -317,9 +298,9 @@ test('findServer: the first connector whose tools include run_queries, never a s
   assert.equal(findServer({ servers: [{ server: 'Old shell', tools: ['run_queries'] }] }), 'Old shell');  // names only
 });
 
-test('with no server, the queries go to the connector listTools() gives, asked once', async () => {
+test('the queries go to the connector listTools() gives, asked once', async () => {
   const fake = listing(LISTED);
-  const { dashboard, statuses } = setup({ capability: fake.capability, settings: { server: '' } });
+  const { dashboard, statuses } = setup({ capability: fake.capability });
   const [revenue] = await Promise.all([dashboard.query(card('revenue')), dashboard.query(card('orders'))]);
   assert.deepEqual(revenue.rows, [{ revenue: 1 }]);
   assert.equal(fake.watches.length, 1);
@@ -331,18 +312,10 @@ test('with no server, the queries go to the connector listTools() gives, asked o
   assert.equal(statuses.at(-1).state, 'ready');
 });
 
-test('a server named in the tag is used as it is: listTools() is not asked', async () => {
-  const fake = listing(LISTED);
-  const { dashboard } = setup({ capability: fake.capability, settings: { server: 'Other MCP' } });
-  await dashboard.query(card('revenue'));
-  assert.equal(fake.lists(), 0);
-  assert.equal(fake.watches[0].server, 'Other MCP');
-});
-
 test('no connector with run_queries: a clear message, in each language, and "Retry" asks again', async () => {
   let list = { servers: [LISTED.servers[0], LISTED.servers[1]] };
   const fake = listing(() => list);
-  const { dashboard, statuses } = setup({ capability: fake.capability, settings: { server: '' } });
+  const { dashboard, statuses } = setup({ capability: fake.capability });
   await assert.rejects(dashboard.query(card('revenue')), { message: 'None of your connectors answers run_queries: add the connector of the dashboards in Claude (Settings, Connectors), and allow this dashboard to use it.' });
   assert.equal(fake.watches.length, 0);
   assert.deepEqual({ ...statuses.at(-1), message: undefined }, { state: 'error', code: 'no_server', message: undefined, action: 'retry' });
@@ -357,10 +330,10 @@ test('no connector with run_queries: a clear message, in each language, and "Ret
 
 test('listTools() refused: the text of its code; listTools() that never answers does not hold the page', async () => {
   const held = listing(() => Promise.reject({ code: 'held_export', message: '' }));
-  const one = setup({ capability: held.capability, settings: { server: '' } });
+  const one = setup({ capability: held.capability });
   await assert.rejects(one.dashboard.query(card('revenue')), { message: msg('mcp.held_export') });
   const silent = listing(() => new Promise(() => {}));
-  const two = setup({ capability: silent.capability, settings: { server: '' }, listTimeoutMs: 20 });
+  const two = setup({ capability: silent.capability, listTimeoutMs: 20 });
   await assert.rejects(two.dashboard.query(card('revenue')), /does not answer for now|did not answer/);
   assert.equal(two.statuses.at(-1).action, 'retry');
 });
@@ -368,14 +341,14 @@ test('listTools() refused: the text of its code; listTools() that never answers 
 test('claude.use("mcp") that never answers: the page says where to open it, after a while', async () => {
   const win = { setTimeout, clearTimeout, claude: { use: () => new Promise(() => {}) } };
   const statuses = [];
-  const dashboard = createClaudeMcpConnector({ server: '' }, { win, useTimeoutMs: 20, onStatus: (status) => statuses.push(status) });
+  const dashboard = createClaudeMcpConnector({ win, useTimeoutMs: 20, onStatus: (status) => statuses.push(status) });
   await assert.rejects(dashboard.query(card('revenue')), { message: 'Open this dashboard in claude.ai, with the connector of its figures, to see them.' });
   assert.equal(statuses.at(-1).state, 'unavailable');
 });
 
-// A document as useClaudeWhenNoSource reads it
+// A document as useClaudeWhenNoSource reads it; `installed` counts the connectors it installs
 function fakePage({ claude = true, embedded = false, sources = [], readyState = 'interactive' } = {}) {
-  const added = [];
+  const installed = [];
   const listeners = [];
   const doc = {
     readyState,
@@ -386,35 +359,36 @@ function fakePage({ claude = true, embedded = false, sources = [], readyState = 
       assert.equal(selector, SOURCE_TAGS);
       return sources.length ? { localName: sources[0] } : null;
     },
-    createElement: (name) => ({ localName: name }),
-    body: { prepend: (element) => added.push(element.localName) },
     addEventListener: (type, listener) => listeners.push([type, listener]),
   };
-  return { win: { document: doc, ...(claude ? { claude: { use: async () => null } } : {}) }, added, listeners };
+  const win = { document: doc, ...(claude ? { claude: { use: async () => null } } : {}) };
+  return { win, installed, listeners, install: (given) => installed.push(given) };
 }
 
-test('in a page of Claude with no source tag, a <source-claude-mcp> with no server is put first in the body', () => {
+test('detection: in a page of Claude with no source tag, the connector of Claude installs itself, and nowhere else', () => {
   const page = fakePage();
   assert.equal(inClaude(page.win), true);
-  assert.equal(useClaudeWhenNoSource(page.win), true);
-  assert.deepEqual(page.added, ['source-claude-mcp']);
-  // Not outside Claude, not in a frame of embedDashboard, not when the page names its source
+  assert.equal(useClaudeWhenNoSource(page.win, page.install), true);
+  assert.deepEqual(page.installed, [page.win]);
+  // Not without window.claude, not in a frame of embedDashboard (nor an MCP App), not when the page names its source
   for (const options of [{ claude: false }, { embedded: true }]) {
     const other = fakePage(options);
-    assert.equal(useClaudeWhenNoSource(other.win), false);
-    assert.deepEqual(other.added, []);
+    assert.equal(inClaude(other.win), false);
+    assert.equal(useClaudeWhenNoSource(other.win, other.install), false);
+    assert.deepEqual(other.installed, []);
   }
-  for (const source of ['source-claude-mcp', 'source-api', 'source-table', 'source-cube', 'source-supabase']) {
+  assert.equal(inClaude({ document: fakePage().win.document, claude: {} }), false);  // claude without use
+  for (const source of ['source-api', 'source-table', 'source-cube', 'source-supabase']) {
     const named = fakePage({ sources: [source] });
-    useClaudeWhenNoSource(named.win);
-    assert.deepEqual(named.added, [], source);
+    useClaudeWhenNoSource(named.win, named.install);
+    assert.deepEqual(named.installed, [], source);
   }
-  assert.equal(SOURCE_TAGS.split(', ').length, 5);
+  assert.deepEqual(SOURCE_TAGS.split(', '), ['source-api', 'source-cube', 'source-supabase', 'source-table']);
   // A script without defer: once the page is parsed
   const early = fakePage({ readyState: 'loading' });
-  useClaudeWhenNoSource(early.win);
-  assert.deepEqual(early.added, []);
+  useClaudeWhenNoSource(early.win, early.install);
+  assert.deepEqual(early.installed, []);
   assert.equal(early.listeners[0][0], 'DOMContentLoaded');
   early.listeners[0][1]();
-  assert.deepEqual(early.added, ['source-claude-mcp']);
+  assert.equal(early.installed.length, 1);
 });
