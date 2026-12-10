@@ -28,6 +28,9 @@ const NOT_DASHBOARDS = {
   'docs/examples/conversation-artifacts/mock_server.js': true,
   // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
   'docs/examples/playground/test_playground.py': true,
+  // The tests of the MCP server: they write dashboards that cite the results the server names (table="{name}"),
+  // and dashboards written to be refused
+  'docs/examples/mcp-app/test_server.py': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/playground/core/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',

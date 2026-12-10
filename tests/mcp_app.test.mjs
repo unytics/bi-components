@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startMcpApp, showMcpDashboard, mcpAppResource, hostStyles, MCP_APP_MIME_TYPE } from '../src/mcp_app.js';
+import { startMcpApp, showMcpDashboard, hostStyles } from '../src/mcp_app.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const HOST_SCRIPT = 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js';
 
 // A fake client of the MCP Apps protocol: the parent window of the interface. It records what the interface
 // posts, answers its requests when the test says so, and sends notifications.
@@ -331,31 +330,21 @@ test('showMcpDashboard needs an element', () => {
   assert.throws(() => showMcpDashboard(null), /needs the element/);
 });
 
-test('mcpAppResource: the page of the interface, and the origins it may load from', () => {
-  const resource = mcpAppResource({
-    script: HOST_SCRIPT,
-    resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css', 'https://assets.example.com/brand.css'],
-    css: '</script><script>alert(1)</script>',
-  });
-  assert.equal(resource.uri, 'ui://bi-components/dashboard.html');
-  assert.equal(resource.mimeType, MCP_APP_MIME_TYPE);
-  assert.equal(MCP_APP_MIME_TYPE, 'text/html;profile=mcp-app');
-  assert.deepEqual(resource._meta, { ui: { csp: { resourceDomains: ['https://cdn.jsdelivr.net', 'https://assets.example.com'] }, prefersBorder: false } });
-  assert.match(resource.text, /^<!doctype html>/);
-  assert.match(resource.text, new RegExp(`import \\{ showMcpDashboard \\} from "${HOST_SCRIPT.replace(/[./]/g, '\\$&')}";`));
-  // Nothing given can close the <script>
-  assert.equal(resource.text.match(/<\/script>/g).length, 1);
-  assert.match(resource.text, /\\u003c\/script>\\u003cscript>alert\(1\)\\u003c\/script>/);
-  assert.equal(mcpAppResource({ script: HOST_SCRIPT, uri: 'ui://sales/dashboard' }).uri, 'ui://sales/dashboard');
-  assert.equal(mcpAppResource({ script: HOST_SCRIPT, domain: 'https://dashboards.example.com' })._meta.ui.domain, 'https://dashboards.example.com');
-});
-
-test('mcpAppResource refuses what the client could not load', () => {
-  assert.throws(() => mcpAppResource(), /needs script/);
-  assert.throws(() => mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/' }), /needs script/);
-  assert.throws(() => mcpAppResource({ script: '/dist/bi-components-host.js' }), /must be a full address/);
-  assert.throws(() => mcpAppResource({ script: 'file:///dist/bi-components-host.js' }), /http\(s\) address/);
-  assert.throws(() => mcpAppResource({ script: HOST_SCRIPT, resources: 'x.css' }), /list of addresses/);
-  assert.throws(() => mcpAppResource({ script: HOST_SCRIPT, resources: ['data:text/css,x'] }), /http\(s\) address/);
-  assert.throws(() => mcpAppResource({ script: HOST_SCRIPT, uri: 'https://example.com/ui' }), /starts with ui:\/\//);
+test('queries: a query on a <source-view> of the dashboard leaves with its SQL, kept by the interface', async () => {
+  const html = '<source-view name="share" date-column="date">select date, store, revenue from sales</source-view>\n<bar-chart table="share" measure="sum(revenue)" by="store"></bar-chart>';
+  const { showDashboard, requests, answer } = setup();
+  const { settings } = await showDashboard(html);
+  // The interface gives embedDashboard the whole HTML: embedDashboard takes the view out before the frame
+  assert.equal(settings.html, html);
+  const results = [
+    settings.resolveQuery({ mode: 'table', table: 'share', metrics: ['sum(revenue)'], dimensions: ['store'] }),
+    settings.resolveQuery({ mode: 'semantic', metrics: ['revenue'], dimensions: [] }),
+  ];
+  await sleep(30);
+  const call = requests('tools/call')[0];
+  const { queries } = call.params.arguments;
+  assert.deepEqual(queries.q1.view, { sql: 'select date, store, revenue from sales', date_column: 'date' });
+  assert.equal(queries.q2.view, undefined);
+  answer(call, { structuredContent: { answers: { q1: { rows: [] }, q2: { rows: [] } } } });
+  await Promise.all(results);
 });

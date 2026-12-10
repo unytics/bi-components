@@ -251,26 +251,11 @@ const text = describeView(dashboard.state, answers);
 
 `answers` is a list or a `Map` of `{ spec, rows }`. `options`: `maxRows` per answer (10), `maxLength` of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.
 
-## `showMcpDashboard(element, options)` and `mcpAppResource(options)`
+## `showMcpDashboard(element, options)`
 
-The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Both are exported by `bi-components-host.js`.
+The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
 
-On the server, `mcpAppResource` writes the `ui://` resource, as an entry of the `contents` of `resources/read`:
-
-``` js
-mcpAppResource({ script: 'https://cdn.jsdelivr.net/npm/bi-components@1.11.0/dist/bi-components-host.js' })
-// -> { uri: 'ui://bi-components/dashboard.html', mimeType: 'text/html;profile=mcp-app', text, _meta: { ui: { csp: { resourceDomains } } } }
-```
-
-| Option | |
-|---|---|
-| `script` | **Required.** The address of `bi-components-host.js`, with a pinned version. Its frames load the `bi-components.js` next to it. |
-| `uri` | `'ui://bi-components/dashboard.html'` by default. |
-| `resources`, `css`, `lang` | Given to `embedDashboard` for every dashboard. The origins of `script` and `resources` become `resourceDomains`. |
-| `prefersBorder` | `false` by default. |
-| `domain` | The origin of your app, as `_meta.ui.domain`. ChatGPT asks for it to publish an app. |
-
-The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
+The page of that resource calls `showMcpDashboard(element, { resources, css, lang })`. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. A query in table mode on a `<source-view>` of the dashboard leaves with the SQL of the view (`view: { sql, date_column }`), which the frame never sees. A tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows and sends no query. Its queries go to the tool `run_queries` as `{ queries: { id: query } }`, and it expects `structuredContent: { answers: { id: { rows, meta } | { error } } }`. Other options: `queryTool` (`'run_queries'`), `timeoutMs` (30,000), `describe` (`true`: tell the model what is on screen after each change, with `describeView`), `onError(error)`.
 
 ## `createConversation(options)`
 

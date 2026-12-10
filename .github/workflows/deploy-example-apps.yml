@@ -1,7 +1,8 @@
 # Deploys the example applications to Cloud Run, one image and one service each:
 #   the chat of the AI SDK example (docs/examples/ai-sdk), in recorded mode: no model and no key are deployed,
 #   the recorded answers of lib/recorded.mjs reply;
-#   the MCP server of docs/examples/mcp-app, a remote MCP server over streamable HTTP, read-only.
+#   the MCP server of docs/examples/mcp-app (Python, FastMCP), a remote MCP server over streamable HTTP, read-only,
+#   on fake sales that never change.
 # (The FastAPI app of docs/examples/cube, Dockerfile.app, is no longer deployed: the page examples/cube/ queries
 # the Cube of deploy-playground.yml from the browser. The job cube of tests.yml still builds and checks its image.)
 # Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
@@ -17,6 +18,9 @@ on:
       - 'docs/examples/ai-sdk/**'
       - 'docs/examples/mcp-app/**'
       - 'docs/examples/data/**'
+      # The MCP server imports the Python package and its schemas (built in the image)
+      - 'python/**'
+      - 'schema/**'
       # The apps import src/ and dist/ of the repository (built in the images)
       - 'src/**'
       - 'scripts/**'
@@ -73,13 +77,14 @@ jobs:
             docker push "$image"
           done
 
-      # Nothing is kept between two requests: any instance answers, and none runs without visitors. The data is the
-      # public sample orders, read-only. No model key: the chat answers with its recorded answers (no MODEL).
-      # --set-env-vars replaces every variable.
+      # None runs without visitors. The chat keeps nothing between two requests (2 instances at most); it answers with
+      # its recorded answers (no MODEL, no key). The MCP server keeps the results of query_data in memory: one
+      # instance at most, and PUBLIC_URL, the address its interface loads the library from (the policy of the
+      # resource names its origin). --set-env-vars replaces every variable.
       - name: Deploy to Cloud Run
         run: |
-          deploy() {  # service, image, more flags
-            service=$1; image=$2; shift 2
+          deploy() {  # service, image, max instances, more flags
+            service=$1; image=$2; max=$3; shift 3
             gcloud run deploy "$service" \
               --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/$image:$GITHUB_SHA" \
               --project "$PROJECT_ID" \
@@ -87,11 +92,11 @@ jobs:
               --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
               --allow-unauthenticated \
               --cpu 1 --memory 1Gi \
-              --min-instances 0 --max-instances 2 --timeout 60 \
+              --min-instances 0 --max-instances "$max" --timeout 60 \
               --quiet "$@"
           }
-          deploy "$AI_SDK_SERVICE" ai-sdk
-          deploy "$MCP_APP_SERVICE" mcp-app --set-env-vars "MCP_PATH=$MCP_APP_PATH"
+          deploy "$AI_SDK_SERVICE" ai-sdk 2
+          deploy "$MCP_APP_SERVICE" mcp-app 1 --set-env-vars "PUBLIC_URL=$SITE$MCP_APP_PATH"
 
       # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
       - name: Check the services
@@ -125,7 +130,8 @@ jobs:
         run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$MCP_APP_SERVICE"
 
       # The applications on unytics.io, in Chromium: a recorded question draws a dashboard whose queries are
-      # answered, the MCP server lists and calls its tools
+      # answered; the MCP server lists its tools, serves its interface and the library, and answers query_data,
+      # show_dashboard (with the rows of the result) and run_queries
       - uses: actions/setup-node@v4
         with:
           node-version: 22

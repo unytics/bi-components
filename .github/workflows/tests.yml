@@ -67,6 +67,23 @@ jobs:
       - run: python -m unittest docs/examples/playground/test_playground.py
       - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
+  # The MCP server of docs/examples/mcp-app (FastMCP), with the in-memory client of FastMCP. Its own job: FastMCP is
+  # pinned, and its dependencies are not those of MetricFlow and dbt. The job example-apps checks its image over HTTP.
+  mcp-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build dist/, which the package carries and the server serves
+        run: npm ci && npm run build
+      - run: pip install -r docs/examples/mcp-app/requirements.txt pytest
+      - run: python -m pytest -v docs/examples/mcp-app
+
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
   # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.
   # dbt has its own job: its dependencies are not those of Streamlit and FastAPI.
@@ -171,7 +188,8 @@ jobs:
           port=8081
           for app in ai-sdk mcp-app; do
             docker build -f docs/examples/$app/Dockerfile -t bi-components-$app .
-            docker run -d --name $app -p $port:8080 bi-components-$app
+            # The MCP server writes its own address in the page of its interface
+            docker run -d --name $app -p $port:8080 -e PUBLIC_URL=http://localhost:$port/bi-components/examples/mcp-app/mcp bi-components-$app
             port=$((port + 1))
           done
       - name: Install Playwright

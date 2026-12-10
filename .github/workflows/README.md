@@ -150,7 +150,7 @@ The service is deployed with `--allow-unauthenticated`. If the organisation poli
 
 ## `deploy-example-apps.yml`: the example applications on Cloud Run
 
-Builds one image per application, from the root of the repository, and deploys it as its own Cloud Run service, on every push to `main` that touches these examples, the library (`src/`, which the chat bundles) or the example data. It can also be started by hand from the Actions tab, on `main`.
+Builds one image per application, from the root of the repository, and deploys it as its own Cloud Run service, on every push to `main` that touches these examples, the library (`src/`, which the chat bundles), the Python package (which the MCP server imports) or the example data. It can also be started by hand from the Actions tab, on `main`.
 
 | Service | Image | Address on `unytics.io` |
 |---|---|---|
@@ -160,9 +160,10 @@ Builds one image per application, from the root of the repository, and deploys i
 Each address is under the page of its example, which stays on the static site: `examples/ai-sdk/` is the page, `examples/ai-sdk/live` the app.
 
 - The chat is a Next.js server (`output: 'standalone'`, with `basePath` set at build time), with `dist/` of the repository built in the image. It runs in recorded mode: no `MODEL` and no key are deployed, and a recorded model answers the suggested questions (`lib/recorded.mjs` of the example).
-- The MCP server answers over streamable HTTP, statelessly, with read-only tools on the public sample orders.
-Both use `--min-instances 0` (no cost without visitors; the first request after a while waits for an instance to start) and `--max-instances 2`. The workflow then checks each service at its Cloud Run address (with retries, while a new revision starts), deploys the Worker, and runs [`tests/example_apps.live.mjs`](../../tests/example_apps.live.mjs) against `unytics.io` in Chromium: a recorded question draws a dashboard whose queries are answered, the MCP server lists and calls its tools.
+- The MCP server is Python (FastMCP, uvicorn), with `dist/` built in the image by Node.js, which does not run in it. It answers over streamable HTTP with read-only tools on fake sales, and serves the files of the library its interface loads, under its own path. `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp` is its public address. It keeps the results of `query_data` in memory: `--max-instances 1`.
 
-It uses the same Google Cloud project, service accounts and secrets as `deploy-playground.yml`: nothing more to set up. The images are pushed to the same Artifact Registry repository (`ai-sdk`, `mcp-app`). The test job `example-apps` of `tests.yml` builds the images of the two Node applications on every pull request and runs the same checks against them.
+Both use `--min-instances 0` (no cost without visitors; the first request after a while waits for an instance to start); the chat `--max-instances 2`. The workflow then checks each service at its Cloud Run address (with retries, while a new revision starts), deploys the Worker, and runs [`tests/example_apps.live.mjs`](../../tests/example_apps.live.mjs) against `unytics.io` in Chromium: a recorded question draws a dashboard whose queries are answered, the MCP server lists and calls its tools and serves its interface.
+
+It uses the same Google Cloud project, service accounts and secrets as `deploy-playground.yml`: nothing more to set up. The images are pushed to the same Artifact Registry repository (`ai-sdk`, `mcp-app`). The test job `example-apps` of `tests.yml` builds the images of the two applications on every pull request and runs the same checks against them.
 
 The FastAPI app of the Cube example ([`docs/examples/cube/Dockerfile.app`](../../docs/examples/cube/Dockerfile.app)) is no longer deployed: the page of the Cube example queries Cube from the browser, and describes the version through a backend. The job `cube` of `tests.yml` still builds its image and checks its two pages in Chromium, in front of a real Cube. Its former addresses, `/bi-components/examples/cube-backend/` and `/bi-components/examples/cube-backend/app/`, redirect to `/bi-components/examples/cube/`.

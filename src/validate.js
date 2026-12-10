@@ -10,6 +10,7 @@
 // code of <script> blocks is not checked. Every rule about a tag or an attribute comes from src/manifest.js.
 import { MANIFEST } from './manifest.js';
 import { RULE_LEVELS, WIDTH_UNITS, currencyProblem, isNumberFormat, parseFormat, splitRules } from './format.js';
+import { isStateResult } from './state_results.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { COMPARISON_METHODS } from './connectors/comparisons.js';
@@ -726,7 +727,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     if (tag.kind === 'source' && tag.attributes['date-column'] && sourceName && (!sandbox || (viewsTaken && tag.sandbox === 'engine')) && !Object.hasOwn(sources, sourceName)) {
       sources[sourceName] = { tag: name, dateColumn: (attrs['date-column'] || '').trim() || null };
     }
-    if (hasTable && tag.attributes['date-column']) {
+    if (hasTable && tag.attributes['date-column'] && !isStateResult(attrs.table)) {
       dated.push({ name, offset, attrs, offsets, needs: dateNeeds(tag, attrs) });
     }
   }
@@ -822,7 +823,8 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     const asksMeasures = Object.entries(tag.attributes).some(([attribute, definition]) => (definition.type === 'measure' || definition.type === 'measures') && !definition.internal && present.has(attribute));
     // <value-filter dimension="..."> without choices reads the values of its dimension from the engine
     const asksValues = tag.kind === 'filter' && present.has('dimension') && !present.has('choices') && Boolean(tag.attributes.choices?.types?.includes(type));
-    if (hasTable && !modes.includes('table')) {
+    // A result of query_data (table="q_..."): read from the page, not asked of the engine
+    if (hasTable && !modes.includes('table') && !isStateResult(attrs.table)) {
       const instead = modes.includes('semantic') ? ' Remove table, and use the measures and dimensions the engine knows.' : '';
       error('mode-not-accepted', offsets.table ?? offset, tagName, 'table', `The engine does not accept SQL expressions (table="..."): it accepts ${listModes(modes)}.${instead}`);
     }
@@ -902,7 +904,8 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     try {
       const spec = chartQuery(tagName, buildQuerySpec(queryAttrs, {}, { multi: tag.attributes.measure?.type === 'measures' }), queryAttrs);
       // A view of the page: its columns are known by the server, which checks its SQL
-      const view = viewNames.has(spec.table) && !(tables && Object.hasOwn(tables, spec.table));
+      // A result of query_data (table="q_..."): its columns are in the entry of state the server writes
+      const view = (viewNames.has(spec.table) || isStateResult(spec.table)) && !(tables && Object.hasOwn(tables, spec.table));
       if (tables && !view && !Object.hasOwn(tables, spec.table)) {
         throw new Error(`Unknown table: ${spec.table}`);  // table="constructor" is not a table
       }

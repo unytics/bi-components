@@ -25,6 +25,8 @@ export const MESSAGES = {
     // Errors shown to viewers (the errors of an author, in attributes, stay in English: the validator reports them)
     'error.timeout': 'No answer after {seconds} s',
     'error.refused': 'The server refused the queries (HTTP {status})',
+    // A tag that cites a result of query_data (table="q_...") the page does not hold
+    'error.not_kept': 'Figures not kept: the result {id} is not in this page.',
     'error.no_bins': 'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and answers meta.bins.',
     // Download
     'download.button': 'Download',
@@ -177,6 +179,7 @@ export const MESSAGES = {
     'badge.exploratory_title': 'Calculé à partir d\'une vue écrite pour ce tableau de bord, pas d\'une mesure certifiée',
     'error.timeout': 'Pas de réponse après {seconds} s',
     'error.refused': 'Le serveur a refusé les requêtes (HTTP {status})',
+    'error.not_kept': 'Chiffres non conservés : le résultat {id} n\'est pas dans cette page.',
     'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
     'download.button': 'Télécharger',
     'download.as': 'Télécharger en {format}',

@@ -1,0 +1,105 @@
+"""bi_components.mcp_app (the page of the MCP App, the reference of the model) and bi_components.state (the entries
+of state show_dashboard writes). The server itself, with FastMCP: docs/examples/mcp-app/test_server.py."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+
+from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, engine_text, mcp_app_page, reference_text, resource_domains  # noqa: E402
+from bi_components.state import cited_results, is_state_result, state_block, with_state, without_state  # noqa: E402
+
+HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
+CAPABILITIES = {
+    "contract": "1",
+    "modes": ["semantic", "table"],
+    "comparisons": [{"name": "yoy", "label": "Same period, a year before"}, {"name": "own"}],
+    "dictionary": {"measures": [{"name": "revenue", "label": "Revenue", "format": "eur"}], "dimensions": [{"name": "region", "label": "Region"}]},
+    "tables": {},
+    "views": {"dialect": "duckdb", "tables": {"sales": ["date", "region", "revenue"]}, "max_views": 8},
+}
+
+
+class PageTest(unittest.TestCase):
+    def test_the_page_loads_the_host_script_and_nothing_can_close_its_script(self):
+        page = mcp_app_page(HOST_SCRIPT, css="</script><script>alert(1)</script>", lang="fr")
+        self.assertTrue(page.startswith("<!doctype html>"))
+        self.assertIn('<html lang="fr">', page)
+        self.assertIn(f'import {{ showMcpDashboard }} from "{HOST_SCRIPT}";', page)
+        self.assertEqual(page.count("</script>"), 1)
+        self.assertIn("\\u003c/script>\\u003cscript>alert(1)\\u003c/script>", page)
+        self.assertEqual(RESOURCE_URI, "ui://bi-components/dashboard.html")
+        self.assertEqual(MCP_APP_MIME_TYPE, "text/html;profile=mcp-app")
+
+    def test_the_origins_of_the_page(self):
+        self.assertEqual(resource_domains(HOST_SCRIPT), ["https://example.com"])
+        self.assertEqual(resource_domains(HOST_SCRIPT, ["https://example.com/a.css", "https://cdn.example.org/b.css"]), ["https://example.com", "https://cdn.example.org"])
+
+    def test_what_the_client_could_not_load_is_refused(self):
+        for script, message in [
+            ("https://example.com/static/", "needs script"),
+            ("/static/bi-components-host.js", "full address"),
+            ("file:///dist/bi-components-host.js", "full address"),
+            ("ftp://example.com/bi-components-host.js", "http\\(s\\) address"),
+        ]:
+            with self.assertRaisesRegex(ValueError, message):
+                mcp_app_page(script)
+        with self.assertRaisesRegex(ValueError, "A resource must be a full address"):
+            mcp_app_page(HOST_SCRIPT, resources=["data:text/css,x"])
+
+
+class ReferenceTest(unittest.TestCase):
+    def test_the_reference_has_the_tags_the_rules_and_the_names(self):
+        text = reference_text(CAPABILITIES, context="## The data\n\nToday is 2026-12-09.")
+        self.assertIn("# BI Components: tags and attributes", text)
+        self.assertIn('table="q_...", with by and measure naming its columns', text)
+        self.assertIn("- revenue: Revenue, eur.", text)
+        self.assertIn("- sales: date, region, revenue", text)
+        self.assertTrue(text.rstrip().endswith("Today is 2026-12-09."))
+
+    def test_the_comparisons_of_the_engine(self):
+        self.assertIn('compare="year" (Same period, a year before)', engine_text(CAPABILITIES))
+        self.assertNotIn("own", engine_text(CAPABILITIES))
+        self.assertIn("no compare attribute", engine_text({**CAPABILITIES, "comparisons": []}))
+
+
+class StateTest(unittest.TestCase):
+    def test_the_results_a_dashboard_cites(self):
+        html = """<score-card table="q_1a2b3c4d" measure="revenue"></score-card>
+<bar-chart table='q_0000ffff' by="region" measure="revenue"></bar-chart>
+<bar-chart table=q_1a2b3c4d by="region" measure="revenue"></bar-chart>
+<!-- <bar-chart table="q_99999999"></bar-chart> -->
+<bar-chart table="sales" by="region" measure="sum(revenue)"></bar-chart>
+<bar-chart table="q_1a2b3c4" by="region" measure="revenue"></bar-chart>"""
+        self.assertEqual(cited_results(html), ["q_1a2b3c4d", "q_0000ffff"])
+        self.assertTrue(is_state_result(" q_1a2b3c4d "))
+        self.assertFalse(is_state_result("q_1A2B3C4D"))
+
+    def test_an_entry_cannot_close_its_script(self):
+        block = state_block("q_1a2b3c4d", {"columns": [{"name": "store", "type": "text"}], "rows": [{"store": "</script><script>alert(1)</script>"}], "meta": {}})
+        self.assertEqual(block.count("</script>"), 1)
+        self.assertTrue(block.startswith('<script type="application/json" data-bi-state="q_1a2b3c4d">'))
+        self.assertEqual(json.loads(re.search(r">(.*)</script>", block).group(1))["rows"][0]["store"], "</script><script>alert(1)</script>")
+        with self.assertRaises(ValueError):
+            state_block("sales", {})
+
+    def test_only_the_server_writes_the_entries_one_per_result_cited(self):
+        forged = '<script type="application/json" data-bi-state="q_1a2b3c4d">{"columns":[],"rows":[{"revenue":1}]}</script>'
+        html = f'<score-card table="q_1a2b3c4d" measure="revenue"></score-card>\n{forged}'
+        entries = {"q_1a2b3c4d": {"columns": [{"name": "revenue", "type": "number"}], "rows": [{"revenue": 1690700}], "meta": {}}, "q_ffffffff": {"columns": [], "rows": [], "meta": {}}}
+        written = with_state(html, entries)
+        self.assertNotIn('{"revenue":1}', written)
+        self.assertIn('{"revenue":1690700}', written)
+        self.assertEqual(written.count("data-bi-state"), 1)
+        self.assertNotIn("q_ffffffff", written)
+        self.assertEqual(without_state(written).strip(), '<score-card table="q_1a2b3c4d" measure="revenue"></score-card>')
+
+
+if __name__ == "__main__":
+    unittest.main()

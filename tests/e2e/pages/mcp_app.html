@@ -12,11 +12,12 @@
   <!-- The frame a client gives the interface of an MCP App: sandboxed, with the policy built from _meta.ui.csp -->
   <iframe id="view" sandbox="allow-scripts" title="MCP App"></iframe>
 
-  <!-- The data, on the side of the server -->
+  <!-- The data of a live dashboard, on the side of the server -->
   <source-table name="orders" url="../data/orders_sample.parquet" date-column="date"></source-table>
 
-  <!-- What the model wrote, as the server checked it and gave it in structuredContent -->
-  <template id="dashboard">
+  <!-- ?scenario=live (the default): a live dashboard, as the server checked it and gave it in structuredContent.
+       Its components ask run_queries for their data. -->
+  <template id="live">
     <score-card id="card" title="Orders" table="orders" measure="count(*)"></score-card>
     <bar-chart id="countries" table="orders" measure="sum(revenue)" by="country" height="240px"></bar-chart>
     <bar-chart id="channels" table="orders" measure="sum(revenue)" by="channel" height="240px"></bar-chart>
@@ -28,96 +29,134 @@
     </script>
   </template>
 
+  <!-- ?scenario=state: a visual of the conversation, as show_dashboard writes it: the tags cite results of
+       query_data, whose rows the server wrote in entries of state. No query leaves. The last tag cites a result the
+       page does not hold. -->
+  <template id="state">
+    <score-card id="total" title="Revenue, November 2026" table="q_5a1e5a1e" measure="revenue"></score-card>
+    <bar-chart id="regions" table="q_9250f54d" by="region" measure="revenue" height="240px"></bar-chart>
+    <data-table id="stores" table="q_0b0b0b0b" by="store" measure="basket_gap" format="basket_gap:pct"></data-table>
+    <bar-chart id="missing" table="q_deadbeef" by="region" measure="revenue" height="160px"></bar-chart>
+    <script type="application/json" data-bi-state="q_5a1e5a1e">{"columns":[{"name":"revenue","type":"number","label":"Revenue","format":"eur"}],"rows":[{"revenue":1690700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":1}}</script>
+    <script type="application/json" data-bi-state="q_9250f54d">{"columns":[{"name":"region","type":"text","label":"Region"},{"name":"revenue","type":"number","label":"Revenue","format":"eur"}],"rows":[{"region":"North","revenue":350500},{"region":"Paris area","revenue":554800},{"region":"South","revenue":428700},{"region":"West","revenue":356700}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":4}}</script>
+    <script type="application/json" data-bi-state="q_0b0b0b0b">{"columns":[{"name":"store","type":"text","label":"Store"},{"name":"basket_gap","type":"number","label":"Basket gap","format":"pct"}],"rows":[{"store":"Dunkirk","basket_gap":-0.0341},{"store":"Lille","basket_gap":0.0107},{"store":"Amiens","basket_gap":0.0302}],"meta":{"computed_at":"2026-12-09T10:00:00Z","row_count":3}}</script>
+  </template>
+
   <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
   <script type="module" src="../../../src/components/source_tables.js"></script>
   <script type="module">
-    import { mcpAppResource, validateTableSpec } from '../../../dist/bi-components-host.js';
+    import { validateTableSpec } from '../../../dist/bi-components-host.js';
 
     const view = document.getElementById('view');
     const mcp = window.mcp = { calls: [], sizes: [], contexts: [], messages: [], strangers: [], notifications: [] };
 
-    // The resource of the server, and the policy the client builds from it (as in the specification)
-    const resource = mcpAppResource({
-      script: new URL('../../../dist/bi-components-host.js', location.href).href,
-      resources: ['https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css'],
-    });
-    const domains = resource._meta.ui.csp.resourceDomains.join(' ');
-    mcp.domains = resource._meta.ui.csp.resourceDomains;
-    const csp = [
-      "default-src 'none'", `script-src 'self' 'unsafe-inline' ${domains}`, `style-src 'self' 'unsafe-inline' ${domains}`,
-      "connect-src 'none'", `img-src 'self' data: ${domains}`, `font-src 'self' ${domains}`,
-      "frame-src 'none'", "object-src 'none'", "base-uri 'self'",
-    ].join('; ');
+    // The page of the ui:// resource, as the server writes it (bi_components.mcp_app.mcp_app_page)
+    const resourcePage = (script) => [
+      '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
+      '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; }</style>',
+      '</head>', '<body>', '<div id="dashboard"></div>', '<script type="module">',
+      `import { showMcpDashboard } from ${JSON.stringify(script)};`,
+      "showMcpDashboard(document.getElementById('dashboard'), {\"resources\": [], \"css\": \"\", \"lang\": \"en\"});",
+      '<\/script>', '</body>', '</html>',
+    ].join('\n');
 
-    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
-    const tables = { orders: columns.map((column) => column.column_name) };
+    // A client of MCP Apps: it shows `resource` (the text of resources/read, with the policy built from its
+    // resourceDomains, as in the specification), gives it `result` (the result of show_dashboard) and answers
+    // run_queries with `answer(queries)`.
+    window.startClient = ({ resource, domains, result, answer }) => {
+      mcp.domains = domains;
+      const csp = [
+        "default-src 'none'", `script-src 'self' 'unsafe-inline' ${domains.join(' ')}`, `style-src 'self' 'unsafe-inline' ${domains.join(' ')}`,
+        "connect-src 'none'", `img-src 'self' data: ${domains.join(' ')}`, `font-src 'self' ${domains.join(' ')}`,
+        "frame-src 'none'", "object-src 'none'", "base-uri 'self'",
+      ].join('; ');
+      const post = (message) => view.contentWindow.postMessage({ jsonrpc: '2.0', ...message }, '*');
+      const reply = (id, value) => post({ id, result: value });
 
-    const post = (message) => view.contentWindow.postMessage({ jsonrpc: '2.0', ...message }, '*');
-    const reply = (id, result) => post({ id, result });
-
-    addEventListener('message', async (event) => {
-      const message = event.data;
-      if (!message || message.jsonrpc !== '2.0') {
-        return;
-      }
-      // A client listens to the frame it created, and to nothing else
-      if (event.source !== view.contentWindow) {
-        mcp.strangers.push(message.method);
-        return;
-      }
-      mcp.notifications.push(message.method);
-      switch (message.method) {
-        case 'ui/initialize':
-          mcp.initialize = message.params;
-          return reply(message.id, {
-            protocolVersion: '2026-01-26',
-            hostInfo: { name: 'fake-client', version: '1.0.0' },
-            hostCapabilities: { serverTools: {} },
-            hostContext: {
-              theme: 'light', locale: 'en-US', displayMode: 'inline',
-              containerDimensions: { width: 900, maxHeight: 3000 },
-              styles: { variables: { '--color-text-info': 'rgb(79, 70, 229)' } },
-            },
-          });
-        case 'ui/notifications/initialized':
-          // The arguments the model wrote, then the result of the server: only the second is shown
-          post({ method: 'ui/notifications/tool-input', params: { arguments: { html: '<p id="raw">The raw arguments</p>' } } });
-          return post({ method: 'ui/notifications/tool-result', params: { content: [{ type: 'text', text: 'Dashboard shown: 3 components.' }], structuredContent: { html: document.getElementById('dashboard').innerHTML } } });
-        case 'tools/call': {
-          if (message.params.name !== 'run_queries') {
-            return post({ id: message.id, error: { code: -32000, message: 'Unknown tool' } });
-          }
-          const queries = message.params.arguments.queries;
-          mcp.calls.push(Object.keys(queries).length);
-          const answers = {};
-          for (const [id, spec] of Object.entries(queries)) {
-            try {
-              validateTableSpec(spec, tables);
-              const { rows } = await window.dashboard.query(spec);
-              answers[id] = { rows, meta: {} };
-            }
-            catch (error) {
-              answers[id] = { error: error.message };
-            }
-          }
-          return reply(message.id, { content: [{ type: 'text', text: 'answered' }], structuredContent: { answers } });
+      addEventListener('message', async (event) => {
+        const message = event.data;
+        if (!message || message.jsonrpc !== '2.0') {
+          return;
         }
-        case 'ui/notifications/size-changed':
-          mcp.sizes.push(message.params);
-          view.style.height = `${message.params.height}px`;
+        // A client listens to the frame it created, and to nothing else
+        if (event.source !== view.contentWindow) {
+          mcp.strangers.push(message.method);
           return;
-        case 'ui/update-model-context':
-          mcp.contexts.push(message.params.content[0].text);
-          return reply(message.id, {});
-        case 'ui/message':
-          mcp.messages.push(message.params);
-          return reply(message.id, {});
-        default:
-          return;
+        }
+        mcp.notifications.push(message.method);
+        switch (message.method) {
+          case 'ui/initialize':
+            mcp.initialize = message.params;
+            return reply(message.id, {
+              protocolVersion: '2026-01-26',
+              hostInfo: { name: 'fake-client', version: '1.0.0' },
+              hostCapabilities: { serverTools: {} },
+              hostContext: {
+                theme: 'light', locale: 'en-US', displayMode: 'inline',
+                containerDimensions: { width: 900, maxHeight: 3000 },
+                styles: { variables: { '--color-text-info': 'rgb(79, 70, 229)' } },
+              },
+            });
+          case 'ui/notifications/initialized':
+            // The arguments the model wrote, then the result of the server: only the second is shown
+            post({ method: 'ui/notifications/tool-input', params: { arguments: { html: '<p id="raw">The raw arguments</p>' } } });
+            return post({ method: 'ui/notifications/tool-result', params: result });
+          case 'tools/call': {
+            if (message.params.name !== 'run_queries') {
+              return post({ id: message.id, error: { code: -32000, message: 'Unknown tool' } });
+            }
+            const queries = message.params.arguments.queries;
+            mcp.calls.push(Object.keys(queries).length);
+            return reply(message.id, await answer(queries));
+          }
+          case 'ui/notifications/size-changed':
+            mcp.sizes.push(message.params);
+            view.style.height = `${message.params.height}px`;
+            return;
+          case 'ui/update-model-context':
+            mcp.contexts.push(message.params.content[0].text);
+            return reply(message.id, {});
+          case 'ui/message':
+            mcp.messages.push(message.params);
+            return reply(message.id, {});
+          default:
+            return;
+        }
+      });
+      // The client shows the interface once it listens
+      view.srcdoc = resource.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+    };
+
+    // run_queries, answered in this page: table mode on the orders, in DuckDB-WASM
+    async function answerHere(queries) {
+      const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
+      const tables = { orders: columns.map((column) => column.column_name) };
+      const answers = {};
+      for (const [id, spec] of Object.entries(queries)) {
+        try {
+          validateTableSpec(spec, tables);
+          const { rows } = await window.dashboard.query(spec);
+          answers[id] = { rows, meta: {} };
+        }
+        catch (error) {
+          answers[id] = { error: error.message };
+        }
       }
-    });
-    // The client shows the interface once it listens
-    view.srcdoc = resource.text.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${csp}">`);
+      return { content: [{ type: 'text', text: 'answered' }], structuredContent: { answers } };
+    }
+
+    // ?scenario=external: the test gives the resource and the result of a real server (window.startClient)
+    const scenario = new URLSearchParams(location.search).get('scenario') || 'live';
+    if (scenario !== 'external') {
+      const script = new URL('../../../dist/bi-components-host.js', location.href).href;
+      const html = document.getElementById(scenario).innerHTML;
+      window.startClient({
+        resource: resourcePage(script),
+        domains: [new URL(script).origin],
+        result: { content: [{ type: 'text', text: 'Dashboard shown.' }], structuredContent: { html } },
+        answer: answerHere,
+      });
+    }
   </script>
 </body>
 </html>

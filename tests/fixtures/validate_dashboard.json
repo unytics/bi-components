@@ -5254,6 +5254,41 @@
    ]
   },
   {
+   "name": "a result of query_data, on an engine of named measures",
+   "options": "capabilities",
+   "html": "<score-card table=\"q_1a2b3c4d\" measure=\"revenue\" title=\"Revenue\"></score-card>\n<bar-chart table=\"q_0f0f0f0f\" by=\"store\" measure=\"basket_gap\" format=\"pct\"></bar-chart>",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "a result of query_data, with tables",
+   "options": "tables",
+   "html": "<bar-chart table='q_1a2b3c4d' by=\"region\" measure=\"revenue\"></bar-chart>\n<bar-chart table=\"q_1a2b3c4\" by=\"region\" measure=\"revenue\"></bar-chart>",
+   "errors": [
+    {
+     "code": "invalid-table-query",
+     "line": 2,
+     "tag": "bar-chart",
+     "message": "Unknown table: q_1a2b3c4. The tables are: sales."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "a result of query_data in a sandbox: plain columns, no SQL",
+   "options": "sandbox",
+   "html": "<data-table table=\"q_1a2b3c4d\" by=\"store\" measure=\"revenue, (select 1)\"></data-table>",
+   "errors": [
+    {
+     "code": "invalid-table-query",
+     "line": 1,
+     "tag": "data-table",
+     "message": "Forbidden keyword \"select\" in expression: (select 1)."
+    }
+   ],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},

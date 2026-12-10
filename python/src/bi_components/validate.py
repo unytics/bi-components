@@ -44,6 +44,7 @@ from .measures import DuckDBEngine, Model, load_measures, sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
 from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
+from .state import is_state_result
 from .views import ViewError, check_view, extract_views, view_problems
 
 __all__ = ["validate_dashboard", "scan_html", "built_file", "load_manifest", "SETUPS", "CHECKS"]
@@ -657,7 +658,8 @@ def validate_dashboard(
         )
         choices = tag["attributes"].get("choices")
         asks_values = tag["kind"] == "filter" and "dimension" in present and "choices" not in present and bool(choices and kind in (choices.get("types") or []))
-        if has_table and "table" not in modes:
+        # A result of query_data (table="q_..."): read from the page, not asked of the engine
+        if has_table and "table" not in modes and not is_state_result(attrs.get("table")):
             instead = " Remove table, and use the measures and dimensions the engine knows." if "semantic" in modes else ""
             error("mode-not-accepted", lines.get("table", line), tag_name, "table", f"The engine does not accept SQL expressions (table=\"...\"): it accepts {_list_modes(modes)}.{instead}")
         elif not has_table and (asks_measures or asks_values) and "semantic" not in modes:
@@ -727,7 +729,8 @@ def validate_dashboard(
         try:
             spec, query_attrs = table_query(tag_name, tag, attrs)
             # A view of the page: its columns are known by the server (view_tables, checks="engine")
-            view = spec["table"] in view_names and not (tables is not None and spec["table"] in tables)
+            # A result of query_data (table="q_..."): its columns are in the entry of state the server writes
+            view = (spec["table"] in view_names or is_state_result(spec["table"])) and not (tables is not None and spec["table"] in tables)
             if view and spec["table"] in view_tables:
                 validate_table_spec(spec, view_tables)
             elif tables is not None and not view and spec["table"] not in tables:
@@ -785,8 +788,8 @@ def validate_dashboard(
                 # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
                 if spec["table"] in view_tables and not (tables is not None and spec["table"] in tables):
                     validate_table_spec(spec, view_tables, check=sql_check)
-                elif spec["table"] in view_names:
-                    return  # a view whose columns the server did not give
+                elif spec["table"] in view_names or is_state_result(spec["table"]):
+                    return  # a view whose columns the server did not give, or a result of query_data
                 elif tables is not None:
                     validate_table_spec(spec, tables, check=sql_check)
                 elif sql_check == "ast":
@@ -1027,7 +1030,7 @@ def validate_dashboard(
         source_name = trim(attrs.get("name") or "")
         if tag["kind"] == "source" and known.get("date-column") and source_name and (not sandbox or (views_taken and tag.get("sandbox") == "engine")) and source_name not in sources:
             sources[source_name] = {"tag": name, "date_column": trim(attrs.get("date-column") or "") or None}
-        if has_table and known.get("date-column"):
+        if has_table and known.get("date-column") and not is_state_result(attrs.get("table")):
             dated.append({"name": name, "line": line, "attrs": attrs, "lines": lines, "needs": _date_needs(tag, attrs)})
 
     # The date column of each tag: its own date-column, else the one of the <source-table> (or <source-view>) of its
