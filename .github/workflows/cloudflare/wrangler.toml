@@ -7,7 +7,7 @@ main = "worker.js"
 compatibility_date = "2025-06-01"
 workers_dev = false
 routes = [
-  # the example server (playground, mcp-app/mcp), streamlit-basic, Cube (cube-api), the example applications
+  # the example server (playground, mcp-app/mcp), streamlit, Cube (cube-api), the example applications
   # (ai-sdk/live) and the examples that were renamed or removed (the other
   # examples pass through)
   { pattern = "unytics.io/bi-components/examples*", zone_name = "unytics.io" },

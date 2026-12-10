@@ -10,7 +10,6 @@ one more test mounts the real component in Streamlit's own test runner. What a b
 
 from __future__ import annotations
 
-import contextlib
 import importlib.metadata
 import importlib.util
 import inspect
@@ -198,113 +197,58 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([element.value for element in test.markdown], ["after the dashboard"])
 
 
-class ConversationTest(unittest.TestCase):
-    """`conversation`: the turns kept in the session, a dashboard per right answer, the errors sent back."""
+class VisualTest(unittest.TestCase):
+    """`visual`: the frozen figures of a conversation, in a frame of their own, which asks nothing."""
 
-    def fake(self, question=None, clicked=False):
-        """A stand-in for Streamlit that records what the script draws."""
-        drawn = []
-        st = types.SimpleNamespace(session_state=self.session)
+    SHOWN = '<bar-chart table="q_1" by="country" measure="revenue"></bar-chart>\n<script type="application/json" data-bi-state="q_1">{}</script>'
 
-        def note(kind):
-            return lambda *args, **kwargs: drawn.append((kind, args[0] if args else None))
+    def run_script(self, **options):
+        st, component = fake_streamlit([{"seq": 1, "queries": {"r1": {"mode": "semantic"}}}])
+        with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
+            module.visual(self.SHOWN, key="answer-1", **options)
+        return st
 
-        st.chat_message = lambda role: (drawn.append(("chat", role)), contextlib.nullcontext())[1]
-        st.spinner = lambda text: contextlib.nullcontext()
-        st.expander = lambda label: contextlib.nullcontext()
-        st.markdown, st.warning, st.error, st.code = note("markdown"), note("warning"), note("error"), note("code")
-        st.button = lambda label, key: (drawn.append(("button", label)), clicked)[1]
-        st.chat_input = lambda placeholder, key: question
+    def test_signature(self):
+        parameters = inspect.signature(module.visual).parameters
+        self.assertEqual(list(parameters), ["html", "title", "height", "theme", "key"])
+        self.assertTrue(all(parameter.kind is inspect.Parameter.KEYWORD_ONLY for name, parameter in parameters.items() if name != "html"))
+        self.assertEqual(module.__all__, ["dashboard", "visual"])
 
-        def rerun():
-            raise Rerun
+    def test_the_frame_gets_its_figures_and_python_answers_nothing(self):
+        st = self.run_script(title="Revenue by country", theme="dark")
+        [mounted] = st.mounted
+        self.assertEqual(mounted, {"key": "answer-1", "data": {"html": self.SHOWN, "height": None, "state": {"theme": {"mode": "dark"}}, "frozen": True, "title": "Revenue by country"}})
+        self.assertEqual(st.session_state, {})   # no memory of queries, no rerun: a query the frame sends is not answered
 
-        st.rerun = rerun
-        return st, drawn
+    def test_a_height_in_pixels_or_that_of_its_content(self):
+        self.assertEqual(self.run_script(height=320).mounted[0]["data"]["height"], 320)
+        self.assertNotIn("title", self.run_script().mounted[0]["data"])
+        for wrong in (0, -1, 1.5, "300px"):
+            with self.assertRaisesRegex(ValueError, "height"):
+                self.run_script(height=wrong)
+        with self.assertRaisesRegex(ValueError, "theme"):
+            self.run_script(theme="blue")
 
-    def setUp(self):
-        self.session = {}
-        self.shown = []
-        self.events = []
+    def test_the_real_component_in_streamlit(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+            importlib.metadata.distribution("bi-components")
+        except (ImportError, importlib.metadata.PackageNotFoundError):
+            self.skipTest('Streamlit or the package is not installed: pip install "./python[streamlit]"')
 
-    def run_script(self, ask, question=None, clicked=False, **options):
-        st, drawn = self.fake(question, clicked)
+        def app():
+            from bi_components.streamlit import visual
 
-        def dashboard(html, **arguments):
-            self.shown.append({"html": html, **arguments})
-            arguments["on_event"]({"type": "query_refused", "dashboard": arguments["key"], "error": "Unknown metrics: margin"})
+            visual('<score-card table="q_1" measure="revenue"></score-card>', title="Revenue", key="v1")
+            visual('<score-card table="q_2" measure="orders"></score-card>', key="v2")
 
-        with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "dashboard", dashboard):
-            try:
-                module.conversation(ask, resolve_query=lambda spec: {"rows": []}, key="chat", on_event=self.events.append, **options)
-            except Rerun:
-                drawn.append(("rerun", None))
-        return drawn
-
-    def conversation(self, replies, **options):
-        from bi_components import Conversation
-
-        self.calls = []
-
-        def model(*, system, messages):
-            self.calls.append(messages)
-            return replies.pop(0)
-
-        validate = lambda html: {"errors": [] if "profit" not in html else [{"code": "unknown-measure", "line": 1, "message": "Unknown measure profit"}], "warnings": []}
-        return Conversation(model, system="S", validate=validate, id="c", **options)
-
-    def test_a_question_then_its_dashboard(self):
-        ask = self.conversation(["Revenue by country.\n```html\n<bar-chart measure='revenue' by='country'></bar-chart>\n```"])
-        drawn = self.run_script(ask, question="Revenue by country")
-        self.assertEqual(drawn[-1], ("rerun", None))
-        [turn] = self.session["bi_components.conversation.chat"]["turns"]
-        self.assertEqual(
-            turn,
-            {"id": "c-1", "question": "Revenue by country", "reply": "Revenue by country.", "html": "<bar-chart measure='revenue' by='country'></bar-chart>", "ok": True, "problems": [], "corrections": 0, "errors": []},
-        )
-        drawn = self.run_script(ask)
-        self.assertEqual(drawn[:4], [("chat", "user"), ("markdown", "Revenue by country"), ("chat", "assistant"), ("markdown", "Revenue by country.")])
-        self.assertEqual([(item["html"], item["key"]) for item in self.shown], [(turn["html"], "c-1")])
-        # What the dashboard showed is kept with its turn, and every event goes on to on_event
-        self.assertEqual(self.session["bi_components.conversation.chat"]["turns"][0]["errors"], ["Unknown metrics: margin"])
-        self.assertEqual(self.events, [{"type": "query_refused", "dashboard": "c-1", "error": "Unknown metrics: margin"}])
-
-    def test_the_errors_of_a_dashboard_go_back_to_the_model(self):
-        ask = self.conversation(["```html\n<score-card measure='revenue'></score-card>\n```", "```html\n<score-card measure='orders'></score-card>\n```"])
-        self.run_script(ask, question="Revenue")
-        drawn = self.run_script(ask)
-        self.assertIn(("button", "Send the errors to the model"), drawn)
-        drawn = self.run_script(ask, clicked=True)
-        self.assertEqual(drawn[-1], ("rerun", None))
-        self.assertEqual(self.calls[1][-1]["content"], "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Unknown metrics: margin")
-        self.assertEqual(self.calls[1][:2], [{"role": "user", "content": "Revenue"}, {"role": "assistant", "content": "```html\n<score-card measure='revenue'></score-card>\n```"}])
-        self.assertEqual(len(self.session["bi_components.conversation.chat"]["turns"]), 2)
-
-    def test_a_dashboard_still_wrong_is_not_shown(self):
-        ask = self.conversation(["```html\n<score-card measure='profit'></score-card>\n```"], max_corrections=0)
-        self.run_script(ask, question="Profit")
-        drawn = self.run_script(ask, show_html=True)
-        self.assertEqual(self.shown, [])
-        self.assertIn(("warning", "This dashboard still has problems after the corrections:\n\n- Unknown measure profit"), drawn)
-        self.assertIn(("code", "<score-card measure='profit'></score-card>"), drawn)
-
-    def test_a_model_that_fails(self):
-        from bi_components import Conversation
-
-        def failing(**_):
-            raise ConnectionError("secret detail")
-
-        with self.assertLogs("bi_components", "ERROR"):
-            drawn = self.run_script(Conversation(failing, system="S"), question="Revenue")
-        self.assertIn(("error", "The model could not answer. Try again in a moment."), drawn)
-        self.assertNotIn("secret detail", json.dumps(drawn))
-        self.assertEqual(self.session["bi_components.conversation.chat"]["turns"], [])
-
-    def test_wrong_arguments(self):
-        with self.assertRaisesRegex(TypeError, "needs a Conversation"):
-            self.run_script(lambda question: None)
-        parameters = inspect.signature(module.conversation).parameters
-        self.assertEqual(list(parameters), ["ask", "resolve_query", "key", "height", "theme", "state", "on_event", "placeholder", "show_html"])
+        test = AppTest.from_function(app).run()
+        self.assertFalse(test.exception, test.exception)
+        mounted = [element.proto for element in test.main if getattr(element.proto, "component_name", "") == module.COMPONENT]
+        self.assertEqual(len(mounted), 2)   # a frame per visual
+        self.assertEqual(mounted[0].css_source_path, "dashboard_component.css")   # conversation.css, for <bi-visual>
+        self.assertEqual(json.loads(mounted[0].json)["title"], "Revenue")
+        self.assertTrue(all(json.loads(proto.json)["frozen"] for proto in mounted))
 
 
 class PackagingTest(unittest.TestCase):
@@ -318,6 +262,14 @@ class PackagingTest(unittest.TestCase):
         for never in ("srcdoc", "innerHTML", 'createElement("iframe")'):
             self.assertNotIn(never, js)  # dashboard HTML never goes in the Streamlit page itself
         self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
+        # layout.css and Inter, read once from the folder of the component and given to the frames as text: the
+        # frame, sandboxed, could not read them from Streamlit, which serves them without CORS
+        self.assertEqual(js.count("fetch("), 2)
+        self.assertIn('fetch(new URL("layout.css", import.meta.url))', js)
+        self.assertIn('fetch(new URL("inter.woff2", import.meta.url))', js)
+        self.assertEqual(js.count("...FRAME_STYLE,"), 2)   # a live dashboard and a visual alike
+        css = (PACKAGE / "frontend" / "dashboard_component.css").read_text(encoding="utf-8")
+        self.assertIn('@import url("conversation.css");', css)   # <bi-visual> as in the playground
 
     @unittest.skipIf(sys.version_info < (3, 11), "tomllib comes with Python 3.11")
     def test_streamlit_finds_the_component_in_the_installed_package(self):
@@ -330,7 +282,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -358,14 +310,15 @@ class PackagingTest(unittest.TestCase):
             (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
             (root / "dist").mkdir()
             script = self.build_script(root)
-            # The files of the Streamlit component, the reference of the tags for the prompt of Conversation, and the
-            # manifest the validator reads its rules from
+            # The files of the Streamlit component, the reference of the tags for a prompt, and the manifest the
+            # validator reads its rules from
             self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "components-reference.txt", "bi-components.manifest.json"))
             for name in script.BUILT_FILES:
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             self.assertEqual(script.version(), "9.8.7")
-            # The libraries bi-components.js loads from its folder travel with it (src/libraries.js)
-            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css"})
+            # The libraries bi-components.js loads from its folder travel with it (src/libraries.js), and what the frames
+            # and the visuals get: layout.css, Inter and its licence, conversation.css
+            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css"})
             script.copy_built_files()
             for name in script.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")

@@ -11,7 +11,7 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 | Setup | In Python you write | Example |
 |---|---|---|
 | [2 · Your backend](backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit-basic/) |
+| [3 · Sandbox](sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
 
 ## FastAPI in ten lines
 
@@ -64,7 +64,24 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 
 A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
 
-A conversation, where each answer is a dashboard written by your model and checked before it is shown, is `bi_components.streamlit.conversation`, built on `dashboard`: see [The conversation loop](generative-ai.md#in-streamlit).
+### The visuals of a conversation { #visual }
+
+``` python
+from bi_components.streamlit import visual
+
+visual(shown_html, title="Revenue by country", key="answer-3")
+```
+
+In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](mcp-apps.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
+
+| Argument | |
+|---|---|
+| `html` | What `show_dashboard` returned (`structuredContent.html`). |
+| `title` | Shown above the frame. |
+| `height` | In pixels; by default, the height of its content. |
+| `theme`, `key` | As for `dashboard`. |
+
+A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](generative-ai.md#in-streamlit).
 
 How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
 
@@ -150,7 +167,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `checks` | `"engine"` (the default) or `"browser"`. |
 | `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
 
-[`Conversation`](generative-ai.md#in-python) uses it: the problems go back to the model.
+The [MCP tools](generative-ai.md#in-python) of the example server use it: `show_dashboard` and `save_artifact` refuse a dashboard with problems, and the model reads them and corrects it.
 
 ## Another database than DuckDB
 
@@ -176,8 +193,8 @@ All three run on the same [file of measures](measures-and-sql.md#a-file-of-measu
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
 | **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](mcp-apps.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| **[A dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/)** | Setup 3. Native widgets (a select box for the viewer, a toggle, tabs) and one call to `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) |
+| **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Setup 3. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
 
-Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit-basic`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic).
+Each example has a README with its commands: the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) (the playground and the MCP server: how to plug your engine, store and sign-in, Docker, deployment on Cloud Run) and [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit).

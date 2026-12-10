@@ -132,16 +132,17 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
 
 ``` python
-from bi_components import Conversation, load_measures
-from bi_components.views import ViewRegistry, duckdb_describe, views_engine
+from bi_components import load_measures, validate_dashboard
+from bi_components.views import ViewRegistry, duckdb_describe, extract_views, views_engine
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
 registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
 engine = views_engine(load_measures("measures.yaml").duckdb(connection), connection, registry)
 
-answer = Conversation(model, measures=measures, views=registry).ask("Which two categories sell best in each country?")
-# answer["views"]: the token of its views. embedDashboard leaves the <source-view> of answer["html"] out of the frame
-engine.query(query, row_level_filters, views=answer["views"])
+checked = validate_dashboard(html, setup="sandbox", capabilities=engine.capabilities, views=registry)   # its problems go back to the model
+_, views = extract_views(html)
+token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
+engine.query(query, row_level_filters, views=token)
 ```
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
@@ -276,6 +277,6 @@ Examples of this setup:
 - [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards laid out by `layout.css`, viewer profiles, and a hostile dashboard being stopped.
 - [A model-written dashboard, on named measures](../examples/sandbox-semantic-layer/index.html): a static page with a live view of the messages between the frame and the Host.
 - [A model-written dashboard, with direct SQL](../examples/sandbox-direct-queries/index.html): SQL expressions from the frame, checked then run by the Host.
-- [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit-basic/): a sandboxed dashboard among native widgets.
+- [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/): a conversation with the tools of an MCP server, each visual in a frame of its own, and a sandboxed dashboard among native widgets.
 - [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
 - [An MCP App](mcp-apps.md#run-the-example): a dashboard in the conversation of Claude or ChatGPT.

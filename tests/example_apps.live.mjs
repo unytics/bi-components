@@ -6,6 +6,7 @@
 //   MCP_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
 //   PLAYGROUND_URL=http://localhost:8082/bi-components/examples/playground/ \
 //   CUBE_BACKEND_URL=http://localhost:8083/cube/app/ \
+//   STREAMLIT_URL=http://localhost:8084/bi-components/examples/streamlit/ \
 //   node tests/example_apps.live.mjs
 //
 // The CI runs it against the images (job example-apps of tests.yml, and cube for the Cube app), and the deploy
@@ -23,12 +24,15 @@
 //   visual in the playground, on the page of a saved artifact and on a static page, at deviceScaleFactor 1, with the
 //   same font (Inter, loaded), colors and card; the panel of the playground and the page of an artifact, the same
 //   Host style (conversation.css);
-// - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only.
+// - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only;
+// - the Streamlit example: a question to its toy model draws a frozen visual in a frame of its own (its figures in
+//   its document, the font Inter loaded: the component gives the frame layout.css and Inter), then a dashboard saved
+//   with save_artifact opens live in the panel, with no console error.
 
 import assert from 'node:assert/strict';
 import { loadPlaywright } from './e2e/harness.mjs';
 
-const { AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL } = process.env;
+const { AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL, STREAMLIT_URL } = process.env;
 const TIMEOUT = Number(process.env.TIMEOUT_MS || 90000);
 
 let failed = false;
@@ -156,7 +160,7 @@ if (PLAYGROUND_URL) {
 
 // --- the pages, in Chromium ---
 
-const pages = [AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL].some(Boolean);
+const pages = [AI_SDK_URL, MCP_URL, PLAYGROUND_URL, CUBE_BACKEND_URL, STREAMLIT_URL].some(Boolean);
 const playwright = pages ? await loadPlaywright() : null;
 if (pages && !playwright) {
   console.log('Playwright is not installed: the pages of the example applications are not checked.');
@@ -399,6 +403,62 @@ if (CUBE_BACKEND_URL) {
       await page.context().close();
     });
   }
+}
+
+if (STREAMLIT_URL) {
+  // The frames of the page whose components are all drawn, each with whether its figures are written in it
+  const drawnFrames = (page) => Promise.all(page.frames().map((frame) => frame.evaluate(() => {
+    const tags = [...document.querySelectorAll('score-card, [data-state]')].filter((element) => element.tagName.includes('-') && !element.tagName.startsWith('SOURCE-'));
+    return tags.length > 0 && tags.every((element) => element.dataset.state === 'ready')
+      ? { frozen: document.querySelectorAll('script[data-bi-state]').length > 0, tags: tags.map((element) => element.tagName.toLowerCase()), title: document.querySelector('h1')?.textContent.trim() }
+      : null;
+  }).then((drawn) => drawn && { frame, ...drawn }).catch(() => null))).then((found) => found.filter(Boolean));
+  const waitFor = async (page, test, what) => {
+    const deadline = Date.now() + TIMEOUT;
+    while (Date.now() < deadline) {
+      const found = (await drawnFrames(page)).filter(test);
+      if (found.length) {
+        return found;
+      }
+      await page.waitForTimeout(500);
+    }
+    throw new Error(`${what}: not drawn in time (${JSON.stringify((await drawnFrames(page)).map(({ frozen, tags, title }) => ({ frozen, tags, title })))})`);
+  };
+  // A question, sent again if the page was still starting and lost it (its message never appeared)
+  const ask = async (page, question) => {
+    const box = page.locator('[data-testid="stChatInputTextArea"]');
+    for (let attempt = 1; ; attempt++) {
+      await box.fill(question);
+      await box.press('Enter');
+      try {
+        await page.locator('[data-testid="stChatMessage"]', { hasText: question }).first().waitFor({ timeout: 15000 });
+        return;
+      }
+      catch (error) {
+        if (attempt === 3) {
+          throw error;
+        }
+      }
+    }
+  };
+  await check('Streamlit: a frozen visual in a frame of its own, then a saved dashboard live in the panel', async () => {
+    const page = await open(STREAMLIT_URL);
+    await page.locator('[data-testid="stChatInputTextArea"]').waitFor({ timeout: TIMEOUT });
+    await ask(page, 'Turnover by country compared with last year');
+    const [visual] = await waitFor(page, (drawn) => drawn.frozen && drawn.tags.includes('bar-chart'), 'the visual');
+    const inter = await visual.frame.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('16px Inter') && [...document.fonts].some((font) => font.family.replace(/"/g, '') === 'Inter' && font.status === 'loaded');
+    });
+    assert.equal(inter, true, 'the frame has Inter: the component gave it the font');
+    await page.getByText('4 tool calls (1 refused)').waitFor({ timeout: TIMEOUT });
+    await ask(page, 'Make it a dashboard I can explore');
+    const live = await waitFor(page, (drawn) => !drawn.frozen && drawn.title === 'Revenue by country' && drawn.tags.includes('score-card'), 'the saved dashboard');
+    assert.ok(live.length >= 1);
+    await page.getByText('Version 1 of 1').waitFor({ timeout: TIMEOUT });
+    assert.deepEqual(page.problems, []);
+    await page.context().close();
+  });
 }
 
 await browser?.close();

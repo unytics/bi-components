@@ -23,7 +23,7 @@ npm install && npm install --no-save playwright && npx playwright install chromi
 ```
 
 ```bash
-npm ci && npm run build && pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit-basic/requirements.txt httpx jsonschema pytest && python3 -m unittest discover python/tests && python3 -m pytest docs/examples/server
+npm ci && npm run build && pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest && python3 -m unittest discover python/tests && python3 -m pytest docs/examples/server docs/examples/streamlit
 ```
 
 ```bash

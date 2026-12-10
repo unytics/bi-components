@@ -26,7 +26,8 @@ const SITE = '/bi-components';
 const APPS = [
   // The example server (docs/examples/server): one service for the playground's page and API, and the MCP endpoint
   [`${SITE}/examples/playground`, 'SERVER_ORIGIN'],
-  [`${SITE}/examples/streamlit-basic`, 'STREAMLIT_BASIC_ORIGIN'],
+  // The Streamlit example (docs/examples/streamlit); its service and its variable keep the names of streamlit-basic
+  [`${SITE}/examples/streamlit`, 'STREAMLIT_BASIC_ORIGIN'],
   // the REST API of Cube (docs/examples/cube), which the page examples/cube/ calls from the browser
   [`${SITE}/examples/cube-api`, 'CUBE_ORIGIN'],
   // The example applications (.github/workflows/deploy-example-apps.yml), under the page of their example, which
@@ -45,7 +46,8 @@ const API_APPS = [`${SITE}/examples/cube-api`, `${SITE}/examples/mcp-app/mcp`];
 const MOVED = [
   ['/static_bi', SITE],
   [`${SITE}/docs`, SITE],
-  [`${SITE}/examples/streamlit`, `${SITE}/examples/streamlit-basic`],
+  // The Streamlit example was streamlit-basic: its former address leads to it
+  [`${SITE}/examples/streamlit-basic`, `${SITE}/examples/streamlit`],
   [`${SITE}/examples/01-duckdb-wasm-standalone`, `${SITE}/examples/sales-dashboard`],
   [`${SITE}/examples/02-iframe-semantic-playground`, `${SITE}/examples/sandbox-semantic-layer`],
   [`${SITE}/examples/03-iframe-duckdb-host-worker`, `${SITE}/examples/sandbox-direct-queries`],

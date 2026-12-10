@@ -16,7 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Conversation, QueryError, capabilities, load_measures, validate_dashboard  # noqa: E402
+from bi_components import QueryError, capabilities, load_measures, validate_dashboard  # noqa: E402
+from bi_components.conversation import components_reference  # noqa: E402
 from bi_components import answer_batch  # noqa: E402
 from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, view_problems, views_engine  # noqa: E402
 
@@ -240,19 +241,18 @@ class EngineTest(unittest.TestCase):
         codes = [error["code"] for error in validate_dashboard(html, setup="sandbox", capabilities=found)["errors"]]
         self.assertEqual(codes, ["view-table"])
 
-    def test_a_conversation_gives_the_token_of_its_views(self):
-        answers = iter([
-            '```html\n<source-view name="v">select country from customers</source-view>\n<bar-chart table="v" measure="count(*)" by="country"></bar-chart>\n```',
-            '```html\n<source-view name="v">select country from orders</source-view>\n<bar-chart table="v" measure="count(*)" by="country"></bar-chart>\n```',
-        ])
-        conversation = Conversation(lambda **_: next(answers), measures=self.model, views=self.registry)
-        self.assertIn("<source-view>: A view", conversation.system)
-        self.assertIn("It reads orders, countries.", conversation.system)
-        answer = conversation.ask("Orders by country, from a view")
-        self.assertTrue(answer["ok"], answer["problems"])
-        self.assertEqual(answer["corrections"], 1)
-        self.assertEqual(list(self.registry.resolve(answer["views"])), ["v"])
-        self.assertIn("view-table", json.dumps(answer["attempts"][0]["problems"]))
+    def test_a_model_is_told_the_views_and_its_view_is_checked(self):
+        # What the reference tells a model (the tool bi_components_reference of an MCP server), and what the validator
+        # tells it of a view it wrote: the same rules as the server runs
+        capabilities = {**self.engine.capabilities, "views": self.registry.capabilities}
+        reference = components_reference(capabilities=capabilities, setup="sandbox")
+        self.assertIn("<source-view>: A view", reference)
+        self.assertIn("It reads orders, countries.", reference)
+        wrong = '<source-view name="v">select country from customers</source-view>\n<bar-chart table="v" measure="count(*)" by="country"></bar-chart>'
+        right = wrong.replace("customers", "orders")
+        checked = validate_dashboard(wrong, setup="sandbox", capabilities=capabilities, views=self.registry)
+        self.assertIn("view-table", [error["code"] for error in checked["errors"]])
+        self.assertTrue(validate_dashboard(right, setup="sandbox", capabilities=capabilities, views=self.registry)["ok"])
 
 
 if __name__ == "__main__":

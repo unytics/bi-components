@@ -1,5 +1,5 @@
 # Deploys to Cloud Run the two examples that are not the example server, each on its own image:
-#   the basic Streamlit example (docs/examples/streamlit-basic/Dockerfile);
+#   the basic Streamlit example (docs/examples/streamlit/Dockerfile);
 #   the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the browser.
 # (The example server, the playground and the MCP server in one service, is deployed by deploy-example-apps.yml.)
 #
@@ -13,7 +13,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/examples/streamlit-basic/**'
+      - 'docs/examples/streamlit/**'
       # The Streamlit example reads its data and its engine from the example server
       - 'docs/examples/server/demo_data.py'
       - 'docs/examples/server/engines/**'
@@ -67,9 +67,9 @@ jobs:
 
       - name: Build the image of the Streamlit example
         run: |
-          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit-basic:$GITHUB_SHA"
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -f docs/examples/streamlit-basic/Dockerfile -t "$IMAGE" .
+          docker build -f docs/examples/streamlit/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Build the image of Cube (docs/examples/cube)
@@ -79,11 +79,11 @@ jobs:
           docker push "$IMAGE"
 
       # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity.
-      # The path and the allowed origin are in the image (docs/examples/streamlit-basic/Dockerfile).
+      # The path and the allowed origin are in the image (docs/examples/streamlit/Dockerfile).
       - name: Deploy the Streamlit example to Cloud Run
         run: |
           gcloud run deploy "$STREAMLIT_BASIC_SERVICE" \
-            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit-basic:$GITHUB_SHA" \
+            --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
             --project "$PROJECT_ID" \
             --region "$REGION" \
             --service-account "bi-components-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
@@ -164,7 +164,7 @@ jobs:
           origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
           prefixes() {  # host -> JSON list of the prefixes of the two applications on that host
             python3 -c 'import json, sys; host = sys.argv[1]; print(json.dumps([f"{host}/bi-components/examples/{app}" for app in sys.argv[2:]]))' \
-              "$1" streamlit-basic cube-api
+              "$1" streamlit streamlit-basic cube-api
           }
           purge "unytics.io" "{\"prefixes\": $(prefixes "$ZONE_NAME")}"
           for service in "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"; do

@@ -129,7 +129,7 @@ def reference_text(rights: dict) -> str:
 
 def check(html: str) -> list[dict]:
     """The problems of a dashboard: the errors of the validator, and the warnings that are mistakes when a model
-    writes the page (a tag or an attribute that does not exist), as `Conversation` counts them."""
+    writes the page (a tag or an attribute that does not exist): `MODEL_WARNINGS` of the package."""
     result = validate_dashboard(html, setup="sandbox", measures=MODEL)
     return result["errors"] + [warning for warning in result["warnings"] if warning["code"] in MODEL_WARNINGS]
 

@@ -145,13 +145,15 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn("{ view: inst.views[spec.table] }", js)  # the SQL of a view, read by the page, goes with its query
 
     def test_the_streamlit_example_uses_the_package(self):
-        example = SERVER.parent / "streamlit-basic"
+        example = SERVER.parent / "streamlit"
         source = (example / "app.py").read_text(encoding="utf-8")
-        self.assertIn("from bi_components.streamlit import conversation, dashboard", source)
-        self.assertIn("Conversation(model, measures=MODEL", source)
+        self.assertIn("from bi_components.streamlit import dashboard, visual", source)
+        # The tools and the loop of the playground, imported: never a second copy of them
+        self.assertIn("from agent import Agent, model_from_env", source)
         self.assertEqual(list(example.glob("*.js")), [])  # the component and its JavaScript come with the package
-        for own in ("st.components", "embedDashboard(", "srcdoc", "pending_queries"):
-            self.assertNotIn(own, source)
+        for own in ("st.components", "embedDashboard(", "srcdoc", "pending_queries", "FastMCP(", "@mcp.tool", "def query_data", "Conversation"):
+            for file in (path for path in example.glob("*.py") if not path.name.startswith("test_")):
+                self.assertNotIn(own, file.read_text(encoding="utf-8"), file.name)
 
     def test_the_page_links_the_conversation_css_of_the_library(self):
         # conversation.css of the same build as the components, by its address: the thread, the cards and the panel
@@ -827,6 +829,21 @@ class ModelTest(unittest.TestCase):
         self.assertNotIn("Italy", countries("western_europe")["content"])
         self.assertIn("Italy", countries("global_hq")["content"])
         self.assertTrue(countries("unprovisioned")["is_error"])
+
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
+    def test_a_visual_draws_the_rows_its_viewer_read(self):
+        # The same query by two viewers gets the same name (q_...), with other rows: each keeps its own
+        by_country = {"measures": ["revenue"], "by": ["country"]}
+        agent = self.connect(
+            {"calls": [{"name": "query_data", "arguments": by_country}]}, {"text": "Read."},
+            {"calls": [{"name": "query_data", "arguments": by_country}]}, {"text": "Read."},
+            {"calls": [{"name": "show_dashboard", "arguments": {"title": "By country", "html": '<data-table table="$q1" by="country" measure="revenue"></data-table>'}}]}, {"text": ""},
+        )
+        first = agent.ask("By country", profile="global_hq")
+        agent.ask("By country", profile="western_europe")
+        shown = agent.ask("Draw it", first["history"], profile="global_hq")
+        visual = next(part for part in shown["parts"] if part["type"] == "visual")
+        self.assertIn("Italy", visual["html"])
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_saved_artifact_is_shown_in_the_panel(self):

@@ -1,0 +1,9 @@
+# The Streamlit example (app.py). Install from the root of the repository, after `npm ci && npm run build`:
+#   pip install -r docs/examples/streamlit/requirements.txt
+streamlit>=1.56.0
+duckdb>=2.0.1
+# The tools of the MCP server of the example server (tools.py), which the app imports: FastMCP, pinned as there
+fastmcp==4.2.8
+# The Python package of BI Components, from this repository (it carries dist/). In an application of your own:
+# bi-components[streamlit,yaml,sqlglot]. yaml reads engines/measures.yaml; sqlglot checks the SQL of query_data.
+./python[yaml,sqlglot]

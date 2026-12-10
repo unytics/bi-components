@@ -10,10 +10,10 @@
 - `load_measures` reads a file of measures: an engine for named measures, a dictionary, a text for a model;
 - `validate_dashboard(html, measures=...)` checks a dashboard before it is shown: the rules of the JavaScript
   validator, and its queries as the engine would check them;
-- `Conversation(model, measures=...).ask(question)` returns a dashboard written by your model that passes the
-  validator, after at most two corrections;
+- `components_reference` tells a model the tags of BI Components (`bi_components.conversation`, with the other
+  helpers of a conversation loop; `bi_components.mcp_app` for the tools of an MCP server);
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
-  `bi_components.streamlit.conversation` a conversation with its dashboards;
+  `bi_components.streamlit.visual` the frozen figures of a conversation, each in a frame of its own;
 - `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
   (`pip install "bi-components[metricflow]"`), `bi_components.cube.cube_engine` with Cube, and
   `bi_components.dbt_semantic_layer.dbt_semantic_layer_engine` with the dbt Semantic Layer
@@ -29,7 +29,7 @@ from importlib.metadata import PackageNotFoundError, version as _version
 from ._js import QueryError
 from .batch import answer_batch
 from .contract import CONTRACT, capabilities
-from .conversation import Conversation, components_reference, correction_message, dictionary_text, extract_html, system_prompt
+from .conversation import components_reference, correction_message, dictionary_text, extract_html, system_prompt
 from .measures import MeasuresError, Model, combine_engines, load_measures
 from .spec import restrict_filters, sanitize_date_range, sanitize_filters, validate_spec
 from .sql import (
@@ -56,5 +56,5 @@ __all__ = [
     "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range",
     "compile_sql", "check_table_spec", "validate_table_spec", "validate_expression", "check_expression", "applicable_filters",
     "validate_expression_tree",
-    "Conversation", "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
+    "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
 ]

@@ -8,7 +8,7 @@
 
 const SITE = '/bi-components';
 const PUBLISHED = 'https://unytics.io';
-const APPS = ['playground', 'playground-streamlit', 'streamlit-basic', 'docusaurus'].map((name) => `${SITE}/examples/${name}`);
+const APPS = ['playground', 'playground-streamlit', 'streamlit', 'streamlit-basic', 'docusaurus'].map((name) => `${SITE}/examples/${name}`);
 const API = `${SITE}/examples/playground/api`;
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);

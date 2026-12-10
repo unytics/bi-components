@@ -33,7 +33,7 @@ nav:
       - A Vue app: examples/vue-app.md
       - A Svelte app: examples/svelte-app.md
       - Metrics documentation in Docusaurus: examples/docusaurus-site.md
-      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit-basic/
+      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit/
     - In a chat:
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
       - A dashboard in Open WebUI: examples/open-webui.md
@@ -178,7 +178,7 @@ hooks:
 # their files with pymdownx.snippets, from the repository.
 exclude_docs: |
   /examples/server/
-  /examples/streamlit-basic/
+  /examples/streamlit/
   /examples/open-webui/
   /examples/ai-sdk/
   /examples/cube/

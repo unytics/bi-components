@@ -1,45 +1,31 @@
-"""The conversation loop: a question, a model, a dashboard that passes the validator.
+"""What a model is told to write a dashboard, and how its answer is read: the helpers of a conversation loop.
 
-    from bi_components import Conversation, load_measures
+- `components_reference`: the tags and attributes of BI Components, for a prompt (the MCP tool
+  bi_components_reference of the example server gives it to a model, bi_components.mcp_app);
+- `dictionary_text`: the names of the measures and dimensions, as text;
+- `system_prompt`: the instructions, the reference and the dictionary in one text;
+- `extract_html`: the HTML block of an answer written as text, and the text a person reads;
+- `correction_message`: the message that sends the problems of a dashboard back to a model;
+- `MODEL_WARNINGS`: the warnings of the validator that are mistakes when a model writes the page.
 
-    def model(system, messages):          # yours: any provider, any SDK
-        return client.complete(system=system, messages=messages).text
-
-    conversation = Conversation(model, measures=load_measures("measures.yaml"))
-    answer = conversation.ask("Revenue by country, compared with last year")
-    if answer["ok"]:
-        show(answer["html"])
-
-`ask` sends the system prompt and the conversation to `model`, takes the HTML block of its answer, checks it with
-the validator, and gives the problems back to the model, at most `max_corrections` times. It returns the last
-dashboard, the problems seen on the way, and the history for the next question.
-
-No provider is built in: `model(system=..., messages=[{"role": "user" | "assistant", "content": text}])` is your
-function, and returns the text of the model. A port of `src/conversation.js`: the cases of
-tests/fixtures/conversation.json run in both languages. The default validator is `validate_dashboard`
-(`bi_components.validate`, in Python): the rules of the JavaScript one, and the checks of the engine on the
-queries of the dashboard. `validate=` takes another.
+Ports of `src/conversation.js`: the cases of tests/fixtures/conversation.json run in both languages. The loop itself
+is the one of an MCP server: the model calls tools (query_data, show_dashboard, save_artifact), whose refusals it
+reads and corrects. See docs/examples/server (tools.py, agent.py) and the Streamlit example (docs/examples/streamlit).
 """
 
 from __future__ import annotations
 
-import logging
 import re
-import time
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .measures import Model, load_measures, measures_text
-from .validate import built_file, load_manifest, validate_dashboard
+from .validate import built_file, load_manifest
 
 __all__ = [
-    "Conversation", "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
+    "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
     "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS",
 ]
-
-log = logging.getLogger("bi_components")
 
 # What a model is told besides the tags and the names. The same text as in src/conversation.js.
 DEFAULT_INSTRUCTIONS = """You build dashboards with BI Components for people who do not code.
@@ -56,6 +42,10 @@ MODEL_WARNINGS = ("unknown-tag", "unknown-attribute")
 MAX_PROBLEMS = 20
 NO_HTML = {"code": "no-html", "line": None, "message": "The answer has no HTML block."}
 _BLOCK = re.compile(r"```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|\Z)")
+
+
+def _model(measures: Any) -> Model:
+    return measures if isinstance(measures, Model) else load_measures(measures if isinstance(measures, (dict, str, Path)) else str(measures))
 
 
 def _names(values: Any) -> list[str]:
@@ -237,153 +227,3 @@ def correction_message(problems: Any) -> str:
             lines.append(f"- {where}{problem.get('message') or ''}")
     unique = list(dict.fromkeys(lines))[:MAX_PROBLEMS]  # each line once: two attributes can name the same unknown measure
     return "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n" + "\n".join(unique)
-
-
-def _model(measures: Any) -> Model:
-    return measures if isinstance(measures, Model) else load_measures(measures if isinstance(measures, (dict, str, Path)) else str(measures))
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-class Conversation:
-    """A conversation with a model that writes dashboards.
-
-    - `model(system=..., messages=...)`: your function. Returns the text of the model.
-    - `measures` (a `Model`, the JSON of a file, or its path) | `capabilities` | `dictionary`: the names the model
-      may use, for the prompt and the validator. With `capabilities`, the reference in the prompt leaves out what
-      the engine refuses (`components_reference`).
-    - `instructions`: replace `DEFAULT_INSTRUCTIONS`; `system`: replace the whole system prompt.
-    - `setup`: what the validator checks ("sandbox" by default: the dashboard runs in a sandboxed frame). The
-      reference in the prompt leaves out what that frame refuses or ignores.
-    - `max_corrections`: how many times the problems go back to the model (2).
-    - `strict_warnings`: the warnings treated as problems (`MODEL_WARNINGS`).
-    - `validate(html)`: another validator, returning `{"errors": [...], "warnings": [...]}`.
-    - `on_event(event)`: the events of the loop: `question`, `validation`, `correction`, `answer`, `model_error`.
-    - `id`: names the conversation in the events; each answer is `f"{id}-{turn}"`.
-    - `history`: a stored conversation to go on from.
-    - `views`: a `ViewRegistry` (`bi_components.views`): the model may write `<source-view>`. The reference tells it
-      how, the validator checks each view as the server will run it, and each answer gives `views`, the token of
-      its views for the queries of that dashboard (None without views).
-    """
-
-    def __init__(
-        self,
-        model: Callable[..., str],
-        *,
-        measures: Any = None,
-        capabilities: dict | None = None,
-        dictionary: dict | None = None,
-        instructions: str | None = None,
-        system: str | None = None,
-        setup: str = "sandbox",
-        max_corrections: int = 2,
-        strict_warnings: tuple[str, ...] | list[str] = MODEL_WARNINGS,
-        validate: Callable[[str], dict] | None = None,
-        on_event: Callable[[dict], Any] | None = None,
-        id: str | None = None,  # noqa: A002 - the name of the JavaScript option
-        history: list[dict] | None = None,
-        views: Any = None,
-    ) -> None:
-        if not callable(model):
-            raise TypeError("Conversation needs model(system=..., messages=...), your function that calls a model and returns its text")
-        if type(max_corrections) is not int or max_corrections < 0:
-            raise TypeError("max_corrections is a whole number, 0 or more")
-        model_of_measures = _model(measures) if measures else None
-        if views is not None:
-            # The engine takes views: its capabilities say so, for the reference and the validator
-            own = dict(capabilities if capabilities is not None else model_of_measures.capabilities() if model_of_measures else {"contract": "1", "modes": []})
-            own["modes"] = list(dict.fromkeys([*own.get("modes", []), "table"]))
-            own.setdefault("tables", {})
-            capabilities = {**own, "views": views.capabilities}
-        self.views = views
-        self.model = model
-        self.system = system if system is not None else system_prompt(
-            instructions=DEFAULT_INSTRUCTIONS if instructions is None else instructions,
-            # Without what the engine and the frame refuse
-            reference=components_reference(capabilities=capabilities, setup=setup),
-            dictionary=dictionary_text(measures=model_of_measures, capabilities=capabilities, dictionary=dictionary),
-        )
-        # With a file of measures, the validator also checks each query as its engine would (`DuckDBEngine.check`)
-        self._validate = validate or (lambda html: validate_dashboard(
-            html, setup=setup, measures=model_of_measures, dictionary=None if model_of_measures else dictionary, capabilities=capabilities, views=views,
-        ))
-        self.max_corrections = max_corrections
-        self.strict_warnings = set(strict_warnings)
-        self.on_event = on_event
-        self.id = id or uuid.uuid4().hex[:12]
-        self.history: list[dict] = list(history or [])
-
-    def _emit(self, dashboard: str, type_: str, **fields: Any) -> None:
-        if self.on_event is None:
-            return
-        try:
-            self.on_event({"type": type_, "time": _now(), "dashboard": dashboard, **fields})
-        except Exception:  # noqa: BLE001 - logging must never break the conversation
-            log.exception("on_event failed")
-
-    def ask(self, question: str, history: list[dict] | None = None) -> dict[str, Any]:
-        """Asks the model, checks its dashboard, sends the problems back. Returns:
-
-        `{"id", "ok", "html", "reply", "problems", "warnings", "corrections", "attempts", "history", "views"}`: `ok` when
-        the last dashboard has no problem; `views` the token of its `<source-view>` (with `views=`, when `ok`); `html` None when the model wrote none; `history` the conversation with this
-        question and the last answer (not the corrections), for the next question. The error of `model` is raised."""
-        started = time.perf_counter()
-        before = list(self.history if history is None else history)
-        turn = sum(1 for message in before if isinstance(message, dict) and message.get("role") == "user") + 1
-        answer_id = f"{self.id}-{turn}"
-        asked = {"role": "user", "content": str(question)}
-        self._emit(answer_id, "question", question=asked["content"], turn=turn)
-
-        messages = [*before, asked]
-        attempts: list[dict] = []
-        model_ms = 0
-        for attempt in range(self.max_corrections + 1):
-            call = time.perf_counter()
-            try:
-                text = self.model(system=self.system, messages=messages)
-            except Exception as error:
-                self._emit(answer_id, "model_error", attempt=attempt, message=str(error)[:500])
-                raise
-            model_ms += round((time.perf_counter() - call) * 1000)
-            if not isinstance(text, str):
-                raise TypeError(f"model must return the text of the model, not {type(text).__name__}")
-            html, reply = extract_html(text)
-            problems, warnings = [dict(NO_HTML)], []
-            if html is not None:
-                result = self._validate(html)
-                found = result.get("warnings") or []
-                problems = [*(result.get("errors") or []), *(warning for warning in found if warning.get("code") in self.strict_warnings)]
-                warnings = [warning for warning in found if warning.get("code") not in self.strict_warnings]
-            attempts.append({"text": text, "html": html, "reply": reply, "problems": problems, "warnings": warnings})
-            self._emit(answer_id, "validation", attempt=attempt, ok=not problems, errors=[problem["message"] for problem in problems])
-            if not problems or attempt == self.max_corrections:
-                break
-            self._emit(answer_id, "correction", attempt=attempt + 1, reason="no-html" if html is None else "validation", errors=[problem["message"] for problem in problems])
-            messages = [*messages, {"role": "assistant", "content": text}, {"role": "user", "content": correction_message(problems)}]
-
-        last = attempts[-1]
-        answer = {
-            "id": answer_id,
-            "ok": not last["problems"],
-            "html": last["html"],
-            "reply": last["reply"],
-            "problems": last["problems"],
-            "warnings": last["warnings"],
-            "corrections": len(attempts) - 1,
-            "attempts": attempts,
-            # Only the question and the last answer: the corrections cost tokens and teach nothing to the next turn
-            "history": [*before, asked, {"role": "assistant", "content": last["text"]}],
-            "views": None,
-        }
-        if answer["ok"] and self.views is not None and last["html"]:
-            from .views import extract_views
-            found = extract_views(last["html"])[1]
-            answer["views"] = self.views.register(found) if found else None
-        self.history = answer["history"]
-        self._emit(
-            answer_id, "answer", question=asked["content"], ok=answer["ok"], corrections=answer["corrections"], html=answer["html"],
-            duration_ms=round((time.perf_counter() - started) * 1000), model_ms=model_ms,
-        )
-        return answer

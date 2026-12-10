@@ -154,30 +154,38 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`tools.py`, on [FastMCP](mcp-apps.md)) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
+
 ``` python
-from bi_components import Conversation, load_measures
+from agent import Agent   # docs/examples/server/agent.py
 
-def model(*, system, messages):
-    return my_client.complete(system=system, messages=messages)   # your provider: returns the text
+def ask(*, system, messages, tools):
+    # messages: {"role": "user" | "assistant" | "tool", ...}; tools: name, description, input_schema, as tools/list gives them
+    reply = my_client.complete(system=system, messages=messages, tools=tools)   # your provider
+    return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
 
-conversation = Conversation(model, measures=load_measures("measures.yaml"))
-answer = conversation.ask("Revenue by country, compared with last year")
-if answer["ok"]:
-    show(answer["html"])
+agent = Agent(ask, "my model", engines=engines, identity=identity, artifacts=artifacts)
+answer = agent.ask("Revenue by country, compared with last year", history, profile="global_hq")
+# answer["parts"]: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); answer["history"]: for the next question
 ```
 
-The same loop, the same prompt, the same messages, and the same fields in a dict (`max_corrections`, `strict_warnings`, `on_event`). The validator is [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. It also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension. `validate=` takes another validator.
+The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 
 ``` python
-from bi_components import Conversation
-from bi_components.streamlit import conversation
+from bi_components.streamlit import dashboard, visual
 
-conversation(Conversation(model, measures=measures), resolve_query=resolve, key="chat")
+for part in answer["parts"]:
+    if part["type"] == "text":
+        st.markdown(part["text"])
+    elif part["type"] == "visual":          # show_dashboard: frozen figures, a frame of its own
+        visual(part["html"], title=part["title"], key=f"visual-{number}")
+    elif part["type"] == "artifact":        # save_artifact: a live dashboard, asked with the rights of the viewer
+        dashboard(part["html"], resolve_query=resolve, key=f"artifact-{part['id']}")
 ```
 
-It draws the questions and the replies, a [dashboard](python.md#streamlit) for each answer that passed, the problems of one that did not, and a box for the next question. When a dashboard shows errors, a button sends them back to the model. The history is kept in the session, under `key`, so the `Conversation` can be created at each run. It takes the arguments of `dashboard` (`height`, `theme`, `state`, `on_event`) for every dashboard, and `show_html=True` adds the HTML under each one. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) runs it with a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`conversation.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 

@@ -1,4 +1,7 @@
-// The component of `bi_components.streamlit.dashboard` (st.components.v2): a sandboxed dashboard in a Streamlit page.
+// The component of `bi_components.streamlit.dashboard` and `visual` (st.components.v2): a sandboxed dashboard in a
+// Streamlit page. A live dashboard asks its queries, which Python answers; a visual (`data.frozen`) shows the frozen
+// figures written in its HTML (table="q_..."), in a <bi-visual> of conversation.css, as the playground does, and asks
+// nothing: every query is refused in the browser.
 //
 // It runs in the Streamlit page, with the privileges of the page, so it never puts dashboard HTML in
 // the page itself: the dashboard only ever lives in <iframe sandbox="allow-scripts">, created by embedDashboard.
@@ -8,6 +11,35 @@
 // libraries it needs from the same folder. No CDN.
 import { embedDashboard } from "./bi-components-host.js";
 
+// layout.css and Inter, which embedDashboard links from the folder of bi-components-host.js by default. The frame is
+// sandboxed (its origin is null), and Streamlit serves the files of a component without CORS: the frame could not
+// read them. So the component reads them once, from the page, and gives them to every frame as text (the font as a
+// data: URL, which the CSP of the frame allows). When they cannot be read, the frame links them as by default.
+async function frameStyle() {
+  try {
+    const [layout, font] = await Promise.all([
+      fetch(new URL("layout.css", import.meta.url)).then((response) => (response.ok ? response.text() : Promise.reject(new Error(response.statusText)))),
+      fetch(new URL("inter.woff2", import.meta.url)).then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText)))),
+    ]);
+    let binary = "";
+    const bytes = new Uint8Array(font);
+    for (let start = 0; start < bytes.length; start += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+    }
+    return `${layout}
+@layer bic {
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("data:font/woff2;base64,${btoa(binary)}") format("woff2"); }
+  :root { --bic-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+}`;
+  }
+  catch {
+    return null;
+  }
+}
+const FRAME_CSS = await frameStyle();
+const FRAME_STYLE = FRAME_CSS ? { layout: false, css: FRAME_CSS } : {};
+
+const FROZEN = 'A visual of the conversation shows the results of query_data only (table="q_..."): ask for a live dashboard.';
 const COALESCING_WINDOW_MS = 10;
 const EVENTS_WINDOW_MS = 250;  // events of the browser go to Python together
 const MAX_EVENTS = 50;          // kept until Python has read them (it skips those it has, by their id)
@@ -20,11 +52,33 @@ const plainParams = (params) => Object.fromEntries(Object.entries(params).filter
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// A visual: its frame grows to its content, under its title, and asks nothing
+function createVisual(parentElement, data) {
+  const root = parentElement.querySelector(".bic-host-root");
+  const figure = document.createElement("bi-visual");
+  root.replaceWith(figure);
+  if (data.title) {
+    figure.append(Object.assign(document.createElement("figcaption"), { textContent: data.title }));
+  }
+  figure.append(root);
+  root.dataset.frozen = "";
+  const inst = { html: undefined, given: data.state, frozen: true, inFlight: new Map(), unsettledSpecs: new Map() };
+  inst.dashboard = embedDashboard(root, {
+    ...FRAME_STYLE,
+    state: data.state,
+    title: data.title || "Visual",
+    autoHeight: data.height ? data.height : true,
+    resolveQuery: () => Promise.reject(new Error(FROZEN)),
+  });
+  return inst;
+}
+
 function create(parentElement, data) {
   const inst = { unsettledSpecs: new Map(), inFlight: new Map(), timer: null, batchSeq: 0, rpcSeq: 0, html: undefined, given: {}, setStateValue: null, events: [], eventSeq: 0, eventTimer: null, forward: false };
   // The numbers of the events start again with each mounted component: Python reads them per `source`
   inst.source = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   inst.dashboard = embedDashboard(parentElement.querySelector(".bic-host-root"), {
+    ...FRAME_STYLE,
     state: data.state,
     sanitizeParams: plainParams,
     // With `dashboard(on_event=...)`: what happens in the browser, for Python to log. The queries are logged by
@@ -66,11 +120,13 @@ function create(parentElement, data) {
 }
 
 export default function ({ parentElement, data, setStateValue }) {
-  parentElement.querySelector(".bic-host-root").style.height = `${data.height}px`;
   let inst = instances.get(parentElement);
   if (!inst) {
-    inst = create(parentElement, data);
+    inst = data.frozen ? createVisual(parentElement, data) : create(parentElement, data);
     instances.set(parentElement, inst);
+  }
+  if (!inst.frozen) {
+    parentElement.querySelector(".bic-host-root").style.height = `${data.height}px`;
   }
   inst.setStateValue = setStateValue;
   inst.forward = data.events === true;

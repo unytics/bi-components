@@ -29,11 +29,14 @@ const NOT_DASHBOARDS = {
   // The tests of the MCP server: they write dashboards that cite the results the server names (table="{name}"),
   // and dashboards written to be refused
   'docs/examples/server/tests/test_mcp.py': true,
+  // The toy model of the Streamlit example: it writes the tags of a visual from the result query_data named
+  // (table="{result}"); the tests of the example check what it writes (docs/examples/streamlit/test_app.py)
+  'docs/examples/streamlit/toy_model.py': true,
   // A text about the components, where tags are named without their attributes. Its HTML blocks are checked.
   'docs/examples/server/system_prompt.md': 'blocks',
   'docs/examples/README.md': 'blocks',
   'docs/examples/server/README.md': 'blocks',
-  'docs/examples/streamlit-basic/README.md': 'blocks',
+  'docs/examples/streamlit/README.md': 'blocks',
 };
 
 // Components written to be refused, to show the refusal: the only errors the examples may give
@@ -85,7 +88,7 @@ test('every dashboard of docs/examples/ validates without error', () => {
   assert.deepEqual(found.filter((problem) => !REFUSED_ON_PURPOSE.some((refused) => refused.test(problem))), []);
   assert.equal(found.length, REFUSED_ON_PURPOSE.length, 'what is refused on purpose is reported');
   // The examples are found: a change of folder must not empty this test
-  for (const expected of ['docs/examples/sales-dashboard/index.html', 'docs/examples/sandbox-semantic-layer/presets.js', 'docs/examples/streamlit-basic/app.py', 'docs/examples/conference-proposals.md']) {
+  for (const expected of ['docs/examples/sales-dashboard/index.html', 'docs/examples/sandbox-semantic-layer/presets.js', 'docs/examples/streamlit/app.py', 'docs/examples/conference-proposals.md']) {
     assert.ok(checked.includes(expected), expected);
   }
 });

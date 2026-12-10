@@ -1,0 +1,6 @@
+/* The look of the component of bi_components.streamlit: conversation.css of the library (copied next to this file
+   from dist/ when the package is built), for <bi-visual>, the frozen visual of a conversation, as in the playground;
+   and a frame around a live dashboard. */
+@import url("conversation.css");
+
+.bic-host-root:not([data-frozen]) { border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; overflow: hidden; }

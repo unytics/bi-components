@@ -45,10 +45,11 @@ test('old addresses are redirected permanently, in one hop, query string include
     ['https://unytics.io/bi-components/examples/gcp-release-notes/', 'https://unytics.io/bi-components/examples/'],
     ['https://unytics.io/bi-components/docs/architecture/', 'https://unytics.io/bi-components/architecture/'],
     ['https://unytics.io/bi-components/docs', 'https://unytics.io/bi-components'],
-    // the first Streamlit example is now streamlit-basic
-    ['https://unytics.io/bi-components/docs/examples/streamlit/', 'https://unytics.io/bi-components/examples/streamlit-basic/'],
-    ['https://unytics.io/static_bi/docs/examples/streamlit', 'https://unytics.io/bi-components/examples/streamlit-basic'],
-    ['https://unytics.io/bi-components/examples/streamlit/_stcore/health', 'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health'],
+    // the Streamlit example was streamlit-basic: its former address leads to examples/streamlit
+    ['https://unytics.io/bi-components/examples/streamlit-basic/', 'https://unytics.io/bi-components/examples/streamlit/'],
+    ['https://unytics.io/bi-components/examples/streamlit-basic', 'https://unytics.io/bi-components/examples/streamlit'],
+    ['https://unytics.io/bi-components/examples/streamlit-basic/?embed=true', 'https://unytics.io/bi-components/examples/streamlit/?embed=true'],
+    ['https://unytics.io/bi-components/docs/examples/streamlit-basic/', 'https://unytics.io/bi-components/examples/streamlit/'],
     // examples were renamed
     ['https://unytics.io/bi-components/examples/01-duckdb-wasm-standalone/', 'https://unytics.io/bi-components/examples/sales-dashboard/'],
     ['https://unytics.io/bi-components/docs/examples/02-iframe-semantic-playground/host.html?libraries=jsdelivr', 'https://unytics.io/bi-components/examples/sandbox-semantic-layer/?libraries=jsdelivr'],
@@ -104,7 +105,7 @@ test('the playground is forwarded to its service, path and headers kept', async 
 });
 
 test('the Streamlit application is forwarded to its own service, WebSocket upgrade kept', async () => {
-  for (const [path, origin] of [['streamlit-basic', BASIC]]) {
+  for (const [path, origin] of [['streamlit', BASIC]]) {
     const { forwarded } = await call(`https://unytics.io/bi-components/examples/${path}/_stcore/stream`, { headers: { Upgrade: 'websocket' } });
     assert.equal(forwarded.length, 1, path);
     assert.equal(forwarded[0].url, `${origin}/bi-components/examples/${path}/_stcore/stream`);
@@ -159,6 +160,7 @@ test('neighbouring paths are left untouched', async () => {
     'https://unytics.io/bi-components/docsearch/',
     'https://unytics.io/bi-components/examples/playground_other',
     'https://unytics.io/bi-components/examples/streamlit-basics',
+    'https://unytics.io/bi-components/examples/streamlits/',
     'https://unytics.io/bi-components/examples/playground-streamlits/x',
     'https://unytics.io/bi-components/examples/cube-backends/',
     // the pages of the React, Vue and Svelte apps, and the apps the site runs
@@ -192,7 +194,7 @@ test('nothing a Cloud Run service answers is kept by Cloudflare, whatever the ca
     'https://unytics.io/bi-components/examples/playground/',
     'https://unytics.io/bi-components/examples/playground/api/config',
     'https://unytics.io/bi-components/examples/playground/playground.js?v=0123456789abcdef',
-    'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health',
+    'https://unytics.io/bi-components/examples/streamlit/_stcore/health',
     'https://unytics.io/bi-components/examples/cube-api/v1/meta',
   ]) {
     const { options } = await call(url);
@@ -206,7 +208,7 @@ test('the answers of APIs are never kept by browsers either', async () => {
   for (const url of [
     'https://unytics.io/bi-components/examples/playground/api/config',
     'https://unytics.io/bi-components/examples/playground/api/queries',
-    'https://unytics.io/bi-components/examples/streamlit-basic/_stcore/health',
+    'https://unytics.io/bi-components/examples/streamlit/_stcore/health',
     'https://unytics.io/bi-components/examples/cube-api/v1/load?query=%7B%7D',
     'https://unytics.io/bi-components/examples/cube-api/readyz',
     'https://unytics.io/bi-components/examples/ai-sdk/live/api/chat',
@@ -227,7 +229,7 @@ test('the pages and files of the applications keep the Cache-Control of their se
     ['https://unytics.io/bi-components/examples/playground/playground.js?v=0123456789abcdef', 'public, max-age=31536000, immutable'],
     ['https://unytics.io/bi-components/examples/playground/apidocs', 'no-cache'],   // not under /api/
     ['https://unytics.io/bi-components/examples/ai-sdk/live/_next/static/chunks/a.js', 'public, max-age=31536000, immutable'],
-    ['https://unytics.io/bi-components/examples/streamlit-basic/static/js/index.js', 'no-cache'],
+    ['https://unytics.io/bi-components/examples/streamlit/static/js/index.js', 'no-cache'],
   ]) {
     const { response } = await call(url, { upstream: { 'Cache-Control': cacheControl } });
     assert.equal(response.headers.get('cache-control'), cacheControl, url);

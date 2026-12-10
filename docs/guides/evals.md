@@ -282,7 +282,7 @@ def log(event):
 dashboard(html, resolve_query=resolve, key="sales", on_event=log)
 ```
 
-The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit-basic) logs every event as one line of JSON.
+The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) logs every event as one line of JSON.
 
 ### What to log
 
@@ -336,8 +336,8 @@ Keep the words that matter to the answer: the measures, the dimensions, "compare
 The Streamlit example has a script that does both, the cases and the anonymisation:
 
 ``` bash
-BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit-basic/app.py
-python docs/examples/streamlit-basic/events_to_cases.py events.jsonl my-set/cases/ --names names.txt
+BIC_EVENTS_FILE=events.jsonl streamlit run docs/examples/streamlit/app.py
+python docs/examples/streamlit/events_to_cases.py events.jsonl my-set/cases/ --names names.txt
 ```
 
 It writes one file per question (`case-001.json`, `case-002.json`...), ready for the `cases/` folder of a [set of cases](#a-set-of-cases). Then add a `suite.json` with your file of measures, your prompt and the address of your engine (`engine`), or a copy of your data. Keep the set with you: it holds the questions of your company.
