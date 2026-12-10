@@ -10,7 +10,7 @@ A dashboard is the same HTML wherever it is shown: tags such as `<score-card mea
 
 1. **The model reads.** It calls `query_data`: named measures and dimensions, or one `SELECT` the server checks. It gets an extract (the columns, at most 20 rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The server ran the query with the rights of the person who converses, and keeps the whole result (2,000 rows and 100,000 characters at most).
 2. **The model answers** from the extract, in its text.
-3. **The model draws** with `show_dashboard`: tags that cite the result, `<bar-chart table="q_9250f54d" by="region" measure="revenue">`. The server checks the HTML and writes the rows of each result it cites in it, as `<script type="application/json" data-bi-state="q_...">` blocks. Only the server writes them: one written by the model is removed.
+3. **The model draws** with `show_dashboard`: tags that cite the result, `<bar-chart table="q_9250f54d" by="country" measure="revenue">`. The server checks the HTML and writes the rows of each result it cites in it, as `<script type="application/json" data-bi-state="q_...">` blocks. Only the server writes them: one written by the model is removed.
 
 `show_dashboard` accepts frozen figures only. Every component cites a result, and no filter is allowed; nothing is clickable (no cross-filter, no legend that hides a series), hover and tooltips stay. A visual sends no query and calls no tool. The whole result is at most 120,000 characters, under what Claude shows (about 150,000); a larger one is refused and the model is told to cite fewer or more aggregated results.
 
@@ -80,4 +80,4 @@ More in [MCP Apps, Security](mcp-apps.md#security) and the [security model](secu
 - **The first connector that has `run_queries` answers.** There is no tag to name another; the declaration of the artifact decides which connectors are listed.
 - **The name of the connector must match.** The declaration names the connector as it is named in Claude. A colleague who opens a shared artifact needs a connector of that name; otherwise the page says that none of their connectors answers `run_queries`.
 - **No connector, no visual.** Removing the connector hides the frozen visuals as well as the live ones.
-- **No authentication in the example.** Every session sees every store, and a saved artifact has no author; OAuth for third-party clients is planned.
+- **No authentication in the example.** Every session sees every country, and a saved artifact has no author; OAuth for third-party clients is planned.

@@ -222,7 +222,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
     @mcp.tool(title="How to write a dashboard", annotations=read_only)
     def bi_components_reference() -> str:
         """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
-        dimensions of the sales, what query_data may read, and the rules of the frame and of an artifact."""
+        dimensions of the data, what query_data may read, and the rules of the frame and of an artifact."""
         return reference_text(engine.capabilities, context=context, artifact=True, save_tool="save_artifact")
 
     @mcp.tool(title="Read figures", annotations=read_only)

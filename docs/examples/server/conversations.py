@@ -9,7 +9,9 @@ of the first result of query_data of the conversation and "$a1" the id of its fi
 them in the results of the tools.
 
 The dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
-The figures in the texts are those the tools give on the sample orders (test_playground.py checks them).
+The figures in the texts are those the tools give on the sample orders (test_playground.py checks them), whatever
+the day: the server moves the dates of the orders so that they end yesterday (demo_data.py), so a text names no
+date and no figure of a period, only figures of the whole data.
 """
 
 from __future__ import annotations
@@ -483,8 +485,8 @@ CONVERSATIONS = [
                 step("", REFERENCE,
                      call("query_data", measures=["revenue", "orders", "avg_order_value"]),
                      call("query_data", measures=["revenue"], time="month")),
-                step("From June 2025 to November 2026, revenue is €1,121,103 on 3,836 orders: an average order of €292. "
-                     "Months range from €56,701 (February 2026) to €67,645 (October 2026), with no clear trend.", call("show_dashboard", title="Sales overview", html=OVERVIEW_FROZEN)),
+                step("Over the eighteen months of data, revenue is €1,121,103 on 3,836 orders: an average order of €292. "
+                     "Month to month, revenue shows no clear trend.", call("show_dashboard", title="Sales overview", html=OVERVIEW_FROZEN)),
                 step(),
             ),
             user("Make it a dashboard I can explore: compared with last year, by channel and category."),

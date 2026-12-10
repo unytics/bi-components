@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import datetime
 import json
 import os
 import re
@@ -17,21 +19,23 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent
-os.environ.setdefault("DEMO_TODAY", "2026-12-10")
+os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
 from bi_components import QueryError, restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from fastmcp import Client  # noqa: E402
 
 import agent as agent_module  # noqa: E402
 import playground  # noqa: E402
 import server  # noqa: E402
 import tools  # noqa: E402
 from conversations import CONVERSATIONS, CUBE_V2  # noqa: E402
-from demo_data import orders_connection  # noqa: E402
+from demo_data import data_dates, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
+from engines.cube import CubeFromThePage  # noqa: E402
 from engines.dbt_semantic_layer import dbt_semantic_layer_engine  # noqa: E402
-from engines.duckdb import NAMED_QUERIES, measures_engine  # noqa: E402
+from engines.duckdb import NAMED_QUERIES, DuckDBEngine, measures_engine  # noqa: E402
 from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
 from identity import PROFILES  # noqa: E402
 from stores import MemoryArtifactStore  # noqa: E402
@@ -68,7 +72,7 @@ def without_computed_at(answers: dict) -> dict:
 
 def fake_agent(model=None, name=None) -> agent_module.Agent:
     return agent_module.Agent(model, name, engines=server.engines, identity=server.identity, artifacts=MemoryArtifactStore(),
-                              cube=server.cube, context=server.ORDERS_CONTEXT)
+                              cube=server.cube, context=server.PLAYGROUND_CONTEXT)
 
 
 class InterfaceTest(unittest.TestCase):
@@ -100,7 +104,7 @@ class InterfaceTest(unittest.TestCase):
                 if not env:
                     os.environ.pop("BI_COMPONENTS_URL", None)
                 self.assertEqual(playground.components_url(), expected)
-                page = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent)
+                page = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, last_day=PAGE.last_day)
                 self.assertEqual(page.interface_js, "js")
             build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES, url=expected)
 
@@ -411,8 +415,22 @@ class ConversationsTest(unittest.TestCase):
 
     def test_the_figures_of_the_texts_are_those_of_the_tools(self):
         """Each figure the recorded model writes is one query_data gave it, rounded as written."""
+        self.assert_figures_of_the_texts(PAGE)
+
+    def test_the_figures_of_the_texts_hold_whatever_the_day(self):
+        """The server moves the dates of the orders so that they end yesterday: a text names figures of the whole data,
+        which a day later are the same."""
+        orders = orders_connection(day=datetime.date(2027, 3, 17))
+        engines = (Engines().add("measures", "File of measures", "", measures_engine(orders))
+                   .add("explore", "Exploration (views)", "", DuckDBEngine(orders, MODEL, named_queries=NAMED_QUERIES, max_rows=10_000)))
+        moved = agent_module.Agent(engines=engines, identity=server.identity, artifacts=MemoryArtifactStore(), cube=server.cube, context="")
+        page = playground.Playground(engines=engines, identity=server.identity, agent=moved, cube=server.cube, last_day=data_dates(orders)[1])
+        self.assertEqual(page.config()["date_range"], ["2026-09-14", "2027-03-14"])  # 26 weeks, up to the last Sunday
+        self.assert_figures_of_the_texts(page)
+
+    def assert_figures_of_the_texts(self, page):
         figures = re.compile(r"€([\d,]+)|(\d+\.\d)%")
-        for conversation in PAGE.recorded_conversations:
+        for conversation in page.recorded_conversations:
             texts = " ".join(part["text"] for message in conversation["messages"] if message["role"] == "assistant"
                              for part in message["parts"] if part["type"] == "text")
             results = " ".join(message["content"] for message in conversation["history"] if message["role"] == "tool" and message["name"] == "query_data")
@@ -532,7 +550,7 @@ class ApiTest(unittest.TestCase):
     def test_the_dbt_semantic_layer_is_offered_only_with_its_token(self):
         def offered(engine, why_not):
             engines = Engines().add("measures", "File of measures", "", server.engines.running["measures"]).add("dbt_sl", "dbt Semantic Layer", "", engine, why_not)
-            return engines, playground.Playground(engines=engines, identity=server.identity, agent=fake_agent()).config()["engines"]
+            return engines, playground.Playground(engines=engines, identity=server.identity, agent=fake_agent(), last_day=PAGE.last_day).config()["engines"]
 
         without = {key: value for key, value in os.environ.items() if not key.startswith("DBT_SL_")}
         with mock.patch.dict(os.environ, without, clear=True):
@@ -578,7 +596,7 @@ class ApiTest(unittest.TestCase):
 
     def test_the_page_and_its_files(self):
         with mock.patch.object(playground, "build_interface_js", return_value="export const startHttp = () => {};"):
-            page_of = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent)
+            page_of = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, last_day=PAGE.last_day)
             client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
                                                   playground=page_of, playground_path="bi-components/examples/playground"))
             base = "/bi-components/examples/playground"
@@ -743,7 +761,7 @@ class ModelTest(unittest.TestCase):
 
     def test_no_model_by_default(self):
         def config(agent):
-            return playground.Playground(engines=server.engines, identity=server.identity, agent=agent).config()
+            return playground.Playground(engines=server.engines, identity=server.identity, agent=agent, last_day=PAGE.last_day).config()
 
         with mock.patch.dict(os.environ, {"BIC_MODEL": ""}):
             self.assertEqual(agent_module.model_from_env(), (None, None))
@@ -933,7 +951,32 @@ class CubeTest(unittest.TestCase):
         browser = json.loads((playground.REPO_ROOT / "tests" / "fixtures" / "cube_playground.json").read_text(encoding="utf-8"))
         self.assertEqual(browser["html"], CUBE_V2)
         self.assertEqual(browser["tokens"], {profile: PROFILES[profile]["cube_token"] for profile in ("global_hq", "western_europe")})
-        self.assertEqual(browser["date_range"], PAGE.config()["date_range"])
+        self.assertEqual(browser["date_range"], next(item for item in PAGE.config()["engines"] if item["id"] == "cube")["date_range"])
+
+    def test_cube_keeps_the_dates_of_the_file(self):
+        """Cube serves its own copy of orders.csv, whose dates the server does not move: with Cube, the page opens on
+        the last weeks of the file, and query_data reads the rows of the file, as Cube would answer them."""
+        moved = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, cube=server.cube,
+                                      last_day=datetime.date(2027, 3, 16)).config()
+        self.assertEqual(moved["date_range"], ["2026-09-14", "2027-03-14"])
+        cube = next(item for item in moved["engines"] if item["id"] == "cube")
+        self.assertEqual(cube["date_range"], ["2026-06-01", "2026-11-29"])
+        self.assertEqual(server.cube.dates, (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30)))
+        self.assertIn("With Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates are those of the file: "
+                      "from 2025-06-01 to 2026-11-30.", server.agent.reference("cube"))
+        # The tools of the model: the moved orders with the file of measures, the orders of the file with Cube
+        orders, file = orders_connection(day=datetime.date(2027, 3, 17)), orders_connection(ORDERS)
+        cube = CubeFromThePage(rows=measures_engine(file), dates=data_dates(file))
+        moved = agent_module.Agent(engines=Engines().add("measures", "File of measures", "", measures_engine(orders)), identity=server.identity,
+                                   artifacts=MemoryArtifactStore(), cube=cube, context="")
+
+        async def last_day(engine_id):
+            async with Client(moved.tools(engine_id, "global_hq")) as client:
+                result = await client.call_tool("query_data", {"measures": ["orders"], "time": "day", "sort": "date desc", "limit": 1})
+                return json.loads(result.content[0].text.split("\n")[0])["rows"][0]["date"]
+
+        self.assertEqual(asyncio.run(last_day("measures")), "2027-03-16")
+        self.assertEqual(asyncio.run(last_day("cube")), "2026-11-30")
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_an_artifact_with_cube_is_checked_against_cube(self):

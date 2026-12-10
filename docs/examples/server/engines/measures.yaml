@@ -1,4 +1,4 @@
-# The measures of the orders, which the playground page reads: what the engine answers, what the validator knows, what a model reads.
+# The measures of the orders, which the MCP tools and the playground read: what the engine answers, what the validator knows, what a model reads.
 # See https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures
 version: 1
 table: orders          # made by demo_data.py: orders.csv, with a discount column

@@ -15,14 +15,12 @@ import re
 import sys
 from pathlib import Path
 
-import duckdb
-
 import pytest
 from bi_components.mcp_app import library_version
 from fastmcp import Client
 
-# Today, for the server: the file ends on 9 December 2026, so its dates are not moved and the figures below hold
-os.environ["DEMO_TODAY"] = "2026-12-10"
+# Today, for the server: the orders end on 30 November 2026, so their dates are not moved and the figures below hold
+os.environ["DEMO_TODAY"] = "2026-12-01"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import demo_data  # noqa: E402
 import server  # noqa: E402
@@ -107,22 +105,26 @@ def test_the_reference():
     text = call("bi_components_reference", {}).content[0].text
     assert "# BI Components: tags and attributes" in text
     assert 'table="q_...", with by and measure naming its columns' in text
-    assert "- basket: Average basket, eur." in text
-    assert "Today is 2026-12-10: the data end yesterday, 2026-12-09." in text
+    assert "- avg_order_value: Average order value, eur." in text
+    assert "- orders: date, country, category, channel, customer_type, quantity, revenue, discount" in text
+    assert "Today is 2026-12-01: the data end yesterday, 2026-11-30." in text
     assert f"bi-components@{library_version()}/dist/bi-components.js" in text
     assert "save_artifact, with the same HTML" in text
 
 
+NOVEMBER = 58246.98   # the revenue of November 2026
+
+
 def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
-    name, extract = query(measures=["revenue", "tickets"], by=["store"], period=["2026-11-01", "2026-11-30"], sort="revenue desc")
+    name, extract = query(measures=["revenue", "orders"], by=["country"], period=["2026-11-01", "2026-11-30"], sort="revenue desc")
     assert re.fullmatch(r"q_[0-9a-f]{8}", name)
-    assert extract["row_count"] == 12
-    assert extract["rows"][0] == {"store": "Paris Centre", "revenue": 264900, "tickets": 3610}
+    assert extract["row_count"] == 5
+    assert extract["rows"][0] == {"country": "France", "revenue": pytest.approx(19113.91), "orders": 74}
     # The totals of the selection, as the engine computes them: November 2026
-    assert extract["totals"]["revenue"] == 1690700 and extract["totals"]["tickets"] == 24940
-    assert [column["name"] for column in extract["columns"]] == ["store", "revenue", "tickets"]
+    assert extract["totals"]["revenue"] == pytest.approx(NOVEMBER) and extract["totals"]["orders"] == 210
+    assert [column["name"] for column in extract["columns"]] == ["country", "revenue", "orders"]
     # The same question, the same name
-    assert query(measures=["revenue", "tickets"], period=["2026-11-01", "2026-11-30"], sort="revenue desc", by=["store"])[0] == name
+    assert query(measures=["revenue", "orders"], period=["2026-11-01", "2026-11-30"], sort="revenue desc", by=["country"])[0] == name
     # At most 20 rows for the model; the server keeps them all
     daily, extract = query(measures=["revenue"], time="day", period=["2026-11-01", "2026-11-30"])
     assert extract["row_count"] == 30 and len(extract["rows"]) == 20
@@ -130,8 +132,9 @@ def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
 
 
 def test_query_data_with_sql_checked_by_check_view():
-    name, extract = query(sql="select region, sum(revenue) / sum(tickets) as basket from sales where date between '2026-11-01' and '2026-11-30' group by region order by region")
-    assert [row["region"] for row in extract["rows"]] == ["North", "Paris area", "South", "West"]
+    name, extract = query(sql="select c.region, sum(o.revenue) / count(*) as basket from orders o join countries c using (country) "
+                                "where o.date between '2026-11-01' and '2026-11-30' group by c.region order by c.region")
+    assert [row["region"] for row in extract["rows"]] == ["Central", "North-West", "South"]
     assert extract["columns"][0] == {"name": "region", "type": "text"}
     refused = call("query_data", {"sql": "select * from read_csv('/etc/passwd')"})
     assert refused.is_error and "table function" in refused.content[0].text
@@ -139,78 +142,78 @@ def test_query_data_with_sql_checked_by_check_view():
 
 
 def test_query_data_refuses_a_result_too_big():
-    refused = call("query_data", {"sql": "select * from sales"})
+    refused = call("query_data", {"sql": "select * from orders"})
     assert refused.is_error and "more than 2000 rows" in refused.content[0].text
 
 
 def test_show_dashboard_writes_the_entries_of_the_results_it_cites_only():
-    regions, _ = query(measures=["revenue"], by=["region"], period=["2026-11-01", "2026-11-30"])
-    stores, _ = query(measures=["basket"], by=["store"], period=["2026-11-01", "2026-11-30"])
-    other, _ = query(measures=["tickets"], period=["2026-11-01", "2026-11-30"])
-    forged = '<script type="application/json" data-bi-state="%s">{"columns":[],"rows":[{"revenue":1}]}</script>' % regions
-    html = f'<bar-chart table="{regions}" by="region" measure="revenue"></bar-chart>\n<data-table table="{stores}" by="store" measure="basket"></data-table>\n{forged}'
+    countries, _ = query(measures=["revenue"], by=["country"], period=["2026-11-01", "2026-11-30"])
+    categories, _ = query(measures=["avg_order_value"], by=["category"], period=["2026-11-01", "2026-11-30"])
+    other, _ = query(measures=["orders"], period=["2026-11-01", "2026-11-30"])
+    forged = '<script type="application/json" data-bi-state="%s">{"columns":[],"rows":[{"revenue":1}]}</script>' % countries
+    html = f'<bar-chart table="{countries}" by="country" measure="revenue"></bar-chart>\n<data-table table="{categories}" by="category" measure="avg_order_value"></data-table>\n{forged}'
     result = call("show_dashboard", {"html": html, "title": "November"})
     assert not result.is_error, result.content[0].text
     shown = result.structured_content["html"]
     entries = state_entries(shown)
-    assert sorted(entries) == sorted([regions, stores])
+    assert sorted(entries) == sorted([countries, categories])
     assert other not in shown
-    assert sum(row["revenue"] for row in entries[regions]["rows"]) == 1690700
-    assert entries[regions]["meta"]["computed_at"]
+    assert sum(row["revenue"] for row in entries[countries]["rows"]) == pytest.approx(NOVEMBER)
+    assert entries[countries]["meta"]["computed_at"]
     assert '{"revenue":1}' not in shown
     # The version of the library that checked it, for the interface to show it with that version later
     assert result.structured_content["version"] == library_version()
     # The model reads a summary, not the data
     text = result.content[0].text
-    assert "2 components" in text and regions in text and "removed" in text
-    assert "1690700" not in text
+    assert "2 components" in text and countries in text and "removed" in text
+    assert "19113" not in text
 
 
-# The year before and the year after, by region: a result whose columns the model names with labels of its own
-COMPARISON = """select region,
+# The year before and the year after, by country: a result whose columns the model names with labels of its own
+COMPARISON = """select country,
   sum(revenue) filter (where date between '2025-09-01' and '2025-11-30') as ca_2025,
   sum(revenue) filter (where date between '2026-09-01' and '2026-11-30') as ca_2026,
   ca_2026 / ca_2025 - 1 as evolution
-from sales group by region"""
+from orders group by country"""
 
 
 def test_column_as_label_on_a_result_as_a_model_writes_it():
     name, extract = query(sql=COMPARISON)
-    assert [column["name"] for column in extract["columns"]] == ["region", "ca_2025", "ca_2026", "evolution"]
+    assert [column["name"] for column in extract["columns"]] == ["country", "ca_2025", "ca_2026", "evolution"]
     html = (
-        f'<bar-chart table="{name}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
+        f'<bar-chart table="{name}" by="country" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
         'format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc" height="320px"></bar-chart>\n'
-        f'<data-table table="{name}" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
+        f'<data-table table="{name}" by="country" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" '
         'format="CA 2025:eur:bar, CA 2026:eur:bar, Évolution:pct" sort-by="ca_2026 desc"></data-table>'
     )
     result = call("show_dashboard", {"html": html})
     assert not result.is_error, result.content[0].text
     entry = state_entries(result.structured_content["html"])[name]
-    assert [row["region"] for row in entry["rows"]] == [row["region"] for row in extract["rows"]]
+    assert [row["country"] for row in entry["rows"]] == [row["country"] for row in extract["rows"]]
     # A label never stands for a column the result does not have
-    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="margin as Marge"></bar-chart>'})
-    assert refused.is_error and "has no column margin as Marge. Its columns: region, ca_2025, ca_2026, evolution" in refused.content[0].text
+    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="country" measure="margin as Marge"></bar-chart>'})
+    assert refused.is_error and "has no column margin as Marge. Its columns: country, ca_2025, ca_2026, evolution" in refused.content[0].text
 
 
 def test_a_result_of_two_columns_of_grain_is_drawn_by_both():
-    name, _ = query(measures=["revenue"], by=["region"], time="month", period=["2026-09-01", "2026-11-30"])
-    assert not call("show_dashboard", {"html": f'<data-table table="{name}" by="region, date" measure="revenue as CA"></data-table>'}).is_error
-    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>'})
+    name, _ = query(measures=["revenue"], by=["country"], time="month", period=["2026-09-01", "2026-11-30"])
+    assert not call("show_dashboard", {"html": f'<data-table table="{name}" by="country, date" measure="revenue as CA"></data-table>'}).is_error
+    refused = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="country" measure="revenue"></bar-chart>'})
     assert refused.is_error and "by must name date too" in refused.content[0].text
 
 
 def test_a_result_no_longer_in_memory_is_computed_again_from_its_query():
-    name, _ = query(measures=["revenue"], by=["region"], period=["2026-10-01", "2026-10-31"])
+    name, _ = query(measures=["revenue"], by=["country"], period=["2026-10-01", "2026-10-31"])
     first = server.results.forget(name)
-    result = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>'})
+    result = call("show_dashboard", {"html": f'<bar-chart table="{name}" by="country" measure="revenue"></bar-chart>'})
     assert not result.is_error
     assert state_entries(result.structured_content["html"])[name]["rows"] == first["rows"]
 
 
 @pytest.mark.parametrize("html", [
-    '<bar-chart measure="revenue" by="region"></bar-chart>',
-    '<period-filter></period-filter>\n<bar-chart measure="revenue" by="region" compare="year"></bar-chart>',
-    '<source-view name="south" date-column="date">select date, store, revenue from sales</source-view>\n<bar-chart table="south" measure="sum(revenue)" by="store"></bar-chart>',
+    '<bar-chart measure="revenue" by="country"></bar-chart>',
+    '<period-filter></period-filter>\n<bar-chart measure="revenue" by="country" compare="year"></bar-chart>',
+    '<source-view name="web" date-column="date">select date, country, revenue from orders</source-view>\n<bar-chart table="web" measure="sum(revenue)" by="country"></bar-chart>',
 ])
 def test_show_dashboard_refuses_a_live_dashboard(html):
     result = call("show_dashboard", {"html": html})
@@ -221,19 +224,19 @@ def test_show_dashboard_refuses_a_live_dashboard(html):
 
 
 def test_show_dashboard_refuses_any_filter_even_next_to_a_live_component():
-    name, _ = query(measures=["revenue"], by=["region"], period=["2026-11-01", "2026-11-30"])
+    name, _ = query(measures=["revenue"], by=["country"], period=["2026-11-01", "2026-11-30"])
     for html in [
-        f'<value-filter dimension="region" choices="North, South"></value-filter>\n<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>',
-        f'<period-filter default="this_month"></period-filter>\n<bar-chart table="{name}" by="region" measure="revenue"></bar-chart>\n<score-card measure="revenue"></score-card>',
+        f'<value-filter dimension="country" choices="France, Spain"></value-filter>\n<bar-chart table="{name}" by="country" measure="revenue"></bar-chart>',
+        f'<period-filter default="this_month"></period-filter>\n<bar-chart table="{name}" by="country" measure="revenue"></bar-chart>\n<score-card measure="revenue"></score-card>',
     ]:
         result = call("show_dashboard", {"html": html})
         assert result.is_error and "cannot be filtered" in result.content[0].text, result.content[0].text
 
 
 @pytest.mark.parametrize("html, message", [
-    ('<bar-chart table="q_00000000" by="region" measure="profit"></bar-chart>', "not a result of query_data"),
-    ('<bar-chart table="q_00000000" by="region" measure="revenue"></bar-chart>', "not a result of query_data"),
-    ('<bar-chart table="sales" by="region" measure="sum(revenue)"></bar-chart>', "Unknown table: sales"),
+    ('<bar-chart table="q_00000000" by="country" measure="profit"></bar-chart>', "not a result of query_data"),
+    ('<bar-chart table="q_00000000" by="country" measure="revenue"></bar-chart>', "not a result of query_data"),
+    ('<bar-chart table="invoices" by="country" measure="sum(revenue)"></bar-chart>', "Unknown table: invoices"),
     ('<fancy-chart></fancy-chart>', "fancy-chart"),
 ])
 def test_show_dashboard_refuses_a_wrong_dashboard(html, message):
@@ -244,30 +247,34 @@ def test_show_dashboard_refuses_a_wrong_dashboard(html, message):
 
 
 def test_show_dashboard_refuses_what_a_result_cannot_give():
-    name, _ = query(measures=["revenue"], by=["region"], period=["2026-11-01", "2026-11-30"])
+    name, _ = query(measures=["revenue"], by=["country"], period=["2026-11-01", "2026-11-30"])
     for html, message in [
-        (f'<score-card table="{name}" measure="revenue"></score-card>', "by must name region too"),
-        (f'<bar-chart table="{name}" by="store" measure="revenue"></bar-chart>', "has no column store. Its columns: region, revenue"),
-        (f'<line-chart table="{name}" by="region" measure="revenue" time="month"></line-chart>', "cannot regroup a result"),
+        (f'<score-card table="{name}" measure="revenue"></score-card>', "by must name country too"),
+        (f'<bar-chart table="{name}" by="category" measure="revenue"></bar-chart>', "has no column category. Its columns: country, revenue"),
+        (f'<line-chart table="{name}" by="country" measure="revenue" time="month"></line-chart>', "cannot regroup a result"),
     ]:
         result = call("show_dashboard", {"html": html})
         assert result.is_error and message in result.content[0].text, result.content[0].text
 
 
+WEB = "select date, country, revenue from orders where channel = 'Web'"   # a view: the orders on the Web
+COUNTRIES = ["Belgium", "France", "Germany", "Italy", "Spain"]
+
+
 def test_run_queries_answers_each_query_and_refuses_a_view_outside_the_allowed_tables():
-    view = {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}
+    view = {"sql": WEB, "date_column": "date"}
     result = call("run_queries", {"queries": {
-        "named": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "date_range": ["2026-11-01", "2026-11-30"]},
-        "view": {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "date_range": ["2026-11-01", "2026-11-30"], "view": view},
+        "named": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
+        "view": {"mode": "table", "table": "web", "metrics": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"], "view": view},
         "outside": {"mode": "table", "table": "leak", "metrics": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
         "function": {"mode": "table", "table": "leak", "metrics": ["count(*)"], "dimensions": [], "view": {"sql": "select * from read_parquet('s3://bucket/x.parquet')"}},
         "unknown": {"mode": "semantic", "metrics": ["profit"], "dimensions": []},
     }})
     assert not result.is_error
     answers = result.structured_content["answers"]
-    assert sum(row["revenue"] for row in answers["named"]["rows"]) == 1690700
+    assert sum(row["revenue"] for row in answers["named"]["rows"]) == pytest.approx(NOVEMBER)
     assert answers["named"]["meta"]["computed_at"]
-    assert sorted(row["store"] for row in answers["view"]["rows"]) == ["Marseille", "Nice", "Toulon"]
+    assert sorted(row["country"] for row in answers["view"]["rows"]) == COUNTRIES
     assert answers["view"]["meta"]["certified"] is False
     assert "may not read" in answers["outside"]["error"]
     assert "table function" in answers["function"]["error"]
@@ -281,22 +288,22 @@ def test_run_queries_refuses_too_many_queries():
 
 
 def test_run_queries_answers_as_structured_content_with_a_short_text():
-    result = call("run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}})
+    result = call("run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}})
     assert not result.is_error
     assert result.structured_content == {"answers": result.structured_content["answers"]}
-    assert len(result.structured_content["answers"]["a"]["rows"]) == 12
+    assert len(result.structured_content["answers"]["a"]["rows"]) == 5
     assert result.content[0].text == "1 queries answered, 0 refused."
 
 
 def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypatch):
-    by_day = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"], "date_granularity": "day", "limit": 2001}
+    by_day = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"], "date_granularity": "day", "limit": 2001}
     result = call("run_queries", {"queries": {"days": by_day}})
     assert "more than 2000 rows" in result.structured_content["answers"]["days"]["error"]
     monkeypatch.setattr(tools, "MAX_BYTES", 600)
-    result = call("run_queries", {"queries": {"stores": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]}}})
-    assert "more than 0 KB" in result.structured_content["answers"]["stores"]["error"]
+    result = call("run_queries", {"queries": {"pairs": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"]}}})
+    assert "more than 0 KB" in result.structured_content["answers"]["pairs"]["error"]
     monkeypatch.setattr(tools, "MAX_BYTES", 256 * 1024)
-    queries = {name: {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"]} for name in ("a", "b")}
+    queries = {name: {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"]} for name in ("a", "b")}
     weight = len(json.dumps(call("run_queries", {"queries": {"a": queries["a"]}}).structured_content["answers"]["a"], ensure_ascii=False))
     monkeypatch.setattr(tools, "MAX_BATCH_BYTES", weight + 100)  # room for one answer, not two
     answers = call("run_queries", {"queries": queries}).structured_content["answers"]
@@ -316,15 +323,15 @@ def test_the_reference_says_how_to_write_a_live_dashboard_in_a_claude_artifact()
 ARTIFACT = (
     '<script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>\n'
     '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/layout.css">\n'
-    '<period-filter default="this_month"></period-filter>\n<value-filter dimension="region"></value-filter>\n'
-    '<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="store"></bar-chart>\n'
-    '<source-view name="south" date-column="date">select date, store, revenue from sales where region = \'South\'</source-view>\n'
-    '<data-table table="south" by="store" measure="sum(revenue) as revenue"></data-table>'
+    '<period-filter default="this_month"></period-filter>\n<value-filter dimension="country"></value-filter>\n'
+    '<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="category"></bar-chart>\n'
+    '<source-view name="web" date-column="date">select date, country, revenue from orders where channel = \'Web\'</source-view>\n'
+    '<data-table table="web" by="country" measure="sum(revenue) as revenue"></data-table>'
 )
 
 
 def save(**arguments):
-    return call("save_artifact", {"title": "Stores", "html": ARTIFACT, **arguments})
+    return call("save_artifact", {"title": "Countries", "html": ARTIFACT, **arguments})
 
 
 def test_save_artifact_saves_a_live_dashboard_and_its_versions():
@@ -335,23 +342,23 @@ def test_save_artifact_saves_a_live_dashboard_and_its_versions():
     assert saved == {"id": saved["id"], "version": 1, "url": f"http://localhost:8080/mcp/artifacts/{saved['id']}"}
     assert saved["url"] in result.content[0].text
     kept = server.artifacts.get(saved["id"])
-    assert kept["title"] == "Stores" and kept["html"] == ARTIFACT and kept["author"] is None and kept["created_at"]
+    assert kept["title"] == "Countries" and kept["html"] == ARTIFACT and kept["author"] is None and kept["created_at"]
     # The same artifact again: a new version, the latest shown; another call without id: another artifact
-    again = save(title="Stores, by region", artifact=saved["id"]).structured_content
+    again = save(title="Countries, by channel", artifact=saved["id"]).structured_content
     assert (again["id"], again["version"]) == (saved["id"], 2)
-    assert server.artifacts.get(saved["id"])["title"] == "Stores, by region"
-    assert server.artifacts.get(saved["id"], 1)["title"] == "Stores"
+    assert server.artifacts.get(saved["id"])["title"] == "Countries, by channel"
+    assert server.artifacts.get(saved["id"], 1)["title"] == "Countries"
     assert save().structured_content["id"] != saved["id"]
     unknown = save(artifact="0" * 16)
     assert unknown.is_error and "leave artifact out" in unknown.content[0].text
 
 
 @pytest.mark.parametrize("html, message", [
-    ('<bar-chart table="q_1a2b3c4d" by="region" measure="revenue"></bar-chart>', "reads no result of query_data"),
-    ('<source-view name="november" date-column="date">select date, revenue from sales where date >= \'2026-11-01\'</source-view>\n'
+    ('<bar-chart table="q_1a2b3c4d" by="country" measure="revenue"></bar-chart>', "reads no result of query_data"),
+    ('<source-view name="november" date-column="date">select date, revenue from orders where date >= \'2026-11-01\'</source-view>\n'
      '<bar-chart table="november" measure="sum(revenue)" by="date"></bar-chart>', "writes the dates 2026-11-01"),
     ('<source-view name="leak">select * from information_schema.tables</source-view>\n<data-table table="leak" by="table_name" measure="count(*)"></data-table>', "information_schema"),
-    ('<bar-chart measure="profit" by="region"></bar-chart>', "profit"),
+    ('<bar-chart measure="profit" by="country"></bar-chart>', "profit"),
     ('<p>No component</p>', "no component"),
 ])
 def test_save_artifact_refuses_what_a_live_dashboard_may_not_hold(html, message):
@@ -363,7 +370,7 @@ def test_save_artifact_refuses_what_a_live_dashboard_may_not_hold(html, message)
 def test_save_artifact_keeps_the_scripts_of_the_model():
     # They run in the sandboxed frame of the page, as in a Claude artifact; the rules on the tags stay
     html = ARTIFACT + '\n<p id="note"></p>\n<script>document.getElementById("note").textContent = "Written by a script";</script>'
-    result = call("save_artifact", {"title": "Stores", "html": html})
+    result = call("save_artifact", {"title": "Countries", "html": html})
     assert not result.is_error, result.content[0].text
     assert server.artifacts.get(result.structured_content["id"])["html"] == html
 
@@ -377,7 +384,7 @@ def artifact_data(page: str) -> dict:
 def test_the_page_of_a_saved_artifact_is_neither_stored_nor_transformed_by_a_proxy():
     # no-transform: Cloudflare injects no script (its Web Analytics beacon) that the policy of the page would refuse
     from fastapi.testclient import TestClient
-    saved = call("save_artifact", {"title": "Stores", "html": ARTIFACT}).structured_content
+    saved = call("save_artifact", {"title": "Countries", "html": ARTIFACT}).structured_content
     response = TestClient(server.app).get(f"/mcp/artifacts/{saved['id']}")
     assert response.status_code == 200
     assert {part.strip() for part in response.headers["cache-control"].split(",")} == {"no-store", "no-transform"}
@@ -387,17 +394,17 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
     html = ARTIFACT + '\n<p id="note"></p>\n<script>if (1 < 2) document.getElementById("note").textContent = "</script><!-- & -->";</script>'
-    saved = call("save_artifact", {"title": "Stores </title><b>&</b>", "html": html}).structured_content
+    saved = call("save_artifact", {"title": "Countries </title><b>&</b>", "html": html}).structured_content
     response = client.get(f"/mcp/artifacts/{saved['id']}")
     assert response.status_code == 200 and "text/html" in response.headers["content-type"]
     page = response.text
     # The page of the Host: its title escaped, its script (a file of this server), and the HTML of the model as data:
     # JSON in which nothing can close the element, never markup of the page
-    assert "<title>Stores &lt;/title&gt;&lt;b&gt;&amp;&lt;/b&gt;</title>" in page
+    assert "<title>Countries &lt;/title&gt;&lt;b&gt;&amp;&lt;/b&gt;</title>" in page
     assert '<script type="module" src="/mcp/artifact.js"></script>' in page
     data = page.split('id="artifact-data">', 1)[1].split("</script>", 1)[0]
     assert "<" not in data and ">" not in data and "&" not in data
-    assert artifact_data(page) == {"title": "Stores </title><b>&</b>", "html": html, "queries": "/mcp/api/queries"}
+    assert artifact_data(page) == {"title": "Countries </title><b>&</b>", "html": html, "queries": "/mcp/api/queries"}
     # The look of the playground's panel: conversation.css of the library, its header and its body
     assert '<link rel="stylesheet" href="/mcp/static/conversation.css">' in page
     assert "<bi-artifact-panel" in page and "<bi-panel-header>" in page and "<bi-panel-body>" in page
@@ -415,7 +422,7 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     assert "from './static/bi-components-host.js'" in script.text and "embedDashboard(" in script.text
     assert client.get("/mcp/static/bi-components-host.js").status_code == 200
     # Versions
-    call("save_artifact", {"title": "Stores, v2", "html": ARTIFACT, "artifact": saved["id"]})
+    call("save_artifact", {"title": "Countries, v2", "html": ARTIFACT, "artifact": saved["id"]})
     first = client.get(f"/mcp/artifacts/{saved['id']}?version=1")
     assert first.status_code == 200 and "Version 1 of 2" in first.text and f'href="/mcp/artifacts/{saved["id"]}"' in first.text
     assert artifact_data(first.text)["html"] == html
@@ -428,23 +435,23 @@ def test_the_api_of_the_artifacts_is_run_queries():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
     queries = {
-        "named": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "date_range": ["2026-11-01", "2026-11-30"]},
-        "view": {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "view": {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}},
+        "named": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
+        "view": {"mode": "table", "table": "web", "metrics": ["sum(revenue)"], "dimensions": ["country"], "view": {"sql": WEB, "date_column": "date"}},
         "outside": {"mode": "table", "table": "leak", "metrics": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
     }
     answers = client.post("/mcp/api/queries", json={"queries": queries}).json()["answers"]
     by_tool = call("run_queries", {"queries": queries}).structured_content["answers"]
-    assert sum(row["revenue"] for row in answers["named"]["rows"]) == 1690700
+    assert sum(row["revenue"] for row in answers["named"]["rows"]) == pytest.approx(NOVEMBER)
     rows = lambda answer: sorted(answer["rows"], key=lambda row: json.dumps(row, sort_keys=True))  # noqa: E731 - no order asked
     assert rows(answers["named"]) == rows(by_tool["named"])
     assert rows(answers["view"]) == rows(by_tool["view"])
     assert "may not read" in answers["outside"]["error"]
-    # As the Host sends it: the query of the frame on table="south", the definition of the view added by the page
-    host = {"mode": "table", "table": "south", "metrics": ["sum(revenue)"], "dimensions": ["store"], "date_range": ["2026-11-01", "2026-11-30"],
-            "view": {"sql": "select date, store, revenue from sales where region = 'South'", "date_column": "date"}}
+    # As the Host sends it: the query of the frame on table="web", the definition of the view added by the page
+    host = {"mode": "table", "table": "web", "metrics": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"],
+            "view": {"sql": WEB, "date_column": "date"}}
     rows_in_november = client.post("/mcp/api/queries", json={"queries": {"0": host}}).json()["answers"]["0"]["rows"]
-    total = server.sales.execute("select sum(revenue) from sales where region = 'South' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]
-    assert sorted(row["store"] for row in rows_in_november) == ["Marseille", "Nice", "Toulon"]
+    total = server.orders.execute("select sum(revenue) from orders where channel = 'Web' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]
+    assert sorted(row["country"] for row in rows_in_november) == COUNTRIES
     assert sum(row["sum(revenue)"] for row in rows_in_november) == pytest.approx(total)
     assert client.post("/mcp/api/queries", json={"queries": "no"}).status_code == 400
 
@@ -452,21 +459,24 @@ def test_the_api_of_the_artifacts_is_run_queries():
 # --- the data, moved so that they end yesterday ---
 
 def test_the_data_end_yesterday_whatever_the_day():
-    path = demo_data.SALES_CSV
-    for today, shift in [(datetime.date(2026, 12, 10), 0), (datetime.date(2027, 3, 1), 81), (datetime.date(2026, 12, 1), -9)]:
-        connection = duckdb.connect(":memory:")
-        assert demo_data.load_sales(connection, path, today) == shift
-        first, last, rows = connection.execute("select min(date), max(date), count(*) from sales").fetchone()
+    file = demo_data.orders_connection()
+    for today, shift in [(datetime.date(2026, 12, 1), 0), (datetime.date(2027, 3, 1), 90), (datetime.date(2026, 11, 20), -11)]:
+        connection = demo_data.orders_connection(day=today)
+        first, last = demo_data.data_dates(connection)
         assert last == today - datetime.timedelta(days=1)
-        assert first == datetime.date(2025, 9, 1) + datetime.timedelta(days=shift)
-        assert rows == 12 * ((datetime.date(2025, 12, 31) - datetime.date(2025, 9, 1)).days + 1 + (datetime.date(2026, 12, 9) - datetime.date(2026, 9, 1)).days + 1)
-    # The file itself is never changed, and the server of these tests did not move it
-    assert server.last_day == "2026-12-09"
+        assert first == datetime.date(2025, 6, 1) + datetime.timedelta(days=shift)
+        # The same rows, each a whole number of days later: the same figures by country, by channel, in total
+        for sql in ("select count(*), sum(revenue), sum(discount) from orders", "select country, channel, sum(revenue) from orders group by all order by all"):
+            assert connection.execute(sql).fetchall() == file.execute(sql).fetchall()
+        assert connection.execute("select count(*) from countries").fetchone()[0] == 5
+    # Without a day, the dates of the file (Cube's copy has them); the server of these tests did not move them
+    assert demo_data.data_dates(file) == (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30))
+    assert server.last_day == "2026-11-30"
 
 
 def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
-    name, _ = query(measures=["revenue"], by=["store"], time="day", period=["2026-09-01", "2026-11-30"])
-    html = f'<data-table table="{name}" by="store, date" measure="revenue"></data-table>'
+    name, _ = query(measures=["revenue", "orders"], by=["country", "channel"], time="day", period=["2026-09-01", "2026-11-30"])
+    html = f'<data-table table="{name}" by="country, channel, date" measure="revenue, orders"></data-table>'
     shown = call("show_dashboard", {"html": html})
     assert not shown.is_error, shown.content[0].text
     size = len(json.dumps({"content": [{"type": "text", "text": shown.content[0].text}], "structuredContent": shown.structured_content}, ensure_ascii=False))
@@ -480,5 +490,5 @@ def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
 def test_a_result_of_query_data_fits_in_a_result_of_show_dashboard():
     # Any one result fits under the cap, with room for its HTML
     assert tools.MAX_STATE_BYTES < tools.MAX_SHOWN
-    refused = call("query_data", {"sql": "select date, store, region, revenue, tickets from sales where date >= '2026-09-01'"})
+    refused = call("query_data", {"sql": "select * from orders where date >= '2026-03-01'"})
     assert refused.is_error and "more than 100,000 characters" in refused.content[0].text
