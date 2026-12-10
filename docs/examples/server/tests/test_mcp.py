@@ -375,6 +375,15 @@ def artifact_data(page: str) -> dict:
     return json.loads(found.group(1))
 
 
+def test_the_page_of_a_saved_artifact_is_neither_stored_nor_transformed_by_a_proxy():
+    # no-transform: Cloudflare injects no script (its Web Analytics beacon) that the policy of the page would refuse
+    from fastapi.testclient import TestClient
+    saved = call("save_artifact", {"title": "Stores", "html": ARTIFACT}).structured_content
+    response = TestClient(server.app).get(f"/mcp/artifacts/{saved['id']}")
+    assert response.status_code == 200
+    assert {part.strip() for part in response.headers["cache-control"].split(",")} == {"no-store", "no-transform"}
+
+
 def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_frame():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
