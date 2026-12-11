@@ -3438,8 +3438,25 @@
 
 
 <h1 id="when-to-use-something-else">When to use something else<a class="headerlink" href="#when-to-use-something-else" title="Permanent link">¶</a></h1>
-<p>BI Components is <strong>MCP first</strong>: one backend, your MCP server on your metrics engine, serves Claude, ChatGPT and your own app. People read dashboards in your app or in Claude. They build one in a conversation, and it is <strong>kept in your platform</strong>, the same HTML, to open again in any client: Claude, your app, and ChatGPT, where it is not yet tested. Neither Claude, nor ChatGPT, nor a standalone app does that. <a href="https://opendata.unytics.io">Open Data Analytics</a> runs this path in public, on open data, tested in Claude: <a href="assistants/#mcp-first">MCP first</a>.</p>
-<p>It is not a BI tool, a data agent or an assistant: it is the layer between them and your engine. HTML tags that your developers, your apps and the models write, answered by your engine with your definitions and the rights of the person looking.</p>
+<p><strong>Dashboards as code. Any client writes them, any engine answers them.</strong></p>
+<p>The dashboard language between your AI and your data: write a dashboard once, in a conversation, in your code or from your app, and open it anywhere, on the engine you have.</p>
+<div class="hourglass">
+  <div class="hourglass__row"><span>Claude</span><span>ChatGPT</span><span>Your developers</span><span>Your app</span></div>
+  <div class="hourglass__arrow">write</div>
+  <div class="hourglass__waist">The tags: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code></div>
+  <div class="hourglass__arrow">answered by</div>
+  <div class="hourglass__row hourglass__row--yours"><span>Supabase</span><span>Cube</span><span>dbt Semantic Layer, MetricFlow</span><span>DuckDB in the browser</span></div>
+</div>
+
+<ul>
+<li>A dashboard is a few HTML tags. Like SQL: any tool writes it, any database answers it.</li>
+<li>Claude, ChatGPT, your developers or your app write them.</li>
+<li>Your engine answers: <a href="../reference/supabase/">Supabase</a>, <a href="../reference/semantic-layers/#cube">Cube</a>, the <a href="../reference/semantic-layers/">dbt Semantic Layer or MetricFlow</a> behind a Python host, or a file read by DuckDB in the browser. With your definitions and the rights of the person looking.</li>
+<li>A dashboard built in a conversation is kept, and the same one opens in your app. <a href="https://opendata.unytics.io">Open Data Analytics</a> runs this in public on open data.</li>
+</ul>
+<p>The assistants reach your engine through an <a href="../reference/mcp-server/">MCP server</a>; your apps through an HTTP API or an engine in the browser. Details: <a href="assistants/#any-client-any-engine">Any client, any engine</a>.</p>
+<p>BI Components is not a BI tool, a data agent or an assistant. It is the layer between them and your engine.</p>
+<p><em>Tested in Claude; ChatGPT not yet tested.</em></p>
 <p>Many products below are better choices when what you need is a whole product. Some work with BI Components rather than against it.</p>
 <h2 id="every-product-in-one-line">Every product, in one line<a class="headerlink" href="#every-product-in-one-line" title="Permanent link">¶</a></h2>
 <div class="compare">
@@ -3470,7 +3487,7 @@
 <tr>
 <td><a href="assistants/#claude-and-chatgpt">Claude and ChatGPT</a>, Claude Data</td>
 <td>Everyone has an account, and the dashboards stay in the assistant</td>
-<td>One server for Claude, ChatGPT and your app; dashboards kept in your platform</td>
+<td>The same dashboards in Claude, ChatGPT and your app, kept in your platform</td>
 </tr>
 <tr>
 <td><a href="assistants/#motherduck-dives">MotherDuck Dives</a></td>

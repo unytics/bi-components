@@ -3198,10 +3198,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#mcp-first" class="md-nav__link">
+  <a href="#any-client-any-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MCP first: one server, every client
+        Any client, any engine
       
     </span>
   </a>
@@ -3440,10 +3440,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#mcp-first" class="md-nav__link">
+  <a href="#any-client-any-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MCP first: one server, every client
+        Any client, any engine
       
     </span>
   </a>
@@ -3549,12 +3549,14 @@
 
 <h1 id="ai-in-the-conversation">AI in the conversation<a class="headerlink" href="#ai-in-the-conversation" title="Permanent link">¶</a></h1>
 <p>Claude, ChatGPT and data agents now answer data questions with live charts and dashboards. This page compares them on four questions: where the figures come from, whose rights answer, who can open the dashboard, and whether the same dashboard works anywhere else.</p>
-<p>BI Components takes one position here: <strong>MCP first</strong>. One backend, your MCP server on your engine, serves every client at once.</p>
-<h2 id="mcp-first">MCP first: one server, every client<a class="headerlink" href="#mcp-first" title="Permanent link">¶</a></h2>
+<p>BI Components takes one position here: <strong>dashboards as code. Any client writes them, any engine answers them.</strong> A dashboard is a few HTML tags; an assistant, a developer or your app writes them, and the engine you have answers.</p>
+<p><a id="mcp-first"></a><a id="one-backend-every-client"></a></p>
+<h2 id="any-client-any-engine">Any client, any engine<a class="headerlink" href="#any-client-any-engine" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>The same server answers Claude, ChatGPT and your own app.</strong> It reads your engine, checks every query and applies the rights. In Claude or ChatGPT it is a connector; in your app, the same tools behind your page (the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>'s model calls them too).</li>
-<li><strong>A dashboard built in a conversation is kept on your server.</strong> Ask for a live dashboard: Claude writes an <a href="../../reference/claude-artifacts/">artifact</a> of tags that asks your server for its figures. Ask to save it: <a href="../../reference/claude-artifacts/#save-it-in-your-application"><code>save_artifact</code></a> keeps the same HTML in your platform. It becomes a page of your app, open to whoever your app signs in, with or without an assistant account, and stays a live artifact in Claude.</li>
-<li><strong>No client does that alone.</strong> Claude keeps its dashboards in Claude, ChatGPT keeps its apps in ChatGPT, and a standalone app has no conversation. Here the conversation is where a dashboard is made, and your platform is where it lives.</li>
+<li><strong>Any client writes the dashboard.</strong> Claude or ChatGPT write the tags in a conversation, your developers write them in your code, your app can generate them. Like SQL: any tool writes it, any database answers it.</li>
+<li><strong>Any engine answers.</strong> <a href="../../reference/supabase/">Supabase</a>, <a href="../../reference/semantic-layers/#cube">Cube</a>, the <a href="../../reference/semantic-layers/">dbt Semantic Layer or MetricFlow</a> behind a Python host, or a file read by <a href="../../guides/on-a-file/">DuckDB in the browser</a>. With your definitions and the rights of the person looking; every query is checked before it reaches the engine.</li>
+<li><strong>MCP is how assistants reach the engine, nothing more.</strong> In Claude or ChatGPT, your <a href="../../reference/mcp-server/">MCP server</a> is a connector. Your apps need no MCP client: their pages use an HTTP API, or an engine in the browser. In the <a href="../../reference/mcp-server/#run-the-example">example server</a>, one FastAPI app holds both: <code>/api/queries</code> is the same function as the <code>run_queries</code> tool, on the same engine.</li>
+<li><strong>A dashboard built in a conversation is kept.</strong> Ask for a live dashboard: Claude writes an <a href="../../reference/claude-artifacts/">artifact</a> of tags that asks your server for its figures. Ask to save it: <a href="../../reference/claude-artifacts/#save-it-in-your-application"><code>save_artifact</code></a> keeps the same HTML in your platform. The same dashboard opens in your app, for whoever your app signs in, with or without an assistant account, and stays a live artifact in Claude.</li>
 </ul>
 <p><strong>Tested.</strong> In Claude (claude.ai), on 11 December 2026, with the connector of <a href="https://opendata.unytics.io">Open Data Analytics</a>, built on this library: Claude queried it, wrote a live BI Components artifact, then proposed it with <code>save_artifact</code>. The <a href="https://github.com/unytics/open-data-analytics/pull/23">pull request</a> was reviewed and merged, and the dashboard is now <a href="https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/">a public page of the gallery</a>. The connector is standard MCP; it is not yet tested in ChatGPT. Details: <a href="../../reference/mcp-server/#what-was-tested">What was tested</a>.</p>
 <h2 id="every-option">Every option, side by side<a class="headerlink" href="#every-option" title="Permanent link">¶</a></h2>
@@ -3627,7 +3629,7 @@
 <p><strong>Claude Data</strong> became <a href="https://claude.com/changelog/claude-data-generally-available">generally available on 10 November 2026</a>, on all paid plans, with a data connector: dashboards whose charts each carry their query, a refresh cadence, certified queries with a badge, and live sharing, the last two in beta. With live sharing, colleagues see the results of the queries the author approved, without access to the connectors behind them: the author's connection answers. Without it, each person connects their own apps. Anthropic's <a href="https://support.claude.com/en/articles/16994751-artifacts-admin-guide-for-team-and-enterprise-plans">admin guide</a> says the parts of an artifact that use connectors do not work for people who open it from outside your organization.</p>
 <p><strong>ChatGPT</strong> <a href="https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt">implements MCP Apps</a>, the open standard for an interface returned by an MCP server. It blocks nested frames by default (<code>frameDomains</code> allows origins), and needs <code>_meta.ui.domain</code> to publish an app.</p>
 <p><strong>Where they win.</strong> Your people already have accounts. The question is new: a general assistant writes any query, joins any tables and explains what it found, where BI Components asks for measures by dimensions your server knows. A data team maintains certified dashboards in Claude Data. Nothing in BI Components makes a model better at analysis.</p>
-<p><strong>Where BI Components wins.</strong> The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the same server answers both assistants and your app, so the definitions and the rights live in one place.</p>
+<p><strong>Where BI Components wins.</strong> The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the assistants and your app ask the same engine, so the definitions and the rights live in one place.</p>
 <h2 id="an-artifact-on-a-raw-connector">An artifact on a raw connector<a class="headerlink" href="#an-artifact-on-a-raw-connector" title="Permanent link">¶</a></h2>
 <p>The most direct substitute needs no library: the model writes an artifact with its own chart code, which calls the <code>query</code> tool of a connector. <a href="https://motherduck.com/docs/key-tasks/ai-and-motherduck/claude-artifacts/">MotherDuck documents it</a>: each viewer approves the tools and uses their own MotherDuck connection; such artifacts can only be shared within the Claude organization, and Pro and Max plans have no organization sharing.</p>
 <p>The differences are those of <a href="../build-it-yourself/#an-artifact-on-a-connector">an artifact on a connector</a>, on the page about building it yourself: free code with SQL in it, filters and comparisons to wire again in each artifact, and a page that runs in Claude only. A BI Components artifact holds names of measures, checked by your server, and the same HTML is a page of your app.</p>
