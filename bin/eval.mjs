@@ -6,7 +6,7 @@
 // For each case: the answer (recorded, or asked to a command or a hook), checked by the validator, rendered in a
 // headless browser in a sandboxed frame (embedDashboard), whose queries are answered by DuckDB on the data of the
 // set and collected. The score is on those queries. Playwright and DuckDB are loaded only when a dashboard is
-// rendered (not with --no-render). See docs/guides/evals.md.
+// rendered (not with --no-render). See docs/reference/evals.md.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -118,7 +118,7 @@ function parse(args) {
 export function loadSuite(dir) {
   const file = path.join(dir, 'suite.json');
   if (!existsSync(file)) {
-    throw new UsageError(`${dir} has no suite.json. See docs/guides/evals.md for the format of a set of cases`);
+    throw new UsageError(`${dir} has no suite.json. See docs/reference/evals.md for the format of a set of cases`);
   }
   const suite = readJson(file, 'suite.json');
   const resolve = (relative) => path.resolve(dir, relative);

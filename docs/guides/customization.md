@@ -331,4 +331,4 @@ embedDashboard(element, {
 
 - Both are a single file with no dependency, and work in the sandbox as they are.
 - Map the daisyUI colours to the `--bic-*` variables once, as above: see [Colors](#colors).
-- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.
+- The prompt then names the framework and a few patterns (a card, a grid), and tells the model to never write CSS: see [the system prompt](../reference/generative-ai.md#the-system-prompt). It costs more characters than the one line on `layout.css`, and the Tailwind runtime is a script that compiles classes in each frame.

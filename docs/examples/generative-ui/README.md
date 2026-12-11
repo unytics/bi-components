@@ -2,13 +2,15 @@
 
 An agent does not always answer with a whole dashboard. In a chat built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev), it places components next to the other components of the interface: a card, a text, a button, and a bar chart of BI Components. In [Markdoc](https://markdoc.dev), it writes sentences with tags where a figure or a chart is needed. In every case the agent names measures and dimensions; the engine of the page computes the figures.
 
+![A model writes; the validator checks; the frame shows it and asks for measures by name; the engine of the page answers](../../assets/diagrams/genai.svg)
+
 These three pages are one recorded conversation, written three times. Same questions, same measures, same data: open them side by side to compare the formats.
 
 | Page | The agent writes | Drawn by |
 |---|---|---|
-| [A conversation in A2UI](a2ui.html) | A2UI 1.0 messages (`createSurface`, `updateComponents`), with the [A2UI catalog](../../guides/generative-ui-catalogs.md#a2ui) of BI Components and the basic catalog of A2UI (`Card`, `Column`, `Row`, `Text`, `Button`) | the Lit renderer of A2UI |
-| [A conversation in json-render](json-render.html) | json-render specs, with the [json-render catalog](../../guides/generative-ui-catalogs.md#json-render) of BI Components and components of the application (`Card`, `Stack`, `Text`, `Button`) | the React renderer of json-render |
-| [A conversation in Markdoc](markdoc.html) | Markdoc text: sentences, the [Markdoc tags](../../guides/generative-ui-catalogs.md#markdoc) of BI Components, and one tag of the application (`{% ask-agent %}`, a button) | Markdoc, to HTML |
+| [A conversation in A2UI](a2ui.html) | A2UI 1.0 messages (`createSurface`, `updateComponents`), with the [A2UI catalog](../../reference/generative-ui-catalogs.md#a2ui) of BI Components and the basic catalog of A2UI (`Card`, `Column`, `Row`, `Text`, `Button`) | the Lit renderer of A2UI |
+| [A conversation in json-render](json-render.html) | json-render specs, with the [json-render catalog](../../reference/generative-ui-catalogs.md#json-render) of BI Components and components of the application (`Card`, `Stack`, `Text`, `Button`) | the React renderer of json-render |
+| [A conversation in Markdoc](markdoc.html) | Markdoc text: sentences, the [Markdoc tags](../../reference/generative-ui-catalogs.md#markdoc) of BI Components, and one tag of the application (`{% ask-agent %}`, a button) | Markdoc, to HTML |
 
 No model and no key: the replies are recorded. Everything after the model is real: each reply is checked by the validator, drawn by the real renderer, and its queries are answered in the page by DuckDB-WASM, on the [sample orders](https://github.com/unytics/bi-components/tree/main/docs/examples/data) and their file of measures.
 
@@ -42,4 +44,4 @@ python3 -m http.server 8000
 
 Then open <http://localhost:8000/docs/examples/generative-ui/a2ui.html>.
 
-Guide: [A2UI, json-render and Markdoc catalogs](../../guides/generative-ui-catalogs.md). To choose between these formats, a tool that takes a whole dashboard, and a sandbox: [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../../compare/generative-ui.md).
+Guide: [A2UI, json-render and Markdoc catalogs](../../reference/generative-ui-catalogs.md). To choose between these formats, a tool that takes a whole dashboard, and a sandbox: [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../../compare/generative-ui.md).

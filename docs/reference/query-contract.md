@@ -13,7 +13,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/mcp-apps.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](../guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/in-a-conversation.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 

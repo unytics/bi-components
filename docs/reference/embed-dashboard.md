@@ -33,12 +33,12 @@ const dashboard = embedDashboard(container, options);
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](../guides/security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](#print) and [its checks](../guides/security.md#print). |
-| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](../guides/mcp-apps.md). See the [security model](../guides/security.md#the-height-of-the-frame). |
+| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](../guides/in-a-conversation.md). See the [security model](../guides/security.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](../guides/security.md#what-your-application-must-do). |
 | `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
-| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](../guides/evals.md#observability). |
+| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](evals.md#observability). |
 | `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
 
 An unknown option is refused, with the list of those that exist.
@@ -69,7 +69,7 @@ embedDashboard(element, {
 
 Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the [security model](../guides/security.md#what-your-application-must-do).
 
-To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](../guides/evals.md#observability).
+To log what happens (each query answered or refused, the time to the first figure, errors), give `onEvent`: see [Observability](evals.md#observability).
 
 ## The selection in the address
 

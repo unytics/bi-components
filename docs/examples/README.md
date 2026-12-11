@@ -92,4 +92,4 @@ CORS_ORIGINS=http://127.0.0.1:8000 uvicorn server:app --app-dir docs/examples/se
 
 Then open <http://127.0.0.1:8000/bi-components/examples/fastapi-direct/?api=http://127.0.0.1:8001/api/queries>, or its sandbox source, <http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=http://127.0.0.1:8001/api/queries> (with `python3 -m http.server 8000`).
 
-The React, Vue and Svelte apps run with `npm run dev`: see [A React app](code/react-static.md#run-it-locally). The playground, the Streamlit example, the Cube server, the MCP server and the chats are applications: see their pages ([Cube](code/cube.md#run-it-locally), [MCP App](../guides/mcp-apps.md#run-it-locally), [AI SDK](code/ai-sdk.md), [Open WebUI](code/open-webui.md)) or their READMEs.
+The React, Vue and Svelte apps run with `npm run dev`: see [A React app](code/react-static.md#run-it-locally). The playground, the Streamlit example, the Cube server, the MCP server and the chats are applications: see their pages ([Cube](code/cube.md#run-it-locally), [MCP App](../reference/mcp-apps.md#run-it-locally), [AI SDK](code/ai-sdk.md), [Open WebUI](code/open-webui.md)) or their READMEs.
