@@ -5,7 +5,7 @@
 - **An embedded analytics product hosts them.** Datasets or models, dashboards, and a list of viewers are in the product. Your backend asks it for a token or a session per viewer, and passes the attributes its rules need; its servers run the queries.
 - **BI Components is a library.** The dashboard is HTML in your page. Each query goes to your endpoint with the session of your user, and your engine answers it with the rules it already has.
 
-Written in December 2026, from the websites, pricing and developer documentation of the four products, linked below. Check them for what changed since.
+Written in December 2026, from the websites, pricing and developer documentation of the four products, linked below; prices checked again on 11 December 2026. Check them for what changed since.
 
 ## Luzmo { #luzmo }
 

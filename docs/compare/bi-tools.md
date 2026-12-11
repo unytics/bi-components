@@ -7,6 +7,8 @@
 
 The conclusion is the same for both. **If your company needs a BI tool, use one**: building an Explore page, saved charts, spaces and scheduled e-mails with BI Components means writing the application. **If you need dashboards inside your product, on the engine you have**, use BI Components, and keep the BI tool for your analysts. The two work together: a BI Components endpoint can answer through the BI tool's API.
 
+Both now answer in Claude and ChatGPT through MCP, for people with an account on them. BI Components is [MCP first](assistants.md#mcp-first) in another way: one server of yours answers the assistants and your own app, and a dashboard made in a conversation is kept in your platform.
+
 ## Lightdash { #lightdash }
 
 An open-source BI tool built on dbt. Your data team defines metrics in the YAML of its dbt project; people explore them, save charts, build dashboards, receive them by e-mail or Slack, and ask an AI agent. It calls itself "Agentic BI".
@@ -27,7 +29,7 @@ Written in December 2026, from the source of Lightdash 3.550.1 (7 December 2026)
 
 </div>
 
-**Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your metrics, in Slack and through MCP.
+**Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your metrics, in Slack and through MCP: its [MCP server](https://docs.lightdash.com/references/integrations/lightdash-mcp) works in Claude and ChatGPT, and draws charts in clients of MCP Apps such as Claude (on Lightdash Cloud; with an Enterprise license when self-hosted).
 
 **Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a page on a [file](../guides/on-a-file.md) with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
 
@@ -52,7 +54,7 @@ Written in December 2026, from the source of Rill (main of 7 December 2026, afte
 
 </div>
 
-**Where Rill wins.** Speed: hundreds of millions of rows, sub-second answers, queries routed to pre-aggregated rollups. BI Components sends queries; something else must be fast. One place for measures: the same `revenue` answers in dashboards, custom APIs, the chat and Claude through MCP, with the same policies; BI Components only uses the dictionary your server has. Leaderboards, filters on a measure, a time syntax ("as of" the latest data, grains of minutes, time zones), a period per widget, 32 more chart types and raw Vega-Lite, maps. Scheduled reports, alerts, bookmarks, public links with a password.
+**Where Rill wins.** Speed: hundreds of millions of rows, sub-second answers, queries routed to pre-aggregated rollups. BI Components sends queries; something else must be fast. One place for measures: the same `revenue` answers in dashboards, custom APIs, the chat and, through its [MCP server](https://docs.rilldata.com/guide/ai/mcp), in Claude and ChatGPT, with the same policies, and draws charts in clients of MCP Apps; BI Components only uses the dictionary your server has. Leaderboards, filters on a measure, a time syntax ("as of" the latest data, grains of minutes, time zones), a period per widget, 32 more chart types and raw Vega-Lite, maps. Scheduled reports, alerts, bookmarks, public links with a password.
 
 **Where BI Components wins.** It lives in your page, with no Rill Cloud to deploy. The viewer is your user: no service token, no attributes copied, rights in one place instead of two. Any engine answers: a query is a small description, not SQL. The whole dashboard can be untrusted, and written by your own agent in your own chat. A [custom chart](../guides/custom-charts.md) is a few lines of JavaScript. Embedding is free.
 
@@ -61,6 +63,7 @@ Written in December 2026, from the source of Rill (main of 7 December 2026, afte
 - **Your company needs a BI tool, and your data team works in dbt.** Use Lightdash.
 - **You need fast dashboards on a lot of event data, and one semantic layer for dashboards, APIs and AI.** Use Rill.
 - **You want charts inside your product, for your customers.** Use BI Components, unless your dashboards already live in the BI tool. Both embed with an iframe, a token your backend asks for, your users' rules written a second time, and a price per load or per viewer.
+- **Your users ask in Claude or ChatGPT, and the dashboards must also live in your app.** Use BI Components: one MCP server for both. If they only ask in the assistant and all have an account on the BI tool, its MCP server is enough.
 - **Your users ask questions in a chat, and a model answers with a dashboard.** Use BI Components if the chat is yours: the answer is HTML shown in a sandbox, where it can only ask for what [your server allows this user to see](../guides/security.md). Use the BI tool's agent if it can be theirs.
-- **You have a CSV or Parquet file and no server.** Use BI Components: a page on a [file](../guides/on-a-file.md). Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
+- **You have a CSV or Parquet file and no server.** Use BI Components: a page on a [file](../guides/on-a-file.md), or, since 1.14.0, many dashboards in sandboxed frames answered by DuckDB-WASM in the Host page (`createDuckDBEngine`). [Open Data Analytics](https://opendata.unytics.io) runs its public gallery that way: DuckDB-WASM in the page of the gallery reads the public files. Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
 - **You need maps, drill-down, alerts and a PDF every Monday, next week.** Use the BI tool.
