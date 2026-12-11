@@ -1,4 +1,4 @@
-# Open WebUI · sandbox
+# Open WebUI · 2 · B
 
 [Open WebUI](https://openwebui.com) is an open-source chat interface, run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. With this tool server, "show me revenue by country and by channel" answers with a live dashboard in the conversation: charts that filter each other, answered by a file of measures, within the rights of the user.
 

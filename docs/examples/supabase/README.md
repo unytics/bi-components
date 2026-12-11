@@ -1,4 +1,4 @@
-# Supabase · static
+# Supabase · 1 · C
 
 Two accounts, Store North and Store South, and one dashboard. Switch accounts and the numbers change: Postgres filters the rows by the claim `app_metadata.store` of the user's JWT. The page calls the Supabase project directly. No server of ours.
 

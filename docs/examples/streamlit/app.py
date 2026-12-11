@@ -130,7 +130,7 @@ def log_event(event: dict) -> None:
 st.title("Sales")
 st.caption(
     "[BI Components](https://unytics.io/bi-components/) in a Streamlit app: a conversation with the tools of an MCP server, "
-    "and a live dashboard. Streamlit · sandbox. "
+    "and a live dashboard. Streamlit · 2 · B. "
     "[How it works](https://unytics.io/bi-components/examples/code/streamlit/#how-it-works) · "
     "[Code](https://unytics.io/bi-components/examples/code/streamlit/) · "
     "[GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "

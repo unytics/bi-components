@@ -73,4 +73,4 @@ Use it when the rights are already in Postgres and each measure is one aggregate
 | What the engines answer and refuse | [What they answer](../reference/semantic-layers.md#what-they-answer) |
 | Why the dbt Semantic Layer has no browser connector | [Security](../reference/semantic-layers.md#why-there-is-no-connector-for-the-browser) |
 | Another layer | [Write a connector](../reference/write-a-connector.md) |
-| Run Cube on your machine | [Cube · backend](../examples/code/cube.md) |
+| Run Cube on your machine | [Cube · 1 · B](../examples/code/cube.md) |

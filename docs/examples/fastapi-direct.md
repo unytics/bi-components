@@ -6,7 +6,7 @@ hide:
 
 # A dashboard on a FastAPI backend
 
-<span class="setup__tag">2 · Your backend</span>
+<span class="setup__tag">1 · B: you write, your server answers</span>
 
 Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) · [Guide](../guides/your-server.md)
 

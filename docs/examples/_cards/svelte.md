@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Svelte](../assets/examples/svelte.jpg#only-light){ loading=lazy }![Svelte](../assets/examples/svelte-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/svelte-static/)
 <div class="ex-card__body" markdown>
-**Svelte** <span class="ex-card__tag">Static</span>
+**Svelte** <span class="ex-card__tag">1 · A</span>
 
 The same dashboard in SvelteKit: the tags as they are, no wrapper.
 

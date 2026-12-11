@@ -1,4 +1,4 @@
-# Supabase · sandbox
+# Supabase · 2 · C
 
 The Supabase demo, with its dashboard in a sandboxed frame: the dashboard could be written by a model. The page signs in, then answers each query of the frame by calling `bi.bi_query` with the JWT of the user. No server of ours.
 

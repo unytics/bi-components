@@ -1,4 +1,4 @@
-# FastAPI · sandbox
+# FastAPI · 2 · B
 
 The reference dashboard of the examples, as if written by someone else, in a sealed frame. The page, the Host, sends each query of the frame to a FastAPI server, with who is looking; the server applies the rights of that profile.
 

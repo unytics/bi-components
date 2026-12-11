@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
 <div class="ex-card__body" markdown>
-**Playground** <span class="ex-card__tag">Sandbox</span>
+**Playground** <span class="ex-card__tag">2 · B</span>
 
 A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
 

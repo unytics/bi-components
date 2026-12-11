@@ -1,6 +1,6 @@
 # Data from any API
 
-<span class="setup__tag">1 · Static page</span>
+<span class="setup__tag">1 · A: you write, the browser answers</span>
 
 [Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) · [Guide](../components.md#source-table)
 

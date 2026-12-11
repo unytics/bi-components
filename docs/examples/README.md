@@ -2,6 +2,8 @@
 
 Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (`data/orders.csv`) and one [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`data/measures.json`). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: [Assemble yours](assemble.md) shows each piece.
 
+Each card says who writes the tags, 1 you, 2 a model in your app, 3 Claude or ChatGPT, and who answers, A a file, B your server, C a hosted engine: the two questions of [Get started](../guides/index.md).
+
 ## Start
 
 <div class="ex-cards" markdown>
@@ -11,6 +13,22 @@ Working examples, each with its source. Most show the same dashboard on the same
 --8<-- "docs/examples/_cards/sales-dashboard.md"
 
 --8<-- "docs/examples/_cards/metrics-explorer.md"
+
+</div>
+
+## In a conversation
+
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/mcp-app.md"
+
+--8<-- "docs/examples/_cards/claude-artifact.md"
+
+--8<-- "docs/examples/_cards/ai-sdk.md"
+
+--8<-- "docs/examples/_cards/open-webui.md"
+
+--8<-- "docs/examples/_cards/generative-ui.md"
 
 </div>
 
@@ -53,22 +71,6 @@ Working examples, each with its source. Most show the same dashboard on the same
 --8<-- "docs/examples/_cards/docusaurus.md"
 
 --8<-- "docs/examples/_cards/streamlit.md"
-
---8<-- "docs/examples/_cards/claude-artifact.md"
-
-</div>
-
-## In a chat
-
-<div class="ex-cards" markdown>
-
---8<-- "docs/examples/_cards/ai-sdk.md"
-
---8<-- "docs/examples/_cards/open-webui.md"
-
---8<-- "docs/examples/_cards/mcp-app.md"
-
---8<-- "docs/examples/_cards/generative-ui.md"
 
 </div>
 

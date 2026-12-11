@@ -1,4 +1,4 @@
-# Sales dashboard · static
+# Sales dashboard · 1 · A
 
 One HTML page: a CSV file loaded into DuckDB-WASM, and components that each ask for their figures with a SQL expression on the table. No server, no build.
 

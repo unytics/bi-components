@@ -1,4 +1,4 @@
-# Svelte · sandbox
+# Svelte · 2 · B
 
 A Svelte 5 app on SvelteKit. A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `embedDashboard`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 

@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Supabase](../assets/examples/supabase.jpg#only-light){ loading=lazy }![Supabase](../assets/examples/supabase-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/supabase/)
 <div class="ex-card__body" markdown>
-**Supabase** <span class="ex-card__tag">Static</span>
+**Supabase** <span class="ex-card__tag">1 · C</span>
 
 Two accounts on a live project: Postgres row-level security reads the store from the token.
 

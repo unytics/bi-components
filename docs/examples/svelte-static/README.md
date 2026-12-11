@@ -1,4 +1,4 @@
-# Svelte · static
+# Svelte · 1 · A
 
 A Svelte 5 app on SvelteKit, prerendered with `adapter-static`. The reference dashboard of the examples, written as plain tags in a `.svelte` file, on DuckDB-WASM in the browser. No wrapper, no server.
 

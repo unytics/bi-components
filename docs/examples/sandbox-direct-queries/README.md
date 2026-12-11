@@ -1,4 +1,4 @@
-# Direct SQL · sandbox
+# Direct SQL · 2 · A
 
 A dashboard written by a model with SQL expressions instead of names of measures, in a sealed frame. The page, the Host, checks each expression against the columns of the table, then runs it in its own DuckDB-WASM. The SQL it ran is shown under the controls.
 
@@ -33,4 +33,4 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ## Swap a piece
 
-- **Named measures**: [Named measures · sandbox](https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/), where the model cannot write SQL.
+- **Named measures**: [Named measures · 2 · B](https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/), where the model cannot write SQL.

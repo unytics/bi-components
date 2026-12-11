@@ -1,4 +1,4 @@
-# Playground · sandbox: the example server
+# Playground · 2 · B: the example server
 
 One FastAPI app, one container, one Cloud Run service. It serves the **playground**, a conversation as in Claude whose model calls the tools of an MCP server, and that **MCP server** itself (`https://unytics.io/bi-components/examples/mcp-app/mcp`, streamable HTTP, read-only, no authentication), whose answers are dashboards drawn in the conversation by the clients of MCP Apps.
 

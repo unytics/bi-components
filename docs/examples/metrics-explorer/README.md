@@ -1,4 +1,4 @@
-# Metrics explorer · static
+# Metrics explorer · 1 · A
 
 One tag, `<metrics-explorer>`, explores every measure of a file of measures by every dimension: leaderboards, a detail over time, a period. DuckDB-WASM answers in the browser. No server, no build.
 

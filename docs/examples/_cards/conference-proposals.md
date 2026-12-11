@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Data from any API](../assets/examples/conference-proposals.jpg#only-light){ loading=lazy }![Data from any API](../assets/examples/conference-proposals-dark.jpg#only-dark){ loading=lazy }](../examples/conference-proposals.md)
 <div class="ex-card__body" markdown>
-**Data from any API** <span class="ex-card__tag">Static</span>
+**Data from any API** <span class="ex-card__tag">1 · A</span>
 
 Two JSON APIs read by the page: nested JSON made flat by a SQL view, rows fetched by a script.
 

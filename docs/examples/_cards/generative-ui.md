@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![A2UI, json-render, Markdoc](../assets/examples/generative-ui.jpg#only-light){ loading=lazy }![A2UI, json-render, Markdoc](../assets/examples/generative-ui-dark.jpg#only-dark){ loading=lazy }](../examples/generative-ui/README.md)
 <div class="ex-card__body" markdown>
-**A2UI, json-render, Markdoc** <span class="ex-card__tag">Sandbox</span>
+**A2UI, json-render, Markdoc** <span class="ex-card__tag">2 · A</span>
 
 One recorded conversation in three formats of generative UI, each reply checked by the validator.
 

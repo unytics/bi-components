@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Docusaurus](../assets/examples/docusaurus.jpg#only-light){ loading=lazy }![Docusaurus](../assets/examples/docusaurus-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/docusaurus/)
 <div class="ex-card__body" markdown>
-**Docusaurus** <span class="ex-card__tag">Static</span>
+**Docusaurus** <span class="ex-card__tag">1 · A</span>
 
 Metrics documentation: each page says what a measure means, and shows it.
 

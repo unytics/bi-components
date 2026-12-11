@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![Open WebUI](../assets/open-webui.png){ loading=lazy }](../examples/code/open-webui.md)
 <div class="ex-card__body" markdown>
-**Open WebUI** <span class="ex-card__tag">Sandbox</span>
+**Open WebUI** <span class="ex-card__tag">2 · B</span>
 
 The open-source chat, with any model: a tool server checks the dashboard and shows it.
 

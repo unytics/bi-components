@@ -1,4 +1,4 @@
-# React · static
+# React · 1 · A
 
 A React 19 app built with Vite. The reference dashboard of the examples, written with the React components of the library (`bi-components/react`), on DuckDB-WASM in the browser. No server.
 

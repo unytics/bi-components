@@ -38,7 +38,7 @@ In Claude, your MCP server answers every query: the page can neither load DuckDB
 |---|---|---|---|
 | 1 · You | [Sales dashboard](../examples/code/sales-dashboard.md) | [FastAPI](../examples/fastapi-direct.md), [Cube](../examples/code/cube.md) | [Supabase](../examples/code/supabase.md), [Cube](../examples/cube.md) |
 | 2 · A model in your app | [Open Data Analytics](https://opendata.unytics.io) | [Playground](../examples/code/server.md) | [Supabase](../examples/code/supabase-sandbox.md), [Cube](../examples/code/cube-sandbox.md) |
-| 3 · Claude, ChatGPT | | [MCP App](../reference/mcp-apps.md#run-the-example), [Claude artifact](../examples/claude-artifact.md) | |
+| 3 · Claude, ChatGPT | | [MCP App](claude-chatgpt.md#1-connect-a-client), [Claude artifact](../examples/claude-artifact.md) | |
 
 ## Try it in one minute
 
