@@ -1426,7 +1426,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -1970,6 +1970,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1978,90 +2006,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2753,6 +2697,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3241,7 +3325,7 @@
 </tr>
 <tr>
 <td><code>on_event</code></td>
-<td>A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See <a href="../evals/#observability">Observability</a>.</td>
+<td>A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See <a href="../../reference/evals/#observability">Observability</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -3255,7 +3339,7 @@
 
 <span class="n">visual</span><span class="p">(</span><span class="n">shown_html</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Revenue by country"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"answer-3"</span><span class="p">)</span>
 </code></pre></div>
-<p>In a conversation, a model reads figures with a tool (<code>query_data</code> of an <a href="../mcp-apps/">MCP server</a>) and draws them with another (<code>show_dashboard</code>), which returns HTML with the figures written in it (<code>table="q_..."</code> and their <code>data-bi-state</code> blocks). <code>visual</code> shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (<code>conversation.css</code>, <code>layout.css</code> and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.</p>
+<p>In a conversation, a model reads figures with a tool (<code>query_data</code> of an <a href="../in-a-conversation/">MCP server</a>) and draws them with another (<code>show_dashboard</code>), which returns HTML with the figures written in it (<code>table="q_..."</code> and their <code>data-bi-state</code> blocks). <code>visual</code> shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (<code>conversation.css</code>, <code>layout.css</code> and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.</p>
 <table>
 <thead>
 <tr>
@@ -3282,7 +3366,7 @@
 </tr>
 </tbody>
 </table>
-<p>A live dashboard the model saved (<code>save_artifact</code>) is a <code>dashboard</code>. The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit example</a> is a whole conversation, with the tools of the example server: see <a href="../generative-ai/#in-streamlit">The conversation loop</a>.</p>
+<p>A live dashboard the model saved (<code>save_artifact</code>) is a <code>dashboard</code>. The <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">Streamlit example</a> is a whole conversation, with the tools of the example server: see <a href="../../reference/generative-ai/#in-streamlit">The conversation loop</a>.</p>
 <p>How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.</p>
 <h3 id="streamlit-alone-or-with-bi-components">Streamlit alone, or with BI Components<a class="headerlink" href="#streamlit-alone-or-with-bi-components" title="Permanent link">¶</a></h3>
 <p>BI Components is most often used inside <a href="https://streamlit.io">Streamlit</a>, not instead of it: the first application in production is a Streamlit app, where Streamlit draws the app and the chat, and BI Components shows the dashboards the model writes. They build pages from opposite ends. In Streamlit a Python script runs on the server at each interaction and sends what to draw; with BI Components the dashboard is HTML, each tag asks for its data, and a server in any language only answers queries.</p>
@@ -3319,7 +3403,7 @@
 </tr>
 <tr>
 <td><code>answer_batch(body, resolve, max_queries=100, on_event=None)</code></td>
-<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON. <code>on_event</code> is called after each query, answered or refused, with its names and duration, never its rows: see <a href="../evals/#observability">Observability</a>.</td>
+<td>The body is a batch, of at most <code>max_queries</code> queries. A <code>QueryError</code> or a <code>ValueError</code> raised by <code>resolve</code> becomes the error of that query alone. Any other exception is logged (logger <code>bi_components</code>) and answered with "Query failed": its detail never reaches the browser. Dates and <code>Decimal</code> values are made plain for JSON. <code>on_event</code> is called after each query, answered or refused, with its names and duration, never its rows: see <a href="../../reference/evals/#observability">Observability</a>.</td>
 <td>The HTTP layer: <code>answer_batch</code> takes a <code>dict</code> and returns one. Answer a <code>QueryError</code> it raises itself with a 400.</td>
 </tr>
 </tbody>
@@ -3349,7 +3433,7 @@
 3 refused-query The engine refuses the query of &lt;bar-chart&gt;: Invalid sort_by: orders.
 </code></pre></div>
 <p>It returns <code>{"ok", "errors", "warnings"}</code>, each problem a dict with <code>code</code>, <code>line</code>, <code>tag</code>, <code>attribute</code> and <code>message</code>. It runs in Python, with the standard library: no Node.js, no JavaScript engine.</p>
-<p>It says what <a href="../generative-ai/#check-before-you-show"><code>validateDashboard</code></a> says in JavaScript: the same rules, the same codes, the same messages. The rules of each tag and attribute come from the manifest of the components, which the package carries, and the test cases are shared (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/validate_dashboard.json"><code>tests/fixtures/validate_dashboard.json</code></a>). Then, because it runs next to the engine, it checks each query the dashboard sends as the page loads, as the server would:</p>
+<p>It says what <a href="../../reference/generative-ai/#check-before-you-show"><code>validateDashboard</code></a> says in JavaScript: the same rules, the same codes, the same messages. The rules of each tag and attribute come from the manifest of the components, which the package carries, and the test cases are shared (<a href="https://github.com/unytics/bi-components/blob/main/tests/fixtures/validate_dashboard.json"><code>tests/fixtures/validate_dashboard.json</code></a>). Then, because it runs next to the engine, it checks each query the dashboard sends as the page loads, as the server would:</p>
 <table>
 <thead>
 <tr>
@@ -3415,7 +3499,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <a href="../generative-ai/#in-python">MCP tools</a> of the example server use it: <code>show_dashboard</code> and <code>save_artifact</code> refuse a dashboard with problems, and the model reads them and corrects it.</p>
+<p>The <a href="../../reference/generative-ai/#in-python">MCP tools</a> of the example server use it: <code>show_dashboard</code> and <code>save_artifact</code> refuse a dashboard with problems, and the model reads them and corrects it.</p>
 <h2 id="another-database-than-duckdb">Another database than DuckDB<a class="headerlink" href="#another-database-than-duckdb" title="Permanent link">¶</a></h2>
 <p><code>compile_sql</code> writes DuckDB SQL. For another database, give its dialect, any dialect of <a href="https://github.com/tobymao/sqlglot">sqlglot</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">sql</span> <span class="o">=</span> <span class="n">compile_sql</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">TABLES</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="s2">"ast"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="s2">"bigquery"</span><span class="p">)</span>
@@ -3442,7 +3526,7 @@
 </tr>
 <tr>
 <td><strong>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, on the example server</strong></td>
-<td>Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the <a href="../mcp-apps/">MCP server</a> of the examples.</td>
+<td>Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the <a href="../in-a-conversation/">MCP server</a> of the examples.</td>
 <td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server"><code>server</code></a></td>
 </tr>
 <tr>

@@ -164,10 +164,6 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/conversations-and-artifacts/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/guides/custom-charts/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
@@ -188,15 +184,11 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/generative-ui-catalogs/</loc>
+         <loc>https://unytics.io/bi-components/guides/in-a-conversation/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/install/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/guides/mcp-apps/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
@@ -228,7 +220,27 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/reference/conversations-and-artifacts/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/reference/embed-dashboard/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/evals/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/generative-ai/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/generative-ui-catalogs/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/mcp-apps/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>

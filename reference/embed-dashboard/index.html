@@ -1426,7 +1426,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -1965,6 +1965,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/evals/" class="md-nav__link">
         
   
@@ -1973,90 +2001,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2784,6 +2728,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/install/" class="md-nav__link">
         
   
@@ -3315,7 +3399,7 @@
 </tr>
 <tr>
 <td><code>autoHeight</code></td>
-<td><code>false</code> by default: the iframe takes the height of <code>container</code>. <code>true</code>: the iframe takes the height of the dashboard, which its frame reports with a <code>SIZE</code> message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an <a href="../../guides/mcp-apps/">MCP App</a>. See the <a href="../../guides/security/#the-height-of-the-frame">security model</a>.</td>
+<td><code>false</code> by default: the iframe takes the height of <code>container</code>. <code>true</code>: the iframe takes the height of the dashboard, which its frame reports with a <code>SIZE</code> message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an <a href="../../guides/in-a-conversation/">MCP App</a>. See the <a href="../../guides/security/#the-height-of-the-frame">security model</a>.</td>
 </tr>
 <tr>
 <td><code>onReady()</code></td>
@@ -3335,7 +3419,7 @@
 </tr>
 <tr>
 <td><code>onEvent(event)</code></td>
-<td>What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with <code>type</code>, <code>time</code> and <code>dashboard</code>, never a data row. An error it throws never reaches the dashboard. See <a href="../../guides/evals/#observability">Observability</a>.</td>
+<td>What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with <code>type</code>, <code>time</code> and <code>dashboard</code>, never a data row. An error it throws never reaches the dashboard. See <a href="../evals/#observability">Observability</a>.</td>
 </tr>
 <tr>
 <td><code>dashboardId</code></td>
@@ -3396,7 +3480,7 @@
 <span class="p">});</span>
 </code></pre></div>
 <p>Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the <a href="../../guides/security/#what-your-application-must-do">security model</a>.</p>
-<p>To log what happens (each query answered or refused, the time to the first figure, errors), give <code>onEvent</code>: see <a href="../../guides/evals/#observability">Observability</a>.</p>
+<p>To log what happens (each query answered or refused, the time to the first figure, errors), give <code>onEvent</code>: see <a href="../evals/#observability">Observability</a>.</p>
 <h2 id="the-selection-in-the-address">The selection in the address<a class="headerlink" href="#the-selection-in-the-address" title="Permanent link">¶</a></h2>
 <p>A frame cannot read or write the address of your page, and <code>&lt;url-state&gt;</code> does nothing in it (the validator warns, with <code>setup: 'sandbox'</code>). Two functions do it on your side, so a viewer can share a view as a link:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">readUrlState</span><span class="p">,</span><span class="w"> </span><span class="nx">writeUrlState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>

@@ -1426,7 +1426,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -1965,6 +1965,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1973,90 +2001,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2806,6 +2750,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3387,7 +3471,7 @@
 </tr>
 </tbody>
 </table>
-<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>. With <code>&lt;source-api&gt;</code>, it also dispatches <code>bic:event</code> for each query answered or refused, the first figure and the first render: see <a href="../evals/#on-a-page-with-source-api">Observability</a>.</p>
+<p>The page dispatches <code>dashboard-ready</code> on <code>document</code> each time a connector installs <code>window.dashboard</code>. With <code>&lt;source-api&gt;</code>, it also dispatches <code>bic:event</code> for each query answered or refused, the first figure and the first render: see <a href="../../reference/evals/#on-a-page-with-source-api">Observability</a>.</p>
 <h2 id="the-query">The query<a class="headerlink" href="#the-query" title="Permanent link">¶</a></h2>
 <p>What a component sends, and what <code>query()</code> takes. The presence of the <code>table</code> attribute decides its mode.</p>
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
@@ -3489,10 +3573,10 @@
 </code></pre></div>
 <p><code>answers</code> is a list or a <code>Map</code> of <code>{ spec, rows }</code>. <code>options</code>: <code>maxRows</code> per answer (10), <code>maxLength</code> of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.</p>
 <h2 id="showmcpdashboardelement-options"><code>showMcpDashboard(element, options)</code><a class="headerlink" href="#showmcpdashboardelement-options" title="Permanent link">¶</a></h2>
-<p>The interface of an <a href="../mcp-apps/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)</code> and <code>resource_domains(script, resources)</code> of <code>bi_components.mcp_app</code> give its HTML and the origins of its policy.</p>
+<p>The interface of an <a href="../in-a-conversation/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)</code> and <code>resource_domains(script, resources)</code> of <code>bi_components.mcp_app</code> give its HTML and the origins of its policy.</p>
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang, hostStyles })</code>. By default the dashboard takes the colours and the font of the client (<code>hostContext.styles.variables</code>); <code>hostStyles: false</code> keeps the look of the library and of your <code>resources</code> (<code>host_styles=False</code> of <code>mcp_app_page</code>). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. It shows frozen figures only: a tag whose <code>table</code> names an entry of state in the page (<code>table="q_..."</code>, a <code>&lt;script type="application/json" data-bi-state&gt;</code> written by the server) reads its rows; a tag that cites no result says that the conversation shows results of <code>query_data</code> only. No query leaves, no tool is called. A result whose <code>structuredContent.version</code> is another version than <code>version</code> (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: <code>version</code>, <code>timeoutMs</code> (30,000), <code>onError(error)</code>.</p>
 <h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
-<p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
+<p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../../reference/generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
 <h2 id="the-json-form">The JSON form<a class="headerlink" href="#the-json-form" title="Permanent link">¶</a></h2>
 <p>The same tags as JSON, one to one with the HTML, for what speaks JSON: the input or the result of a tool, a catalog of A2UI, a structured output. Exported by <code>bi-components-host.js</code>, and by <code>src/dashboard_json.js</code>, which runs in Node.</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dashboardToHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardFromHtml</span><span class="p">,</span><span class="w"> </span><span class="nx">validateDashboardJson</span><span class="p">,</span><span class="w"> </span><span class="nx">dashboardJsonSchema</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
@@ -3523,7 +3607,7 @@
 </tr>
 <tr>
 <td><code>dashboardJsonSchema(options)</code></td>
-<td>The JSON Schema (2020-12) of <code>{ "dashboard": [nodes] }</code>, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (<code>div</code>, <code>h2</code>, <code>p</code>...) with <code>class</code>. <code>{ descriptions: false }</code> leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the <a href="../generative-ai/#the-system-prompt">reference</a> in its prompt.</td>
+<td>The JSON Schema (2020-12) of <code>{ "dashboard": [nodes] }</code>, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (<code>div</code>, <code>h2</code>, <code>p</code>...) with <code>class</code>. <code>{ descriptions: false }</code> leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the <a href="../../reference/generative-ai/#the-system-prompt">reference</a> in its prompt.</td>
 </tr>
 </tbody>
 </table>
@@ -3705,7 +3789,7 @@
 </tbody>
 </table>
 <p><code>extractViews(html)</code> (exported by <code>bi-components-host.js</code>) gives <code>{ html, views }</code>: the dashboard without its <code>&lt;source-view&gt;</code> elements, and each view as <code>{ name, sql, date_column, line }</code>. <code>embedDashboard</code> uses it: a view never reaches the frame. Your server checks the views themselves: see <a href="../measures-and-sql/#views-written-by-the-model">Views written by the model</a>.</p>
-<p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
+<p>The rules come from the <a href="../../reference/generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>
 <p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>--capabilities capabilities.json</code> gives the <a href="../../reference/query-contract/#capabilities">capabilities</a> of the engine (its answer, or what it holds). <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>

@@ -68,10 +68,8 @@
 ## Guides · Generative AI
 
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
+- [In a conversation](https://unytics.io/bi-components/guides/in-a-conversation/)
 - [Evaluations and observability](https://unytics.io/bi-components/guides/evals/)
-- [A2UI, json-render and Markdoc catalogs](https://unytics.io/bi-components/guides/generative-ui-catalogs/)
-- [Conversations and artifacts](https://unytics.io/bi-components/guides/conversations-and-artifacts/)
-- [MCP Apps, in Claude or ChatGPT](https://unytics.io/bi-components/guides/mcp-apps/)
 
 ## Guides · In your apps
 
@@ -94,6 +92,11 @@
 - [Cube, MetricFlow, dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/)
 - [Supabase](https://unytics.io/bi-components/reference/supabase/)
 - [Write a connector](https://unytics.io/bi-components/reference/write-a-connector/)
+- [Dashboards written by a model](https://unytics.io/bi-components/reference/generative-ai/)
+- [MCP Apps](https://unytics.io/bi-components/reference/mcp-apps/)
+- [Conversations and artifacts](https://unytics.io/bi-components/reference/conversations-and-artifacts/)
+- [Generative UI catalogs](https://unytics.io/bi-components/reference/generative-ui-catalogs/)
+- [Evaluations and observability](https://unytics.io/bi-components/reference/evals/)
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
 
 ## Compare

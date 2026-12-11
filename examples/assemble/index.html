@@ -1511,7 +1511,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -2050,6 +2050,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/evals/" class="md-nav__link">
         
   
@@ -2058,90 +2086,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2707,6 +2651,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/install/" class="md-nav__link">
         
   
@@ -3155,7 +3239,7 @@
     <span class="n">on_event</span><span class="o">=</span><span class="k">lambda</span> <span class="n">event</span><span class="p">:</span> <span class="n">log_event</span><span class="p">({</span><span class="o">**</span><span class="n">event</span><span class="p">,</span> <span class="s2">"session"</span><span class="p">:</span> <span class="n">session</span><span class="p">}),</span>
 <span class="p">)</span>
 </code></pre></div>
-<p><strong>A chat.</strong> A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: <a href="../code/ai-sdk/">a chat on the Vercel AI SDK</a> (below), <a href="../code/open-webui/">a dashboard in Open WebUI</a>, <a href="../../guides/mcp-apps/#run-the-example">an MCP App</a> for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: <a href="../generative-ui/">the conversations in A2UI, json-render and Markdoc</a>.</p>
+<p><strong>A chat.</strong> A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: <a href="../code/ai-sdk/">a chat on the Vercel AI SDK</a> (below), <a href="../code/open-webui/">a dashboard in Open WebUI</a>, <a href="../../reference/mcp-apps/#run-the-example">an MCP App</a> for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: <a href="../generative-ui/">the conversations in A2UI, json-render and Markdoc</a>.</p>
 <div class="highlight"><span class="filename">ai-sdk/components/Dashboard.tsx</span><pre><span></span><code><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">ref</span><span class="p">.</span><span class="nx">current</span><span class="o">!</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">json</span><span class="p">,</span><span class="w"> </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="kt">COMPONENTS</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="kt">resolveQuery</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">BASE</span><span class="si">}</span><span class="sb">/api/queries`</span><span class="p">),</span><span class="w"> </span><span class="nx">autoHeight</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">destroy</span><span class="p">();</span>

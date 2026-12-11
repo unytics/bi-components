@@ -1426,7 +1426,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -1970,6 +1970,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../evals/" class="md-nav__link">
         
   
@@ -1978,90 +2006,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2764,6 +2708,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3268,7 +3352,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <li><strong>What they may see.</strong> Row-level rules, in the engine, from the user. An app can narrow with <code>body</code> (a workspace, a store), never widen.</li>
 <li><strong>What a query may ask.</strong> Named measures and dimensions only (<code>semantic</code> mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See <a href="../../reference/query-contract/#what-your-server-must-check">What your server must check</a>.</li>
 </ul>
-<p>An app that shows dashboards written by a model (a <a href="../sandbox/">sandbox</a>) calls the same endpoint from its <code>resolveQuery</code>. The <a href="../generative-ai/#the-conversation-loop">conversation loop</a> writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.</p>
+<p>An app that shows dashboards written by a model (a <a href="../sandbox/">sandbox</a>) calls the same endpoint from its <code>resolveQuery</code>. The <a href="../../reference/generative-ai/#the-conversation-loop">conversation loop</a> writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.</p>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'https://metrics.example.com/api/queries'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="nx">credentials</span><span class="o">:</span><span class="w"> </span><span class="s1">'include'</span><span class="p">,</span>
@@ -3318,7 +3402,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <li>Apps that ask the capabilities at start, or in their CI, know it. A model that gets them in its prompt can use it the same day.</li>
 </ol>
 <p>Publish the list for people too. <code>model.prompt_text()</code> (Python) or <code>measuresText(model)</code> (JavaScript) writes it from the file of measures: put it in the README of the shared engine.</p>
-<p><strong>Remove a measure</strong> in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The <a href="../evals/#observability">events</a> of the apps say which measures are still asked for.</p>
+<p><strong>Remove a measure</strong> in two steps: first stop offering it (drop it from the capabilities, keep answering it), then remove it once no saved dashboard uses it. The <a href="../../reference/evals/#observability">events</a> of the apps say which measures are still asked for.</p>
 <h2 id="one-theme">One theme<a class="headerlink" href="#one-theme" title="Permanent link">¶</a></h2>
 <p>The look of every dashboard, in every app, comes from one CSS file: the colors, the palette of the charts, the font, the corners. Copy <a href="https://github.com/unytics/bi-components/blob/main/src/theme.css"><code>theme.css</code></a>, set the values of your design system, and publish it where every app can load it: your CDN, or a small package of your design system.</p>
 <div class="highlight"><span class="filename">bi-components-theme.css</span><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
@@ -3400,7 +3484,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <td>A wrong attribute, an unknown measure, a tag not closed</td>
 </tr>
 <tr>
-<td><a href="../evals/#observability">Events</a></td>
+<td><a href="../../reference/evals/#observability">Events</a></td>
 <td>Each app sends them to one place</td>
 <td>Queries refused in production, slow first figures, dashboards with errors</td>
 </tr>

@@ -1426,7 +1426,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/mcp-apps/#run-the-example" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/mcp-apps/#run-the-example" class="md-nav__link">
         
   
   
@@ -1965,6 +1965,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/evals/" class="md-nav__link">
         
   
@@ -1973,90 +2001,6 @@
     
   
     Evaluations and observability
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/generative-ui-catalogs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A2UI, json-render and Markdoc catalogs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/conversations-and-artifacts/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Conversations and artifacts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/mcp-apps/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Apps, in Claude or ChatGPT
   
 
     
@@ -2622,6 +2566,146 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Apps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations and artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/install/" class="md-nav__link">
         
   
@@ -3121,7 +3205,7 @@
 </div>
 <p><strong>Where the assistant wins.</strong> The people asking have an account. The question is new: a general assistant writes any query, joins any tables, tries again and explains what it found, where BI Components asks for measures by dimensions that must exist on your server. The result is a document: a report for a meeting, a dashboard a data team maintains in Claude Data. Nothing in BI Components makes a model better at analysis.</p>
 <p><strong>Where it loses.</strong> A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.</p>
-<p><strong>The bridge.</strong> BI Components <a href="../../guides/mcp-apps/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../guides/python/#streamlit">Streamlit app</a>, in <a href="../../guides/sandbox/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../guides/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
+<p><strong>The bridge.</strong> BI Components <a href="../../guides/in-a-conversation/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../guides/python/#streamlit">Streamlit app</a>, in <a href="../../guides/sandbox/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
 <h2 id="nao">nao<a class="headerlink" href="#nao" title="Permanent link">¶</a></h2>
 <p><a href="https://getnao.io">nao</a> is an open-source analytics agent. People ask about the data of their company in a chat, in Slack or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.</p>
 <p>Written in December 2026, from the source of nao 0.4.11 and <a href="https://docs.getnao.io">its documentation</a>. nao releases several times a week.</p>
@@ -3184,7 +3268,7 @@
 <li><strong>The people of your company should be able to ask the data, in a chat or in Slack, and your data team wants to test the answers.</strong> Use nao. Building that with BI Components means writing the agent, the chat, the context, the bots and the sharing.</li>
 <li><strong>Your product has a chat, and your customers ask it for figures.</strong> Use BI Components: <code>embedDashboard</code> shows your model's answer in your page, and its queries go to your API with your customer's session. nao has no way to place its stories in another product.</li>
 <li><strong>Thousands of people need figures inside the apps they already use, without accounts on the warehouse.</strong> Use BI Components, on your engine.</li>
-<li><strong>Both.</strong> Use BI Components on your engine, and show the same dashboards in the assistant with <a href="../../guides/mcp-apps/">MCP Apps</a>. The definitions stay in one place.</li>
+<li><strong>Both.</strong> Use BI Components on your engine, and show the same dashboards in the assistant with <a href="../../guides/in-a-conversation/">MCP Apps</a>. The definitions stay in one place.</li>
 </ul>
 
 
