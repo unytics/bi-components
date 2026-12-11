@@ -6,7 +6,8 @@
 #   data that never changes.
 # (The FastAPI app of docs/examples/cube, Dockerfile.app, is no longer deployed: the page examples/cube/ queries
 # the Cube of deploy-streamlit-and-cube.yml from the browser. The job cube of tests.yml still builds and checks its image.)
-# Then deploys the Cloudflare Worker that routes unytics.io to them, and checks them there in Chromium.
+# Then checks them on unytics.io in Chromium, through the Cloudflare Worker that routes unytics.io to them
+# (cloudflare/worker.js, deployed by unytics/terraform, not here).
 #
 # Same Google Cloud project, secrets and service accounts as deploy-streamlit-and-cube.yml: see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
@@ -150,15 +151,6 @@ jobs:
           wait_for "$SERVER_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
             "$(origin "$SERVER_SERVICE")$MCP_APP_PATH"
-
-      # Cloudflare Worker on unytics.io: each application path -> its service, the Streamlit example and Cube of
-      # deploy-streamlit-and-cube.yml included. See .github/workflows/cloudflare. The service URLs contain secret values
-      # (region, project number): deploy.sh reads and uses them itself.
-      - name: Deploy the Cloudflare Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$SERVER_SERVICE"
 
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL

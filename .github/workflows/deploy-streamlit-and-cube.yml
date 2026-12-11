@@ -3,9 +3,9 @@
 #   the Cube of the Cube example (docs/examples/cube/Dockerfile), which the page examples/cube/ calls from the browser.
 # (The example server, the playground and the MCP server in one service, is deployed by deploy-example-apps.yml.)
 #
-# Then deploys the Cloudflare Worker that routes unytics.io to them (and to the services of deploy-example-apps.yml).
+# The Cloudflare Worker that routes unytics.io to them (cloudflare/worker.js) is deployed by unytics/terraform, not here.
 #
-# One-time setup (Google Cloud resources, then six repository secrets): see README.md in this folder.
+# One-time setup (Google Cloud resources, then four repository secrets): see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
 name: Deploy Streamlit and Cube
 
@@ -131,16 +131,6 @@ jobs:
             sleep 10
           done
           echo "Cube did not answer in 3 minutes"; exit 1
-
-      # Cloudflare Worker on unytics.io: each application path -> its service, the example applications of
-      # deploy-example-apps.yml included, plus the redirects from old addresses. See .github/workflows/cloudflare.
-      # The service URLs contain secret values (region, project number): deploy.sh reads and uses them itself,
-      # because GitHub blanks secret values wherever they would be passed on as outputs.
-      - name: Deploy the Cloudflare Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: .github/workflows/cloudflare/deploy.sh "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"
 
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL

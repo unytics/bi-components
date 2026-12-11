@@ -1,4 +1,5 @@
-// Cloudflare Worker in front of unytics.io (routes in wrangler.toml):
+// Cloudflare Worker in front of unytics.io, deployed by unytics/terraform (cloudflare/bi_components.tf: routes,
+// variables, compatibility date) from this file at a commit set there:
 // - the Python examples, the Cube of the Cube example and the example applications (the chat of the AI SDK, and the
 //   example server: the MCP server and the API of the playground, one service) are forwarded to their Cloud Run
 //   service (see APPS), WebSockets included.
@@ -36,7 +37,7 @@ const APPS = [
   [`${SITE}/examples/mcp-app/mcp`, 'SERVER_ORIGIN'],           // the MCP endpoint, for Claude or another client
 ];
 // Never kept at the edge, whatever the cache rules of the zone say (a negative TTL means "do not cache"; it takes
-// precedence over cache rules since compatibility date 2025-04-02, see wrangler.toml)
+// precedence over cache rules since compatibility date 2025-04-02, set in unytics/terraform)
 export const NO_EDGE_CACHE = { cacheEverything: false, cacheTtlByStatus: { '100-599': -1 } };
 // Paths, under an application, whose answers change at every deploy or every call: the API of the playground, the
 // internal endpoints of Streamlit (health, host configuration, its WebSocket), the whole of Cube's REST API, and of
