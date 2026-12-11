@@ -6,7 +6,7 @@ Language models are good at writing HTML. BI Components turn that into dashboard
 
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
-The playground is a chat with recorded conversations, whose model calls the tools of an [MCP server](mcp-apps.md), as in Claude: the figures it reads are drawn in the thread, frozen, and a dashboard to explore opens in a panel, with its HTML and the prompt. It is not connected to a model, but everything after the model is real: the tools, the sandbox, the validation, the queries.
+The playground is a chat with recorded conversations, whose model calls the tools of an [MCP server](mcp-server.md), as in Claude: the figures it reads are drawn in the thread, frozen, and a dashboard to explore opens in a panel, with its HTML and the prompt. It is not connected to a model, but everything after the model is real: the tools, the sandbox, the validation, the queries.
 
 ## How it fits together
 
@@ -31,7 +31,7 @@ The model gets a **system prompt** that describes the tags and your data diction
 
 ## The system prompt
 
-The playground gives its model the instructions of its MCP server (`{{instructions}}`), then the lines of its page, below. The rest is a tool: `bi_components_reference` answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a [file of measures](../guides/measures-and-sql.md#the-text-for-a-model) (`model.prompt_text()`), with what each measure means and its synonyms. See [Conversations and artifacts](conversations-and-artifacts.md#in-your-page-the-playground).
+The playground gives its model the instructions of its MCP server (`{{instructions}}`), then the lines of its page, below. The rest is a tool: `bi_components_reference` answers with the tags, the rules and the measures of the engine, generated from the code and, for the measures, from a [file of measures](../guides/measures-and-sql.md#the-text-for-a-model) (`model.prompt_text()`), with what each measure means and its synonyms. See [In your own chat](mcp-server.md#in-your-own-chat).
 
 ``` text
 --8<-- "docs/examples/server/system_prompt.md"
@@ -156,7 +156,7 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`tools.py`, on [FastMCP](mcp-apps.md)) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`tools.py`, on [FastMCP](mcp-server.md)) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
 
 ``` python
 from agent import Agent   # docs/examples/server/agent.py
@@ -191,7 +191,7 @@ for part in answer["parts"]:
 
 ### In a chat you do not build
 
-In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP Apps](mcp-apps.md). In [Open WebUI](../examples/code/open-webui.md), the open-source chat interface you host, with the model of your choice, a tool server does the same, in Python: its tool checks the dashboard with `validate_dashboard`, and its answer is the page Open WebUI shows in the conversation.
+In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP server](mcp-server.md). In [Open WebUI](../examples/code/open-webui.md), the open-source chat interface you host, with the model of your choice, a tool server does the same, in Python: its tool checks the dashboard with `validate_dashboard`, and its answer is the page Open WebUI shows in the conversation.
 
 Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person: it runs with *their* rights.
 
