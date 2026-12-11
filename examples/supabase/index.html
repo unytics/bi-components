@@ -9,19 +9,23 @@
        from the browser. The policy of demo.sql reads the store from the JWT: the same dashboard shows other
        numbers for the other account. No server of ours. The project is in config.js (README.md). -->
   <style>
-    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: #1f2933; line-height: 1.45; }
+    /* Light or dark, as the system says: the components follow the color-scheme of the page (theme.css) */
+    :root { color-scheme: light dark; }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 72rem; padding: 0 1rem; color: light-dark(#1f2933, #e4e7eb); background: light-dark(#fff, #11162a); line-height: 1.45; }
     h1 { font-size: 1.6rem; margin-bottom: .5rem; }
     .accounts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 .5rem; }
-    .accounts button { font: inherit; padding: .45rem 1rem; border: 1px solid #9aa5b1; border-radius: .4rem; background: #fff; cursor: pointer; }
-    .accounts button[aria-pressed="true"] { background: #1f2933; border-color: #1f2933; color: #fff; }
+    .accounts button { font: inherit; padding: .45rem 1rem; border: 1px solid #9aa5b1; border-radius: .4rem; background: light-dark(#fff, #1f2933); color: inherit; cursor: pointer; }
+    .accounts button[aria-pressed="true"] { background: light-dark(#1f2933, #e4e7eb); border-color: light-dark(#1f2933, #e4e7eb); color: light-dark(#fff, #1f2933); }
     .accounts button:disabled { cursor: not-allowed; opacity: .5; }
     #status { margin: .25rem 0 1rem; min-height: 1.5em; }
-    #status.problem { color: #9b1c1c; background: #fdf2f2; border: 1px solid #f8b4b4; border-radius: .4rem; padding: .6rem .8rem; }
+    #status.problem { color: light-dark(#9b1c1c, #f8b4b4); background: light-dark(#fdf2f2, #3b1214); border: 1px solid #f8b4b4; border-radius: .4rem; padding: .6rem .8rem; }
     .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 1rem 0; }
     .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr)); margin: 1rem 0; }
     .kpis { --min: 11rem; }
     .charts { --min: 20rem; }
-    .card { border: 1px solid #e4e7eb; border-radius: .5rem; padding: .75rem 1rem; }
+    .card { border: 1px solid light-dark(#e4e7eb, #323f4b); border-radius: .5rem; padding: .75rem 1rem; }
     .card h2 { font-size: .95rem; margin: 0 0 .5rem; }
     details { margin: 1.5rem 0; }
     code { font-size: .9em; }
