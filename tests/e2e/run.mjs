@@ -1377,7 +1377,7 @@ await check('score card on a static page: comparison with table, compare-label, 
   const page = await open(context, `${url}/tests/e2e/pages/score_card.html`);
   await settle(page);
   assert.ok((await states(page)).every((state) => state === 'score-card:ready'), (await states(page)).join(' '));
-  const sums = (sql) => page.evaluate(async (query) => (await window.engine.sql(query))[0], sql);
+  const sums = (sql) => page.evaluate(async (query) => (await window.dashboard.sql(query))[0], sql);
 
   step('no period selected: a value, no badge, one point per month');
   const all = await sums("select sum(revenue) as revenue, count(*) as orders, count(distinct date_trunc('month', date)) as months from orders");
