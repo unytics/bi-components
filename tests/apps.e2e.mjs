@@ -78,7 +78,7 @@ const server = http.createServer(async (request, response) => {
     ? path.join(SITE, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
     : match
       ? path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html')
-      : plain && (!plain[1] || PLAIN.includes(plain[1])) && path.join(ROOT, plain[1] ? 'docs' : '', pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+      : plain && (!plain[1] || PLAIN.includes(plain[1]) || plain[1] === 'data') && path.join(ROOT, plain[1] ? 'docs' : '', pathname.endsWith('/') ? `${pathname}index.html` : pathname);
   let content;
   try {
     content = await readFile(file);
