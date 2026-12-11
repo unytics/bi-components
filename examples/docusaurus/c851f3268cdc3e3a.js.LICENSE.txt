@@ -1,1 +1,1 @@
-/*! BI Components 1.13.0 (createDuckDBEngine: DuckDB-WASM in a Host page, for the frames of embedDashboard; it loads DuckDB-WASM from jsDelivr) | MIT | https://github.com/unytics/bi-components */
+/*! BI Components 1.14.0 (createDuckDBEngine: DuckDB-WASM in a Host page, for the frames of embedDashboard; it loads DuckDB-WASM from jsDelivr) | MIT | https://github.com/unytics/bi-components */
