@@ -73,6 +73,11 @@
   .md-typeset .flow__arrow::after { content: "\2193"; }
 }
 
+/* ---- diagrams (docs/assets/diagrams/, CONTRIBUTING.md): drawn 380 wide, the same drawing on a phone and a computer */
+.md-typeset .dg-figure { margin: 1.4em auto; }
+.md-typeset .dg-figure svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; }
+.md-typeset .dg-figure figcaption { max-width: 34rem; margin: .6em auto 0; color: var(--md-default-fg-color--light); font-size: .68rem; }
+
 /* ---- tables that compare the setups: the first column names the rows */
 .md-typeset .compare table td:first-child { font-weight: 700; white-space: nowrap; }
 
