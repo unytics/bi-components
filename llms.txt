@@ -5,7 +5,6 @@
 ## Main pages
 
 - [Home](https://unytics.io/bi-components/)
-- [Components](https://unytics.io/bi-components/components/)
 
 ## Examples
 
@@ -69,9 +68,14 @@
 
 ## Guides · Run it
 
-- [Install and versions](https://unytics.io/bi-components/guides/install/)
 - [Security model](https://unytics.io/bi-components/guides/security/)
+
+## Reference
+
+- [Components](https://unytics.io/bi-components/components/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
+- [embedDashboard options](https://unytics.io/bi-components/reference/embed-dashboard/)
+- [Install and versions](https://unytics.io/bi-components/guides/install/)
 
 ## Compare
 
