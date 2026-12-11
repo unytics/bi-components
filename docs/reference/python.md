@@ -74,7 +74,7 @@ from bi_components.streamlit import visual
 visual(shown_html, title="Revenue by country", key="answer-3")
 ```
 
-In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/in-a-conversation.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
+In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/claude-chatgpt.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
 
 | Argument | |
 |---|---|
@@ -194,7 +194,7 @@ All three run on the same [file of measures](../guides/measures-and-sql.md#a-fil
 | | What it is | Source |
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/in-a-conversation.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/claude-chatgpt.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Setup 3. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.

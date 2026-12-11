@@ -53,7 +53,7 @@ What the BI Components catalog brings to these frameworks: a query described rat
 - **Markdoc**: `bi-components/markdoc` is a Markdoc config where every tag is a Markdoc tag: `{% bar-chart measure="revenue" by="country" /%}` renders as `<bar-chart measure="revenue" by="country">`, and `validateMarkdoc` runs Markdoc's checks, then the validator.
 - **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
 - **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../reference/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
-- **In an assistant**, the same tags are shown by [MCP Apps](../guides/in-a-conversation.md), which A2UI and CopilotKit also support.
+- **In an assistant**, the same tags are shown by [MCP Apps](../guides/claude-chatgpt.md), which A2UI and CopilotKit also support.
 
 The [catalogs guide](../reference/generative-ui-catalogs.md) has the code. See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), the same questions in the three.
 

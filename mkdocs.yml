@@ -65,7 +65,7 @@ nav:
       - Connect Cube, MetricFlow, dbt, Supabase: guides/connect.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
-      - In a conversation: guides/in-a-conversation.md
+      - Claude and ChatGPT: guides/claude-chatgpt.md
       - Evaluations and observability: guides/evals.md
     - In your apps:
       - In your app: guides/in-your-app.md
@@ -186,8 +186,9 @@ plugins:
         # Merged guides of the AI and of the apps
         guides/conversation.md: reference/generative-ai.md#the-conversation-loop
         guides/observability.md: reference/evals.md#observability
-        guides/mcp-apps.md: guides/in-a-conversation.md
-        guides/conversations-and-artifacts.md: guides/in-a-conversation.md
+        guides/in-a-conversation.md: guides/claude-chatgpt.md
+        guides/mcp-apps.md: guides/claude-chatgpt.md
+        guides/conversations-and-artifacts.md: guides/claude-chatgpt.md
         guides/generative-ui-catalogs.md: reference/generative-ui-catalogs.md
         guides/layout.md: guides/customization.md#layout
         guides/docs-pages.md: reference/frameworks.md#charts-in-your-docs

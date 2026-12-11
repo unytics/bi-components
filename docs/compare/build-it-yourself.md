@@ -34,7 +34,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
 - **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
 - **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/sandbox.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
-- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/in-a-conversation.md).
+- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/claude-chatgpt.md).
 - **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../reference/generative-ai.md#the-system-prompt) keeps one grammar.
 
 ### When to build it yourself
@@ -88,7 +88,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
 - **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/sandbox.md).
-- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/in-a-conversation.md).
+- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/claude-chatgpt.md).
 
 ### When to use which
 

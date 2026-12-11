@@ -1,6 +1,6 @@
 # MCP Apps: a dashboard in the conversation
 
-The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds the detail.
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 

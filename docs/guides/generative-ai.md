@@ -47,7 +47,7 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 | Where | See |
 |---|---|
 | A chat of your own | [AI SDK · sandbox](../examples/code/ai-sdk.md), [Streamlit · sandbox](../examples/code/streamlit.md) |
-| Claude, ChatGPT, an MCP client | [In a conversation](in-a-conversation.md) |
+| Claude, ChatGPT, an MCP client | [Claude and ChatGPT](claude-chatgpt.md) |
 | Open WebUI | [Open WebUI · sandbox](../examples/code/open-webui.md) |
 | Among the components of an agent: A2UI, json-render, Markdoc | [Generative UI catalogs](../reference/generative-ui-catalogs.md) |
 | A tool whose input is JSON, not HTML | [JSON instead of HTML](../reference/generative-ai.md#json-instead-of-html) |
