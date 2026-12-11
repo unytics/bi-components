@@ -277,6 +277,8 @@ Address: https://unytics.io/bi-components/examples/
 
 Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (`data/orders.csv`) and one [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`data/measures.json`). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: [Assemble yours](assemble.md) shows each piece.
 
+Each card says who writes the tags, 1 you, 2 a model in your app, 3 Claude or ChatGPT, and who answers, A a file, B your server, C a hosted engine: the two questions of [Get started](../guides/index.md).
+
 ## Start
 
 <div class="ex-cards" markdown>
@@ -284,7 +286,7 @@ Working examples, each with its source. Most show the same dashboard on the same
 <div class="ex-card" markdown>
 [![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
 <div class="ex-card__body" markdown>
-**Playground** <span class="ex-card__tag">Sandbox</span>
+**Playground** <span class="ex-card__tag">2 · B</span>
 
 A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
 
@@ -295,7 +297,7 @@ A chat whose answers are dashboards, through the tools of an MCP server, with th
 <div class="ex-card" markdown>
 [![Sales dashboard](../assets/examples/sales-dashboard.jpg#only-light){ loading=lazy }![Sales dashboard](../assets/examples/sales-dashboard-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sales-dashboard/)
 <div class="ex-card__body" markdown>
-**Sales dashboard** <span class="ex-card__tag">Static</span>
+**Sales dashboard** <span class="ex-card__tag">1 · A</span>
 
 One HTML file on a CSV file: score cards, charts, a table, filters, light and dark.
 
@@ -306,11 +308,70 @@ One HTML file on a CSV file: score cards, charts, a table, filters, light and da
 <div class="ex-card" markdown>
 [![Metrics explorer](../assets/examples/metrics-explorer.jpg#only-light){ loading=lazy }![Metrics explorer](../assets/examples/metrics-explorer-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/metrics-explorer/)
 <div class="ex-card__body" markdown>
-**Metrics explorer** <span class="ex-card__tag">Static</span>
+**Metrics explorer** <span class="ex-card__tag">1 · A</span>
 
 One tag that explores every measure of a file of measures, by every dimension.
 
 [Open live](https://unytics.io/bi-components/examples/metrics-explorer/){ .md-button .md-button--primary } [How it is built](../examples/code/metrics-explorer.md){ .md-button }
+</div>
+</div>
+
+</div>
+
+## In a conversation
+
+<div class="ex-cards" markdown>
+
+<div class="ex-card ex-card--text" markdown>
+<div class="ex-card__body" markdown>
+**An MCP App** <span class="ex-card__tag">3 · B</span>
+
+An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
+
+[Open live](../guides/claude-chatgpt.md#1-connect-a-client){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+</div>
+</div>
+
+<div class="ex-card ex-card--text" markdown>
+<div class="ex-card__body" markdown>
+**A Claude artifact** <span class="ex-card__tag">3 · B</span>
+
+The page Claude writes for a dashboard to explore, answered by the MCP connector of whoever opens it.
+
+[Open live](../examples/claude-artifact.md){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+</div>
+</div>
+
+<div class="ex-card" markdown>
+[![Vercel AI SDK](../assets/examples/ai-sdk.jpg#only-light){ loading=lazy }![Vercel AI SDK](../assets/examples/ai-sdk-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/ai-sdk/live)
+<div class="ex-card__body" markdown>
+**Vercel AI SDK** <span class="ex-card__tag">2 · B</span>
+
+A Next.js chat: a tool checks the dashboard, the page draws it in a sandboxed frame.
+
+[Open live](https://unytics.io/bi-components/examples/ai-sdk/live){ .md-button .md-button--primary } [How it is built](../examples/code/ai-sdk.md){ .md-button }
+</div>
+</div>
+
+<div class="ex-card" markdown>
+[![Open WebUI](../assets/open-webui.png){ loading=lazy }](../examples/code/open-webui.md)
+<div class="ex-card__body" markdown>
+**Open WebUI** <span class="ex-card__tag">2 · B</span>
+
+The open-source chat, with any model: a tool server checks the dashboard and shows it.
+
+[Open live](../examples/code/open-webui.md){ .md-button .md-button--primary } [How it is built](../examples/code/open-webui.md){ .md-button }
+</div>
+</div>
+
+<div class="ex-card" markdown>
+[![A2UI, json-render, Markdoc](../assets/examples/generative-ui.jpg#only-light){ loading=lazy }![A2UI, json-render, Markdoc](../assets/examples/generative-ui-dark.jpg#only-dark){ loading=lazy }](../examples/generative-ui/README.md)
+<div class="ex-card__body" markdown>
+**A2UI, json-render, Markdoc** <span class="ex-card__tag">2 · A</span>
+
+One recorded conversation in three formats of generative UI, each reply checked by the validator.
+
+[Open live](../examples/generative-ui/README.md){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui){ .md-button }
 </div>
 </div>
 
@@ -323,7 +384,7 @@ One tag that explores every measure of a file of measures, by every dimension.
 <div class="ex-card" markdown>
 [![Open Data Analytics](../assets/examples/open-data-analytics.jpg#only-light){ loading=lazy }![Open Data Analytics](../assets/examples/open-data-analytics-dark.jpg#only-dark){ loading=lazy }](https://opendata.unytics.io)
 <div class="ex-card__body" markdown>
-**Open Data Analytics** <span class="ex-card__tag">Sandbox</span>
+**Open Data Analytics** <span class="ex-card__tag">2 · A</span>
 
 A complete app in production: dashboards on public data, each in a sandboxed frame, its files queried in the browser by DuckDB-WASM, one page to the next without reloading. Public data, not the orders of the other examples.
 
@@ -340,7 +401,7 @@ A complete app in production: dashboards on public data, each in a sandboxed fra
 <div class="ex-card" markdown>
 [![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
 <div class="ex-card__body" markdown>
-**FastAPI** <span class="ex-card__tag">Backend</span>
+**FastAPI** <span class="ex-card__tag">1 · B</span>
 
 The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
 
@@ -351,7 +412,7 @@ The queries of a render in one request to a FastAPI server, which applies the ri
 <div class="ex-card" markdown>
 [![Cube](../assets/examples/cube.jpg#only-light){ loading=lazy }![Cube](../assets/examples/cube-dark.jpg#only-dark){ loading=lazy }](../examples/cube.md)
 <div class="ex-card__body" markdown>
-**Cube** <span class="ex-card__tag">Static</span>
+**Cube** <span class="ex-card__tag">1 · B, C</span>
 
 The page asks Cube with a token per viewer; or your backend asks Cube for it.
 
@@ -362,7 +423,7 @@ The page asks Cube with a token per viewer; or your backend asks Cube for it.
 <div class="ex-card" markdown>
 [![Supabase](../assets/examples/supabase.jpg#only-light){ loading=lazy }![Supabase](../assets/examples/supabase-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/supabase/)
 <div class="ex-card__body" markdown>
-**Supabase** <span class="ex-card__tag">Static</span>
+**Supabase** <span class="ex-card__tag">1 · C</span>
 
 Two accounts on a live project: Postgres row-level security reads the store from the token.
 
@@ -373,7 +434,7 @@ Two accounts on a live project: Postgres row-level security reads the store from
 <div class="ex-card" markdown>
 [![A model-written dashboard, on named measures](../assets/examples/sandbox-semantic-layer.jpg#only-light){ loading=lazy }![A model-written dashboard, on named measures](../assets/examples/sandbox-semantic-layer-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sandbox-semantic-layer/)
 <div class="ex-card__body" markdown>
-**A model-written dashboard, on named measures** <span class="ex-card__tag">Sandbox</span>
+**A model-written dashboard, on named measures** <span class="ex-card__tag">2 · B</span>
 
 The smallest Host to read: generated dashboards, a hostile one, profiles, and the messages between frame and Host.
 
@@ -384,7 +445,7 @@ The smallest Host to read: generated dashboards, a hostile one, profiles, and th
 <div class="ex-card" markdown>
 [![A model-written dashboard, with direct SQL](../assets/examples/sandbox-direct-queries.jpg#only-light){ loading=lazy }![A model-written dashboard, with direct SQL](../assets/examples/sandbox-direct-queries-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sandbox-direct-queries/)
 <div class="ex-card__body" markdown>
-**A model-written dashboard, with direct SQL** <span class="ex-card__tag">Sandbox</span>
+**A model-written dashboard, with direct SQL** <span class="ex-card__tag">2 · A</span>
 
 SQL expressions checked by the Host, then run by DuckDB-WASM in the page.
 
@@ -395,7 +456,7 @@ SQL expressions checked by the Host, then run by DuckDB-WASM in the page.
 <div class="ex-card" markdown>
 [![Data from any API](../assets/examples/conference-proposals.jpg#only-light){ loading=lazy }![Data from any API](../assets/examples/conference-proposals-dark.jpg#only-dark){ loading=lazy }](../examples/conference-proposals.md)
 <div class="ex-card__body" markdown>
-**Data from any API** <span class="ex-card__tag">Static</span>
+**Data from any API** <span class="ex-card__tag">1 · A</span>
 
 Two JSON APIs read by the page: nested JSON made flat by a SQL view, rows fetched by a script.
 
@@ -412,7 +473,7 @@ Two JSON APIs read by the page: nested JSON made flat by a SQL view, rows fetche
 <div class="ex-card" markdown>
 [![React](../assets/examples/react.jpg#only-light){ loading=lazy }![React](../assets/examples/react-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/react-sandbox/)
 <div class="ex-card__body" markdown>
-**React** <span class="ex-card__tag">Sandbox</span>
+**React** <span class="ex-card__tag">1 · A, 2 · B</span>
 
 React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app on the FastAPI server.
 
@@ -423,7 +484,7 @@ React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app
 <div class="ex-card" markdown>
 [![Vue](../assets/examples/vue.jpg#only-light){ loading=lazy }![Vue](../assets/examples/vue-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/vue-static/)
 <div class="ex-card__body" markdown>
-**Vue** <span class="ex-card__tag">Static</span>
+**Vue** <span class="ex-card__tag">1 · A</span>
 
 The same dashboard in Vue 3, with bi-components/vue.
 
@@ -434,7 +495,7 @@ The same dashboard in Vue 3, with bi-components/vue.
 <div class="ex-card" markdown>
 [![Svelte](../assets/examples/svelte.jpg#only-light){ loading=lazy }![Svelte](../assets/examples/svelte-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/svelte-static/)
 <div class="ex-card__body" markdown>
-**Svelte** <span class="ex-card__tag">Static</span>
+**Svelte** <span class="ex-card__tag">1 · A</span>
 
 The same dashboard in SvelteKit: the tags as they are, no wrapper.
 
@@ -445,7 +506,7 @@ The same dashboard in SvelteKit: the tags as they are, no wrapper.
 <div class="ex-card" markdown>
 [![Docusaurus](../assets/examples/docusaurus.jpg#only-light){ loading=lazy }![Docusaurus](../assets/examples/docusaurus-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/docusaurus/)
 <div class="ex-card__body" markdown>
-**Docusaurus** <span class="ex-card__tag">Static</span>
+**Docusaurus** <span class="ex-card__tag">1 · A</span>
 
 Metrics documentation: each page says what a measure means, and shows it.
 
@@ -456,70 +517,11 @@ Metrics documentation: each page says what a measure means, and shows it.
 <div class="ex-card" markdown>
 [![Streamlit](../assets/examples/streamlit.jpg#only-light){ loading=lazy }![Streamlit](../assets/examples/streamlit-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/streamlit/)
 <div class="ex-card__body" markdown>
-**Streamlit** <span class="ex-card__tag">Sandbox</span>
+**Streamlit** <span class="ex-card__tag">2 · B</span>
 
 A conversation with the tools of an MCP server, and a sandboxed dashboard among native widgets.
 
 [Open live](https://unytics.io/bi-components/examples/streamlit/){ .md-button .md-button--primary } [How it is built](../examples/code/streamlit.md){ .md-button }
-</div>
-</div>
-
-<div class="ex-card ex-card--text" markdown>
-<div class="ex-card__body" markdown>
-**A Claude artifact** <span class="ex-card__tag">Sandbox</span>
-
-The page Claude writes for a dashboard to explore, answered by the MCP connector of whoever opens it.
-
-[Open live](../examples/claude-artifact.md){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
-</div>
-</div>
-
-</div>
-
-## In a chat
-
-<div class="ex-cards" markdown>
-
-<div class="ex-card" markdown>
-[![Vercel AI SDK](../assets/examples/ai-sdk.jpg#only-light){ loading=lazy }![Vercel AI SDK](../assets/examples/ai-sdk-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/ai-sdk/live)
-<div class="ex-card__body" markdown>
-**Vercel AI SDK** <span class="ex-card__tag">Sandbox</span>
-
-A Next.js chat: a tool checks the dashboard, the page draws it in a sandboxed frame.
-
-[Open live](https://unytics.io/bi-components/examples/ai-sdk/live){ .md-button .md-button--primary } [How it is built](../examples/code/ai-sdk.md){ .md-button }
-</div>
-</div>
-
-<div class="ex-card" markdown>
-[![Open WebUI](../assets/open-webui.png){ loading=lazy }](../examples/code/open-webui.md)
-<div class="ex-card__body" markdown>
-**Open WebUI** <span class="ex-card__tag">Sandbox</span>
-
-The open-source chat, with any model: a tool server checks the dashboard and shows it.
-
-[Open live](../examples/code/open-webui.md){ .md-button .md-button--primary } [How it is built](../examples/code/open-webui.md){ .md-button }
-</div>
-</div>
-
-<div class="ex-card ex-card--text" markdown>
-<div class="ex-card__body" markdown>
-**An MCP App** <span class="ex-card__tag">Sandbox</span>
-
-An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
-
-[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
-</div>
-</div>
-
-<div class="ex-card" markdown>
-[![A2UI, json-render, Markdoc](../assets/examples/generative-ui.jpg#only-light){ loading=lazy }![A2UI, json-render, Markdoc](../assets/examples/generative-ui-dark.jpg#only-dark){ loading=lazy }](../examples/generative-ui/README.md)
-<div class="ex-card__body" markdown>
-**A2UI, json-render, Markdoc** <span class="ex-card__tag">Sandbox</span>
-
-One recorded conversation in three formats of generative UI, each reply checked by the validator.
-
-[Open live](../examples/generative-ui/README.md){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui){ .md-button }
 </div>
 </div>
 
@@ -811,10 +813,10 @@ The chats run on the FastAPI server. To put one on another engine, change its `r
 
 ---
 
-Page: Playground · sandbox
+Page: Playground · 2 · B
 Address: https://unytics.io/bi-components/examples/code/server/
 
-# Playground · sandbox: the example server
+# Playground · 2 · B: the example server
 
 One FastAPI app, one container, one Cloud Run service. It serves the **playground**, a conversation as in Claude whose model calls the tools of an MCP server, and that **MCP server** itself (`https://unytics.io/bi-components/examples/mcp-app/mcp`, streamable HTTP, read-only, no authentication), whose answers are dashboards drawn in the conversation by the clients of MCP Apps.
 
@@ -894,10 +896,10 @@ The stores are in memory, so the online service runs **one instance at most**. W
 
 ---
 
-Page: Sales dashboard · static
+Page: Sales dashboard · 1 · A
 Address: https://unytics.io/bi-components/examples/code/sales-dashboard/
 
-# Sales dashboard · static
+# Sales dashboard · 1 · A
 
 One HTML page: a CSV file loaded into DuckDB-WASM, and components that each ask for their figures with a SQL expression on the table. No server, no build.
 
@@ -937,10 +939,10 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ---
 
-Page: Sales dashboard · sandbox
+Page: Sales dashboard · 2 · A
 Address: https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/
 
-# Sales dashboard · sandbox
+# Sales dashboard · 2 · A
 
 The sales dashboard, as if a model had written it: it runs in a sealed frame with no network. The page, the Host, checks each query, then its own DuckDB-WASM answers. The frame never sees the file, only the rows of its queries.
 
@@ -975,10 +977,10 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ---
 
-Page: Metrics explorer · static
+Page: Metrics explorer · 1 · A
 Address: https://unytics.io/bi-components/examples/code/metrics-explorer/
 
-# Metrics explorer · static
+# Metrics explorer · 1 · A
 
 One tag, `<metrics-explorer>`, explores every measure of a file of measures by every dimension: leaderboards, a detail over time, a period. DuckDB-WASM answers in the browser. No server, no build.
 
@@ -1017,12 +1019,264 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ---
 
-Page: Conference proposals · static
+Page: Claude artifact · 3 · B
+Address: https://unytics.io/bi-components/examples/claude-artifact/
+
+# A live dashboard in a Claude artifact
+
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/claude-chatgpt.md)
+
+A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../reference/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
+
+## The page
+
+The tags of a live dashboard, on the named measures of the server (`revenue`, `orders`, `avg_order_value`...; dimensions `country`, `channel`, `category`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
+
+<h1>Sales</h1>
+<period-filter default="this_month"></period-filter>
+<value-filter dimension="country"></value-filter>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="orders"></score-card>
+  <score-card measure="avg_order_value"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="category"></bar-chart>
+<line-chart measure="revenue" time="day"></line-chart>
+```
+
+The period follows the calendar: `this_month` is always the current month, and the data of the example end yesterday. Two dates (`default="2026-11-01, 2026-11-30"`) give a fixed period.
+
+## The capability
+
+The artifact declares the connector it calls, by its name in Claude, and the one tool the page uses:
+
+```json
+{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}
+```
+
+`Sales MCP` stands for the name you gave the connector in Claude. Claude may ask the viewer to allow it (the page then shows "Allow"); `listTools()` only lists the declared connectors they have, and the first that has `run_queries` answers. A viewer without a connector of that name sees "None of your connectors answers run_queries...".
+
+## Ask Claude for one
+
+1. Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): `https://unytics.io/bi-components/examples/mcp-app/mcp`, or your own. Turn it on in the conversation.
+2. Ask: "Make me a dashboard of revenue by category, with a period filter, as an artifact."
+3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
+4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
+
+The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Claude and ChatGPT](../guides/claude-chatgpt.md).
+
+## Limits
+
+- The script line needs that version of `bi-components` on npm, which jsDelivr serves.
+- The page uses the first declared connector that has `run_queries`; removing the connector shows no figure.
+- More in [MCP Apps, A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact).
+
+---
+
+Page: AI SDK · 2 · B
+Address: https://unytics.io/bi-components/examples/code/ai-sdk/
+
+# AI SDK · 2 · B
+
+A chat in Next.js on the [Vercel AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel this year": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](https://unytics.io/bi-components/reference/generative-ai/#json-instead-of-html), the tool checks it, and the page draws it with `embedDashboard`. A dashboard with errors goes back to the model, which corrects it.
+
+[Open live](https://unytics.io/bi-components/examples/ai-sdk/live), with recorded answers. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) · [All examples](https://unytics.io/bi-components/examples/)
+
+## What it is for
+
+A dashboard as the result of a tool, in a chat you build. The model sees the names of the measures only, never SQL. The guide: [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
+
+## How it works
+
+![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
+
+```json
+{ "dashboard": [
+  { "tag": "score-card", "measure": "revenue", "compare": "year" },
+  { "tag": "bar-chart", "measure": "revenue", "by": "country" }
+] }
+```
+
+1. `streamText` gives the model the tool, its input schema and the instructions: the components reference and the measures.
+2. `showDashboard` checks the input with `validateDashboardJson`; a call whose output says `shown` is drawn from its input, in a sandboxed frame.
+3. The frame's queries go to `app/api/queries` in one `POST` per render. Each is checked by `sanitizeSpec`, then by the file of measures, and DuckDB answers on the server.
+
+## Run it locally
+
+From a clone of the repository (the example imports `src/` and `dist/` of the repository):
+
+```bash
+npm ci && npm run build                          # at the root: dist/
+cd docs/examples/ai-sdk && npm install
+MODEL=provider/model-name AI_GATEWAY_API_KEY=... npm run dev    # http://localhost:3000
+```
+
+`MODEL` is a model of the [AI Gateway](https://vercel.com/docs/ai-gateway). To call a provider directly, install its package and give its model to `streamText` in `app/api/chat/route.ts`.
+
+Without `MODEL`, the chat runs in **recorded mode**: `lib/recorded.mjs` replays answers to three suggested questions, step by step. Everything after the model is real: the first recorded dashboard names `turnover`, which does not exist, is refused, and the next step corrects it. The live version is this mode, with no key: the `Dockerfile`, deployed by `deploy-example-apps.yml` (`output: 'standalone'`, `BASE_PATH` at build time).
+
+## Key files
+
+| File | Role |
+|---|---|
+| `lib/dashboard.mjs` | The tool without the SDK: description, input (`dashboardJsonSchema`), instructions, `showDashboard` |
+| `app/api/chat/route.ts` | The model, with `streamText` and the tool |
+| `app/page.tsx`, `components/Chat.tsx` | The conversation, with `useChat`; the recorded questions without a model |
+| `components/Dashboard.tsx` | `embedDashboard(element, { json, resolveQuery })` |
+| `lib/queries.mjs` | `resolveQuery`: the queries of one render in one request |
+| `app/api/queries/route.ts`, `lib/engine.mjs` | The engine: the file of measures of the examples on `orders.csv`, in DuckDB |
+| `app/bi-components/[file]/route.ts` | Serves `dist/`: the `bi-components.js` each frame loads, with the CORS header a frame needs |
+
+`tests/bridges_examples.test.mjs` checks the schema, a dashboard shown and one refused, the batching, the engine and the recorded answers, without a key. `tests/example_apps.live.mjs` runs the image in Chromium in CI and after each deploy. A real model was not called.
+
+## Swap a piece
+
+- **Your engine**: replace `lib/engine.mjs`; the tool and the page do not change.
+- **Your library build**: in your app, import `bi-components` from the package and serve `bi-components.js` from it, or from jsDelivr with a pinned version.
+
+---
+
+Page: Open WebUI · 2 · B
+Address: https://unytics.io/bi-components/examples/code/open-webui/
+
+# Open WebUI · 2 · B
+
+[Open WebUI](https://openwebui.com) is an open-source chat interface, run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. With this tool server, "show me revenue by country and by channel" answers with a live dashboard in the conversation: charts that filter each other, answered by a file of measures, within the rights of the user.
+
+It needs a model and an account, so it is not deployed: [watch the video](https://unytics.io/bi-components/assets/open-webui.mp4) (34 s, a recorded model). [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) · [All examples](https://unytics.io/bi-components/examples/)
+
+![A dashboard in Open WebUI](https://unytics.io/bi-components/assets/open-webui.png)
+
+## What it is for
+
+Dashboards in the chat your company already runs. The model writes tags and names measures: never SQL, never the page that runs in Open WebUI. The guide: [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
+
+## How it works
+
+![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
+
+1. The model calls `bi_components_reference` (the tags, the measures, the scope of the user), then `show_dashboard(html)`. The server validates it: refused, the problems go back to the model, which calls again.
+2. Accepted, the server answers a page of HTML with `Content-Disposition: inline`, which Open WebUI shows in a frame with an opaque origin. That page, `dashboard.html`, is written by the server and holds the token of the queries.
+3. The HTML of the model runs one frame further down, in `<iframe sandbox="allow-scripts">` with no network. `embedDashboard` checks each query and sends it to `POST /queries`: names only, the rights of the user.
+
+**Why a tool server.** Of the four ways Open WebUI 0.14.0 shows rich results, only an OpenAPI tool server has an address that can answer the queries after the dashboard is shown. A Python tool has none; an MCP App asks the user to confirm each `tools/call`, so every click; an HTML artifact is unchecked and has no engine.
+
+**Security.** The frame of the dashboard never sees the token. Open WebUI forwards the email of the user (`ENABLE_FORWARD_USER_INFO_HEADERS=true`); `rights_for` gives the rights, which the token signs with an expiry. The tools need `TOOL_KEY`. A dashboard cannot write in the conversation: Open WebUI drops prompt messages from frames it did not create. Leave the user setting **iframe Sandbox Allow Same Origin** off. Left to you: a real `rights_for`, a `SECRET` that survives restarts, HTTPS.
+
+## Run it locally
+
+With Docker, from this folder (Ollama on this machine, or the recorded model):
+
+```bash
+docker compose up                                                                           # http://localhost:3000
+OPENAI_API_BASE_URL=https://api.example.com/v1 OPENAI_API_KEY=... docker compose up         # another endpoint
+OPENAI_API_BASE_URL=http://recorded-model:8099/v1 docker compose --profile recorded up      # no model
+```
+
+Create the admin account, choose a model that calls tools, turn on **BI Components** under `+` in the message box, and ask for a dashboard. `TOOL_SERVER_CONNECTIONS` is read at the first start only: later, change the connection in Admin Panel, Settings, External Tools, or `docker compose down -v`.
+
+Without Docker: `uvicorn server:app --port 8765`, then `pip install open-webui==0.14.0 && open-webui serve`, and add an OpenAPI connection to `http://localhost:8765` in External Tools.
+
+| Variable | |
+|---|---|
+| `PUBLIC_URL` | The tool server, for the browser of the user (`http://localhost:8765`). HTTPS when Open WebUI is. |
+| `TOOL_KEY` | The key Open WebUI sends (`dev-key`). Change it. |
+| `SECRET` | Signs the tokens of the queries. Random at each start by default. |
+| `TOKEN_TTL` | How long a dashboard keeps answering, in seconds (8 hours). |
+
+## Key files
+
+| File | Role |
+|---|---|
+| `server.py` | The tool server (FastAPI): the two tools in its OpenAPI document, `POST /queries`, the files of the library |
+| `dashboard.html` | The page shown for an accepted dashboard: `embedDashboard`, the queries to the server |
+| `docker-compose.yml`, `Dockerfile` | Open WebUI 0.14.0 and the tool server |
+| `fake_model.py`, `recorded_conversation.json` | A recorded model: an OpenAI-compatible endpoint that replays a refused dashboard, then the corrected one |
+| `test_open_webui.py` | The tool server without Open WebUI or a model: `python -m unittest docs/examples/open-webui/test_open_webui.py` |
+| `screenshot.mjs`, `record_video.mjs` | The screenshot and the video, with Playwright in Open WebUI |
+
+Checked on 8 December 2026 with Open WebUI 0.14.0 and the recorded model, in Chromium: the refusal reached the model, the corrected dashboard was shown, a click on France filtered the other charts, Belgium never appeared, and a script posting `input:prompt` to the parents put nothing in the message box. Not checked: a real model, the Docker images.
+
+<details><summary>Record the video</summary>
+
+Without Docker and without accounts (`WEBUI_AUTH=False`), from this folder, with an empty `DATA_DIR`:
+
+```bash
+DELAY=1.5 PORT=8099 python fake_model.py &                     # the recorded model, at the pace of a model
+PUBLIC_URL=http://localhost:8765 TOOL_KEY=dev-key uvicorn server:app --port 8765 &
+DATA_DIR=/tmp/owui WEBUI_AUTH=False ENABLE_FORWARD_USER_INFO_HEADERS=true OFFLINE_MODE=true ENABLE_OLLAMA_API=false \
+  OPENAI_API_BASE_URL=http://localhost:8099/v1 OPENAI_API_KEY=none \
+  TOOL_SERVER_CONNECTIONS='[{"type": "openapi", "url": "http://localhost:8765", "path": "openapi.json", "auth_type": "bearer", "key": "dev-key", "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]}, "info": {"id": "bi-components", "name": "BI Components"}}]' \
+  open-webui serve --port 8080 &
+OPEN_WEBUI=http://localhost:8080 node record_video.mjs out     # then the ffmpeg commands at the top of record_video.mjs
+```
+
+</details>
+
+---
+
+Page: Generative UI · 2 · A
+Address: https://unytics.io/bi-components/examples/generative-ui/
+
+# Generative UI: A2UI, json-render and Markdoc
+
+An agent does not always answer with a whole dashboard. In a chat built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev), it places components next to the other components of the interface: a card, a text, a button, and a bar chart of BI Components. In [Markdoc](https://markdoc.dev), it writes sentences with tags where a figure or a chart is needed. In every case the agent names measures and dimensions; the engine of the page computes the figures.
+
+![A model writes; the validator checks; the frame shows it and asks for measures by name; the engine of the page answers](../../assets/diagrams/genai.svg)
+
+These three pages are one recorded conversation, written three times. Same questions, same measures, same data: open them side by side to compare the formats.
+
+| Page | The agent writes | Drawn by |
+|---|---|---|
+| [A conversation in A2UI](a2ui.html) | A2UI 1.0 messages (`createSurface`, `updateComponents`), with the [A2UI catalog](../../reference/generative-ui-catalogs.md#a2ui) of BI Components and the basic catalog of A2UI (`Card`, `Column`, `Row`, `Text`, `Button`) | the Lit renderer of A2UI |
+| [A conversation in json-render](json-render.html) | json-render specs, with the [json-render catalog](../../reference/generative-ui-catalogs.md#json-render) of BI Components and components of the application (`Card`, `Stack`, `Text`, `Button`) | the React renderer of json-render |
+| [A conversation in Markdoc](markdoc.html) | Markdoc text: sentences, the [Markdoc tags](../../reference/generative-ui-catalogs.md#markdoc) of BI Components, and one tag of the application (`{% ask-agent %}`, a button) | Markdoc, to HTML |
+
+No model and no key: the replies are recorded. Everything after the model is real: each reply is checked by the validator, drawn by the real renderer, and its queries are answered in the page by DuckDB-WASM, on the [sample orders](https://github.com/unytics/bi-components/tree/main/docs/examples/data) and their file of measures.
+
+## What each turn shows
+
+1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% inline-value %}`).
+2. **Where does the revenue come from?** A horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a button that sends an action to the agent.
+3. **Do the countries with a bigger basket sell more?** A scatter chart and a histogram. The first reply names a measure that does not exist: the validator refuses it, the problem goes back to the agent (with the id of its component, or its line in the Markdoc text), and the corrected reply is drawn.
+4. **I want to look at one channel and one period.** A period filter, a value filter and a table. The page has one connection: the filters drive every answer above.
+5. **The viewer clicks a filter.** The action goes to the agent and is shown in the transcript; the agent's recorded answer to it is drawn.
+
+Open "What the agent sent" under each answer to read the messages, the spec or the text. At the bottom of each page, the instructions of the catalog: what the agent is given in its prompt.
+
+## The files
+
+- `a2ui.js`, `json-render.js`, `markdoc.js`: one file per format. Each comment at the top lists what an application does, in order: the catalog for its measures, each reply checked (`validateA2ui`, `validateSpec`, `validateMarkdoc`), the reply drawn, what the viewer does sent back to the agent.
+- `a2ui-conversation.json`, `json-render-conversation.json`, `markdoc-conversation.json`: the recorded replies, turn by turn.
+- `transcript.js`: the transcript shared by the three pages: the question, what the agent sent, what the validator sent back, the answer.
+- `a2ui.html`, `json-render.html`, `markdoc.html`, `conversation.css`: the pages. Each holds one `<source-table>`, the connection of the application for every answer.
+
+The unit tests check every recorded reply with the validators (`tests/catalogs.test.mjs`, `tests/markdoc.test.mjs`); the browser tests open the three pages (`tests/e2e/run.mjs`, "conversation").
+
+## Run them locally
+
+The pages import npm packages (A2UI, Lit, json-render, React, Markdoc): they are bundled by `npm run build:examples`. From the root of the repository:
+
+``` bash
+npm ci && npm run build && npm run build:examples
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000/docs/examples/generative-ui/a2ui.html>.
+
+Guide: [A2UI, json-render and Markdoc catalogs](../../reference/generative-ui-catalogs.md). To choose between these formats, a tool that takes a whole dashboard, and a sandbox: [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../../compare/generative-ui.md).
+
+---
+
+Page: Conference proposals · 1 · A
 Address: https://unytics.io/bi-components/examples/conference-proposals/
 
 # Data from any API
 
-<span class="setup__tag">1 · Static page</span>
+<span class="setup__tag">1 · A: you write, the browser answers</span>
 
 [Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) · [Guide](../components.md#source-table)
 
@@ -1172,10 +1426,10 @@ customElements.whenDefined('source-table').then(load_data);
 
 ---
 
-Page: Named measures · sandbox
+Page: Named measures · 2 · B
 Address: https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/
 
-# Named measures · sandbox
+# Named measures · 2 · B
 
 A Host page and a dashboard written by a model, in a sealed frame. The dashboard asks for measures by name; the Host checks each query and answers it with the rights of the profile. A log shows every message between the frame and the Host.
 
@@ -1212,15 +1466,15 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ## Swap a piece
 
-- **A real engine**: replace the mock by a call to your server ([FastAPI · sandbox](https://unytics.io/bi-components/examples/code/fastapi-sandbox/)) or to Cube ([Cube · sandbox](https://unytics.io/bi-components/examples/code/cube-sandbox/)).
-- **SQL instead of names**: [Direct SQL · sandbox](https://unytics.io/bi-components/examples/code/sandbox-direct-queries/).
+- **A real engine**: replace the mock by a call to your server ([FastAPI · 2 · B](https://unytics.io/bi-components/examples/code/fastapi-sandbox/)) or to Cube ([Cube · 2 · C](https://unytics.io/bi-components/examples/code/cube-sandbox/)).
+- **SQL instead of names**: [Direct SQL · 2 · A](https://unytics.io/bi-components/examples/code/sandbox-direct-queries/).
 
 ---
 
-Page: Direct SQL · sandbox
+Page: Direct SQL · 2 · A
 Address: https://unytics.io/bi-components/examples/code/sandbox-direct-queries/
 
-# Direct SQL · sandbox
+# Direct SQL · 2 · A
 
 A dashboard written by a model with SQL expressions instead of names of measures, in a sealed frame. The page, the Host, checks each expression against the columns of the table, then runs it in its own DuckDB-WASM. The SQL it ran is shown under the controls.
 
@@ -1255,16 +1509,16 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ## Swap a piece
 
-- **Named measures**: [Named measures · sandbox](https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/), where the model cannot write SQL.
+- **Named measures**: [Named measures · 2 · B](https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/), where the model cannot write SQL.
 
 ---
 
-Page: FastAPI · backend
+Page: FastAPI · 1 · B
 Address: https://unytics.io/bi-components/examples/fastapi-direct/
 
 # A dashboard on a FastAPI backend
 
-<span class="setup__tag">2 · Your backend</span>
+<span class="setup__tag">1 · B: you write, your server answers</span>
 
 Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) · [Guide](../guides/your-server.md)
 
@@ -1362,10 +1616,10 @@ The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboar
 
 ---
 
-Page: FastAPI · sandbox
+Page: FastAPI · 2 · B
 Address: https://unytics.io/bi-components/examples/code/fastapi-sandbox/
 
-# FastAPI · sandbox
+# FastAPI · 2 · B
 
 The reference dashboard of the examples, as if written by someone else, in a sealed frame. The page, the Host, sends each query of the frame to a FastAPI server, with who is looking; the server applies the rights of that profile.
 
@@ -1407,7 +1661,7 @@ npm run serve      # http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=ht
 
 ---
 
-Page: Cube · static
+Page: Cube · 1 · C
 Address: https://unytics.io/bi-components/examples/cube/
 
 # Cube: from the browser, or through your backend
@@ -1418,7 +1672,7 @@ One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, 
 
 ## From the browser
 
-<span class="setup__tag">1 · Static page</span>
+<span class="setup__tag">1 · C: you write, Cube answers</span>
 
 The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API ([guide](../reference/semantic-layers.md#from-the-browser)).
 
@@ -1497,9 +1751,9 @@ The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`
 
 ## Through your backend
 
-<span class="setup__tag">2 · Your backend</span>
+<span class="setup__tag">1 · B: you write, your server answers</span>
 
-The same dashboard, answered by Cube through a FastAPI server that checks each query and applies the countries of the viewer. It runs on your machine: [Cube · backend](code/cube.md), with its diagram, its files and how to run it.
+The same dashboard, answered by Cube through a FastAPI server that checks each query and applies the countries of the viewer. It runs on your machine: [Cube · 1 · B](code/cube.md), with its diagram, its files and how to run it.
 
 ![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
 
@@ -1516,10 +1770,10 @@ The same dashboard, answered by Cube through a FastAPI server that checks each q
 
 ---
 
-Page: Cube · backend
+Page: Cube · 1 · B
 Address: https://unytics.io/bi-components/examples/code/cube/
 
-# Cube · backend
+# Cube · 1 · B
 
 The dashboard of the FastAPI example, answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue">` asks for `revenue`, and the Python package (`bi_components.cube`) turns each query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
 
@@ -1587,10 +1841,10 @@ PYTHONPATH=python/src python -c "from bi_components.cube import cube_token; prin
 
 ---
 
-Page: Cube · sandbox
+Page: Cube · 2 · C
 Address: https://unytics.io/bi-components/examples/code/cube-sandbox/
 
-# Cube · sandbox
+# Cube · 2 · C
 
 The dashboard of the Cube example, as if written by someone else (a model, another user), in a frame with no network and no token. The page, the Host, asks Cube for each query of the frame, with the token of the viewer.
 
@@ -1625,10 +1879,10 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ---
 
-Page: Supabase · static
+Page: Supabase · 1 · C
 Address: https://unytics.io/bi-components/examples/code/supabase/
 
-# Supabase · static
+# Supabase · 1 · C
 
 Two accounts, Store North and Store South, and one dashboard. Switch accounts and the numbers change: Postgres filters the rows by the claim `app_metadata.store` of the user's JWT. The page calls the Supabase project directly. No server of ours.
 
@@ -1676,10 +1930,10 @@ The first line creates the two accounts; the secret key stays on your machine. C
 
 ---
 
-Page: Supabase · sandbox
+Page: Supabase · 2 · C
 Address: https://unytics.io/bi-components/examples/code/supabase-sandbox/
 
-# Supabase · sandbox
+# Supabase · 2 · C
 
 The Supabase demo, with its dashboard in a sandboxed frame: the dashboard could be written by a model. The page signs in, then answers each query of the frame by calling `bi.bi_query` with the JWT of the user. No server of ours.
 
@@ -1715,10 +1969,10 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ---
 
-Page: React · static
+Page: React · 1 · A
 Address: https://unytics.io/bi-components/examples/code/react-static/
 
-# React · static
+# React · 1 · A
 
 A React 19 app built with Vite. The reference dashboard of the examples, written with the React components of the library (`bi-components/react`), on DuckDB-WASM in the browser. No server.
 
@@ -1764,10 +2018,10 @@ npm run dev
 
 ---
 
-Page: React · sandbox
+Page: React · 2 · B
 Address: https://unytics.io/bi-components/examples/code/react-sandbox/
 
-# React · sandbox
+# React · 2 · B
 
 A React 19 app built with Vite. A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `SandboxedDashboard` of `bi-components/react`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 
@@ -1813,10 +2067,10 @@ cd docs/examples/react-sandbox && npm ci && npm run dev
 
 ---
 
-Page: Vue · static
+Page: Vue · 1 · A
 Address: https://unytics.io/bi-components/examples/code/vue-static/
 
-# Vue · static
+# Vue · 1 · A
 
 A Vue 3 app built with Vite (`<script setup>`). The reference dashboard of the examples, written with the Vue components of the library (`bi-components/vue`), on DuckDB-WASM in the browser. No server.
 
@@ -1862,10 +2116,10 @@ npm run dev
 
 ---
 
-Page: Vue · sandbox
+Page: Vue · 2 · B
 Address: https://unytics.io/bi-components/examples/code/vue-sandbox/
 
-# Vue · sandbox
+# Vue · 2 · B
 
 A Vue 3 app built with Vite (`<script setup>`). A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `SandboxedDashboard` of `bi-components/vue`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 
@@ -1911,10 +2165,10 @@ cd docs/examples/vue-sandbox && npm ci && npm run dev
 
 ---
 
-Page: Svelte · static
+Page: Svelte · 1 · A
 Address: https://unytics.io/bi-components/examples/code/svelte-static/
 
-# Svelte · static
+# Svelte · 1 · A
 
 A Svelte 5 app on SvelteKit, prerendered with `adapter-static`. The reference dashboard of the examples, written as plain tags in a `.svelte` file, on DuckDB-WASM in the browser. No wrapper, no server.
 
@@ -1959,10 +2213,10 @@ npm run dev
 
 ---
 
-Page: Svelte · sandbox
+Page: Svelte · 2 · B
 Address: https://unytics.io/bi-components/examples/code/svelte-sandbox/
 
-# Svelte · sandbox
+# Svelte · 2 · B
 
 A Svelte 5 app on SvelteKit. A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `embedDashboard`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 
@@ -2006,10 +2260,10 @@ cd docs/examples/svelte-sandbox && npm ci && npm run dev
 
 ---
 
-Page: Docusaurus · static
+Page: Docusaurus · 1 · A
 Address: https://unytics.io/bi-components/examples/code/docusaurus/
 
-# Docusaurus · static
+# Docusaurus · 1 · A
 
 A Docusaurus 3 site that documents the metrics of a shop. Each page is MDX: what a metric means, then its figures, live, drawn by the React components of the library (`bi-components/react`) on DuckDB-WASM in the browser. No server.
 
@@ -2057,10 +2311,10 @@ npm start                                        # http://localhost:3000/bi-comp
 
 ---
 
-Page: Streamlit · sandbox
+Page: Streamlit · 2 · B
 Address: https://unytics.io/bi-components/examples/code/streamlit/
 
-# Streamlit · sandbox
+# Streamlit · 2 · B
 
 A conversation in the way of the playground and of Claude, and a live dashboard among native Streamlit widgets. A select box chooses the viewer, whose rights apply to every figure; a toggle switches the theme of the dashboards.
 
@@ -2114,258 +2368,6 @@ From its folder, Streamlit reads `.streamlit/config.toml`: the colours of the pl
 - **Your model**: write `ask(*, system, messages, tools)` returning `{"text", "tool_calls"}`, and name it: `BIC_MODEL=my_models:ask streamlit run app.py`. The same function runs the [playground](https://unytics.io/bi-components/examples/playground/).
 - **Events**: `BIC_EVENTS_FILE=events.jsonl` writes each question, each call of `query_data` (the names, never a row) and the events of the dashboards. See [Evaluations](https://unytics.io/bi-components/guides/evals/).
 - **Your engine**: change what `resolve_query` calls.
-
----
-
-Page: AI SDK · sandbox
-Address: https://unytics.io/bi-components/examples/code/ai-sdk/
-
-# AI SDK · sandbox
-
-A chat in Next.js on the [Vercel AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel this year": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](https://unytics.io/bi-components/reference/generative-ai/#json-instead-of-html), the tool checks it, and the page draws it with `embedDashboard`. A dashboard with errors goes back to the model, which corrects it.
-
-[Open live](https://unytics.io/bi-components/examples/ai-sdk/live), with recorded answers. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) · [All examples](https://unytics.io/bi-components/examples/)
-
-## What it is for
-
-A dashboard as the result of a tool, in a chat you build. The model sees the names of the measures only, never SQL. The guide: [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
-
-## How it works
-
-![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
-
-```json
-{ "dashboard": [
-  { "tag": "score-card", "measure": "revenue", "compare": "year" },
-  { "tag": "bar-chart", "measure": "revenue", "by": "country" }
-] }
-```
-
-1. `streamText` gives the model the tool, its input schema and the instructions: the components reference and the measures.
-2. `showDashboard` checks the input with `validateDashboardJson`; a call whose output says `shown` is drawn from its input, in a sandboxed frame.
-3. The frame's queries go to `app/api/queries` in one `POST` per render. Each is checked by `sanitizeSpec`, then by the file of measures, and DuckDB answers on the server.
-
-## Run it locally
-
-From a clone of the repository (the example imports `src/` and `dist/` of the repository):
-
-```bash
-npm ci && npm run build                          # at the root: dist/
-cd docs/examples/ai-sdk && npm install
-MODEL=provider/model-name AI_GATEWAY_API_KEY=... npm run dev    # http://localhost:3000
-```
-
-`MODEL` is a model of the [AI Gateway](https://vercel.com/docs/ai-gateway). To call a provider directly, install its package and give its model to `streamText` in `app/api/chat/route.ts`.
-
-Without `MODEL`, the chat runs in **recorded mode**: `lib/recorded.mjs` replays answers to three suggested questions, step by step. Everything after the model is real: the first recorded dashboard names `turnover`, which does not exist, is refused, and the next step corrects it. The live version is this mode, with no key: the `Dockerfile`, deployed by `deploy-example-apps.yml` (`output: 'standalone'`, `BASE_PATH` at build time).
-
-## Key files
-
-| File | Role |
-|---|---|
-| `lib/dashboard.mjs` | The tool without the SDK: description, input (`dashboardJsonSchema`), instructions, `showDashboard` |
-| `app/api/chat/route.ts` | The model, with `streamText` and the tool |
-| `app/page.tsx`, `components/Chat.tsx` | The conversation, with `useChat`; the recorded questions without a model |
-| `components/Dashboard.tsx` | `embedDashboard(element, { json, resolveQuery })` |
-| `lib/queries.mjs` | `resolveQuery`: the queries of one render in one request |
-| `app/api/queries/route.ts`, `lib/engine.mjs` | The engine: the file of measures of the examples on `orders.csv`, in DuckDB |
-| `app/bi-components/[file]/route.ts` | Serves `dist/`: the `bi-components.js` each frame loads, with the CORS header a frame needs |
-
-`tests/bridges_examples.test.mjs` checks the schema, a dashboard shown and one refused, the batching, the engine and the recorded answers, without a key. `tests/example_apps.live.mjs` runs the image in Chromium in CI and after each deploy. A real model was not called.
-
-## Swap a piece
-
-- **Your engine**: replace `lib/engine.mjs`; the tool and the page do not change.
-- **Your library build**: in your app, import `bi-components` from the package and serve `bi-components.js` from it, or from jsDelivr with a pinned version.
-
----
-
-Page: Open WebUI · sandbox
-Address: https://unytics.io/bi-components/examples/code/open-webui/
-
-# Open WebUI · sandbox
-
-[Open WebUI](https://openwebui.com) is an open-source chat interface, run on your own server, with any model: Ollama, or an OpenAI-compatible endpoint. With this tool server, "show me revenue by country and by channel" answers with a live dashboard in the conversation: charts that filter each other, answered by a file of measures, within the rights of the user.
-
-It needs a model and an account, so it is not deployed: [watch the video](https://unytics.io/bi-components/assets/open-webui.mp4) (34 s, a recorded model). [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) · [All examples](https://unytics.io/bi-components/examples/)
-
-![A dashboard in Open WebUI](https://unytics.io/bi-components/assets/open-webui.png)
-
-## What it is for
-
-Dashboards in the chat your company already runs. The model writes tags and names measures: never SQL, never the page that runs in Open WebUI. The guide: [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
-
-## How it works
-
-![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
-
-1. The model calls `bi_components_reference` (the tags, the measures, the scope of the user), then `show_dashboard(html)`. The server validates it: refused, the problems go back to the model, which calls again.
-2. Accepted, the server answers a page of HTML with `Content-Disposition: inline`, which Open WebUI shows in a frame with an opaque origin. That page, `dashboard.html`, is written by the server and holds the token of the queries.
-3. The HTML of the model runs one frame further down, in `<iframe sandbox="allow-scripts">` with no network. `embedDashboard` checks each query and sends it to `POST /queries`: names only, the rights of the user.
-
-**Why a tool server.** Of the four ways Open WebUI 0.14.0 shows rich results, only an OpenAPI tool server has an address that can answer the queries after the dashboard is shown. A Python tool has none; an MCP App asks the user to confirm each `tools/call`, so every click; an HTML artifact is unchecked and has no engine.
-
-**Security.** The frame of the dashboard never sees the token. Open WebUI forwards the email of the user (`ENABLE_FORWARD_USER_INFO_HEADERS=true`); `rights_for` gives the rights, which the token signs with an expiry. The tools need `TOOL_KEY`. A dashboard cannot write in the conversation: Open WebUI drops prompt messages from frames it did not create. Leave the user setting **iframe Sandbox Allow Same Origin** off. Left to you: a real `rights_for`, a `SECRET` that survives restarts, HTTPS.
-
-## Run it locally
-
-With Docker, from this folder (Ollama on this machine, or the recorded model):
-
-```bash
-docker compose up                                                                           # http://localhost:3000
-OPENAI_API_BASE_URL=https://api.example.com/v1 OPENAI_API_KEY=... docker compose up         # another endpoint
-OPENAI_API_BASE_URL=http://recorded-model:8099/v1 docker compose --profile recorded up      # no model
-```
-
-Create the admin account, choose a model that calls tools, turn on **BI Components** under `+` in the message box, and ask for a dashboard. `TOOL_SERVER_CONNECTIONS` is read at the first start only: later, change the connection in Admin Panel, Settings, External Tools, or `docker compose down -v`.
-
-Without Docker: `uvicorn server:app --port 8765`, then `pip install open-webui==0.14.0 && open-webui serve`, and add an OpenAPI connection to `http://localhost:8765` in External Tools.
-
-| Variable | |
-|---|---|
-| `PUBLIC_URL` | The tool server, for the browser of the user (`http://localhost:8765`). HTTPS when Open WebUI is. |
-| `TOOL_KEY` | The key Open WebUI sends (`dev-key`). Change it. |
-| `SECRET` | Signs the tokens of the queries. Random at each start by default. |
-| `TOKEN_TTL` | How long a dashboard keeps answering, in seconds (8 hours). |
-
-## Key files
-
-| File | Role |
-|---|---|
-| `server.py` | The tool server (FastAPI): the two tools in its OpenAPI document, `POST /queries`, the files of the library |
-| `dashboard.html` | The page shown for an accepted dashboard: `embedDashboard`, the queries to the server |
-| `docker-compose.yml`, `Dockerfile` | Open WebUI 0.14.0 and the tool server |
-| `fake_model.py`, `recorded_conversation.json` | A recorded model: an OpenAI-compatible endpoint that replays a refused dashboard, then the corrected one |
-| `test_open_webui.py` | The tool server without Open WebUI or a model: `python -m unittest docs/examples/open-webui/test_open_webui.py` |
-| `screenshot.mjs`, `record_video.mjs` | The screenshot and the video, with Playwright in Open WebUI |
-
-Checked on 8 December 2026 with Open WebUI 0.14.0 and the recorded model, in Chromium: the refusal reached the model, the corrected dashboard was shown, a click on France filtered the other charts, Belgium never appeared, and a script posting `input:prompt` to the parents put nothing in the message box. Not checked: a real model, the Docker images.
-
-<details><summary>Record the video</summary>
-
-Without Docker and without accounts (`WEBUI_AUTH=False`), from this folder, with an empty `DATA_DIR`:
-
-```bash
-DELAY=1.5 PORT=8099 python fake_model.py &                     # the recorded model, at the pace of a model
-PUBLIC_URL=http://localhost:8765 TOOL_KEY=dev-key uvicorn server:app --port 8765 &
-DATA_DIR=/tmp/owui WEBUI_AUTH=False ENABLE_FORWARD_USER_INFO_HEADERS=true OFFLINE_MODE=true ENABLE_OLLAMA_API=false \
-  OPENAI_API_BASE_URL=http://localhost:8099/v1 OPENAI_API_KEY=none \
-  TOOL_SERVER_CONNECTIONS='[{"type": "openapi", "url": "http://localhost:8765", "path": "openapi.json", "auth_type": "bearer", "key": "dev-key", "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]}, "info": {"id": "bi-components", "name": "BI Components"}}]' \
-  open-webui serve --port 8080 &
-OPEN_WEBUI=http://localhost:8080 node record_video.mjs out     # then the ffmpeg commands at the top of record_video.mjs
-```
-
-</details>
-
----
-
-Page: Claude artifact · sandbox
-Address: https://unytics.io/bi-components/examples/claude-artifact/
-
-# A live dashboard in a Claude artifact
-
-[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/claude-chatgpt.md)
-
-A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../reference/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
-
-## The page
-
-The tags of a live dashboard, on the named measures of the server (`revenue`, `orders`, `avg_order_value`...; dimensions `country`, `channel`, `category`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
-
-<h1>Sales</h1>
-<period-filter default="this_month"></period-filter>
-<value-filter dimension="country"></value-filter>
-<bi-row>
-  <score-card measure="revenue"></score-card>
-  <score-card measure="orders"></score-card>
-  <score-card measure="avg_order_value"></score-card>
-</bi-row>
-<bar-chart measure="revenue" by="category"></bar-chart>
-<line-chart measure="revenue" time="day"></line-chart>
-```
-
-The period follows the calendar: `this_month` is always the current month, and the data of the example end yesterday. Two dates (`default="2026-11-01, 2026-11-30"`) give a fixed period.
-
-## The capability
-
-The artifact declares the connector it calls, by its name in Claude, and the one tool the page uses:
-
-```json
-{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}
-```
-
-`Sales MCP` stands for the name you gave the connector in Claude. Claude may ask the viewer to allow it (the page then shows "Allow"); `listTools()` only lists the declared connectors they have, and the first that has `run_queries` answers. A viewer without a connector of that name sees "None of your connectors answers run_queries...".
-
-## Ask Claude for one
-
-1. Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): `https://unytics.io/bi-components/examples/mcp-app/mcp`, or your own. Turn it on in the conversation.
-2. Ask: "Make me a dashboard of revenue by category, with a period filter, as an artifact."
-3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
-4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
-
-The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Claude and ChatGPT](../guides/claude-chatgpt.md).
-
-## Limits
-
-- The script line needs that version of `bi-components` on npm, which jsDelivr serves.
-- The page uses the first declared connector that has `run_queries`; removing the connector shows no figure.
-- More in [MCP Apps, A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact).
-
----
-
-Page: Generative UI · static
-Address: https://unytics.io/bi-components/examples/generative-ui/
-
-# Generative UI: A2UI, json-render and Markdoc
-
-An agent does not always answer with a whole dashboard. In a chat built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev), it places components next to the other components of the interface: a card, a text, a button, and a bar chart of BI Components. In [Markdoc](https://markdoc.dev), it writes sentences with tags where a figure or a chart is needed. In every case the agent names measures and dimensions; the engine of the page computes the figures.
-
-![A model writes; the validator checks; the frame shows it and asks for measures by name; the engine of the page answers](../../assets/diagrams/genai.svg)
-
-These three pages are one recorded conversation, written three times. Same questions, same measures, same data: open them side by side to compare the formats.
-
-| Page | The agent writes | Drawn by |
-|---|---|---|
-| [A conversation in A2UI](a2ui.html) | A2UI 1.0 messages (`createSurface`, `updateComponents`), with the [A2UI catalog](../../reference/generative-ui-catalogs.md#a2ui) of BI Components and the basic catalog of A2UI (`Card`, `Column`, `Row`, `Text`, `Button`) | the Lit renderer of A2UI |
-| [A conversation in json-render](json-render.html) | json-render specs, with the [json-render catalog](../../reference/generative-ui-catalogs.md#json-render) of BI Components and components of the application (`Card`, `Stack`, `Text`, `Button`) | the React renderer of json-render |
-| [A conversation in Markdoc](markdoc.html) | Markdoc text: sentences, the [Markdoc tags](../../reference/generative-ui-catalogs.md#markdoc) of BI Components, and one tag of the application (`{% ask-agent %}`, a button) | Markdoc, to HTML |
-
-No model and no key: the replies are recorded. Everything after the model is real: each reply is checked by the validator, drawn by the real renderer, and its queries are answered in the page by DuckDB-WASM, on the [sample orders](https://github.com/unytics/bi-components/tree/main/docs/examples/data) and their file of measures.
-
-## What each turn shows
-
-1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% inline-value %}`).
-2. **Where does the revenue come from?** A horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a button that sends an action to the agent.
-3. **Do the countries with a bigger basket sell more?** A scatter chart and a histogram. The first reply names a measure that does not exist: the validator refuses it, the problem goes back to the agent (with the id of its component, or its line in the Markdoc text), and the corrected reply is drawn.
-4. **I want to look at one channel and one period.** A period filter, a value filter and a table. The page has one connection: the filters drive every answer above.
-5. **The viewer clicks a filter.** The action goes to the agent and is shown in the transcript; the agent's recorded answer to it is drawn.
-
-Open "What the agent sent" under each answer to read the messages, the spec or the text. At the bottom of each page, the instructions of the catalog: what the agent is given in its prompt.
-
-## The files
-
-- `a2ui.js`, `json-render.js`, `markdoc.js`: one file per format. Each comment at the top lists what an application does, in order: the catalog for its measures, each reply checked (`validateA2ui`, `validateSpec`, `validateMarkdoc`), the reply drawn, what the viewer does sent back to the agent.
-- `a2ui-conversation.json`, `json-render-conversation.json`, `markdoc-conversation.json`: the recorded replies, turn by turn.
-- `transcript.js`: the transcript shared by the three pages: the question, what the agent sent, what the validator sent back, the answer.
-- `a2ui.html`, `json-render.html`, `markdoc.html`, `conversation.css`: the pages. Each holds one `<source-table>`, the connection of the application for every answer.
-
-The unit tests check every recorded reply with the validators (`tests/catalogs.test.mjs`, `tests/markdoc.test.mjs`); the browser tests open the three pages (`tests/e2e/run.mjs`, "conversation").
-
-## Run them locally
-
-The pages import npm packages (A2UI, Lit, json-render, React, Markdoc): they are bundled by `npm run build:examples`. From the root of the repository:
-
-``` bash
-npm ci && npm run build && npm run build:examples
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000/docs/examples/generative-ui/a2ui.html>.
-
-Guide: [A2UI, json-render and Markdoc catalogs](../../reference/generative-ui-catalogs.md). To choose between these formats, a tool that takes a whole dashboard, and a sandbox: [A2UI, json-render, Markdoc, CopilotKit, AI SDK](../../compare/generative-ui.md).
 
 ---
 
@@ -2486,7 +2488,7 @@ In Claude, your MCP server answers every query: the page can neither load DuckDB
 |---|---|---|---|
 | 1 · You | [Sales dashboard](../examples/code/sales-dashboard.md) | [FastAPI](../examples/fastapi-direct.md), [Cube](../examples/code/cube.md) | [Supabase](../examples/code/supabase.md), [Cube](../examples/cube.md) |
 | 2 · A model in your app | [Open Data Analytics](https://opendata.unytics.io) | [Playground](../examples/code/server.md) | [Supabase](../examples/code/supabase-sandbox.md), [Cube](../examples/code/cube-sandbox.md) |
-| 3 · Claude, ChatGPT | | [MCP App](../reference/mcp-apps.md#run-the-example), [Claude artifact](../examples/claude-artifact.md) | |
+| 3 · Claude, ChatGPT | | [MCP App](claude-chatgpt.md#1-connect-a-client), [Claude artifact](../examples/claude-artifact.md) | |
 
 ## Try it in one minute
 
@@ -2564,7 +2566,7 @@ You write the tags in your page, as any HTML. One source tag says who answers th
 <div class="ex-card" markdown>
 [![Sales dashboard](../assets/examples/sales-dashboard.jpg#only-light){ loading=lazy }![Sales dashboard](../assets/examples/sales-dashboard-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sales-dashboard/)
 <div class="ex-card__body" markdown>
-**Sales dashboard** <span class="ex-card__tag">Static</span>
+**Sales dashboard** <span class="ex-card__tag">1 · A</span>
 
 One HTML file on a CSV file: score cards, charts, a table, filters, light and dark.
 
@@ -2676,7 +2678,7 @@ A model or one of your users writes the dashboard, so its code may be hostile. I
 <div class="ex-card" markdown>
 [![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
 <div class="ex-card__body" markdown>
-**Playground** <span class="ex-card__tag">Sandbox</span>
+**Playground** <span class="ex-card__tag">2 · B</span>
 
 A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
 
@@ -2803,11 +2805,11 @@ Your users ask Claude or ChatGPT, and the model writes the tags. You write no pa
 
 <div class="ex-card ex-card--text" markdown>
 <div class="ex-card__body" markdown>
-**An MCP App** <span class="ex-card__tag">Sandbox</span>
+**An MCP App** <span class="ex-card__tag">3 · B</span>
 
 An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
 
-[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+[Open live](../guides/claude-chatgpt.md#1-connect-a-client){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
 </div>
 </div>
 
@@ -2876,7 +2878,7 @@ In an artifact, your server answers every query: `<source-table>` does not load 
 | The artifact: capability, errors, saved pages | [A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact) |
 | What depends on the client, and what is tested | [What was tested](../reference/mcp-apps.md#what-was-tested) |
 | The same server in your own page: the playground | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
-| Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
+| Run the example server, swap its engine or its model | [Playground · 2 · B](../examples/code/server.md) |
 | Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io) |
 
 ---
@@ -2934,7 +2936,7 @@ The data is a file. The browser downloads it once and queries it with DuckDB-WAS
 <div class="ex-card" markdown>
 [![Metrics explorer](../assets/examples/metrics-explorer.jpg#only-light){ loading=lazy }![Metrics explorer](../assets/examples/metrics-explorer-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/metrics-explorer/)
 <div class="ex-card__body" markdown>
-**Metrics explorer** <span class="ex-card__tag">Static</span>
+**Metrics explorer** <span class="ex-card__tag">1 · A</span>
 
 One tag that explores every measure of a file of measures, by every dimension.
 
@@ -3041,7 +3043,7 @@ The tags send their queries to one endpoint of your server: your API, or the `ru
 <div class="ex-card" markdown>
 [![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
 <div class="ex-card__body" markdown>
-**FastAPI** <span class="ex-card__tag">Backend</span>
+**FastAPI** <span class="ex-card__tag">1 · B</span>
 
 The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
 
@@ -3234,7 +3236,7 @@ The browser never holds the secret: your backend signs `cube_token(api_secret, {
 <div class="ex-card" markdown>
 [![Cube](../assets/examples/cube.jpg#only-light){ loading=lazy }![Cube](../assets/examples/cube-dark.jpg#only-dark){ loading=lazy }](../examples/cube.md)
 <div class="ex-card__body" markdown>
-**Cube** <span class="ex-card__tag">Static</span>
+**Cube** <span class="ex-card__tag">1 · B, C</span>
 
 The page asks Cube with a token per viewer; or your backend asks Cube for it.
 
@@ -3256,7 +3258,7 @@ Use it when the rights are already in Postgres and each measure is one aggregate
 <div class="ex-card" markdown>
 [![Supabase](../assets/examples/supabase.jpg#only-light){ loading=lazy }![Supabase](../assets/examples/supabase-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/supabase/)
 <div class="ex-card__body" markdown>
-**Supabase** <span class="ex-card__tag">Static</span>
+**Supabase** <span class="ex-card__tag">1 · C</span>
 
 Two accounts on a live project: Postgres row-level security reads the store from the token.
 
@@ -3271,7 +3273,7 @@ Two accounts on a live project: Postgres row-level security reads the store from
 | What the engines answer and refuse | [What they answer](../reference/semantic-layers.md#what-they-answer) |
 | Why the dbt Semantic Layer has no browser connector | [Security](../reference/semantic-layers.md#why-there-is-no-connector-for-the-browser) |
 | Another layer | [Write a connector](../reference/write-a-connector.md) |
-| Run Cube on your machine | [Cube · backend](../examples/code/cube.md) |
+| Run Cube on your machine | [Cube · 1 · B](../examples/code/cube.md) |
 
 ---
 
@@ -3681,7 +3683,7 @@ Language models are good at writing HTML. A model writes a short page with a few
 <div class="ex-card" markdown>
 [![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
 <div class="ex-card__body" markdown>
-**Playground** <span class="ex-card__tag">Sandbox</span>
+**Playground** <span class="ex-card__tag">2 · B</span>
 
 A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
 
@@ -3721,9 +3723,9 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 
 | Where | See |
 |---|---|
-| A chat of your own | [AI SDK · sandbox](../examples/code/ai-sdk.md), [Streamlit · sandbox](../examples/code/streamlit.md) |
+| A chat of your own | [AI SDK · 2 · B](../examples/code/ai-sdk.md), [Streamlit · 2 · B](../examples/code/streamlit.md) |
 | Claude, ChatGPT, an MCP client | [Claude and ChatGPT](claude-chatgpt.md) |
-| Open WebUI | [Open WebUI · sandbox](../examples/code/open-webui.md) |
+| Open WebUI | [Open WebUI · 2 · B](../examples/code/open-webui.md) |
 | Among the components of an agent: A2UI, json-render, Markdoc | [Generative UI catalogs](../reference/generative-ui-catalogs.md) |
 | A tool whose input is JSON, not HTML | [JSON instead of HTML](../reference/generative-ai.md#json-instead-of-html) |
 
@@ -3908,7 +3910,7 @@ The tags are standard custom elements: a framework renders `<bar-chart>` as it r
 <div class="ex-card" markdown>
 [![React](../assets/examples/react.jpg#only-light){ loading=lazy }![React](../assets/examples/react-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/react-sandbox/)
 <div class="ex-card__body" markdown>
-**React** <span class="ex-card__tag">Sandbox</span>
+**React** <span class="ex-card__tag">1 · A, 2 · B</span>
 
 React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app on the FastAPI server.
 
@@ -3950,10 +3952,10 @@ Whatever changes the answers besides the query, who is looking or a widget, goes
 
 | Your app | See |
 |---|---|
-| React, Vue, SvelteKit, with Vite | [React · static](../examples/code/react-static.md), [Vue · static](../examples/code/vue-static.md), [Svelte · static](../examples/code/svelte-static.md) |
+| React, Vue, SvelteKit, with Vite | [React · 1 · A](../examples/code/react-static.md), [Vue · 1 · A](../examples/code/vue-static.md), [Svelte · 1 · A](../examples/code/svelte-static.md) |
 | A single-page application | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
-| Docusaurus, MkDocs, Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs), [Docusaurus · static](../examples/code/docusaurus.md) |
-| Streamlit | [Streamlit · sandbox](../examples/code/streamlit.md) |
+| Docusaurus, MkDocs, Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs), [Docusaurus · 1 · A](../examples/code/docusaurus.md) |
+| Streamlit | [Streamlit · 2 · B](../examples/code/streamlit.md) |
 | Several apps on one engine | [Many apps, one engine](platform.md) |
 
 ---
@@ -10709,9 +10711,9 @@ All three run on the same [file of measures](../guides/measures-and-sql.md#a-fil
 
 | | What it is | Source |
 |---|---|---|
-| **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/claude-chatgpt.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Setup 3. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
+| **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | 1 · B. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | 2 · B. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/claude-chatgpt.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
+| **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | 2 · B. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
 
