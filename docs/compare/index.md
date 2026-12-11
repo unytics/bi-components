@@ -1,8 +1,27 @@
 # When to use something else
 
-BI Components is **MCP first**: one backend, your MCP server on your metrics engine, serves Claude, ChatGPT and your own app. People read dashboards in your app or in Claude. They build one in a conversation, and it is **kept in your platform**, the same HTML, to open again in any client: Claude, your app, and ChatGPT, where it is not yet tested. Neither Claude, nor ChatGPT, nor a standalone app does that. [Open Data Analytics](https://opendata.unytics.io) runs this path in public, on open data, tested in Claude: [MCP first](assistants.md#mcp-first).
+**Dashboards as code. Any client writes them, any engine answers them.**
 
-It is not a BI tool, a data agent or an assistant: it is the layer between them and your engine. HTML tags that your developers, your apps and the models write, answered by your engine with your definitions and the rights of the person looking.
+The dashboard language between your AI and your data: write a dashboard once, in a conversation, in your code or from your app, and open it anywhere, on the engine you have.
+
+<div class="hourglass">
+  <div class="hourglass__row"><span>Claude</span><span>ChatGPT</span><span>Your developers</span><span>Your app</span></div>
+  <div class="hourglass__arrow">write</div>
+  <div class="hourglass__waist">The tags: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code></div>
+  <div class="hourglass__arrow">answered by</div>
+  <div class="hourglass__row hourglass__row--yours"><span>Supabase</span><span>Cube</span><span>dbt Semantic Layer, MetricFlow</span><span>DuckDB in the browser</span></div>
+</div>
+
+- A dashboard is a few HTML tags. Like SQL: any tool writes it, any database answers it.
+- Claude, ChatGPT, your developers or your app write them.
+- Your engine answers: [Supabase](../reference/supabase.md), [Cube](../reference/semantic-layers.md#cube), the [dbt Semantic Layer or MetricFlow](../reference/semantic-layers.md) behind a Python host, or a file read by DuckDB in the browser. With your definitions and the rights of the person looking.
+- A dashboard built in a conversation is kept, and the same one opens in your app. [Open Data Analytics](https://opendata.unytics.io) runs this in public on open data.
+
+The assistants reach your engine through an [MCP server](../reference/mcp-server.md); your apps through an HTTP API or an engine in the browser. Details: [Any client, any engine](assistants.md#any-client-any-engine).
+
+BI Components is not a BI tool, a data agent or an assistant. It is the layer between them and your engine.
+
+*Tested in Claude; ChatGPT not yet tested.*
 
 Many products below are better choices when what you need is a whole product. Some work with BI Components rather than against it.
 
@@ -15,7 +34,7 @@ Many products below are better choices when what you need is a whole product. So
 | [Building it yourself](build-it-yourself.md#building-it-yourself) | One chart in one app, a very specific visual, no model | Several apps, or a model writes the dashboards: the validator and the sandbox are the long part |
 | [A chart written by the model](build-it-yourself.md#a-chart-written-by-the-model) (Vega-Lite, Plotly) | One chart per question, for someone allowed to see the data | A dashboard with filters, live data, figures that never go through the model |
 | [An artifact on a connector](build-it-yourself.md#an-artifact-on-a-connector) (free chart code) | One person explores their own data in Claude | The definitions come from your engine, and the dashboard must leave Claude |
-| [Claude and ChatGPT](assistants.md#claude-and-chatgpt), Claude Data | Everyone has an account, and the dashboards stay in the assistant | One server for Claude, ChatGPT and your app; dashboards kept in your platform |
+| [Claude and ChatGPT](assistants.md#claude-and-chatgpt), Claude Data | Everyone has an account, and the dashboards stay in the assistant | The same dashboards in Claude, ChatGPT and your app, kept in your platform |
 | [MotherDuck Dives](assistants.md#motherduck-dives) | Your data is in MotherDuck | Your engine is yours, and the dashboard lives in your app |
 | [Hex, Evidence, Lightdash, Rill in Claude](assistants.md#bi-tools-in-the-conversation) | Your company works in that platform | The dashboard belongs to your own app |
 | [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | The same dashboards in your assistants and in your product |
