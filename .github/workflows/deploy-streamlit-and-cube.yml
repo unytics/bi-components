@@ -44,6 +44,10 @@ jobs:
     permissions:
       contents: read
       id-token: write   # Workload Identity Federation
+    # Its secrets CLOUDFLARE_PURGE_TOKEN and CLOUDFLARE_ZONE_ID (the purge): only main may use it. No deployment record.
+    environment:
+      name: deploy
+      deployment: false
     env:
       # Cloud Run services (the Streamlit one keeps the name it was created with)
       STREAMLIT_BASIC_SERVICE: bi-components-streamlit-example
@@ -138,34 +142,20 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: .github/workflows/cloudflare/deploy.sh "$STREAMLIT_BASIC_SERVICE" "$CUBE_SERVICE"
 
-      # The token of the purge can only purge the cache of unytics.io: secret bi-components-purger-cloudflare-token
-      # of Secret Manager, created by unytics/terraform, read as bi-components-purger (Workload Identity Federation).
-      # Only an access token is asked: gcloud keeps the identity of the steps above.
-      - name: Identity of the purge
-        id: purger
-        continue-on-error: true
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_PURGER_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_PURGER_SERVICE_ACCOUNT }}
-          token_format: access_token
-          create_credentials_file: false
-          export_environment_variables: false
-
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
-      # of the service (*.run.app), not under unytics.io: both are purged. Same token as the purge of publish-docs.yml;
-      # without it, the deploy is done and this step only warns.
+      # of the service (*.run.app), not under unytics.io: both are purged. Same token as the purge of publish-docs.yml:
+      # CLOUDFLARE_PURGE_TOKEN of the environment deploy (main only), set by unytics/terraform, which can only purge
+      # the cache of unytics.io; without it, the deploy is done and this step only warns.
       - name: Purge the applications from the Cloudflare cache
         env:
-          GCP_ACCESS_TOKEN: ${{ steps.purger.outputs.access_token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
           CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           ZONE_NAME: unytics.io
         run: |
-          CLOUDFLARE_API_TOKEN=$(.github/workflows/cloudflare/purge_token.sh)
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || exit 0
-          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
-          [ -n "$CLOUDFLARE_ZONE_ID" ] || { echo "::warning::Cloudflare cache not purged: no CLOUDFLARE_ZONE_ID secret (set by unytics/terraform)"; exit 0; }
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ZONE_ID" ]; then
+            echo "::warning::Cloudflare cache not purged: no CLOUDFLARE_PURGE_TOKEN or CLOUDFLARE_ZONE_ID in the environment deploy (set by unytics/terraform)"; exit 0
+          fi
           api=https://api.cloudflare.com/client/v4
           zone=$CLOUDFLARE_ZONE_ID
           purge() {  # what (for the log), JSON body, then other bodies to try if the first is refused
@@ -176,7 +166,7 @@ jobs:
               if echo "$answer" | grep -q '"success": *true'; then echo "Cloudflare cache purged: $what"; return 0; fi
               echo "Refused: $(echo "$answer" | python3 -c 'import json, sys; print([e.get("message") for e in json.load(sys.stdin).get("errors", [])])' 2>/dev/null || echo "$answer")"
             done
-            echo "::warning::Cloudflare cache not purged ($what): refused with the token of bi-components-purger-cloudflare-token"
+            echo "::warning::Cloudflare cache not purged ($what): refused with CLOUDFLARE_PURGE_TOKEN"
           }
           origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
           prefixes() {  # host -> JSON list of the prefixes of the two applications on that host
