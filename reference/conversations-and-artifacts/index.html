@@ -2051,14 +2051,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    In a conversation
+    Claude and ChatGPT
   
 
     
@@ -3410,7 +3410,7 @@
 
 
 <h1 id="conversations-and-artifacts">Conversations and artifacts<a class="headerlink" href="#conversations-and-artifacts" title="Permanent link">¶</a></h1>
-<p>The guide: <a href="../../guides/in-a-conversation/">In a conversation</a>. This page holds the detail.</p>
+<p>The guide: <a href="../../guides/claude-chatgpt/">Claude and ChatGPT</a>. This page holds the detail.</p>
 <p>An assistant that answers with figures needs two things: figures it has read, frozen in the conversation, and dashboards that stay live for whoever opens them. BI Components does both with the same tags. This page explains the model as a whole; <a href="../mcp-apps/">MCP Apps</a> gives the details of the server, and <a href="../../examples/claude-artifact/">A live dashboard in a Claude artifact</a> the smallest artifact.</p>
 <h2 id="one-html-for-every-place">One HTML for every place<a class="headerlink" href="#one-html-for-every-place" title="Permanent link">¶</a></h2>
 <p>A dashboard is the same HTML wherever it is shown: tags such as <code>&lt;score-card measure="revenue"&gt;</code> and <code>&lt;bar-chart measure="revenue" by="region"&gt;</code>, and at most one script line. What changes from one place to another is who loads the files of the library and who answers the queries, never the tags. The validators, in JavaScript and Python, accept the script line, and <code>embedDashboard</code> removes it before the dashboard goes into its frame, which has its own.</p>

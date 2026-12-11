@@ -2051,14 +2051,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../in-a-conversation/" class="md-nav__link">
+      <a href="../claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    In a conversation
+    Claude and ChatGPT
   
 
     
@@ -3743,7 +3743,7 @@
 </code></pre></div>
 <p><code>answers</code> is a list or a <code>Map</code> of <code>{ spec, rows }</code>. <code>options</code>: <code>maxRows</code> per answer (10), <code>maxLength</code> of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.</p>
 <h2 id="showmcpdashboardelement-options"><code>showMcpDashboard(element, options)</code><a class="headerlink" href="#showmcpdashboardelement-options" title="Permanent link">¶</a></h2>
-<p>The interface of an <a href="../in-a-conversation/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)</code> and <code>resource_domains(script, resources)</code> of <code>bi_components.mcp_app</code> give its HTML and the origins of its policy.</p>
+<p>The interface of an <a href="../claude-chatgpt/">MCP App</a>: a dashboard in the conversation of an assistant. Exported by <code>bi-components-host.js</code>. The server writes the <code>ui://</code> resource whose page calls it: in Python, <code>mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)</code> and <code>resource_domains(script, resources)</code> of <code>bi_components.mcp_app</code> give its HTML and the origins of its policy.</p>
 <p>The page of that resource calls <code>showMcpDashboard(element, { resources, css, lang, hostStyles })</code>. By default the dashboard takes the colours and the font of the client (<code>hostContext.styles.variables</code>); <code>hostStyles: false</code> keeps the look of the library and of your <code>resources</code> (<code>host_styles=False</code> of <code>mcp_app_page</code>). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in <code>embedDashboard</code> the <code>structuredContent.html</code> of each result of the tool, never its arguments. It shows frozen figures only: a tag whose <code>table</code> names an entry of state in the page (<code>table="q_..."</code>, a <code>&lt;script type="application/json" data-bi-state&gt;</code> written by the server) reads its rows; a tag that cites no result says that the conversation shows results of <code>query_data</code> only. No query leaves, no tool is called. A result whose <code>structuredContent.version</code> is another version than <code>version</code> (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: <code>version</code>, <code>timeoutMs</code> (30,000), <code>onError(error)</code>.</p>
 <h2 id="createconversationoptions"><code>createConversation(options)</code><a class="headerlink" href="#createconversationoptions" title="Permanent link">¶</a></h2>
 <p>The conversation loop: <code>createConversation({ model, measures }).ask(question)</code> sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns <code>{ ok, html, reply, problems, warnings, corrections, attempts, history, id }</code>. Also <code>import { createConversation } from 'bi-components/conversation'</code>. The options, the events and the Python and Streamlit versions are in <a href="../../reference/generative-ai/#the-conversation-loop">The conversation loop</a>.</p>

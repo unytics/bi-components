@@ -2051,14 +2051,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    In a conversation
+    Claude and ChatGPT
   
 
     
@@ -3795,7 +3795,7 @@
 </ul>
 <p>A dashboard can still change its height as often as it likes, within the bound. Keep what matters on your page above the frame, or give a bound.</p>
 <h2 id="mcp-apps">MCP Apps<a class="headerlink" href="#mcp-apps" title="Permanent link">¶</a></h2>
-<p>In an <a href="../../guides/in-a-conversation/">MCP App</a> the Host is the interface the client shows, <code>showMcpDashboard</code>. It can call <code>ui/message</code> (write in the conversation as the user), <code>ui/open-link</code>, <code>ui/update-model-context</code> and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of <code>embedDashboard</code>, with the guarantees of this page. Two more points:</p>
+<p>In an <a href="../../guides/claude-chatgpt/">MCP App</a> the Host is the interface the client shows, <code>showMcpDashboard</code>. It can call <code>ui/message</code> (write in the conversation as the user), <code>ui/open-link</code>, <code>ui/update-model-context</code> and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of <code>embedDashboard</code>, with the guarantees of this page. Two more points:</p>
 <ul>
 <li><strong>What the model is told after a click.</strong> The interface tells the model what is on screen with <code>ui/update-model-context</code>. The text is written by <a href="../../guides/api/#describeviewstate-answers-options"><code>describeView</code></a> from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.</li>
 <li><strong>The client must check the sender.</strong> A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (<code>run_queries</code>) is meant for the dashboards, not the model, and anyone who sees the page can call it: your server checks every query and applies the rights of the user of the session.</li>

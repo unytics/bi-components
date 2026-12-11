@@ -68,7 +68,7 @@
 ## Guides · Generative AI
 
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
-- [In a conversation](https://unytics.io/bi-components/guides/in-a-conversation/)
+- [Claude and ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/)
 - [Evaluations and observability](https://unytics.io/bi-components/guides/evals/)
 
 ## Guides · In your apps

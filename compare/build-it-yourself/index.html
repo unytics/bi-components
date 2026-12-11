@@ -2051,14 +2051,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/in-a-conversation/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    In a conversation
+    Claude and ChatGPT
   
 
     
@@ -3356,7 +3356,7 @@
 <li><strong>State in the URL.</strong> A filtered view, sent as a link, opens the same view: <a href="../../components/#selection-in-the-address"><code>&lt;url-state&gt;</code></a>.</li>
 <li><strong>A validator, with errors written for the model.</strong> A model writes <code>&lt;bar-chart metric="revenue"&gt;</code>; nothing appears. BI Components <a href="../../reference/generative-ai/#check-before-you-show">reads the HTML before it is shown</a> and answers: "<code>&lt;bar-chart&gt;</code> needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.</li>
 <li><strong>Isolation of generated code.</strong> What a model writes is untrusted code. It must run in a <a href="../../guides/sandbox/">sandboxed frame</a> with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the <a href="../../guides/security/">security model</a> lists what right took.</li>
-<li><strong>MCP Apps.</strong> The same dashboards in Claude, ChatGPT and other clients: see <a href="../../guides/in-a-conversation/">MCP Apps</a>.</li>
+<li><strong>MCP Apps.</strong> The same dashboards in Claude, ChatGPT and other clients: see <a href="../../guides/claude-chatgpt/">MCP Apps</a>.</li>
 <li><strong>Ten apps.</strong> The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a <a href="../../reference/generative-ai/#the-system-prompt">reference generated from its code</a> keeps one grammar.</li>
 </ul>
 <h3 id="when-to-build-it-yourself">When to build it yourself<a class="headerlink" href="#when-to-build-it-yourself" title="Permanent link">¶</a></h3>
@@ -3436,7 +3436,7 @@
 <ul>
 <li><strong>Give the model the figures too</strong>, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.</li>
 <li><strong>When no component fits</strong>, the dashboard can hold a <a href="../../guides/custom-charts/">custom chart</a>: ECharts code, written by the model, that asks your engine for its rows and runs in the <a href="../../guides/sandbox/">sandbox</a>.</li>
-<li><strong>In an assistant</strong>, the same tags show in the conversation with <a href="../../guides/in-a-conversation/">MCP Apps</a>.</li>
+<li><strong>In an assistant</strong>, the same tags show in the conversation with <a href="../../guides/claude-chatgpt/">MCP Apps</a>.</li>
 </ul>
 <h3 id="when-to-use-which">When to use which<a class="headerlink" href="#when-to-use-which" title="Permanent link">¶</a></h3>
 <ul>

@@ -125,7 +125,7 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **In the apps you already have**
 
-    Streamlit, React, Vue, a plain page, your [documentation](reference/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/in-a-conversation.md): the same tags everywhere, one script, no build.
+    Streamlit, React, Vue, a plain page, your [documentation](reference/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/claude-chatgpt.md): the same tags everywhere, one script, no build.
 
 </div>
 
@@ -741,7 +741,7 @@ One FastAPI app, one container, one Cloud Run service. It serves the **playgroun
 
 ## What it is for
 
-A model that answers with figures and dashboards, with every query checked by your server and the rights of whoever looks. How the MCP App works, how to connect Claude or ChatGPT, and its security model: [MCP Apps](https://unytics.io/bi-components/guides/in-a-conversation/). The model as a whole: [Conversations and artifacts](https://unytics.io/bi-components/guides/in-a-conversation/).
+A model that answers with figures and dashboards, with every query checked by your server and the rights of whoever looks. How the MCP App works, how to connect Claude or ChatGPT, and its security model: [MCP Apps](https://unytics.io/bi-components/guides/claude-chatgpt/). The model as a whole: [Conversations and artifacts](https://unytics.io/bi-components/guides/claude-chatgpt/).
 
 ## How it works
 
@@ -2183,7 +2183,7 @@ Address: https://unytics.io/bi-components/examples/claude-artifact/
 
 # A live dashboard in a Claude artifact
 
-[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/in-a-conversation.md)
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/claude-chatgpt.md)
 
 A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../reference/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
 
@@ -2225,7 +2225,7 @@ The artifact declares the connector it calls, by its name in Claude, and the one
 3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
 4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
 
-The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Conversations and artifacts](../guides/in-a-conversation.md).
+The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Claude and ChatGPT](../guides/claude-chatgpt.md).
 
 ## Limits
 
@@ -2792,7 +2792,7 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 </svg>
 </figure>
 
-**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](in-a-conversation.md).
+**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md).
 
 <div class="ex-card" markdown>
 [![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
@@ -3462,7 +3462,7 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 | Where | See |
 |---|---|
 | A chat of your own | [AI SDK · sandbox](../examples/code/ai-sdk.md), [Streamlit · sandbox](../examples/code/streamlit.md) |
-| Claude, ChatGPT, an MCP client | [In a conversation](in-a-conversation.md) |
+| Claude, ChatGPT, an MCP client | [Claude and ChatGPT](claude-chatgpt.md) |
 | Open WebUI | [Open WebUI · sandbox](../examples/code/open-webui.md) |
 | Among the components of an agent: A2UI, json-render, Markdoc | [Generative UI catalogs](../reference/generative-ui-catalogs.md) |
 | A tool whose input is JSON, not HTML | [JSON instead of HTML](../reference/generative-ai.md#json-instead-of-html) |
@@ -3477,15 +3477,17 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 
 ---
 
-Page: In a conversation
-Address: https://unytics.io/bi-components/guides/in-a-conversation/
+Page: Claude and ChatGPT
+Address: https://unytics.io/bi-components/guides/claude-chatgpt/
 
-# In a conversation
+# Claude and ChatGPT
 
-Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, drawn in the conversation. Ask for a dashboard to explore, and you get a live one, on data your server checks for whoever opens it. The same server works in Claude, ChatGPT and any client of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), and the playground shows it in your own page.
+<span class="setup__tag setup__tag--accent">Who writes the tags? A model, in Claude or ChatGPT</span>
+
+Your users ask Claude or ChatGPT, and the model writes the tags. You write no page: you give the client one MCP server. The client's sandbox isolates the code the model writes, which can only ask your server for figures, with the rights of whoever looks.
 
 <figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="424" viewBox="0 0 340 424" role="img" aria-label="You ask a question. The model, recorded, calls the tools of the MCP server: query_data, show_dashboard, save_artifact. In the thread, the figures are frozen and kept with the chat. In the panel, a saved dashboard is live: it asks the engine again, with the rights of the viewer.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="358" viewBox="0 0 340 358" role="img" aria-label="Your MCP server answers three places, each written by a model. In Claude or ChatGPT, the visual in the thread asks for nothing: show_dashboard wrote its rows inside it. A Claude artifact sends its queries to run_queries, with the rights of whoever opens it. Saved by save_artifact, the same page becomes a page of your app, whose queries go to /api/queries of the same server.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -3511,72 +3513,100 @@ Give an assistant one MCP server, and "how did each country do in November?" is 
 .dg .dg-bar{fill:var(--dg-cy)}
 .dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
-<defs><marker id="playground-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="playground-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
-<rect class="dg-box" x="80" y="8" width="180" height="40" rx="20"/><text class="dg-title" x="170" y="33" text-anchor="middle">You ask a question</text>
-<path class="dg-arrow" d="M170 48V76" marker-end="url(#playground-a)"/>
-<rect class="dg-box" x="80" y="80" width="180" height="40" rx="10"/><text class="dg-title" x="170" y="105" text-anchor="middle">Model (recorded)</text>
-<path class="dg-arrow" d="M170 120V148" marker-end="url(#playground-a)"/><text class="dg-note" x="178" y="140">calls tools</text>
-<rect class="dg-yours" x="1" y="152" width="338" height="74" rx="12"/><text class="dg-title" x="16" y="176">MCP server</text>
-<rect class="dg-pill" x="10" y="190" width="92" height="24" rx="12"/><text class="dg-label" x="56" y="206" text-anchor="middle">query_data</text>
-<rect class="dg-pill" x="108" y="190" width="120" height="24" rx="12"/><text class="dg-label" x="168" y="206" text-anchor="middle">show_dashboard</text>
-<rect class="dg-pill" x="234" y="190" width="100" height="24" rx="12"/><text class="dg-label" x="284" y="206" text-anchor="middle">save_artifact</text>
-<path class="dg-arrow" d="M80 226V262" marker-end="url(#playground-a)"/>
-<path class="dg-arrow" d="M260 226V262" marker-end="url(#playground-a)"/>
-<rect class="dg-box" x="1" y="266" width="159" height="70" rx="12"/><text class="dg-title" x="14" y="290">In the thread</text><text class="dg-note" x="14" y="310">frozen figures,</text><text class="dg-note" x="14" y="326">kept with the chat</text>
-<rect class="dg-untrusted" x="180" y="266" width="159" height="70" rx="12"/><text class="dg-title" x="194" y="290">In the panel</text><text class="dg-note" x="194" y="310">a live dashboard,</text><text class="dg-note" x="194" y="326">in a sealed frame</text>
-<path class="dg-arrow dg-back" d="M260 336V372" marker-end="url(#playground-b)"/><text class="dg-label" x="252" y="360" text-anchor="end">your rights</text>
-<rect class="dg-box" x="180" y="376" width="159" height="40" rx="10"/><text class="dg-title" x="194" y="401">Engine</text>
+<defs><marker id="mcp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="mcp-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-zone" x="1" y="8" width="202" height="194" rx="12"/><text class="dg-note" x="12" y="27">In Claude or ChatGPT</text>
+<rect class="dg-untrusted" x="10" y="36" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="58">In the thread</text><text class="dg-note" x="22" y="77">frozen figures</text><text class="dg-mono" x="22" y="97">show_dashboard</text>
+<rect class="dg-untrusted" x="10" y="120" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="142">Claude artifact</text><text class="dg-note" x="22" y="161">live, viewer's rights</text><text class="dg-mono" x="22" y="181">run_queries</text>
+<rect class="dg-zone" x="1" y="226" width="202" height="124" rx="12"/><text class="dg-note" x="192" y="246" text-anchor="end">In your app</text>
+<path class="dg-arrow" d="M60 192V264" marker-end="url(#mcp-a)"/>
+<text class="dg-mono" x="70" y="219">save_artifact</text>
+<rect class="dg-untrusted" x="10" y="268" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="290">Page of your app</text><text class="dg-note" x="22" y="309">saved, in a sandbox</text><text class="dg-mono" x="22" y="329">/api/queries</text>
+<rect class="dg-yours" x="250" y="8" width="89" height="342" rx="12"/><text class="dg-title" x="294.5" y="32" text-anchor="middle">Your MCP</text><text class="dg-title" x="294.5" y="49" text-anchor="middle">server</text>
+<path class="dg-arrow dg-back" d="M248 72H186" marker-end="url(#mcp-b)"/><text class="dg-label" x="216" y="50" text-anchor="middle">rows</text><text class="dg-label" x="216" y="65" text-anchor="middle">inside</text>
+<path class="dg-arrow" d="M186 156H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="148" text-anchor="middle">queries</text>
+<path class="dg-arrow" d="M186 304H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="296" text-anchor="middle">queries</text>
 </svg>
 </figure>
 
-**Choose it when** your users already work in an assistant, or you build a chat whose answers carry figures. For a dashboard a model writes in your app, without a conversation, the [Generative AI](generative-ai.md) guide is enough.
+**Choose it when** your users already work in Claude or ChatGPT. For a model that writes in a page of yours, your own chat or generative BI, see the [Sandbox](sandbox.md) and [Generative AI](generative-ai.md) guides.
 
-<div class="ex-card" markdown>
-[![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
+<div class="ex-card ex-card--text" markdown>
 <div class="ex-card__body" markdown>
-**Playground** <span class="ex-card__tag">Sandbox</span>
+**An MCP App** <span class="ex-card__tag">Sandbox</span>
 
-A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
+An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
 
-[Open live](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
 </div>
 </div>
 
-## 1. Frozen figures in the thread
+## 1. Connect a client
 
-The model reads the figures with `query_data`, writes its answer from them, then draws them with `show_dashboard`. The server writes the rows it computed into the HTML it returns (`table="q_..."`), and the client keeps that result with the conversation: reopened tomorrow, the chart shows the figures the model read. Nothing in it asks the engine again, and nothing in it is a filter.
+The online server, `https://unytics.io/bi-components/examples/mcp-app/mcp`, is read-only, on the sample orders. To run the example server, or yours, put it behind HTTPS (a tunnel for a test) and tell it its public address:
+
+``` bash
+pip install -r docs/examples/server/requirements.txt
+PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
+```
+
+Then add the address in the client:
+
+- **Claude**: Settings, Connectors, Add custom connector. Turn it on in the conversation.
+- **ChatGPT**: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.
+
+What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps. [Open Data Analytics](https://opendata.unytics.io) offers a server of its own, built on the same library, as a Claude connector.
+
+## 2. Frozen figures in the thread
+
+Ask "How did each country do this month? Show it in a chart." The model reads the figures with `query_data`, writes its answer from them, then draws them with `show_dashboard`. The server writes the rows it computed into the HTML it returns, and the client keeps that result with the conversation:
 
 ``` html
 <bar-chart table="q_9250f54d" by="country" measure="revenue"></bar-chart>
 ```
 
-## 2. Live dashboards apart
+Reopened tomorrow, the chart shows the figures the model read. It asks for nothing, and has no filter.
 
-When the person asks for a dashboard to explore, the model writes named measures and filters, without `q_` results: a Claude artifact, or an artifact of your page. Its queries go to your server (`run_queries`, or your API) with the rights of whoever opens it, so one dashboard shows each viewer their own rows. `save_artifact` keeps it as a page of your application.
+## 3. Live dashboards: a Claude artifact
 
-## 3. Connect a client
+Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
 
-Run the example server, or yours, over HTTPS (a tunnel for a test), then add its address:
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
+<period-filter default="this_month"></period-filter>
+<value-filter dimension="country"></value-filter>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="orders"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="category"></bar-chart>
+```
 
-- **Claude**: Settings, Connectors, Add custom connector.
-- **ChatGPT**: Settings, Apps, developer mode, then Create app, with no authentication.
+No source tag: in Claude, `bi-components.js` finds `window.claude` and sends each query to `run_queries`, through the connector of whoever opens the page. A colleague who opens a shared dashboard sees their own rows. The artifact declares that connector, by its name in Claude, and the one tool it calls: `{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}`.
 
-The online server is `https://unytics.io/bi-components/examples/mcp-app/mcp`, read-only, on the sample orders. Ask "How did each country do this month? Show it in a chart", then "Make it a dashboard I can explore". Not yet checked in Claude nor ChatGPT: the steps to check a client are in [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client).
+In an artifact, your server answers every query: `<source-table>` does not load there, since Claude's page cannot download DuckDB-WASM, and the page calls no engine directly.
 
-## What keeps it safe
+"Save it in the application" calls `save_artifact`: the same HTML becomes a page of your app, `/artifacts/{id}`, in a sandboxed frame, whose queries go to `/api/queries` of the same server.
 
-The HTML a model writes never runs in the interface of the client: it runs one frame below, in the sandbox of `embedDashboard`, with no network, and cannot write in the conversation. Every query is rebuilt on the server from names it knows, and read with the rights of the MCP session or of the viewer. Answers are capped: 2,000 rows and 256 KB. Detail: [Security](../reference/mcp-apps.md#security).
+## Who checks what
+
+| Check | The client | Your MCP server |
+|---|---|---|
+| The model's code reaches no network, page nor cookies | its sandbox | |
+| A visual of the thread shows results of `query_data` only | | yes |
+| Each query is rebuilt from names it knows | | yes |
+| The rights | | of the MCP session, or of the viewer |
+| Answers capped: 2,000 rows, 256 KB | | yes |
 
 ## Go further
 
 | To | See |
 |---|---|
 | The tools, the resource and their limits | [How it works](../reference/mcp-apps.md#how-it-works) |
-| A live dashboard in a Claude artifact | [Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact) |
-| The playground: who loads what, who runs the queries | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
+| The artifact: capability, errors, saved pages | [A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact) |
+| What depends on the client, and what is tested | [What was tested](../reference/mcp-apps.md#what-was-tested) |
+| The same server in your own page: the playground | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
 | Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
-| What was tested, and what is not yet | [What was tested](../reference/mcp-apps.md#what-was-tested) |
-| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io): each one an HTML file kept in Git, shown in a sandboxed frame |
+| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io) |
 
 ---
 
@@ -6074,7 +6104,7 @@ const text = describeView(dashboard.state, answers);
 
 ## `showMcpDashboard(element, options)`
 
-The interface of an [MCP App](in-a-conversation.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
+The interface of an [MCP App](claude-chatgpt.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
 
 The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (`host_styles=False` of `mcp_app_page`). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. It shows frozen figures only: a tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows; a tag that cites no result says that the conversation shows results of `query_data` only. No query leaves, no tool is called. A result whose `structuredContent.version` is another version than `version` (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: `version`, `timeoutMs` (30,000), `onError(error)`.
 
@@ -6247,7 +6277,7 @@ const dashboard = embedDashboard(container, options);
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
 | `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security-controls.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](#print) and [its checks](security-controls.md#print). |
-| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](../guides/in-a-conversation.md). See the [security model](security-controls.md#the-height-of-the-frame). |
+| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](../guides/claude-chatgpt.md). See the [security model](security-controls.md#the-height-of-the-frame). |
 | `onReady()` | The first render of the dashboard is done. |
 | `onStateChange(state)` | The viewer changed a filter, the period or an option. |
 | `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security-controls.md#what-your-application-must-do). |
@@ -6487,7 +6517,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/in-a-conversation.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -8323,7 +8353,7 @@ Address: https://unytics.io/bi-components/reference/mcp-apps/
 
 # MCP Apps: a dashboard in the conversation
 
-The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds the detail.
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
@@ -9193,7 +9223,7 @@ Address: https://unytics.io/bi-components/reference/conversations-and-artifacts/
 
 # Conversations and artifacts
 
-The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds the detail.
 
 An assistant that answers with figures needs two things: figures it has read, frozen in the conversation, and dashboards that stay live for whoever opens them. BI Components does both with the same tags. This page explains the model as a whole; [MCP Apps](mcp-apps.md) gives the details of the server, and [A live dashboard in a Claude artifact](../examples/claude-artifact.md) the smallest artifact.
 
@@ -10415,7 +10445,7 @@ from bi_components.streamlit import visual
 visual(shown_html, title="Revenue by country", key="answer-3")
 ```
 
-In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/in-a-conversation.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
+In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/claude-chatgpt.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
 
 | Argument | |
 |---|---|
@@ -10535,7 +10565,7 @@ All three run on the same [file of measures](../guides/measures-and-sql.md#a-fil
 | | What it is | Source |
 |---|---|---|
 | **[A dashboard on a FastAPI backend](../examples/fastapi-direct.md)** | Setup 2. No frame: the components of a Markdown page of this site call `POST api/queries` through `<source-api>`. | [`fastapi-direct.md`](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) |
-| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/in-a-conversation.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
+| **The [playground](https://unytics.io/bi-components/examples/playground/), on the example server** | Setup 3. A chat product: a static page and its API, one endpoint for the configuration of the page, one for each batch of queries. The usual shape of a web application. The same FastAPI app is the [MCP server](../guides/claude-chatgpt.md) of the examples. | [`server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
 | **[A conversation and a dashboard in a Streamlit app](https://unytics.io/bi-components/examples/streamlit/)** | Setup 3. A conversation with the tools of the MCP server of the example server: each visual a `visual`, each saved dashboard a `dashboard` in a panel. Native widgets (a select box for the viewer, a toggle, tabs) and a fixed `dashboard`. Start here to add dashboards to an existing Streamlit app. | [`streamlit`](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
 
 The first two share one server: the endpoint that answers the frames of the playground also answers the page without a frame.
@@ -10776,7 +10806,7 @@ A dashboard can still change its height as often as it likes, within the bound. 
 
 ## MCP Apps
 
-In an [MCP App](../guides/in-a-conversation.md) the Host is the interface the client shows, `showMcpDashboard`. It can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of `embedDashboard`, with the guarantees of this page. Two more points:
+In an [MCP App](../guides/claude-chatgpt.md) the Host is the interface the client shows, `showMcpDashboard`. It can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of `embedDashboard`, with the guarantees of this page. Two more points:
 
 - **What the model is told after a click.** The interface tells the model what is on screen with `ui/update-model-context`. The text is written by [`describeView`](../guides/api.md#describeviewstate-answers-options) from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.
 - **The client must check the sender.** A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (`run_queries`) is meant for the dashboards, not the model, and anyone who sees the page can call it: your server checks every query and applies the rights of the user of the session.
@@ -11284,7 +11314,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
 - **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
 - **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/sandbox.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
-- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/in-a-conversation.md).
+- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/claude-chatgpt.md).
 - **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../reference/generative-ai.md#the-system-prompt) keeps one grammar.
 
 ### When to build it yourself
@@ -11338,7 +11368,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
 - **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/sandbox.md).
-- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/in-a-conversation.md).
+- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/claude-chatgpt.md).
 
 ### When to use which
 
@@ -11383,7 +11413,7 @@ Written in December 2026, from the announcements and documentation of Anthropic 
 
 **Where it loses.** A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.
 
-**The bridge.** BI Components [supports MCP Apps](../guides/in-a-conversation.md): an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a [Streamlit app](../reference/python.md#streamlit), in [your other apps](../guides/sandbox.md), in [Open WebUI](../examples/code/open-webui.md), and in Claude or ChatGPT. It is [not yet tested in Claude nor in ChatGPT](../reference/mcp-apps.md#what-was-tested).
+**The bridge.** BI Components [supports MCP Apps](../guides/claude-chatgpt.md): an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a [Streamlit app](../reference/python.md#streamlit), in [your other apps](../guides/sandbox.md), in [Open WebUI](../examples/code/open-webui.md), and in Claude or ChatGPT. It is [not yet tested in Claude nor in ChatGPT](../reference/mcp-apps.md#what-was-tested).
 
 ## nao { #nao }
 
@@ -11420,7 +11450,7 @@ For its most ambitious format, custom stories (a React or HTML app written by th
 - **The people of your company should be able to ask the data, in a chat or in Slack, and your data team wants to test the answers.** Use nao. Building that with BI Components means writing the agent, the chat, the context, the bots and the sharing.
 - **Your product has a chat, and your customers ask it for figures.** Use BI Components: `embedDashboard` shows your model's answer in your page, and its queries go to your API with your customer's session. nao has no way to place its stories in another product.
 - **Thousands of people need figures inside the apps they already use, without accounts on the warehouse.** Use BI Components, on your engine.
-- **Both.** Use BI Components on your engine, and show the same dashboards in the assistant with [MCP Apps](../guides/in-a-conversation.md). The definitions stay in one place.
+- **Both.** Use BI Components on your engine, and show the same dashboards in the assistant with [MCP Apps](../guides/claude-chatgpt.md). The definitions stay in one place.
 
 ---
 
@@ -11482,7 +11512,7 @@ What the BI Components catalog brings to these frameworks: a query described rat
 - **Markdoc**: `bi-components/markdoc` is a Markdoc config where every tag is a Markdoc tag: `{% bar-chart measure="revenue" by="country" /%}` renders as `<bar-chart measure="revenue" by="country">`, and `validateMarkdoc` runs Markdoc's checks, then the validator.
 - **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
 - **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../reference/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
-- **In an assistant**, the same tags are shown by [MCP Apps](../guides/in-a-conversation.md), which A2UI and CopilotKit also support.
+- **In an assistant**, the same tags are shown by [MCP Apps](../guides/claude-chatgpt.md), which A2UI and CopilotKit also support.
 
 The [catalogs guide](../reference/generative-ui-catalogs.md) has the code. See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), the same questions in the three.
 
