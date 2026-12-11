@@ -35,7 +35,7 @@ nav:
       - Svelte app: examples/svelte-app.md
       - Claude artifact: examples/claude-artifact.md
       - Docusaurus site: examples/docusaurus-site.md
-      - MkDocs site: https://unytics.io/bi-components/guides/static-page/#mkdocs
+      - MkDocs site: https://unytics.io/bi-components/guides/frameworks/#mkdocs
       - Streamlit app: https://unytics.io/bi-components/examples/streamlit/
     - In a chat:
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
@@ -44,7 +44,6 @@ nav:
       - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
       - A live dashboard in a Claude artifact: examples/claude-artifact.md
       - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
-  - Components: components.md
   - Guides:
     - Get started: guides/index.md
     - The three setups:
@@ -70,9 +69,12 @@ nav:
       - Custom charts and scripts: guides/custom-charts.md
       - Many apps, one engine: guides/platform.md
     - Run it:
-      - Install and versions: guides/install.md
       - Security model: guides/security.md
-      - JavaScript API: guides/api.md
+  - Reference:
+    - Components: components.md
+    - JavaScript API: guides/api.md
+    - embedDashboard options: reference/embed-dashboard.md
+    - Install and versions: guides/install.md
   - Compare:
     - When to use something else: compare/index.md
     - Building it yourself, or a chart from the model: compare/build-it-yourself.md
@@ -158,7 +160,7 @@ plugins:
         guides/conversation.md: guides/generative-ai.md#the-conversation-loop
         guides/observability.md: guides/evals.md#observability
         guides/layout.md: guides/customization.md#layout
-        guides/docs-pages.md: guides/static-page.md#charts-in-your-docs
+        guides/docs-pages.md: guides/frameworks.md#charts-in-your-docs
 extra_css:
   - stylesheets/extra.css
 extra:

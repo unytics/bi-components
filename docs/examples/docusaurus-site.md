@@ -12,7 +12,7 @@ A small [Docusaurus](https://docusaurus.io) 3 site that documents the metrics of
 
 The figures are answered in the browser: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) says what `revenue`, `avg_order_value` or `web_share` mean. No server. The same file gives the definitions printed on the pages, so a page cannot say one thing and show another.
 
-The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs](../guides/static-page.md#charts-in-your-docs).
+The switch of the navbar turns the site dark, and the figures with it. The guide: [Charts in your docs](../guides/frameworks.md#charts-in-your-docs).
 
 ## A page
 

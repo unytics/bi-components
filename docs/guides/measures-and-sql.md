@@ -125,7 +125,7 @@ Put the file next to the data, as JSON, and name it on the source:
 - `compare="year"`, `time="month"`, attributes, histograms and the values of a filter work as with a backend. An `<option-filter option="exclude_discounts" type="toggle">` switches a param of the file.
 - Several sources can each have their file: a component goes to the one that has all the names it asks for.
 
-The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See [Data for each viewer](static-page.md#data-for-each-viewer).
+The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See [Data for each viewer](security.md#a-static-page).
 
 ### A server in a few lines
 
@@ -277,3 +277,55 @@ compile_sql(
 ```
 
 With `check="ast"`, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.
+
+## In a sandbox
+
+A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](sandbox.md) can accept all three, as [one endpoint](query-engine.md#one-endpoint-for-the-three-kinds) does:
+
+| `query.mode` | The dashboard wrote | Your part |
+|---|---|---|
+| `'semantic'` | `measure="revenue" by="country"`: names of your dictionary | Refuse the names you do not know; compute each measure your way |
+| `'table'` | `table="orders" measure="sum(revenue)"`: SQL expressions on a table | Say which tables and columns exist |
+| `'named'` | `dashboard.query('region_profile')` in a script: a query by its name | Hold its definition; refuse unknown names |
+
+``` js
+import { embedDashboard, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+resolveQuery: (query) => {
+  if (query.mode === 'table') {
+    validateTableSpec(query, { orders: ['date', 'country', 'channel', 'revenue'] });   // throws for anything else
+  }
+  return callYourEndpoint(query);   // which checks again, whatever the mode
+},
+```
+
+Before `resolveQuery`, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and `validateTableSpec` adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with `compileSQL` (or `compile_sql` in Python): see [Measures and SQL](#on-your-api) and [what your engine must check](security.md#what-your-engine-must-check). Refuse a mode you do not want: throw an `Error` that says so.
+
+### Views written by the model
+
+Some questions the measures cannot answer: a top N within each group, a moving average, a share within a group, a join with another table. With an engine that takes **views**, a model may write one `<source-view>`: one SELECT on the tables you allow, which its components read with `table="its name"`. It is opt-in, and the view never reaches the frame:
+
+1. Your server reads the answer of the model, checks its views and signs them: `ViewRegistry` in Python. The validator reports a view it would refuse, with a code (`view-not-select`, `view-table`, `view-function`...), so the model corrects it in the loop.
+2. `embedDashboard` leaves the views out of the frame, and the token goes to the page, which sends it back with the queries of that dashboard.
+3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
+
+``` python
+from bi_components import load_measures, validate_dashboard
+from bi_components.views import ViewRegistry, duckdb_describe, extract_views, views_engine
+
+tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
+registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
+engine = views_engine(load_measures("measures.yaml").duckdb(connection), connection, registry)
+
+checked = validate_dashboard(html, setup="sandbox", capabilities=engine.capabilities, views=registry)   # its problems go back to the model
+_, views = extract_views(html)
+token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
+engine.query(query, row_level_filters, views=token)
+```
+
+The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
+
+The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](customization.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+
+Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](security.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
+

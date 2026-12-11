@@ -103,7 +103,7 @@ A page prints your chart as its canvas, at the size it has on screen: the compon
 - draw it as SVG: `echarts.init(element, 'app', { renderer: 'svg' })`;
 - or redraw it at the width of the sheet on `beforeprint`, and back on `afterprint`, with `chart.resize()`.
 
-In the copy a sandboxed dashboard [prints](sandbox.md#print-a-dashboard), a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.
+In the copy a sandboxed dashboard [prints](../reference/embed-dashboard.md#print), a canvas becomes an image of what it shows, and an SVG chart is kept as a drawing.
 
 ## In a sandboxed frame
 

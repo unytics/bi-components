@@ -1,286 +1,78 @@
+---
+budget: guide
+---
+
 # Your backend
 
 <span class="setup__tag">Setup 2 of 3</span>
 
-You write the dashboard, the data stays on your server. The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user. No frame, no database in the browser.
+You write the dashboard, the data stays on your server. The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user.
 
-<div class="flow">
-  <div class="flow__box flow__box--yours"><strong>Your page</strong>The tags, written by you</div>
-  <div class="flow__arrow">one <code>POST</code> per render: "revenue by country"</div>
-  <div class="flow__box flow__box--yours"><strong>Your API</strong>Checks each query, applies the rights of the signed-in user</div>
-  <div class="flow__arrow">your SQL</div>
-  <div class="flow__box"><strong>Your data</strong>Warehouse, database, semantic layer</div>
-</div>
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/backend.svg"
+</figure>
 
-**Choose it when** you write the dashboards of your product yourself, on data that must not leave your server: too large to download, or not the same for everyone.
+**Choose it when** you write the dashboards of your product, on data too large to download or not the same for everyone. A dashboard written by a model or a user goes in the [sandbox](sandbox.md), which can call the same endpoint; with no server at all, see the [static page](static-page.md).
 
-**Choose another setup when** the dashboard is written by a model or by a user: its scripts would run in your page, with your cookies. It goes in the [sandbox](sandbox.md), which can call the same endpoint. With no server at all, see the [static page](static-page.md).
+See it working: [FastAPI](../examples/fastapi-direct.md), a dashboard on a FastAPI server, with three viewer profiles whose rights the server applies.
 
 ## 1. The page
-
-Add `<source-api>` with the address of your endpoint. The components below name measures and dimensions your server knows:
 
 ``` html
 <source-api url="/api/queries"></source-api>
 
 <period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
-<value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
-
-<score-card measure="revenue"></score-card>
+<score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
-<line-chart measure="revenue" time="month" breakdown-by="channel"></line-chart>
 <data-table by="category" measure="revenue, orders" sort-by="revenue"></data-table>
 
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-The script is the same file as in a static page. `<source-api>` is what sends the queries to your server instead of DuckDB-WASM, which is then never downloaded.
+The same script as in a static page. `<source-api>` sends the queries of a render to your server as one `POST`, and DuckDB-WASM is never downloaded. The components name measures and dimensions your server knows.
 
-A component can also ask with SQL expressions, as in a static page, and a script can ask for a query your server defines:
+## 2. Answer the queries
 
-``` html
-<!-- SQL expressions -->
-<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>
-
-<!-- A named query, for a custom chart -->
-<script type="module">
-  const { rows } = await window.dashboard.query('category_mix');
-</script>
-```
-
-Your endpoint accepts the kinds it wants, and refuses the others: see [step 3](#3-sql-expressions-and-named-queries).
-
-## 2. The endpoint
-
-The components of a render send their queries together, as one request. Each query has an id; your server gives one answer per id.
-
-``` text
-POST /api/queries
-{
-  "queries": {
-    "q1": { "mode": "semantic", "metrics": ["revenue"], "dimensions": null, "date_range": ["2026-09-01", "2026-11-29"], "filters": null, ... },
-    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], ... }
-  }
-}
-
-200
-{
-  "answers": {
-    "q1": { "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" }, "labels": { "revenue": "Revenue" } } },
-    "q2": { "error": "Unknown names: margin" }
-  }
-}
-```
-
-- A query describes a chart: named measures and dimensions, or SQL expressions on a table, with the filters and the period selected in the page. It is never a SQL statement: your server writes it.
-- An answer is `{ rows, meta }`, or `{ error }`. The error text is shown in the component that asked, and nowhere else.
-- A refused request (HTTP 4xx or 5xx) fails every query it held, with the `detail` or `error` of its body.
-
-Here is a complete server for named measures, with FastAPI and DuckDB. It knows two measures and three dimensions, applies filters, the period and a time granularity, and restricts every query to the countries its viewer may see:
+Each query describes a chart, never a SQL statement: `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": [...] }`. Your server answers each one with `{ rows, meta }`, or `{ error }`, shown in the component that asked. With the Python package and a [file of measures](measures-and-sql.md#a-file-of-measures):
 
 ``` python title="server.py"
 import duckdb
+from bi_components import answer_batch, load_measures
 from fastapi import FastAPI, Request
-
-MEASURES = {  # name: (SQL, label, format)
-    "revenue": ("sum(revenue)", "Revenue", "eur"),
-    "orders": ("count(*)", "Orders", "int"),
-}
-DIMENSIONS = ["country", "channel", "category"]
-GRANULARITIES = ["day", "week", "month", "quarter", "year"]
 
 db = duckdb.connect()
 db.execute("create table orders as select * from read_csv('orders.csv')")
+engine = load_measures("measures.yaml").duckdb(db)   # each measure, its SQL, label and format
 app = FastAPI()
-
-
-def answer(spec: dict, countries: list[str]) -> dict:
-    metrics, dimensions = spec.get("metrics") or [], spec.get("dimensions") or []
-    filters, granularity = spec.get("filters") or {}, spec.get("date_granularity")
-    unknown = [m for m in metrics if m not in MEASURES] + [d for d in [*dimensions, *filters] if d not in DIMENSIONS]
-    if spec.get("mode") != "semantic" or unknown or granularity not in [None, *GRANULARITIES]:
-        raise ValueError(f"Unknown names: {', '.join(unknown)}" if unknown else "Unsupported query")
-
-    columns = [*(["date"] if granularity else []), *dimensions]
-    select = [f"strftime(date_trunc('{granularity}', date), '%Y-%m-%d') as date"] if granularity else []
-    select += dimensions + [f"{MEASURES[m][0]} as {m}" for m in metrics]
-    where, values = ["country in (select unnest(?))"], [countries]  # the viewer's rights, on every query
-    for dimension, value in filters.items():
-        if isinstance(value, dict) and list(value) == ["between"]:  # {"between": [10, 100]}: an end may be None
-            where.append(f"{dimension} between coalesce(?, {dimension}) and coalesce(?, {dimension})")
-            values += value["between"]
-        elif isinstance(value, dict) and list(value) == ["contains"]:  # {"contains": "dup"}: ignoring case
-            where.append(f"contains(lower(cast({dimension} as varchar)), lower(?))")
-            values.append(value["contains"])
-        elif isinstance(value, dict):
-            raise ValueError(f"Unsupported filter on {dimension}")  # a condition you do not know: refuse it
-        else:
-            where.append(f"{dimension} in (select unnest(?))")
-            values.append(value if isinstance(value, list) else [value])
-    if spec.get("date_range"):
-        where.append("date between ? and ?")
-        values += spec["date_range"]
-
-    sql = f"select {', '.join(select)} from orders where {' and '.join(where)}"
-    if columns:
-        sort_by = spec.get("sort_by") if spec.get("sort_by") in [*columns, *metrics] else columns[0]
-        sql += f" group by all order by {sort_by} {'desc' if spec.get('sort_ascending') is False else 'asc'}"
-    if isinstance(spec.get("limit"), int):
-        sql += f" limit {min(spec['limit'], 1000)}"
-    cursor = db.cursor().execute(sql, values)
-    names = [column[0] for column in cursor.description]
-    return {
-        "rows": [dict(zip(names, row)) for row in cursor.fetchall()],
-        "meta": {"formats": {m: MEASURES[m][2] for m in metrics}, "labels": {m: MEASURES[m][1] for m in metrics}, "time_col": "date"},
-    }
-
 
 @app.post("/api/queries")
 async def queries(request: Request) -> dict:
-    countries = ["France", "Spain"]  # in your application: what the signed-in user may see
-    answers = {}
-    for id, spec in (await request.json())["queries"].items():
-        try:
-            answers[id] = answer(spec, countries)
-        except ValueError as error:
-            answers[id] = {"error": str(error)}  # shown in the component that asked
-    return {"answers": answers}
+    rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
+    return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
 ```
 
-It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of step 1. What matters in it:
+Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: [a complete server in 60 lines](query-engine.md#a-complete-server), and every field of a query: [Your metrics engine](query-engine.md).
 
-- **Names come from lists the server owns.** Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.
-- **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
-- **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
+## 3. Who is looking
 
-It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which step 3 adds. Every field of a query and of an answer: [Your metrics engine](query-engine.md). In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
-
-## 3. SQL expressions and named queries
-
-`mode` says which kind of query arrives. One endpoint can take all three: rename `answer` of step 2 to `measures`, and dispatch.
-
-``` python
-def answer(spec: dict, countries: list[str]) -> dict:
-    match spec.get("mode"):
-        case "semantic": return measures(spec, countries)      # step 2
-        case "table": return expressions(spec, countries)      # SQL expressions
-        case "named": return named(spec, countries)            # a query your server holds
-    raise ValueError("Unsupported query")
-```
-
-**A named query** is the simplest: the page sends a name, with the filters and the period it selected (`spec["filters"]`, `spec["date_range"]`), and your server holds the SQL. Use the selection or not; answer rows of any shape; refuse a name you do not know.
-
-``` python
-NAMED = {
-    "category_mix": "select category, channel, sum(revenue) as revenue from orders where country in (select unnest(?)) group by all",
-}
-
-def named(spec: dict, countries: list[str]) -> dict:
-    if spec.get("name") not in NAMED:
-        raise ValueError(f"Unknown query: {spec.get('name')}")
-    cursor = db.cursor().execute(NAMED[spec["name"]], [countries])
-    names = [column[0] for column in cursor.description]
-    return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
-```
-
-**SQL expressions** let the page ask any question of a table: `sum(revenue)`, `date_trunc('month', date)`. Anyone can send any text, so your server checks each expression against the tables you expose, and adds the viewer's rights as filters ([the rules](measures-and-sql.md#on-your-api)). The library does both and writes the SQL, in Python (`pip install bi-components`) and in JavaScript, with the same test cases:
-
-=== "Python"
-
-    ``` python
-    from bi_components import compile_sql, restrict_filters, validate_spec
-
-    TABLES = {"orders": ["date", "country", "channel", "category", "quantity", "revenue"]}
-
-    def expressions(spec: dict, countries: list[str]) -> dict:
-        spec = validate_spec(spec, max_limit=1000)                                    # a clean copy, or a QueryError
-        spec["filters"] = restrict_filters(spec["filters"], {"country": countries})   # the viewer's rights
-        sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"})       # raises for anything else
-        cursor = db.cursor().execute(sql)
-        names = [column[0] for column in cursor.description]                          # the expressions: row["sum(revenue)"]
-        return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
-    ```
-
-=== "JavaScript"
-
-    ``` js
-    import { compileSQL } from 'bi-components/src/connectors/sql_compiler.js';
-    import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
-
-    const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
-
-    function expressions(spec, countries) {
-      const sql = compileSQL(
-        { ...spec, filters: restrictFilters(spec.filters, { country: countries }) },  // the viewer's rights
-        { tables: TABLES, dateColumns: { orders: 'date' } },                         // throws for anything else
-      );
-      return { rows: runOnYourDatabase(sql), meta: {} };   // keyed by the expressions: row['sum(revenue)']
-    }
-    ```
-
-It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of step 2 already turns it into the error of that query.
-
-The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
-
-A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](sandbox.md#views-written-by-the-model).
-
-## Who is looking
-
-Your server decides what each person may see. How it knows who is asking is up to you:
+Your server decides what each person may see; how it knows who is asking is up to you.
 
 | | |
 |---|---|
-| **A session cookie** | Nothing to do: a request to the same site carries its cookies. |
-| **A token** | `headers`, a property of the element: ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``. The function is called for each request. |
-| **Something the page knows** | `body`, a JSON object added to every request: `<source-api url="/api/queries" body='{"workspace": "emea"}'>`, or the `body` property (an object or a function). |
-| **An API on another site** | `credentials="include"`, and CORS on that server. |
+| A session cookie | Nothing to do: a request to the same site carries its cookies. |
+| A token | ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``, called for each request. |
+| Something the page knows | `body`: `<source-api url="/api/queries" body='{"workspace": "emea"}'>`, added to every request. |
+| An API on another site | `credentials="include"`, and CORS on that server. |
 
-Changing an attribute or a property makes every component ask again:
-
-``` js
-document.querySelector('source-api').body = { workspace: 'apac' };
-```
-
-Never trust what the page sends to say what its user may see: the page runs in their browser and anyone can call your API with any query. A `body` selects among things the signed-in user is allowed; the session or the token says who they are.
-
-## How queries travel
-
-- **One request per render.** The queries asked within 10 ms leave together: the score cards and the charts of a page are one `POST`, and so is what a click on a filter refreshes. A batch of more than 100 queries is split.
-- **The latest query of a component wins.** A new query replaces the previous one, whose answer is ignored.
-- **A query times out** after 30 seconds, with an error in its component.
-
-## In a single-page application or a Markdown site
-
-Each `<source-api>` added to a page installs a new dashboard, with an empty selection, and the components follow it. A site that replaces its content without reloading (a single-page application, the instant navigation of mkdocs-material) thus starts each page fresh, with nothing to call.
-
-Give filters a value at start with `default`, so that the first render already asks for the right period:
-
-``` html
-<period-filter presets="30d,90d,365d" default="90d"></period-filter>
-<option-filter option="period_comparison_method" type="segmented" choices="prev_period:vs previous period, yoy:vs last year" default="yoy"></option-filter>
-```
-
-A page has either a `<source-api>` or `<source-table>` elements, not both.
-
-## A PDF on the server
-
-To send a dashboard by e-mail or archive it, print it in a headless browser such as [Playwright](https://playwright.dev/), with the session of the person the PDF is for:
-
-``` js
-import { chromium } from 'playwright';
-
-const browser = await chromium.launch();
-const page = await browser.newPage({ extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
-await page.goto('https://your.app/dashboards/sales', { waitUntil: 'domcontentloaded' });
-await page.evaluate(() => new Promise((resolve) => document.addEventListener('dashboard-rendered', resolve, { once: true })));
-await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
-await browser.close();
-```
-
-`page.pdf()` prints as `Ctrl` + `P` does: see [Print](../components.md#print). The PDF holds what the token may see.
+Never trust the page to say what its user may see: anyone can call your API with any query. A `body` selects among what the signed-in user is allowed; the session or the token says who they are.
 
 ## Go further
 
-- [Your metrics engine](query-engine.md): the fields of a query, what `meta` holds, comparisons, time series, what to check.
-- [Custom charts and scripts](custom-charts.md): `window.dashboard.query(...)` sends your own queries to the same endpoint.
-Examples of this setup: [a dashboard on a FastAPI backend](../examples/fastapi-direct.md), a Markdown page of this site, with three viewer profiles whose rights are applied by the server; and [the same dashboard on Cube](../examples/cube.md#through-your-backend), whose server turns each query into a query of Cube.
+| To | See |
+|---|---|
+| Take SQL expressions and named queries too | [One endpoint for the three kinds](query-engine.md#one-endpoint-for-the-three-kinds) |
+| Batches, time-outs, the latest query wins | [How queries travel](query-engine.md#how-queries-travel) |
+| A single-page app, a Markdown site | [In a single-page application](frameworks.md#in-a-single-page-application) |
+| A PDF on the server | [Print](../components.md#a-pdf-on-the-server) |
+| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](semantic-layers.md), and [Cube through your backend](../examples/cube.md#through-your-backend) |
+| Your own chart on the same endpoint | [Custom charts and scripts](custom-charts.md) |
