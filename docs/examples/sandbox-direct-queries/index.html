@@ -24,14 +24,29 @@
 
   <aside>
     <div>
-      <h1>A model-written dashboard, with direct SQL</h1>
-      <p class="hint">
-        No measure defined beforehand: the model writes SQL expressions on the columns of the table, such as <code>sum(revenue)</code>. This page is the Host, the application around the dashboard.
-        The dashboard on the right lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>connect-src 'none'</code>:
-        it cannot fetch anything. Its components use <code>table="orders"</code> and send <code>QuerySpec</code> objects (never SQL)
-        through <code>postMessage</code>. This page compiles them to SQL and runs them in its own DuckDB-WASM worker
-        (<code>createDuckDBEngine</code>), on the tables the dashboard declares with <code>&lt;source-table&gt;</code>: the same HTML as in a page of its own.
-      </p>
+      <example-bar setup="Sandbox" engine="DuckDB-WASM in the Host" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries" examples="../">
+        <h1>A model-written dashboard, with direct SQL</h1>
+        <p class="hint">
+          No measure defined beforehand: the model writes SQL expressions on the columns of the table, such as <code>sum(revenue)</code>. This page is the Host, the application around the dashboard.
+          The dashboard on the right lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>connect-src 'none'</code>:
+          it cannot fetch anything. Its components use <code>table="orders"</code> and send <code>QuerySpec</code> objects (never SQL)
+          through <code>postMessage</code>. This page compiles them to SQL and runs them in its own DuckDB-WASM worker
+          (<code>createDuckDBEngine</code>), on the tables the dashboard declares with <code>&lt;source-table&gt;</code>: the same HTML as in a page of its own.
+        </p>
+      </example-bar>
+      <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+      <template id="how-it-works">
+        <h2>How it works</h2>
+        <p>The model wrote SQL expressions, not names of measures; the dashboard runs in a sealed frame.</p>
+        <img src="../../assets/diagrams/sandbox.svg" alt="">
+        <p>This page checks each expression against the columns of the table, then runs it in its own DuckDB-WASM. The SQL it ran is shown under the controls.</p>
+        <p><b>Try it</b></p>
+        <ol>
+          <li>Click a bar, and read the SQL that ran.</li>
+          <li>Find the component refused on purpose, and its message.</li>
+          <li>Compare with the <a href="../sandbox-semantic-layer/">named measures</a> version.</li>
+        </ol>
+      </template>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
       <p class="hint">The same, with measures named and defined by an engine instead of SQL: <a href="../sandbox-semantic-layer/">a model-written dashboard, on named measures</a>.</p>
     </div>
@@ -135,5 +150,6 @@
     };
   </script>
 
+  <script src="../example-bar.js" defer></script>
 </body>
 </html>

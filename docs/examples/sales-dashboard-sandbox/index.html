@@ -11,12 +11,27 @@
 </head>
 <body>
 
-  <h1>Sales dashboard, in a sandboxed frame</h1>
-  <p>
-    Setup 3, a sandbox: the dashboard of the <a href="../sales-dashboard/">static page</a>, the same tags, shown in a frame with no network.
-    Its components send their queries to this page, the Host, which checks them and runs them in its own DuckDB-WASM.
-    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
-  </p>
+  <example-bar setup="Sandbox" engine="DuckDB-WASM in the Host" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox" examples="../">
+    <h1>Sales dashboard, in a sandboxed frame</h1>
+    <p>
+      Setup 3, a sandbox: the dashboard of the <a href="../sales-dashboard/">static page</a>, the same tags, shown in a frame with no network.
+      Its components send their queries to this page, the Host, which checks them and runs them in its own DuckDB-WASM.
+      <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+  <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The same dashboard, as if a model had written it: it runs in a sealed frame with no network.</p>
+    <img src="../../assets/diagrams/sandbox.svg" alt="">
+    <p>The frame asks this page for its figures; the page checks each query, then DuckDB-WASM answers here. The frame never sees the file, only the rows of its queries.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Click a bar: the filter crosses the frame, and every chart follows.</li>
+      <li>Open the developer tools: the frame has no network.</li>
+      <li>Compare with the <a href="../sales-dashboard/">static page</a>: the same figures.</li>
+    </ol>
+  </template>
   <p class="no-print">
     <button id="theme">Light / Dark</button>
     <button id="reset">Reset filters</button>
@@ -73,5 +88,6 @@
     document.getElementById('reset').onclick = () => embedded.setState({ filters: {}, dateRange: null });
   </script>
 
+  <script src="../example-bar.js" defer></script>
 </body>
 </html>

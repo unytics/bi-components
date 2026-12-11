@@ -75,7 +75,8 @@ function skeleton(data) {
     <button class="pg-icon-btn" data-action="toggle-nav" title="Close sidebar" aria-label="Close sidebar">${icon("sidebar", 18)}</button>
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
-  <a class="pg-nav-item" href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">${icon("sparkles")}How it works<span class="pg-ext">${icon("external", 14)}</span></a>
+  <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
+  <a class="pg-nav-item" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">${icon("code")}How it is built<span class="pg-ext">${icon("external", 14)}</span></a>
   <a class="pg-nav-item" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener">${icon("book")}Documentation<span class="pg-ext">${icon("external", 14)}</span></a>
   <a class="pg-nav-item" href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${icon("code")}Source on GitHub<span class="pg-ext">${icon("external", 14)}</span></a>
   <div class="pg-recents"><div class="pg-label">Recents</div><div data-slot="recents"></div></div>
@@ -136,6 +137,25 @@ function skeleton(data) {
     </bi-code-view>
   </bi-panel-body>
 </bi-artifact-panel>
+<div class="pg-modal" data-slot="how" data-action="close-modal" hidden>
+  <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-how-title">
+    <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
+    <h2 id="pg-how-title">How this playground works</h2>
+    <img class="pg-how-diagram" src="${escapeHtml(links.docs)}assets/diagrams/playground.svg" alt="You ask a question; the model calls the tools of the MCP server; figures in the thread are frozen, a saved dashboard in the panel asks again with your rights.">
+    <p>A model calls three tools of an MCP server. The conversations are recorded; everything after the model is real.</p>
+    <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>In the account menu, pick <b>Western Europe</b>: three countries left.</li>
+      <li>Open a dashboard, then <b>Code</b>: the HTML the model wrote.</li>
+      <li>Open <b>Stress test: a hostile dashboard</b>.</li>
+    </ol>
+    <div class="pg-dialog-actions">
+      <a class="pg-primary" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">How it is built</a>
+      <a class="pg-secondary" href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Guide: Sandbox</a>
+    </div>
+  </div>
+</div>
 <div class="pg-modal" data-slot="modal" data-action="close-modal" hidden>
   <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-dialog-title">
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
@@ -146,7 +166,7 @@ function skeleton(data) {
     <p>Want this on your company's data?</p>
     <div class="pg-dialog-actions">
       <a class="pg-primary" href="${escapeHtml(data.contact.url)}" target="_blank" rel="noopener">${escapeHtml(data.contact.label)}</a>
-      <a class="pg-secondary" href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Read how it works</a>
+      <a class="pg-secondary" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">How it is built</a>
     </div>
   </div>
 </div>`;
@@ -516,8 +536,9 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       if (inst.data.model) { startLive(); root.querySelector(".pg-composer textarea").focus(); }
       else { slot("modal").hidden = false; }
     },
+    "how-it-works": () => { slot("how").hidden = false; },
     "close-modal": (target, event) => {
-      if (target !== slot("modal") || event.target === target) { slot("modal").hidden = true; }  // not a click inside the dialog
+      if (target !== slot("modal") && target !== slot("how") || event.target === target) { slot("modal").hidden = true; slot("how").hidden = true; }  // not a click inside the dialog
     },
     "toggle-nav": () => { root.dataset.nav = root.dataset.nav === "open" ? "closed" : "open"; },
     "toggle-menu": () => setMenu(slot("menu").hidden),
@@ -595,7 +616,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
     if (target && !target.disabled) { actions[target.dataset.action](target, event); }
   };
   inst.onKey = (event) => {
-    if (event.key === "Escape") { slot("modal").hidden = true; setMenu(false); }
+    if (event.key === "Escape") { slot("modal").hidden = true; slot("how").hidden = true; setMenu(false); }
   };
   root.addEventListener("click", inst.onClick);
   document.addEventListener("keydown", inst.onKey);

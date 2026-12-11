@@ -130,8 +130,11 @@ def log_event(event: dict) -> None:
 st.title("Sales")
 st.caption(
     "[BI Components](https://unytics.io/bi-components/) in a Streamlit app: a conversation with the tools of an MCP server, "
-    "and a live dashboard. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "
-    "[Playground](https://unytics.io/bi-components/examples/playground/)"
+    "and a live dashboard. Streamlit · sandbox. "
+    "[How it works](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit#how-it-works) · "
+    "[Code](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit#readme) · "
+    "[GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "
+    "[All examples](https://unytics.io/bi-components/examples/)"
 )
 left, right = st.columns([3, 1])
 # Who is looking, and what they may see: decided here, on the server (identity.py of the example server)
