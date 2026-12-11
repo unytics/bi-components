@@ -2,6 +2,12 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Docs
+
+- The guides no longer link `layout.css` in a page that loads `bi-components.js` with a classic `<script>`: the script adds it and Inter from its own folder (`data-layout="false"` leaves them out); a module or a bundle still links it.
+
 ## 1.13.0 (2026-12-11)
 
 The examples follow the MCP server. The playground and the example MCP server are one example server (`docs/examples/server`, one app, one image, one service), on one dataset, the sample orders: a question asked in Claude and in the playground gets the same figures. The playground and the Streamlit example are MCP-first: their model calls the tools of that MCP server (`bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`), each visual of `show_dashboard` is a sandboxed frame of its own with frozen figures, and a saved artifact is a live dashboard in a panel. The page of a saved artifact is a Host too, the artifact in a sandboxed frame. In the library, a dashboard has the same style wherever it is shown (`embedDashboard` gives every frame Inter, next to `layout.css`), `<source-table>` reads more files and says why it cannot, and the Python package gets `bi_components.streamlit.visual`. The **Breaking** section says what to change: in the Python package, `bi_components.Conversation` and `bi_components.streamlit.conversation` are removed; the other entries are the example servers, their addresses, files and environment variables. The JavaScript API, the tags and the contract of the engine do not change.
