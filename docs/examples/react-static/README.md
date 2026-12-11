@@ -6,7 +6,7 @@ The site runs the sandbox version: [open it live](https://unytics.io/bi-componen
 
 ## What it is for
 
-Your app owns the dashboard: you write it in JSX, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+Your app owns the dashboard: you write it in JSX, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -39,5 +39,5 @@ npm run dev
 
 ## Swap a piece
 
-- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/query-engine/); the components do not change.
+- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/your-server/); the components do not change.
 - **Vue or Svelte**: the same app in [Vue](https://unytics.io/bi-components/examples/code/vue-static/) and [Svelte](https://unytics.io/bi-components/examples/code/svelte-static/).

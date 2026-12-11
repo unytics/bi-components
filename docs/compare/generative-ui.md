@@ -51,7 +51,7 @@ What the BI Components catalog brings to these frameworks: a query described rat
 - **A2UI**: `bi-components/a2ui` is an A2UI 1.0 catalog, one component per tag and a `Dashboard` that holds the connection to your engine, drawn by the Lit, React and Angular renderers next to the basic catalog.
 - **json-render**: `bi-components/json-render` gives the Zod definitions of the same components, rules for `catalog.prompt()`, and a React registry, to spread into your catalog.
 - **Markdoc**: `bi-components/markdoc` is a Markdoc config where every tag is a Markdoc tag: `{% bar-chart measure="revenue" by="country" /%}` renders as `<bar-chart measure="revenue" by="country">`, and `validateMarkdoc` runs Markdoc's checks, then the validator.
-- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
+- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/model-in-your-app.md). See the [example](../examples/code/ai-sdk.md).
 - **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../reference/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 - **In an assistant**, the same tags are shown by [MCP Apps](../guides/claude-chatgpt.md), which A2UI and CopilotKit also support.
 
@@ -63,7 +63,7 @@ Markdoc describes a page as text, where A2UI and json-render describe an interfa
 
 ## Catalog or sandbox
 
-The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in [`embedDashboard`](../guides/sandbox.md) runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.
+The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in [`embedDashboard`](../guides/model-in-your-app.md) runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.
 
 ## What is not there
 

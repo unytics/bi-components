@@ -22,14 +22,14 @@ Written in December 2026, from the source of Lightdash 3.550.1 (7 December 2026)
 | Who builds dashboards | Analysts in the web app, developers in YAML, an AI agent | Your developers, your users, or a model answering a user |
 | Who reads them | People with a Lightdash account, or viewers of an embed | The users of your application, already signed in to it |
 | Who runs the queries | Lightdash, on your warehouse | Your backend, or the browser (DuckDB-WASM) |
-| In your product | An iframe or the React SDK, with a JWT your backend signs; paid per load | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| In your product | An iframe or the React SDK, with a JWT your backend signs; paid per load | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) your page creates |
 | License and price | MIT, plus an Enterprise directory under a source-available license (embedding, the agent, data apps, MCP). Cloud Pro from $3,000 a month; embedding $0.05 per load after 1,000 | MIT. Free |
 
 </div>
 
 **Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your metrics, in Slack and through MCP.
 
-**Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a [static page](../guides/static-page.md) on a file with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
+**Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a page on a [file](../guides/on-a-file.md) with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
 
 Lightdash's data apps (Enterprise), React apps written by a coding agent, run in the same kind of frame as a BI Components sandbox: no origin, `default-src 'none'`, a page that answers each message as the viewer. A Lightdash app is built, versioned and shown in Lightdash; a BI Components dashboard is a text your application receives from a model and shows at once.
 
@@ -62,5 +62,5 @@ Written in December 2026, from the source of Rill (main of 7 December 2026, afte
 - **You need fast dashboards on a lot of event data, and one semantic layer for dashboards, APIs and AI.** Use Rill.
 - **You want charts inside your product, for your customers.** Use BI Components, unless your dashboards already live in the BI tool. Both embed with an iframe, a token your backend asks for, your users' rules written a second time, and a price per load or per viewer.
 - **Your users ask questions in a chat, and a model answers with a dashboard.** Use BI Components if the chat is yours: the answer is HTML shown in a sandbox, where it can only ask for what [your server allows this user to see](../guides/security.md). Use the BI tool's agent if it can be theirs.
-- **You have a CSV or Parquet file and no server.** Use BI Components: a [static page](../guides/static-page.md). Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
+- **You have a CSV or Parquet file and no server.** Use BI Components: a page on a [file](../guides/on-a-file.md). Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
 - **You need maps, drill-down, alerts and a PDF every Monday, next week.** Use the BI tool.

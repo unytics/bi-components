@@ -32,7 +32,7 @@ The page names no source. `bi-components.js` sees `window.claude.use` and instal
 
 **Saved in your application.** When the person asks, the model calls `save_artifact` with the same HTML. The server checks it as a live dashboard (no `table="q_..."`, no date written in the SQL of a view), keeps it with a version, and serves at `/artifacts/{id}` a Host page that shows it with `embedDashboard`, in a sandboxed frame: the scripts the model wrote run there, as in a Claude artifact, with no access to the server's origin, cookies or API. The Host answers the queries of the frame through `/api/queries`, the same function as `run_queries`, with the rights of whoever opens the page; the SQL of a `<source-view>` stays in the Host, which sends it with each query on the view.
 
-**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](../guides/sandbox.md).
+**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See [A model in your app](../guides/model-in-your-app.md).
 
 ## In your page: the playground
 

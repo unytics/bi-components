@@ -54,7 +54,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | `src/` | The library: `dashboard.js` (the `window.dashboard` contract), `connectors/`, `components/` |
 | `packages/` | The React and Vue components (`bi-components/react`, `bi-components/vue`): thin wrappers of the tags, plain ES modules. `attributes.d.ts` is written by `npm run build` from the manifest |
 | `python/` | The Python package (`pip install bi-components`): the checks and the SQL compiler of `src/connectors/`, ported, and the Streamlit component |
-| `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (one page per setup, then topics and reference) and `examples/` |
+| `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (Get started, one guide per answer to its two questions, then topics) and `examples/` |
 | `docs/examples/server/` | The example server: the playground and the MCP server in one FastAPI app, with its engines, stores and identity as parts to swap |
 | `evals/` | The public set of [evaluations](https://unytics.io/bi-components/guides/evals/): 50 questions on the sample data, the recorded answers and their results |
 | `tests/` | Unit tests (`*.test.mjs`), the cases shared with the Python package (`fixtures/`) and browser tests (`e2e/`) |
@@ -93,7 +93,7 @@ Words outside code. `python3 scripts/doc_budget.py` counts them; in the CI, `--s
 
 | Type | Words | Required |
 |---|---|---|
-| Get started (`budget: get-started`) | ≤ 300 | the diagram of the setups, code that runs |
+| Get started (`budget: get-started`) | ≤ 300 | a diagram per question, code that runs |
 | Guide (`budget: guide`) | ≤ 800 | ≥ 1 diagram, ≤ 4 code blocks of ≤ 15 lines, the card of an example |
 | How it works, in an app (`<template id="how-it-works">`) | ≤ 150 | 1 diagram, 3 "Try it", no code |
 | README of an example (`docs/examples/*/README.md`) | ≤ 700 | a diagram of the files and the flow, "Run it" in 3 commands |

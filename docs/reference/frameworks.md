@@ -4,9 +4,9 @@ The guide: [In your app](../guides/in-your-app.md). This page holds the detail.
 
 The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements): a framework renders `<bar-chart>` as it renders a `<div>`. Every setup works this way:
 
-- `<source-table>` for a [static page](../guides/static-page.md);
-- `<source-api>` for [your backend](../guides/backend.md);
-- `embedDashboard` for a [sandbox](../guides/sandbox.md), called from a component.
+- `<source-table>` for a [file](../guides/on-a-file.md);
+- `<source-api>` for [your server](../guides/your-server.md);
+- `embedDashboard` for a [sandbox](../guides/model-in-your-app.md), called from a component.
 
 React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
 

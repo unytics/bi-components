@@ -8,7 +8,7 @@ test('preview worker: the site is served, the Python examples and the Docusaurus
     ['/', { redirect: '/bi-components/' }],
     // the static site, examples included
     ['/bi-components/', { asset: true }],
-    ['/bi-components/guides/sandbox/', { asset: true }],
+    ['/bi-components/guides/model-in-your-app/', { asset: true }],
     ['/bi-components/dist/bi-components.js', { asset: true }],
     ['/bi-components/examples/', { asset: true }],
     ['/bi-components/examples/sales-dashboard/', { asset: true }],

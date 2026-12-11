@@ -6,7 +6,7 @@ It runs on your machine; the site runs the static version: [open it live](https:
 
 ## What it is for
 
-A dashboard you do not trust, answered in the browser: no server, and the frame cannot leak the data. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, answered in the browser: no server, and the frame cannot leak the data. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

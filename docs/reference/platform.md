@@ -73,11 +73,11 @@ Nothing else is needed from your team. The rest of this page is what your team s
 
 Every app sends its queries to the same address: `<source-api url="https://metrics.example.com/api/queries">`. One endpoint means one place for the rules:
 
-- **Who is looking.** The engine reads the user from the session or the token, never from the page: see [Who is looking](../guides/backend.md#3-who-is-looking). Apps on another domain use `credentials="include"` (cookies) or `headers` (a token), and the endpoint allows their origins with CORS.
+- **Who is looking.** The engine reads the user from the session or the token, never from the page: see [Who is looking](../guides/your-server.md#3-who-is-looking). Apps on another domain use `credentials="include"` (cookies) or `headers` (a token), and the endpoint allows their origins with CORS.
 - **What they may see.** Row-level rules, in the engine, from the user. An app can narrow with `body` (a workspace, a store), never widen.
 - **What a query may ask.** Named measures and dimensions only (`semantic` mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
-An app that shows dashboards written by a model (a [sandbox](../guides/sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](../reference/generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
+An app that shows dashboards written by a model (a [sandbox](../guides/model-in-your-app.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](../reference/generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
 
 ``` js
 const resolveQuery = async (spec) => {

@@ -91,7 +91,7 @@ The address holds two dates. "Last 30 days" opened a month later still shows the
 | `tests/e2e/pages/url_state.html`, `tests/e2e/run.mjs` | Open with a query string and read the charts; click a bar and read `location.search`; the address wins over a `default` |
 | `src/manifest.js` | The tag. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | A short section "Selection in the address" under "Filters" |
-| `docs/guides/sandbox.md`, `docs/guides/api.md` | The two functions for a Host |
+| `docs/guides/model-in-your-app.md`, `docs/guides/api.md` | The two functions for a Host |
 | `docs/examples/sales-dashboard/` | Add `<url-state></url-state>` |
 | `CHANGELOG.md` | One entry under "Added" |
 

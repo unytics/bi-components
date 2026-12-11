@@ -65,7 +65,7 @@ A container that repeats any block (a card, a chart and a table per region, as E
 
 ### 3. The three setups
 
-The query is one that already exists (`breakdown`). Static page, `<source-api>` and sandbox need no change. A server with named measures receives one more dimension, as for `breakdown-by`: say so in `docs/guides/query-engine.md`.
+The query is one that already exists (`breakdown`). Static page, `<source-api>` and sandbox need no change. A server with named measures receives one more dimension, as for `breakdown-by`: say so in `docs/guides/your-server.md`.
 
 ### A bug to fix on the way: `time-by` in `<bar-chart-grid>`
 

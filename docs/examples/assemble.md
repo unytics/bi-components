@@ -62,9 +62,9 @@ The three are independent: choose one answer to each, then start from the closes
 
 ## 2. Who writes it?
 
-**You: static.** The tags are in the page, as in every piece above. The components query the engine themselves. [Guide](../guides/static-page.md)
+**You: static.** The tags are in the page, as in every piece above. The components query the engine themselves. [Guide](../guides/page-or-app.md)
 
-**A model, or another user: sandbox.** The same HTML, given as text to `embedDashboard`. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very `dashboard.html` of the static page this way. Closest examples: [a model-written dashboard, on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/), [with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the [playground](https://unytics.io/bi-components/examples/playground/). [Guide](../guides/sandbox.md)
+**A model, or another user: sandbox.** The same HTML, given as text to `embedDashboard`. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very `dashboard.html` of the static page this way. Closest examples: [a model-written dashboard, on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/), [with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the [playground](https://unytics.io/bi-components/examples/playground/). [Guide](../guides/model-in-your-app.md)
 
 === "HTML"
 
@@ -102,7 +102,7 @@ A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expre
 
 ### Your backend
 
-One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/connect.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
+One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/semantic-layers.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/your-server.md)
 
 === "Static"
 
@@ -138,7 +138,7 @@ Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cu
 
 ### Supabase
 
-Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/connect.md)
+Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/semantic-layers.md)
 
 === "Static"
 

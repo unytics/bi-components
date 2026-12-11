@@ -108,11 +108,11 @@ The library carries `params` without interpreting them (they also keep two score
 
 ### `meta`
 
-Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Your metrics engine: the answer](../reference/query-contract.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
+Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Query contract: the answer](../reference/query-contract.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
 
 ## `<source-api>`
 
-Sends the queries of a page to your server: the [backend setup](backend.md).
+Sends the queries of a page to your server: [Your server](your-server.md).
 
 ``` text
 POST <url>   { ...body, "queries": { "q1": query, "q2": query } }

@@ -6,7 +6,7 @@ It runs on your machine, against the Cube of the site. The site runs the page th
 
 ## What it is for
 
-A dashboard you do not trust, on a semantic layer that applies its own rules: Cube sees a token, the frame never does. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, on a semantic layer that applies its own rules: Cube sees a token, the frame never does. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

@@ -6,7 +6,7 @@ A Svelte 5 app on SvelteKit, prerendered with `adapter-static`. The reference da
 
 ## What it is for
 
-Your app owns the dashboard and the browser answers its queries. Svelte needs no wrapper: the tags are written as any HTML element. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+Your app owns the dashboard and the browser answers its queries. Svelte needs no wrapper: the tags are written as any HTML element. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -38,5 +38,5 @@ npm run dev
 
 ## Swap a piece
 
-- **Another engine**: replace `<source-table>` by your [connector](https://unytics.io/bi-components/guides/query-engine/).
+- **Another engine**: replace `<source-table>` by your [connector](https://unytics.io/bi-components/guides/your-server/).
 - **React or Vue**: the same app in [React](https://unytics.io/bi-components/examples/code/react-static/) and [Vue](https://unytics.io/bi-components/examples/code/vue-static/).

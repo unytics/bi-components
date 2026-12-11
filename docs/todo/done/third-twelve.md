@@ -56,7 +56,7 @@ Sizes: S is about a day for an agent with a review, M two to three days, L a wee
 
 **Done on 8 December 2026** (#60). `schema/query-spec.schema.json` and `schema/answer.schema.json`, and `{"mode": "capabilities"}` answered by the engines of a file of measures, in Python and in the browser.
 
-The contract between the tags and the engine is spread over [Your metrics engine](../../guides/query-engine.md), [Your backend](../../guides/backend.md) and [Sandbox](../../guides/sandbox.md). Make it a file.
+The contract between the tags and the engine is spread over [Your metrics engine](../../guides/your-server.md), [Your backend](../../guides/your-server.md) and [Sandbox](../../guides/model-in-your-app.md). Make it a file.
 
 - `schema/query-spec.schema.json` and `schema/answer.schema.json`, versioned (`"contract": "1"`), published with the package and on the site. They cover the three modes, filters and their conditions, comparisons, bins, params and options, and `rows` with `meta` (formats, labels, time column, comparisons, bins, errors).
 - **Capabilities**: an engine may answer one optional query, `{"mode": "capabilities"}`, with what it accepts: the modes (semantic, table, named), the comparisons it knows (including its own, such as a comparable period of the retail calendar), its SQL dialect, its dictionary. The validator and the prompt read it, so a model is never told about a mode the engine refuses.

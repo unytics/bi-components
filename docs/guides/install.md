@@ -4,8 +4,8 @@ There is nothing to build. You load one file, and it loads the others it needs f
 
 | File | You load it | For |
 |---|---|---|
-| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). |
-| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
+| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: [your page or app](page-or-app.md). |
+| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: [a model in your app](model-in-your-app.md). Each frame then loads `bi-components.js` by itself. |
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | Never in a page with a classic `<script>`: `bi-components.js` adds it, with Inter, from its folder (`data-layout="false"` leaves both out). A module or a bundle: `<link rel="stylesheet" href="...">`, if you want it. A Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |

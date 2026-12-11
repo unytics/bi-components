@@ -2,7 +2,9 @@
 budget: guide
 ---
 
-# Connect Cube, MetricFlow, dbt, Supabase
+# Semantic layers and hosted engines
+
+<span class="setup__tag">Who answers the queries? C · A hosted engine</span>
 
 Your measures are already defined in a semantic layer or a database. The tags ask for them by name, and the layer computes them as it defines them: no second copy of `revenue` to keep in sync. Who applies the rights depends on where the queries go.
 
@@ -10,7 +12,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 --8<-- "docs/assets/diagrams/connect.svg"
 </figure>
 
-**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md). In [Get started](index.md#who-answers-the-queries), Cube and Supabase called from the browser are the answer C · A hosted engine; through your server, B.
+**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [B · Your server](your-server.md). Cube and Supabase can answer the browser directly; MetricFlow and the dbt Semantic Layer always go through [your server](your-server.md).
 
 | | Where the metrics are defined | Who applies the rights | From the browser |
 |---|---|---|---|
@@ -19,7 +21,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 | [Cube](#cube) | Cube's data model | Your server, or Cube with a token | Yes |
 | [Supabase](#supabase) | A table of measures in Postgres | Row-level security | Yes |
 
-The engines answer the same queries as a file of measures and refuse the same ones: a dashboard does not change when you switch. The [playground](https://unytics.io/bi-components/examples/playground/) switches from its account menu.
+The engines answer the same queries as a file of measures and refuse the same ones: a dashboard does not change when you switch.
 
 ## MetricFlow and the dbt Semantic Layer
 

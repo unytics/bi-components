@@ -30,7 +30,7 @@ When you have no engine yet, a file of measures says what each name means, in on
 - the **validator** of dashboards, which knows the names and their synonyms;
 - a **model** writing dashboards, which reads what each measure means.
 
-It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](query-engine.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](connect.md), the package has that endpoint, with the same answers as the engine of this file.
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](your-server.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md), the package has that endpoint, with the same answers as the engine of this file.
 
 ### The file
 
@@ -148,7 +148,7 @@ def queries(body: dict):
     return answer_batch(body, lambda spec: engine.query(spec, rights, options=body.get("options")))
 ```
 
-`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Your metrics engine](query-engine.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `validate_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
+`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `validate_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
 `meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `model.duckdb(connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
@@ -213,7 +213,7 @@ On a static page, the expressions run on DuckDB-WASM, on the file of the `<sourc
 <bar-chart table="orders" measure="sum(quantity) as items" by="strftime(date, '%A')"></bar-chart>
 ```
 
-`compare`, `time`, `sparkline` and histograms work on expressions too: see [Your metrics engine](../reference/query-contract.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
+`compare`, `time`, `sparkline` and histograms work on expressions too: see [Query contract](../reference/query-contract.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
 
 ### On your API
 
@@ -280,7 +280,7 @@ With `check="ast"`, the SQL your database runs is written from the tree that was
 
 ## In a sandbox
 
-A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](sandbox.md) can accept all three, as [one endpoint](../reference/query-contract.md#one-endpoint-for-the-three-kinds) does:
+A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](model-in-your-app.md) can accept all three, as [one endpoint](../reference/query-contract.md#one-endpoint-for-the-three-kinds) does:
 
 | `query.mode` | The dashboard wrote | Your part |
 |---|---|---|

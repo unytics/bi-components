@@ -37,7 +37,7 @@ Beaucoup de pièces sont déjà dans le dépôt (§1). Le premier PR est petit (
 | Forme propre d'une requête | `sanitizeSpec` (JS), `validate_spec` (Python) | La base de la clé canonique. |
 | Validateur qui dérive les requêtes des attributs, sans navigateur | `python/src/bi_components/validate.py` (niveau `engine`), `_attributes.py` | Utile pour vérifier, insuffisant pour énumérer toutes les requêtes (§3.1). |
 
-Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../reference/frameworks.md#charts-in-your-docs) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/static-page.md)).
+Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../reference/frameworks.md#charts-in-your-docs) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/page-or-app.md)).
 
 ## 2. Que veut dire « statique » pour l'interactivité ?
 
@@ -134,7 +134,7 @@ Une page de documentation typique (4 cartes, 3 graphiques, un tableau de 50 lign
 - écrire `frozen_by` et `scope` dans le bloc. La commande refuse de figer sans `--as <identité>` explicite quand le moteur renvoie des variables d'utilisateur ;
 - retirer `meta.sql` par défaut (elle décrit le schéma de l'entrepôt).
 
-En contrepartie, un instantané ne contient **que des agrégats**, les réponses de la page. C'est moins que la [page statique](../guides/static-page.md) actuelle, qui publie le fichier brut (« whoever opens the page can download the files »). Pour une documentation publique sur des données internes, le gel est **plus sûr** que le fichier.
+En contrepartie, un instantané ne contient **que des agrégats**, les réponses de la page. C'est moins que la [page statique](../guides/page-or-app.md) actuelle, qui publie le fichier brut (« whoever opens the page can download the files »). Pour une documentation publique sur des données internes, le gel est **plus sûr** que le fichier.
 
 ### 3.9 Reproductibilité et intégration continue
 
@@ -157,7 +157,7 @@ En contrepartie, un instantané ne contient **que des agrégats**, les réponses
 
 ## 5. Le mode extrait
 
-La [page statique](../guides/static-page.md) le fait déjà : un fichier, DuckDB-WASM, et un fichier de mesures pour des mesures nommées. Ce qui manque, c'est de produire l'extrait depuis le moteur certifié :
+La [page statique](../guides/page-or-app.md) le fait déjà : un fichier, DuckDB-WASM, et un fichier de mesures pour des mesures nommées. Ce qui manque, c'est de produire l'extrait depuis le moteur certifié :
 
 - l'outil demande au moteur **une** requête sémantique : les mesures de la page, par l'union des dimensions de la page et le grain de temps le plus fin, sans limite. Il écrit le résultat en Parquet ou en JSON ;
 - **seules les mesures ré-agrégeables** sont justes après coup : sommes et comptages. Une moyenne doit être livrée en somme et comptage. Un comptage distinct, un percentile ou un ratio de ratios ne le sont pas. Le fichier de mesures devrait déclarer l'additivité ;

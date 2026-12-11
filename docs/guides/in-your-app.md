@@ -10,7 +10,7 @@ The tags are standard custom elements: a framework renders `<bar-chart>` as it r
 --8<-- "docs/assets/diagrams/app.svg"
 </figure>
 
-**Choose it when** the dashboard lives inside a product you already build. Every setup works the same way in a framework: `<source-table>` for a [static page](static-page.md), `<source-api>` for [your backend](backend.md), `embedDashboard` from a component for a [sandbox](sandbox.md).
+**Choose it when** the dashboard lives inside a product you already build. Every setup works the same way in a framework: `<source-table>` for a [file](on-a-file.md), `<source-api>` for [your server](your-server.md), `embedDashboard` from a component for [a model in your app](model-in-your-app.md).
 
 --8<-- "docs/examples/_cards/react.md"
 
@@ -34,7 +34,7 @@ Each component writes its tag; a prop from the state of your app changes a figur
 
 ## 3. Python: answer, and show in Streamlit
 
-`pip install bi-components` checks each query, applies the rights and answers a batch: one FastAPI endpoint is [your backend](backend.md). In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:
+`pip install bi-components` checks each query, applies the rights and answers a batch: one FastAPI endpoint is [your server](your-server.md). In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:
 
 ``` python
 from bi_components.streamlit import dashboard

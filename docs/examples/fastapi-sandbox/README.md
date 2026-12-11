@@ -6,7 +6,7 @@ It runs on your machine; the site runs the backend version: [open it live](https
 
 ## What it is for
 
-A model writes the dashboard, your backend decides what each viewer sees. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model writes the dashboard, your backend decides what each viewer sees. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

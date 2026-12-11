@@ -14,8 +14,8 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 
 | Answer | Read |
 |---|---|
-| 1 · You | [Static page](static-page.md), [Your backend](backend.md) |
-| 2 · A model or your users, in your app | [Sandbox](sandbox.md) |
+| 1 · You | [Your page or app](page-or-app.md) |
+| 2 · A model or your users, in your app | [A model in your app](model-in-your-app.md) |
 | 3 · A model, in Claude or ChatGPT | [Claude and ChatGPT](claude-chatgpt.md) |
 
 ## Who answers the queries?
@@ -26,9 +26,9 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 
 | Answer | Read |
 |---|---|
-| A · The browser, on a file | [Static page](static-page.md) |
-| B · Your server, in front of a SQL warehouse or a semantic layer | [Your backend](backend.md), [Your metrics engine](query-engine.md) |
-| C · A hosted engine: Supabase, Cube | [Connect Cube, MetricFlow, dbt, Supabase](connect.md) |
+| A · The browser, on a file | [On a file](on-a-file.md) |
+| B · Your server, in front of a SQL warehouse or a semantic layer | [Your server](your-server.md) |
+| C · A hosted engine: Supabase, Cube | [Semantic layers and hosted engines](semantic-layers.md) |
 
 In Claude, your MCP server answers every query: the page can neither load DuckDB-WASM nor call an engine.
 

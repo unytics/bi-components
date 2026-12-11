@@ -83,7 +83,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     }
     ```
 
-    Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers `{ "rows": [...], "meta": {...} }`. See [Your metrics engine](guides/query-engine.md).
+    Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers `{ "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
 
 === "On this page"
 
@@ -114,11 +114,11 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **Bring your own engine**
 
-    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/query-engine.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
+    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/your-server.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
 
 -   **Made for LLMs**
 
-    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/sandbox.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
+    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/model-in-your-app.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
 
 -   **In the apps you already have**
 

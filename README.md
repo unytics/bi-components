@@ -20,7 +20,7 @@
 
 It is not a BI tool. It puts dashboards **inside the apps you already have**: Streamlit, an internal portal, a business app, your documentation, or Claude and ChatGPT through MCP Apps.
 
-- **Bring your own engine.** One endpoint, one [documented contract](https://unytics.io/bi-components/guides/query-engine/). Named measures, or [direct SQL](https://unytics.io/bi-components/guides/measures-and-sql/) on the tables you expose. No engine yet? A file of measures next to a CSV or Parquet file, answered in the browser.
+- **Bring your own engine.** One endpoint, one [documented contract](https://unytics.io/bi-components/guides/your-server/). Named measures, or [direct SQL](https://unytics.io/bi-components/guides/measures-and-sql/) on the tables you expose. No engine yet? A file of measures next to a CSV or Parquet file, answered in the browser.
 - **Made for LLMs.** 27 tags a model writes well, a validator whose errors go back to the model, and a sandbox where what it writes cannot read your app or reach the network.
 - **Security where it belongs.** Your engine checks every query and applies the viewer's rights. The checks in the browser are a first line, not the boundary: [security model](https://unytics.io/bi-components/guides/security/).
 
@@ -53,9 +53,9 @@ A click on a bar filters the rest of the page. No server: DuckDB-WASM answers in
 
 | | Who writes the dashboard | Queries are answered by | You add |
 |---|---|---|---|
-| [**1 · Static page**](https://unytics.io/bi-components/guides/static-page/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files | `<source-table>` |
-| [**2 · Your backend**](https://unytics.io/bi-components/guides/backend/) | You | Your server, one `POST` per render | `<source-api url="/api/queries">` and one endpoint |
-| [**3 · Sandbox**](https://unytics.io/bi-components/guides/sandbox/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard(element, { html, resolveQuery })` |
+| [**1 · Static page**](https://unytics.io/bi-components/guides/page-or-app/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files | `<source-table>` |
+| [**2 · Your backend**](https://unytics.io/bi-components/guides/your-server/) | You | Your server, one `POST` per render | `<source-api url="/api/queries">` and one endpoint |
+| [**3 · Sandbox**](https://unytics.io/bi-components/guides/model-in-your-app/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard(element, { html, resolveQuery })` |
 
 For a model: `npx bi-components validate dashboard.html --setup sandbox` checks what it wrote, and [an MCP server in Python](https://unytics.io/bi-components/guides/claude-chatgpt/) shows them in Claude or ChatGPT: frozen figures in the conversation, live dashboards in artifacts ([Conversations and artifacts](https://unytics.io/bi-components/guides/claude-chatgpt/)). See [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
 

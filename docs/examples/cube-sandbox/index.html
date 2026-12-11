@@ -65,7 +65,7 @@
     // The toggle "Without discounts" of the dashboard: an option of the frame, which the Host turns into a Cube filter
     const PARAMS = { exclude_discounts: { type: 'boolean', filters: [{ member: 'orders.has_discount', operator: 'equals', values: ['false'] }] } };
 
-    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md, docs/guides/query-engine.md and docs/reference/semantic-layers.md)
+    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md, docs/guides/your-server.md and docs/reference/semantic-layers.md)
     // One engine per token: each reads /meta once
     const engines = new Map();
     function engineOf(token) {

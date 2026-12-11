@@ -6,7 +6,7 @@ The site runs the static version: [open it live](https://unytics.io/bi-component
 
 ## What it is for
 
-A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
