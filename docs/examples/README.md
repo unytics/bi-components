@@ -2,7 +2,7 @@
 
 Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (`data/orders.csv`) and one [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`data/measures.json`). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: [Assemble yours](assemble.md) shows each piece.
 
-Each card says who writes the tags, 1 you, 2 a model in your app, 3 Claude or ChatGPT, and who answers, A a file, B your server, C a hosted engine: the two questions of [Get started](../guides/index.md).
+Each card answers the two questions of [Get started](../guides/index.md), who writes the tags and who answers the queries, with a code followed by the guide of each answer.
 
 ## Start
 

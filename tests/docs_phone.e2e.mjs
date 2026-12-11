@@ -2,7 +2,8 @@
 // - no page scrolls sideways;
 // - in Get started and the guides, no table is wider than the screen;
 // - the text of every diagram (docs/assets/diagrams/) is drawn at 12 pixels or more;
-// - on a light page, a phone set to dark leaves the diagrams light (kit.css: dark only when the page is dark).
+// - on a light page, a phone set to dark leaves the diagrams light (kit.css: dark only when the page is dark);
+// - on an example page, the head: the code spelled out at 12 pixels or more, a screenshot within the screen, a link.
 //
 //   npm run build && mkdocs build && SITE=site node tests/docs_phone.e2e.mjs
 //
@@ -29,10 +30,13 @@ const MIN_TEXT = 12;
 const LIGHT_INK = 'rgb(29, 42, 51)';   // --dg-ink of kit.css, light
 
 // The home page, Get started and every guide (docs/guides/*.md, not the pages that only redirect): the pages a
-// reader opens first, on any screen
+// reader opens first, on any screen. Then the gallery and the example pages, whose head (scripts/example_pages.py)
+// holds the code spelled out and a screenshot
 const pages = ['', 'guides/', ...readdirSync(path.join(ROOT, 'docs/guides'))
   .filter((name) => name.endsWith('.md') && name !== 'index.md')
-  .sort().map((name) => `guides/${name.replace(/\.md$/, '')}/`)];
+  .sort().map((name) => `guides/${name.replace(/\.md$/, '')}/`),
+'examples/', 'examples/cube/', 'examples/fastapi-direct/', 'examples/conference-proposals/', 'examples/generative-ui/',
+...readdirSync(path.join(ROOT, 'docs/examples/code')).sort().map((name) => `examples/code/${name.replace(/\.md$/, '')}/`)];
 
 const { server, url } = await startServer();
 const base = `${url}/${path.relative(ROOT, SITE)}/`;
@@ -59,6 +63,12 @@ for (const name of pages) {
         const smallest = sizes.sort((a, b) => a.size - b.size)[0];
         return { label: svg.getAttribute('aria-label').slice(0, 40), smallest, ink: getComputedStyle(svg).color };
       }),
+      head: document.querySelector('.ex-head') && {
+        smallest: Math.min(...[...document.querySelectorAll('.ex-setup__code, .ex-setup__guide')].map((label) => parseFloat(getComputedStyle(label).fontSize))),
+        shot: document.querySelector('.ex-head__shot img').getBoundingClientRect().right,
+        href: document.querySelector('.ex-head__shot').getAttribute('href'),
+        alt: document.querySelector('.ex-head__shot img').alt,
+      },
     }));
     assert.equal(seen.sideways, 0, 'the page scrolls sideways');
     if (name.startsWith('guides/')) assert.deepEqual(seen.tables, [], 'a table is wider than the screen');
@@ -66,6 +76,12 @@ for (const name of pages) {
       diagrams += 1;
       assert.ok(diagram.smallest.size >= MIN_TEXT, `${diagram.label}…: "${diagram.smallest.text}" at ${diagram.smallest.size.toFixed(1)} px, under ${MIN_TEXT}`);
       assert.equal(diagram.ink, LIGHT_INK, `${diagram.label}…: dark on a light page`);
+    }
+    if (name.startsWith('examples/') && name !== 'examples/') {
+      assert.ok(seen.head, 'no head of an example page (scripts/example_pages.py)');
+      assert.ok(seen.head.smallest >= MIN_TEXT, `the code spelled out at ${seen.head.smallest} px, under ${MIN_TEXT}`);
+      assert.ok(seen.head.shot <= WIDTH, `the screenshot ends at ${seen.head.shot} px, wider than the screen`);
+      assert.ok(seen.head.href && seen.head.alt, 'the screenshot is not a link with a text');
     }
     console.log(`ok - /${name} at ${WIDTH} px (${seen.diagrams.length} diagram${seen.diagrams.length === 1 ? '' : 's'})`);
   }
