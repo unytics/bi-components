@@ -103,16 +103,18 @@ A guide reads: one sentence, what it is; the diagram; **Choose it when**, two li
 
 ### Diagrams
 
-Hand-written SVG, one file per diagram in `docs/assets/diagrams/`, drawn for a phone (380 wide): the same drawing serves the computer. Each file carries the kit (`kit.css`, copied in by `node scripts/diagrams.mjs`), so it works inline in a page, as an image in a README on GitHub and in the apps of the examples, in light and dark.
+Hand-written SVG, one file per diagram in `docs/assets/diagrams/`, drawn for a phone, 340 wide, with text of 13 at least: on a screen of 360 pixels it is drawn at 12 pixels or more, and the same drawing serves the computer. Each file carries the kit (`kit.css`, copied in by `node scripts/diagrams.mjs`), so it works inline in a page, as an image in a README on GitHub and in the apps of the examples. It turns dark only when what is around it is dark: the dark theme of a page, or the system for the file alone.
+
+The style is light: boxes are outlines, one tint (cyan) carries what the diagram is about, and dashes mean only one thing, written by a model or a user. A question that the diagram answers is its title, larger than the answers, without a box.
 
 | Class | For |
 |---|---|
-| `dg-box` | a piece that is neither yours nor untrusted: the engine, a client |
-| `dg-yours` | what you write and run: your page, your server |
-| `dg-untrusted` | what you do not trust: a dashboard written by a model or a user (dashed) |
-| `dg-zone` | a group of pieces, around them (dotted) |
+| `dg-box` | a piece, as an outline: the engine, a client |
+| `dg-yours` | what the diagram is about, in the tint: your page, your server, the tags |
+| `dg-untrusted` | what you do not trust: a dashboard written by a model or a user (dashed outline) |
+| `dg-zone` | a group of pieces, a pale background behind them |
 | `dg-arrow` (`dg-back`: the answer, in cyan), `dg-head` | arrows and their heads, in `<marker>`s whose id starts with the name of the file |
-| `dg-title`, `dg-note`, `dg-label`, `dg-warn` | text: a name, a note, the label of a cyan arrow, of an untrusted part |
+| `dg-q`, `dg-title`, `dg-note`, `dg-label`, `dg-warn`, `dg-mono` | text: a question, a name, a note, the label of a cyan arrow, a warning in bold, code |
 | `dg-pill`, `dg-bar` | a tag on a box, the bars of a chart |
 
 In a page, a diagram goes inside a `<figure>`, which keeps Markdown off it:
@@ -123,7 +125,7 @@ In a page, a diagram goes inside a `<figure>`, which keeps Markdown off it:
 </figure>
 ```
 
-In a README: `![What it shows](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)`. No blank line in a diagram, no script; `tests/diagrams.test.mjs` checks them. A chain of three boxes can stay a `.flow` (`docs/stylesheets/extra.css`).
+In a README: `![What it shows](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)`. No blank line in a diagram, no script, no dashes of its own; `tests/diagrams.test.mjs` checks them, and `tests/docs_phone.e2e.mjs` checks the pages at 360 pixels: no sideways scroll, no table wider than the screen in the guides, no text of a diagram under 12 pixels. A chain of three boxes can stay a `.flow` (`docs/stylesheets/extra.css`).
 
 ## Check an MCP client
 

@@ -1,51 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="380" height="316" viewBox="0 0 380 316" role="img" aria-label="Your app, in React or Vue with their components, in Svelte or a Markdown site with the tags as they are, or in Python with Streamlit, writes the same tags. A dashboard someone else wrote goes in a sandboxed frame from a component. The tags ask your engine, or the browser, for their figures.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="316" viewBox="0 0 340 316" role="img" aria-label="Your app, in React or Vue with their components, in Svelte or a Markdown site with the tags as they are, or in Python with Streamlit, writes the same tags. A dashboard someone else wrote goes in a sandboxed frame from a component. The tags ask your engine, or the browser, for their figures.">
 <style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs */
-.dg{--dg-ink:#1d2a33;--dg-muted:#5c6b74;--dg-line:#c3d1d7;--dg-card:#f5f9fa;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;--dg-co:#b8492a;--dg-cobg:#fdf0eb;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){.dg:root,:root:not([data-md-color-scheme]) .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:17px;font-weight:700}
 .dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted);font-size:12px}
+.dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{fill:var(--dg-co);font-weight:600}
-.dg .dg-box{fill:var(--dg-card);stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:var(--dg-cobg);stroke:var(--dg-co);stroke-width:1.6;stroke-dasharray:6 4}
-.dg .dg-zone{fill:none;stroke:var(--dg-cy);stroke-width:1.2;stroke-dasharray:3 3}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
 .dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
 .dg .dg-head{fill:currentColor}
 .dg .dg-head.dg-back{fill:var(--dg-cy)}
 .dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:var(--dg-co);opacity:.75}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
 <defs>
 <marker id="app-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
 </defs>
-<rect class="dg-yours" x="10" y="10" width="114" height="76" rx="12"/>
-<text class="dg-title" x="22" y="34">React, Vue</text>
-<text class="dg-note" x="22" y="55">components</text>
-<text class="dg-note" x="22" y="72">with props</text>
-<rect class="dg-yours" x="133" y="10" width="114" height="76" rx="12"/>
-<text class="dg-title" x="145" y="34">Svelte, docs</text>
-<text class="dg-note" x="145" y="55">the tags</text>
-<text class="dg-note" x="145" y="72">as they are</text>
-<rect class="dg-yours" x="256" y="10" width="114" height="76" rx="12"/>
-<text class="dg-title" x="268" y="34">Python</text>
-<text class="dg-note" x="268" y="55">Streamlit,</text>
-<text class="dg-note" x="268" y="72">FastAPI</text>
-<path class="dg-arrow" d="M67 86V122" marker-end="url(#app-a)"/>
-<path class="dg-arrow" d="M190 86V122" marker-end="url(#app-a)"/>
-<path class="dg-arrow" d="M313 86V122" marker-end="url(#app-a)"/>
-<rect class="dg-box" x="10" y="126" width="360" height="80" rx="12"/>
-<text class="dg-title" x="26" y="152">The same tags</text>
-<text class="dg-note" x="26" y="173">in the page, or in a sandboxed frame</text>
-<text class="dg-note" x="26" y="191">when someone else wrote them</text>
-<path class="dg-arrow" d="M67 206V242" marker-end="url(#app-a)"/>
-<text class="dg-note" x="78" y="229">queries</text>
-<rect class="dg-yours" x="10" y="246" width="360" height="60" rx="12"/>
-<text class="dg-title" x="26" y="272">Your engine</text>
-<text class="dg-note" x="26" y="294">or DuckDB-WASM, in the browser</text>
+<rect class="dg-yours" x="1" y="10" width="105" height="76" rx="12"/>
+<text class="dg-title" x="12" y="34">React, Vue</text>
+<text class="dg-note" x="12" y="55">components</text>
+<text class="dg-note" x="12" y="72">with props</text>
+<rect class="dg-yours" x="117" y="10" width="106" height="76" rx="12"/>
+<text class="dg-title" x="129" y="34">Svelte, docs</text>
+<text class="dg-note" x="129" y="55">the tags</text>
+<text class="dg-note" x="129" y="72">as they are</text>
+<rect class="dg-yours" x="234" y="10" width="105" height="76" rx="12"/>
+<text class="dg-title" x="246" y="34">Python</text>
+<text class="dg-note" x="246" y="55">Streamlit,</text>
+<text class="dg-note" x="246" y="72">FastAPI</text>
+<path class="dg-arrow" d="M53 86V122" marker-end="url(#app-a)"/>
+<path class="dg-arrow" d="M170 86V122" marker-end="url(#app-a)"/>
+<path class="dg-arrow" d="M287 86V122" marker-end="url(#app-a)"/>
+<rect class="dg-box" x="1" y="126" width="338" height="80" rx="12"/>
+<text class="dg-title" x="16" y="152">The same tags</text>
+<text class="dg-note" x="16" y="173">in the page, or in a sandboxed frame</text>
+<text class="dg-note" x="16" y="191">when someone else wrote them</text>
+<path class="dg-arrow" d="M53 206V242" marker-end="url(#app-a)"/>
+<text class="dg-note" x="64" y="229">queries</text>
+<rect class="dg-yours" x="1" y="246" width="338" height="60" rx="12"/>
+<text class="dg-title" x="16" y="272">Your engine</text>
+<text class="dg-note" x="16" y="294">or DuckDB-WASM, in the browser</text>
 </svg>

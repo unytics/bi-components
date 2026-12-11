@@ -1,46 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="380" height="420" viewBox="0 0 380 420" role="img" aria-label="Two boundaries. In the viewer's browser, the sandboxed frame holds the HTML and scripts someone else wrote: no network, its own empty origin, it can only send messages to your page. Your page, the Host, checks each message as a first line and sends queries to your server. Your server is the boundary: it rebuilds each query from names it knows and applies the rights of the session.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="420" viewBox="0 0 340 420" role="img" aria-label="Two boundaries. In the viewer's browser, the sandboxed frame holds the HTML and scripts someone else wrote: no network, its own empty origin, it can only send messages to your page. Your page, the Host, checks each message as a first line and sends queries to your server. Your server is the boundary: it rebuilds each query from names it knows and applies the rights of the session.">
 <style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs */
-.dg{--dg-ink:#1d2a33;--dg-muted:#5c6b74;--dg-line:#c3d1d7;--dg-card:#f5f9fa;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;--dg-co:#b8492a;--dg-cobg:#fdf0eb;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){.dg:root,:root:not([data-md-color-scheme]) .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:17px;font-weight:700}
 .dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted);font-size:12px}
+.dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{fill:var(--dg-co);font-weight:600}
-.dg .dg-box{fill:var(--dg-card);stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:var(--dg-cobg);stroke:var(--dg-co);stroke-width:1.6;stroke-dasharray:6 4}
-.dg .dg-zone{fill:none;stroke:var(--dg-cy);stroke-width:1.2;stroke-dasharray:3 3}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
 .dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
 .dg .dg-head{fill:currentColor}
 .dg .dg-head.dg-back{fill:var(--dg-cy)}
 .dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:var(--dg-co);opacity:.75}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
 <defs>
 <marker id="boundaries-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
 </defs>
-<rect class="dg-zone" x="10" y="10" width="360" height="270" rx="12"/>
-<text class="dg-label" x="24" y="32">The viewer's browser</text>
-<rect class="dg-untrusted" x="26" y="44" width="328" height="80" rx="12"/>
-<text class="dg-title" x="42" y="70">Sandboxed frame</text>
-<text class="dg-note" x="42" y="91">HTML and scripts someone else wrote</text>
-<text class="dg-warn" x="42" y="110">no network, no cookies, no page</text>
-<path class="dg-arrow" d="M80 124V162" marker-end="url(#boundaries-a)"/>
-<text class="dg-note" x="90" y="148">messages: names, not queries</text>
-<rect class="dg-yours" x="26" y="166" width="328" height="98" rx="12"/>
-<text class="dg-title" x="42" y="192">Your page, the Host</text>
-<text class="dg-note" x="42" y="213">accepts its own frame only, rebuilds</text>
-<text class="dg-note" x="42" y="231">each query, applies the rights</text>
-<text class="dg-note" x="42" y="249">a first line: the viewer can bypass it</text>
-<path class="dg-arrow" d="M80 280V322" marker-end="url(#boundaries-a)"/>
-<text class="dg-note" x="90" y="306">queries, with the session</text>
-<rect class="dg-yours" x="10" y="326" width="360" height="84" rx="12"/>
-<text class="dg-title" x="26" y="352">Your server: the boundary</text>
-<text class="dg-note" x="26" y="374">rebuilds each query from names it knows,</text>
-<text class="dg-note" x="26" y="392">applies the rights of the session</text>
+<rect class="dg-zone" x="0" y="10" width="340" height="270" rx="12"/>
+<text class="dg-label" x="14" y="32">The viewer's browser</text>
+<rect class="dg-untrusted" x="14" y="44" width="312" height="80" rx="12"/>
+<text class="dg-title" x="28" y="70">Sandboxed frame</text>
+<text class="dg-note" x="28" y="91">HTML and scripts someone else wrote</text>
+<text class="dg-warn" x="28" y="110">no network, no cookies, no page</text>
+<path class="dg-arrow" d="M70 124V162" marker-end="url(#boundaries-a)"/>
+<text class="dg-note" x="80" y="148">messages: names, not queries</text>
+<rect class="dg-yours" x="14" y="166" width="312" height="98" rx="12"/>
+<text class="dg-title" x="28" y="192">Your page, the Host</text>
+<text class="dg-note" x="28" y="213">accepts its own frame only, rebuilds</text>
+<text class="dg-note" x="28" y="231">each query, applies the rights</text>
+<text class="dg-note" x="28" y="249">a first line: the viewer can bypass it</text>
+<path class="dg-arrow" d="M70 280V322" marker-end="url(#boundaries-a)"/>
+<text class="dg-note" x="80" y="306">queries, with the session</text>
+<rect class="dg-yours" x="1" y="326" width="338" height="84" rx="12"/>
+<text class="dg-title" x="16" y="352">Your server: the boundary</text>
+<text class="dg-note" x="16" y="374">rebuilds each query from names it knows,</text>
+<text class="dg-note" x="16" y="392">applies the rights of the session</text>
 </svg>
