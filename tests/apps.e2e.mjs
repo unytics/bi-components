@@ -74,10 +74,13 @@ const server = http.createServer(async (request, response) => {
   }
   const match = pathname.match(/^\/examples\/((?:react|vue)-(?:static|sandbox))\/(.*)$/);
   const plain = pathname.match(/^\/(?:examples\/([^/]+)|src|dist)\/(.*)$/);
+  // The bar of the examples (docs/examples/example-bar.js), next to the plain pages
+  const bar = pathname === '/examples/example-bar.js';
   const file = SITE
     ? path.join(SITE, pathname.endsWith('/') ? `${pathname}index.html` : pathname)
     : match
       ? path.join(ROOT, `docs/examples/${match[1]}/dist`, match[2] || 'index.html')
+      : bar ? path.join(ROOT, 'docs/examples/example-bar.js')
       : plain && (!plain[1] || PLAIN.includes(plain[1]) || plain[1] === 'data') && path.join(ROOT, plain[1] ? 'docs' : '', pathname.endsWith('/') ? `${pathname}index.html` : pathname);
   let content;
   try {
