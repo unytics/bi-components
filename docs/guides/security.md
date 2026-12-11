@@ -4,29 +4,41 @@ budget: guide
 
 # Security model
 
-A dashboard someone else wrote, a model or a user, runs inside your application with the rights of the person looking at it. Three layers keep it in its place: the browser isolates its code, your page checks its messages, your server decides what is answered. Only the last one is a boundary against the viewer too.
+Who writes the tags decides what isolates their code; who answers decides what guards the data.
+
+| Who writes | What isolates the code |
+|---|---|
+| 1 · You | Nothing to isolate: it is your code |
+| 2 · A model or your users, in your app | A sealed frame of your page: [below](#1-the-browser-isolates-the-code) |
+| 3 · A model, in Claude or ChatGPT | The client's sandbox: [below](#in-claude-and-chatgpt) |
+
+| Who answers | What guards the data |
+|---|---|
+| A · A file | What is in it: give each viewer only their rows ([A static page](../reference/security-controls.md#a-static-page)) |
+| B · Your server | Your endpoint, as any API: [below](#3-your-server-decides) |
+| C · A hosted engine | Its rules: row-level security, a token your backend signs |
+
+In your app, three layers keep a dashboard a model wrote in its place: the browser isolates its code, your page checks its messages, your server decides, with the viewer's rights. Only the last is a boundary against the viewer too.
 
 <figure class="dg-figure">
 --8<-- "docs/assets/diagrams/boundaries.svg"
 </figure>
 
-In the two other setups you write the dashboard yourself, and there is no frame: on a [file](on-a-file.md) the viewer can read every file the page loads, so give each viewer a file with only their rows ([A static page](../reference/security-controls.md#a-static-page)); with [your server](your-server.md), your endpoint is the guard, as for any API.
-
 ## 1. The browser isolates the code
 
-`embedDashboard` creates the iframe itself, with `sandbox="allow-scripts"` and nothing else, inside a second frame that cannot navigate. The dashboard has its own empty origin and a content security policy with no network:
+`embedDashboard` writes the iframe, `sandbox="allow-scripts"` only, inside a second frame that cannot navigate: an empty origin, a policy with no network.
 
 - it cannot read your page, its cookies, its storage or its tokens;
 - it cannot send data out: no `fetch`, image, font, form or beacon to an address of its choice;
 - it cannot navigate your page, open a popup, print or save a file on its own.
 
-What it can do, by design: query anything the viewer may see, and draw whatever it wants inside its frame, wrong numbers or a fake form included. The full list of attacks and what stops each one: [The case to design for](../reference/security-controls.md#the-case-to-design-for). The end-to-end tests check it in Chromium, Firefox and WebKit on every pull request.
+It can still query anything the viewer may see, and draw anything in its frame, a fake form included: [The case to design for](../reference/security-controls.md#the-case-to-design-for). The browser tests check it in Chromium, Firefox and WebKit.
 
 ## 2. Your page checks the messages
 
-The frame sends names and values, never a query. Your page, the Host, accepts messages from its own frame only, rebuilds every query from a strict schema, refuses statements and unsafe functions in SQL expressions, and applies the viewer's filters as it holds them. This gives the author or the model a quick, readable error. It is a first line: a viewer who opens the developer tools can call your API without it.
+The frame sends names and values, never a query. Your page, the Host, accepts messages from its own frame only, rebuilds every query from a strict schema, refuses unsafe SQL expressions, and applies the viewer's filters. The model gets a quick error. It is a first line: a viewer with the developer tools can call your API without it.
 
-Downloads, links and print are off until you pass an option, and each goes through checks of the Host: [Downloads](../reference/security-controls.md#downloads), [Links](../reference/security-controls.md#links), [Print](../reference/security-controls.md#print).
+Downloads, links and print are off until you pass an option: [Downloads](../reference/security-controls.md#downloads), [Links](../reference/security-controls.md#links), [Print](../reference/security-controls.md#print).
 
 ## 3. Your server decides
 
@@ -36,18 +48,20 @@ No generated query runs on your server: your engine writes it from the names it 
 - applies the rights of the session to every query, failing closed;
 - bounds rows, names and values.
 
-The list, field by field: [What your server must check](../reference/query-contract.md#what-your-server-must-check). The one exception is opt-in: an engine that declares `views` runs a SELECT a model wrote, checked on its syntax tree against an allow-list of tables and signed by your server; its SQL never goes through the frame. Run it with a read-only role: [Views written by the model](../reference/security-controls.md#views-written-by-the-model).
+Field by field: [What your server must check](../reference/query-contract.md#what-your-server-must-check). One exception, opt-in: an engine that declares `views` runs a SELECT a model wrote, checked against an allow-list of tables; run it with a read-only role ([Views written by the model](../reference/security-controls.md#views-written-by-the-model)).
+
+## In Claude and ChatGPT
+
+The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except `save_artifact`, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server ([Not yet](../reference/mcp-apps.md#not-yet)).
 
 ## What your application must do
 
-The browser closes the direct ways out. What remains goes through your page or through the viewer:
-
-- **Keep what comes from the frame private to the viewer.** Filter values, error messages and events are written by the dashboard: saved in a shared view or shown to its author, they can carry the viewer's data.
+- **Keep what comes from the frame private to the viewer.** Filter values, errors and events can carry the viewer's data.
 - **Put nothing secret in `variables`.** The dashboard reads them.
 - **Check `event.source` in your other `message` listeners.** The dashboard can post to any window above it.
-- **Say who wrote the dashboard**, outside the frame, so that its content never passes for your interface.
+- **Say who wrote the dashboard**, outside the frame.
 
-The seven points in full: [What your application must do](../reference/security-controls.md#what-your-application-must-do).
+All seven: [What your application must do](../reference/security-controls.md#what-your-application-must-do).
 
 ## Report a vulnerability
 

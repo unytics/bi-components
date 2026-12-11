@@ -17,7 +17,7 @@ hide:
 [Get started](guides/index.md){ .md-button }
 </div>
 
-See it on public data: [Open Data Analytics](https://opendata.unytics.io).
+In Claude or ChatGPT? [Add one connector](guides/claude-chatgpt.md). On public data: [Open Data Analytics](https://opendata.unytics.io).
 </div>
 <a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
 </div>
@@ -108,34 +108,33 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 <br>
 
-## Three things in one library
+## Two questions pick your setup
+
+<div class="grid" markdown>
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/who-writes.svg"
+</figure>
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/who-answers.svg"
+</figure>
+</div>
+
+Each answer has its guide, each pair its example: [Get started](guides/index.md).
 
 <div class="grid cards" markdown>
 
 -   **Bring your own engine**
 
-    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/your-server.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
+    Your definitions, calendars and backends answer, through [one endpoint](guides/your-server.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV file, as on this page.
 
 -   **Made for LLMs**
 
-    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/model-in-your-app.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
+    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sealed frame](guides/model-in-your-app.md) for what it writes.
 
--   **In the apps you already have**
+-   **In Claude and ChatGPT, and in your apps**
 
-    Streamlit, React, Vue, a plain page, your [documentation](reference/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/claude-chatgpt.md): the same tags everywhere, one script, no build.
+    One [MCP server](guides/claude-chatgpt.md), and the model draws in the conversation. Or Streamlit, React, Vue, your [documentation](reference/frameworks.md#charts-in-your-docs): the same tags, one script, no build.
 
-</div>
-
-<br>
-
-<div class="flow">
-  <div class="flow__box flow__box--yours"><strong>Who writes</strong>Your developers, your users, or an LLM</div>
-  <div class="flow__arrow">a few tags</div>
-  <div class="flow__box"><strong>Where it shows</strong>Streamlit, your apps, a page, Claude or ChatGPT</div>
-  <div class="flow__arrow">names and values: "revenue by country, vs last year"</div>
-  <div class="flow__box flow__box--yours"><strong>Your engine</strong>Your definitions, your rights, your choice of backend</div>
-  <div class="flow__arrow">your SQL</div>
-  <div class="flow__box"><strong>Your data</strong>Snowflake, DuckDB, Postgres, files…</div>
 </div>
 
 <br>
@@ -150,7 +149,7 @@ No BI tool, data agent or assistant fitted: each one brings its own engine, its 
 
 ## Security, where it belongs
 
-- **Generated code runs isolated in the browser**, in a frame with no network: it cannot read your app, its cookies or its tokens.
+- **Code a model writes runs sealed**, in a frame of your page or in the sandbox of Claude or ChatGPT: no network, no access to your app, its cookies or its tokens. It can only ask for figures.
 - **No generated query runs on your server, unless you opt in.** It receives names, values and, if you allow them, SQL expressions, and writes the query itself.
 - **Your engine decides**, with the rights of the person looking. The checks in the browser give the model a quick error; they are not the boundary.
 
@@ -164,7 +163,11 @@ No BI tool, data agent or assistant fitted: each one brings its own engine, its 
 
 -   **[Get started](guides/index.md)**
 
-    Where the tags run and who answers them, side by side, and a first dashboard in five minutes.
+    Who writes the tags, who answers them: a guide and an example for each.
+
+-   **[Claude and ChatGPT](guides/claude-chatgpt.md)**
+
+    One MCP server: figures in the conversation, live dashboards in artifacts.
 
 -   **[Components](components.md)**
 
