@@ -1,83 +1,65 @@
-# A dashboard answered by Cube
+# Cube · backend
 
-The dashboard of the [FastAPI example](../fastapi-direct.md), answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue" compare>` asks for `revenue`, and [`bi_components.cube`](../../../python/src/bi_components/cube.py) turns the query into a query of Cube's REST API.
+The dashboard of the FastAPI example, answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue">` asks for `revenue`, and the Python package (`bi_components.cube`) turns each query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
 
-**On the site:** <https://unytics.io/bi-components/examples/cube/#through-your-backend>, with a screenshot and its code. The site runs the version queried from the browser ([the same page](https://unytics.io/bi-components/examples/cube/)); this one, `app.py` and its pages, runs on your machine.
+This version runs on your machine. The site runs the page that asks Cube from the browser: [open it live](https://unytics.io/bi-components/examples/cube/). Source: [backend](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) · [All examples](https://unytics.io/bi-components/examples/)
 
-```
-dashboard.html ── POST /api/queries ──> app.py (FastAPI) ── /cubejs-api/v1/load ──> Cube ──> DuckDB, ../data/orders.csv
-                                         checks each query,
-                                         applies the viewer's rights
-```
+## What it is for
 
-- `model/cubes/orders.yml`: the data model of Cube. Its measures and dimensions have the names of the other examples (`revenue`, `avg_order_value`, `country`...).
-- `cube.js`, `package.json`, `docker-compose.yml`: the Cube server, with Docker or without.
-- `app.py`, `dashboard.html`: the page and its endpoint.
-- `static.html`: the same dashboard, whose queries go from the browser straight to Cube (`<source-cube>`). `app.py` serves it at `/static` and signs its tokens at `GET /cube-token?profile=...`.
-- `Dockerfile`: the Cube of the [live example](https://unytics.io/bi-components/examples/cube/), on Cloud Run.
-- The sandbox source of the example is in [`../cube-sandbox`](../cube-sandbox): the tags of `dashboard.html` in a frame with no network, whose Host asks Cube with the token of the viewer.
-- `Dockerfile.app`: `app.py` and its pages as one image, for Cloud Run or any container platform, in front of a Cube. The site does not run it; the CI builds it and checks its pages.
+You already have Cube, or want a semantic layer with its own rules, and keep your backend in front of it to decide who sees what. The guide: [Cube](https://unytics.io/bi-components/guides/semantic-layers/#cube).
 
-```
-static.html ── GET /cube-token ──> app.py: a token for the viewer, signed with the secret of Cube
-            ── POST /cubejs-api/v1/load, Authorization: <token> ──> Cube: applies the countries of the token
-```
+## How it works
 
-Guide: [Cube](https://unytics.io/bi-components/guides/semantic-layers/#cube).
+![The backend setup: the page sends each query to your server, which checks it and asks the engine](https://unytics.io/bi-components/assets/diagrams/backend.svg)
 
-## Run it
+1. `dashboard.html` sends the queries of one render to `POST /api/queries` (`<source-api>`), with the viewer.
+2. `app.py` checks each query, adds the countries of the viewer, and asks Cube (`/cubejs-api/v1/load`), which reads `../data/orders.csv` with DuckDB.
+3. A second page, `/static`, asks Cube from the browser (`<source-cube>`) with a token that `app.py` signs for the viewer (`GET /cube-token`). Cube adds the countries of the token to every query (`queryRewrite` in `cube.js`).
 
-Cube, from this folder. Without Docker (Node 22 or later):
+## Run it locally
 
-``` bash
-npm install
-npm start          # http://localhost:4000
-```
+From the root of the repository, Cube (Node 22 or later, or `docker compose up` in the folder), then the page in a second terminal:
 
-or with Docker:
-
-``` bash
-docker compose up
-```
-
-Then the page, from the root of the repository:
-
-``` bash
+```bash
+cd docs/examples/cube && npm install && npm start          # http://localhost:4000
 pip install fastapi uvicorn
-uvicorn app:app --app-dir docs/examples/cube --port 8000
+uvicorn app:app --app-dir docs/examples/cube --port 8000    # http://127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000. `app.py` imports the package from `python/src`: nothing else to install.
+`app.py` imports the package from `python/src`. Test the endpoint with `npx bi-components test-engine http://127.0.0.1:8000/api/queries`.
 
-Open http://127.0.0.1:8000/static for the page that queries Cube itself. Cube allows `localhost`, `127.0.0.1` and `unytics.io` (`http.cors` in `cube.js`).
+`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a public default one: set your own anywhere else, for Cube and for `app.py`.
 
-Test the endpoint with the conformance suite:
-
-``` bash
-npx bi-components test-engine http://127.0.0.1:8000/api/queries
-```
-
-`CUBEJS_API_SECRET` is the secret Cube checks its tokens with. The example has a default one (`dev-secret-for-the-example`): set your own anywhere else, for Cube and for `app.py`.
-
-## On Cloud Run
-
-The workflow `deploy-streamlit-and-cube.yml` builds `Dockerfile` (from the root of the repository) and deploys it as `bi-components-cube`; the site forwards `/bi-components/examples/cube-api/` to it. Its secret is the GitHub secret `CUBE_API_SECRET` if there is one, else the public one of the example: the data is the public sample orders, nothing else.
-
-`Dockerfile.app` builds `app.py` and its pages as one image (from the root of the repository). The site does not run it: the job `cube` of `tests.yml` builds it and checks its two pages in Chromium, in front of a real Cube. `app.py` reads:
+<details><summary>Variables of app.py</summary>
 
 | Variable | |
 |---|---|
 | `CUBE_URL` | The Cube server, from `app.py`. `http://localhost:4000` by default. |
 | `CUBE_PUBLIC_URL` | Cube's REST API, from the browser (the `static` page). `http://localhost:4000/cubejs-api/v1` by default. |
 | `CUBEJS_API_SECRET` | The secret of Cube. |
-| `BASE_URL_PATH` | The path the app is served under, behind a proxy: empty by default. The pages use relative addresses. |
+| `BASE_URL_PATH` | The path the app is served under, behind a proxy: empty by default. |
 
-[`../cube.md`](../cube.md) writes its tokens in the page. With another secret, sign them again:
+</details>
 
-``` bash
+## Key files
+
+| File | Role |
+|---|---|
+| `model/cubes/orders.yml` | The data model: measures and dimensions named as in the other examples |
+| `cube.js` | DuckDB, the secret of the tokens, the allowed origins (`http.cors`), `queryRewrite` |
+| `package.json`, `docker-compose.yml` | Cube, without Docker or with it |
+| `app.py`, `dashboard.html` | The page and its endpoint; the viewer profiles |
+| `static.html` | The same dashboard, asking Cube from the browser |
+| `Dockerfile` | The Cube of the live page, deployed by `deploy-streamlit-and-cube.yml` |
+| `Dockerfile.app` | `app.py` and its pages as one image; the job `cube` of `tests.yml` builds it and checks both pages in Chromium |
+
+The live page writes its tokens in the HTML. With another secret, sign them again:
+
+```bash
 PYTHONPATH=python/src python -c "from bi_components.cube import cube_token; print(cube_token('<secret>', {'profile': 'global_hq'}, expires_in=5 * 365 * 86400)['token'])"
 ```
 
-## What was run
+## Swap a piece
 
-`npm start` and the page were run with Cube 1.8.37 and its DuckDB driver, on Node 22: the conformance suite passes its 11 cases, and the parity tests (`python/tests/test_cube.py`) give the rows of the measures engine. `static.html` was opened in Chromium against that Cube: no console error, requests to Cube and `/cube-token` only, and the Western Europe token shows France, Germany and Spain only. `Dockerfile` is the Cube of the site: the deployment builds it and puts it on Cloud Run, and checks that it accepts the token of the page. `docker-compose.yml` was not run here: it uses the image of the same version, with the same files.
+- **Sandbox**: [`cube-sandbox`](https://unytics.io/bi-components/examples/code/cube-sandbox/) shows `dashboard.html` in a frame with no network; its page asks Cube with the token of the viewer.
+- **Another engine**: replace the Cube engine in `app.py`; the page does not change.

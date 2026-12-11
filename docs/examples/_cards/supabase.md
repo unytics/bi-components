@@ -5,6 +5,6 @@
 
 Two accounts on a live project: Postgres row-level security reads the store from the token.
 
-[Open live](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary } [How it is built](../examples/code/supabase.md){ .md-button }
 </div>
 </div>

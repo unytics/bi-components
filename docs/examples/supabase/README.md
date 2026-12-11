@@ -1,33 +1,45 @@
-# Supabase from the browser
-
-**Live demo: <https://unytics.io/bi-components/examples/supabase/>**
+# Supabase · static
 
 Two accounts, Store North and Store South, and one dashboard. Switch accounts and the numbers change: Postgres filters the rows by the claim `app_metadata.store` of the user's JWT. The page calls the Supabase project directly. No server of ours.
 
+[Open live](https://unytics.io/bi-components/examples/supabase/). Source: [static](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox) · [All examples](https://unytics.io/bi-components/examples/)
+
+## What it is for
+
+Row-level security without a backend: the database already knows who is signed in, so the page can query it from the browser. The guide: [Supabase](https://unytics.io/bi-components/guides/supabase/).
+
+## How it works
+
+![The page signs in to Supabase and calls one Postgres function with the token; row-level security returns only the rows of the account](https://unytics.io/bi-components/assets/diagrams/supabase.svg)
+
+1. The page signs in with `fetch` (`POST /auth/v1/token`) and gets a JWT whose `app_metadata.store` is `North` or `South`.
+2. `<source-supabase>` sends each query, with that token, to `bi.bi_query` through PostgREST. The function is `security invoker`: it runs as the user.
+3. The policy on `bi_demo.sales` reads the store from the token. The measures live in `bi.measures`.
+
+## Run it locally
+
+On a Supabase project of yours, run `sql/supabase/install.sql` then `demo.sql`, add `bi` to the exposed schemas (Project Settings > Data API), turn off sign-ups, and put the URL and publishable key in `config.js`. Then:
+
+```bash
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=sb_secret_... node scripts/supabase_demo_users.mjs
+npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examples/supabase/
 ```
-index.html ── POST /auth/v1/token?grant_type=password ──> Supabase Auth: a JWT, app_metadata.store = "North"
-           ── POST /rest/v1/rpc/bi_query, Authorization: Bearer <JWT> ──> PostgREST, as authenticated
-                                                                      ──> bi.bi_query (security invoker)
-                                                                      ──> bi_demo.sales, row-level security
-```
 
-- `index.html`: the demo. A switch between the two accounts, a sign-in with `fetch`, the access token given to `<source-supabase>`, a small dashboard.
-- `demo.sql`: the daily sales of the two stores (800 days up to today, made by the SQL itself), the policy on `app_metadata.store`, and the measures in `bi.measures`. It can run again: it only adds the new days.
-- `accounts.js`: the two accounts and their public passwords. They can only read the sales of their store; the project allows no sign-up.
-- `config.js`: the URL and the publishable key of the project. Empty here: `publish-docs.yml` writes it from the repository secrets. Empty, the page says "demo not configured".
-- [`../supabase-sandbox`](../supabase-sandbox): the sandbox source. The same sign-in and the same dashboard (its `dashboard.html` is the marked part of `index.html`), in a frame with no network: the page answers each query of the frame by calling `bi.bi_query` with the JWT of the user. It keeps copies of `accounts.js` and of an empty `config.js`, to stand alone; the site does not run it.
-- `sample.sql`: to start a project of yours. The orders of the other examples as `public.orders`, a policy on the countries of `app_metadata`, and the measures of the other examples. It uses the same measure names as `demo.sql`: run one or the other in a project.
+The first line creates the two accounts; the secret key stays on your machine. Check the setup with `psql "$DATABASE_URL" -f sql/supabase/audit.sql`.
 
-The workflow `.github/workflows/supabase-demo.yml` installs `install.sql` and `demo.sql`, creates the accounts, runs the audit and a live check every week. See the [guide](https://unytics.io/bi-components/guides/supabase/#the-live-demo).
+## Key files
 
-## Run it on your project
+| File | Role |
+|---|---|
+| `index.html` | The demo: the account switch, the sign-in, `<source-supabase>`, the dashboard |
+| `demo.sql` | The daily sales of the two stores, the policy on `app_metadata.store`, the measures. It can run again |
+| `accounts.js` | The two accounts and their public passwords: they can only read their store |
+| `config.js` | The URL and publishable key. Empty here: `publish-docs.yml` writes it from the repository secrets |
+| `sample.sql` | To start a project of yours: the orders of the other examples, a policy on countries, the same measure names |
 
-1. In the SQL editor of your project (or with `psql`): `sql/supabase/install.sql`, then `demo.sql`.
-2. Project Settings > Data API > Exposed schemas: add `bi`.
-3. Create the two accounts, with their store in `app_metadata`: `SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=sb_secret_... node scripts/supabase_demo_users.mjs`. The secret key stays on your machine.
-4. Authentication > Sign In / Providers: turn off "Allow new users to sign up".
-5. Put the URL and the publishable key (`sb_publishable_...`) of the project in `config.js`. Then, from the root of the repository: `npm ci && npm run build && npm run serve`, and open <http://localhost:8000/docs/examples/supabase/>.
+`.github/workflows/supabase-demo.yml` installs the demo, creates the accounts, and runs the audit and a live check every week.
 
-Check the setup: `psql "$DATABASE_URL" -f sql/supabase/audit.sql`, or `npm install pg && npx bi-components check-supabase --db-url "$DATABASE_URL"`.
+## Swap a piece
 
-Guide: [Supabase](https://unytics.io/bi-components/guides/supabase/).
+- **Sandbox**: [`supabase-sandbox`](https://unytics.io/bi-components/examples/code/supabase-sandbox/) shows the same dashboard in a frame with no network; the page answers each query with the JWT of the user.
+- **Your data**: start from `sample.sql` instead of `demo.sql`.

@@ -5,6 +5,6 @@
 
 A conversation with the tools of an MCP server, and a sandboxed dashboard among native widgets.
 
-[Open live](https://unytics.io/bi-components/examples/streamlit/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/streamlit/){ .md-button .md-button--primary } [How it is built](../examples/code/streamlit.md){ .md-button }
 </div>
 </div>

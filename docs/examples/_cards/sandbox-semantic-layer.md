@@ -5,6 +5,6 @@
 
 The smallest Host to read: generated dashboards, a hostile one, profiles, and the messages between frame and Host.
 
-[Open live](https://unytics.io/bi-components/examples/sandbox-semantic-layer/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/sandbox-semantic-layer/){ .md-button .md-button--primary } [How it is built](../examples/code/sandbox-semantic-layer.md){ .md-button }
 </div>
 </div>

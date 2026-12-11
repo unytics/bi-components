@@ -18,13 +18,13 @@ The three are independent: choose one answer to each, then start from the closes
 --8<-- "docs/examples/sales-dashboard/index.html:library"
 ```
 
-**Svelte.** The same tags in the template, no wrapper. The library is loaded once the page is in the browser, since SvelteKit first renders it on the server. Closest example: [a Svelte app](svelte-app.md).
+**Svelte.** The same tags in the template, no wrapper. The library is loaded once the page is in the browser, since SvelteKit first renders it on the server. Closest example: [a Svelte app](code/svelte-static.md).
 
 ``` svelte title="svelte-static/src/routes/+page.svelte"
 --8<-- "docs/examples/svelte-static/src/routes/+page.svelte:load"
 ```
 
-**React or Vue.** One component per tag, with the same attributes. Closest examples: [a React app](react-app.md), [a Vue app](vue-app.md).
+**React or Vue.** One component per tag, with the same attributes. Closest examples: [a React app](code/react-static.md), [a Vue app](code/vue-static.md).
 
 === "React"
 
@@ -42,7 +42,7 @@ The three are independent: choose one answer to each, then start from the closes
     --8<-- "docs/examples/vue-static/src/App.vue:cards"
     ```
 
-**Docusaurus.** The React components, written in the MDX pages. Closest example: [metrics documentation in Docusaurus](docusaurus-site.md).
+**Docusaurus.** The React components, written in the MDX pages. Closest example: [metrics documentation in Docusaurus](code/docusaurus.md).
 
 ``` jsx title="docusaurus/docs/revenue.mdx"
 --8<-- "docs/examples/docusaurus/docs/revenue.mdx:cards"
@@ -54,7 +54,7 @@ The three are independent: choose one answer to each, then start from the closes
 --8<-- "docs/examples/streamlit/app.py:dashboard"
 ```
 
-**A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](ai-sdk.md) (below), [a dashboard in Open WebUI](open-webui.md), [an MCP App](../guides/mcp-apps.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
+**A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](code/ai-sdk.md) (below), [a dashboard in Open WebUI](code/open-webui.md), [an MCP App](../guides/mcp-apps.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
 
 ``` tsx title="ai-sdk/components/Dashboard.tsx"
 --8<-- "docs/examples/ai-sdk/components/Dashboard.tsx:embed"

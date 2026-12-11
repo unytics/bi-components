@@ -1,27 +1,41 @@
-# BI Components in a SvelteKit app: sandbox
+# Svelte · sandbox
 
-A Svelte 5 app on SvelteKit 3, prerendered with `adapter-static`. **Sandbox**: a dashboard written by someone else (the reference dashboard of the examples, `../data/dashboard.html`) in a sandboxed frame, created by `embedDashboard` in an attachment (`src/routes/+page.svelte`). The app is the Host: every query goes to the FastAPI server of the playground, which applies the rights of the viewer.
+A Svelte 5 app on SvelteKit. A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `embedDashboard`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 
-The same app on a static source: [`../svelte-static`](../svelte-static).
+The site runs the static version: [open it live](https://unytics.io/bi-components/examples/svelte-static/). Source: [static](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox) · [All examples](https://unytics.io/bi-components/examples/)
 
-The site runs the static version: <https://unytics.io/bi-components/examples/svelte-static/>. What each file does, with the code: <https://unytics.io/bi-components/examples/svelte-app/>.
+## What it is for
 
-## Run it
+A model or another user writes the dashboard; your app shows it without trusting it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
 
-From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.14.0"`), build the library, then start the FastAPI server:
+## How it works
+
+![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
+
+1. An [attachment](https://svelte.dev/docs/svelte/@attach) (`{@attach sandbox}`) creates the frame when its `<div>` enters the page and destroys it when it leaves. The module of the Host is imported there, in the browser.
+2. `resolveQuery` (`src/lib/queries.js`) sends the queries of one render in one `POST`, with the viewer it reads when the batch leaves: another viewer never creates the frame again.
+3. `$effect` calls `dashboard.setState`, and the dashboard asks again. The server applies the row-level security of the viewer; in a real app it reads the viewer from the session.
+
+## Run it locally
+
+From a clone of the repository, build the library and start the server, then the app in a second terminal:
 
 ```bash
-npm ci && npm run build                                          # at the root: dist/
-pip install -r docs/examples/server/requirements.txt
+npm ci && npm run build && pip install -r docs/examples/server/requirements.txt
 uvicorn server:app --app-dir docs/examples/server --port 8001
+cd docs/examples/svelte-sandbox && npm ci && npm run dev
 ```
 
-Then, in a second terminal:
+## Key files
 
-```bash
-cd docs/examples/svelte-sandbox
-npm ci
-npm run dev
-```
+| File | Role |
+|---|---|
+| `src/routes/+page.svelte` | The viewer menu, the attachment that creates the frame |
+| `src/lib/queries.js` | `resolveQuery`: the queries of one render in one request |
+| `src/app.html` | `<meta name="bi-components-libraries">`: the `bi-components.js` each frame loads |
+| `../data/dashboard.html` | The dashboard, as a model writes it: tags and names of measures, no SQL |
 
-`vite.config.js` forwards `/playground/api` to the server (`API=http://127.0.0.1:9000 npm run dev` for another address). `npm run build` writes `dist/`, for the root of a server; `BASE_PATH=/some/path npm run build` for an app under a path. The tests of the repository build it with `npm run build:apps` at the root.
+## Swap a piece
+
+- **Another server**: point `resolveQuery` to your backend; it must answer `{ rows, meta }` for each query (the [query contract](https://unytics.io/bi-components/guides/query-engine/)).
+- **React or Vue**: the same app in [React](https://unytics.io/bi-components/examples/code/react-sandbox/) and [Vue](https://unytics.io/bi-components/examples/code/vue-sandbox/).

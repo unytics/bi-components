@@ -21,11 +21,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXAMPLES = path.join(ROOT, 'docs/examples');
 const GITHUB = 'https://github.com/unytics/bi-components';
 
-// The page of each example (docs/examples/<page>) and its two sources: a folder, or the Markdown page itself
+// The page of each example (docs/examples/<page>: its README, a live page) and its two sources: a folder, or the Markdown page itself
 const PAIRS = [
-  { page: 'react-app.md', static: 'react-static', sandbox: 'react-sandbox' },
-  { page: 'vue-app.md', static: 'vue-static', sandbox: 'vue-sandbox' },
-  { page: 'svelte-app.md', static: 'svelte-static', sandbox: 'svelte-sandbox' },
+  { page: 'react-static/README.md', static: 'react-static', sandbox: 'react-sandbox' },
+  { page: 'vue-static/README.md', static: 'vue-static', sandbox: 'vue-sandbox' },
+  { page: 'svelte-static/README.md', static: 'svelte-static', sandbox: 'svelte-sandbox' },
   // Plain HTML, no build. The static page holds its dashboard; the sandbox shows the same in a frame.
   { page: 'sales-dashboard/index.html', static: 'sales-dashboard', sandbox: 'sales-dashboard-sandbox', plain: true },
   // The static source is a page of the site, written in Markdown

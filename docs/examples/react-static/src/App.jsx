@@ -19,7 +19,7 @@ export default function App() {
   return (
     <main className="app">
       <h1>BI Components in a React app</h1>
-      <p className="about">The components in the app, through bi-components/react. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-static#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
+      <p className="about">The components in the app, through bi-components/react. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server. <a href="https://unytics.io/bi-components/examples/code/react-static/#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
       <Dashboard onChange={(state) => setFilters(state.filters)}>
         {/* DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures */}
         <SourceTable name="orders" url={ordersUrl} measuresFile={measuresUrl} dateColumn="date" />

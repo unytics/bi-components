@@ -1,0 +1,1 @@
+--8<-- "docs/examples/sales-dashboard/README.md"

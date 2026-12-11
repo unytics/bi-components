@@ -10,9 +10,9 @@ React and Vue also have components of their own, `bi-components/react` and `bi-c
 
 The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 (SvelteKit 3).
 
-**Complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
+**Complete apps**, in [React](../examples/code/react-static.md), in [Vue](../examples/code/vue-static.md) and in [SvelteKit](../examples/code/svelte-static.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
-In a documentation site built with React, the same components go in the pages: [Docusaurus](#docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+In a documentation site built with React, the same components go in the pages: [Docusaurus](#docusaurus), with a [site of metrics documentation](../examples/code/docusaurus.md) as an example.
 
 ## React and Vue components
 
@@ -227,7 +227,7 @@ watchEffect(() => {
 
 ### Svelte
 
-Svelte needs no setting and no wrapper. Two complete apps, tags on DuckDB-WASM and a sandboxed dashboard answered by a server: [A SvelteKit app](../examples/svelte-app.md).
+Svelte needs no setting and no wrapper. Two complete apps, tags on DuckDB-WASM and a sandboxed dashboard answered by a server: [A SvelteKit app](../examples/code/svelte-static.md).
 
 ``` svelte
 <script>
@@ -261,7 +261,7 @@ Svelte needs no setting and no wrapper. Two complete apps, tags on DuckDB-WASM a
 </script>
 ```
 
-An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit apps](../examples/svelte-app.md) of the examples do all of this.
+An embedded dashboard is created in the browser too: in an [attachment](https://svelte.dev/docs/svelte/@attach) or an action, with `import('bi-components')` inside it (see [below](#a-sandboxed-dashboard-in-a-component)). With `adapter-static` and an app published under a path, set `paths.base`, and name the folder of `echarts.js` and `ssf.js` in `src/app.html` with `%sveltekit.assets%`. The [SvelteKit apps](../examples/code/svelte-static.md) of the examples do all of this.
 
 No `bi-components/svelte` is needed: Svelte writes attributes and listens to events of custom elements as they are. Typed props would be its only gain.
 
@@ -317,7 +317,7 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The module of the Host is imported when the first sandbox is shown.
 - `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/ai-sdk.md) does this in Next.js.
+Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/code/ai-sdk.md) does this in Next.js.
 
 ``` svelte
 <script>
@@ -336,7 +336,7 @@ Without the wrappers (Svelte, or any framework), create the frame when the compo
 <div use:sandbox style="height: 600px"></div>
 ```
 
-The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
+The [React app](../examples/code/react-sandbox.md), the [Vue app](../examples/code/vue-sandbox.md) and the [SvelteKit app](../examples/code/svelte-sandbox.md) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
 To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](../reference/embed-dashboard.md#the-handle).
 
@@ -402,7 +402,7 @@ A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components o
 </Metrics>
 ```
 
-`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/docusaurus-site.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
+`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/code/docusaurus.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
 
 ### Markdoc
 

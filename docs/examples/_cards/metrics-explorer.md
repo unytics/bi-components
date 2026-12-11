@@ -5,6 +5,6 @@
 
 One tag that explores every measure of a file of measures, by every dimension.
 
-[Open live](https://unytics.io/bi-components/examples/metrics-explorer/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/metrics-explorer/){ .md-button .md-button--primary } [How it is built](../examples/code/metrics-explorer.md){ .md-button }
 </div>
 </div>

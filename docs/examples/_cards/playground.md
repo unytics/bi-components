@@ -5,6 +5,6 @@
 
 A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.
 
-[Open live](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/server){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
 </div>
 </div>

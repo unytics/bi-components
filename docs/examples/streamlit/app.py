@@ -131,8 +131,8 @@ st.title("Sales")
 st.caption(
     "[BI Components](https://unytics.io/bi-components/) in a Streamlit app: a conversation with the tools of an MCP server, "
     "and a live dashboard. Streamlit · sandbox. "
-    "[How it works](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit#how-it-works) · "
-    "[Code](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit#readme) · "
+    "[How it works](https://unytics.io/bi-components/examples/code/streamlit/#how-it-works) · "
+    "[Code](https://unytics.io/bi-components/examples/code/streamlit/) · "
     "[GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) · "
     "[All examples](https://unytics.io/bi-components/examples/)"
 )

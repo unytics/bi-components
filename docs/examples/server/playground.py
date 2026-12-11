@@ -225,7 +225,7 @@ class Playground:
             "system_prompt": self.agent.system_prompt(),
             "tools": list(MODEL_TOOLS),
             "logo": logo(),
-            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/sandbox/", "readme": f"{REPO_URL}/tree/main/docs/examples/server#readme", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
+            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/sandbox/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
             "contact": {
                 "url": contact_url or f"{REPO_URL}/issues",
                 "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",

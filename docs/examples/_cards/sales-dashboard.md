@@ -5,6 +5,6 @@
 
 One HTML file on a CSV file: score cards, charts, a table, filters, light and dark.
 
-[Open live](https://unytics.io/bi-components/examples/sales-dashboard/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/sales-dashboard/){ .md-button .md-button--primary } [How it is built](../examples/code/sales-dashboard.md){ .md-button }
 </div>
 </div>

@@ -1,0 +1,1 @@
+--8<-- "docs/examples/svelte-sandbox/README.md"

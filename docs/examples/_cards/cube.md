@@ -5,6 +5,6 @@
 
 The page asks Cube with a token per viewer; or your backend asks Cube for it.
 
-[Open live](../examples/cube.md){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/cube){ .md-button }
+[Open live](../examples/cube.md){ .md-button .md-button--primary } [How it is built](../examples/code/cube.md){ .md-button }
 </div>
 </div>

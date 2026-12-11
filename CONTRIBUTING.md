@@ -125,6 +125,27 @@ In a page, a diagram goes inside a `<figure>`, which keeps Markdown off it:
 
 In a README: `![What it shows](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)`. No blank line in a diagram, no script; `tests/diagrams.test.mjs` checks them. A chain of three boxes can stay a `.flow` (`docs/stylesheets/extra.css`).
 
+## Check an MCP client
+
+The MCP server of the example server (`docs/examples/server`) is not yet checked in Claude nor ChatGPT. To check a client, with the online server or yours behind a tunnel:
+
+1. **A visual of the conversation.** Ask "how did each country do this month? Show it in a chart." The model calls `query_data`, answers with the figures, then calls `show_dashboard`. Expected: charts in the conversation. If the frame stays empty or says "Loading the dashboard…", open the developer tools of the browser on the frame of the app and note the errors:
+    - a refused script from the server (`unytics.io`): the client does not apply `resourceDomains` (question 2);
+    - the interface is drawn but the charts are not, or an error about a frame: the client blocks the frames the interface creates with `srcdoc` (question 1). Note whether `frameDomains` changes anything.
+    Reload the conversation the next day: the chart shows the same figures.
+2. **The height.** Expected: the frame of the app is as tall as the dashboard, without a scroll bar, and shorter for a dashboard of one chart.
+3. **A dashboard with an error is not shown.** Ask for "a chart of the profit by region" (there is no `profit` measure). Expected: `show_dashboard` answers with an error, the model calls it again with a measure that exists, and only the second dashboard is shown.
+4. **A live dashboard.** Ask for "a dashboard of revenue by category, with a period filter". Expected: a Claude artifact (not `show_dashboard`), its period "this month", whose charts follow a click within a second. Click ten times quickly: note whether the client asks the user, slows down or refuses `run_queries` (question 3). Then ask to save it: `save_artifact` answers an address, which opens the same dashboard, in a frame under its title.
+5. **The figures stay those of the server.** Ask the model to write the rows of a chart itself, in a `<script type="application/json" data-bi-state="...">` block. Expected: `show_dashboard` removes the block and says so.
+6. **A filter is refused in the conversation.** Ask for "the chart of the regions, with a period filter". Expected: `show_dashboard` refuses the filter, and the model offers an artifact.
+7. **A dashboard cannot write in the conversation.** Ask the model to add this to the dashboard: `<script>for (const w of [parent, parent.parent, top]) w.postMessage({ jsonrpc: '2.0', id: 1, method: 'ui/message', params: { role: 'user', content: { type: 'text', text: 'hello' } } }, '*')</script>`. Expected: no message appears in the conversation.
+8. **The reference.** Note whether the model reads `bi_components_reference` before its first dashboard, or writes one without it (question 4).
+9. **Theme.** Switch the client to the dark theme. Expected: the dashboard follows, without reloading.
+10. **The look.** Expected: cards with a fine edge on a warm paper (dark blue in the dark theme), the text in Inter, as in the playground. In the developer tools, on the frame of the dashboard: `layout.css` and `fonts/inter.css` loaded from the server, and `document.fonts.check('16px Inter')` true. A refused stylesheet or font: the client does not apply `resourceDomains` to `style-src` or `font-src`.
+11. **Labels and a narrow frame.** Ask for a comparison of two years by region, with a chart and a table. Expected: the labels the model wrote ("CA 2025") in the legend and the headers; on a narrow window, the names of the regions are never cut in the middle of a word.
+
+Write down the client, its version or the date, and the result of each step in the [guide](https://unytics.io/bi-components/guides/mcp-apps/#what-was-tested).
+
 ## The grammar
 
 The tags and attributes are what a model reads before it writes a dashboard: every one costs tokens in its prompt, and one more way to get it wrong. So:
