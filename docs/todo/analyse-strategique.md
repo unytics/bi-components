@@ -260,7 +260,7 @@ robots: noindex, nofollow
 
 Consultées le 10 décembre 2026.
 
-- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/in-a-conversation.md) et [MCP Apps](../guides/in-a-conversation.md), exemple [A live dashboard in a Claude artifact](../examples/claude-artifact.md), serveur d'exemple `docs/examples/server` (README, `server.py`, `tools.py`), [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
+- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/claude-chatgpt.md) et [MCP Apps](../guides/claude-chatgpt.md), exemple [A live dashboard in a Claude artifact](../examples/claude-artifact.md), serveur d'exemple `docs/examples/server` (README, `server.py`, `tools.py`), [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
 - Claude Data : [GA du 10 novembre 2026](https://claude.com/changelog/claude-data-generally-available), [Get started with Claude Data](https://support.claude.com/en/articles/17454700-get-started-with-claude-data).
 - Compétences d'organisation dans Claude : [Provision and manage skills](https://support.claude.com/en/articles/13119606-provision-and-manage-skills-for-your-organization), [partage avec des groupes](https://claude.com/changelog/share-projects-and-skills-with-groups).
 - Plafond des résultats d'outil : [MCP Apps troubleshooting](https://claude.com/docs/connectors/building/mcp-apps/troubleshooting.md).

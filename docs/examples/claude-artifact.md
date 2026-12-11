@@ -1,6 +1,6 @@
 # A live dashboard in a Claude artifact
 
-[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/in-a-conversation.md)
+[Source of the server on GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) · [Guide](../guides/claude-chatgpt.md)
 
 A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App example](../reference/mcp-apps.md#run-the-example) as a connector, its components ask that connector for their figures each time the page is opened, with the connection and the rights of whoever opens it. The page holds no figure: a colleague who opens a shared dashboard sees their own, and its filters and periods work.
 
@@ -42,7 +42,7 @@ The artifact declares the connector it calls, by its name in Claude, and the one
 3. Claude reads `bi_components_reference`, which tells it how to write such a page: named measures first, the script line at the version of the server's package, the capability, a `<period-filter>` whose default is the relative period of the question. It writes the artifact; the page calls `run_queries`, not the model.
 4. To keep it outside Claude, ask: "Save it in the application." The model calls `save_artifact` with the same HTML, and gives the address of the page the server serves, `/artifacts/{id}`, whose queries go to `/api/queries` with the rights of whoever opens it.
 
-The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Conversations and artifacts](../guides/in-a-conversation.md).
+The artifact is not the frozen chart of the conversation: for "how did each country do this month?", the model reads the figures with `query_data` and draws them with `show_dashboard`, with no filter. See [Claude and ChatGPT](../guides/claude-chatgpt.md).
 
 ## Limits
 

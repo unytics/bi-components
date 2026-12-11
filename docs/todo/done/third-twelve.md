@@ -163,7 +163,7 @@ BI Components should be the data component that generative UI frameworks do not 
 
 - **A JSON form of the tags**, one to one with the HTML (`{"type": "bar-chart", "measure": "revenue", "by": "country"}`), and a renderer. It is what an A2UI catalog entry or a tool result needs.
 - **Examples**: a React app with the Vercel AI SDK, and one with CopilotKit, each drawing a dashboard as the result of a tool.
-- **A packaged MCP server**: `npx bi-components mcp --engine http://...` exposes a dashboard tool and its UI resource on any engine that follows the contract (item 2). Test it in Claude and ChatGPT, and update [MCP Apps](../../guides/in-a-conversation.md) with what works.
+- **A packaged MCP server**: `npx bi-components mcp --engine http://...` exposes a dashboard tool and its UI resource on any engine that follows the contract (item 2). Test it in Claude and ChatGPT, and update [MCP Apps](../../guides/claude-chatgpt.md) with what works.
 - **Done when** each example runs from its README, and the MCP server shows a dashboard in at least one assistant.
 
 ## Outside the code

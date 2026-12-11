@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # Le modèle lit les chiffres, puis les dessine : document de cadrage
 
-**Archivé le 2026-12-10**, remplacé par les guides [Conversations and artifacts](../../guides/in-a-conversation.md), [MCP Apps](../../guides/in-a-conversation.md) et l'exemple [A live dashboard in a Claude artifact](../../examples/claude-artifact.md).
+**Archivé le 2026-12-10**, remplacé par les guides [Conversations and artifacts](../../guides/claude-chatgpt.md), [MCP Apps](../../guides/claude-chatgpt.md) et l'exemple [A live dashboard in a Claude artifact](../../examples/claude-artifact.md).
 
 *9 décembre 2026, sur `origin/main` (e3e0716) ; mis à jour le 10 décembre (94f535b) : MCP first, serveur MCP en Python avec FastMCP (§1, §5) ; puis décisions du mainteneur du 10 décembre (§4 : 1, 2, 3, 10, 11, 12, 19 à 24). Cadrage du [pari 1](../strategy.md#pari-1-le-modele-lit-les-chiffres-puis-les-dessine) et des [items 1 et 2 de la feuille de route](../index.md#1-le-modele-lit-les-chiffres-decisions-et-brief).* **Le prototype fait foi : [une conversation qui garde ses chiffres, des artefacts qui rejouent](https://unytics.io/bi-components/examples/conversation-artifacts/)** (source : [`docs/examples/conversation-artifacts/`](https://github.com/unytics/bi-components/tree/main/docs/examples/conversation-artifacts), test navigateur « conversation and artifacts » dans `tests/e2e/run.mjs`). Ce document garde les règles, le plan et les décisions.
 

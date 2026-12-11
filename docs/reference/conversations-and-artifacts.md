@@ -1,6 +1,6 @@
 # Conversations and artifacts
 
-The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds the detail.
 
 An assistant that answers with figures needs two things: figures it has read, frozen in the conversation, and dashboards that stay live for whoever opens them. BI Components does both with the same tags. This page explains the model as a whole; [MCP Apps](mcp-apps.md) gives the details of the server, and [A live dashboard in a Claude artifact](../examples/claude-artifact.md) the smallest artifact.
 
