@@ -1,4 +1,4 @@
-# Metrics documentation in Docusaurus
+# A Docusaurus site
 
 A Docusaurus 3 site that documents the metrics of a shop: each page is MDX, with the definition of a metric and its figures, live, drawn by the React components of BI Components (`bi-components/react`). The figures are answered in the browser by DuckDB-WASM, on the sample orders and their file of measures (`../data`). No server.
 

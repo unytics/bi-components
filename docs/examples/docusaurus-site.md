@@ -1,4 +1,4 @@
-# Metrics documentation in Docusaurus
+# A Docusaurus site
 
 <span class="setup__tag">1 · Static page</span>
 
