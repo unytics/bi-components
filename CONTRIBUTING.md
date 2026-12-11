@@ -85,7 +85,7 @@ An example carries its own doc: what it does in the app (a **How it works** pane
 
 ### Cards of the examples
 
-A guide shows an example by its card (`docs/examples/_cards/<name>.md`, included with `--8<--`): a screenshot in light and dark, one sentence, "Open live" and "How it is built". The gallery (`docs/examples/README.md`) shows them all. `npm run screenshots` takes the screenshots again from the site (`BASE=http://localhost:8000/` for a local `site/`), at each version.
+A guide shows an example by its card (`docs/examples/_cards/<name>.md`, included with `--8<--`): a screenshot in light and dark, one sentence, "Open live" and "How it is built". The gallery (`docs/examples/README.md`) shows them all. `npm run screenshots` takes the screenshots again from the site (`BASE=http://localhost:8000/` for a local `site/`), at each version; it fails on a picture taken too early or mostly flat, and `scripts/check_screenshots.py` checks the committed ones in the CI.
 
 ### Word budgets
 

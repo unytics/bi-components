@@ -421,5 +421,8 @@ jobs:
       # The word budgets of the pages (CONTRIBUTING.md, "Write the docs"): a page over its budget, or without its
       # diagram, fails the job
       - run: python3 scripts/doc_budget.py --strict
+      # The screenshots of the examples, as committed (scripts/screenshots.mjs writes them): whole, of the right size,
+      # not mostly one flat colour, the dark ones dark. Only the files, no network
+      - run: pip install pillow && python3 scripts/check_screenshots.py
       # The pages load the library from a versioned address, never from src/ or dist/ (scripts/versioned_library.py)
       - run: python3 scripts/versioned_library.py site --apps=react-sandbox,vue-static,svelte-static
