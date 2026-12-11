@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../frameworks/" class="md-nav__link">
+      <a href="../in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2890,6 +2862,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3463,7 +3547,7 @@
 </tr>
 <tr>
 <td><code>download({ name, type, content })</code></td>
-<td>Saves a file: what the <a href="../../components/#download"><code>download</code></a> button of a component calls. <code>type</code> is <code>'text/csv'</code>, <code>'image/png'</code> or the Excel type (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>); <code>content</code> is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, <code>{ columns: [{ key, label, format }], rows }</code>, from which the file is written. In a frame it exists only when the Host accepts downloads (<code>downloads</code>), and the Host saves the file after <a href="../security/#downloads">its checks</a>. Absent from a connector that cannot save a file: the components then show no button.</td>
+<td>Saves a file: what the <a href="../../components/#download"><code>download</code></a> button of a component calls. <code>type</code> is <code>'text/csv'</code>, <code>'image/png'</code> or the Excel type (<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>); <code>content</code> is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, <code>{ columns: [{ key, label, format }], rows }</code>, from which the file is written. In a frame it exists only when the Host accepts downloads (<code>downloads</code>), and the Host saves the file after <a href="../../reference/security-controls/#downloads">its checks</a>. Absent from a connector that cannot save a file: the components then show no button.</td>
 </tr>
 <tr>
 <td><code>ready()</code></td>
@@ -3852,7 +3936,7 @@
 <tr>
 <td><code>PRINT_RES</code></td>
 <td>frame → Host</td>
-<td><code>{ reqId, html }</code>: the copy, as HTML. Ignored unless it answers a pending <code>PRINT_REQ</code>; the Host <a href="../security/#print">cleans it</a> before printing.</td>
+<td><code>{ reqId, html }</code>: the copy, as HTML. Ignored unless it answers a pending <code>PRINT_REQ</code>; the Host <a href="../../reference/security-controls/#print">cleans it</a> before printing.</td>
 </tr>
 <tr>
 <td><code>SIZE</code></td>
@@ -3866,7 +3950,7 @@
 <li><strong>Timeouts and replacement</strong>: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.</li>
 <li><strong>No flicker</strong>: theme or filter changes are pushed with <code>STATE_SYNC</code>; the frame is never reloaded.</li>
 </ul>
-<p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#what-the-browser-checks-a-first-line">Security model</a>.</p>
+<p>What the Host checks in each message, and how the document of the frame is written: <a href="../../reference/security-controls/#what-the-browser-checks-a-first-line">Security model</a>.</p>
 <h2 id="another-engine-your-own-connector">Another engine: your own connector<a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
 <p><code>createDashboard({ query })</code> and <code>installDashboard(dashboard)</code>, from <code>src/dashboard.js</code>, install a <code>window.dashboard</code> that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, <code>&lt;source-api&gt;</code> or a Host. See <a href="../../reference/write-a-connector/#a-connector-in-the-browser">Write a connector: a connector in the browser</a>.</p>
 

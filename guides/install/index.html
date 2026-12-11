@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/install/">
       
       
-        <link rel="prev" href="../../reference/evals/">
+        <link rel="prev" href="../../reference/platform/">
       
       
         <link rel="next" href="../../compare/">
@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../frameworks/" class="md-nav__link">
+      <a href="../in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2691,6 +2663,118 @@
     
   
     Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
   
 
     
@@ -3343,7 +3427,7 @@
 <h2 id="with-npm">With npm<a class="headerlink" href="#with-npm" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
 </code></pre></div>
-<p>In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see <a href="../frameworks/">React, Vue, Svelte</a>):</p>
+<p>In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see <a href="../in-your-app/">React, Vue, Svelte</a>):</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s1">'bi-components/components'</span><span class="p">;</span>
 </code></pre></div>
 <p>The package also holds:</p>
@@ -3357,7 +3441,7 @@
 <tbody>
 <tr>
 <td><code>bi-components/react</code>, <code>bi-components/vue</code></td>
-<td>Components for React and Vue, with types: see <a href="../frameworks/#react-and-vue-components">React, Vue, Svelte</a>. React and Vue are not installed with the package: your app has its own.</td>
+<td>Components for React and Vue, with types: see <a href="../../reference/frameworks/#react-and-vue-components">React, Vue, Svelte</a>. React and Vue are not installed with the package: your app has its own.</td>
 </tr>
 <tr>
 <td><code>bi-components/theme.css</code></td>
@@ -3417,7 +3501,7 @@
 </tbody>
 </table>
 <p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
-<p><strong>The engine follows the contract, not the library.</strong> Apps on 1.13.0 and on 1.14.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: <a href="../platform/#upgrading">Many apps, one engine</a>.</p>
+<p><strong>The engine follows the contract, not the library.</strong> Apps on 1.13.0 and on 1.14.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: <a href="../../reference/platform/#upgrading">Many apps, one engine</a>.</p>
 <h2 id="what-the-browser-downloads">What the browser downloads<a class="headerlink" href="#what-the-browser-downloads" title="Permanent link">¶</a></h2>
 <table>
 <thead>

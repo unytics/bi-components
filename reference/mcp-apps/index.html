@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/frameworks/" class="md-nav__link">
+      <a href="../../guides/in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2824,6 +2796,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/install/" class="md-nav__link">
         
   
@@ -3220,7 +3304,7 @@
 <h1 id="mcp-apps-a-dashboard-in-the-conversation">MCP Apps: a dashboard in the conversation<a class="headerlink" href="#mcp-apps-a-dashboard-in-the-conversation" title="Permanent link">¶</a></h1>
 <p>The guide: <a href="../../guides/in-a-conversation/">In a conversation</a>. This page holds the detail.</p>
 <p>Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.</p>
-<p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the <a href="../../guides/sandbox/">sandbox setup</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>, on the modules of the <a href="../../guides/python/">Python package</a>; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>).</p>
+<p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the <a href="../../guides/sandbox/">sandbox setup</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>, on the modules of the <a href="../../guides/in-your-app/">Python package</a>; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>).</p>
 <p>For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read <a href="../conversations-and-artifacts/">Conversations and artifacts</a> first.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p>The server has five tools, one resource, and two routes of its own:</p>

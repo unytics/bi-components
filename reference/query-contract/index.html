@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/frameworks/" class="md-nav__link">
+      <a href="../../guides/in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2903,6 +2875,118 @@
     
   
     Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
   
 
     
@@ -3545,7 +3629,7 @@
         <span class="k">raise</span> <span class="n">QueryError</span><span class="p">(</span><span class="s2">"These measures come from two sources: ask for them in two components"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">engines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">row_level_filters</span><span class="o">=</span><span class="n">rights_of</span><span class="p">(</span><span class="n">user</span><span class="p">))</span>
 </code></pre></div>
-<p>Each engine can be one of the Python package (<code>load_measures(...).duckdb(connection)</code>), or your own code that writes SQL for its database. In the <a href="../../guides/python/">Python package</a>, <code>combine_engines</code> does the routing for several files of measures.</p>
+<p>Each engine can be one of the Python package (<code>load_measures(...).duckdb(connection)</code>), or your own code that writes SQL for its database. In the <a href="../../guides/in-your-app/">Python package</a>, <code>combine_engines</code> does the routing for several files of measures.</p>
 <h2 id="from-a-tag-to-a-query">From a tag to a query<a class="headerlink" href="#from-a-tag-to-a-query" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -3945,7 +4029,7 @@
 </div>
 </div>
 <p>It refuses <code>sum(cost)</code> (unknown column), <code>(select 1)</code>, <code>read_csv('...')</code>, another table, and the <code>where</code> attribute (a free condition). <code>restrict_filters</code> keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a <code>QueryError</code>, a <code>ValueError</code>: the endpoint of the complete server already turns it into the error of that query.</p>
-<p>The loop of that endpoint is in the package too: <code>answer_batch(body, resolve)</code> calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See <a href="../../guides/python/">Python, FastAPI, Streamlit</a>.</p>
+<p>The loop of that endpoint is in the package too: <code>answer_batch(body, resolve)</code> calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See <a href="../../guides/in-your-app/">Python, FastAPI, Streamlit</a>.</p>
 <p>A <code>&lt;source-view&gt;</code> of the page goes with each table-mode query on its name: <code>{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }</code>. Refuse it, or run it with <code>views_engine</code> of <code>bi_components.views</code>, which checks its SQL (<code>check_view</code>: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: <code>answer_batch(body, lambda spec: engine.query(spec, rights))</code>. See <a href="../../guides/measures-and-sql/#views-written-by-the-model">Views written by the model</a>.</p>
 <h2 id="how-queries-travel">How queries travel<a class="headerlink" href="#how-queries-travel" title="Permanent link">¶</a></h2>
 <ul>
@@ -3964,7 +4048,7 @@
 <li><strong>Apply the rights of the session to every query.</strong> Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".</li>
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
-<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../../guides/python/#what-each-function-checks">Python, FastAPI, Streamlit</a>. Its engines make them all: the engine of a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, which the playground runs on, and those of <a href="../../guides/connect/">MetricFlow, the dbt Semantic Layer and Cube</a>. When you have an engine of your own, keep it: the <a href="#a-complete-server">backend guide</a> has a short endpoint to start from, in any language.</p>
+<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>. Its engines make them all: the engine of a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, which the playground runs on, and those of <a href="../../guides/connect/">MetricFlow, the dbt Semantic Layer and Cube</a>. When you have an engine of your own, keep it: the <a href="#a-complete-server">backend guide</a> has a short endpoint to start from, in any language.</p>
 <p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See <a href="../../guides/security/">Security model</a>.</p>
 <h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">¶</a></h2>
 <p>The same contract is two files, <a href="https://json-schema.org/">JSON Schema</a> 2020-12:</p>

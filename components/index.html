@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/components/">
       
       
-        <link rel="prev" href="../guides/security/">
+        <link rel="prev" href="../guides/platform/">
       
       
         <link rel="next" href="../guides/api/">
@@ -1257,7 +1257,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2080,42 +2080,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/frameworks/" class="md-nav__link">
+      <a href="../guides/in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2172,34 +2144,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2286,6 +2230,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2860,6 +2832,118 @@
     
   
     Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
   
 
     
@@ -4676,7 +4760,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </code></pre></div>
 <p>Things to know:</p>
 <ul>
-<li><strong>The browser downloads the file</strong>, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see <a href="../guides/security/#a-static-page">a static page</a> to serve each viewer their own.</li>
+<li><strong>The browser downloads the file</strong>, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see <a href="../reference/security-controls/#a-static-page">a static page</a> to serve each viewer their own.</li>
 <li><strong>Several tables</strong> can live in one page. A click filters the components of every table that has the clicked column.</li>
 <li><strong>Parquet and JSON files</strong> make DuckDB-WASM download a reader from <code>extensions.duckdb.org</code> the first time; CSV files and records pushed by a script need nothing more.</li>
 </ul>

@@ -73,15 +73,14 @@
 
 ## Guides · In your apps
 
-- [React, Vue, Svelte](https://unytics.io/bi-components/guides/frameworks/)
-- [Python, FastAPI, Streamlit](https://unytics.io/bi-components/guides/python/)
+- [In your app](https://unytics.io/bi-components/guides/in-your-app/)
 - [Theme, layout, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
-- [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)
 
 ## Guides · Run it
 
 - [Security model](https://unytics.io/bi-components/guides/security/)
+- [Many apps, one engine](https://unytics.io/bi-components/guides/platform/)
 
 ## Reference
 
@@ -97,6 +96,10 @@
 - [Conversations and artifacts](https://unytics.io/bi-components/reference/conversations-and-artifacts/)
 - [Generative UI catalogs](https://unytics.io/bi-components/reference/generative-ui-catalogs/)
 - [Evaluations and observability](https://unytics.io/bi-components/reference/evals/)
+- [React, Vue, Svelte](https://unytics.io/bi-components/reference/frameworks/)
+- [Python, FastAPI, Streamlit](https://unytics.io/bi-components/reference/python/)
+- [Security controls](https://unytics.io/bi-components/reference/security-controls/)
+- [Many apps, one engine (detail)](https://unytics.io/bi-components/reference/platform/)
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
 
 ## Compare

@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/frameworks/" class="md-nav__link">
+      <a href="../../guides/in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2686,6 +2658,118 @@
     
   
     Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
   
 
     
@@ -3205,7 +3289,7 @@
 </div>
 <p><strong>Where the assistant wins.</strong> The people asking have an account. The question is new: a general assistant writes any query, joins any tables, tries again and explains what it found, where BI Components asks for measures by dimensions that must exist on your server. The result is a document: a report for a meeting, a dashboard a data team maintains in Claude Data. Nothing in BI Components makes a model better at analysis.</p>
 <p><strong>Where it loses.</strong> A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.</p>
-<p><strong>The bridge.</strong> BI Components <a href="../../guides/in-a-conversation/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../guides/python/#streamlit">Streamlit app</a>, in <a href="../../guides/sandbox/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
+<p><strong>The bridge.</strong> BI Components <a href="../../guides/in-a-conversation/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../reference/python/#streamlit">Streamlit app</a>, in <a href="../../guides/sandbox/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
 <h2 id="nao">nao<a class="headerlink" href="#nao" title="Permanent link">¶</a></h2>
 <p><a href="https://getnao.io">nao</a> is an open-source analytics agent. People ask about the data of their company in a chat, in Slack or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.</p>
 <p>Written in December 2026, from the source of nao 0.4.11 and <a href="https://docs.getnao.io">its documentation</a>. nao releases several times a week.</p>
@@ -3258,7 +3342,7 @@
 </table>
 </div>
 <p>A nao tag draws a result that exists: the agent ran SQL first, saw 40 rows, and names the result (<code>query_f0ac20cd</code>). A BI Components tag asks a question, answered when the dashboard is displayed. The rest follows from that. nao's model saw the figures, so its stories have a narrative, and a result can be frozen, exported to PDF or drawn as an image for Slack. A BI Components dashboard holds no data and no stored query: it can be shown to anyone, later, with other filters, and a click on a bar filters the page.</p>
-<p>For its most ambitious format, custom stories (a React or HTML app written by the agent, in beta), nao built the same sandbox as BI Components: <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>srcdoc</code>, <code>default-src 'none'</code>, <code>connect-src 'none'</code>, data through messages to the page, which calls the server as the viewer. Two teams that let a model write what a browser runs came to the same design. The difference is what crosses the border: a nao app can send SQL, which nao's server makes safe; a BI Components dashboard can only send a description of a query, <a href="../../guides/security/#what-the-browser-checks-a-first-line">checked by the page</a> and by your server.</p>
+<p>For its most ambitious format, custom stories (a React or HTML app written by the agent, in beta), nao built the same sandbox as BI Components: <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>srcdoc</code>, <code>default-src 'none'</code>, <code>connect-src 'none'</code>, data through messages to the page, which calls the server as the viewer. Two teams that let a model write what a browser runs came to the same design. The difference is what crosses the border: a nao app can send SQL, which nao's server makes safe; a BI Components dashboard can only send a description of a query, <a href="../../reference/security-controls/#what-the-browser-checks-a-first-line">checked by the page</a> and by your server.</p>
 <p><strong>Where nao wins.</strong> Everything around the agent: the context layer as files in Git, <code>nao test</code> to score the agent on your key questions, Slack, Teams and Claude, sharing, scheduled e-mails, slides and PDFs. And in what it shows: maps and radar charts, conditional formats, snapshots and versions of a dashboard, text that follows the data, row-level security written once as rules per group (Enterprise license).</p>
 <p><strong>Where BI Components wins.</strong> It goes in your product, for your users, with your sign-in, and works with your agent or with none. The model writes no SQL statement, ever. Every display asks again, as the reader: no owner, no copy per reader. Filters and clicks apply to the whole page with nothing for the model to wire.</p>
 <h2 id="when-to-use-which">When to use which<a class="headerlink" href="#when-to-use-which" title="Permanent link">¶</a></h2>

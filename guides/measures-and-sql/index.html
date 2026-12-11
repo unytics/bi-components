@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2177,42 +2177,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../frameworks/" class="md-nav__link">
+      <a href="../in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2269,34 +2241,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2383,6 +2327,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2784,6 +2756,118 @@
     
   
     Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
   
 
     
@@ -3335,7 +3419,7 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
 <li><code>compare="year"</code>, <code>time="month"</code>, attributes, histograms and the values of a filter work as with a backend. An <code>&lt;option-filter option="exclude_discounts" type="toggle"&gt;</code> switches a param of the file.</li>
 <li>Several sources can each have their file: a component goes to the one that has all the names it asks for.</li>
 </ul>
-<p>The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See <a href="../security/#a-static-page">Data for each viewer</a>.</p>
+<p>The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See <a href="../../reference/security-controls/#a-static-page">Data for each viewer</a>.</p>
 <h3 id="a-server-in-a-few-lines">A server in a few lines<a class="headerlink" href="#a-server-in-a-few-lines" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"bi-components[yaml]"</span><span class="w"> </span>duckdb<span class="w">    </span><span class="c1"># JSON files need no extra</span>
 </code></pre></div>
@@ -3505,7 +3589,7 @@ Params:
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">callYourEndpoint</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span><span class="w">   </span><span class="c1">// which checks again, whatever the mode</span>
 <span class="p">},</span>
 </code></pre></div>
-<p>Before <code>resolveQuery</code>, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and <code>validateTableSpec</code> adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with <code>compileSQL</code> (or <code>compile_sql</code> in Python): see <a href="#on-your-api">Measures and SQL</a> and <a href="../security/#what-your-engine-must-check">what your engine must check</a>. Refuse a mode you do not want: throw an <code>Error</code> that says so.</p>
+<p>Before <code>resolveQuery</code>, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and <code>validateTableSpec</code> adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with <code>compileSQL</code> (or <code>compile_sql</code> in Python): see <a href="#on-your-api">Measures and SQL</a> and <a href="../../reference/security-controls/#what-your-engine-must-check">what your engine must check</a>. Refuse a mode you do not want: throw an <code>Error</code> that says so.</p>
 <h3 id="views-written-by-the-model">Views written by the model<a class="headerlink" href="#views-written-by-the-model" title="Permanent link">¶</a></h3>
 <p>Some questions the measures cannot answer: a top N within each group, a moving average, a share within a group, a join with another table. With an engine that takes <strong>views</strong>, a model may write one <code>&lt;source-view&gt;</code>: one SELECT on the tables you allow, which its components read with <code>table="its name"</code>. It is opt-in, and the view never reaches the frame:</p>
 <ol>
@@ -3527,7 +3611,7 @@ Params:
 </code></pre></div>
 <p>The engine declares <code>views</code> in its capabilities (<code>{dialect, tables, max_views}</code>): the reference of the components given to a model then lists <code>&lt;source-view&gt;</code>, and the validator accepts it in the sandbox. Without it, <code>&lt;source-view&gt;</code> stays <code>not-allowed-in-sandbox</code>.</p>
 <p>The answers of a view carry <code>meta.certified: false</code>, and its components show an "Exploratory" badge (the <code>badge</code> <a href="../customization/#parts">part</a>): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.</p>
-<p>Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: <a href="../security/#views-written-by-the-model">Views written by the model</a>. To try it: the "Exploration (views)" engine of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>.</p>
+<p>Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: <a href="../../reference/security-controls/#views-written-by-the-model">Views written by the model</a>. To try it: the "Exploration (views)" engine of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>.</p>
 
 
 

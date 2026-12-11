@@ -1256,7 +1256,7 @@
   
   
     <li class="md-nav__item">
-      <a href="https://unytics.io/bi-components/guides/frameworks/#mkdocs" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
         
   
   
@@ -2079,42 +2079,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/frameworks/" class="md-nav__link">
+      <a href="../../guides/in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    React, Vue, Svelte
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/python/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Python, FastAPI, Streamlit
+    In your app
   
 
     
@@ -2171,34 +2143,6 @@
     
   
     Custom charts and scripts
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/platform/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Many apps, one engine
   
 
     
@@ -2285,6 +2229,34 @@
     
   
     Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
   
 
     
@@ -2868,6 +2840,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/install/" class="md-nav__link">
         
   
@@ -3391,15 +3475,15 @@
 </tr>
 <tr>
 <td><code>downloads</code></td>
-<td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../../guides/security/#downloads">its checks</a> (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
+<td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security-controls/#downloads">its checks</a> (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
 <td><code>print</code></td>
-<td><code>false</code> by default. <code>true</code>: <code>print()</code> of the handle can ask the frame for a copy of the dashboard and print it. See <a href="#print">Print a dashboard</a> and <a href="../../guides/security/#print">its checks</a>.</td>
+<td><code>false</code> by default. <code>true</code>: <code>print()</code> of the handle can ask the frame for a copy of the dashboard and print it. See <a href="#print">Print a dashboard</a> and <a href="../security-controls/#print">its checks</a>.</td>
 </tr>
 <tr>
 <td><code>autoHeight</code></td>
-<td><code>false</code> by default: the iframe takes the height of <code>container</code>. <code>true</code>: the iframe takes the height of the dashboard, which its frame reports with a <code>SIZE</code> message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an <a href="../../guides/in-a-conversation/">MCP App</a>. See the <a href="../../guides/security/#the-height-of-the-frame">security model</a>.</td>
+<td><code>false</code> by default: the iframe takes the height of <code>container</code>. <code>true</code>: the iframe takes the height of the dashboard, which its frame reports with a <code>SIZE</code> message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an <a href="../../guides/in-a-conversation/">MCP App</a>. See the <a href="../security-controls/#the-height-of-the-frame">security model</a>.</td>
 </tr>
 <tr>
 <td><code>onReady()</code></td>
@@ -3411,7 +3495,7 @@
 </tr>
 <tr>
 <td><code>onRuntimeError({ message, line, stack })</code></td>
-<td>A script of the dashboard failed. Text written by the dashboard: see the <a href="../../guides/security/#what-your-application-must-do">security model</a>.</td>
+<td>A script of the dashboard failed. Text written by the dashboard: see the <a href="../security-controls/#what-your-application-must-do">security model</a>.</td>
 </tr>
 <tr>
 <td><code>onLog({ direction, message })</code></td>
@@ -3479,7 +3563,7 @@
 <span class="w">  </span><span class="nx">onRuntimeError</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="nx">error</span><span class="p">),</span><span class="w">     </span><span class="c1">// a script of the dashboard failed</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the <a href="../../guides/security/#what-your-application-must-do">security model</a>.</p>
+<p>Keep what comes from a dashboard private to its viewer: its state and its errors are text chosen by its author. See the <a href="../security-controls/#what-your-application-must-do">security model</a>.</p>
 <p>To log what happens (each query answered or refused, the time to the first figure, errors), give <code>onEvent</code>: see <a href="../evals/#observability">Observability</a>.</p>
 <h2 id="the-selection-in-the-address">The selection in the address<a class="headerlink" href="#the-selection-in-the-address" title="Permanent link">¶</a></h2>
 <p>A frame cannot read or write the address of your page, and <code>&lt;url-state&gt;</code> does nothing in it (the validator warns, with <code>setup: 'sandbox'</code>). Two functions do it on your side, so a viewer can share a view as a link:</p>
@@ -3532,13 +3616,13 @@
 <span class="w">  </span><span class="c1">// links: (url) =&gt; url.startsWith('https://shop.example.com/') &amp;&amp; confirm(`Open ${url}?`),</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>A prefix is an address of a site: its scheme, host and port must match, and the path must be the one of the prefix or below it. End it with <code>/</code> to allow a folder. An address relative to the dashboard is read against your page. The Host opens at most one link per second, in a tab that knows neither your page nor the dashboard (<code>noopener,noreferrer</code>). What it refuses is reported to <code>onRuntimeError</code>. See the <a href="../../guides/security/#links">security model</a>.</p>
+<p>A prefix is an address of a site: its scheme, host and port must match, and the path must be the one of the prefix or below it. End it with <code>/</code> to allow a folder. An address relative to the dashboard is read against your page. The Host opens at most one link per second, in a tab that knows neither your page nor the dashboard (<code>noopener,noreferrer</code>). What it refuses is reported to <code>onRuntimeError</code>. See the <a href="../security-controls/#links">security model</a>.</p>
 <h2 id="print">Print<a class="headerlink" href="#print" title="Permanent link">¶</a></h2>
 <p><code>Ctrl</code> + <code>P</code> on your page prints your page: the frame of the dashboard is cut at its height, and its scroll is lost. A dashboard cannot print itself either: its sandbox has no <code>allow-modals</code>. To print it, give the Host the <code>print</code> option and a button of your own:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">element</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">print</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
 <span class="nx">printButton</span><span class="p">.</span><span class="nx">onclick</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">print</span><span class="p">();</span>
 </code></pre></div>
-<p><code>dashboard.print()</code> asks the frame for a copy of what it shows: each chart as a drawing, each table with every row it loaded, each filter as a line of text. The Host <a href="../../guides/security/#print">cleans the copy</a>, puts it in a frame of its own with your <code>resources</code> and <code>css</code>, and opens the print dialog of the browser. The viewer prints it or saves it as a PDF.</p>
+<p><code>dashboard.print()</code> asks the frame for a copy of what it shows: each chart as a drawing, each table with every row it loaded, each filter as a line of text. The Host <a href="../security-controls/#print">cleans the copy</a>, puts it in a frame of its own with your <code>resources</code> and <code>css</code>, and opens the print dialog of the browser. The viewer prints it or saves it as a PDF.</p>
 <ul>
 <li>It returns a promise, resolved once the dialog was asked for, and rejected when the frame does not answer within 10 seconds, or when a print is already running.</li>
 <li>The copy has no script and loads nothing but your stylesheets: anything that is not a component, a text, a table, an image or a drawing is left out. A <a href="../../guides/custom-charts/">custom chart</a> prints as an image.</li>
