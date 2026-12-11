@@ -21,7 +21,7 @@ import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
-import { extractViews } from '../views.js';
+import { extractSourceTables, extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
 
@@ -1192,9 +1192,10 @@ export function embedDashboard(container, options = {}) {
       bridge.loadStarted();
       bridge.emit('load', { html_length: String(nextHtml ?? '').length });
       // The <source-view> elements stay with the Host: the SQL of a view is for the server (src/views.js), and the
-      // frame, which never runs it, sends table="name" only
+      // frame, which never runs it, sends table="name" only. The <source-table> elements too: the files of the tables
+      // are for the engine of the Host (createDuckDBEngine), the frame has no network.
       // The lines that load bi-components.js and layout.css (written for a page of its own) go too: the frame has both
-      const body = extractViews(withoutPageTags(String(nextHtml ?? ''))).html;
+      const body = extractSourceTables(extractViews(withoutPageTags(String(nextHtml ?? ''))).html).html;
       iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },

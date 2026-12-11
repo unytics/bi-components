@@ -427,6 +427,74 @@ await check('03 · sandboxed iframe in table mode, DuckDB-WASM running in the Ho
   await page.close();
 });
 
+await check('host DuckDB: two dashboards with <source-table>, one after the other, in sandboxed frames; DuckDB-WASM starts once, in the Host', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/host_duckdb.html`);
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  // The frame showing the dashboard whose title is `title`
+  const frameOf = async (title) => {
+    await page.waitForFunction(() => window.embedded);
+    for (let tries = 0; tries < 300; tries += 1) {
+      for (const frame of page.frames().slice(1)) {
+        const found = await frame.evaluate((wanted) => document.querySelector('h1')?.textContent === wanted && typeof window.dashboard?.query === 'function', title).catch(() => false);
+        if (found) {
+          return frame;
+        }
+      }
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`No frame shows ${title}`);
+  };
+  const card = (frame, id) => frame.evaluate((cardId) => document.getElementById(cardId).shadowRoot.querySelector('.bic-body').textContent.replace(/\s+/g, ' ').trim(), id);
+
+  step('the first dashboard');
+  let frame = await frameOf('Orders');
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready']);
+  assert.match(await card(frame, 'count'), /Orders 3,836/);
+  assert.equal(await frame.evaluate(() => window.origin), 'null');
+  // The frame never got the <source-table>, nor DuckDB-WASM
+  assert.equal(await frame.evaluate(() => document.querySelector('source-table')), null);
+  assert.equal(await frame.evaluate(() => document.body.innerHTML.includes('orders.csv')), false);
+
+  step('a script of the dashboard runs, without network nor access to the page around it');
+  await frame.waitForFunction(() => window.attempts?.fetch);
+  assert.deepEqual(await frame.evaluate(() => window.attempts), { ran: true, fetch: 'refused: TypeError', parent: 'refused: SecurityError', top: 'refused: SecurityError' });
+  await frame.click('h1');
+  assert.equal(await frame.evaluate(() => document.body.dataset.clicked), 'yes');
+  assert.ok(!requests.some((address) => address.includes('from=frame')), 'the fetch of the frame left the browser');
+
+  step('the theme, changed without reloading the frame');
+  assert.equal(await frame.evaluate(() => document.documentElement.dataset.theme), 'light');
+  await frame.evaluate(() => { window.marker = 'same document'; });
+  await page.evaluate(() => window.embedded.setState({ theme: { mode: 'dark' } }));
+  await frame.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  assert.equal(await frame.evaluate(() => window.marker), 'same document');
+
+  step('the second dashboard, in the same Host: orders kept, quakes loaded, the theme kept');
+  await page.evaluate(() => window.show('quakes'));
+  frame = await frameOf('Quakes');
+  await settle(frame);
+  assert.deepEqual(await states(frame), ['score-card:ready', 'score-card:ready', 'score-card:ready']);
+  assert.match(await card(frame, 'count'), /Quakes 27/);
+  const big = (await page.evaluate(() => window.engine.sql('select count(*) as n from quakes where mag >= 4')))[0].n;
+  assert.ok(big > 0);
+  assert.match(await card(frame, 'big'), new RegExp(`Big ones ${big}`));
+  assert.match(await card(frame, 'orders'), /Orders 3,836/);
+  assert.equal(await frame.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.deepEqual(await page.evaluate(async () => (await Promise.all(window.loads)).map((loaded) => loaded.errors)), [[], []]);
+
+  step('DuckDB-WASM started once; each file downloaded once, by the Host');
+  assert.equal(await page.evaluate(() => window.workers), 1);
+  assert.equal(await page.evaluate(() => window.engine.starts), 1);
+  assert.equal(requests.filter((address) => address.endsWith('/docs/examples/data/orders.csv')).length, 1);
+  assert.equal(requests.filter((address) => address.endsWith('/tests/e2e/data/quakes.csv')).length, 1);
+  assert.deepEqual(await page.evaluate(() => window.engine.tables.map(({ name, kind }) => `${kind} ${name}`)), ['table orders', 'table quakes', 'view big']);
+  // The only problems: what the policy of the frame refused (the fetch of its script)
+  assert.ok(page.problems.every((problem) => /Content[- ]Security[- ]Policy|from=frame/.test(problem)), page.problems.join('\n'));
+  await page.close();
+});
+
 await check('resources: daisyUI and the Tailwind runtime work in the sandboxed frame, which may download these two files only', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/resources.html`);
   const frame = await dashboardFrame(page);
@@ -1513,7 +1581,7 @@ await check('score card in the sandbox: value, comparison and sparkline arrive, 
   });
   await frame.waitForFunction(() => document.getElementById('rich')?.dataset.state === 'ready');
   await settle(frame);
-  const sums = (sql) => page.evaluate(async (query) => (await window.dashboard.sql(query))[0], sql);
+  const sums = (sql) => page.evaluate(async (query) => (await window.engine.sql(query))[0], sql);
   const expected = async ([start, end], [previousStart, previousEnd]) => ({
     ...(await sums(`select sum(revenue) as value, count(distinct month) as months from orders where date between '${start}' and '${end}'`)),
     ...(await sums(`select sum(revenue) as previous from orders where date between '${previousStart}' and '${previousEnd}'`)),

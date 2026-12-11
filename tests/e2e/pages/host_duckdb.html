@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A Host with DuckDB-WASM: two dashboards with source-table, one after the other, in sandboxed frames</title>
+  <style>
+    body { margin: 0; }
+    #sandbox { height: 600px; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+  <script type="module">
+    import { embedDashboard, createDuckDBEngine } from '../../../dist/bi-components-host.js';
+
+    // Each DuckDB-WASM start creates its worker: counted here
+    const NativeWorker = window.Worker;
+    window.workers = 0;
+    window.Worker = class extends NativeWorker {
+      constructor(...args) {
+        super(...args);
+        window.workers += 1;
+      }
+    };
+
+    // What a script of the dashboard tries, in its frame: the network (a file this server does serve), the page around it
+    const probe = new URL('../data/quakes.csv?from=frame', location.href).href;
+    const script = `<script>
+      window.attempts = { ran: true };
+      fetch(${JSON.stringify(probe)}).then(() => { window.attempts.fetch = 'answered'; }, (error) => { window.attempts.fetch = 'refused: ' + error.name; });
+      try { window.attempts.parent = typeof window.parent.document; } catch (error) { window.attempts.parent = 'refused: ' + error.name; }
+      try { window.attempts.top = typeof window.top.document.body; } catch (error) { window.attempts.top = 'refused: ' + error.name; }
+      document.addEventListener('click', () => { document.body.dataset.clicked = 'yes'; });
+    <\/script>`;
+
+    // Two dashboards written as for a page of their own: their files are relative to the dashboard (base)
+    window.dashboards = {
+      orders: `<h1>Orders</h1>
+<source-table name="orders" url="../examples/data/orders.csv" columns="*, date_trunc('month', date) as month" date-column="date"></source-table>
+<score-card id="count" title="Orders" table="orders" measure="count(*)" format="int"></score-card>
+<bar-chart table="orders" measure="sum(revenue)" by="country" height="200px"></bar-chart>
+${script}`,
+      quakes: `<h1>Quakes</h1>
+<source-table name="orders" url="../examples/data/orders.csv" columns="*, date_trunc('month', date) as month" date-column="date"></source-table>
+<source-table name="quakes" url="../../tests/e2e/data/quakes.csv"></source-table>
+<source-view name="big">select * from quakes where mag >= 4</source-view>
+<score-card id="count" title="Quakes" table="quakes" measure="count(distinct time::date)" format="int"></score-card>
+<score-card id="big" title="Big ones" table="big" measure="count(*)" format="int"></score-card>
+<score-card id="orders" title="Orders" table="orders" measure="count(*)" format="int"></score-card>
+${script}`,
+    };
+    const base = new URL('../../../docs/gallery/', location.href).href;
+
+    const engine = window.engine = createDuckDBEngine();
+    window.loads = [];
+    window.show = (name) => {
+      const html = window.dashboards[name];
+      window.loads.push(engine.load(html, { base }));
+      if (!window.embedded) {
+        window.embedded = embedDashboard(document.getElementById('sandbox'), {
+          html,
+          resolveQuery: engine.resolveQuery,
+          onRuntimeError: (error) => console.error('runtime error of the frame', error),
+        });
+      }
+      else {
+        window.embedded.load(html);
+      }
+    };
+    window.show('orders');
+  </script>
+</body>
+</html>

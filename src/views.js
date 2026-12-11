@@ -39,6 +39,18 @@ function decode(text) {
   });
 }
 
+// The attributes of an opening tag, decoded; the first of two of the same name wins, as in a browser
+function readAttributes(text) {
+  const attributes = {};
+  for (const attribute of text.matchAll(ATTRIBUTE)) {
+    const key = attribute[1].toLowerCase();
+    if (!Object.hasOwn(attributes, key)) {
+      attributes[key] = decode(attribute[2] ?? attribute[3] ?? attribute[4] ?? '');
+    }
+  }
+  return attributes;
+}
+
 // The <source-view> elements of a dashboard, in the order of the document, and the dashboard without them:
 // { html, views: [{ name, sql, date_column, line, offset }] }. A view in an HTML comment is not one.
 export function extractViews(html) {
@@ -51,13 +63,7 @@ export function extractViews(html) {
     if (comments.some(([start, end]) => start <= match.index && match.index < end)) {
       continue;
     }
-    const attributes = {};
-    for (const attribute of match[1].matchAll(ATTRIBUTE)) {
-      const key = attribute[1].toLowerCase();
-      if (!Object.hasOwn(attributes, key)) {
-        attributes[key] = decode(attribute[2] ?? attribute[3] ?? attribute[4] ?? '');
-      }
-    }
+    const attributes = readAttributes(match[1]);
     views.push({
       name: (attributes.name || '').trim(),
       sql: decode(match[2]).trim(),
@@ -70,6 +76,41 @@ export function extractViews(html) {
   }
   kept.push(text.slice(position));
   return { html: kept.join(''), views };
+}
+
+// <source-table> in a dashboard shown by embedDashboard: the tables are for the Host, whose engine loads them
+// (createDuckDBEngine, src/connectors/duckdb_host.js), never for the frame, which has no network. The elements of
+// the dashboard, in the order of the document, and the dashboard without them:
+// { html, tables: [{ name, url, format, columns, date_column, measures_file, line }] }. Attributes may hold ">"
+// (columns="*, revenue > 100 as big"); an element in an HTML comment is not one.
+const TABLE = /<source-table(?=[\s/>])((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>(?:\s*<\/source-table\s*>)?/gi;
+
+export function extractSourceTables(html) {
+  const text = String(html ?? '');
+  const comments = Array.from(text.matchAll(COMMENT)).map((match) => [match.index, match.index + match[0].length]);
+  const tables = [];
+  const kept = [];
+  let position = 0;
+  for (const match of text.matchAll(TABLE)) {
+    if (comments.some(([start, end]) => start <= match.index && match.index < end)) {
+      continue;
+    }
+    const attributes = readAttributes(match[1]);
+    const value = (name) => (attributes[name] || '').trim() || null;
+    tables.push({
+      name: value('name') || '',
+      url: value('url'),
+      format: value('format'),
+      columns: value('columns'),
+      date_column: value('date-column'),
+      measures_file: value('measures-file'),
+      line: text.slice(0, match.index).split('\n').length,
+    });
+    kept.push(text.slice(position, match.index));
+    position = match.index + match[0].length;
+  }
+  kept.push(text.slice(position));
+  return { html: kept.join(''), tables };
 }
 
 // The SQL without its string literals, quoted names and comments: what the checks below read

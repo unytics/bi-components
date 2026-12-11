@@ -15,10 +15,11 @@ Their weight, in version 1.13.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 360 kB | 118 kB |
+| `bi-components.js` | 361 kB | 118 kB |
 | `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
-| `bi-components-host.js` | 166 kB | 59 kB |
+| `bi-components-host.js` | 167 kB | 60 kB |
+| `bi-components-duckdb.js` | 69 kB | 24 kB |
 | `layout.css` | 18 kB | 3 kB |
 | `conversation.css` | 15 kB | 4 kB |
 

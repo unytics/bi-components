@@ -14,7 +14,8 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   navigation of the theme puts the scripts of each new page back in the document, and a module of the same
   address runs only once;
 - the page says where echarts.js and ssf.js are (`<meta name="bi-components-libraries">`): the same folder;
-- an import of `dist/bi-components-host.js` (the sandbox examples) takes the one of the folder, so the frames load
+- an import of `dist/bi-components-host.js` (the sandbox examples) takes the one of the folder (with bi-components-duckdb.js,
+  which its createDuckDBEngine imports), so the frames load
   the bi-components.js next to it;
 - the other scripts of the pages (`host.js`, `build/a2ui.js`) get `?v=<hash of the file>`.
 
@@ -50,7 +51,7 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "assets/bi-components"  # in the site
-FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2")  # from dist/
+FILES = ("bi-components.js", "bi-components-host.js", "bi-components-duckdb.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2")  # from dist/
 KEEP = 30  # folders kept, this deploy's included
 LIST = "versions.txt"  # in FOLDER: the folders kept, newest first
 

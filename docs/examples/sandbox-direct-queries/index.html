@@ -29,7 +29,8 @@
         No measure defined beforehand: the model writes SQL expressions on the columns of the table, such as <code>sum(revenue)</code>. This page is the Host, the application around the dashboard.
         The dashboard on the right lives in <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with <code>connect-src 'none'</code>:
         it cannot fetch anything. Its components use <code>table="orders"</code> and send <code>QuerySpec</code> objects (never SQL)
-        through <code>postMessage</code>. This page compiles them to SQL and runs them in its own DuckDB-WASM worker.
+        through <code>postMessage</code>. This page compiles them to SQL and runs them in its own DuckDB-WASM worker
+        (<code>createDuckDBEngine</code>), on the tables the dashboard declares with <code>&lt;source-table&gt;</code>: the same HTML as in a page of its own.
       </p>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
       <p class="hint">The same, with measures named and defined by an engine instead of SQL: <a href="../sandbox-semantic-layer/">a model-written dashboard, on named measures</a>.</p>
@@ -46,16 +47,15 @@
     <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
   </main>
 
-  <!-- The data lives on the Host side only -->
-  <source-table
-    name="orders"
-    url="../data/orders.csv"
-    columns="*, date_trunc('month', date) as month"
-    date-column="date">
-  </source-table>
-
-  <!-- The dashboard given to the iframe: plain BI Components in table mode -->
+  <!-- The dashboard: plain BI Components in table mode, the same HTML as in a page of its own. Its <source-table> is
+       loaded by the Host (engine.load) and never reaches the frame. -->
   <template id="dashboard-template">
+    <source-table
+      name="orders"
+      url="../data/orders.csv"
+      columns="*, date_trunc('month', date) as month"
+      date-column="date">
+    </source-table>
     <h1>Sales dashboard, in a sandboxed frame</h1>
     <p class="lead">Same components and same <code>table="orders"</code> attributes as the static page example, but the queries run in the parent page.</p>
     <div class="toolbar">
@@ -87,9 +87,8 @@
     </div>
   </template>
 
-  <script type="module" src="../../src/bi-components.js"></script>
   <script type="module">
-    import { embedDashboard, validateTableSpec } from '../../dist/bi-components-host.js';  // built by `npm run build`
+    import { embedDashboard, createDuckDBEngine } from '../../dist/bi-components-host.js';  // built by `npm run build`
 
     const log = document.getElementById('log');
 
@@ -103,28 +102,23 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    // The connector of this page (DuckDB-WASM) comes with bi-components.js, maybe after this script
-    if (!window.dashboard) {
-      await new Promise((resolve) => document.addEventListener('dashboard-ready', resolve, { once: true }));
-    }
-
-    // DuckDB runs the expressions of the dashboard as they are: the table and the columns it may reference.
-    const { rows: columns } = await window.dashboard.query({ mode: 'describe', table: 'orders' });
-    const tables = { orders: columns.map((column) => column.column_name) };
+    // DuckDB-WASM in this page: it loads the <source-table> of the dashboard (relative to this page), and answers the
+    // frame on these tables only, with their columns and safe SQL functions
+    const html = document.getElementById('dashboard-template').innerHTML;
+    const engine = window.engine = createDuckDBEngine();
+    engine.load(html);
 
     // The iframe downloads only bi-components.js, next to the file imported above.
     const embedded = embedDashboard(document.getElementById('sandbox'), {
-      html: document.getElementById('dashboard-template').innerHTML,
+      html,
       css: await (await fetch('../examples.css')).text(),
       layout: false,  // the page is laid out by the shared stylesheet of the examples, not by layout.css
       title: 'Sandboxed dashboard',
-      // The Host dashboard (duckdb-wasm connector) compiles the validated QuerySpec to SQL and runs it.
       async resolveQuery(spec) {
-        validateTableSpec(spec, tables);  // anything else than the columns of orders and safe functions is refused
         const started = performance.now();
-        const { rows, meta } = await window.dashboard.query(spec);
+        const { rows, meta } = await engine.resolveQuery(spec);
         trace(`${(performance.now() - started).toFixed(1)} ms · ${rows.length} row(s) · ${meta.sql.replace(/\s+/g, ' ')}`, meta.sql);
-        return { rows, meta: {} };
+        return { rows, meta };
       },
       onLog({ direction, message }) {
         if (direction === 'out' && message.error) {
@@ -133,6 +127,7 @@
       },
     });
 
+    // The theme of the frame follows the page, without reloading it
     document.getElementById('dark').onchange = (event) => {
       const mode = event.target.checked ? 'dark' : 'light';
       document.documentElement.dataset.theme = mode;

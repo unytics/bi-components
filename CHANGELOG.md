@@ -4,8 +4,18 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Added
+
+- `createDuckDBEngine()` (`bi-components-host.js`): DuckDB-WASM in a Host page, for dashboards written with `<source-table>` and `<source-view>` shown by `embedDashboard`, whose frame has no network. `engine.load(html, { base })` loads the tables and views of a dashboard; `resolveQuery: engine.resolveQuery` answers its frame with the engine of a page of its own (the same download, format, gzip, retries, time zones, SQL, named measures and messages), on the tables of that dashboard only, with their columns and safe functions (`validateTableSpec`). A Host that shows one dashboard after another (`dashboard.load(html)`) starts DuckDB-WASM once: a table already loaded with the same file is kept, the same name with another file replaces it, and the tables no dashboard uses are dropped past `maxBytes` (256 MB of files) or with `engine.retain(names)`. The engine is a file of its own, `dist/bi-components-duckdb.js` (24 kB compressed, also `bi-components/duckdb`), imported with the first engine: `bi-components-host.js` grows by 0.4 kB, and DuckDB-WASM still comes from jsDelivr when the first table needs it.
+- `extractSourceTables(html)` (`bi-components-host.js`): the `<source-table>` elements of a dashboard and the dashboard without them, as `extractViews` does for `<source-view>`.
+
+### Changed
+
+- `embedDashboard` removes the `<source-table>` elements from what it sends to the frame, as it does `<source-view>`: the files of the tables are for the Host. The frame ignored them already.
+
 ### Docs
 
+- The sandbox guide: DuckDB-WASM in the Host with `createDuckDBEngine`, and one Host for many dashboards (load the next in the engine then in the same frame, the theme with `setState`). The direct SQL example (`docs/examples/sandbox-direct-queries`) uses it: its dashboard declares its `<source-table>`, the same HTML as in a page of its own.
 - The guides no longer link `layout.css` in a page that loads `bi-components.js` with a classic `<script>`: the script adds it and Inter from its own folder (`data-layout="false"` leaves them out); a module or a bundle still links it.
 
 ## 1.13.0 (2026-12-11)
