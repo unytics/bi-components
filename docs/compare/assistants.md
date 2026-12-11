@@ -2,15 +2,16 @@
 
 Claude, ChatGPT and data agents now answer data questions with live charts and dashboards. This page compares them on four questions: where the figures come from, whose rights answer, who can open the dashboard, and whether the same dashboard works anywhere else.
 
-BI Components takes one position here: **dashboards as code, one backend for every client**. A dashboard is a few HTML tags, written by an assistant, a developer or your app, and one backend of yours answers them all.
+BI Components takes one position here: **dashboards as code. Any client writes them, any engine answers them.** A dashboard is a few HTML tags; an assistant, a developer or your app writes them, and the engine you have answers.
 
-<a id="mcp-first"></a>
+<a id="mcp-first"></a><a id="one-backend-every-client"></a>
 
-## One backend, every client { #one-backend-every-client }
+## Any client, any engine { #any-client-any-engine }
 
-- **Any client writes the dashboard.** Claude or ChatGPT write the tags in a conversation, your developers write them in your app, your app can generate them. The same tags; your backend checks every query they send.
-- **One backend answers them all.** An MCP server for the assistants, an HTTP API for your app, in the same process. In the [example server](../reference/mcp-server.md#run-the-example), one FastAPI app holds the MCP endpoint and the routes of your pages: `/api/queries` is the same function as the `run_queries` tool, on the same engine, with the rights of the person looking. Your app needs no MCP client: its pages call the HTTP API.
-- **A dashboard built in a conversation leaves it.** Ask for a live dashboard: Claude writes an [artifact](../reference/claude-artifacts.md) of tags that asks your server for its figures. Ask to save it: [`save_artifact`](../reference/claude-artifacts.md#save-it-in-your-application) keeps the same HTML in your platform. It becomes a page of your app, open to whoever your app signs in, with or without an assistant account, and stays a live artifact in Claude.
+- **Any client writes the dashboard.** Claude or ChatGPT write the tags in a conversation, your developers write them in your code, your app can generate them. Like SQL: any tool writes it, any database answers it.
+- **Any engine answers.** [Supabase](../reference/supabase.md), [Cube](../reference/semantic-layers.md#cube), the [dbt Semantic Layer or MetricFlow](../reference/semantic-layers.md) behind a Python host, or a file read by [DuckDB in the browser](../guides/on-a-file.md). With your definitions and the rights of the person looking; every query is checked before it reaches the engine.
+- **MCP is how assistants reach the engine, nothing more.** In Claude or ChatGPT, your [MCP server](../reference/mcp-server.md) is a connector. Your apps need no MCP client: their pages use an HTTP API, or an engine in the browser. In the [example server](../reference/mcp-server.md#run-the-example), one FastAPI app holds both: `/api/queries` is the same function as the `run_queries` tool, on the same engine.
+- **A dashboard built in a conversation is kept.** Ask for a live dashboard: Claude writes an [artifact](../reference/claude-artifacts.md) of tags that asks your server for its figures. Ask to save it: [`save_artifact`](../reference/claude-artifacts.md#save-it-in-your-application) keeps the same HTML in your platform. The same dashboard opens in your app, for whoever your app signs in, with or without an assistant account, and stays a live artifact in Claude.
 
 **Tested.** In Claude (claude.ai), on 11 December 2026, with the connector of [Open Data Analytics](https://opendata.unytics.io), built on this library: Claude queried it, wrote a live BI Components artifact, then proposed it with `save_artifact`. The [pull request](https://github.com/unytics/open-data-analytics/pull/23) was reviewed and merged, and the dashboard is now [a public page of the gallery](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/). The connector is standard MCP; it is not yet tested in ChatGPT. Details: [What was tested](../reference/mcp-server.md#what-was-tested).
 
@@ -40,7 +41,7 @@ Written on 11 December 2026, from the documentation of each product, linked belo
 
 **Where they win.** Your people already have accounts. The question is new: a general assistant writes any query, joins any tables and explains what it found, where BI Components asks for measures by dimensions your server knows. A data team maintains certified dashboards in Claude Data. Nothing in BI Components makes a model better at analysis.
 
-**Where BI Components wins.** The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And one backend answers both assistants and your app, so the definitions and the rights live in one place.
+**Where BI Components wins.** The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the assistants and your app ask the same engine, so the definitions and the rights live in one place.
 
 ## An artifact on a raw connector { #an-artifact-on-a-raw-connector }
 

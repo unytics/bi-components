@@ -7,7 +7,7 @@
 
 The conclusion is the same for both. **If your company needs a BI tool, use one**: building an Explore page, saved charts, spaces and scheduled e-mails with BI Components means writing the application. **If you need dashboards inside your product, on the engine you have**, use BI Components, and keep the BI tool for your analysts. The two work together: a BI Components endpoint can answer through the BI tool's API.
 
-Both now answer in Claude and ChatGPT through MCP, for people with an account on them. BI Components does it another way: [one backend of yours](assistants.md#one-backend-every-client) answers the assistants and your own app, and a dashboard made in a conversation is kept in your platform.
+Both now answer in Claude and ChatGPT through MCP, for people with an account on them. BI Components does it another way: [any client writes the dashboard, your engine answers it](assistants.md#any-client-any-engine), and a dashboard made in a conversation is kept in your platform, the same one in your app.
 
 ## Lightdash { #lightdash }
 
