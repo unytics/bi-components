@@ -14,15 +14,14 @@ module.exports = {
   // (/bi-components/examples/cube-api/v1): CUBE_BASE_PATH=/bi-components/examples/cube-api.
   basePath: process.env.CUBE_BASE_PATH || '/cubejs-api',
 
-  // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost),
-  // the site and its previews. Cube refuses the others in the browser; a token is still needed for any query.
+  // The pages that may call Cube from a browser (the source-cube element): CORS. The pages of this example (localhost)
+  // and the site. Cube refuses the others in the browser; a token is still needed for any query.
   // The playground asks Cube from its page (unytics.io), never from the sandboxed frame of a dashboard: no "null".
   http: {
     cors: {
       origin: [
         /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
         'https://unytics.io',
-        /^https:\/\/([a-z0-9-]+\.)?bi-components-dev(-[a-z0-9]+)?\.pages\.dev$/,
       ],
       allowedHeaders: 'authorization,content-type,x-request-id',
       maxAge: 600,

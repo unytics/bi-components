@@ -103,8 +103,7 @@ Le détail, avec le test clé de chacune : [§3 du cadrage](done/model-reads-dat
 - `formatDelta` affiche « -0% ».
 - `layout.css` vers 720 pixels mélange filtres et score cards dans une même grille.
 - `python3 -m http.server` ne sert pas d'en-tête CORS : un frame du bac à sable (origine `null`) ne charge pas `layout.css`. Le dire dans le guide et donner une commande qui marche (ou faire tolérer l'échec au frame).
-- Le Worker de prévisualisation (`.github/workflows/cloudflare/preview/_worker.js`) liste encore `playground-streamlit`, qui n'est plus déployé.
-- **Fait quand** : un test pour chacun quand c'est possible, et les quatre corrigés.
+- **Fait quand** : un test pour chacun quand c'est possible, et les trois corrigés.
 
 ### 9 · Un cœur plus léger {#9-un-coeur-plus-leger}
 
