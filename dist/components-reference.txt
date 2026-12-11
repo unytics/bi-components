@@ -1,4 +1,4 @@
-# BI Components 1.14.0: tags and attributes
+# BI Components 1.14.1: tags and attributes
 
 A dashboard is HTML with these tags. Close every tag: <bar-chart ...></bar-chart>, never <bar-chart ... />.
 Without table, measure and by are names the server knows. With table="...", they are SQL expressions. Clicking a bar, a point, a slice or a table row filters the other components: nothing to code.
