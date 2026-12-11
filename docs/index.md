@@ -16,6 +16,8 @@ hide:
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 [Get started](guides/index.md){ .md-button }
 </div>
+
+See it on public data: [Open Data Analytics](https://opendata.unytics.io).
 </div>
 <a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
 </div>

@@ -48,3 +48,4 @@ The HTML a model writes never runs in the interface of the client: it runs one f
 | The playground: who loads what, who runs the queries | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
 | Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
 | What was tested, and what is not yet | [What was tested](../reference/mcp-apps.md#what-was-tested) |
+| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io): each one an HTML file kept in Git, shown in a sandboxed frame |

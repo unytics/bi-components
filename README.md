@@ -73,6 +73,7 @@ Or `npm install bi-components`, with wrappers for React and Vue (`bi-components/
 - [Get started](https://unytics.io/bi-components/guides/): the three setups side by side
 - [Components](https://unytics.io/bi-components/components/): every tag and its attributes, with live examples
 - [Examples](https://unytics.io/bi-components/examples/): working pages, by engine and by front
+- [Open Data Analytics](https://opendata.unytics.io): a gallery of dashboards on public data, built with BI Components ([source](https://github.com/unytics/open-data-analytics))
 - [When to use something else](https://unytics.io/bi-components/compare/): BI tools, data agents, assistants, building it yourself
 
 <br>

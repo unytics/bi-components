@@ -65,3 +65,4 @@ Answer it with `Cache-Control: private, no-store`. A filter of the page hides ro
 | React, Vue, Svelte | [React, Vue, Svelte](in-your-app.md) |
 | Pin a version, host the files yourself | [Install and versions](install.md) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
+| See files queried in the browser, many dashboards in one app | [Open Data Analytics](https://opendata.unytics.io) |
