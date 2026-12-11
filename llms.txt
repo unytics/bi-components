@@ -20,17 +20,17 @@
 
 ## Examples · By front
 
-- [A React app](https://unytics.io/bi-components/examples/react-app/)
-- [A Vue app](https://unytics.io/bi-components/examples/vue-app/)
-- [A Svelte app](https://unytics.io/bi-components/examples/svelte-app/)
-- [A Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
-- [A Docusaurus site](https://unytics.io/bi-components/examples/docusaurus-site/)
+- [React app](https://unytics.io/bi-components/examples/react-app/)
+- [Vue app](https://unytics.io/bi-components/examples/vue-app/)
+- [Svelte app](https://unytics.io/bi-components/examples/svelte-app/)
+- [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
+- [Docusaurus site](https://unytics.io/bi-components/examples/docusaurus-site/)
 
 ## Examples · In a chat
 
 - [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
 - [A dashboard in Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
-- [A Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
+- [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
 - [Conversations in A2UI, json-render, Markdoc](https://unytics.io/bi-components/examples/generative-ui/)
 
 ## Guides

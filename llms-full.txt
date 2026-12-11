@@ -2708,7 +2708,7 @@ npx bi-components test-engine http://127.0.0.1:8000/api/queries
 
 ---
 
-Page: A React app
+Page: React app
 Address: https://unytics.io/bi-components/examples/react-app/
 
 # A React app
@@ -2989,7 +2989,7 @@ The tests of the repository build both apps and open them in Chromium (`tests/ap
 
 ---
 
-Page: A Vue app
+Page: Vue app
 Address: https://unytics.io/bi-components/examples/vue-app/
 
 # A Vue app
@@ -3266,7 +3266,7 @@ The tests of the repository build both apps and open them in Chromium (`tests/ap
 
 ---
 
-Page: A Svelte app
+Page: Svelte app
 Address: https://unytics.io/bi-components/examples/svelte-app/
 
 # A SvelteKit app
@@ -3565,7 +3565,7 @@ The tests of the repository build both apps and open them in Chromium (`tests/sv
 
 ---
 
-Page: A Claude artifact
+Page: Claude artifact
 Address: https://unytics.io/bi-components/examples/claude-artifact/
 
 # A live dashboard in a Claude artifact
@@ -3622,7 +3622,7 @@ The artifact is not the frozen chart of the conversation: for "how did each coun
 
 ---
 
-Page: A Docusaurus site
+Page: Docusaurus site
 Address: https://unytics.io/bi-components/examples/docusaurus-site/
 
 # A Docusaurus site
@@ -4604,7 +4604,7 @@ Not checked: a real model, the Docker images (no Docker daemon where this was wr
 
 ---
 
-Page: A Claude artifact
+Page: Claude artifact
 Address: https://unytics.io/bi-components/examples/claude-artifact/
 
 # A live dashboard in a Claude artifact
