@@ -57,7 +57,7 @@ class DataTable extends ChartElement {
   get css() {
     // With a search box or pages, the table scrolls between them: they stay in view
     return `
-      ${this.has_tools ? '.bic-scroll' : '.bic-content'} { overflow: auto; max-height: ${this.getAttribute('max-height') || 'none'}; }
+      ${this.has_tools ? '.bic-scroll' : '.bic-content'} { overflow: auto; max-height: ${this.length_of('max-height', this.getAttribute('max-height'), 'none')}; }
       table { width: 100%; border-collapse: collapse; font-size: .9375em; line-height: 1.4; font-variant-numeric: tabular-nums; }
       /* break-word, not anywhere: a column is as wide as its longest word at least ("South" never becomes "Sout h" in
          a narrow frame: the table scrolls instead); only a word longer than the whole line is cut */

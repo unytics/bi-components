@@ -356,7 +356,7 @@ export const MANIFEST = {
         url: { type: 'url', description: 'A Parquet, CSV or JSON file, or an API that returns JSON.' },
         columns: { type: 'sql', description: 'The columns to keep or compute, as in an SQL select. * by default.' },
         'date-column': { type: 'sql', description: 'The column the period of the page applies to.' },
-        format: { type: 'enum', values: ['parquet', 'csv', 'tsv', 'json'], description: 'When the address does not end with it.' },
+        format: { type: 'enum', values: ['parquet', 'csv', 'tsv', 'json'], description: 'Else guessed: extension, type, bytes.' },
         'measures-file': { type: 'url', description: 'A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name.' },
       },
     },

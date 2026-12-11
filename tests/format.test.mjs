@@ -97,3 +97,29 @@ test('measure formats of the fixture: the same as the Python package', async () 
     assert.throws(() => loadMeasures(file(format)), /is not eur, pct, int, dec, a currency/, format);
   }
 });
+
+test('spreadsheet patterns follow the separators of the language: 7,4 and 29 683 in French', async () => {
+  const { localizeDigits } = await import('../src/format.js');
+  assert.equal(localizeDigits('29,683', '#,##0', 'fr'), '29 683');
+  assert.equal(localizeDigits('7.4', '0.0', 'fr-FR'), '7,4');
+  assert.equal(localizeDigits('$1,234.5k', '$#,##0.0,"k"', 'de'), '$1.234,5k');
+  assert.equal(localizeDigits('7.4', '0.0', 'en'), '7.4');
+  // A date or a time keeps its dots
+  assert.equal(localizeDigits('10.12.2026', 'dd.mm.yyyy', 'fr'), '10.12.2026');
+  assert.equal(localizeDigits('1.5 h', '0.0 "h"', 'fr'), '1,5 h');
+});
+
+test('axis graduations keep the decimals that tell them apart: 2, 2,025, 2,05 (not 2, 2, 2,1)', async () => {
+  const { formatValue, unitless } = await import('../src/format.js');
+  const axis = (value, format) => formatValue(value, format, { compact: true, axis: true, locale: 'fr' });
+  assert.deepEqual([2, 2.025, 2.05, 2.075, 2.1].map((value) => axis(value, 'dec')), ['2', '2,025', '2,05', '2,075', '2,1']);
+  assert.deepEqual([0.12, 0.125, 0.13].map((value) => axis(value, 'pct')).map((text) => text.replace(/\s/g, ' ')), ['12 %', '12,5 %', '13 %']);
+  assert.equal(axis(0.1 + 0.2), '0,3');
+  assert.equal(axis(25000, 'int'), '25 k');
+  // Elsewhere, as before
+  assert.equal(formatValue(2.025, 'dec', { compact: true, locale: 'fr' }), '2');
+  assert.equal(unitless('380'), '380px');
+  assert.equal(unitless(' 12.5 '), '12.5px');
+  assert.equal(unitless('380px'), null);
+  assert.equal(unitless(''), null);
+});

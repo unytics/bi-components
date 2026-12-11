@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>DuckDB-WASM blocked by the security policy of the page (connect-src 'self' blob:, as a Claude artifact)</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <source-table name="quakes" url="../data/quakes.csv"></source-table>
+  <score-card id="quakes" title="Séismes" table="quakes" measure="count(*)"></score-card>
+  <bar-chart id="nets" table="quakes" measure="count(*)" by="net"></bar-chart>
+</body>
+</html>

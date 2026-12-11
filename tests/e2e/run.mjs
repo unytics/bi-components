@@ -5715,6 +5715,100 @@ await check('render loop · a component whose drawing throws shows its error onc
   }
 });
 
+// A page whose files are served by these routes, and what went wrong in it
+async function openRouted(pageUrl, routes, { init } = {}) {
+  const page = await context.newPage();
+  page.problems = [];
+  page.warnings = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') page.problems.push(message.text());
+    if (message.type() === 'warning') page.warnings.push(message.text());
+  });
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  for (const [pattern, handler] of Object.entries(routes)) {
+    await page.route(pattern, handler);
+  }
+  if (init) {
+    await page.addInitScript(init);
+  }
+  await page.goto(pageUrl);
+  return page;
+}
+
+await check('source-table · gzip, Parquet without extension, time zones, a 503 tried again, attributes misspelled, numbers and months in French', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const { readFileSync } = await import('node:fs');
+  const data = (name) => readFileSync(path.join(ROOT, 'tests/e2e/data', name));
+  let flakyCalls = 0;
+  const page = await openRouted(`${url}/tests/e2e/pages/source_files.html`, {
+    '**/data/quakes.csv.gz': (route) => route.fulfill({ status: 200, body: gzipSync(data('quakes.csv')), headers: { 'content-type': 'application/gzip' } }),
+    '**/data/orders_export': (route) => route.fulfill({ status: 200, body: data('orders_sample.parquet'), headers: { 'content-type': 'application/octet-stream' } }),
+    '**/data/flaky.csv': (route) => {
+      flakyCalls += 1;
+      return flakyCalls === 1 ? route.fulfill({ status: 503, body: 'busy' }) : route.fulfill({ status: 200, body: 'a,b\n1,2\n3,4\n', headers: { 'content-type': 'text/csv' } });
+    },
+  });
+  await settle(page);
+  step('every table loaded');
+  const stateOf = (id) => page.evaluate((i) => document.getElementById(i).dataset.state, id);
+  for (const id of ['quakes', 'days', 'pattern', 'orders', 'flaky', 'timeline', 'nets', 'list']) {
+    assert.equal(await stateOf(id), 'ready', `${id}: ${await text(page, `#${id}`)}`);
+  }
+  assert.equal(await text(page, '#quakes'), 'Séismes 27');
+  assert.equal(await text(page, '#days'), 'Jours 27');
+  assert.equal(await text(page, '#flaky'), 'Lignes 2');
+  assert.equal(flakyCalls, 2);
+  const [{ n }] = await page.evaluate(() => window.dashboard.sql('select count(*) as n from orders'));
+  assert.match(await text(page, '#orders'), new RegExp(`^Commandes ${n.toLocaleString('fr').replace(/\s/g, ' ')}$`));
+  step('a spreadsheet pattern in French: a comma for decimals, a space for thousands');
+  assert.match(await text(page, '#pattern'), /^Magnitudes \d{1,3}( \d{3})*,\d$/);
+  step('months in French on the time axis');
+  const labels = await page.evaluate(() => {
+    const chart = window.bic.find('#timeline').chart;
+    return chart.getModel().getComponent('xAxis').axis.getViewLabels().map((label) => label.formattedLabel);
+  });
+  assert.ok(labels.some((label) => /déc\.|nov\./.test(label)), labels.join(' | '));
+  assert.ok(!labels.some((label) => /Dec|Nov/.test(label)), labels.join(' | '));
+  step('graduations distinct, no SQL expression as axis title');
+  const axis = await page.evaluate(() => {
+    const chart = window.bic.find('#nets').chart;
+    const option = chart.getOption();
+    return { name: option.yAxis[0].name, labels: chart.getModel().getComponent('yAxis').axis.getViewLabels().map((label) => label.formattedLabel) };
+  });
+  assert.ok(!axis.name, axis.name);
+  assert.equal(new Set(axis.labels).size, axis.labels.length, axis.labels.join(' | '));
+  step('attributes misspelled: a message in the component, one warning in the console');
+  assert.equal(await stateOf('misnamed'), 'error');
+  assert.match(await text(page, '#misnamed'), /unknown attribute value="count\(\*\)": did you mean measure="..."\?/);
+  assert.equal(page.warnings.filter((warning) => warning.includes('unknown attribute value=')).length, 1, page.warnings.join('\n'));
+  assert.equal(page.warnings.filter((warning) => warning.includes('max-height="120" has no unit')).length, 1, page.warnings.join('\n'));
+  assert.equal(page.warnings.filter((warning) => warning.includes('height="220" has no unit')).length, 1, page.warnings.join('\n'));
+  const maxHeight = await page.evaluate(() => getComputedStyle(window.bic.find('#list').shadowRoot.querySelector('.bic-content')).maxHeight);
+  assert.equal(maxHeight, '120px');
+  assert.deepEqual(page.problems.filter((problem) => !/503|Failed to load resource/.test(problem)), []);
+  await page.close();
+});
+
+await check('source-table · DuckDB-WASM blocked by the security policy of the page: an error in French, never a skeleton forever', async () => {
+  for (const claude of [false, true]) {
+    step(claude ? 'in a Claude artifact' : 'in a page of its own');
+    const target = `${url}/tests/e2e/pages/engine_blocked.html`;
+    const page = await openRouted(target, {
+      [target]: async (route) => {
+        const response = await route.fetch();
+        return route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "connect-src 'self' blob:" } });
+      },
+    }, claude ? { init: 'window.claude = { use: async () => null };' } : {});
+    await settle(page, 90000);
+    for (const id of ['quakes', 'nets']) {
+      assert.equal(await page.evaluate((i) => document.getElementById(i).dataset.state, id), 'error');
+      const message = await text(page, `#${id}`);
+      assert.match(message, claude ? /Un artefact Claude ne peut pas faire tourner DuckDB-WASM.*connecteur MCP/ : /Le moteur de données de cette page \(DuckDB-WASM\) n'a pas pu démarrer/, message);
+    }
+    await page.close();
+  }
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

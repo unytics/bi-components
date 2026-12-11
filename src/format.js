@@ -97,6 +97,12 @@ export function splitRules(raw) {
 export const WIDTH_UNITS = ['em', 'rem', 'ch', 'px', '%'];
 const WIDTH = /^\d+(\.\d+)?(em|rem|ch|px|%)$/i;
 
+// A length of CSS written without its unit (height="380"), read in pixels: "380px". null for any other text.
+export function unitless(value) {
+  const text = String(value ?? '').trim();
+  return /^\d+(\.\d+)?$/.test(text) ? `${text}px` : null;
+}
+
 // How a chart draws a measure, after its number format: format="margin_rate:pct:line:right"
 // (line: a line over the bars; right: on a second value axis, on the right)
 export const SERIES_STYLES = ['line', 'right'];
@@ -170,8 +176,13 @@ export function parseFormats(raw) {
   return Object.fromEntries(parseFormat(raw).entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
 }
 
-function numberOptions(format, value, compact) {
-  const extra = compact ? { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 } : {};
+// The decimals a number is written with: 2.025 -> 3 (at most 6)
+const decimalsOf = (value) => Math.min(6, (String(Number(Math.abs(value).toPrecision(12))).split('.')[1] || '').length);
+
+function numberOptions(format, value, compact, axis) {
+  // A graduation of an axis keeps the decimals that tell it from the next one: 2, 2.025, 2.05 (not 2, 2, 2.1)
+  const digits = axis && Math.abs(value) < 1000 ? decimalsOf(format === 'pct' ? value * 100 : value) : 0;
+  const extra = compact ? { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: Math.max(1, digits) } : {};
   const currency = currencyOf(format);
   if (currency) {
     // No cents from 1,000 on: €1,234 rather than €1,234.00. Below, the digits of the currency (none for JPY).
@@ -180,19 +191,19 @@ function numberOptions(format, value, compact) {
   }
   switch (format) {
     case 'pct':
-      return { style: 'percent', maximumFractionDigits: 1 };
+      return { style: 'percent', maximumFractionDigits: Math.max(1, digits) };
     case 'int':
       return { maximumFractionDigits: 0, ...extra };
     case 'dec':
-      return { minimumFractionDigits: compact ? 0 : 2, maximumFractionDigits: 2, ...extra };
+      return { minimumFractionDigits: compact ? 0 : 2, maximumFractionDigits: Math.max(2, digits), ...extra };
     default:
-      return { maximumFractionDigits: Number.isInteger(value) ? 0 : 2, ...extra };
+      return { maximumFractionDigits: Number.isInteger(value) ? 0 : Math.max(2, digits), ...extra };
   }
 }
 
 // Formats a value for display. `format` is one of eur | pct | int | dec, a currency (usd, currency:USD), or empty.
-// `locale`: the one of the component (its language), else the one of the page.
-export function formatValue(value, format, { compact = false, locale } = {}) {
+// `locale`: the one of the component (its language), else the one of the page. `axis`: a graduation of an axis.
+export function formatValue(value, format, { compact = false, locale, axis = false } = {}) {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
@@ -206,7 +217,7 @@ export function formatValue(value, format, { compact = false, locale } = {}) {
     if (!Number.isFinite(value)) {
       return '—';
     }
-    return numberFormat(locale || pageLocale(), numberOptions(format, value, compact)).format(value);
+    return numberFormat(locale || pageLocale(), numberOptions(format, value, compact, axis)).format(value);
   }
   if (typeof value === 'object') {
     return JSON.stringify(value);
@@ -230,6 +241,22 @@ function numberFormat(locale, options) {
     formatters.set(key, formatter);
   }
   return formatters.get(key);
+}
+
+// A number written by a spreadsheet pattern (SSF writes 1,234.5 whatever the language), in the separators of
+// `locale`: "29,683" -> "29 683", "7.4" -> "7,4" in French. A date or time pattern (dd.mm.yyyy) is left as it is.
+export function localizeDigits(text, pattern, locale) {
+  const bare = String(pattern ?? '').replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '');
+  if (/[dmyhs]/i.test(bare.replace(/general/gi, ''))) {
+    return text;
+  }
+  const parts = numberFormat(locale || pageLocale(), {}).formatToParts(12345.5);
+  const group = parts.find((part) => part.type === 'group')?.value ?? ',';
+  const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
+  if (group === ',' && decimal === '.') {
+    return text;
+  }
+  return String(text).replace(/\d[\d,]*(\.\d+)?|\.\d+/g, (number) => number.replace(/[,.]/g, (char) => (char === ',' ? group : decimal)));
 }
 
 // 0.042 -> "+4,2 %"
