@@ -68,6 +68,59 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 - Existing dashboards should keep working. Until 2.0.0 a minor version may break the API, with what to change in `CHANGELOG.md`; from 2.0.0, no breaking change outside a major version.
 
+## Write the docs
+
+<img src="docs/assets/diagrams/doc-levels.svg" width="380" alt="A guide shows the card of an example; the card opens the live app, whose How it works tells what the reader sees, and the README of the example, which tells how it is built. Every option is in the Reference.">
+
+Each fact has one page that owns it; the others link to it in a line.
+
+| Level | Role, in one sentence |
+|---|---|
+| Get started | Two questions, a diagram, three setups, an example for each. |
+| Examples | The gallery: a card per example, then each example with its README. |
+| Guides | One mechanism per page: a diagram, when to choose it, three steps, the example that shows it. |
+| Reference | Everything one looks up: attributes, options, fields, versions. Tables, no story. |
+
+An example carries its own doc: what it does in the app (a **How it works** panel: a diagram, three sentences, three "Try it", no code), how it is built in its README, read on GitHub and rendered on the site.
+
+### Word budgets
+
+Words outside code. `python3 scripts/doc_budget.py` counts them, in the CI (a warning for now).
+
+| Type | Words | Required |
+|---|---|---|
+| Get started (`budget: get-started`) | ≤ 300 | the diagram of the setups, code that runs |
+| Guide (`budget: guide`) | ≤ 800 | ≥ 1 diagram, ≤ 4 code blocks of ≤ 15 lines, the card of an example |
+| How it works, in an app (`<template id="how-it-works">`) | ≤ 150 | 1 diagram, 3 "Try it", no code |
+| README of an example (`docs/examples/*/README.md`) | ≤ 700 | a diagram of the files and the flow, "Run it" in 3 commands |
+| Reference | free | tables |
+
+A guide reads: one sentence, what it is; the diagram; **Choose it when**, two lines, with "otherwise, see..."; the card of the example; three numbered steps, each a code block; a "Who checks what" table when there is a security boundary; **Go further**, a "To | See" table.
+
+### Diagrams
+
+Hand-written SVG, one file per diagram in `docs/assets/diagrams/`, drawn for a phone (380 wide): the same drawing serves the computer. Each file carries the kit (`kit.css`, copied in by `node scripts/diagrams.mjs`), so it works inline in a page, as an image in a README on GitHub and in the apps of the examples, in light and dark.
+
+| Class | For |
+|---|---|
+| `dg-box` | a piece that is neither yours nor untrusted: the engine, a client |
+| `dg-yours` | what you write and run: your page, your server |
+| `dg-untrusted` | what you do not trust: a dashboard written by a model or a user (dashed) |
+| `dg-zone` | a group of pieces, around them (dotted) |
+| `dg-arrow` (`dg-back`: the answer, in cyan), `dg-head` | arrows and their heads, in `<marker>`s whose id starts with the name of the file |
+| `dg-title`, `dg-note`, `dg-label`, `dg-warn` | text: a name, a note, the label of a cyan arrow, of an untrusted part |
+| `dg-pill`, `dg-bar` | a tag on a box, the bars of a chart |
+
+In a page, a diagram goes inside a `<figure>`, which keeps Markdown off it:
+
+```markdown
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/sandbox.svg"
+</figure>
+```
+
+In a README: `![What it shows](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)`. No blank line in a diagram, no script; `tests/diagrams.test.mjs` checks them. A chain of three boxes can stay a `.flow` (`docs/stylesheets/extra.css`).
+
 ## The grammar
 
 The tags and attributes are what a model reads before it writes a dashboard: every one costs tokens in its prompt, and one more way to get it wrong. So:

@@ -2,6 +2,12 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Examples and site
+
+- A kit for the diagrams of the documentation: hand-written SVG, one file per diagram in `docs/assets/diagrams/`, drawn 380 wide for a phone, light and dark, with the classes of `kit.css` (`dg-box`, `dg-yours`, `dg-untrusted`, `dg-arrow`...) copied into each file (`node scripts/diagrams.mjs`, checked by `tests/diagrams.test.mjs`). The rules of the docs in `CONTRIBUTING.md`: four levels (Get started, Examples, Guides, Reference), the word budget of each type of page, the shape of a guide; `scripts/doc_budget.py` counts the words in the CI, as a warning.
+
 ## 1.14.0 (2026-12-11)
 
 Sandboxed dashboards with `<source-table>`: a Host runs DuckDB-WASM in its own page with `createDuckDBEngine()` and answers the frames, which have no network. No breaking change.
