@@ -14,7 +14,7 @@ You write the dashboard, the data stays on your server. The components send thei
 
 **Choose it when** you write the dashboards of your product, on data too large to download or not the same for everyone. A dashboard written by a model or a user goes in the [sandbox](sandbox.md), which can call the same endpoint; with no server at all, see the [static page](static-page.md).
 
-See it working: [FastAPI](../examples/fastapi-direct.md), a dashboard on a FastAPI server, with three viewer profiles whose rights the server applies.
+--8<-- "docs/examples/_cards/fastapi.md"
 
 ## 1. The page
 

@@ -1,59 +1,68 @@
 # Examples
 
-Working pages, each with its source in the repository. Most show the same dashboard on the same data: 3,836 sample orders of a shop that sells glasses in stores and on the web (`data/orders.csv`), and one [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`data/measures.json`: `revenue`, `orders`, `avg_order_value`...). So a dashboard gives the same figures whatever engine answers it.
-
-Each example answers three questions: where the dashboard renders, who writes it (you: static; a model: sandbox), and who answers its queries. Changing one answer changes one piece of code: [Assemble yours](assemble.md) shows each piece.
-
-## Where to start
-
-| You want to | Open |
-|---|---|
-| See a chat whose answers are dashboards, with the rights of the viewer | the [playground](https://unytics.io/bi-components/examples/playground/) |
-| Put a dashboard in a page you write, on a file | the [sales dashboard](sales-dashboard/index.html) |
-| Show a dashboard a model wrote, in your app | [a model-written dashboard, on named measures](sandbox-semantic-layer/index.html) or [with direct SQL](sandbox-direct-queries/index.html) |
-| Answer the queries with your own server | [FastAPI, your backend](fastapi-direct.md) |
-| Answer with Cube, or with Supabase and no server | [Cube](cube.md), [Supabase from the browser](supabase/index.html) |
-| Use the components in a React, Vue or Svelte app | [a React app](react-app.md), [a Vue app](vue-app.md), [a Svelte app](svelte-app.md) |
-| Show dashboards in a chat | [the AI SDK](ai-sdk.md), [Open WebUI](open-webui.md), [Claude or ChatGPT](../guides/mcp-apps.md#run-the-example), [a Claude artifact](claude-artifact.md) |
+Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (`data/orders.csv`) and one [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`data/measures.json`). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: [Assemble yours](assemble.md) shows each piece.
 
 ## Start
 
-| Example | What it shows | Source |
-|---|---|---|
-| [Playground](https://unytics.io/bi-components/examples/playground/) | A conversation as in Claude: the model calls the tools of the MCP server (`query_data`, `show_dashboard`, `save_artifact`), each answer shows its frozen figures in a sandboxed frame of its own, and the live dashboards it saves open in a panel, with their HTML, their versions and the system prompt. Recorded conversations, replayed through the same tools; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures, [MetricFlow](../guides/semantic-layers.md#metricflow), the [dbt Semantic Layer](../guides/semantic-layers.md#dbt-semantic-layer), views written by the model, or [Cube](../guides/semantic-layers.md#cube), row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| [Sales dashboard](sales-dashboard/index.html) | The reference page: one HTML file on a CSV file, in DuckDB-WASM. Score cards, bar, line and pie charts, a table, period and dimension filters, a light and dark switch, cross-filtering. The sandbox source shows the same `dashboard.html` in a frame. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) |
-| [Metrics explorer](metrics-explorer/index.html) | One `<metrics-explorer>` tag on the same file, with named measures: key figures, a leaderboard per dimension, a measure over time. The view lives in the address. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer) |
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/playground.md"
+
+--8<-- "docs/examples/_cards/sales-dashboard.md"
+
+--8<-- "docs/examples/_cards/metrics-explorer.md"
+
+</div>
 
 ## By engine
 
-| Example | Engine | What it shows | Source |
-|---|---|---|---|
-| [Data from any API](conference-proposals.md) | DuckDB-WASM | Two JSON APIs read by the page: nested JSON made flat by a SQL view, and rows fetched by a script. No certified measures and no rights per viewer: for public or demo data. | [GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) |
-| [A model-written dashboard, on named measures](sandbox-semantic-layer/index.html) | A measures engine, simulated in the page | The smallest Host to read: a static page, no server. Generated dashboards, custom ECharts charts and a hostile page, user profiles with row-level security, and a live view of the messages between the frame and the Host. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer) |
-| [A model-written dashboard, with direct SQL](sandbox-direct-queries/index.html) | DuckDB-WASM, in the Host | No measure defined beforehand: SQL expressions on the columns of the table. The Host checks each query (`validateTableSpec`), compiles it, runs it and shows the SQL it ran. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) |
-| [FastAPI, your backend](fastapi-direct.md) | The FastAPI server of the playground | Named measures, all the queries of a render in one request, three viewer profiles whose rights the server applies. | [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) |
-| [Cube](cube.md) | Cube | Queried by the page with `<source-cube>`, two viewers, each a token. The page also describes Cube through your backend, to run on your machine. | [static](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) |
-| [Supabase from the browser](supabase/index.html) | Supabase | Two demo accounts on a live project: switch accounts and the numbers change, because row-level security reads the store from the JWT. Named measures only (`bi.bi_query`), no server of ours. [Guide](../guides/supabase.md) | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox) |
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/fastapi.md"
+
+--8<-- "docs/examples/_cards/cube.md"
+
+--8<-- "docs/examples/_cards/supabase.md"
+
+--8<-- "docs/examples/_cards/sandbox-semantic-layer.md"
+
+--8<-- "docs/examples/_cards/sandbox-direct-queries.md"
+
+--8<-- "docs/examples/_cards/conference-proposals.md"
+
+</div>
 
 ## By front
 
-| Example | What it shows | Source |
-|---|---|---|
-| [A React app](react-app.md) ([open it](https://unytics.io/bi-components/examples/react-sandbox/)) | React 19 and `bi-components/react`. Static: the components on DuckDB-WASM. Sandbox, online: `SandboxedDashboard`, every query sent to the FastAPI server, a menu of viewers. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/react-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/react-sandbox) |
-| [A Vue app](vue-app.md) ([open it](https://unytics.io/bi-components/examples/vue-static/)) | The same in Vue 3 and `bi-components/vue`. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox) |
-| [A Svelte app](svelte-app.md) ([open it](https://unytics.io/bi-components/examples/svelte-static/)) | The same in Svelte 5 and SvelteKit: the tags as they are, with no wrapper. The static app is online. | [static](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox) |
-| [A Docusaurus site](docusaurus-site.md) ([open it](https://unytics.io/bi-components/examples/docusaurus/)) | MDX pages that say what each metric means, and show it, in the light and dark mode of the site. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) |
-| [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/) | A conversation with the tools of an MCP server, as in the playground: each visual frozen in a frame of its own, a saved dashboard live in a panel. And a sandboxed dashboard among native widgets, its queries answered in Python by DuckDB, with row-level security. Start here for Streamlit. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) |
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/react.md"
+
+--8<-- "docs/examples/_cards/vue.md"
+
+--8<-- "docs/examples/_cards/svelte.md"
+
+--8<-- "docs/examples/_cards/docusaurus.md"
+
+--8<-- "docs/examples/_cards/streamlit.md"
+
+--8<-- "docs/examples/_cards/claude-artifact.md"
+
+</div>
 
 ## In a chat
 
-| Example | What it shows | Source |
-|---|---|---|
-| [A chat on the Vercel AI SDK](ai-sdk.md) | A Next.js app: the tool `showDashboard` checks the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), the page draws it with `embedDashboard`. [Try it online](https://unytics.io/bi-components/examples/ai-sdk/live) with recorded answers, or run it with the key of a model provider. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) |
-| [A dashboard in Open WebUI](open-webui.md) | The open-source chat, with any model: a tool server checks the dashboard with the Python validator and shows it; a refused one goes back to the model. Run with Docker; checked in Open WebUI 0.14.0 with a recorded model. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui) |
-| [An MCP App](../guides/mcp-apps.md#run-the-example) | An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at `https://unytics.io/bi-components/examples/mcp-app/mcp`. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| [A live dashboard in a Claude artifact](claude-artifact.md) | The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call `run_queries` of the MCP server above, with the rights of whoever opens it; `save_artifact` keeps it as a page of the server. [Guide](../guides/conversations-and-artifacts.md) | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/server) |
-| [Conversations in A2UI, json-render, Markdoc](generative-ui/README.md) | One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent. | [GitHub](https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui) |
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/ai-sdk.md"
+
+--8<-- "docs/examples/_cards/open-webui.md"
+
+--8<-- "docs/examples/_cards/mcp-app.md"
+
+--8<-- "docs/examples/_cards/generative-ui.md"
+
+</div>
 
 ## Engines and data, used by the examples
 
