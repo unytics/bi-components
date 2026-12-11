@@ -233,6 +233,22 @@ One tag that explores every measure of a file of measures, by every dimension.
 
 </div>
 
+## A complete app
+
+<div class="ex-cards" markdown>
+
+<div class="ex-card ex-card--text" markdown>
+<div class="ex-card__body" markdown>
+**Open Data Analytics** <span class="ex-card__tag">Sandbox</span>
+
+A complete app in production: dashboards on public data, each in a sandboxed frame, its files queried in the browser by DuckDB-WASM, and an MCP server to add one from Claude. Public data, not the orders of the other examples.
+
+[Open live](https://opendata.unytics.io){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/open-data-analytics#readme){ .md-button }
+</div>
+</div>
+
+</div>
+
 ## By engine
 
 <div class="ex-cards" markdown>
@@ -2693,6 +2709,7 @@ Then check again on your server: the Host runs in the viewer's browser.
 | Theme and layout of the frame | [Customization](customization.md#in-a-sandboxed-frame) |
 | Selection in the address, links, print, events | [`embedDashboard` options](../reference/embed-dashboard.md) |
 | Answer in the browser with DuckDB-WASM or Cube | [Engines in the Host](../reference/embed-dashboard.md#engines-in-the-host) |
+| Show many dashboards in one Host, as [Open Data Analytics](https://opendata.unytics.io) does | [One Host, many dashboards](../reference/embed-dashboard.md#engines-in-the-host) |
 | Make a model write the dashboard | [Generative AI](generative-ai.md) |
 | What the sandbox guarantees | [Security model](security.md) |
 
@@ -6309,7 +6326,7 @@ const dashboard = embedDashboard(container, { html, resolveQuery: engine.resolve
 
 The same HTML gives the same figures as in a page of its own: the engine is the one of `<source-table>` (format, gzip, retries, time zones, named measures, messages), and the frame gets the dashboard without its `<source-table>` and `<source-view>`. Its queries reach only the tables of that dashboard, with their columns and safe SQL functions (`validateTableSpec`). Scripts of the dashboard still run in the frame, without network nor access to your page.
 
-**One Host, many dashboards.** A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays.
+**One Host, many dashboards.** A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays. [Open Data Analytics](https://opendata.unytics.io) is a gallery built this way.
 
 ``` js
 async function show(entry) {                       // entry: { html, url } of a dashboard
