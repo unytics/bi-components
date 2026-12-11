@@ -96,7 +96,7 @@ nav:
   - Compare:
     - When to use something else: compare/index.md
     - Building it yourself, or a chart from the model: compare/build-it-yourself.md
-    - Assistants and data agents: compare/assistants.md
+    - "AI in the conversation: Claude, ChatGPT, agents": compare/assistants.md
     - Generative UI frameworks: compare/generative-ui.md
     - BI tools: compare/bi-tools.md
     - Reports as code: compare/reports-as-code.md

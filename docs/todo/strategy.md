@@ -11,6 +11,19 @@ robots: noindex, nofollow
 
 ---
 
+## Décision du 11 décembre 2026 : « MCP first »
+
+Le mainteneur a tranché la question de positionnement de la revue des comparaisons. Elle remplace « le Claude Data de votre application » (§0 et §2), qui reste ci-dessous pour l'historique.
+
+- **La force n'est ni « dans votre application », ni « dans Claude ou ChatGPT » : c'est un seul backend qui sert les deux.** Le même serveur MCP, sur le moteur de l'entreprise, répond à Claude, à ChatGPT et à l'application de l'entreprise.
+- **Les tableaux de bord se consultent dans l'application ou dans Claude ; on les construit dans une conversation, ils sont gardés dans la plateforme** (`save_artifact`), le même HTML, puis ouvrables depuis n'importe quel client : Claude, ChatGPT, l'application. Ni Claude, ni ChatGPT, ni une application seule ne le permettent.
+- **Formule : « MCP first ».** Message de référence : la page [Vision d'Open Data Analytics](https://opendata.unytics.io/vision/).
+- **Preuve publique : [Open Data Analytics](https://opendata.unytics.io)** (connecteur, galerie, votes, PR relues automatiquement), citable dans les comparaisons. Le 11 décembre 2026, le connecteur a été testé dans Claude (claude.ai) : requêtes, artefact BI Components vivant, `save_artifact`, PR #23 d'open-data-analytics fusionnée. **ChatGPT n'est pas encore testé** : le dire ainsi partout.
+- **Où c'est écrit** : l'index de Compare et la page [AI in the conversation](../compare/assistants.md) (refaite à la même adresse), puis Building it yourself (l'artefact libre sur un connecteur) et les autres comparaisons. À reprendre ensuite, sur demande, dans l'accueil et Get started.
+- **Ce que ça change pour la niche (§2)** : les lecteurs sans compte dans l'application restent un cas servi, mais ce n'est plus le message de tête ; le message de tête est le serveur unique et la propriété des tableaux de bord.
+
+---
+
 ## 0. En une page
 
 - **Le produit tient debout.** Des tableaux de bord dans vos applications, écrits par un modèle sous forme de balises, répondus par votre moteur de métriques, avec un contrat testé et la sécurité côté serveur. Un utilisateur en production, un grand réseau de distribution.

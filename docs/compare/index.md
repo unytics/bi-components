@@ -1,6 +1,8 @@
 # When to use something else
 
-BI Components is not a BI tool, a data agent or an assistant. It is the layer that shows dashboards in **your** apps, on **your** metrics engine: HTML tags that your developers and your LLM write, and that your engine answers with your definitions and the rights of the person looking.
+BI Components is **MCP first**: one backend, your MCP server on your metrics engine, serves Claude, ChatGPT and your own app. People read dashboards in your app or in Claude. They build one in a conversation, and it is **kept in your platform**, the same HTML, to open again in any client: Claude, your app, and ChatGPT, where it is not yet tested. Neither Claude, nor ChatGPT, nor a standalone app does that. [Open Data Analytics](https://opendata.unytics.io) runs this path in public, on open data, tested in Claude: [MCP first](assistants.md#mcp-first).
+
+It is not a BI tool, a data agent or an assistant: it is the layer between them and your engine. HTML tags that your developers, your apps and the models write, answered by your engine with your definitions and the rights of the person looking.
 
 Many products below are better choices when what you need is a whole product. Some work with BI Components rather than against it.
 
@@ -12,8 +14,12 @@ Many products below are better choices when what you need is a whole product. So
 |---|---|---|
 | [Building it yourself](build-it-yourself.md#building-it-yourself) | One chart in one app, a very specific visual, no model | Several apps, or a model writes the dashboards: the validator and the sandbox are the long part |
 | [A chart written by the model](build-it-yourself.md#a-chart-written-by-the-model) (Vega-Lite, Plotly) | One chart per question, for someone allowed to see the data | A dashboard with filters, live data, figures that never go through the model |
-| [Claude and ChatGPT](assistants.md#claude-and-chatgpt) | People with accounts explore new questions | Readers without accounts, in your apps; the same tags in the assistant with MCP Apps |
-| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | You build the agent into your product: BI Components is what it answers with |
+| [An artifact on a connector](build-it-yourself.md#an-artifact-on-a-connector) (free chart code) | One person explores their own data in Claude | The definitions come from your engine, and the dashboard must leave Claude |
+| [Claude and ChatGPT](assistants.md#claude-and-chatgpt), Claude Data | Everyone has an account, and the dashboards stay in the assistant | One server for Claude, ChatGPT and your app; dashboards kept in your platform |
+| [MotherDuck Dives](assistants.md#motherduck-dives) | Your data is in MotherDuck | Your engine is yours, and the dashboard lives in your app |
+| [Hex, Evidence, Lightdash, Rill in Claude](assistants.md#bi-tools-in-the-conversation) | Your company works in that platform | The dashboard belongs to your own app |
+| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | The same dashboards in your assistants and in your product |
+| [Open Data Analytics](https://opendata.unytics.io) | Public data: a connector for Claude and a gallery of reviewed dashboards | It is BI Components: the same path, on your data |
 | [A2UI, json-render, CopilotKit, the AI SDK](generative-ui.md) | Your agent shows forms, cards, confirmations | Your agent shows figures: use the BI Components catalog inside them |
 | [Markdoc](generative-ui.md#markdoc) | Your site or your model writes Markdoc | Add `bi-components/markdoc`: the same tags, checked |
 | [Lightdash](bi-tools.md#lightdash) | A BI tool for your company, on your dbt project | Dashboards inside your product, on the engine you have |
@@ -29,18 +35,28 @@ Many products below are better choices when what you need is a whole product. So
 
 </div>
 
-The pages were written in December 2026, each from the version it names. These products change often: check their documentation for what changed since.
+The pages were written in December 2026, each from the version it names; AI in the conversation and the artifact on a connector on 11 December 2026. These products change often: check their documentation for what changed since.
 
 ## When BI Components is the right choice
 
-All of these together:
+Take the two questions of [Get started](../guides/index.md), and add a third.
 
-- The dashboards must appear **inside apps you already have**: Streamlit, an internal portal, a business app, your documentation.
-- Their readers have **no account** on a BI tool, a warehouse or an assistant, and should not need one.
-- The figures come from **your own engine**: your definitions, your comparable periods, your backends, your rights. Nothing to migrate, no metric to define twice.
-- Some dashboards are **written by an LLM**, and must run without access to your app or the network.
+**Who writes the dashboards?**
 
-If only one of them holds, one of the products above may serve you better.
+- **You or your developers**, in pages and apps you already have: Streamlit, a portal, a business app, your documentation.
+- **A model in your app**, for readers with no account on a BI tool, a warehouse or an assistant. What it writes runs in a sealed frame, with no network.
+- **Claude or ChatGPT**, through one connector: your MCP server.
+
+**Who answers the queries?**
+
+- **Your own engine**: your definitions, your comparable periods, your backends, the rights of the person looking. Nothing to migrate, no metric defined twice.
+- Or, with no server, **a file**, read in the browser by DuckDB-WASM.
+
+**Where does the dashboard live?**
+
+- **In your platform, open in every client.** A dashboard made in a conversation is saved on your server, and opens again in Claude and in your app.
+
+If you need only one client, or no dashboard of yours outlives the conversation, one of the products above may serve you better.
 
 ## What BI Components does not have
 

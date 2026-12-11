@@ -38,7 +38,7 @@ robots: noindex, nofollow
 | Artefacts | Balises de mesures nommées + une ligne de script ; dans Claude, `bi-components.js` trouve seul le connecteur qui a `run_queries` (`window.claude.use("mcp")`), droits de qui regarde |
 | Hors de Claude | `save_artifact` : versions, page Host à `/artifacts/{id}`, HTML dans le frame isolé d'`embedDashboard`, requêtes par `/api/queries` (même fonction que `run_queries`) |
 | Serveur d'exemple ([`docs/examples/server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server)) | Une seule application FastAPI : le playground et son API, le serveur MCP (FastMCP), la page des artefacts sauvegardés ; une même fonction `answer_queries` pour `run_queries` et les API. Des pièces à remplacer, chacune une classe : moteur (`engines/` : DuckDB et fichier de mesures, MetricFlow, dbt Semantic Layer, Cube), stockages (`stores.py`, en mémoire), identité (`identity.py` : profils du playground, **pas d'authentification côté MCP**), agent (`agent.py`). Une instance au plus |
-| Ce qui n'est pas prouvé | L'interface MCP Apps n'est pas encore vérifiée dans Claude ni ChatGPT selon le [guide](../reference/mcp-server.md#what-was-tested) ; la grammaire n'est pas mesurée sur de vraies questions |
+| Ce qui n'est pas prouvé | ChatGPT n'est pas encore testé ; la grammaire n'est pas mesurée sur de vraies questions. *Mise à jour du 11 décembre 2026 : testé dans Claude (claude.ai) avec le connecteur d'Open Data Analytics, artefact vivant puis `save_artifact` (PR #23 d'open-data-analytics, fusionnée) ; voir le [guide](../reference/mcp-server.md#what-was-tested).* |
 
 ---
 

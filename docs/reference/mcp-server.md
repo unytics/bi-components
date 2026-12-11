@@ -84,7 +84,7 @@ Another chat can follow the same model: one frame per visual, its figures writte
 https://unytics.io/bi-components/examples/mcp-app/mcp
 ```
 
-Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. It is [not yet checked in a client](#what-was-tested).
+Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. [What was tested](#what-was-tested): in Claude, through a server built on the same package; not yet tested in ChatGPT.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css`, `echarts.js` and `inter.woff2` its frames load: `embedDashboard` gives every frame the font of `layout.css`, [Inter](https://rsms.me/inter/), under the SIL Open Font License), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
@@ -183,7 +183,9 @@ What the library and the example are tested for:
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, the height follows, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
 
-**Not yet tested in Claude nor in ChatGPT.** What depends on the client:
+**Tested in Claude** (claude.ai), on 11 December 2026, with the connector of [Open Data Analytics](https://opendata.unytics.io), a server built on the Python package of this library: its `bi_components_reference`, `run_queries` and `save_artifact`, and its own `query` tool in place of `query_data`. Claude read the reference, queried the data, and wrote a live artifact, whose `bi-components.js` found the connector and asked `run_queries` for its figures; `save_artifact` then proposed the dashboard to the gallery ([pull request #23](https://github.com/unytics/open-data-analytics/pull/23), merged, now [a public page](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/)). That connector has no `show_dashboard`, so the visual of the thread was not part of it.
+
+**Not yet tested in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js`, `layout.css` and `inter.woff2` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.

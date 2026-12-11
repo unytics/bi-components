@@ -9,7 +9,7 @@ robots: noindex, nofollow
 
 Cette liste découle de la [stratégie du 9 décembre 2026, après 1.11.0](strategy.md). Elle suit ses trois paris : **(1) le modèle lit les chiffres, puis les dessine** ; **(2) de vraies questions et de vrais modèles, mesurés aussi contre Claude Data** ; **(3) un deuxième utilisateur**. Le reste sert à ne pas ralentir ces trois-là. Les [listes précédentes](done/index.md) sont livrées. Pour choisir l'orientation du projet après 1.12.0, lire l'[analyse stratégique du 10 décembre 2026](analyse-strategique.md).
 
-Règles : aucune intégration, aucun exemple, aucune page sans demande nommée ; [ce qui est gelé](strategy.md#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
+Règles : aucune intégration, aucun exemple, aucune page sans demande nommée (levée le 11 décembre 2026 par le mainteneur pour les comparaisons, `docs/compare/` : refaire Assistants, ou créer une page si c'est plus clair ; voir la [décision « MCP first »](strategy.md#decision-du-11-decembre-2026-mcp-first)) ; [ce qui est gelé](strategy.md#5-le-gel-ce-qui-est-gele-ce-qui-ne-lest-pas) ne reçoit que des corrections. Tailles : S, environ une journée d'agent avec une relecture ; M, deux à trois jours ; L, une semaine ou plus. Aucune page du site ne renvoie ici.
 
 ## Ordre de priorité
 
@@ -92,7 +92,7 @@ Le détail, avec le test clé de chacune : [§3 du cadrage](done/model-reads-dat
 - **Pourquoi** : des intégrations documentées n'ont tourné que contre des simulations.
 - **Quoi**, par ordre d'utilité pour les paris :
     - **Open WebUI avec un vrai modèle** (le premier client en a besoin ; terrain naturel du pari 1) ;
-    - **MCP Apps dans un vrai client** (Claude ou ChatGPT) : ce qui marche, ce qui ne marche pas, dans le guide ;
+    - **MCP Apps dans un vrai client** : **Claude testé le 11 décembre 2026** (claude.ai, connecteur d'Open Data Analytics : artefact vivant, `save_artifact`, PR #23 fusionnée). Reste : le visuel du fil (`show_dashboard`) dans Claude, et **ChatGPT, pas encore testé** ;
     - **dbt Cloud** : granularités, casse des colonnes, dialecte, requêtes sauvegardées ;
     - **Supabase** : fait sur un vrai projet le 9 décembre (démo vérifiée chaque semaine). Reste : `check-supabase` refusé (28P01) par le pooler de session avec le pilote Node `pg`, là où psql passe ; supabase-js non testé ;
     - Safari sur iPhone : hauteur des contrôles.
