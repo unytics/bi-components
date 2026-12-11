@@ -48,8 +48,8 @@ Whatever changes the answers besides the query, who is looking or a widget, goes
 
 | Your app | See |
 |---|---|
-| React, Vue, SvelteKit, with Vite | [React · static](../examples/code/react-static.md), [Vue · static](../examples/code/vue-static.md), [Svelte · static](../examples/code/svelte-static.md) |
+| React, Vue, SvelteKit, with Vite | [React · 1 · A](../examples/code/react-static.md), [Vue · 1 · A](../examples/code/vue-static.md), [Svelte · 1 · A](../examples/code/svelte-static.md) |
 | A single-page application | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
-| Docusaurus, MkDocs, Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs), [Docusaurus · static](../examples/code/docusaurus.md) |
-| Streamlit | [Streamlit · sandbox](../examples/code/streamlit.md) |
+| Docusaurus, MkDocs, Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs), [Docusaurus · 1 · A](../examples/code/docusaurus.md) |
+| Streamlit | [Streamlit · 2 · B](../examples/code/streamlit.md) |
 | Several apps on one engine | [Many apps, one engine](platform.md) |

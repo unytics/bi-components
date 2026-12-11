@@ -1,4 +1,4 @@
-# React · sandbox
+# React · 2 · B
 
 A React 19 app built with Vite. A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `SandboxedDashboard` of `bi-components/react`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 

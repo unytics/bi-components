@@ -1,4 +1,4 @@
-# Cube · sandbox
+# Cube · 2 · C
 
 The dashboard of the Cube example, as if written by someone else (a model, another user), in a frame with no network and no token. The page, the Host, asks Cube for each query of the frame, with the token of the viewer.
 

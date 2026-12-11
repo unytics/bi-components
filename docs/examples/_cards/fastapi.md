@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
 <div class="ex-card__body" markdown>
-**FastAPI** <span class="ex-card__tag">Backend</span>
+**FastAPI** <span class="ex-card__tag">1 · B</span>
 
 The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
 

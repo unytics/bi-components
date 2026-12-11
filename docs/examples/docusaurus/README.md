@@ -1,4 +1,4 @@
-# Docusaurus · static
+# Docusaurus · 1 · A
 
 A Docusaurus 3 site that documents the metrics of a shop. Each page is MDX: what a metric means, then its figures, live, drawn by the React components of the library (`bi-components/react`) on DuckDB-WASM in the browser. No server.
 

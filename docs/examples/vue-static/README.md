@@ -1,4 +1,4 @@
-# Vue · static
+# Vue · 1 · A
 
 A Vue 3 app built with Vite (`<script setup>`). The reference dashboard of the examples, written with the Vue components of the library (`bi-components/vue`), on DuckDB-WASM in the browser. No server.
 

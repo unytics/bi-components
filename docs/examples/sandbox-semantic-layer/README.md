@@ -1,4 +1,4 @@
-# Named measures · sandbox
+# Named measures · 2 · B
 
 A Host page and a dashboard written by a model, in a sealed frame. The dashboard asks for measures by name; the Host checks each query and answers it with the rights of the profile. A log shows every message between the frame and the Host.
 
@@ -35,5 +35,5 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ## Swap a piece
 
-- **A real engine**: replace the mock by a call to your server ([FastAPI · sandbox](https://unytics.io/bi-components/examples/code/fastapi-sandbox/)) or to Cube ([Cube · sandbox](https://unytics.io/bi-components/examples/code/cube-sandbox/)).
-- **SQL instead of names**: [Direct SQL · sandbox](https://unytics.io/bi-components/examples/code/sandbox-direct-queries/).
+- **A real engine**: replace the mock by a call to your server ([FastAPI · 2 · B](https://unytics.io/bi-components/examples/code/fastapi-sandbox/)) or to Cube ([Cube · 2 · C](https://unytics.io/bi-components/examples/code/cube-sandbox/)).
+- **SQL instead of names**: [Direct SQL · 2 · A](https://unytics.io/bi-components/examples/code/sandbox-direct-queries/).

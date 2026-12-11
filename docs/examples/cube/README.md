@@ -1,4 +1,4 @@
-# Cube · backend
+# Cube · 1 · B
 
 The dashboard of the FastAPI example, answered by a self-hosted [Cube](https://cube.dev) on the orders of the examples. The tags do not change: `<score-card measure="revenue">` asks for `revenue`, and the Python package (`bi_components.cube`) turns each query into a query of Cube's REST API. The server checks each query and applies the rights of the viewer.
 

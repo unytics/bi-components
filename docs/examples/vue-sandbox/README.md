@@ -1,4 +1,4 @@
-# Vue · sandbox
+# Vue · 2 · B
 
 A Vue 3 app built with Vite (`<script setup>`). A dashboard written by someone else (the reference dashboard of the examples) runs in a sandboxed frame, with `SandboxedDashboard` of `bi-components/vue`. The app is the Host: a FastAPI server answers every query, with the rights of the viewer.
 

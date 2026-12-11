@@ -1,4 +1,4 @@
-# Sales dashboard · sandbox
+# Sales dashboard · 2 · A
 
 The sales dashboard, as if a model had written it: it runs in a sealed frame with no network. The page, the Host, checks each query, then its own DuckDB-WASM answers. The frame never sees the file, only the rows of its queries.
 

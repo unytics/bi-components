@@ -1,7 +1,7 @@
 <div class="ex-card" markdown>
 [![React](../assets/examples/react.jpg#only-light){ loading=lazy }![React](../assets/examples/react-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/react-sandbox/)
 <div class="ex-card__body" markdown>
-**React** <span class="ex-card__tag">Sandbox</span>
+**React** <span class="ex-card__tag">1 · A, 2 · B</span>
 
 React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app on the FastAPI server.
 

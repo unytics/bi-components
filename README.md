@@ -60,7 +60,7 @@ A click on a bar filters the rest of the page. No server: DuckDB-WASM answers in
 |---|---|---|---|
 | [1 · You](https://unytics.io/bi-components/guides/page-or-app/) | [Sales dashboard](https://unytics.io/bi-components/examples/code/sales-dashboard/) | [FastAPI](https://unytics.io/bi-components/examples/fastapi-direct/), [Cube](https://unytics.io/bi-components/examples/code/cube/) | [Supabase](https://unytics.io/bi-components/examples/code/supabase/), [Cube](https://unytics.io/bi-components/examples/cube/) |
 | [2 · A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/) | [Open Data Analytics](https://opendata.unytics.io) | [Playground](https://unytics.io/bi-components/examples/code/server/) | [Supabase](https://unytics.io/bi-components/examples/code/supabase-sandbox/), [Cube](https://unytics.io/bi-components/examples/code/cube-sandbox/) |
-| [3 · Claude, ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/) | — | [MCP App](https://unytics.io/bi-components/reference/mcp-apps/#run-the-example), [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/) | — |
+| [3 · Claude, ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/) | — | [MCP App](https://unytics.io/bi-components/guides/claude-chatgpt/#1-connect-a-client), [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/) | — |
 
 The guide of each answer: [Get started](https://unytics.io/bi-components/guides/).
 

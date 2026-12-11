@@ -12,7 +12,7 @@ One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, 
 
 ## From the browser
 
-<span class="setup__tag">1 · Static page</span>
+<span class="setup__tag">1 · C: you write, Cube answers</span>
 
 The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API ([guide](../reference/semantic-layers.md#from-the-browser)).
 
@@ -91,9 +91,9 @@ The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`
 
 ## Through your backend
 
-<span class="setup__tag">2 · Your backend</span>
+<span class="setup__tag">1 · B: you write, your server answers</span>
 
-The same dashboard, answered by Cube through a FastAPI server that checks each query and applies the countries of the viewer. It runs on your machine: [Cube · backend](code/cube.md), with its diagram, its files and how to run it.
+The same dashboard, answered by Cube through a FastAPI server that checks each query and applies the countries of the viewer. It runs on your machine: [Cube · 1 · B](code/cube.md), with its diagram, its files and how to run it.
 
 ![The dashboard answered by Cube, viewed as Western Europe: four score cards, revenue by country with France, Germany and Spain only, revenue by week compared with last year, orders by category, order amounts, and a table by category](../assets/examples/cube-backend.webp)
 

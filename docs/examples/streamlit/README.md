@@ -1,4 +1,4 @@
-# Streamlit · sandbox
+# Streamlit · 2 · B
 
 A conversation in the way of the playground and of Claude, and a live dashboard among native Streamlit widgets. A select box chooses the viewer, whose rights apply to every figure; a toggle switches the theme of the dashboards.
 
