@@ -117,7 +117,7 @@ In Claude, a model can write a live dashboard with no library at all: an artifac
 
 **Where free code wins.** Nothing to adopt, any chart, any connector: the model knows Chart.js already. For one person exploring their own data in Claude, it is enough.
 
-**Where BI Components wins.** The model writes tags, not queries: nothing reaches your engine that your server has not checked. The definitions come from your engine, so two artifacts on revenue show the same revenue. And the dashboard leaves Claude: [MCP first](assistants.md#mcp-first), one server for Claude, ChatGPT and your app.
+**Where BI Components wins.** The model writes tags, not queries: nothing reaches your engine that your server has not checked. The definitions come from your engine, so two artifacts on revenue show the same revenue. And the dashboard leaves Claude: [one backend](assistants.md#one-backend-every-client) answers Claude, ChatGPT and your app.
 
 Whether the tags beat free code on the same server, on real questions, is not measured yet: see the [evaluations](../guides/evals.md) for what is.
 

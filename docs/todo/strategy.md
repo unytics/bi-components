@@ -11,16 +11,18 @@ robots: noindex, nofollow
 
 ---
 
-## Décision du 11 décembre 2026 : « MCP first »
+## Décision du 11 décembre 2026 : « Dashboards as code, one backend for every client »
 
 Le mainteneur a tranché la question de positionnement de la revue des comparaisons. Elle remplace « le Claude Data de votre application » (§0 et §2), qui reste ci-dessous pour l'historique.
 
-- **La force n'est ni « dans votre application », ni « dans Claude ou ChatGPT » : c'est un seul backend qui sert les deux.** Le même serveur MCP, sur le moteur de l'entreprise, répond à Claude, à ChatGPT et à l'application de l'entreprise.
-- **Les tableaux de bord se consultent dans l'application ou dans Claude ; on les construit dans une conversation, ils sont gardés dans la plateforme** (`save_artifact`), le même HTML, puis ouvrables depuis n'importe quel client : Claude, ChatGPT, l'application. Ni Claude, ni ChatGPT, ni une application seule ne le permettent.
-- **Formule : « MCP first ».** Message de référence : la page [Vision d'Open Data Analytics](https://opendata.unytics.io/vision/).
-- **Preuve publique : [Open Data Analytics](https://opendata.unytics.io)** (connecteur, galerie, votes, PR relues automatiquement), citable dans les comparaisons. Le 11 décembre 2026, le connecteur a été testé dans Claude (claude.ai) : requêtes, artefact BI Components vivant, `save_artifact`, PR #23 d'open-data-analytics fusionnée. **ChatGPT n'est pas encore testé** : le dire ainsi partout.
+- **Les tableaux de bord sont du code : quelques balises HTML que n'importe quel client écrit.** Claude ou ChatGPT dans une conversation, un développeur dans l'application, l'application elle-même.
+- **Un seul backend sert tous les clients** : un serveur MCP pour les assistants, une API HTTP (FastAPI) pour l'application, dans le même processus, avec les mêmes définitions et les droits de la personne qui regarde. Dans le serveur d'exemple (`docs/examples/server/server.py`), une seule app FastAPI monte l'endpoint MCP de FastMCP et les routes HTTP ; `/api/queries` est la même fonction que l'outil `run_queries`.
+- **Un tableau de bord construit dans une conversation en sort** : `save_artifact` le garde dans la plateforme, le même HTML, et il s'ouvre dans l'application ou dans Claude. C'est le fait concret ; on ne dit plus « ni Claude, ni ChatGPT, ni une application seule ne le permettent », trop vague.
+- **Formule : « Dashboards as code, one backend for every client ».** Message de référence : l'index de [Compare](../compare/index.md).
+- **Amendement du 11 décembre 2026 : pourquoi la formule a changé.** La première formule était « MCP first ». Elle trompait : l'application du mainteneur n'utilise pas de client MCP, elle appelle une API HTTP (FastAPI), et c'est un choix. MCP est la porte des assistants, pas celle de l'application. Le titre de la section de [AI in the conversation](../compare/assistants.md#one-backend-every-client) a changé ; l'ancienne ancre `#mcp-first` y mène encore.
+- **Preuve publique : [Open Data Analytics](https://opendata.unytics.io)** (connecteur, galerie, votes, PR relues automatiquement), citable dans les comparaisons. Le 11 décembre 2026, le connecteur a été testé dans Claude (claude.ai) : requêtes, artefact BI Components vivant, `save_artifact`, PR #23 d'open-data-analytics fusionnée. **ChatGPT n'est pas encore testé** : le dire partout, en note, jamais dans une phrase de tête.
 - **Où c'est écrit** : l'index de Compare et la page [AI in the conversation](../compare/assistants.md) (refaite à la même adresse), puis Building it yourself (l'artefact libre sur un connecteur) et les autres comparaisons. À reprendre ensuite, sur demande, dans l'accueil et Get started.
-- **Ce que ça change pour la niche (§2)** : les lecteurs sans compte dans l'application restent un cas servi, mais ce n'est plus le message de tête ; le message de tête est le serveur unique et la propriété des tableaux de bord.
+- **Ce que ça change pour la niche (§2)** : les lecteurs sans compte dans l'application restent un cas servi, mais ce n'est plus le message de tête ; le message de tête est le backend unique et la propriété des tableaux de bord.
 
 ---
 
