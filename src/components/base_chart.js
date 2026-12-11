@@ -9,7 +9,7 @@
 import { buildQuerySpec, displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { isStateResult } from '../state_results.js';
 import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
-import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify } from '../format.js';
+import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify, unitless } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
@@ -137,6 +137,10 @@ const DOWNLOAD_TYPES = { csv: CSV, xlsx: XLSX, png: PNG };
 // The errors JavaScript raises itself: a bug, not a message written for the author
 const JS_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
 
+// Attributes no component of this kind reads, written for another one: value="..." meant measure="...".
+// A warning in the console; an error in the component when the attribute meant is missing (nothing to draw).
+export const MISNAMED = { value: 'measure', values: 'measure', metric: 'measure', metrics: 'measure', measures: 'measure', dimension: 'by', dimensions: 'by', 'group-by': 'by' };
+
 // `window.dashboard.ready()` is called once, when every component present in the page
 // has finished its first render.
 let pendingFirstRenders = 0;
@@ -210,6 +214,39 @@ class ChartElement extends HTMLElement {
 
   format_delta(ratio) {
     return formatDelta(ratio, { locale: localeOf(this) });
+  }
+
+  // A message for the author in the console, once per component
+  warn_once(message) {
+    this.warnings ||= new Set();
+    if (!this.warnings.has(message)) {
+      this.warnings.add(message);
+      console.warn(`<${this.localName}>: ${message}`);
+    }
+  }
+
+  // A length given in an attribute: length_of('height', this.getAttribute('height'), '400px'). `fallback` when
+  // absent; a bare number is read in px, with a warning.
+  length_of(name, given, fallback) {
+    const value = (given || '').trim();
+    const px = unitless(value);
+    if (px) {
+      this.warn_once(`${name}="${value}" has no unit: read as ${px}. Write ${name}="${px}".`);
+    }
+    return px || value || fallback;
+  }
+
+  // What the attributes get wrong, that the component can tell without a schema: see MISNAMED
+  check_attributes() {
+    for (const [name, meant] of Object.entries(MISNAMED)) {
+      if (this.hasAttribute(name)) {
+        const message = `unknown attribute ${name}="${this.getAttribute(name)}": did you mean ${meant}="..."?`;
+        this.warn_once(message);
+        if (!this.hasAttribute(meant)) {
+          throw new Error(message);
+        }
+      }
+    }
   }
 
   // The value of the first attribute present among names: this.attr('sort-by')
@@ -649,6 +686,7 @@ class ChartElement extends HTMLElement {
         this.done_first_render();
         return;
       }
+      this.check_attributes();
       const spec = this.build_spec();
       // The answer also depends on the global options the Host may read (a business switch such as
       // <option-filter option="exclude_discounts" type="toggle">), even though they are not part of the spec.

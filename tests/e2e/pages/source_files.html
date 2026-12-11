@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>The files of source-table: gzip, no extension, time zones, a server that fails once, attributes misspelled</title>
+  <script src="../../../dist/bi-components.js" defer></script>
+</head>
+<body>
+  <!-- The USGS feed (times in "…Z": TIMESTAMP WITH TIME ZONE), gzip; ::date and - interval need no ICU -->
+  <source-table name="quakes" url="../data/quakes.csv.gz" date-column="day"
+    columns="*, time::date as day, (time - interval 1 day)::date as before"></source-table>
+  <!-- Parquet behind an address without extension (an export API): the first bytes say PAR1 -->
+  <source-table name="orders" url="../data/orders_export"></source-table>
+  <!-- A server that answers 503 once -->
+  <source-table name="flaky" url="../data/flaky.csv"></source-table>
+
+  <score-card id="quakes" title="Séismes" table="quakes" measure="count(*)" format="int"></score-card>
+  <score-card id="days" title="Jours" table="quakes" measure="count(distinct day)"></score-card>
+  <score-card id="pattern" title="Magnitudes" table="quakes" measure="sum(mag) * 100" format="#,##0.0"></score-card>
+  <score-card id="orders" title="Commandes" table="orders" measure="count(*)" format="int"></score-card>
+  <score-card id="flaky" title="Lignes" table="flaky" measure="count(*)"></score-card>
+  <score-card id="misnamed" title="Mal nommée" table="quakes" value="count(*)"></score-card>
+  <line-chart id="timeline" table="quakes" measure="count(*)" time="day" height="220"></line-chart>
+  <bar-chart id="nets" table="quakes" measure="avg(mag)" by="net" format="dec" height="220px"></bar-chart>
+  <data-table id="list" table="quakes" by="place" measure="max(mag) as Magnitude" max-height="120"></data-table>
+</body>
+</html>

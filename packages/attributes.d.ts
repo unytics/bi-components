@@ -558,7 +558,7 @@ export interface SourceTableAttributes {
   columns?: string;
   /** The column the period of the page applies to. */
   dateColumn?: string;
-  /** When the address does not end with it. */
+  /** Else guessed: extension, type, bytes. */
   format?: 'parquet' | 'csv' | 'tsv' | 'json' | (string & {});
   /** A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name. */
   measuresFile?: string;

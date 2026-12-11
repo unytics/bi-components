@@ -7,7 +7,7 @@ import { ChartElement } from './base_chart.js';
 import { Chart, cssColor, echarts, themePalette } from './echarts.js';
 import { escapeHtml, parseFormat } from '../format.js';
 import { displayName, splitList } from '../query_spec.js';
-import { checkSeriesOptions, namesMeasure } from './series.js';
+import { axisTitle, checkSeriesOptions, namesMeasure } from './series.js';
 import {
   HISTOGRAM_BINS, binFilter, binWidth, boundsQuery, chartQuery, checkChartAttributes, funnelSteps, heatmapCells, histogramBars, measureName, pointSize,
   readBounds, scatterPoints, selectedBin, waterfallSteps,
@@ -122,7 +122,7 @@ class ScatterChart extends ShapeChart {
       name: measureName(name, labels),
       nameLocation: 'middle',
       nameGap: 34,
-      axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, meta), { compact: true }) },
+      axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, meta), { compact: true, axis: true }) },
     });
     const truncated = spec.limit && rows.length >= spec.limit;
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.65);
@@ -247,14 +247,14 @@ class HistogramChart extends ShapeChart {
         name: labels[by] || displayName(by),
         nameLocation: 'middle',
         nameGap: 28,
-        axisLabel: { formatter: (value) => this.format_value(value, undefined, { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, undefined, { compact: true, axis: true }) },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
-        name: measureName(measure, labels),
+        name: axisTitle(measure, labels),
         nameTextStyle: { align: 'left' },
-        axisLabel: { formatter: (value) => this.format_value(value, format, { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, format, { compact: true, axis: true }) },
       },
       series: [{
         type: 'custom',
@@ -487,7 +487,7 @@ class WaterfallChart extends ShapeChart {
         type: 'value',
         name: by ? measureName(metrics[0], labels) : undefined,
         nameTextStyle: { align: 'left' },
-        axisLabel: { formatter: (value) => this.format_value(value, format_of(0), { compact: true }) },
+        axisLabel: { formatter: (value) => this.format_value(value, format_of(0), { compact: true, axis: true }) },
       },
       series: [{
         type: 'custom',

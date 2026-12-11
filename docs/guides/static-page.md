@@ -88,7 +88,7 @@ The dashboard is interactive without any code:
 `<source-table>` is invisible. It takes its data from an address, or from a script.
 
 ``` html
-<!-- A file: Parquet, CSV or JSON, recognized by its extension -->
+<!-- A file: Parquet, CSV or JSON (gzip too: orders.csv.gz), recognized by its extension -->
 <source-table name="orders" url="data/orders.parquet" date-column="date"></source-table>
 
 <!-- Choose or compute columns while loading -->
@@ -97,6 +97,12 @@ The dashboard is interactive without any code:
 <!-- An API that returns JSON; `format` says what it is when the address has no extension -->
 <source-table name="stars" url="https://example.com/api/stars" format="json"></source-table>
 ```
+
+**The format of a file** is the `format` attribute (`parquet`, `csv`, `tsv`, `json`) when it is there; else the extension of the address (`.parquet`, `.csv`, `.tsv`, `.json`, `.ndjson`, with or without `.gz`); else the `Content-Type` of the answer (`text/csv`, `application/json`, `...parquet`); else the first bytes of the file (`PAR1` is Parquet, `[` or `{` is JSON); else CSV. A gzip file (`.csv.gz`, or any file that starts as gzip) is unzipped in the page. An export API without extension (Opendatasoft, Eurostat) is read as it is, without `format`.
+
+**When it fails**: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards ([A live dashboard in a Claude artifact](../examples/claude-artifact.md)).
+
+**Dates with a time zone** (`2026-12-10T23:15:03Z` in a CSV, `TIMESTAMP WITH TIME ZONE` in a Parquet file) are read as timestamps in UTC: `time::date`, `time - interval 7 day` and `date-column="time"` work as with any date.
 
 **From a script**, for data you fetch or compute yourself: leave `url` out, give the records, then load. Calling `load(true)` again replaces the data and refreshes every component. A `<source-table>` given another `url` or other `columns` loads again by itself.
 

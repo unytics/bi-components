@@ -211,7 +211,7 @@ The layout could have been components with a script (`<dashboard-row>`, `<dashbo
 - **A wrong code** (`currency:XYZ`) is reported by the [validator](api.md#validatedashboardhtml-options), and the number is written without a currency.
 - **The Excel file** of a download keeps the currency: `#,##0.00 "$"`.
 
-A score card also takes a spreadsheet pattern: `format="#,##0.0"`.
+A score card also takes a spreadsheet pattern: `format="#,##0.0"`. Its separators are those of the language of the page: `1 234,5` in French.
 
 With named measures, your server gives the format and the label of each measure in [`meta`](query-engine.md#the-answer), so dashboards do not have to set them. A [file of measures](measures-and-sql.md) takes the same formats: `format: usd`.
 
@@ -232,7 +232,7 @@ Or of a part of it: `lang` on any parent element, as HTML has it. A page in Engl
 </div>
 ```
 
-Everything a viewer reads follows: the presets of `<period-filter>`, "Total", "Previous period", "No data", the errors shown in a component, the download button and its menu, the search box and the pages of a table, the placeholders of the filters, and the labels read by screen readers. Numbers and dates follow the same language: `1 234,50 €` in French.
+Everything a viewer reads follows: the names of the months on a time axis, the presets of `<period-filter>`, "Total", "Previous period", "No data", the errors shown in a component, the download button and its menu, the search box and the pages of a table, the placeholders of the filters, and the labels read by screen readers. Numbers and dates follow the same language: `1 234,50 €` in French.
 
 A language without its own texts (`lang="de"`) gets the English ones, with German numbers. `fr-CA` gets the French ones. To format numbers in another locale than the language:
 

@@ -323,3 +323,31 @@ test('sharedBounds: from zero to round ends, references included', () => {
   assert.deepEqual(sharedBounds({ min: 100, max: 200 }, [450]), { min: 0, max: 500 });
   assert.deepEqual(sharedBounds({ min: 0, max: 0 }), { min: 0, max: 1 });
 });
+
+test('axis titles: the label, the alias or the column; no SQL expression', async () => {
+  const { axisTitle } = await import('../src/components/series.js');
+  assert.equal(axisTitle('count(*) as Séismes'), 'Séismes');
+  assert.equal(axisTitle('count(*)'), undefined);
+  assert.equal(axisTitle('sum(amount) / count(*)'), undefined);
+  assert.equal(axisTitle('reseau'), 'reseau');
+  assert.equal(axisTitle('reseau', { reseau: 'Réseau' }), 'Réseau');
+  assert.equal(axisTitle('count(*)', { 'count(*)': 'Orders' }), 'Orders');
+});
+
+test('the months and days of a time axis in the language of the chart (ECharts ships English and Chinese)', async () => {
+  const { echartsLocale } = await import('../src/components/series.js');
+  const registered = {};
+  const library = { registerLocale: (key, value) => { registered[key] = value; } };
+  assert.equal(echartsLocale('en-GB', library), 'EN');
+  assert.equal(echartsLocale(undefined, library), 'EN');
+  assert.equal(echartsLocale('fr', library), 'BIC-FR');
+  assert.equal(echartsLocale('fr', library), 'BIC-FR');
+  assert.deepEqual(Object.keys(registered), ['BIC-FR']);
+  const { time } = registered['BIC-FR'];
+  assert.equal(time.month[9], 'octobre');
+  assert.equal(time.monthAbbr[11], 'déc.');
+  assert.equal(time.dayOfWeek[0], 'dimanche');
+  assert.equal(time.dayOfWeekAbbr.length, 7);
+  assert.equal(echartsLocale('xx-invalid!', library), 'EN');
+  assert.equal(echartsLocale('fr', null), 'EN');
+});
