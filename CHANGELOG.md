@@ -2,7 +2,9 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.14.0 (2026-12-11)
+
+Sandboxed dashboards with `<source-table>`: a Host runs DuckDB-WASM in its own page with `createDuckDBEngine()` and answers the frames, which have no network. No breaking change.
 
 ### Added
 
@@ -13,7 +15,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 - `embedDashboard` removes the `<source-table>` elements from what it sends to the frame, as it does `<source-view>`: the files of the tables are for the Host. The frame ignored them already.
 
-### Docs
+### Examples and site
 
 - The sandbox guide: DuckDB-WASM in the Host with `createDuckDBEngine`, and one Host for many dashboards (load the next in the engine then in the same frame, the theme with `setState`). The direct SQL example (`docs/examples/sandbox-direct-queries`) uses it: its dashboard declares its `<source-table>`, the same HTML as in a page of its own.
 - The guides no longer link `layout.css` in a page that loads `bi-components.js` with a classic `<script>`: the script adds it and Inter from its own folder (`data-layout="false"` leaves them out); a module or a bundle still links it.

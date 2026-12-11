@@ -23,7 +23,7 @@ A dashboard to explore, filter and share is made only when the person asks for o
 **A Claude artifact.** The model writes the tags of named measures, filters with a relative default (`<period-filter default="this_month">`), and one script line at an exact version:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
 ```
 
 The page names no source. `bi-components.js` sees `window.claude.use` and installs the connector of Claude (`src/connectors/claude-mcp.js`): it asks `listTools()` and calls `run_queries` on the first connector that has it. The artifact declares the connector and the tool it uses, `{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}`; `listTools()` only lists the declared connectors the viewer has, so the one that answers is the declared one. The viewer's own connection is used, with their rights; Claude asks for their consent when it needs to (the page shows "Allow"). A `<source-view>` is allowed for what the measures cannot say: its SQL leaves with each query, and the server checks it again at each run.

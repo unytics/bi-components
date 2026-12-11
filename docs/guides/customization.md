@@ -154,7 +154,7 @@ Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviou
 **A page of your own** that loads the components as a module or in a bundle, one line, before or after the script (a classic `<script>` adds it itself, below):
 
 ``` html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/layout.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/layout.css">
 ```
 
 It is `dist/layout.css` in the npm package (`bi-components/layout.css`), next to `bi-components.js` on this site, and in the static files of the Python package. Without `data-theme` on `<html>`, the page follows the light or dark mode of the system.
