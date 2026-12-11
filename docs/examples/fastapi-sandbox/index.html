@@ -81,7 +81,7 @@
         batch.forEach((item) => item.reject(error));
       }
     }
-    // --8<-- [start:resolve] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md)
+    // --8<-- [start:resolve] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md)
     function resolveQuery(spec) {
       return new Promise((resolve, reject) => {
         pending.push({ spec, resolve, reject });

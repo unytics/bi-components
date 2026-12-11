@@ -60,7 +60,7 @@
     const tables = { orders: columns.map((column) => column.column_name) };
 
     // The frame loads the bi-components.js next to the file imported above
-    // --8<-- [start:embed] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md)
+    // --8<-- [start:embed] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md)
     const embedded = embedDashboard(document.getElementById('sandbox'), {
       html: await (await fetch('dashboard.html')).text(),
       title: 'Sales dashboard',

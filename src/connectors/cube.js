@@ -18,7 +18,7 @@
 //
 // Security: the page runs in the visitor's browser, so nothing here is a security boundary. The token is: your
 // backend signs it with the viewer's security context, and Cube applies its own rules (`queryRewrite`,
-// access policies). The browser never holds the API secret of Cube. See docs/guides/semantic-layers.md, Cube.
+// access policies). The browser never holds the API secret of Cube. See docs/reference/semantic-layers.md, Cube.
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';

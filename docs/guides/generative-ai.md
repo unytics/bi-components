@@ -125,7 +125,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 |---|---|
 | `model` | Your function `({ system, messages }) => text`. Required. |
 | `measures` | The JSON of a [file of measures](measures-and-sql.md#a-file-of-measures): names, labels, descriptions and synonyms for the prompt and the validator. |
-| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-engine.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
+| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](../reference/query-contract.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. |
@@ -269,4 +269,4 @@ A generated dashboard runs with the rights of its **viewer**, not of its author:
 
 ## Want this on your data?
 
-The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](semantic-layers.md#metricflow), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).
+The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](../reference/semantic-layers.md#metricflow), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).

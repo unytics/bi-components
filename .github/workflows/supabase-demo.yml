@@ -14,7 +14,7 @@
 # - SUPABASE_SERVICE_ROLE_KEY: the secret key (sb_secret_...), for the Auth admin API (job `users` only)
 # - SUPABASE_DB_URL: the connection string of the session pooler (port 5432, user postgres.<ref>) (jobs `install`
 #   and `audit` only)
-# Each job gets only the secrets it needs. See docs/guides/supabase.md#the-live-demo.
+# Each job gets only the secrets it needs. See docs/reference/supabase.md#the-live-demo.
 name: Supabase demo
 
 on:

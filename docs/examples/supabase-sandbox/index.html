@@ -27,7 +27,7 @@
       Setup 3, a sandbox: the dashboard of the <a href="../supabase/">static page</a>, the same tags, shown in a frame with no network.
       Pick an account: this page, the Host, signs in, then answers each query of the frame by calling <code>bi.bi_query</code> with the JWT of the user.
       Postgres filters the rows with the claim <code>app_metadata.store</code> of the JWT. The frame never sees the key, the token or the project.
-      <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/supabase/">Guide</a> · <a href="../">All examples</a>
+      <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/connect/#supabase">Guide</a> · <a href="../">All examples</a>
     </p>
   </example-bar>
   <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
@@ -83,7 +83,7 @@
 
     // Each query of the frame: one call of bi.bi_query per simple query, with the publishable key and the user's
     // JWT. Names of measures and dimensions, never SQL. Without a token, Supabase answers as anon, which is refused.
-    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md)
+    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md)
     const engine = createSupabaseEngine({ url: base, anonKey: SUPABASE_PUBLISHABLE_KEY, token: () => token });
     // --8<-- [end:engine]
 

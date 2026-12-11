@@ -441,7 +441,7 @@ How the values of a number spread: `by` is cut into bins of the same width, and 
 <histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
 ```
 
-The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](guides/query-engine.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](reference/query-contract.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
 
 ### Heatmap
 
@@ -878,7 +878,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | `required` | The components wait for a value. See [A filter to choose first](#a-filter-to-choose-first). |
     | `default` | The selection at start: `default="Web"`, `default="Web, Store"`; a range `default="10, 100"`, a text `default="dup"`. |
 
-`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](guides/query-engine.md#what-your-server-must-check).
+`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](reference/query-contract.md#what-your-server-must-check).
 
 === "Result"
     <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
@@ -921,7 +921,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <option-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></option-filter>
 ```
 
-How your server reads an option of your own: [Your own parameters](guides/query-engine.md#your-own-parameters).
+How your server reads an option of your own: [Your own parameters](reference/query-contract.md#your-own-parameters).
 
 ### What the viewer chooses to see
 
@@ -1124,7 +1124,7 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
 
 ### Source Cube
 
-Sends the queries of the page to the REST API of [Cube](guides/semantic-layers.md#cube), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
+Sends the queries of the page to the REST API of [Cube](reference/semantic-layers.md#cube), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
 
 ``` html
 <source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
@@ -1138,11 +1138,11 @@ Sends the queries of the page to the REST API of [Cube](guides/semantic-layers.m
     | `token` | A token written in the page, instead of `token-url`. Whoever reads the page can use it: public data only. |
     | `time-dimension` | The Cube time dimension of time series and periods, when Cube has several. |
 
-    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](guides/query-engine.md#your-own-parameters) as Cube filters. See [Cube from the browser](guides/semantic-layers.md#from-the-browser).
+    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](reference/query-contract.md#your-own-parameters) as Cube filters. See [Cube from the browser](reference/semantic-layers.md#from-the-browser).
 
 ### Source Supabase
 
-Sends the queries of the page to a [Supabase](guides/supabase.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
+Sends the queries of the page to a [Supabase](guides/connect.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
 
 ``` html
 <source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
@@ -1154,11 +1154,11 @@ Sends the queries of the page to a [Supabase](guides/supabase.md) project, from 
     | `url` | The project, `https://<project>.supabase.co`, or a PostgREST of your own. |
     | `anon-key` | The publishable key of the project (`sb_publishable_...`, or the legacy anon key). Public: it is sent as `apikey`, and gives no access to `bi.bi_query` by itself. Never the secret key (`sb_secret_...`): the tag refuses it. |
     | `token-url` | An address of your backend that answers `{"token": "..."}`: the JWT of the user, when the page has no supabase-js session. |
-    | `token` | The JWT of the user, set by the page (the [live demo](guides/supabase.md#the-live-demo) signs in with `fetch` and sets it), or written in the page for tests. |
+    | `token` | The JWT of the user, set by the page (the [live demo](reference/supabase.md#the-live-demo) signs in with `fetch` and sets it), or written in the page for tests. |
     | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
-    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/supabase.md).
+    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/connect.md).
 
 ## Explore a table
 

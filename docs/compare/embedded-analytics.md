@@ -69,7 +69,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 
 ## Cube Cloud { #cube-cloud }
 
-[Cube](https://cube.dev) is two things for BI Components. **Cube Core**, the open-source semantic layer, is an engine to sit on: the Python package and `<source-cube>` answer the components from it ([Cube](../guides/semantic-layers.md#cube)). That is not a choice between the two. **Cube Cloud** adds workbooks, dashboards, an analytics chat and agents, and embeds its dashboards and chat in your product: that is the alternative.
+[Cube](https://cube.dev) is two things for BI Components. **Cube Core**, the open-source semantic layer, is an engine to sit on: the Python package and `<source-cube>` answer the components from it ([Cube](../reference/semantic-layers.md#cube)). That is not a choice between the two. **Cube Cloud** adds workbooks, dashboards, an analytics chat and agents, and embeds its dashboards and chat in your product: that is the alternative.
 
 <div class="compare" markdown>
 

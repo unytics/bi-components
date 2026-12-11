@@ -82,7 +82,7 @@ In a chat, Streamlit or an MCP App, the dashboard is always in a sandbox.
 
 ## 3. Who answers?
 
-In a static page, a source tag tells the components where to send their queries. In a sandbox, the `resolveQuery` of the Host does. The rest of the page does not change. The four engines side by side, in one table, with the contract they answer: [Engines and modes](../guides/query-engine.md#engines-and-modes).
+In a static page, a source tag tells the components where to send their queries. In a sandbox, the `resolveQuery` of the Host does. The rest of the page does not change. The four engines side by side, in one table, with the contract they answer: [Engines and modes](../reference/query-contract.md#engines-and-modes).
 
 ### DuckDB-WASM, in the browser
 
@@ -102,7 +102,7 @@ A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expre
 
 ### Your backend
 
-One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/semantic-layers.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
+One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/connect.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
 
 === "Static"
 
@@ -120,7 +120,7 @@ One endpoint of yours, one `POST` per render. Behind it, any engine: a file of m
 
 ### Cube
 
-Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cube applies their rights. Closest example: [Cube](cube.md). [Guide](../guides/semantic-layers.md#cube)
+Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cube applies their rights. Closest example: [Cube](cube.md). [Guide](../reference/semantic-layers.md#cube)
 
 === "Static"
 
@@ -138,7 +138,7 @@ Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cu
 
 ### Supabase
 
-Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/supabase.md)
+Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/connect.md)
 
 === "Static"
 
@@ -154,4 +154,4 @@ Named measures answered by Postgres, from the browser, with the token of the sig
     --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
     ```
 
-The chats run on the FastAPI server. To put one on another engine, change its `resolveQuery` to one of the sandbox pieces above. Your own engine: [write a connector](../guides/engines.md).
+The chats run on the FastAPI server. To put one on another engine, change its `resolveQuery` to one of the sandbox pieces above. Your own engine: [write a connector](../reference/write-a-connector.md).

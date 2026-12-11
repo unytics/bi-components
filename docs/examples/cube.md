@@ -6,7 +6,7 @@ hide:
 
 # Cube: from the browser, or through your backend
 
-Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) · [Guide](../guides/semantic-layers.md#cube)
+Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) · [Guide](../reference/semantic-layers.md#cube)
 
 One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, as on this page, or [through your backend](#through-your-backend), whose server turns each query into a query of Cube and applies the rights of the viewer. Cube runs on Cloud Run, on the public sample orders of the examples ([its folder](https://github.com/unytics/bi-components/tree/main/docs/examples/cube)).
 
@@ -14,11 +14,11 @@ One dashboard on [Cube](https://cube.dev), asked in two ways: from the browser, 
 
 <span class="setup__tag">1 · Static page</span>
 
-The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API ([guide](../guides/semantic-layers.md#from-the-browser)).
+The components of this page send their queries straight to Cube, with no server of ours between them: `<source-cube>` turns each query into a query of Cube's REST API ([guide](../reference/semantic-layers.md#from-the-browser)).
 
-The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard of the [version through your backend](code/cube.md), as if written by someone else (a model, another user), in a frame with no network and no token: its page, the Host, asks Cube for each query of the frame, with the token of the viewer. Compared with this page, it has a `dashboard.html`, a `resolveQuery` that asks Cube (`createCubeEngine`), and `embedDashboard` ([how](../guides/semantic-layers.md#in-a-sandboxed-frame)). It runs on your machine, against this Cube.
+The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard of the [version through your backend](code/cube.md), as if written by someone else (a model, another user), in a frame with no network and no token: its page, the Host, asks Cube for each query of the frame, with the token of the viewer. Compared with this page, it has a `dashboard.html`, a `resolveQuery` that asks Cube (`createCubeEngine`), and `embedDashboard` ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)). It runs on your machine, against this Cube.
 
-**A public token, for public data only.** This page writes its tokens in the HTML, signed with the public secret of the example: anyone can read them and use them. That is fine for sample orders, never for your data. With your data, the page asks your backend for a short token signed for the viewer (`token-url`), and Cube applies its rules: see [Who sees what](../guides/semantic-layers.md#who-sees-what).
+**A public token, for public data only.** This page writes its tokens in the HTML, signed with the public secret of the example: anyone can read them and use them. That is fine for sample orders, never for your data. With your data, the page asks your backend for a short token signed for the viewer (`token-url`), and Cube applies its rules: see [Who sees what](../reference/semantic-layers.md#who-sees-what).
 
 <style>
 .md-typeset .grid.cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
@@ -28,7 +28,7 @@ The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard
 </style>
 
 <!-- The token of "Global HQ": no `countries` claim, every country. Signed with dev-secret-for-the-example. -->
-<!-- --8<-- [start:source] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md) -->
+<!-- --8<-- [start:source] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md) -->
 <source-cube url="https://unytics.io/bi-components/examples/cube-api/v1" token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM"></source-cube>
 <!-- --8<-- [end:source] -->
 <script>
@@ -85,7 +85,7 @@ The site runs this page. The sandbox source (`cube-sandbox`) shows the dashboard
 
 <data-table by="category" measure="revenue, net_revenue, orders, units, avg_order_value, discount_rate" sort-by="revenue desc"></data-table>
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../guides/semantic-layers.md#in-a-sandboxed-frame)).
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) uses this Cube too: choose Cube in its account menu: the page asks Cube for the dashboards a model writes, with the same tokens; their sandboxed frame has no network ([how](../reference/semantic-layers.md#in-a-sandboxed-frame)).
 
 The "Western Europe" token carries `"countries": ["France", "Germany", "Spain"]`: Cube adds them as a filter to every query (`queryRewrite` in [`cube.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/cube/cube.js)). The country filter of the page cannot show another country: the page would need another token.
 

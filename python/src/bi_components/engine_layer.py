@@ -1,6 +1,6 @@
 """What every engine that is not the measures engine needs, written once: the port of
 src/connectors/engine_layer.js, the same rules (tests/fixtures/engine_layer.json checks both). The Cube and
-MetricFlow engines use it. Guide: https://unytics.io/bi-components/guides/engines/
+MetricFlow engines use it. Guide: https://unytics.io/bi-components/reference/write-a-connector/
 
     from bi_components.engine_layer import answer_query, compose_answer, plan_queries
 

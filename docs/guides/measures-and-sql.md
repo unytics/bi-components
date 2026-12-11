@@ -11,7 +11,7 @@ A component asks for data in one of two languages. Both work everywhere, on a fi
 | What a model writes | Names, from the list you give it | One SQL expression per attribute, on the columns you list, never a whole query |
 | Example | [A model-written dashboard, on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/) | [A model-written dashboard, with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) |
 
-The two share the filters of the page: a click on a chart of named measures filters a chart of SQL expressions on the same table, and back. A third kind, a query by its name (`dashboard.query('category_mix')` in a script), keeps a whole query on your side: see [three kinds of queries](query-engine.md#three-kinds-of-queries).
+The two share the filters of the page: a click on a chart of named measures filters a chart of SQL expressions on the same table, and back. A third kind, a query by its name (`dashboard.query('category_mix')` in a script), keeps a whole query on your side: see [three kinds of queries](../reference/query-contract.md#three-kinds-of-queries).
 
 ## Which one, when
 
@@ -30,7 +30,7 @@ When you have no engine yet, a file of measures says what each name means, in on
 - the **validator** of dashboards, which knows the names and their synonyms;
 - a **model** writing dashboards, which reads what each measure means.
 
-It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](query-engine.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md), the package has that endpoint, with the same answers as the engine of this file.
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](query-engine.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](connect.md), the package has that endpoint, with the same answers as the engine of this file.
 
 ### The file
 
@@ -213,7 +213,7 @@ On a static page, the expressions run on DuckDB-WASM, on the file of the `<sourc
 <bar-chart table="orders" measure="sum(quantity) as items" by="strftime(date, '%A')"></bar-chart>
 ```
 
-`compare`, `time`, `sparkline` and histograms work on expressions too: see [Your metrics engine](query-engine.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
+`compare`, `time`, `sparkline` and histograms work on expressions too: see [Your metrics engine](../reference/query-contract.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
 
 ### On your API
 
@@ -223,12 +223,12 @@ The tag sends the expressions, and your engine checks them:
 { "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "dimensions": ["country"], "filters": { "channel": "Web" } }
 ```
 
-1. **Choose who gets it.** Accept `mode: "table"` on the tables you expose, for the users you choose: a profile that explores gets the expressions, another gets the measures only. An engine says it accepts them in its [capabilities](query-engine.md#capabilities), with the tables and their columns.
+1. **Choose who gets it.** Accept `mode: "table"` on the tables you expose, for the users you choose: a profile that explores gets the expressions, another gets the measures only. An engine says it accepts them in its [capabilities](../reference/query-contract.md#capabilities), with the tables and their columns.
 2. **Check each expression on the server.** A table you expose, its columns, safe functions, one expression each, no statement or sub-query. `compileSQL(spec, { tables })` in JavaScript and `compile_sql(spec, tables=...)` in Python check them and write the SQL. In Python, `check="ast"` also checks each expression on its syntax tree (below).
 3. **Apply the rights** as for any query: they are filters your engine adds, whatever the expression.
 4. **Mind the dialect.** The expressions are written for DuckDB. An engine that runs them on Snowflake or BigQuery writes the SQL in that dialect (`dialect="snowflake"`, below), or tells the model which dialect to write in its prompt.
 
-The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model; your engine is the security boundary. See [What your server must check](query-engine.md#what-your-server-must-check).
+The browser checks expressions before they leave a sandboxed frame: no statement, no sub-query, no unsafe function. That check gives a quick error to the author or the model; your engine is the security boundary. See [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
 ### The check on the syntax tree
 
@@ -280,7 +280,7 @@ With `check="ast"`, the SQL your database runs is written from the tree that was
 
 ## In a sandbox
 
-A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](sandbox.md) can accept all three, as [one endpoint](query-engine.md#one-endpoint-for-the-three-kinds) does:
+A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](sandbox.md) can accept all three, as [one endpoint](../reference/query-contract.md#one-endpoint-for-the-three-kinds) does:
 
 | `query.mode` | The dashboard wrote | Your part |
 |---|---|---|
