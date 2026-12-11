@@ -137,7 +137,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("source-cube", js)
         self.assertNotIn("connect:", js)
         self.assertEqual(playground.cube_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/src/connectors/cube.js")
-        self.assertEqual(playground.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.13.0/src/connectors/cube.js")
+        self.assertEqual(playground.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.14.0/src/connectors/cube.js")
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = artifact ? highlight(artifact.html.trim()) : ""', js)
         self.assertIn("return escapeHtml(source)", js)

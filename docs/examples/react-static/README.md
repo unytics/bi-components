@@ -8,7 +8,7 @@ The site runs the sandbox version: <https://unytics.io/bi-components/examples/re
 
 ## Run it
 
-From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.13.0"`), build the library:
+From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.14.0"`), build the library:
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/

@@ -321,8 +321,8 @@ def test_the_reference_says_how_to_write_a_live_dashboard_in_a_claude_artifact()
 # --- save_artifact, and the page of a saved artifact ---
 
 ARTIFACT = (
-    '<script src="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js" defer></script>\n'
-    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/layout.css">\n'
+    '<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>\n'
+    '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/layout.css">\n'
     '<period-filter default="this_month"></period-filter>\n<value-filter dimension="country"></value-filter>\n'
     '<score-card measure="revenue"></score-card>\n<bar-chart measure="revenue" by="category"></bar-chart>\n'
     '<source-view name="web" date-column="date">select date, country, revenue from orders where channel = \'Web\'</source-view>\n'

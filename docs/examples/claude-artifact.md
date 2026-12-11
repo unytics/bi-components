@@ -9,7 +9,7 @@ A Claude artifact is a page of claude.ai. With the MCP server of the [MCP App ex
 The tags of a live dashboard, on the named measures of the server (`revenue`, `orders`, `avg_order_value`...; dimensions `country`, `channel`, `category`), and one script line at an exact version of the library. No source tag: in Claude, `bi-components.js` finds `window.claude` and sends the queries to `run_queries`.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
 
 <h1>Sales</h1>
 <period-filter default="this_month"></period-filter>
