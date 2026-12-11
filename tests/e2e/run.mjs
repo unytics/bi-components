@@ -5857,6 +5857,47 @@ await check('source-table · gzip, Parquet without extension, time zones, a 503 
   await page.close();
 });
 
+await check('bar-chart horizontal: the title of the dimension stays inside the chart when it is wider than the labels', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/axis_titles.html`);
+  await settle(page);
+  // The box of each text drawn in the canvas of a chart, in pixels of the canvas
+  const texts = (id) => page.evaluate((selector) => {
+    const chart = window.bic.find(selector).chart;
+    const boxes = [];
+    chart.getZr().storage.traverse((element) => {
+      if (element.style?.text) {
+        const box = element.getBoundingRect().clone();
+        box.applyTransform(element.getComputedTransform());
+        boxes.push({ text: element.style.text, left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height });
+      }
+    });
+    const grid = chart.getModel().getComponent('grid').coordinateSystem.getRect();
+    return { width: chart.getWidth(), height: chart.getHeight(), grid: { left: grid.x, top: grid.y }, boxes };
+  }, `#${id}`);
+  for (const id of ['long-title', 'short-title', 'legend']) {
+    step(id);
+    const { width, height, grid, boxes } = await texts(id);
+    const title = boxes.find((box) => box.text === (id === 'short-title' ? 'country' : 'country_of_delivery_of_the_order'));
+    assert.ok(title, `${id}: no title on the axis of the labels`);
+    // Whole, inside the canvas (it was cut at its left edge: "_order"), above the bars, ending at the axis line
+    assert.ok(title.left >= 0 && title.right <= width && title.top >= 0, `${id}: ${JSON.stringify(title)} outside ${width}x${height}`);
+    assert.ok(title.bottom <= grid.top && Math.abs(title.right - grid.left) < 2, `${id}: ${JSON.stringify(title)} not above the labels (grid ${JSON.stringify(grid)})`);
+    // No text overlaps the title (the legend above it)
+    for (const box of boxes.filter((other) => other !== title)) {
+      const overlaps = box.left < title.right && title.left < box.right && box.top < title.bottom && title.top < box.bottom;
+      assert.ok(!overlaps, `${id}: "${box.text}" over the title`);
+    }
+  }
+  // The room of the plot does not change when the title is shorter than the labels
+  const short = await texts('short-title');
+  assert.equal(Math.round(short.grid.top), 30);
+  // Vertical bars keep their layout
+  const vertical = await texts('vertical');
+  assert.deepEqual([Math.round(vertical.grid.top), vertical.boxes.find((box) => box.text === 'revenue').top >= 0], [30, true]);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('source-table · DuckDB-WASM blocked by the security policy of the page: an error in French, never a skeleton forever', async () => {
   for (const claude of [false, true]) {
     step(claude ? 'in a Claude artifact' : 'in a page of its own');
