@@ -153,7 +153,7 @@ const dashboard = embedDashboard(container, { html, resolveQuery: engine.resolve
 
 The same HTML gives the same figures as in a page of its own: the engine is the one of `<source-table>` (format, gzip, retries, time zones, named measures, messages), and the frame gets the dashboard without its `<source-table>` and `<source-view>`. Its queries reach only the tables of that dashboard, with their columns and safe SQL functions (`validateTableSpec`). Scripts of the dashboard still run in the frame, without network nor access to your page.
 
-**One Host, many dashboards.** A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays.
+**One Host, many dashboards.** A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays. [Open Data Analytics](https://opendata.unytics.io) is a gallery built this way.
 
 ``` js
 async function show(entry) {                       // entry: { html, url } of a dashboard

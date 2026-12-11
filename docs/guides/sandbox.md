@@ -74,5 +74,6 @@ Then check again on your server: the Host runs in the viewer's browser.
 | Theme and layout of the frame | [Customization](customization.md#in-a-sandboxed-frame) |
 | Selection in the address, links, print, events | [`embedDashboard` options](../reference/embed-dashboard.md) |
 | Answer in the browser with DuckDB-WASM or Cube | [Engines in the Host](../reference/embed-dashboard.md#engines-in-the-host) |
+| Show many dashboards in one Host, as [Open Data Analytics](https://opendata.unytics.io) does | [One Host, many dashboards](../reference/embed-dashboard.md#engines-in-the-host) |
 | Make a model write the dashboard | [Generative AI](generative-ai.md) |
 | What the sandbox guarantees | [Security model](security.md) |

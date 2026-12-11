@@ -23,6 +23,8 @@ nav:
       - Sales dashboard · static: examples/code/sales-dashboard.md
       - Sales dashboard · sandbox: examples/code/sales-dashboard-sandbox.md
       - Metrics explorer · static: examples/code/metrics-explorer.md
+    - A complete app:
+      - Open Data Analytics · sandbox: https://opendata.unytics.io
     - By engine:
       - Conference proposals · static: examples/conference-proposals.md
       - Named measures · sandbox: examples/code/sandbox-semantic-layer.md
