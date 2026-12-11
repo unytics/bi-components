@@ -18,7 +18,7 @@ Your app owns the dashboard and the browser answers its queries. Svelte needs no
 
 ## Run it locally
 
-From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.14.0"`):
+From a clone of the repository (the app takes BI Components from it, `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.14.1"`):
 
 ```bash
 npm ci && npm run build                      # at the root: dist/

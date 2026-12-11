@@ -47,7 +47,7 @@ Reopened tomorrow, the chart shows the figures the model read. It asks for nothi
 Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.1/dist/bi-components.js" defer></script>
 <period-filter default="this_month"></period-filter>
 <value-filter dimension="country"></value-filter>
 <bi-row>

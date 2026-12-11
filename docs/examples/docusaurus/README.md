@@ -18,7 +18,7 @@ Charts in your documentation, from the same file of measures as the definitions 
 
 ## Run it locally
 
-From a clone of the repository (the site takes BI Components from it, `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.14.0"`):
+From a clone of the repository (the site takes BI Components from it, `"bi-components": "file:../../.."`; in your site, `"bi-components": "1.14.1"`):
 
 ```bash
 npm ci && npm run build                          # at the root: dist/
