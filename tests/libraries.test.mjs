@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { LIBRARIES, LIBRARY_FILES, createLoader, fallbackNotice, librariesFolder, libraryOn, libraryUrl, loadError } from '../src/libraries.js';
 import { installed, leaveImportsToTheBrowser, sizeProblem } from '../scripts/build.mjs';
 
-const FOLDER = 'https://cdn.test/npm/bi-components@1.12.0/dist/';
+const FOLDER = 'https://cdn.test/npm/bi-components@1.13.0/dist/';
 
 // A window, and a loadScript that "runs" a script by setting its global, after a turn of the event loop
 function fakePage({ fail = [] } = {}) {

@@ -8,7 +8,7 @@ Live: <https://unytics.io/bi-components/examples/react-sandbox/>. What each file
 
 ## Run it
 
-From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.12.0"`), build the library, then start the FastAPI server:
+From a clone of the repository (the app takes BI Components from it: `"bi-components": "file:../../.."`; in your app, `"bi-components": "1.13.0"`), build the library, then start the FastAPI server:
 
 ```bash
 npm ci && npm run build                                          # at the root: dist/

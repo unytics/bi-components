@@ -40,7 +40,7 @@ REPO_ROOT = HERE.parents[2]
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
 # The build of the main branch, published with the documentation. A released version is on npm, so also at
-# https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js
+# https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js
 COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme
