@@ -41,6 +41,15 @@ class AppsTest(unittest.TestCase):
             self.assertFalse((site / "examples/react-sandbox/bi-components").exists())
             self.assertEqual(versioned_library.check_apps(site), [])
 
+    def test_a_fragment_the_app_serves_as_a_file_is_not_a_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.site(tmp)
+            fragment = "<!-- The reference dashboard -->\n<dashboard-layout><bar-chart measure=\"revenue\"></bar-chart></dashboard-layout>\n"
+            (site / "examples/react-sandbox/dashboard.html").write_text(fragment)
+            self.assertTrue(versioned_library.publish_app(site, "examples/react-sandbox", f"{versioned_library.FOLDER}/0123456789ab"))
+            self.assertEqual((site / "examples/react-sandbox/dashboard.html").read_text(), fragment)
+            self.assertEqual(versioned_library.check_apps(site), [])
+
     def test_each_prerendered_page_of_an_app_names_the_folder_from_where_it_is(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = self.site(tmp)

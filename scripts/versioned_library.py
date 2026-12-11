@@ -212,10 +212,18 @@ def publish(site: Path, dist: Path = ROOT / "dist", keep_from: str | None = None
     return name
 
 
+HTML_DOCUMENT = re.compile(r"<html[\s>]", re.IGNORECASE)
+
+
 def _app_pages(site: Path, app: str) -> list[Path]:
     """The HTML pages of an app: index.html, and the other prerendered pages of a SvelteKit app (one per route) or
-    of the Docusaurus site (revenue/index.html, 404.html)."""
-    return sorted(path for path in (site / app).rglob("*.html") if APP_LIBRARY not in path.relative_to(site / app).parts[:1])
+    of the Docusaurus site (revenue/index.html, 404.html). A fragment the app serves as a file, such as the
+    reference dashboard of the examples in the static files of the Docusaurus site, is not a page."""
+    return sorted(
+        path
+        for path in (site / app).rglob("*.html")
+        if APP_LIBRARY not in path.relative_to(site / app).parts[:1] and HTML_DOCUMENT.search(path.read_text(encoding="utf-8"))
+    )
 
 
 def _app_target(content: str, app: str, page: str, folder: str) -> str:
