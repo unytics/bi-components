@@ -3209,11 +3209,11 @@
 <tbody>
 <tr>
 <td><code>setState(partial)</code></td>
-<td>Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded.</td>
+<td>Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded: <code>setState({ theme: { mode: 'dark' } })</code> changes the theme of the frame as it is.</td>
 </tr>
 <tr>
 <td><code>load(html, state)</code></td>
-<td>Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by <code>state</code>. Answers to the previous dashboard never reach the new one.</td>
+<td>Shows another dashboard in the same iframe, without reloading the Host page. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by <code>state</code>. Answers to the previous dashboard never reach the new one. With <a href="#createduckdbenginesettings"><code>createDuckDBEngine</code></a>, call <code>engine.load(html)</code> first.</td>
 </tr>
 <tr>
 <td><code>configure(rules)</code></td>
@@ -3238,6 +3238,87 @@
 <tr>
 <td><code>destroy()</code></td>
 <td>Removes the iframe and stops listening.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="createduckdbenginesettings"><code>createDuckDBEngine(settings)</code><a class="headerlink" href="#createduckdbenginesettings" title="Permanent link">¶</a></h3>
+<p>DuckDB-WASM in the Host page, for dashboards written with <a href="../../components/"><code>&lt;source-table&gt;</code></a> and <code>&lt;source-view&gt;</code>: the frame has no network, so the Host loads their files and answers the frame with the engine of a page of its own (same download, format detection, gzip, retries and time zones, same SQL, same named measures, same messages). The same HTML gives the same figures in a page of its own and in <code>embedDashboard</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">createDuckDBEngine</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDuckDBEngine</span><span class="p">();</span>
+<span class="nx">engine</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://example.com/artifacts/sales/'</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">resolveQuery</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// Another dashboard, without reloading the page: DuckDB-WASM stays started, the tables already loaded are kept</span>
+<span class="nx">engine</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">otherHtml</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://example.com/artifacts/stocks/'</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">dashboard</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">otherHtml</span><span class="p">);</span>
+</code></pre></div>
+<p><code>createDuckDBEngine</code> is in <code>bi-components-host.js</code>; the engine itself is <code>bi-components-duckdb.js</code>, next to it (24 kB compressed, also <code>import { createDuckDBEngine } from 'bi-components/duckdb'</code>), imported when the first engine is created. DuckDB-WASM is downloaded from jsDelivr when the first dashboard declares a table: never with these files, never in a frame (<code>embedDashboard</code> removes <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> from what it sends to the frame).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxBytes</code></td>
+<td>What the tables no dashboard uses may hold before the least recently used are dropped: the size of their files once unzipped, 256 MB by default (DuckDB keeps each file in the memory of the page). <code>Infinity</code>: never on its own.</td>
+</tr>
+<tr>
+<td><code>lang</code></td>
+<td>The language of the messages (<code>'fr'</code>); by default that of the Host page.</td>
+</tr>
+<tr>
+<td><code>timeoutMs</code></td>
+<td>How long a query waits for its table (30 s).</td>
+</tr>
+<tr>
+<td><code>fetch</code></td>
+<td>The function that downloads the files, for headers of your own.</td>
+</tr>
+<tr>
+<td><code>db</code></td>
+<td>A DuckDB-WASM database you instantiated yourself (<code>AsyncDuckDB</code>, for instance self-hosted), in place of the one from jsDelivr.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>load(html, { base, lang })</code></td>
+<td>Reads the <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code> of the dashboard and loads them; <code>base</code> is the address their files are relative to (the Host page by default). The same name with the same file (address, <code>format</code>, <code>columns</code>, <code>date-column</code>, <code>measures-file</code>) is kept as it is, not downloaded again; the same name with another file replaces the table, and a query asked meanwhile gets the new one. A table that failed is loaded again. Resolves once all are ready or failed: <code>{ tables, views, errors: [{ name, message }] }</code>. No need to wait for it: each query waits for its table.</td>
+</tr>
+<tr>
+<td><code>resolveQuery(query)</code></td>
+<td>The <code>resolveQuery</code> of <code>embedDashboard</code>. It reaches only the tables and views of the last <code>load</code>, refuses any column or function outside them (<code>validateTableSpec</code>), and answers as in a page of its own: <code>{ rows, meta }</code>, with <code>meta.sql</code>. Errors (a file that cannot be downloaded, DuckDB-WASM that cannot start) are thrown with the message a page of its own shows, and appear in the component that asked.</td>
+</tr>
+<tr>
+<td><code>query(query, { names, options, timeoutMs })</code></td>
+<td>The same, with <code>names</code> (the tables and views it may reach) and <code>options</code> (<code>dashboard.state.options</code>, for the <code>params</code> of a file of measures).</td>
+</tr>
+<tr>
+<td><code>retain(names)</code></td>
+<td>Keeps these tables and views, drops every other one.</td>
+</tr>
+<tr>
+<td><code>sql(text)</code></td>
+<td>Raw SQL, for your own code; never give it to a frame.</td>
+</tr>
+<tr>
+<td><code>tables</code></td>
+<td><code>[{ name, kind, url, bytes, ready, error }]</code>.</td>
+</tr>
+<tr>
+<td><code>starts</code></td>
+<td>How many times DuckDB-WASM was started: 1, unless a start failed and a later <code>load</code> tried again.</td>
 </tr>
 </tbody>
 </table>

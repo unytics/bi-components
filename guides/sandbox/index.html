@@ -3017,7 +3017,26 @@
 <h2 id="6-give-dashboards-a-look">6. Give dashboards a look<a class="headerlink" href="#6-give-dashboards-a-look" title="Permanent link">¶</a></h2>
 <p id="a-css-framework-for-generated-dashboards">The Host decides the look, the dashboard never does. Each frame gets <code>layout.css</code>, which lays out the tags in reading order (the model writes no CSS and no class: <code>&lt;bi-row&gt;</code> puts charts side by side), then your theme file and stylesheets (<code>resources</code>), your rules (<code>css</code>), <code>theme</code> and <code>lang</code>. Leave <code>layout.css</code> out with <code>layout: false</code>, or give the frames a CSS framework the model knows. Every option, with examples: <a href="../customization/#in-a-sandboxed-frame">Theme, layout, formats, language: in a sandboxed frame</a>.</p>
 <h2 id="an-engine-in-the-browser-duckdb-wasm-cube">An engine in the browser: DuckDB-WASM, Cube<a class="headerlink" href="#an-engine-in-the-browser-duckdb-wasm-cube" title="Permanent link">¶</a></h2>
-<p>The frame never calls an engine itself, even one that runs in the browser. Your page does, in <code>resolveQuery</code>, after the checks of <code>embedDashboard</code>. With Cube, the token of the viewer stays on your page:</p>
+<p>The frame never calls an engine itself, even one that runs in the browser. Your page does, in <code>resolveQuery</code>, after the checks of <code>embedDashboard</code>.</p>
+<h3 id="duckdb-wasm-dashboards-with-source-table">DuckDB-WASM: dashboards with <code>&lt;source-table&gt;</code><a class="headerlink" href="#duckdb-wasm-dashboards-with-source-table" title="Permanent link">¶</a></h3>
+<p>A dashboard written for a page of its own reads its files with <code>&lt;source-table&gt;</code> (and <code>&lt;source-view&gt;</code>). In a frame, it cannot: no network. <code>createDuckDBEngine</code> runs DuckDB-WASM in your page instead, loads the tables each dashboard declares, and answers its frame:</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">,</span><span class="w"> </span><span class="nx">createDuckDBEngine</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components'</span><span class="p">;</span><span class="w">   </span><span class="c1">// dist/bi-components-host.js</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDuckDBEngine</span><span class="p">();</span>
+<span class="nx">engine</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="nx">artifactUrl</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// its files are relative to the dashboard</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">dashboard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="p">(</span><span class="nx">container</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">engine</span><span class="p">.</span><span class="nx">resolveQuery</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>The same HTML gives the same figures as in a page of its own: the engine is the one of <code>&lt;source-table&gt;</code> (format, gzip, retries, time zones, named measures, messages), and the frame gets the dashboard without its <code>&lt;source-table&gt;</code> and <code>&lt;source-view&gt;</code>. Its queries reach only the tables of that dashboard, with their columns and safe SQL functions (<code>validateTableSpec</code>). Scripts of the dashboard still run in the frame, without network nor access to your page.</p>
+<p><strong>One Host, many dashboards.</strong> A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays.</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">show</span><span class="p">(</span><span class="nx">entry</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// entry: { html, url } of a dashboard</span>
+<span class="w">  </span><span class="nx">engine</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">html</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="nx">entry</span><span class="p">.</span><span class="nx">url</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">html</span><span class="p">);</span><span class="w">                      </span><span class="c1">// the same iframe; answers to the previous dashboard are dropped</span>
+<span class="p">}</span>
+<span class="nx">darkToggle</span><span class="p">.</span><span class="nx">onchange</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">setState</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">checked</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'dark'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'light'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p><code>dashboard.destroy()</code> then a new <code>embedDashboard</code> works as well; the engine is the page's, not the frame's. Tables no dashboard uses are dropped, least recently used first, past 256 MB of files (<code>createDuckDBEngine({ maxBytes })</code>), or when you say so (<code>engine.retain(names)</code>). See <a href="../api/#createduckdbenginesettings"><code>createDuckDBEngine</code></a> and the <a href="../../examples/sandbox-direct-queries/">direct SQL example</a>.</p>
+<h3 id="cube">Cube<a class="headerlink" href="#cube" title="Permanent link">¶</a></h3>
+<p>With Cube, the token of the viewer stays on your page:</p>
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createCubeEngine</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'bi-components/cube'</span><span class="p">;</span>
 
 <span class="kd">const</span><span class="w"> </span><span class="nx">cube</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createCubeEngine</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://cube.example.com/cubejs-api/v1'</span><span class="p">,</span><span class="w"> </span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="nx">tokenOfTheViewer</span><span class="w"> </span><span class="p">});</span>
@@ -3026,11 +3045,11 @@
 <span class="w">  </span><span class="nx">resolveQuery</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">cube</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="nx">spec</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">state</span><span class="p">.</span><span class="nx">options</span><span class="w"> </span><span class="p">}),</span>
 <span class="p">});</span>
 </code></pre></div>
-<p>The frame keeps <code>connect-src 'none'</code>. See <a href="../semantic-layers/#in-a-sandboxed-frame">Cube: in a sandboxed frame</a>, and <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries"><code>docs/examples/sandbox-direct-queries</code></a> for DuckDB-WASM.</p>
+<p>The frame keeps <code>connect-src 'none'</code>. See <a href="../semantic-layers/#in-a-sandboxed-frame">Cube: in a sandboxed frame</a>.</p>
 <h2 id="what-a-dashboard-can-and-cannot-do">What a dashboard can and cannot do<a class="headerlink" href="#what-a-dashboard-can-and-cannot-do" title="Permanent link">¶</a></h2>
 <p>It can ask for what your engine allows, show anything in its frame and run scripts with ECharts. It cannot read your page, send data to another server, or see more rows than its viewer may. What the sandbox guarantees, the attacks it was tested against, and what remains your application's job: <a href="../security/">Security model</a>.</p>
 <h2 id="the-files">The files<a class="headerlink" href="#the-files" title="Permanent link">¶</a></h2>
-<p>A Host uses five files, in one folder, and loads only the first itself:</p>
+<p>A Host uses these files, in one folder, and loads only the first two itself:</p>
 <table>
 <thead>
 <tr>
@@ -3042,8 +3061,13 @@
 <tbody>
 <tr>
 <td><code>bi-components-host.js</code></td>
-<td>In your page: <code>embedDashboard</code>, <code>restrictFilters</code>, <code>validateTableSpec</code></td>
-<td>59 kB</td>
+<td>In your page: <code>embedDashboard</code>, <code>restrictFilters</code>, <code>validateTableSpec</code>, <code>createDuckDBEngine</code></td>
+<td>60 kB</td>
+</tr>
+<tr>
+<td><code>bi-components-duckdb.js</code></td>
+<td>In your page, with the first <code>createDuckDBEngine()</code>: the engine of <code>&lt;source-table&gt;</code> (DuckDB-WASM itself comes from jsDelivr)</td>
+<td>24 kB</td>
 </tr>
 <tr>
 <td><code>bi-components.js</code></td>
@@ -3079,7 +3103,7 @@
 <ul>
 <li><a href="https://unytics.io/bi-components/examples/playground/">Playground</a>: a chat product, with dashboards laid out by <code>layout.css</code>, viewer profiles, and a hostile dashboard being stopped.</li>
 <li><a href="../../examples/sandbox-semantic-layer/">A model-written dashboard, on named measures</a>: a static page with a live view of the messages between the frame and the Host.</li>
-<li><a href="../../examples/sandbox-direct-queries/">A model-written dashboard, with direct SQL</a>: SQL expressions from the frame, checked then run by the Host.</li>
+<li><a href="../../examples/sandbox-direct-queries/">A model-written dashboard, with direct SQL</a>: a dashboard with <code>&lt;source-table&gt;</code>, its SQL expressions checked then run by DuckDB-WASM in the Host (<code>createDuckDBEngine</code>).</li>
 <li><a href="https://unytics.io/bi-components/examples/streamlit/">In a Streamlit app</a>: a conversation with the tools of an MCP server, each visual in a frame of its own, and a sandboxed dashboard among native widgets.</li>
 <li><a href="../../examples/ai-sdk/">A chat on the Vercel AI SDK</a>: a dashboard as the result of a tool, in a React app.</li>
 <li><a href="../mcp-apps/#run-the-example">An MCP App</a>: a dashboard in the conversation of Claude or ChatGPT.</li>

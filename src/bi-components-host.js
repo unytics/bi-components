@@ -39,7 +39,39 @@ export { validateDashboard } from './validate.js';
 export { dashboardToHtml, dashboardFromHtml, validateDashboardJson, dashboardJsonSchema, DashboardJsonError } from './dashboard_json.js';
 // <source-view> in a sandboxed dashboard: extractViews(html) gives { html, views } for your server, which checks and
 // runs the views (bi_components.views). embedDashboard never sends them to the frame.
-export { extractViews } from './views.js';
+export { extractViews, extractSourceTables } from './views.js';
+// <source-table> in a sandboxed dashboard: DuckDB-WASM in the Host page, which loads the tables of each dashboard
+// (engine.load(html)) and answers its frame (resolveQuery: engine.resolveQuery). DuckDB-WASM itself is downloaded
+// from jsDelivr when the first table needs it, never with this file.
+//
+//   const engine = createDuckDBEngine();
+//   engine.load(html, { base });                                 // the <source-table> and <source-view> of the dashboard
+//   embedDashboard(container, { html, resolveQuery: engine.resolveQuery });
+//
+// The engine (bi-components-duckdb.js, next to this file) is imported with its first call: this file stays small.
+const DUCKDB_ENGINE = new URL('./bi-components-duckdb.js', import.meta.url).href;
+export function createDuckDBEngine(settings = {}) {
+  let engine;
+  const real = () => {
+    engine ??= import(DUCKDB_ENGINE).then((module) => module.createDuckDBEngine(settings));
+    return engine;
+  };
+  let loaded = null;
+  real().then((created) => { loaded = created; }, () => {});
+  return {
+    load: async (html, options) => (await real()).load(html, options),
+    resolveQuery: async (spec) => (await real()).resolveQuery(spec),
+    query: async (spec, options) => (await real()).query(spec, options),
+    retain: async (names) => (await real()).retain(names),
+    sql: async (text) => (await real()).sql(text),
+    get tables() {
+      return loaded ? loaded.tables : [];
+    },
+    get starts() {
+      return loaded ? loaded.starts : 0;
+    },
+  };
+}
 // What the engine accepts, asked once ({ mode: 'capabilities' }), for validateDashboard(html, { capabilities }).
 // null for an engine that does not answer: it keeps working, nothing more is checked.
 export { fetchCapabilities } from './capabilities.js';

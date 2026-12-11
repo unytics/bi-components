@@ -5573,7 +5573,37 @@ The Host decides the look, the dashboard never does. Each frame gets `layout.css
 
 ## An engine in the browser: DuckDB-WASM, Cube
 
-The frame never calls an engine itself, even one that runs in the browser. Your page does, in `resolveQuery`, after the checks of `embedDashboard`. With Cube, the token of the viewer stays on your page:
+The frame never calls an engine itself, even one that runs in the browser. Your page does, in `resolveQuery`, after the checks of `embedDashboard`.
+
+### DuckDB-WASM: dashboards with `<source-table>`
+
+A dashboard written for a page of its own reads its files with `<source-table>` (and `<source-view>`). In a frame, it cannot: no network. `createDuckDBEngine` runs DuckDB-WASM in your page instead, loads the tables each dashboard declares, and answers its frame:
+
+``` js
+import { embedDashboard, createDuckDBEngine } from 'bi-components';   // dist/bi-components-host.js
+
+const engine = createDuckDBEngine();
+engine.load(html, { base: artifactUrl });   // its files are relative to the dashboard
+const dashboard = embedDashboard(container, { html, resolveQuery: engine.resolveQuery });
+```
+
+The same HTML gives the same figures as in a page of its own: the engine is the one of `<source-table>` (format, gzip, retries, time zones, named measures, messages), and the frame gets the dashboard without its `<source-table>` and `<source-view>`. Its queries reach only the tables of that dashboard, with their columns and safe SQL functions (`validateTableSpec`). Scripts of the dashboard still run in the frame, without network nor access to your page.
+
+**One Host, many dashboards.** A gallery shows one dashboard after another without reloading the page: load the next one in the engine, then in the same frame. DuckDB-WASM starts once; a table another dashboard already loaded with the same file stays as it is; the same name with another file replaces it; the theme stays.
+
+``` js
+async function show(entry) {                       // entry: { html, url } of a dashboard
+  engine.load(entry.html, { base: entry.url });
+  dashboard.load(entry.html);                      // the same iframe; answers to the previous dashboard are dropped
+}
+darkToggle.onchange = (event) => dashboard.setState({ theme: { mode: event.target.checked ? 'dark' : 'light' } });
+```
+
+`dashboard.destroy()` then a new `embedDashboard` works as well; the engine is the page's, not the frame's. Tables no dashboard uses are dropped, least recently used first, past 256 MB of files (`createDuckDBEngine({ maxBytes })`), or when you say so (`engine.retain(names)`). See [`createDuckDBEngine`](api.md#createduckdbenginesettings) and the [direct SQL example](../examples/sandbox-direct-queries/index.html).
+
+### Cube
+
+With Cube, the token of the viewer stays on your page:
 
 ``` js
 import { createCubeEngine } from 'bi-components/cube';
@@ -5585,7 +5615,7 @@ const dashboard = embedDashboard(container, {
 });
 ```
 
-The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame), and [`docs/examples/sandbox-direct-queries`](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries) for DuckDB-WASM.
+The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame).
 
 ## What a dashboard can and cannot do
 
@@ -5593,11 +5623,12 @@ It can ask for what your engine allows, show anything in its frame and run scrip
 
 ## The files
 
-A Host uses five files, in one folder, and loads only the first itself:
+A Host uses these files, in one folder, and loads only the first two itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec` | 59 kB |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine` | 60 kB |
+| `bi-components-duckdb.js` | In your page, with the first `createDuckDBEngine()`: the engine of `<source-table>` (DuckDB-WASM itself comes from jsDelivr) | 24 kB |
 | `bi-components.js` | In each frame: the components | 118 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
@@ -5616,7 +5647,7 @@ Examples of this setup:
 
 - [Playground](https://unytics.io/bi-components/examples/playground/): a chat product, with dashboards laid out by `layout.css`, viewer profiles, and a hostile dashboard being stopped.
 - [A model-written dashboard, on named measures](../examples/sandbox-semantic-layer/index.html): a static page with a live view of the messages between the frame and the Host.
-- [A model-written dashboard, with direct SQL](../examples/sandbox-direct-queries/index.html): SQL expressions from the frame, checked then run by the Host.
+- [A model-written dashboard, with direct SQL](../examples/sandbox-direct-queries/index.html): a dashboard with `<source-table>`, its SQL expressions checked then run by DuckDB-WASM in the Host (`createDuckDBEngine`).
 - [In a Streamlit app](https://unytics.io/bi-components/examples/streamlit/): a conversation with the tools of an MCP server, each visual in a frame of its own, and a sandboxed dashboard among native widgets.
 - [A chat on the Vercel AI SDK](../examples/ai-sdk.md): a dashboard as the result of a tool, in a React app.
 - [An MCP App](mcp-apps.md#run-the-example): a dashboard in the conversation of Claude or ChatGPT.
@@ -10379,10 +10410,11 @@ Their weight, in version 1.13.0:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| `bi-components.js` | 360 kB | 118 kB |
+| `bi-components.js` | 361 kB | 118 kB |
 | `echarts.js` | 1,122 kB | 369 kB |
 | `ssf.js` | 24 kB | 8 kB |
-| `bi-components-host.js` | 166 kB | 59 kB |
+| `bi-components-host.js` | 167 kB | 60 kB |
+| `bi-components-duckdb.js` | 69 kB | 24 kB |
 | `layout.css` | 18 kB | 3 kB |
 | `conversation.css` | 15 kB | 4 kB |
 
@@ -10984,14 +11016,50 @@ An unknown option is refused, with the list of those that exist.
 
 | | |
 |---|---|
-| `setState(partial)` | Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded. |
-| `load(html, state)` | Shows another dashboard. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. |
+| `setState(partial)` | Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded: `setState({ theme: { mode: 'dark' } })` changes the theme of the frame as it is. |
+| `load(html, state)` | Shows another dashboard in the same iframe, without reloading the Host page. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. With [`createDuckDBEngine`](#createduckdbenginesettings), call `engine.load(html)` first. |
 | `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
 | `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
 | `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
 | `state` | The current state, including what the viewer selected. |
 | `iframe` | The element it created. |
 | `destroy()` | Removes the iframe and stops listening. |
+
+### `createDuckDBEngine(settings)`
+
+DuckDB-WASM in the Host page, for dashboards written with [`<source-table>`](../components.md) and `<source-view>`: the frame has no network, so the Host loads their files and answers the frame with the engine of a page of its own (same download, format detection, gzip, retries and time zones, same SQL, same named measures, same messages). The same HTML gives the same figures in a page of its own and in `embedDashboard`.
+
+``` js
+import { embedDashboard, createDuckDBEngine } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const engine = createDuckDBEngine();
+engine.load(html, { base: 'https://example.com/artifacts/sales/' });
+const dashboard = embedDashboard(container, { html, resolveQuery: engine.resolveQuery });
+
+// Another dashboard, without reloading the page: DuckDB-WASM stays started, the tables already loaded are kept
+engine.load(otherHtml, { base: 'https://example.com/artifacts/stocks/' });
+dashboard.load(otherHtml);
+```
+
+`createDuckDBEngine` is in `bi-components-host.js`; the engine itself is `bi-components-duckdb.js`, next to it (24 kB compressed, also `import { createDuckDBEngine } from 'bi-components/duckdb'`), imported when the first engine is created. DuckDB-WASM is downloaded from jsDelivr when the first dashboard declares a table: never with these files, never in a frame (`embedDashboard` removes `<source-table>` and `<source-view>` from what it sends to the frame).
+
+| Setting | |
+|---|---|
+| `maxBytes` | What the tables no dashboard uses may hold before the least recently used are dropped: the size of their files once unzipped, 256 MB by default (DuckDB keeps each file in the memory of the page). `Infinity`: never on its own. |
+| `lang` | The language of the messages (`'fr'`); by default that of the Host page. |
+| `timeoutMs` | How long a query waits for its table (30 s). |
+| `fetch` | The function that downloads the files, for headers of your own. |
+| `db` | A DuckDB-WASM database you instantiated yourself (`AsyncDuckDB`, for instance self-hosted), in place of the one from jsDelivr. |
+
+| Method | |
+|---|---|
+| `load(html, { base, lang })` | Reads the `<source-table>` and `<source-view>` of the dashboard and loads them; `base` is the address their files are relative to (the Host page by default). The same name with the same file (address, `format`, `columns`, `date-column`, `measures-file`) is kept as it is, not downloaded again; the same name with another file replaces the table, and a query asked meanwhile gets the new one. A table that failed is loaded again. Resolves once all are ready or failed: `{ tables, views, errors: [{ name, message }] }`. No need to wait for it: each query waits for its table. |
+| `resolveQuery(query)` | The `resolveQuery` of `embedDashboard`. It reaches only the tables and views of the last `load`, refuses any column or function outside them (`validateTableSpec`), and answers as in a page of its own: `{ rows, meta }`, with `meta.sql`. Errors (a file that cannot be downloaded, DuckDB-WASM that cannot start) are thrown with the message a page of its own shows, and appear in the component that asked. |
+| `query(query, { names, options, timeoutMs })` | The same, with `names` (the tables and views it may reach) and `options` (`dashboard.state.options`, for the `params` of a file of measures). |
+| `retain(names)` | Keeps these tables and views, drops every other one. |
+| `sql(text)` | Raw SQL, for your own code; never give it to a frame. |
+| `tables` | `[{ name, kind, url, bytes, ready, error }]`. |
+| `starts` | How many times DuckDB-WASM was started: 1, unless a start failed and a later `load` tried again. |
 
 ### `restrictFilters(filters, allowed)`
 
