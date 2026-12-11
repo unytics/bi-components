@@ -2,6 +2,13 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Examples and site
+
+- Compare says the position of the project, **MCP first**: one MCP server, on your engine, serves Claude, ChatGPT and your own app, and a dashboard built in a conversation is kept in your platform, the same HTML, to open again in any client. The index leads with it, with new rows (an artifact on a connector, MotherDuck Dives, BI tools in the conversation, Open Data Analytics) and its criteria on the questions of Get started. **Assistants and data agents** becomes **AI in the conversation**, at the same address: one table on where the figures come from, whose rights answer, who can open the dashboard and whether it works elsewhere, for Claude Data, an artifact on a raw connector, MotherDuck Dives, ChatGPT apps, Hex, Evidence, Lightdash, Rill, nao and BI Components, each from its documentation of 11 December 2026. **Building it yourself** has a section on the closest substitute: an artifact whose own chart code calls the `query` tool of a connector.
+- Tested in Claude (claude.ai) on 11 December 2026, through the connector of Open Data Analytics, built on the same package: a live artifact, then `save_artifact` (its pull request merged, the dashboard now public). The guide Claude and ChatGPT, the MCP server reference and CONTRIBUTING say so; ChatGPT is not yet tested.
+
 ## 1.14.1 (2026-12-11)
 
 A fix of horizontal bar charts. No breaking change.

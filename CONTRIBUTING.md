@@ -129,7 +129,7 @@ In a README: `![What it shows](https://unytics.io/bi-components/assets/diagrams/
 
 ## Check an MCP client
 
-The MCP server of the example server (`docs/examples/server`) is not yet checked in Claude nor ChatGPT. To check a client, with the online server or yours behind a tunnel:
+A live artifact and `save_artifact` were tested in Claude on 11 December 2026, through the connector of Open Data Analytics, built on the same package; ChatGPT is not yet tested. To check a client step by step, with the online server of the example (`docs/examples/server`) or yours behind a tunnel:
 
 1. **A visual of the conversation.** Ask "how did each country do this month? Show it in a chart." The model calls `query_data`, answers with the figures, then calls `show_dashboard`. Expected: charts in the conversation. If the frame stays empty or says "Loading the dashboard…", open the developer tools of the browser on the frame of the app and note the errors:
     - a refused script from the server (`unytics.io`): the client does not apply `resourceDomains` (question 2);

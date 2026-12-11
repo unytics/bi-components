@@ -30,7 +30,7 @@ Then add the address in the client:
 - **Claude**: Settings, Connectors, Add custom connector. Turn it on in the conversation.
 - **ChatGPT**: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.
 
-What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps. [Open Data Analytics](https://opendata.unytics.io) offers a server of its own, built on the same library, as a Claude connector.
+Tested in Claude on 11 December 2026, through the connector of [Open Data Analytics](https://opendata.unytics.io), a server built on the same package: Claude wrote a live artifact, then saved it with `save_artifact`, and the dashboard is now [a public page](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/). Not yet tested in ChatGPT. The browser tests also run the visual of the thread in a stand-in client: [What was tested](../reference/mcp-server.md#what-was-tested).
 
 ## 2. Frozen figures in the thread
 
