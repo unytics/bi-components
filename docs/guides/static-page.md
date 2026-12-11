@@ -14,7 +14,7 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 
 **Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model.
 
-See it working: [Sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/), score cards, charts, a table and filters on a CSV file.
+--8<-- "docs/examples/_cards/sales-dashboard.md"
 
 ## 1. Write an HTML file
 

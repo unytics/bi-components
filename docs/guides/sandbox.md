@@ -14,7 +14,7 @@ A model or one of your users writes the dashboard. It runs in a sealed frame: it
 
 **Choose it when** you do not write the dashboards: generative BI, dashboards your users build. You write them all: a [static page](static-page.md) or [your backend](backend.md) is simpler.
 
-See it working: the [Playground](https://unytics.io/bi-components/examples/playground/), a chat whose answers are dashboards, with the rights of the viewer.
+--8<-- "docs/examples/_cards/playground.md"
 
 ## 1. Embed the dashboard
 

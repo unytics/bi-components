@@ -83,6 +83,10 @@ Each fact has one page that owns it; the others link to it in a line.
 
 An example carries its own doc: what it does in the app (a **How it works** panel: a diagram, three sentences, three "Try it", no code), how it is built in its README, read on GitHub and rendered on the site.
 
+### Cards of the examples
+
+A guide shows an example by its card (`docs/examples/_cards/<name>.md`, included with `--8<--`): a screenshot in light and dark, one sentence, "Open live" and "How it is built". The gallery (`docs/examples/README.md`) shows them all. `npm run screenshots` takes the screenshots again from the site (`BASE=http://localhost:8000/` for a local `site/`), at each version.
+
 ### Word budgets
 
 Words outside code. `python3 scripts/doc_budget.py` counts them, in the CI (a warning for now).
