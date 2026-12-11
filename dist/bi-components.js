@@ -1,4 +1,4 @@
-/*! BI Components 1.12.0 (the components; they load echarts.js (Apache ECharts, Apache-2.0) and ssf.js (SSF, Apache-2.0) from the same folder) | MIT | https://github.com/unytics/bi-components */
+/*! BI Components 1.13.0 (the components; they load echarts.js (Apache ECharts, Apache-2.0) and ssf.js (SSF, Apache-2.0) from the same folder) | MIT | https://github.com/unytics/bi-components */
 (()=>{var bc=Object.defineProperty;var V=(t,e)=>()=>(t&&(e=t(t=0)),e);var at=(t,e)=>{for(var r in e)bc(t,r,{get:e[r],enumerable:!0})};var gc,yc,ui,di,on=V(()=>{gc=/(?:^|\/)bi-components(?:\.min)?\.js(?:[?#].*)?$/i,yc=/(?:^|\/)layout(?:\.min)?\.css(?:[?#].*)?$/i,ui=t=>gc.test(String(t??"").trim()),di=t=>yc.test(String(t??"").trim())});function xc(t){let e;try{e=new URL(t)}catch{return null}return!/^(https?|file):$/.test(e.protocol)||!ui(e.pathname)?null:{layout:new URL("layout.css",e).href,font:new URL(mi,e).href}}function hi(t){return`@layer bic {
   @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("${String(t).replace(/["\\\n]/g,encodeURIComponent)}") format("woff2"); }
   :root { --bic-font: ${wc}; }

@@ -2779,11 +2779,11 @@
 <tr>
 <td><code>conversation.css</code></td>
 <td><code>&lt;link rel="stylesheet" href="..."&gt;</code> in the page or the frame that shows a conversation with a model</td>
-<td>The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; and the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy). The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> uses it. Light and dark, from the <code>--bic-*</code> variables. 12 kB, 4 kB compressed.</td>
+<td>The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; and the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy). The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> uses it. Light and dark, from the <code>--bic-*</code> variables. 15 kB, 4 kB compressed.</td>
 </tr>
 </tbody>
 </table>
-<p>Their weight, in version 1.12.0:</p>
+<p>Their weight, in version 1.13.0:</p>
 <table>
 <thead>
 <tr>
@@ -2795,8 +2795,8 @@
 <tbody>
 <tr>
 <td><code>bi-components.js</code></td>
-<td>353 kB</td>
-<td>115 kB</td>
+<td>360 kB</td>
+<td>118 kB</td>
 </tr>
 <tr>
 <td><code>echarts.js</code></td>
@@ -2810,7 +2810,7 @@
 </tr>
 <tr>
 <td><code>bi-components-host.js</code></td>
-<td>164 kB</td>
+<td>166 kB</td>
 <td>59 kB</td>
 </tr>
 <tr>
@@ -2820,12 +2820,12 @@
 </tr>
 <tr>
 <td><code>conversation.css</code></td>
-<td>12 kB</td>
+<td>15 kB</td>
 <td>4 kB</td>
 </tr>
 </tbody>
 </table>
-<p>A page of score cards and tables downloads 115 kB compressed (123 kB with a spreadsheet format), and a page with charts 484 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
+<p>A page of score cards and tables downloads 118 kB compressed (126 kB with a spreadsheet format), and a page with charts 487 kB. The build fails when <code>bi-components.js</code> grows by more than 5% (<code>scripts/sizes.json</code> in the repository).</p>
 <p><strong>Keep the files together.</strong> <code>bi-components.js</code> loads <code>echarts.js</code> and <code>ssf.js</code> from the folder it comes from. Copy the whole <code>dist/</code> folder, not one file: a chart next to a <code>bi-components.js</code> copied alone shows <em>bi-components.js loads echarts.js from the same folder: copy it next to it</em>.</p>
 <h3 id="where-echartsjs-and-ssfjs-come-from">Where <code>echarts.js</code> and <code>ssf.js</code> come from<a class="headerlink" href="#where-echartsjs-and-ssfjs-come-from" title="Permanent link">¶</a></h3>
 <p>The first of these that applies:</p>
@@ -2854,10 +2854,10 @@
 <div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://unytics.io/bi-components/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
 <p><strong>A fixed version</strong>, from npm through jsDelivr, for a page that must keep working as it is:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/layout.css"</span><span class="p">&gt;</span>
-<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/layout.css"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components-host.js'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedDashboard</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components-host.js'</span><span class="p">;</span>
 </code></pre></div>
 <h2 id="with-npm">With npm<a class="headerlink" href="#with-npm" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>bi-components
@@ -2924,7 +2924,7 @@
 <tbody>
 <tr>
 <td>The version of BI Components</td>
-<td><code>1.12.0</code>: the tags, the components, the validator</td>
+<td><code>1.13.0</code>: the tags, the components, the validator</td>
 <td>Each app, pinned</td>
 </tr>
 <tr>
@@ -2934,8 +2934,8 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
-<p><strong>The engine follows the contract, not the library.</strong> Apps on 1.12.0 and on 1.12.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: <a href="../platform/#upgrading">Many apps, one engine</a>.</p>
+<p><strong>Pin the version in each app</strong>, exactly: <code>--save-exact</code> with npm, or the version in the address of a CDN (<code>https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js</code>). An app then changes only when its team decides. An address without a version, such as <code>https://unytics.io/bi-components/dist/bi-components.js</code>, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as <code>echarts.js</code>: a folder named after the version.</p>
+<p><strong>The engine follows the contract, not the library.</strong> Apps on 1.12.0 and on 1.13.0 talk to the same engine, as long as both use contract <code>"1"</code>. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: <a href="../platform/#upgrading">Many apps, one engine</a>.</p>
 <h2 id="what-the-browser-downloads">What the browser downloads<a class="headerlink" href="#what-the-browser-downloads" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -2991,7 +2991,7 @@
 <p><code>src/bi-components.js</code> is the same file before the build: a plain ES module, used as it is, which loads the components from the modules next to it. It is for trying things out: a browser keeps each module for a while, and after an update it can run old modules next to new ones. In production, load the built file at an address with a version.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span> <span class="na">src</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/src/bi-components.js"</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.12.0/src/bi-components.js</code>.</p>
+<p>To pin a version this way: <code>https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.13.0/src/bi-components.js</code>.</p>
 <p>These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap">import map</a> placed before the script:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"importmap"</span><span class="p">&gt;</span>
 <span class="p">{</span><span class="w"> </span><span class="s2">"imports"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.js"</span><span class="o">:</span><span class="w"> </span><span class="s2">"/vendor/echarts.esm.min.js"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>

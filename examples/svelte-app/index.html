@@ -2947,7 +2947,7 @@
 </code></pre></div>
 <p>SvelteKit 3 takes its options in <code>vite.config.js</code>. <code>paths.base</code> is <code>/bi-components/examples/svelte-static</code> on this site (<code>BASE_PATH</code>, set by <code>npm run build:apps</code>), empty with <code>npm run dev</code>. <code>src/routes/+layout.js</code> sets <code>prerender = true</code> and <code>trailingSlash = 'always'</code>: each route is a folder with its <code>index.html</code>, which GitHub Pages serves.</p>
 <h2 id="run-it-locally">Run it locally<a class="headerlink" href="#run-it-locally" title="Permanent link">¶</a></h2>
-<p>From a clone of the repository: each app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.12.0"</code>).</p>
+<p>From a clone of the repository: each app takes BI Components from it (<code>"bi-components": "file:../../.."</code> in <code>package.json</code>; in your app, <code>"bi-components": "1.13.0"</code>).</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>ci<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">                                          </span><span class="c1"># at the root: dist/</span>
 </code></pre></div>
 <p>The static app needs nothing more:</p>
