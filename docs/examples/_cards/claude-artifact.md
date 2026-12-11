@@ -4,6 +4,6 @@
 
 The page Claude writes for a dashboard to explore, answered by the MCP connector of whoever opens it.
 
-[Open live](../examples/claude-artifact.md){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+[Open live](../reference/claude-artifacts.md){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
 </div>
 </div>

@@ -54,7 +54,7 @@ The three are independent: choose one answer to each, then start from the closes
 --8<-- "docs/examples/streamlit/app.py:dashboard"
 ```
 
-**A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](code/ai-sdk.md) (below), [a dashboard in Open WebUI](code/open-webui.md), [an MCP App](../reference/mcp-apps.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
+**A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](code/ai-sdk.md) (below), [a dashboard in Open WebUI](code/open-webui.md), [an MCP App](../reference/mcp-server.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
 
 ``` tsx title="ai-sdk/components/Dashboard.tsx"
 --8<-- "docs/examples/ai-sdk/components/Dashboard.tsx:embed"

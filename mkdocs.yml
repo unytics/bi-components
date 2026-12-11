@@ -26,7 +26,7 @@ nav:
     - In a conversation:
       - Claude, ChatGPT:
         - MCP App · 3 · B: https://unytics.io/bi-components/guides/claude-chatgpt/#1-connect-a-client
-        - Claude artifact · 3 · B: examples/claude-artifact.md
+        - Claude artifact · 3 · B: https://unytics.io/bi-components/reference/claude-artifacts/
       - Your own chat:
         - AI SDK · 2 · B: examples/code/ai-sdk.md
         - Open WebUI · 2 · B: examples/code/open-webui.md
@@ -84,8 +84,8 @@ nav:
     - Supabase: reference/supabase.md
     - Write a connector: reference/write-a-connector.md
     - Dashboards written by a model: reference/generative-ai.md
-    - MCP Apps: reference/mcp-apps.md
-    - Conversations and artifacts: reference/conversations-and-artifacts.md
+    - MCP server: reference/mcp-server.md
+    - Claude artifacts: reference/claude-artifacts.md
     - Generative UI catalogs: reference/generative-ui-catalogs.md
     - Evaluations and observability: reference/evals.md
     - React, Vue, Svelte: reference/frameworks.md
@@ -194,6 +194,10 @@ plugins:
         guides/docs-pages.md: reference/frameworks.md#charts-in-your-docs
         guides/frameworks.md: guides/in-your-app.md
         guides/python.md: guides/in-your-app.md
+        # The reference of Claude and ChatGPT in two pages
+        reference/mcp-apps.md: reference/mcp-server.md
+        reference/conversations-and-artifacts.md: reference/mcp-server.md
+        examples/claude-artifact.md: reference/claude-artifacts.md
         # The guides of the three setups, regrouped by the two questions of Get started
         guides/static-page.md: guides/page-or-app.md
         guides/backend.md: guides/your-server.md

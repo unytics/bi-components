@@ -146,7 +146,7 @@ The MCP server of the example server (`docs/examples/server`) is not yet checked
 10. **The look.** Expected: cards with a fine edge on a warm paper (dark blue in the dark theme), the text in Inter, as in the playground. In the developer tools, on the frame of the dashboard: `layout.css` and `fonts/inter.css` loaded from the server, and `document.fonts.check('16px Inter')` true. A refused stylesheet or font: the client does not apply `resourceDomains` to `style-src` or `font-src`.
 11. **Labels and a narrow frame.** Ask for a comparison of two years by region, with a chart and a table. Expected: the labels the model wrote ("CA 2025") in the legend and the headers; on a narrow window, the names of the regions are never cut in the middle of a word.
 
-Write down the client, its version or the date, and the result of each step in the [guide](https://unytics.io/bi-components/reference/mcp-apps/#what-was-tested).
+Write down the client, its version or the date, and the result of each step in the [guide](https://unytics.io/bi-components/reference/mcp-server/#what-was-tested).
 
 ## The grammar
 

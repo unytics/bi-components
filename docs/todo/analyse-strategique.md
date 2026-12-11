@@ -38,7 +38,7 @@ robots: noindex, nofollow
 | Artefacts | Balises de mesures nommées + une ligne de script ; dans Claude, `bi-components.js` trouve seul le connecteur qui a `run_queries` (`window.claude.use("mcp")`), droits de qui regarde |
 | Hors de Claude | `save_artifact` : versions, page Host à `/artifacts/{id}`, HTML dans le frame isolé d'`embedDashboard`, requêtes par `/api/queries` (même fonction que `run_queries`) |
 | Serveur d'exemple ([`docs/examples/server`](https://github.com/unytics/bi-components/tree/main/docs/examples/server)) | Une seule application FastAPI : le playground et son API, le serveur MCP (FastMCP), la page des artefacts sauvegardés ; une même fonction `answer_queries` pour `run_queries` et les API. Des pièces à remplacer, chacune une classe : moteur (`engines/` : DuckDB et fichier de mesures, MetricFlow, dbt Semantic Layer, Cube), stockages (`stores.py`, en mémoire), identité (`identity.py` : profils du playground, **pas d'authentification côté MCP**), agent (`agent.py`). Une instance au plus |
-| Ce qui n'est pas prouvé | L'interface MCP Apps n'est pas encore vérifiée dans Claude ni ChatGPT selon le [guide](../reference/mcp-apps.md#what-was-tested) ; la grammaire n'est pas mesurée sur de vraies questions |
+| Ce qui n'est pas prouvé | L'interface MCP Apps n'est pas encore vérifiée dans Claude ni ChatGPT selon le [guide](../reference/mcp-server.md#what-was-tested) ; la grammaire n'est pas mesurée sur de vraies questions |
 
 ---
 
@@ -260,7 +260,7 @@ robots: noindex, nofollow
 
 Consultées le 10 décembre 2026.
 
-- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/claude-chatgpt.md) et [MCP Apps](../guides/claude-chatgpt.md), exemple [A live dashboard in a Claude artifact](../examples/claude-artifact.md), serveur d'exemple `docs/examples/server` (README, `server.py`, `tools.py`), [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
+- Le dépôt, à 1.12.0 : [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md), guides [Conversations and artifacts](../guides/claude-chatgpt.md) et [MCP Apps](../guides/claude-chatgpt.md), exemple [A live dashboard in a Claude artifact](../reference/claude-artifacts.md), serveur d'exemple `docs/examples/server` (README, `server.py`, `tools.py`), [cadrage archivé](done/model-reads-data.md), `scripts/sizes.json`.
 - Claude Data : [GA du 10 novembre 2026](https://claude.com/changelog/claude-data-generally-available), [Get started with Claude Data](https://support.claude.com/en/articles/17454700-get-started-with-claude-data).
 - Compétences d'organisation dans Claude : [Provision and manage skills](https://support.claude.com/en/articles/13119606-provision-and-manage-skills-for-your-organization), [partage avec des groupes](https://claude.com/changelog/share-projects-and-skills-with-groups).
 - Plafond des résultats d'outil : [MCP Apps troubleshooting](https://claude.com/docs/connectors/building/mcp-apps/troubleshooting.md).

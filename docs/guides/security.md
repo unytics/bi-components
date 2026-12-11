@@ -52,7 +52,7 @@ Field by field: [What your server must check](../reference/query-contract.md#wha
 
 ## In Claude and ChatGPT
 
-The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except `save_artifact`, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server ([Not yet](../reference/mcp-apps.md#not-yet)).
+The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except `save_artifact`, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server ([Not yet](../reference/mcp-server.md#not-yet)).
 
 ## What your application must do
 
