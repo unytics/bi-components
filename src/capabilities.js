@@ -69,7 +69,7 @@ export function checkCapabilities(value) {
     refuse('tables is { table: [columns] }');
   }
   // <source-view> in a sandboxed dashboard: the server checks the SQL of the view, keeps it, and answers the
-  // table-mode queries on it. The frame only sends table="name" (src/views.js, docs/guides/sandbox.md).
+  // table-mode queries on it. The frame only sends table="name" (src/views.js, docs/guides/model-in-your-app.md).
   if (value.views !== undefined) {
     const { tables, dialect, max_views: maxViews } = isObject(value.views) ? value.views : {};
     if (!isObject(value.views) || !isObject(tables) || !Object.values(tables).every(Array.isArray)) {

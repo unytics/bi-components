@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3286,7 +3286,7 @@
 </ul>
 <p>BI Components leaves the dictionary to your server. What exists today:</p>
 <ul>
-<li>The query format of named measures (<code>mode: "semantic"</code>), documented in <code>docs/guides/query-engine.md</code>: <code>metrics</code>, <code>dimensions</code>, <code>attributes</code>, <code>date_granularity</code>, <code>date_range</code>, <code>filters</code>, <code>period_comparison_method</code>, <code>sort_by</code>, <code>limit</code>, <code>params</code>; the answer <code>{ rows, meta }</code> with <code>meta.formats</code>, <code>meta.labels</code>, <code>meta.time_col</code>, <code>meta.comparisons</code>.</li>
+<li>The query format of named measures (<code>mode: "semantic"</code>), documented in <code>docs/guides/your-server.md</code>: <code>metrics</code>, <code>dimensions</code>, <code>attributes</code>, <code>date_granularity</code>, <code>date_range</code>, <code>filters</code>, <code>period_comparison_method</code>, <code>sort_by</code>, <code>limit</code>, <code>params</code>; the answer <code>{ rows, meta }</code> with <code>meta.formats</code>, <code>meta.labels</code>, <code>meta.time_col</code>, <code>meta.comparisons</code>.</li>
 <li>The Python package (<code>python/src/bi_components</code>) checks the shape (<code>validate_spec</code> in <code>spec.py</code>), applies rights (<code>restrict_filters</code>) and compiles table-mode queries (<code>compile_sql</code> in <code>sql.py</code>). It has no engine for named measures: "which ones exist is for you to say".</li>
 <li>The one engine is an example: <code>docs/examples/playground/core/semantic_engine.py</code>, 196 lines. A dict <code>METRICS</code> (name → SQL, label, format), tuples <code>DIMENSIONS</code>, <code>ATTRIBUTES</code>, <code>GRANULARITIES</code>, <code>COMPARISONS</code>, <code>PARAMS</code>, a <code>SemanticEngine.query</code> that writes DuckDB SQL with values as parameters, and <code>meta.formats</code> / <code>meta.labels</code> from <code>METRICS</code>. Four examples run on it (<code>docs/guides/python.md</code>, "Four examples, one engine"). A team copies it and edits Python to add a measure.</li>
 <li>The validator takes the names: <code>validateDashboard(html, { dictionary: { metrics, dimensions, attributes } })</code> (<code>src/validate.js</code>), and <code>npx bi-components validate --dictionary file.json</code> (<code>bin/bi-components.mjs</code>).</li>
@@ -3353,7 +3353,7 @@
 <li>A new module <code>python/src/bi_components/measures.py</code>, exported in <code>__init__.py</code>.</li>
 </ul>
 <h3 id="2-the-engine-duckdb-first">2. The engine: DuckDB first<a class="headerlink" href="#2-the-engine-duckdb-first" title="Permanent link">¶</a></h3>
-<p><code>Model.duckdb(connection)</code> returns an engine whose <code>query(spec, row_level_filters=None)</code> answers every semantic query of <code>docs/guides/query-engine.md</code>, as <code>SemanticEngine.query</code> does today: <code>validate_spec</code> (with the comparisons, the time column and a <code>sanitize_params</code> built from <code>params</code>), names looked up in the model, <code>restrict_filters</code>, then SQL with every value as a parameter. It covers: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series (<code>date_granularity</code>, <code>meta.time_col</code>), a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>meta.comparisons</code> and <code>&lt;metric&gt;_prev</code>), sort, limit, the values of a dimension (no metric), the total row of a table (a query with no dimension). <code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too.</p>
+<p><code>Model.duckdb(connection)</code> returns an engine whose <code>query(spec, row_level_filters=None)</code> answers every semantic query of <code>docs/guides/your-server.md</code>, as <code>SemanticEngine.query</code> does today: <code>validate_spec</code> (with the comparisons, the time column and a <code>sanitize_params</code> built from <code>params</code>), names looked up in the model, <code>restrict_filters</code>, then SQL with every value as a parameter. It covers: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series (<code>date_granularity</code>, <code>meta.time_col</code>), a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, <code>meta.comparisons</code> and <code>&lt;metric&gt;_prev</code>), sort, limit, the values of a dimension (no metric), the total row of a table (a query with no dimension). <code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too.</p>
 <p>A derived measure is expanded in place: <code>{revenue} / nullif({orders}, 0)</code> becomes <code>(sum(revenue)) / nullif((count(*)), 0)</code>, so it is computed on the whole group, never as a sum of ratios. A comparison works on derived measures with no extra code, since the expansion happens in each half.</p>
 <p>Move the example to it: <code>semantic_engine.py</code> becomes <code>measures.yaml</code> plus the derived <code>discount</code> column and the named query <code>category_mix</code>, in about 40 lines. The answers must stay the same: <code>docs/examples/playground/test_playground.py</code> already compares the two playground servers, keep it green.</p>
 <h3 id="3-the-validator-and-the-text-for-a-model">3. The validator and the text for a model<a class="headerlink" href="#3-the-validator-and-the-text-for-a-model" title="Permanent link">¶</a></h3>

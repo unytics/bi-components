@@ -86,7 +86,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     }
     ```
 
-    Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers `{ "rows": [...], "meta": {...} }`. See [Your metrics engine](guides/query-engine.md).
+    Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers `{ "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
 
 === "On this page"
 
@@ -117,11 +117,11 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **Bring your own engine**
 
-    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/query-engine.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
+    Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one [documented contract](guides/your-server.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.
 
 -   **Made for LLMs**
 
-    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/sandbox.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
+    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/model-in-your-app.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
 
 -   **In the apps you already have**
 
@@ -575,9 +575,9 @@ useEffect(() => {
 
 ## 2. Who writes it?
 
-**You: static.** The tags are in the page, as in every piece above. The components query the engine themselves. [Guide](../guides/static-page.md)
+**You: static.** The tags are in the page, as in every piece above. The components query the engine themselves. [Guide](../guides/page-or-app.md)
 
-**A model, or another user: sandbox.** The same HTML, given as text to `embedDashboard`. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very `dashboard.html` of the static page this way. Closest examples: [a model-written dashboard, on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/), [with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the [playground](https://unytics.io/bi-components/examples/playground/). [Guide](../guides/sandbox.md)
+**A model, or another user: sandbox.** The same HTML, given as text to `embedDashboard`. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very `dashboard.html` of the static page this way. Closest examples: [a model-written dashboard, on named measures](https://unytics.io/bi-components/examples/sandbox-semantic-layer/), [with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/), and the [playground](https://unytics.io/bi-components/examples/playground/). [Guide](../guides/model-in-your-app.md)
 
 === "HTML"
 
@@ -647,7 +647,7 @@ A CSV, Parquet or JSON file loaded into DuckDB in the page. No server: SQL expre
 
 ### Your backend
 
-One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/connect.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/backend.md)
+One endpoint of yours, one `POST` per render. Behind it, any engine: a file of measures, [MetricFlow, the dbt Semantic Layer](../guides/semantic-layers.md), or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: [FastAPI, your backend](fastapi-direct.md), the React app in its sandbox, the chats. [Guide](../guides/your-server.md)
 
 === "Static"
 
@@ -698,7 +698,7 @@ Named measures answered by [Cube](https://cube.dev), with a token per viewer: Cu
 
 ### Supabase
 
-Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/connect.md)
+Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: [Supabase from the browser](https://unytics.io/bi-components/examples/supabase/). [Guide](../guides/semantic-layers.md)
 
 === "Static"
 
@@ -824,7 +824,7 @@ One HTML page: a CSV file loaded into DuckDB-WASM, and components that each ask 
 
 ## What it is for
 
-The shortest way to a dashboard: a page you can copy, with a script tag and a file. Everything a viewer sees is in the file their browser downloaded. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+The shortest way to a dashboard: a page you can copy, with a script tag and a file. Everything a viewer sees is in the file their browser downloaded. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -867,7 +867,7 @@ It runs on your machine; the site runs the static version: [open it live](https:
 
 ## What it is for
 
-A dashboard you do not trust, answered in the browser: no server, and the frame cannot leak the data. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, answered in the browser: no server, and the frame cannot leak the data. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1102,7 +1102,7 @@ A Host page and a dashboard written by a model, in a sealed frame. The dashboard
 
 ## What it is for
 
-See the sandbox at work: change the profile, pick the hostile dashboard, read the messages. The engine is a mock in JavaScript, to keep the example a static page; in production it runs on your server. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+See the sandbox at work: change the profile, pick the hostile dashboard, read the messages. The engine is a mock in JavaScript, to keep the example a static page; in production it runs on your server. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1147,7 +1147,7 @@ A dashboard written by a model with SQL expressions instead of names of measures
 
 ## What it is for
 
-When the model must write its own expressions, on a table you expose whole: the Host only lets through the columns it knows. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/). One Host can serve many dashboards: see [Open Data Analytics](https://opendata.unytics.io), a gallery built this way.
+When the model must write its own expressions, on a table you expose whole: the Host only lets through the columns it knows. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/). One Host can serve many dashboards: see [Open Data Analytics](https://opendata.unytics.io), a gallery built this way.
 
 ## How it works
 
@@ -1185,7 +1185,7 @@ Address: https://unytics.io/bi-components/examples/fastapi-direct/
 
 <span class="setup__tag">2 · Your backend</span>
 
-Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) · [Guide](../guides/backend.md)
+Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) · [Guide](../guides/your-server.md)
 
 No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one `POST` per batch, and draw its answers. They name measures and dimensions (no `table` attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is.
 
@@ -1292,7 +1292,7 @@ It runs on your machine; the site runs the backend version: [open it live](https
 
 ## What it is for
 
-A model writes the dashboard, your backend decides what each viewer sees. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model writes the dashboard, your backend decides what each viewer sees. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1446,7 +1446,7 @@ This version runs on your machine. The site runs the page that asks Cube from th
 
 ## What it is for
 
-You already have Cube, or want a semantic layer with its own rules, and keep your backend in front of it to decide who sees what. The guide: [Connect Cube](https://unytics.io/bi-components/guides/connect/#cube).
+You already have Cube, or want a semantic layer with its own rules, and keep your backend in front of it to decide who sees what. The guide: [Semantic layers and hosted engines](https://unytics.io/bi-components/guides/semantic-layers/#cube).
 
 ## How it works
 
@@ -1517,7 +1517,7 @@ It runs on your machine, against the Cube of the site. The site runs the page th
 
 ## What it is for
 
-A dashboard you do not trust, on a semantic layer that applies its own rules: Cube sees a token, the frame never does. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, on a semantic layer that applies its own rules: Cube sees a token, the frame never does. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1555,7 +1555,7 @@ Two accounts, Store North and Store South, and one dashboard. Switch accounts an
 
 ## What it is for
 
-Row-level security without a backend: the database already knows who is signed in, so the page can query it from the browser. The guide: [Supabase](https://unytics.io/bi-components/guides/connect/#supabase).
+Row-level security without a backend: the database already knows who is signed in, so the page can query it from the browser. The guide: [Supabase](https://unytics.io/bi-components/guides/semantic-layers/#supabase).
 
 ## How it works
 
@@ -1606,7 +1606,7 @@ The site runs the static version: [open it live](https://unytics.io/bi-component
 
 ## What it is for
 
-A dashboard you do not trust, on data protected by row-level security: the frame has no network and never sees the token. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, on data protected by row-level security: the frame has no network and never sees the token. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1645,7 +1645,7 @@ The site runs the sandbox version: [open it live](https://unytics.io/bi-componen
 
 ## What it is for
 
-Your app owns the dashboard: you write it in JSX, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+Your app owns the dashboard: you write it in JSX, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -1678,7 +1678,7 @@ npm run dev
 
 ## Swap a piece
 
-- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/query-engine/); the components do not change.
+- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/your-server/); the components do not change.
 - **Vue or Svelte**: the same app in [Vue](https://unytics.io/bi-components/examples/code/vue-static/) and [Svelte](https://unytics.io/bi-components/examples/code/svelte-static/).
 
 ---
@@ -1694,7 +1694,7 @@ A React 19 app built with Vite. A dashboard written by someone else (the referen
 
 ## What it is for
 
-A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1743,7 +1743,7 @@ A Vue 3 app built with Vite (`<script setup>`). The reference dashboard of the e
 
 ## What it is for
 
-Your app owns the dashboard: you write it in a `.vue` file, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+Your app owns the dashboard: you write it in a `.vue` file, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -1776,7 +1776,7 @@ npm run dev
 
 ## Swap a piece
 
-- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/query-engine/); the components do not change.
+- **Another engine**: replace `<SourceTable>` by your [connector](https://unytics.io/bi-components/guides/your-server/); the components do not change.
 - **React or Svelte**: the same app in [React](https://unytics.io/bi-components/examples/code/react-static/) and [Svelte](https://unytics.io/bi-components/examples/code/svelte-static/).
 
 ---
@@ -1792,7 +1792,7 @@ The site runs the static version: [open it live](https://unytics.io/bi-component
 
 ## What it is for
 
-A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -1841,7 +1841,7 @@ A Svelte 5 app on SvelteKit, prerendered with `adapter-static`. The reference da
 
 ## What it is for
 
-Your app owns the dashboard and the browser answers its queries. Svelte needs no wrapper: the tags are written as any HTML element. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+Your app owns the dashboard and the browser answers its queries. Svelte needs no wrapper: the tags are written as any HTML element. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 
@@ -1873,7 +1873,7 @@ npm run dev
 
 ## Swap a piece
 
-- **Another engine**: replace `<source-table>` by your [connector](https://unytics.io/bi-components/guides/query-engine/).
+- **Another engine**: replace `<source-table>` by your [connector](https://unytics.io/bi-components/guides/your-server/).
 - **React or Vue**: the same app in [React](https://unytics.io/bi-components/examples/code/react-static/) and [Vue](https://unytics.io/bi-components/examples/code/vue-static/).
 
 ---
@@ -1889,7 +1889,7 @@ The site runs the static version: [open it live](https://unytics.io/bi-component
 
 ## What it is for
 
-A model or another user writes the dashboard; your app shows it without trusting it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model or another user writes the dashboard; your app shows it without trusting it. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 
@@ -2345,8 +2345,8 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 
 | Answer | Read |
 |---|---|
-| 1 · You | [Static page](static-page.md), [Your backend](backend.md) |
-| 2 · A model or your users, in your app | [Sandbox](sandbox.md) |
+| 1 · You | [Your page or app](page-or-app.md) |
+| 2 · A model or your users, in your app | [A model in your app](model-in-your-app.md) |
 | 3 · A model, in Claude or ChatGPT | [Claude and ChatGPT](claude-chatgpt.md) |
 
 ## Who answers the queries?
@@ -2393,9 +2393,9 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 
 | Answer | Read |
 |---|---|
-| A · The browser, on a file | [Static page](static-page.md) |
-| B · Your server, in front of a SQL warehouse or a semantic layer | [Your backend](backend.md), [Your metrics engine](query-engine.md) |
-| C · A hosted engine: Supabase, Cube | [Connect Cube, MetricFlow, dbt, Supabase](connect.md) |
+| A · The browser, on a file | [On a file](on-a-file.md) |
+| B · Your server, in front of a SQL warehouse or a semantic layer | [Your server](your-server.md) |
+| C · A hosted engine: Supabase, Cube | [Semantic layers and hosted engines](semantic-layers.md) |
 
 In Claude, your MCP server answers every query: the page can neither load DuckDB-WASM nor call an engine.
 
@@ -2427,17 +2427,17 @@ The same tags work with every answer: only the source tag changes, and Claude ne
 
 ---
 
-Page: 1 · Static page
-Address: https://unytics.io/bi-components/guides/static-page/
+Page: 1 · Your page or app
+Address: https://unytics.io/bi-components/guides/page-or-app/
 
-# Static page
+# Your page or app
 
-<span class="setup__tag">Setup 1 of 3</span>
+<span class="setup__tag">Who writes the tags? 1 · You</span>
 
-You write the dashboard, the data is a file. The browser downloads it once and queries it with DuckDB-WASM: no server to run, any host works.
+You write the tags in your page, as any HTML. One source tag says who answers their queries; the other tags never change.
 
 <figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="330" viewBox="0 0 340 330" role="img" aria-label="In the viewer's browser, your page, with the tags you wrote, sends SQL built by the components to DuckDB-WASM, a database inside the browser, which answers with rows. DuckDB-WASM downloads the data files once: CSV, Parquet or JSON, served like your page.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="270" viewBox="0 0 340 270" role="img" aria-label="Your page holds the tags you wrote and one source tag, which says who answers their queries: source-table, the browser, where DuckDB-WASM reads a file; source-api, your server; source-cube or source-supabase, a hosted engine. The other tags do not change.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -2464,18 +2464,21 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 .dg .dg-bar{fill:var(--dg-cy)}
 .dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
-<defs><marker id="static-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="static-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
-<rect class="dg-zone" x="0" y="10" width="340" height="214" rx="12"/><text class="dg-note" x="14" y="30">The viewer's browser</text>
-<rect class="dg-yours" x="14" y="40" width="312" height="56" rx="10"/><text class="dg-title" x="30" y="64">Your page</text><text class="dg-note" x="30" y="83">the tags, written by you</text>
-<path class="dg-arrow" d="M70 96V136" marker-end="url(#static-a)"/><text class="dg-note" x="78" y="121">SQL, built by the components</text>
-<path class="dg-arrow dg-back" d="M290 136V100" marker-end="url(#static-b)"/><text class="dg-label" x="298" y="121">rows</text>
-<rect class="dg-box" x="14" y="140" width="312" height="70" rx="10"/><text class="dg-title" x="30" y="166">DuckDB-WASM</text><text class="dg-note" x="30" y="186">a database inside the browser</text>
-<path class="dg-arrow" d="M70 210V262" marker-end="url(#static-a)"/><text class="dg-note" x="78" y="246">downloads once</text>
-<rect class="dg-box" x="1" y="266" width="338" height="56" rx="10"/><text class="dg-title" x="16" y="290">Data files</text><text class="dg-note" x="16" y="309">CSV, Parquet, JSON: served like your page</text>
+<defs><marker id="page-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-zone" x="0" y="10" width="178" height="250" rx="12"/><text class="dg-title" x="12" y="34">Your page</text><text class="dg-note" x="12" y="54">your tags, and one</text><text class="dg-note" x="12" y="72">source tag:</text>
+<rect class="dg-yours" x="10" y="86" width="158" height="40" rx="6"/><text class="dg-mono" x="20" y="111">&lt;source-table&gt;</text>
+<rect class="dg-yours" x="10" y="140" width="158" height="40" rx="6"/><text class="dg-mono" x="20" y="165">&lt;source-api&gt;</text>
+<rect class="dg-yours" x="10" y="194" width="158" height="56" rx="6"/><text class="dg-mono" x="20" y="217">&lt;source-cube&gt;</text><text class="dg-mono" x="20" y="238">&lt;source-supabase&gt;</text>
+<path class="dg-arrow" d="M168 106H188" marker-end="url(#page-a)"/>
+<path class="dg-arrow" d="M168 160H188" marker-end="url(#page-a)"/>
+<path class="dg-arrow" d="M168 222H188" marker-end="url(#page-a)"/>
+<rect class="dg-box" x="190" y="82" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="102">A · The browser</text><text class="dg-note" x="200" y="121">reads a file</text>
+<rect class="dg-box" x="190" y="136" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="156">B · Your server</text><text class="dg-note" x="200" y="175">your API</text>
+<rect class="dg-box" x="190" y="198" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="218">C · Hosted engine</text><text class="dg-note" x="200" y="237">Supabase, Cube</text>
 </svg>
 </figure>
 
-**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model. Not in a Claude artifact: `<source-table>` does not load there, and your MCP server answers ([Claude and ChatGPT](claude-chatgpt.md)).
+**Choose it when** you write the dashboards: a report, your docs, the pages of your product. When a model or your users write them, see [A model in your app](model-in-your-app.md); in Claude or ChatGPT, [Claude and ChatGPT](claude-chatgpt.md).
 
 <div class="ex-card" markdown>
 [![Sales dashboard](../assets/examples/sales-dashboard.jpg#only-light){ loading=lazy }![Sales dashboard](../assets/examples/sales-dashboard-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sales-dashboard/)
@@ -2501,179 +2504,46 @@ One HTML file on a CSV file: score cards, charts, a table, filters, light and da
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-Open it in a browser. `<source-table>` loads the file into the database of the browser and names it; each component asks for a `measure` (any SQL aggregate) of that `table`, split `by` a column. Click a bar: the other components filter on that country. The script also lays out the page, with `layout.css` and the font Inter.
+Open it in a browser. Each component asks for a `measure` of a `table`, split `by` a column. Click a bar: the other components filter on that country. The script also lays out the page, with `layout.css` and the font Inter.
 
-## 2. Load your data
+## 2. Choose who answers
 
-``` html
-<!-- Parquet, CSV or JSON, gzip too, recognized by its extension -->
-<source-table name="orders" url="data/orders.parquet" date-column="date"></source-table>
+Replace the source tag; keep the rest.
 
-<!-- Named measures, defined once in a file next to the data -->
-<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
-<score-card measure="revenue" compare="year"></score-card>
-```
+| Source tag | Who answers |
+|---|---|
+| `<source-table>` | [A · The browser, on a file](on-a-file.md) |
+| `<source-api>` | [B · Your server](your-server.md) |
+| `<source-cube>`, `<source-supabase>` | [C · A hosted engine](semantic-layers.md) |
 
-A file on another site must allow cross-origin requests (CORS). A script can give the records instead of a file, and a `<source-view>` prepares them with SQL. Every way to load: [Source table](../components.md#source-table).
+With `<source-api>`, Cube or Supabase, the components name measures the engine knows (`measure="revenue"`) instead of SQL, and DuckDB-WASM is never downloaded.
 
-## 3. Serve each viewer their rows
+## 3. In your app
 
-The browser downloads the file as it does the page: protect it the same way, and put in it only what this viewer may see. An address on your site is requested with the viewer's cookies, so your application can answer it with their rows:
-
-``` html
-<source-table name="orders" url="/data/orders.parquet?customer=42" date-column="date"></source-table>
-```
-
-Answer it with `Cache-Control: private, no-store`. A filter of the page hides rows, it does not protect them: what a viewer may not see must not be in their file. When their rows are too many to download, the queries belong on [your backend](backend.md).
+The tags are HTML elements: React, Vue and Svelte render them as they are, with typed wrappers if you want them; Streamlit and Python apps too. See [In your app](in-your-app.md).
 
 ## Go further
 
 | To | See |
 |---|---|
 | Ask by name, or with any SQL expression | [Measures and SQL](measures-and-sql.md) |
-| Formats, failures, time zones, data from a script, views | [Source table](../components.md#source-table) |
-| Signed addresses, tokens, a file per viewer | [Security model](../reference/security-controls.md#a-static-page) |
+| Theme, layout, formats, language | [Customization](customization.md) |
 | Charts in MkDocs, Docusaurus or Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs) |
-| React, Vue, Svelte | [React, Vue, Svelte](in-your-app.md) |
-| Pin a version, host the files yourself | [Install and versions](install.md) |
-| Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
-| See files queried in the browser, many dashboards in one app | [Open Data Analytics](https://opendata.unytics.io) |
-
----
-
-Page: 2 · Your backend
-Address: https://unytics.io/bi-components/guides/backend/
-
-# Your backend
-
-<span class="setup__tag">Setup 2 of 3</span>
-
-You write the dashboard, the data stays on your server. The components send their queries to one endpoint of your API, which answers with the rights of the signed-in user.
-
-<figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="332" viewBox="0 0 340 332" role="img" aria-label="Your page, with the tags you wrote, sends one POST per render to your API: revenue by country. Your API checks each query and adds the rights of the signed-in user, then runs its SQL on your data: a warehouse, a database or a semantic layer. Rows come back the same way.">
-<style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
-.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
-@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
-.dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:18px;font-weight:700}
-.dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted)}
-.dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{font-weight:600}
-.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
-.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
-.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
-.dg .dg-zone{fill:var(--dg-zone);stroke:none}
-.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
-.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
-.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
-.dg .dg-head{fill:currentColor}
-.dg .dg-head.dg-back{fill:var(--dg-cy)}
-.dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
-</style>
-<defs><marker id="backend-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="backend-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
-<rect class="dg-yours" x="1" y="10" width="338" height="70" rx="12"/><text class="dg-title" x="16" y="36">Your page</text><text class="dg-note" x="16" y="58">the tags, written by you</text>
-<path class="dg-arrow" d="M50 80V126" marker-end="url(#backend-a)"/><text class="dg-note" x="58" y="100">one POST per render:</text><text class="dg-note" x="58" y="116">revenue by country</text>
-<path class="dg-arrow dg-back" d="M280 126V84" marker-end="url(#backend-b)"/><text class="dg-label" x="288" y="108">rows</text>
-<rect class="dg-yours" x="1" y="130" width="338" height="80" rx="12"/><text class="dg-title" x="16" y="156">Your API</text><text class="dg-note" x="16" y="178">checks each query, adds the rights</text><text class="dg-note" x="16" y="196">of the signed-in user</text>
-<rect class="dg-pill" x="256" y="144" width="72" height="22" rx="11"/><text class="dg-label" x="292" y="159" text-anchor="middle">the check</text>
-<path class="dg-arrow" d="M50 210V256" marker-end="url(#backend-a)"/><text class="dg-note" x="58" y="238">your SQL</text>
-<path class="dg-arrow dg-back" d="M280 256V214" marker-end="url(#backend-b)"/><text class="dg-label" x="288" y="238">rows</text>
-<rect class="dg-box" x="1" y="260" width="338" height="62" rx="12"/><text class="dg-title" x="16" y="286">Your data</text><text class="dg-note" x="16" y="306">warehouse, database, semantic layer</text>
-</svg>
-</figure>
-
-**Choose it when** you write the dashboards of your product, on data too large to download or not the same for everyone. A dashboard written by a model or a user goes in the [sandbox](sandbox.md), which can call the same endpoint; with no server at all, see the [static page](static-page.md).
-
-<div class="ex-card" markdown>
-[![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
-<div class="ex-card__body" markdown>
-**FastAPI** <span class="ex-card__tag">Backend</span>
-
-The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
-
-[Open live](../examples/fastapi-direct.md){ .md-button .md-button--primary } [How it is built](../examples/code/fastapi-sandbox.md){ .md-button }
-</div>
-</div>
-
-## 1. The page
-
-``` html
-<source-api url="/api/queries"></source-api>
-
-<period-filter presets="30d,90d,365d,ytd" default="90d"></period-filter>
-<score-card measure="revenue" compare="year"></score-card>
-<bar-chart measure="revenue" by="country"></bar-chart>
-<data-table by="category" measure="revenue, orders" sort-by="revenue"></data-table>
-
-<script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
-```
-
-The same script as in a static page. `<source-api>` sends the queries of a render to your server as one `POST`, and DuckDB-WASM is never downloaded. The components name measures and dimensions your server knows.
-
-## 2. Answer the queries
-
-Each query describes a chart, never a SQL statement: `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": [...] }`. Your server answers each one with `{ rows, meta }`, or `{ error }`, shown in the component that asked. With the Python package and a [file of measures](measures-and-sql.md#a-file-of-measures):
-
-``` python title="server.py"
-import duckdb
-from bi_components import answer_batch, load_measures
-from fastapi import FastAPI, Request
-
-db = duckdb.connect()
-db.execute("create table orders as select * from read_csv('orders.csv')")
-engine = load_measures("measures.yaml").duckdb(db)   # each measure, its SQL, label and format
-app = FastAPI()
-
-@app.post("/api/queries")
-async def queries(request: Request) -> dict:
-    rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
-    return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
-```
-
-Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server), and every field of a query: [Your metrics engine](query-engine.md).
-
-## 3. Who is looking
-
-Your server decides what each person may see; how it knows who is asking is up to you.
-
-| | |
-|---|---|
-| A session cookie | Nothing to do: a request to the same site carries its cookies. |
-| A token | ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``, called for each request. |
-| Something the page knows | `body`: `<source-api url="/api/queries" body='{"workspace": "emea"}'>`, added to every request. |
-| An API on another site | `credentials="include"`, and CORS on that server. |
-
-Never trust the page to say what its user may see: anyone can call your API with any query. A `body` selects among what the signed-in user is allowed; the session or the token says who they are.
-
-## Go further
-
-| To | See |
-|---|---|
-| Take SQL expressions and named queries too | [One endpoint for the three kinds](../reference/query-contract.md#one-endpoint-for-the-three-kinds) |
-| Batches, time-outs, the latest query wins | [How queries travel](../reference/query-contract.md#how-queries-travel) |
-| A single-page app, a Markdown site | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
+| A single-page app | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
 | A PDF on the server | [Print](../components.md#a-pdf-on-the-server) |
-| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](connect.md), and [Cube through your backend](../examples/code/cube.md) |
-| Your own chart on the same endpoint | [Custom charts and scripts](custom-charts.md) |
+| Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
+| Pin a version, host the files yourself | [Install and versions](install.md) |
 
 ---
 
-Page: 3 · Sandbox
-Address: https://unytics.io/bi-components/guides/sandbox/
+Page: 2 · A model in your app
+Address: https://unytics.io/bi-components/guides/model-in-your-app/
 
-# Sandbox
+# A model in your app
 
-<span class="setup__tag setup__tag--accent">Setup 3 of 3</span>
+<span class="setup__tag setup__tag--accent">Who writes the tags? 2 · A model or your users</span>
 
-A model or one of your users writes the dashboard. It runs in a sealed frame: it can only ask your page for data, and gets what its viewer may see.
+A model or one of your users writes the dashboard, so its code may be hostile. It runs in a sealed frame of your page: no network, no access to your page, its cookies or its data. All it can do is ask your page for figures, and it gets what its viewer may see.
 
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="452" viewBox="0 0 340 452" role="img" aria-label="The sealed frame, written by a model or a user, with no network and no access to your page, asks the Host for revenue by country. The Host, your page, checks the message, then calls resolveQuery. Your server checks the names and the viewer's rights, then asks your engine. Rows come back up the same way, limited to what the viewer may see.">
@@ -2720,7 +2590,7 @@ A model or one of your users writes the dashboard. It runs in a sealed frame: it
 </svg>
 </figure>
 
-**Choose it when** you do not write the dashboards: generative BI, dashboards your users build. You write them all: a [static page](static-page.md) or [your backend](backend.md) is simpler.
+**Choose it when** you do not write the dashboards: generative BI, your own chat, dashboards your users build. You write them all: [Your page or app](page-or-app.md) is simpler. In Claude or ChatGPT, the client's sandbox does this for you: [Claude and ChatGPT](claude-chatgpt.md).
 
 <div class="ex-card" markdown>
 [![Playground](../assets/examples/playground.jpg#only-light){ loading=lazy }![Playground](../assets/examples/playground-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/)
@@ -2747,17 +2617,15 @@ A chat whose answers are dashboards, through the tools of an MCP server, with th
 </script>
 ```
 
-`dashboardHtml` is made of the same tags as in the other setups, for instance what a model answered. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">`, with no network. Your page is the **Host**. Never insert that HTML in your own page. In Claude or ChatGPT, the client is the Host and you write no page: see [Claude and ChatGPT](claude-chatgpt.md).
+`dashboardHtml` is made of the same tags as your own pages. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">` with a strict policy: whatever its scripts try, they cannot call a server, read your page or navigate away. Your page is the **Host**. Never insert that HTML in your own page.
 
 ## 2. Answer the queries
 
-`resolveQuery` receives a description of a chart, never SQL. Return `{ rows, meta }`. Throw an `Error` to refuse: its message shows in the chart, and goes back to the model.
+`resolveQuery` receives a description of a chart, never SQL. Return `{ rows, meta }`, most often from [your server](your-server.md#2-answer-the-queries), which says which names exist, or from a [file](on-a-file.md#3-in-a-sealed-frame). Throw an `Error` to refuse: its message shows in the chart, and goes back to the model.
 
 ``` json
 { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "filters": { "channel": "Web" } }
 ```
-
-The Host has already checked the message: from its own frame, plain names and values, a bounded `limit`. Which names exist is for your server to say, as in [your backend](backend.md#2-answer-the-queries).
 
 ## 3. Apply the viewer's rights
 
@@ -2776,6 +2644,8 @@ Then check again on your server: the Host runs in the viewer's browser.
 
 ## Who checks what
 
+The frame stops hostile code. The checks come on top: they bound what a query may get.
+
 | Check | The Host, in the browser | Your server |
 |---|---|---|
 | The message comes from its own frame | yes | |
@@ -2790,22 +2660,402 @@ Then check again on your server: the Host runs in the viewer's browser.
 | Let the model write SQL expressions or views | [Measures and SQL: in a sandbox](measures-and-sql.md#in-a-sandbox) |
 | Theme and layout of the frame | [Customization](customization.md#in-a-sandboxed-frame) |
 | Selection in the address, links, print, events | [`embedDashboard` options](../reference/embed-dashboard.md) |
-| Answer in the browser with DuckDB-WASM or Cube | [Engines in the Host](../reference/embed-dashboard.md#engines-in-the-host) |
-| Show many dashboards in one Host, as [Open Data Analytics](https://opendata.unytics.io) does | [One Host, many dashboards](../reference/embed-dashboard.md#engines-in-the-host) |
+| Cube from the Host, many dashboards in one Host | [Engines in the Host](../reference/embed-dashboard.md#engines-in-the-host) |
 | Make a model write the dashboard | [Generative AI](generative-ai.md) |
-| What the sandbox guarantees | [Security model](security.md) |
+| What the frame guarantees | [Security model](security.md) |
 
 ---
 
-Page: Your metrics engine
-Address: https://unytics.io/bi-components/guides/query-engine/
+Page: 3 · Claude and ChatGPT
+Address: https://unytics.io/bi-components/guides/claude-chatgpt/
 
-# Your metrics engine
+# Claude and ChatGPT
 
-BI Components draws; **your engine answers**. Each tag sends a query, a JSON description of what it shows: names of measures and dimensions, filters, a period. Never SQL, unless your engine accepts it. Your engine answers `{ rows, meta }`, with your definitions and the rights of whoever looks.
+<span class="setup__tag setup__tag--accent">Who writes the tags? 3 · A model, in Claude or ChatGPT</span>
+
+Your users ask Claude or ChatGPT, and the model writes the tags. You write no page: you give the client one MCP server. The client's sandbox isolates the code the model writes, which can only ask your server for figures, with the rights of whoever looks.
 
 <figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="350" viewBox="0 0 340 350" role="img" aria-label="A tag such as a bar chart of revenue by country sends a query: names of measures and dimensions, filters and a period, never SQL. Your engine applies your definitions, your calendars and the rights of the viewer, runs it on your data, and answers rows and meta: formats and labels.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="358" viewBox="0 0 340 358" role="img" aria-label="Your MCP server answers three places, each written by a model. In Claude or ChatGPT, the visual in the thread asks for nothing: show_dashboard wrote its rows inside it. A Claude artifact sends its queries to run_queries, with the rights of whoever opens it. Saved by save_artifact, the same page becomes a page of your app, whose queries go to /api/queries of the same server.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="mcp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="mcp-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-zone" x="1" y="8" width="202" height="194" rx="12"/><text class="dg-note" x="12" y="27">In Claude or ChatGPT</text>
+<rect class="dg-untrusted" x="10" y="36" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="58">In the thread</text><text class="dg-note" x="22" y="77">frozen figures</text><text class="dg-mono" x="22" y="97">show_dashboard</text>
+<rect class="dg-untrusted" x="10" y="120" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="142">Claude artifact</text><text class="dg-note" x="22" y="161">live, viewer's rights</text><text class="dg-mono" x="22" y="181">run_queries</text>
+<rect class="dg-zone" x="1" y="226" width="202" height="124" rx="12"/><text class="dg-note" x="192" y="246" text-anchor="end">In your app</text>
+<path class="dg-arrow" d="M60 192V264" marker-end="url(#mcp-a)"/>
+<text class="dg-mono" x="70" y="219">save_artifact</text>
+<rect class="dg-untrusted" x="10" y="268" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="290">Page of your app</text><text class="dg-note" x="22" y="309">saved, in a sandbox</text><text class="dg-mono" x="22" y="329">/api/queries</text>
+<rect class="dg-yours" x="250" y="8" width="89" height="342" rx="12"/><text class="dg-title" x="294.5" y="32" text-anchor="middle">Your MCP</text><text class="dg-title" x="294.5" y="49" text-anchor="middle">server</text>
+<path class="dg-arrow dg-back" d="M248 72H186" marker-end="url(#mcp-b)"/><text class="dg-label" x="216" y="50" text-anchor="middle">rows</text><text class="dg-label" x="216" y="65" text-anchor="middle">inside</text>
+<path class="dg-arrow" d="M186 156H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="148" text-anchor="middle">queries</text>
+<path class="dg-arrow" d="M186 304H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="296" text-anchor="middle">queries</text>
+</svg>
+</figure>
+
+**Choose it when** your users already work in Claude or ChatGPT. For a model that writes in a page of yours, your own chat or generative BI, see [A model in your app](model-in-your-app.md) and [Generative AI](generative-ai.md).
+
+<div class="ex-card ex-card--text" markdown>
+<div class="ex-card__body" markdown>
+**An MCP App** <span class="ex-card__tag">Sandbox</span>
+
+An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
+
+[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+</div>
+</div>
+
+## 1. Connect a client
+
+The online server, `https://unytics.io/bi-components/examples/mcp-app/mcp`, is read-only, on the sample orders. To run the example server, or yours, put it behind HTTPS (a tunnel for a test) and tell it its public address:
+
+``` bash
+pip install -r docs/examples/server/requirements.txt
+PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
+```
+
+Then add the address in the client:
+
+- **Claude**: Settings, Connectors, Add custom connector. Turn it on in the conversation.
+- **ChatGPT**: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.
+
+What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps. [Open Data Analytics](https://opendata.unytics.io) offers a server of its own, built on the same library, as a Claude connector.
+
+## 2. Frozen figures in the thread
+
+Ask "How did each country do this month? Show it in a chart." The model reads the figures with `query_data`, writes its answer from them, then draws them with `show_dashboard`. The server writes the rows it computed into the HTML it returns, and the client keeps that result with the conversation:
+
+``` html
+<bar-chart table="q_9250f54d" by="country" measure="revenue"></bar-chart>
+```
+
+Reopened tomorrow, the chart shows the figures the model read. It asks for nothing, and has no filter.
+
+## 3. Live dashboards: a Claude artifact
+
+Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
+
+``` html
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
+<period-filter default="this_month"></period-filter>
+<value-filter dimension="country"></value-filter>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="orders"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="category"></bar-chart>
+```
+
+No source tag: in Claude, `bi-components.js` finds `window.claude` and sends each query to `run_queries`, through the connector of whoever opens the page. A colleague who opens a shared dashboard sees their own rows. The artifact declares that connector, by its name in Claude, and the one tool it calls: `{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}`.
+
+In an artifact, your server answers every query: `<source-table>` does not load there, since Claude's page cannot download DuckDB-WASM, and the page calls no engine directly.
+
+"Save it in the application" calls `save_artifact`: the same HTML becomes a page of your app, `/artifacts/{id}`, in a sandboxed frame, whose queries go to `/api/queries` of the same server.
+
+## Who checks what
+
+| Check | The client | Your MCP server |
+|---|---|---|
+| The model's code reaches no network, page nor cookies | its sandbox | |
+| A visual of the thread shows results of `query_data` only | | yes |
+| Each query is rebuilt from names it knows | | yes |
+| The rights | | of the MCP session, or of the viewer |
+| Answers capped: 2,000 rows, 256 KB | | yes |
+
+## Go further
+
+| To | See |
+|---|---|
+| The tools, the resource and their limits | [How it works](../reference/mcp-apps.md#how-it-works) |
+| The artifact: capability, errors, saved pages | [A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact) |
+| What depends on the client, and what is tested | [What was tested](../reference/mcp-apps.md#what-was-tested) |
+| The same server in your own page: the playground | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
+| Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
+| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io) |
+
+---
+
+Page: A · On a file
+Address: https://unytics.io/bi-components/guides/on-a-file/
+
+# On a file
+
+<span class="setup__tag">Who answers the queries? A · The browser, on a file</span>
+
+The data is a file. The browser downloads it once and queries it with DuckDB-WASM: no server to run, any host works.
+
+<figure class="dg-figure">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="330" viewBox="0 0 340 330" role="img" aria-label="In the viewer's browser, your page, with the tags you wrote, sends SQL built by the components to DuckDB-WASM, a database inside the browser, which answers with rows. DuckDB-WASM downloads the data files once: CSV, Parquet or JSON, served like your page.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="static-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="static-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-zone" x="0" y="10" width="340" height="214" rx="12"/><text class="dg-note" x="14" y="30">The viewer's browser</text>
+<rect class="dg-yours" x="14" y="40" width="312" height="56" rx="10"/><text class="dg-title" x="30" y="64">Your page</text><text class="dg-note" x="30" y="83">the tags, written by you</text>
+<path class="dg-arrow" d="M70 96V136" marker-end="url(#static-a)"/><text class="dg-note" x="78" y="121">SQL, built by the components</text>
+<path class="dg-arrow dg-back" d="M290 136V100" marker-end="url(#static-b)"/><text class="dg-label" x="298" y="121">rows</text>
+<rect class="dg-box" x="14" y="140" width="312" height="70" rx="10"/><text class="dg-title" x="30" y="166">DuckDB-WASM</text><text class="dg-note" x="30" y="186">a database inside the browser</text>
+<path class="dg-arrow" d="M70 210V262" marker-end="url(#static-a)"/><text class="dg-note" x="78" y="246">downloads once</text>
+<rect class="dg-box" x="1" y="266" width="338" height="56" rx="10"/><text class="dg-title" x="16" y="290">Data files</text><text class="dg-note" x="16" y="309">CSV, Parquet, JSON: served like your page</text>
+</svg>
+</figure>
+
+**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Data too large to download, or not the same for everyone: [B · Your server](your-server.md). Not in Claude: `<source-table>` does not load in an artifact, and your MCP server answers ([Claude and ChatGPT](claude-chatgpt.md)).
+
+<div class="ex-card" markdown>
+[![Metrics explorer](../assets/examples/metrics-explorer.jpg#only-light){ loading=lazy }![Metrics explorer](../assets/examples/metrics-explorer-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/metrics-explorer/)
+<div class="ex-card__body" markdown>
+**Metrics explorer** <span class="ex-card__tag">Static</span>
+
+One tag that explores every measure of a file of measures, by every dimension.
+
+[Open live](https://unytics.io/bi-components/examples/metrics-explorer/){ .md-button .md-button--primary } [How it is built](../examples/code/metrics-explorer.md){ .md-button }
+</div>
+</div>
+
+## 1. Load your data
+
+``` html
+<!-- Parquet, CSV or JSON, gzip too, recognized by its extension -->
+<source-table name="orders" url="data/orders.parquet" date-column="date"></source-table>
+
+<!-- Named measures, defined once in a file next to the data -->
+<source-table name="orders" url="orders.parquet" date-column="date" measures-file="measures.json"></source-table>
+<score-card measure="revenue" compare="year"></score-card>
+```
+
+`<source-table>` loads the file into the database of the browser and names it. A file on another site must allow cross-origin requests (CORS). A script can give the records instead of a file, and a `<source-view>` prepares them with SQL. Every way to load: [Source table](../components.md#source-table).
+
+## 2. Serve each viewer their rows
+
+The browser downloads the file as it does the page: protect it the same way, and put in it only what this viewer may see. An address on your site is requested with the viewer's cookies, so your application can answer it with their rows:
+
+``` html
+<source-table name="orders" url="/data/orders.parquet?customer=42" date-column="date"></source-table>
+```
+
+Answer it with `Cache-Control: private, no-store`. A filter of the page hides rows, it does not protect them: what a viewer may not see must not be in their file.
+
+## 3. In a sealed frame
+
+A dashboard written by a model runs in a frame with no network: it cannot download its file. Your page loads it instead and answers the frame with the same engine, so the same HTML gives the same figures:
+
+``` js
+const engine = createDuckDBEngine();
+engine.load(html, { base: dashboardUrl });   // its files are relative to the dashboard
+embedDashboard(container, { html, resolveQuery: engine.resolveQuery });
+```
+
+Detail: [DuckDB-WASM in the Host](../reference/embed-dashboard.md#duckdb-wasm-dashboards-with-source-table). [Open Data Analytics](https://opendata.unytics.io) shows a gallery of dashboards built this way.
+
+## Go further
+
+| To | See |
+|---|---|
+| Ask by name, or with any SQL expression | [Measures and SQL](measures-and-sql.md) |
+| Formats, failures, time zones, data from a script, views | [Source table](../components.md#source-table) |
+| Signed addresses, tokens, a file per viewer | [Security controls](../reference/security-controls.md#a-static-page) |
+
+---
+
+Page: B · Your server
+Address: https://unytics.io/bi-components/guides/your-server/
+
+# Your server
+
+<span class="setup__tag">Who answers the queries? B · Your server</span>
+
+The tags send their queries to one endpoint of your server: your API, or the `run_queries` tool of an MCP server. Each query describes a chart, never SQL. Your server answers with your definitions and the rights of whoever looks.
+
+<figure class="dg-figure">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="332" viewBox="0 0 340 332" role="img" aria-label="Your page, with the tags you wrote, sends one POST per render to your API: revenue by country. Your API checks each query and adds the rights of the signed-in user, then runs its SQL on your data: a warehouse, a database or a semantic layer. Rows come back the same way.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="backend-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="backend-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-yours" x="1" y="10" width="338" height="70" rx="12"/><text class="dg-title" x="16" y="36">Your page</text><text class="dg-note" x="16" y="58">the tags, written by you</text>
+<path class="dg-arrow" d="M50 80V126" marker-end="url(#backend-a)"/><text class="dg-note" x="58" y="100">one POST per render:</text><text class="dg-note" x="58" y="116">revenue by country</text>
+<path class="dg-arrow dg-back" d="M280 126V84" marker-end="url(#backend-b)"/><text class="dg-label" x="288" y="108">rows</text>
+<rect class="dg-yours" x="1" y="130" width="338" height="80" rx="12"/><text class="dg-title" x="16" y="156">Your API</text><text class="dg-note" x="16" y="178">checks each query, adds the rights</text><text class="dg-note" x="16" y="196">of the signed-in user</text>
+<rect class="dg-pill" x="256" y="144" width="72" height="22" rx="11"/><text class="dg-label" x="292" y="159" text-anchor="middle">the check</text>
+<path class="dg-arrow" d="M50 210V256" marker-end="url(#backend-a)"/><text class="dg-note" x="58" y="238">your SQL</text>
+<path class="dg-arrow dg-back" d="M280 256V214" marker-end="url(#backend-b)"/><text class="dg-label" x="288" y="238">rows</text>
+<rect class="dg-box" x="1" y="260" width="338" height="62" rx="12"/><text class="dg-title" x="16" y="286">Your data</text><text class="dg-note" x="16" y="306">warehouse, database, semantic layer</text>
+</svg>
+</figure>
+
+**Choose it when** the data is too large to download, or not the same for everyone, or your figures already have a home: a warehouse, a semantic layer, rights in your app. The same endpoint answers every writer: [your page](page-or-app.md), the Host of [a model in your app](model-in-your-app.md), and [Claude or ChatGPT](claude-chatgpt.md) through your MCP server.
+
+<div class="ex-card" markdown>
+[![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
+<div class="ex-card__body" markdown>
+**FastAPI** <span class="ex-card__tag">Backend</span>
+
+The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
+
+[Open live](../examples/fastapi-direct.md){ .md-button .md-button--primary } [How it is built](../examples/code/fastapi-sandbox.md){ .md-button }
+</div>
+</div>
+
+## 1. Receive the queries
+
+The page has one `<source-api url="/api/queries">`. The components of a render send their queries together; your server gives one answer per id, or an error shown in the component that asked.
+
+``` text
+POST /api/queries
+{ "queries": {
+    "q1": { "mode": "semantic", "metrics": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
+    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"] } } }
+
+200
+{ "answers": {
+    "q1": { "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" } } },
+    "q2": { "error": "Unknown names: margin" } } }
+```
+
+What each component asks, field by field: [What each component expects](../reference/query-contract.md#what-each-component-expects).
+
+## 2. Answer the queries
+
+The tags never say how a figure is computed, so your rules stay where they are: one definition of `revenue`, your calendar for `compare="year"`, the rights of the viewer. With the Python package and a [file of measures](measures-and-sql.md#a-file-of-measures):
+
+``` python title="server.py"
+import duckdb
+from bi_components import answer_batch, load_measures
+from fastapi import FastAPI, Request
+
+db = duckdb.connect()
+db.execute("create table orders as select * from read_csv('orders.csv')")
+engine = load_measures("measures.yaml").duckdb(db)   # each measure, its SQL, label and format
+app = FastAPI()
+
+@app.post("/api/queries")
+async def queries(request: Request) -> dict:
+    rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
+    return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
+```
+
+Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a function from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).
+
+**Check everything.** Anyone can call your endpoint with any query. Rebuild each query from names you own, pass values as parameters, add the rights to every query, cap the rows: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+
+## 3. Who is looking
+
+Your server decides what each person may see; how it knows who is asking is up to you.
+
+| | |
+|---|---|
+| A session cookie | Nothing to do: a request to the same site carries its cookies. |
+| A token | ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``, called for each request. |
+| Something the page knows | `<source-api url="/api/queries" body='{"workspace": "emea"}'>`, added to every request. |
+| An API on another site | `credentials="include"`, and CORS on that server. |
+
+A `body` selects among what the signed-in user is allowed; the session or the token says who they are.
+
+## 4. Test it
+
+``` bash
+npx bi-components test-engine http://localhost:8000/api/queries
+```
+
+It sends the queries of every component, a refused name, a comparison, and says what your engine answers wrong. Your engine answers `{"mode": "capabilities"}` with its measures and modes, and the components and the prompt of a model follow ([Capabilities](../reference/query-contract.md#capabilities)).
+
+## Go further
+
+| To | See |
+|---|---|
+| Cube, MetricFlow, the dbt Semantic Layer behind it | [C · Semantic layers and hosted engines](semantic-layers.md) |
+| Another engine | [Write a connector](../reference/write-a-connector.md) |
+| Take SQL expressions and named queries too | [Three kinds of queries](../reference/query-contract.md#three-kinds-of-queries) |
+| Batches, time-outs, the latest query wins | [How queries travel](../reference/query-contract.md#how-queries-travel) |
+| Pass your own switches (`param-calendar`) | [Your own parameters](../reference/query-contract.md#your-own-parameters) |
+| Answer comparisons of your own | [Comparison methods](../reference/query-contract.md#comparison-methods) |
+| Read the JSON Schemas | [The contract](../reference/query-contract.md#the-contract) |
+
+---
+
+Page: C · Semantic layers and hosted engines
+Address: https://unytics.io/bi-components/guides/semantic-layers/
+
+# Semantic layers and hosted engines
+
+<span class="setup__tag">Who answers the queries? C · A hosted engine</span>
+
+Your measures are already defined in a semantic layer or a database. The tags ask for them by name, and the layer computes them as it defines them: no second copy of `revenue` to keep in sync. Who applies the rights depends on where the queries go.
+
+<figure class="dg-figure">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="356" viewBox="0 0 340 356" role="img" aria-label="Your tags ask for the names of your semantic layer. From the browser, source-cube and source-supabase send each query with the token of the viewer, and Cube or Postgres applies the rights. Through your server, the Python package turns each query into a query of Cube, MetricFlow or the dbt Semantic Layer, and your server applies the rights. Both reach the layer, which owns the definitions.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -2833,107 +3083,114 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 .dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
 <defs>
-<marker id="engine-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
-<marker id="engine-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker>
+<marker id="connect-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
 </defs>
 <rect class="dg-box" x="1" y="10" width="338" height="62" rx="12"/>
-<text class="dg-title" x="16" y="36">A tag</text>
-<text class="dg-note" x="16" y="57">&lt;bar-chart measure="revenue" by="country"&gt;</text>
-<path class="dg-arrow" d="M50 72V128" marker-end="url(#engine-a)"/>
-<text class="dg-label" x="60" y="92">the query</text>
-<text class="dg-note" x="60" y="110">names, filters, never SQL</text>
-<path class="dg-arrow dg-back" d="M288 128V76" marker-end="url(#engine-b)"/>
-<rect class="dg-pill" x="236" y="88" width="103" height="24" rx="12"/>
-<text class="dg-label" x="288" y="105" text-anchor="middle">{ rows, meta }</text>
-<rect class="dg-yours" x="1" y="132" width="338" height="96" rx="12"/>
-<text class="dg-title" x="16" y="158">Your engine</text>
-<text class="dg-note" x="16" y="180">your definitions and calendars</text>
-<text class="dg-note" x="16" y="198">the rights of the viewer</text>
-<text class="dg-note" x="16" y="216">any backend: warehouse, cache, API</text>
-<path class="dg-arrow dg-back" d="M288 290V232" marker-end="url(#engine-b)"/>
-<text class="dg-label" x="296" y="264">rows</text>
-<path class="dg-arrow" d="M50 228V290" marker-end="url(#engine-a)"/>
-<text class="dg-note" x="60" y="264">its own SQL</text>
-<rect class="dg-box" x="1" y="294" width="338" height="46" rx="12"/>
-<text class="dg-title" x="16" y="322">Your data</text>
+<text class="dg-title" x="16" y="36">Your tags</text>
+<text class="dg-note" x="16" y="57">measure="revenue" by="country"</text>
+<path class="dg-arrow" d="M80 72V112" marker-end="url(#connect-a)"/>
+<path class="dg-arrow" d="M260 72V112" marker-end="url(#connect-a)"/>
+<rect class="dg-yours" x="1" y="116" width="163" height="112" rx="12"/>
+<text class="dg-title" x="14" y="140">From the browser</text>
+<text class="dg-note" x="14" y="162">&lt;source-cube&gt;</text>
+<text class="dg-note" x="14" y="180">&lt;source-supabase&gt;</text>
+<text class="dg-note" x="14" y="202">the layer reads the</text>
+<text class="dg-note" x="14" y="218">token of the viewer</text>
+<rect class="dg-yours" x="176" y="116" width="163" height="112" rx="12"/>
+<text class="dg-title" x="190" y="140">Your server</text>
+<text class="dg-note" x="190" y="162">the Python package:</text>
+<text class="dg-note" x="190" y="180">cube, metricflow, dbt</text>
+<text class="dg-note" x="190" y="202">your server adds</text>
+<text class="dg-note" x="190" y="218">the rights</text>
+<path class="dg-arrow" d="M80 228V270" marker-end="url(#connect-a)"/>
+<path class="dg-arrow" d="M260 228V270" marker-end="url(#connect-a)"/>
+<rect class="dg-box" x="1" y="274" width="338" height="72" rx="12"/>
+<text class="dg-title" x="16" y="300">Your semantic layer</text>
+<text class="dg-note" x="16" y="322">Cube, MetricFlow, dbt Semantic Layer,</text>
+<text class="dg-note" x="16" y="338">Supabase: the definitions stay there</text>
 </svg>
 </figure>
 
-**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md). In [Get started](index.md#who-answers-the-queries), it is the answer B · Your server.
+**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [B · Your server](your-server.md). Cube and Supabase can answer the browser directly; MetricFlow and the dbt Semantic Layer always go through [your server](your-server.md).
 
-<div class="ex-card" markdown>
-[![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
-<div class="ex-card__body" markdown>
-**FastAPI** <span class="ex-card__tag">Backend</span>
+| | Where the metrics are defined | Who applies the rights | From the browser |
+|---|---|---|---|
+| [MetricFlow](#metricflow-and-the-dbt-semantic-layer), in your server | Your dbt project | Your server | No |
+| [dbt Semantic Layer](#metricflow-and-the-dbt-semantic-layer) | Your dbt project, run by dbt | Your server | No |
+| [Cube](#cube) | Cube's data model | Your server, or Cube with a token | Yes |
+| [Supabase](#supabase) | A table of measures in Postgres | Row-level security | Yes |
 
-The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.
+The engines answer the same queries as a file of measures and refuse the same ones: a dashboard does not change when you switch.
 
-[Open live](../examples/fastapi-direct.md){ .md-button .md-button--primary } [How it is built](../examples/code/fastapi-sandbox.md){ .md-button }
-</div>
-</div>
+## MetricFlow and the dbt Semantic Layer
 
-## 1. Receive the queries
+Your server answers with the Python package. MetricFlow writes the SQL and your connection runs it; the dbt Semantic Layer runs it in dbt's servers, on your warehouse. The rights are yours to add, on every query:
 
-The components of a render send their queries together, in one request. Each has an id; your server gives one answer per id, or an error shown in the component that asked.
+``` python
+from bi_components import answer_batch
+from bi_components.metricflow import metricflow_engine   # or dbt_semantic_layer_engine, cube_engine
 
-``` text
-POST /api/queries
-{ "queries": {
-    "q1": { "mode": "semantic", "metrics": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
-    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"] } } }
-
-200
-{ "answers": {
-    "q1": { "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" } } },
-    "q2": { "error": "Unknown names: margin" } } }
-```
-
-A score card asks for one row, a chart for one row per value of `by`, a comparison for the period before too. What each component asks, field by field: [What each component expects](../reference/query-contract.md#what-each-component-expects).
-
-## 2. Answer with your rules
-
-The tags never say how a figure is computed, so your rules stay where they are: one definition of `revenue`, your calendar for `compare="year"`, the backend that suits each measure, and the rights of the viewer, read from the session of your app. The Python package does the loop and the checks:
-
-``` python title="server.py"
-from bi_components import answer_batch, load_measures
-
-engine = load_measures("measures.yaml").duckdb(db)        # or your own code
+engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
-async def queries(request: Request) -> dict:
-    rights = rights_of(request)                          # {"country": ["France", "Spain"]}
-    return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
+def queries(body: dict, user = Depends(current_user)):
+    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
 ```
 
-Your own engine is a function from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server). Route by measure, cache, call an API: nothing in the page changes.
+An empty list of countries means no access, never no filter. The dbt Semantic Layer bills each metric queried: give it an allowlist. Install, arguments and names: [MetricFlow](../reference/semantic-layers.md#metricflow), [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer).
 
-**Check everything.** The page runs in the viewer's browser; anyone can call your endpoint with any query. Rebuild each query from names you own, pass values as parameters, add the rights to every query, and cap the rows: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+## Cube
 
-## 3. Test it
+Through your server, `cube_engine(url, api_secret=...)` is the engine above. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them:
 
-``` bash
-npx bi-components test-engine http://localhost:8000/api/queries
+``` html
+<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
+<bar-chart measure="revenue" by="country"></bar-chart>
 ```
 
-The command sends the queries of every component, a refused name, a comparison and a histogram, and says what your engine answers wrong. Tell it what you support: your engine answers `{"mode": "capabilities"}` with its measures, its comparisons and its modes, and the components and the prompt of a model follow ([Capabilities](../reference/query-contract.md#capabilities)).
+The browser never holds the secret: your backend signs `cube_token(api_secret, {"countries": user.countries})`, once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
 
-## Engines that answer already
+<div class="ex-card" markdown>
+[![Cube](../assets/examples/cube.jpg#only-light){ loading=lazy }![Cube](../assets/examples/cube-dark.jpg#only-dark){ loading=lazy }](../examples/cube.md)
+<div class="ex-card__body" markdown>
+**Cube** <span class="ex-card__tag">Static</span>
 
-| Engine | Where | Guide |
-|---|---|---|
-| A file of measures, on DuckDB | the browser (`<source-table measures-file>`) or Python | [Measures and SQL](measures-and-sql.md) |
-| Cube, MetricFlow, the dbt Semantic Layer | Python; Cube from the browser too | [Connect Cube, MetricFlow, dbt, Supabase](connect.md) |
-| Supabase | the browser, row-level security | [Connect Cube, MetricFlow, dbt, Supabase](connect.md) |
-| Another one | a connector of your own | [Write a connector](../reference/write-a-connector.md) |
+The page asks Cube with a token per viewer; or your backend asks Cube for it.
+
+[Open live](../examples/cube.md){ .md-button .md-button--primary } [How it is built](../examples/code/cube.md){ .md-button }
+</div>
+</div>
+
+## Supabase
+
+Your users sign in with Supabase Auth. The page sends names to one Postgres function, `bi.bi_query`, which builds the SQL from a table of measures you write and runs it as the signed-in user: the row-level security of your tables decides what each one sees. No backend of yours:
+
+``` html
+<source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
+<score-card measure="revenue" compare="year"></score-card>
+```
+
+Use it when the rights are already in Postgres and each measure is one aggregate, or a ratio of two. Install in five steps, the keys, the audit and the limits: [Supabase](../reference/supabase.md).
+
+<div class="ex-card" markdown>
+[![Supabase](../assets/examples/supabase.jpg#only-light){ loading=lazy }![Supabase](../assets/examples/supabase-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/supabase/)
+<div class="ex-card__body" markdown>
+**Supabase** <span class="ex-card__tag">Static</span>
+
+Two accounts on a live project: Postgres row-level security reads the store from the token.
+
+[Open live](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary } [How it is built](../examples/code/supabase.md){ .md-button }
+</div>
+</div>
 
 ## Go further
 
 | To | See |
 |---|---|
-| Take SQL expressions and named queries too | [Three kinds of queries](../reference/query-contract.md#three-kinds-of-queries) |
-| Pass your own switches (`param-calendar`) | [Your own parameters](../reference/query-contract.md#your-own-parameters) |
-| Answer comparisons of your own | [Comparison methods](../reference/query-contract.md#comparison-methods) |
-| Read the JSON Schemas | [The contract](../reference/query-contract.md#the-contract) |
+| What the engines answer and refuse | [What they answer](../reference/semantic-layers.md#what-they-answer) |
+| Why the dbt Semantic Layer has no browser connector | [Security](../reference/semantic-layers.md#why-there-is-no-connector-for-the-browser) |
+| Another layer | [Write a connector](../reference/write-a-connector.md) |
+| Run Cube on your machine | [Cube · backend](../examples/code/cube.md) |
 
 ---
 
@@ -2972,7 +3229,7 @@ When you have no engine yet, a file of measures says what each name means, in on
 - the **validator** of dashboards, which knows the names and their synonyms;
 - a **model** writing dashboards, which reads what each measure means.
 
-It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](query-engine.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](connect.md), the package has that endpoint, with the same answers as the engine of this file.
+It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need [one endpoint](your-server.md) in front of it. For [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md), the package has that endpoint, with the same answers as the engine of this file.
 
 ### The file
 
@@ -3090,7 +3347,7 @@ def queries(body: dict):
     return answer_batch(body, lambda spec: engine.query(spec, rights, options=body.get("options")))
 ```
 
-`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Your metrics engine](query-engine.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `validate_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
+`engine.query(spec, row_level_filters=None, *, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `validate_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
 `meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `model.duckdb(connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
@@ -3155,7 +3412,7 @@ On a static page, the expressions run on DuckDB-WASM, on the file of the `<sourc
 <bar-chart table="orders" measure="sum(quantity) as items" by="strftime(date, '%A')"></bar-chart>
 ```
 
-`compare`, `time`, `sparkline` and histograms work on expressions too: see [Your metrics engine](../reference/query-contract.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
+`compare`, `time`, `sparkline` and histograms work on expressions too: see [Query contract](../reference/query-contract.md#a-comparison). In a sandbox, the Host runs them the same way, after `validateTableSpec(spec, tables)` has refused any table, column or function outside the list: the [sandbox source of the sales dashboard](https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox) and the [model-written dashboard with direct SQL](https://unytics.io/bi-components/examples/sandbox-direct-queries/) do it.
 
 ### On your API
 
@@ -3222,7 +3479,7 @@ With `check="ast"`, the SQL your database runs is written from the tree that was
 
 ## In a sandbox
 
-A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](sandbox.md) can accept all three, as [one endpoint](../reference/query-contract.md#one-endpoint-for-the-three-kinds) does:
+A dashboard asks for data in three ways, and `query.mode` tells you which. `resolveQuery` of the [sandbox](model-in-your-app.md) can accept all three, as [one endpoint](../reference/query-contract.md#one-endpoint-for-the-three-kinds) does:
 
 | `query.mode` | The dashboard wrote | Your part |
 |---|---|---|
@@ -3273,159 +3530,12 @@ Today the views run in DuckDB; running and materializing them on a warehouse (Bi
 
 ---
 
-Page: Connect Cube, MetricFlow, dbt, Supabase
-Address: https://unytics.io/bi-components/guides/connect/
-
-# Connect Cube, MetricFlow, dbt, Supabase
-
-Your measures are already defined in a semantic layer or a database. The tags ask for them by name, and the layer computes them as it defines them: no second copy of `revenue` to keep in sync. Who applies the rights depends on where the queries go.
-
-<figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="356" viewBox="0 0 340 356" role="img" aria-label="Your tags ask for the names of your semantic layer. From the browser, source-cube and source-supabase send each query with the token of the viewer, and Cube or Postgres applies the rights. Through your server, the Python package turns each query into a query of Cube, MetricFlow or the dbt Semantic Layer, and your server applies the rights. Both reach the layer, which owns the definitions.">
-<style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
-.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
-@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
-.dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:18px;font-weight:700}
-.dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted)}
-.dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{font-weight:600}
-.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
-.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
-.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
-.dg .dg-zone{fill:var(--dg-zone);stroke:none}
-.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
-.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
-.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
-.dg .dg-head{fill:currentColor}
-.dg .dg-head.dg-back{fill:var(--dg-cy)}
-.dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
-</style>
-<defs>
-<marker id="connect-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
-</defs>
-<rect class="dg-box" x="1" y="10" width="338" height="62" rx="12"/>
-<text class="dg-title" x="16" y="36">Your tags</text>
-<text class="dg-note" x="16" y="57">measure="revenue" by="country"</text>
-<path class="dg-arrow" d="M80 72V112" marker-end="url(#connect-a)"/>
-<path class="dg-arrow" d="M260 72V112" marker-end="url(#connect-a)"/>
-<rect class="dg-yours" x="1" y="116" width="163" height="112" rx="12"/>
-<text class="dg-title" x="14" y="140">From the browser</text>
-<text class="dg-note" x="14" y="162">&lt;source-cube&gt;</text>
-<text class="dg-note" x="14" y="180">&lt;source-supabase&gt;</text>
-<text class="dg-note" x="14" y="202">the layer reads the</text>
-<text class="dg-note" x="14" y="218">token of the viewer</text>
-<rect class="dg-yours" x="176" y="116" width="163" height="112" rx="12"/>
-<text class="dg-title" x="190" y="140">Your server</text>
-<text class="dg-note" x="190" y="162">the Python package:</text>
-<text class="dg-note" x="190" y="180">cube, metricflow, dbt</text>
-<text class="dg-note" x="190" y="202">your server adds</text>
-<text class="dg-note" x="190" y="218">the rights</text>
-<path class="dg-arrow" d="M80 228V270" marker-end="url(#connect-a)"/>
-<path class="dg-arrow" d="M260 228V270" marker-end="url(#connect-a)"/>
-<rect class="dg-box" x="1" y="274" width="338" height="72" rx="12"/>
-<text class="dg-title" x="16" y="300">Your semantic layer</text>
-<text class="dg-note" x="16" y="322">Cube, MetricFlow, dbt Semantic Layer,</text>
-<text class="dg-note" x="16" y="338">Supabase: the definitions stay there</text>
-</svg>
-</figure>
-
-**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md). In [Get started](index.md#who-answers-the-queries), Cube and Supabase called from the browser are the answer C · A hosted engine; through your server, B.
-
-| | Where the metrics are defined | Who applies the rights | From the browser |
-|---|---|---|---|
-| [MetricFlow](#metricflow-and-the-dbt-semantic-layer), in your server | Your dbt project | Your server | No |
-| [dbt Semantic Layer](#metricflow-and-the-dbt-semantic-layer) | Your dbt project, run by dbt | Your server | No |
-| [Cube](#cube) | Cube's data model | Your server, or Cube with a token | Yes |
-| [Supabase](#supabase) | A table of measures in Postgres | Row-level security | Yes |
-
-The engines answer the same queries as a file of measures and refuse the same ones: a dashboard does not change when you switch. The [playground](https://unytics.io/bi-components/examples/playground/) switches from its account menu.
-
-## MetricFlow and the dbt Semantic Layer
-
-Your server answers with the Python package. MetricFlow writes the SQL and your connection runs it; the dbt Semantic Layer runs it in dbt's servers, on your warehouse. The rights are yours to add, on every query:
-
-``` python
-from bi_components import answer_batch
-from bi_components.metricflow import metricflow_engine   # or dbt_semantic_layer_engine, cube_engine
-
-engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
-
-@app.post("/api/queries")
-def queries(body: dict, user = Depends(current_user)):
-    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
-```
-
-An empty list of countries means no access, never no filter. The dbt Semantic Layer bills each metric queried: give it an allowlist. Install, arguments and names: [MetricFlow](../reference/semantic-layers.md#metricflow), [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer).
-
-## Cube
-
-Through your server, `cube_engine(url, api_secret=...)` is the engine above. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them:
-
-``` html
-<source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
-<bar-chart measure="revenue" by="country"></bar-chart>
-```
-
-The browser never holds the secret: your backend signs `cube_token(api_secret, {"countries": user.countries})`, once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
-
-<div class="ex-card" markdown>
-[![Cube](../assets/examples/cube.jpg#only-light){ loading=lazy }![Cube](../assets/examples/cube-dark.jpg#only-dark){ loading=lazy }](../examples/cube.md)
-<div class="ex-card__body" markdown>
-**Cube** <span class="ex-card__tag">Static</span>
-
-The page asks Cube with a token per viewer; or your backend asks Cube for it.
-
-[Open live](../examples/cube.md){ .md-button .md-button--primary } [How it is built](../examples/code/cube.md){ .md-button }
-</div>
-</div>
-
-## Supabase
-
-Your users sign in with Supabase Auth. The page sends names to one Postgres function, `bi.bi_query`, which builds the SQL from a table of measures you write and runs it as the signed-in user: the row-level security of your tables decides what each one sees. No backend of yours:
-
-``` html
-<source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
-<score-card measure="revenue" compare="year"></score-card>
-```
-
-Use it when the rights are already in Postgres and each measure is one aggregate, or a ratio of two. Install in five steps, the keys, the audit and the limits: [Supabase](../reference/supabase.md).
-
-<div class="ex-card" markdown>
-[![Supabase](../assets/examples/supabase.jpg#only-light){ loading=lazy }![Supabase](../assets/examples/supabase-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/supabase/)
-<div class="ex-card__body" markdown>
-**Supabase** <span class="ex-card__tag">Static</span>
-
-Two accounts on a live project: Postgres row-level security reads the store from the token.
-
-[Open live](https://unytics.io/bi-components/examples/supabase/){ .md-button .md-button--primary } [How it is built](../examples/code/supabase.md){ .md-button }
-</div>
-</div>
-
-## Go further
-
-| To | See |
-|---|---|
-| What the engines answer and refuse | [What they answer](../reference/semantic-layers.md#what-they-answer) |
-| Why the dbt Semantic Layer has no browser connector | [Security](../reference/semantic-layers.md#why-there-is-no-connector-for-the-browser) |
-| Another layer | [Write a connector](../reference/write-a-connector.md) |
-| Run Cube on your machine | [Cube · backend](../examples/code/cube.md) |
-
----
-
 Page: Generative AI
 Address: https://unytics.io/bi-components/guides/generative-ai/
 
 # Generative AI
 
-Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](sandbox.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
 
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="384" viewBox="0 0 340 384" role="img" aria-label="A question goes to a model with the reference of the tags and your measures. The model writes a dashboard: a few tags. The validator checks it; its problems go back to the model, at most twice. A dashboard that passes runs in a sandboxed frame with no network, which asks for measures by name; your engine answers with the rights of the viewer.">
@@ -3524,7 +3634,7 @@ In Python, `Conversation`; in Streamlit, `conversation`. Some mistakes only show
 
 ## 3. Answer its queries
 
-The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [Sandbox](sandbox.md) and [Your metrics engine](query-engine.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
+The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [A model in your app](model-in-your-app.md) and [Your server](your-server.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
 
 ## Where the model writes
 
@@ -3543,140 +3653,6 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 | Measure a model and a prompt before you ship | [Evaluations](evals.md) |
 | Check a dashboard yourself | [Check before you show](../reference/generative-ai.md#check-before-you-show) |
 | What the sandbox guarantees | [Security model](security.md) |
-
----
-
-Page: Claude and ChatGPT
-Address: https://unytics.io/bi-components/guides/claude-chatgpt/
-
-# Claude and ChatGPT
-
-<span class="setup__tag setup__tag--accent">Who writes the tags? A model, in Claude or ChatGPT</span>
-
-Your users ask Claude or ChatGPT, and the model writes the tags. You write no page: you give the client one MCP server. The client's sandbox isolates the code the model writes, which can only ask your server for figures, with the rights of whoever looks.
-
-<figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="358" viewBox="0 0 340 358" role="img" aria-label="Your MCP server answers three places, each written by a model. In Claude or ChatGPT, the visual in the thread asks for nothing: show_dashboard wrote its rows inside it. A Claude artifact sends its queries to run_queries, with the rights of whoever opens it. Saved by save_artifact, the same page becomes a page of your app, whose queries go to /api/queries of the same server.">
-<style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
-.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
-@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
-.dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:18px;font-weight:700}
-.dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted)}
-.dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{font-weight:600}
-.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
-.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
-.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
-.dg .dg-zone{fill:var(--dg-zone);stroke:none}
-.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
-.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
-.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
-.dg .dg-head{fill:currentColor}
-.dg .dg-head.dg-back{fill:var(--dg-cy)}
-.dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
-</style>
-<defs><marker id="mcp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="mcp-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
-<rect class="dg-zone" x="1" y="8" width="202" height="194" rx="12"/><text class="dg-note" x="12" y="27">In Claude or ChatGPT</text>
-<rect class="dg-untrusted" x="10" y="36" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="58">In the thread</text><text class="dg-note" x="22" y="77">frozen figures</text><text class="dg-mono" x="22" y="97">show_dashboard</text>
-<rect class="dg-untrusted" x="10" y="120" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="142">Claude artifact</text><text class="dg-note" x="22" y="161">live, viewer's rights</text><text class="dg-mono" x="22" y="181">run_queries</text>
-<rect class="dg-zone" x="1" y="226" width="202" height="124" rx="12"/><text class="dg-note" x="192" y="246" text-anchor="end">In your app</text>
-<path class="dg-arrow" d="M60 192V264" marker-end="url(#mcp-a)"/>
-<text class="dg-mono" x="70" y="219">save_artifact</text>
-<rect class="dg-untrusted" x="10" y="268" width="172" height="72" rx="10"/><text class="dg-title" x="22" y="290">Page of your app</text><text class="dg-note" x="22" y="309">saved, in a sandbox</text><text class="dg-mono" x="22" y="329">/api/queries</text>
-<rect class="dg-yours" x="250" y="8" width="89" height="342" rx="12"/><text class="dg-title" x="294.5" y="32" text-anchor="middle">Your MCP</text><text class="dg-title" x="294.5" y="49" text-anchor="middle">server</text>
-<path class="dg-arrow dg-back" d="M248 72H186" marker-end="url(#mcp-b)"/><text class="dg-label" x="216" y="50" text-anchor="middle">rows</text><text class="dg-label" x="216" y="65" text-anchor="middle">inside</text>
-<path class="dg-arrow" d="M186 156H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="148" text-anchor="middle">queries</text>
-<path class="dg-arrow" d="M186 304H246" marker-start="url(#mcp-a)" marker-end="url(#mcp-a)"/><text class="dg-note" x="216" y="296" text-anchor="middle">queries</text>
-</svg>
-</figure>
-
-**Choose it when** your users already work in Claude or ChatGPT. For a model that writes in a page of yours, your own chat or generative BI, see the [Sandbox](sandbox.md) and [Generative AI](generative-ai.md) guides.
-
-<div class="ex-card ex-card--text" markdown>
-<div class="ex-card__body" markdown>
-**An MCP App** <span class="ex-card__tag">Sandbox</span>
-
-An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
-
-[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
-</div>
-</div>
-
-## 1. Connect a client
-
-The online server, `https://unytics.io/bi-components/examples/mcp-app/mcp`, is read-only, on the sample orders. To run the example server, or yours, put it behind HTTPS (a tunnel for a test) and tell it its public address:
-
-``` bash
-pip install -r docs/examples/server/requirements.txt
-PUBLIC_URL=https://your-tunnel.example/mcp uvicorn server:app --app-dir docs/examples/server --port 8080
-```
-
-Then add the address in the client:
-
-- **Claude**: Settings, Connectors, Add custom connector. Turn it on in the conversation.
-- **ChatGPT**: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.
-
-What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps. [Open Data Analytics](https://opendata.unytics.io) offers a server of its own, built on the same library, as a Claude connector.
-
-## 2. Frozen figures in the thread
-
-Ask "How did each country do this month? Show it in a chart." The model reads the figures with `query_data`, writes its answer from them, then draws them with `show_dashboard`. The server writes the rows it computed into the HTML it returns, and the client keeps that result with the conversation:
-
-``` html
-<bar-chart table="q_9250f54d" by="country" measure="revenue"></bar-chart>
-```
-
-Reopened tomorrow, the chart shows the figures the model read. It asks for nothing, and has no filter.
-
-## 3. Live dashboards: a Claude artifact
-
-Ask "Make it a dashboard I can explore, as an artifact." Claude writes a page of its own: the tags on named measures, and one script line at the version of the server's package.
-
-``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
-<period-filter default="this_month"></period-filter>
-<value-filter dimension="country"></value-filter>
-<bi-row>
-  <score-card measure="revenue"></score-card>
-  <score-card measure="orders"></score-card>
-</bi-row>
-<bar-chart measure="revenue" by="category"></bar-chart>
-```
-
-No source tag: in Claude, `bi-components.js` finds `window.claude` and sends each query to `run_queries`, through the connector of whoever opens the page. A colleague who opens a shared dashboard sees their own rows. The artifact declares that connector, by its name in Claude, and the one tool it calls: `{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}`.
-
-In an artifact, your server answers every query: `<source-table>` does not load there, since Claude's page cannot download DuckDB-WASM, and the page calls no engine directly.
-
-"Save it in the application" calls `save_artifact`: the same HTML becomes a page of your app, `/artifacts/{id}`, in a sandboxed frame, whose queries go to `/api/queries` of the same server.
-
-## Who checks what
-
-| Check | The client | Your MCP server |
-|---|---|---|
-| The model's code reaches no network, page nor cookies | its sandbox | |
-| A visual of the thread shows results of `query_data` only | | yes |
-| Each query is rebuilt from names it knows | | yes |
-| The rights | | of the MCP session, or of the viewer |
-| Answers capped: 2,000 rows, 256 KB | | yes |
-
-## Go further
-
-| To | See |
-|---|---|
-| The tools, the resource and their limits | [How it works](../reference/mcp-apps.md#how-it-works) |
-| The artifact: capability, errors, saved pages | [A live dashboard in a Claude artifact](../reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact) |
-| What depends on the client, and what is tested | [What was tested](../reference/mcp-apps.md#what-was-tested) |
-| The same server in your own page: the playground | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
-| Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
-| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io) |
 
 ---
 
@@ -3846,7 +3822,7 @@ The tags are standard custom elements: a framework renders `<bar-chart>` as it r
 </svg>
 </figure>
 
-**Choose it when** the dashboard lives inside a product you already build. Every setup works the same way in a framework: `<source-table>` for a [static page](static-page.md), `<source-api>` for [your backend](backend.md), `embedDashboard` from a component for a [sandbox](sandbox.md).
+**Choose it when** the dashboard lives inside a product you already build. Every setup works the same way in a framework: `<source-table>` for a [file](on-a-file.md), `<source-api>` for [your server](your-server.md), `embedDashboard` from a component for [a model in your app](model-in-your-app.md).
 
 <div class="ex-card" markdown>
 [![React](../assets/examples/react.jpg#only-light){ loading=lazy }![React](../assets/examples/react-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/react-sandbox/)
@@ -3879,7 +3855,7 @@ Each component writes its tag; a prop from the state of your app changes a figur
 
 ## 3. Python: answer, and show in Streamlit
 
-`pip install bi-components` checks each query, applies the rights and answers a batch: one FastAPI endpoint is [your backend](backend.md). In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:
+`pip install bi-components` checks each query, applies the rights and answers a batch: one FastAPI endpoint is [your server](your-server.md). In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:
 
 ``` python
 from bi_components.streamlit import dashboard
@@ -4422,7 +4398,7 @@ A dashboard someone else wrote, a model or a user, runs inside your application 
 </svg>
 </figure>
 
-In the two other setups you write the dashboard yourself, and there is no frame: in a [static page](static-page.md) the viewer can read every file the page loads, so give each viewer a file with only their rows ([A static page](../reference/security-controls.md#a-static-page)); with [your backend](backend.md), your endpoint is the guard, as for any API.
+In the two other setups you write the dashboard yourself, and there is no frame: on a [file](on-a-file.md) the viewer can read every file the page loads, so give each viewer a file with only their rows ([A static page](../reference/security-controls.md#a-static-page)); with [your server](your-server.md), your endpoint is the guard, as for any API.
 
 ## 1. The browser isolates the code
 
@@ -4605,7 +4581,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
-The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
+The examples of this page are live. They form one dashboard, a page on a [CSV file](guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
 <source-table
   name="orders"
@@ -5488,7 +5464,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
 ```
 
-`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#3-who-is-looking).
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/your-server.md#3-who-is-looking).
 
 ### Option of the page
 
@@ -5623,13 +5599,13 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](reference/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/model-in-your-app.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](reference/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
 
 A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/measures-and-sql.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
-Loads a file, or records given by a script, into the database of the browser: the [static page setup](guides/static-page.md). The `orders` table of this page is one, [at the top](#components).
+Loads a file, or records given by a script, into the database of the browser: the answer [A · On a file](guides/on-a-file.md). The `orders` table of this page is one, [at the top](#components).
 
 ``` html
 <source-table name="orders" url="orders.parquet" columns="*, revenue - cost as margin" date-column="date"></source-table>
@@ -5696,7 +5672,7 @@ A SQL query used as a table: `table="top_days"`. It takes `name` and `date-colum
 
 ### Source API
 
-Sends the queries of the page to your server, one `POST` per render: the [backend setup](guides/backend.md). The components then use named measures.
+Sends the queries of the page to your server, one `POST` per render: the answer [B · Your server](guides/your-server.md). The components then use named measures.
 
 ``` html
 <source-api url="/api/queries" body='{"workspace": "emea"}'></source-api>
@@ -5709,7 +5685,7 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
     | `body` | A JSON object added to every request. |
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
-    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/backend.md#3-who-is-looking).
+    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/your-server.md#3-who-is-looking).
 
 ### Source Cube
 
@@ -5731,7 +5707,7 @@ Sends the queries of the page to the REST API of [Cube](reference/semantic-layer
 
 ### Source Supabase
 
-Sends the queries of the page to a [Supabase](guides/connect.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
+Sends the queries of the page to a [Supabase](guides/semantic-layers.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
 
 ``` html
 <source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
@@ -5747,7 +5723,7 @@ Sends the queries of the page to a [Supabase](guides/connect.md) project, from t
     | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
-    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/connect.md).
+    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/semantic-layers.md).
 
 ## Explore a table
 
@@ -5920,7 +5896,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
-    There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
+    There is no button while the component is loading, empty or in error. In a [sandbox](guides/model-in-your-app.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
 
 ## Print
 
@@ -6124,11 +6100,11 @@ The library carries `params` without interpreting them (they also keep two score
 
 ### `meta`
 
-Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Your metrics engine: the answer](../reference/query-contract.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
+Optional help for the display, in the answer `{ rows, meta }`: `formats`, `labels`, `time_col`, `comparisons`. See [Query contract: the answer](../reference/query-contract.md#the-answer). In a static page, `meta.sql` holds the SQL that was run.
 
 ## `<source-api>`
 
-Sends the queries of a page to your server: the [backend setup](backend.md).
+Sends the queries of a page to your server: [Your server](your-server.md).
 
 ``` text
 POST <url>   { ...body, "queries": { "q1": query, "q2": query } }
@@ -6318,7 +6294,7 @@ Address: https://unytics.io/bi-components/reference/embed-dashboard/
 
 # `embedDashboard` options
 
-Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: the [sandbox setup](../guides/sandbox.md).
+Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: [A model in your app](../guides/model-in-your-app.md).
 
 ``` js
 import { embedDashboard, restrictFilters, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -6578,11 +6554,11 @@ Address: https://unytics.io/bi-components/reference/query-contract/
 
 # Query contract
 
-What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: [Your metrics engine](../guides/query-engine.md).
+What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: [Your server](../guides/your-server.md).
 
 ## Engines and modes
 
-Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network ([Sandbox](../guides/sandbox.md)), the page around it, the Host, answers each query in its `resolveQuery`. The dashboard is the same in both.
+Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network ([A model in your app](../guides/model-in-your-app.md)), the page around it, the Host, answers each query in its `resolveQuery`. The dashboard is the same in both.
 
 | Engine | Static: a source tag | Sandbox: the `resolveQuery` of the Host | Example |
 |---|---|---|---|
@@ -6591,7 +6567,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -7012,7 +6988,7 @@ async def queries(request: Request) -> dict:
     return {"answers": answers}
 ```
 
-It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of [your backend](../guides/backend.md#1-the-page). What matters in it:
+It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of [Your server](../guides/your-server.md#1-receive-the-queries). What matters in it:
 
 - **Names come from lists the server owns.** Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
@@ -7107,7 +7083,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/connect.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 
@@ -7196,7 +7172,7 @@ Everything but `contract` and `modes` can be left out, and what is left out is n
 
 ### Answering it
 
-The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/connect.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
 
 For an engine of your own, give what it accepts to `answer_batch`. It answers `{"mode": "capabilities"}` and sends the other queries to `resolve`:
 
@@ -7351,7 +7327,7 @@ Address: https://unytics.io/bi-components/reference/semantic-layers/
 
 # Cube, MetricFlow, dbt Semantic Layer
 
-The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail of each engine.
+The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail of each engine.
 
 Your metrics are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
 
@@ -7635,7 +7611,7 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 ### In a sandboxed frame
 
-A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](../guides/sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
+A dashboard written by a model runs in a sandboxed frame with no network ([A model in your app](../guides/model-in-your-app.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
 
 ``` js title="cube-sandbox/index.html"
 // One engine per token: each reads /meta once
@@ -7767,7 +7743,7 @@ Address: https://unytics.io/bi-components/reference/supabase/
 
 # Supabase
 
-The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail: install, rights, keys, limits and the live demo.
+The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail: install, rights, keys, limits and the live demo.
 
 Your data is in a [Supabase](https://supabase.com) project, and your users sign in with Supabase Auth. A static page shows them a dashboard, answered by Postgres with the rights of each user. No backend of yours:
 
@@ -7792,7 +7768,7 @@ Two accounts, Store North and Store South: switch accounts and the numbers chang
 - You want dashboards in that app without writing an API for them.
 - Your measures fit in one aggregate each: `sum(revenue)`, `count(*)`, `count(distinct customer_id)`, and ratios of two of them.
 
-Use [your backend](../guides/backend.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](../guides/query-engine.md).
+Use [your server](../guides/your-server.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](../guides/semantic-layers.md).
 
 ## Who sees what
 
@@ -7945,7 +7921,7 @@ The tests run on PGlite with the roles and `auth.jwt()` of Supabase, in CI on Po
 
 ## In a sandboxed frame
 
-A dashboard written by a model runs in a frame with no network ([Sandbox](../guides/sandbox.md)). Your page asks Supabase for it, with the user's session:
+A dashboard written by a model runs in a frame with no network ([A model in your app](../guides/model-in-your-app.md)). Your page asks Supabase for it, with the user's session:
 
 ``` js
 import { embedDashboard } from 'bi-components';
@@ -8121,7 +8097,7 @@ installDashboard(dashboard);
 
 ## Test it
 
-Serve your engine behind a [`<source-api>`](../guides/query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
+Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
 
 ``` bash
 npx bi-components test-engine http://localhost:8000/api/queries
@@ -8136,7 +8112,7 @@ Address: https://unytics.io/bi-components/reference/generative-ai/
 
 The guide: [Generative AI](../guides/generative-ai.md). This page holds the detail.
 
-Language models are good at writing HTML. BI Components turn that into dashboards: the model writes a short page with a few of the 27 tags, and your application displays it in the [sandbox](../guides/sandbox.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. BI Components turn that into dashboards: the model writes a short page with a few of the 27 tags, and your application displays it in the [sandbox](../guides/model-in-your-app.md), on real data, with the rights of the person looking at it.
 
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 
@@ -8154,7 +8130,7 @@ The playground is a chat with recorded conversations, whose model calls the tool
   <div class="flow__box flow__box--yours"><strong>Your application</strong>Checks every query, applies the viewer's rights, answers</div>
 </div>
 
-The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks it and sends the problems back to the model. What passes is shown by the [sandbox setup](../guides/sandbox.md), unchanged: it does not depend on who wrote the HTML.
+The model gets a **system prompt** that describes the tags and your data dictionary, and answers with HTML. The [conversation loop](#the-conversation-loop) checks it and sends the problems back to the model. What passes is shown by the sealed frame of [A model in your app](../guides/model-in-your-app.md), unchanged: it does not depend on who wrote the HTML.
 
 ## Why this format suits a model
 
@@ -8431,7 +8407,7 @@ The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds th
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
-This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](../guides/sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/in-your-app.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of [A model in your app](../guides/model-in-your-app.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/in-your-app.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
 For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read [Conversations and artifacts](conversations-and-artifacts.md) first.
 
@@ -9329,7 +9305,7 @@ The page names no source. `bi-components.js` sees `window.claude.use` and instal
 
 **Saved in your application.** When the person asks, the model calls `save_artifact` with the same HTML. The server checks it as a live dashboard (no `table="q_..."`, no date written in the SQL of a view), keeps it with a version, and serves at `/artifacts/{id}` a Host page that shows it with `embedDashboard`, in a sandboxed frame: the scripts the model wrote run there, as in a Claude artifact, with no access to the server's origin, cookies or API. The Host answers the queries of the frame through `/api/queries`, the same function as `run_queries`, with the rights of whoever opens the page; the SQL of a `<source-view>` stays in the Host, which sends it with each query on the view.
 
-**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](../guides/sandbox.md).
+**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See [A model in your app](../guides/model-in-your-app.md).
 
 ## In your page: the playground
 
@@ -9393,7 +9369,7 @@ Address: https://unytics.io/bi-components/reference/generative-ui-catalogs/
 
 The guide: [Generative AI](../guides/generative-ai.md). This page holds the detail.
 
-An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](../guides/backend.md), or a file). The agent never writes a figure.
+An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](../guides/your-server.md), or a file). The agent never writes a figure.
 
 === "A2UI 1.0"
 
@@ -9613,7 +9589,7 @@ Each tag renders as its element: `{% bar-chart ... /%}` becomes `<bar-chart meas
 
 - **What Markdoc adds to HTML**: `true` and `false` for the attributes written alone (`horizontal=true`, `compare=true`), lists (`measure=["revenue", "orders"]`), and `params={scope: "like_for_like"}` for `param-scope`. A `{% tab-group %}` makes a tab of each heading in it. The SQL of a `{% source-view %}` goes in a code block between its two tags.
 - **What it takes away**: HTML. Markdoc shows `<script>` as text, so a Markdoc page has no [custom chart](../guides/custom-charts.md) and runs no code of its author.
-- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](../guides/sandbox.md).
+- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](../guides/model-in-your-app.md).
 
 ### Check a page
 
@@ -9654,7 +9630,7 @@ Three pages of this site, with no agent and no key, ask the same questions in ea
 
 ## Limits
 
-- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](../guides/sandbox.md), one frame each.
+- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](../guides/model-in-your-app.md), one frame each.
 - **The web only.** The elements are Web Components on ECharts. The Flutter, SwiftUI and Jetpack Compose renderers of A2UI cannot draw them natively; they need a web view.
 - **No figures in the message.** A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.
 - **Props are literals.** A2UI data bindings (`{ "@path": ... }`) and json-render `$state` expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.
@@ -9754,7 +9730,7 @@ Rendering needs Playwright and DuckDB-WASM, which `bi-components` does not insta
 | `--out <dir>` | Writes `<model>.md` (the table) and `<model>.json` (every case: its errors, the expected queries missed, the queries sent) |
 | `--json` | Prints the JSON instead of the table |
 | `--only <text>` | The cases whose id contains the text |
-| `--engine <url>` | Your own engine answers the queries instead of DuckDB: one `POST { "queries": { id: query } }` per query, the protocol of [`<source-api>`](../guides/backend.md) |
+| `--engine <url>` | Your own engine answers the queries instead of DuckDB: one `POST { "queries": { id: query } }` per query, the protocol of [`<source-api>`](../guides/your-server.md) |
 | `--baseline <file.json>` | An earlier `<model>.json` of the same answers: exits with 1 when a case that was valid is not anymore |
 | `--print-prompt` | Prints the system prompt of the set |
 
@@ -10025,9 +10001,9 @@ The guide: [In your app](../guides/in-your-app.md). This page holds the detail.
 
 The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements): a framework renders `<bar-chart>` as it renders a `<div>`. Every setup works this way:
 
-- `<source-table>` for a [static page](../guides/static-page.md);
-- `<source-api>` for [your backend](../guides/backend.md);
-- `embedDashboard` for a [sandbox](../guides/sandbox.md), called from a component.
+- `<source-table>` for a [file](../guides/on-a-file.md);
+- `<source-api>` for [your server](../guides/your-server.md);
+- `embedDashboard` for a [sandbox](../guides/model-in-your-app.md), called from a component.
 
 React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
 
@@ -10457,8 +10433,8 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 
 | Setup | In Python you write | Example |
 |---|---|---|
-| [2 · Your backend](../guides/backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](../guides/sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
+| [B · Your server](../guides/your-server.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
+| [2 · A model in your app](../guides/model-in-your-app.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
 
 ## FastAPI in ten lines
 
@@ -10479,7 +10455,7 @@ def queries(body: dict, user = Depends(current_user)):
 
 `run` is yours: it sends the SQL to your database and returns a list of rows, each a `dict`. A complete server, with DuckDB, is in the [README of the package](https://github.com/unytics/bi-components/tree/main/python#fastapi).
 
-This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your metrics engine](../guides/query-engine.md).
+This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your server](../guides/your-server.md).
 
 ## Streamlit in five lines { #streamlit }
 
@@ -10655,7 +10631,7 @@ Address: https://unytics.io/bi-components/reference/security-controls/
 
 The guide: [Security model](../guides/security.md). This page holds the detail.
 
-This page is about the [sandbox](../guides/sandbox.md): a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.
+This page is about the [sandbox](../guides/model-in-your-app.md): a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.
 
 In short:
 
@@ -10665,8 +10641,8 @@ In short:
 
 In the two other setups you write the dashboard, and there is no sandbox:
 
-- in a [static page](../guides/static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
-- with [your backend](../guides/backend.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+- on a [file](../guides/on-a-file.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
+- with [your server](../guides/your-server.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
 ## The case to design for
 
@@ -10734,7 +10710,7 @@ The file is downloaded by the viewer's browser, as the page is: it can be protec
 
 The browser keeps a file it has downloaded. When the same address serves different viewers, answer it with `Cache-Control: private, no-store`, or put the viewer in the address (`/data/orders.parquet?customer=42`), so that a second account in the same browser never gets the file of the first.
 
-What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is [your backend](../guides/backend.md).
+What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: see [Your server](../guides/your-server.md).
 
 ## What your engine must check
 
@@ -11005,11 +10981,11 @@ Nothing else is needed from your team. The rest of this page is what your team s
 
 Every app sends its queries to the same address: `<source-api url="https://metrics.example.com/api/queries">`. One endpoint means one place for the rules:
 
-- **Who is looking.** The engine reads the user from the session or the token, never from the page: see [Who is looking](../guides/backend.md#3-who-is-looking). Apps on another domain use `credentials="include"` (cookies) or `headers` (a token), and the endpoint allows their origins with CORS.
+- **Who is looking.** The engine reads the user from the session or the token, never from the page: see [Who is looking](../guides/your-server.md#3-who-is-looking). Apps on another domain use `credentials="include"` (cookies) or `headers` (a token), and the endpoint allows their origins with CORS.
 - **What they may see.** Row-level rules, in the engine, from the user. An app can narrow with `body` (a workspace, a store), never widen.
 - **What a query may ask.** Named measures and dimensions only (`semantic` mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
-An app that shows dashboards written by a model (a [sandbox](../guides/sandbox.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](../reference/generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
+An app that shows dashboards written by a model (a [sandbox](../guides/model-in-your-app.md)) calls the same endpoint from its `resolveQuery`. The [conversation loop](../reference/generative-ai.md#the-conversation-loop) writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.
 
 ``` js
 const resolveQuery = async (spec) => {
@@ -11117,8 +11093,8 @@ There is nothing to build. You load one file, and it loads the others it needs f
 
 | File | You load it | For |
 |---|---|---|
-| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: setups [1](static-page.md) and [2](backend.md). |
-| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: setup [3](sandbox.md). Each frame then loads `bi-components.js` by itself. |
+| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: [your page or app](page-or-app.md). |
+| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: [a model in your app](model-in-your-app.md). Each frame then loads `bi-components.js` by itself. |
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
 | `layout.css` | Never in a page with a classic `<script>`: `bi-components.js` adds it, with Inter, from its folder (`data-layout="false"` leaves both out). A module or a bundle: `<link rel="stylesheet" href="...">`, if you want it. A Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
@@ -11382,12 +11358,12 @@ BI Components works another way. Each tag asks a question, `<score-card measure=
 The first week goes well: a `BarChart` takes rows and draws them, an endpoint runs a query, the model writes JSX that uses them. The difference is in what comes next. Each item below is small on its own; together they take months, and each new app asks for them again.
 
 - **Cross-filtering.** A click on a bar filters every other chart, `Ctrl` + click selects several values. The chart you clicked keeps showing every value, so its own filter must be left out of its own query.
-- **Comparisons.** "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says `compare="year"` and [your engine decides](../guides/query-engine.md).
+- **Comparisons.** "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says `compare="year"` and [your engine decides](../guides/your-server.md).
 - **Pivots and totals.** The total of a margin rate is not the sum of the rates: the engine must compute it. A home-made table usually sums what it received.
 - **Exports.** CSV, Excel with real numbers, a PNG, a page that prints on A4. Each one is a day, with edge cases (a cell that starts with `=` is a formula in Excel).
 - **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
 - **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
-- **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/sandbox.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
+- **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/model-in-your-app.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
 - **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/claude-chatgpt.md).
 - **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../reference/generative-ai.md#the-system-prompt) keeps one grammar.
 
@@ -11396,7 +11372,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **One chart, in one app, and no model writes it.** Use ECharts, or your design system's chart. BI Components would add a grammar you do not need.
 - **The visual is very specific**: a floor plan of a store, a gauge your designers drew. Write it. In a BI Components dashboard it can also be a [custom chart](../guides/custom-charts.md).
 - **Your dashboards are a product feature, designed screen by screen**, and nothing is generated. Components written for your design system may fit better.
-- **You have no metrics engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/static-page.md) does; on your data, [one endpoint](../guides/backend.md) or the [Python package](../guides/in-your-app.md).
+- **You have no metrics engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/page-or-app.md) does; on your data, [one endpoint](../guides/your-server.md) or the [Python package](../guides/in-your-app.md).
 
 ### When not to
 
@@ -11404,7 +11380,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **Several apps need dashboards.** BI Components started as a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, on a custom engine that runs some queries on Snowflake and others on DuckDB. The same tags then served the other teams building business apps: they did not each write a chart library.
 - **The people looking have no account on the warehouse.** Your server answers, with their rights. The browser holds no credential, and the model writes no query.
 
-With BI Components you still write the engine (or connect yours: [Your metrics engine](../guides/query-engine.md)), the rights, the prompt around the [components reference](../reference/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
+With BI Components you still write the engine (or connect yours: [Your server](../guides/your-server.md)), the rights, the prompt around the [components reference](../reference/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
 
 ## A chart written by the model { #a-chart-written-by-the-model }
 
@@ -11441,7 +11417,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 ### Both
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
-- **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/sandbox.md).
+- **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/model-in-your-app.md).
 - **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/claude-chatgpt.md).
 
 ### When to use which
@@ -11487,7 +11463,7 @@ Written in December 2026, from the announcements and documentation of Anthropic 
 
 **Where it loses.** A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.
 
-**The bridge.** BI Components [supports MCP Apps](../guides/claude-chatgpt.md): an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a [Streamlit app](../reference/python.md#streamlit), in [your other apps](../guides/sandbox.md), in [Open WebUI](../examples/code/open-webui.md), and in Claude or ChatGPT. It is [not yet tested in Claude nor in ChatGPT](../reference/mcp-apps.md#what-was-tested).
+**The bridge.** BI Components [supports MCP Apps](../guides/claude-chatgpt.md): an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a [Streamlit app](../reference/python.md#streamlit), in [your other apps](../guides/model-in-your-app.md), in [Open WebUI](../examples/code/open-webui.md), and in Claude or ChatGPT. It is [not yet tested in Claude nor in ChatGPT](../reference/mcp-apps.md#what-was-tested).
 
 ## nao { #nao }
 
@@ -11584,7 +11560,7 @@ What the BI Components catalog brings to these frameworks: a query described rat
 - **A2UI**: `bi-components/a2ui` is an A2UI 1.0 catalog, one component per tag and a `Dashboard` that holds the connection to your engine, drawn by the Lit, React and Angular renderers next to the basic catalog.
 - **json-render**: `bi-components/json-render` gives the Zod definitions of the same components, rules for `catalog.prompt()`, and a React registry, to spread into your catalog.
 - **Markdoc**: `bi-components/markdoc` is a Markdoc config where every tag is a Markdoc tag: `{% bar-chart measure="revenue" by="country" /%}` renders as `<bar-chart measure="revenue" by="country">`, and `validateMarkdoc` runs Markdoc's checks, then the validator.
-- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
+- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/model-in-your-app.md). See the [example](../examples/code/ai-sdk.md).
 - **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../reference/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
 - **In an assistant**, the same tags are shown by [MCP Apps](../guides/claude-chatgpt.md), which A2UI and CopilotKit also support.
 
@@ -11596,7 +11572,7 @@ Markdoc describes a page as text, where A2UI and json-render describe an interfa
 
 ## Catalog or sandbox
 
-The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in [`embedDashboard`](../guides/sandbox.md) runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.
+The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in [`embedDashboard`](../guides/model-in-your-app.md) runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.
 
 ## What is not there
 
@@ -11641,14 +11617,14 @@ Written in December 2026, from the source of Lightdash 3.550.1 (7 December 2026)
 | Who builds dashboards | Analysts in the web app, developers in YAML, an AI agent | Your developers, your users, or a model answering a user |
 | Who reads them | People with a Lightdash account, or viewers of an embed | The users of your application, already signed in to it |
 | Who runs the queries | Lightdash, on your warehouse | Your backend, or the browser (DuckDB-WASM) |
-| In your product | An iframe or the React SDK, with a JWT your backend signs; paid per load | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) your page creates |
+| In your product | An iframe or the React SDK, with a JWT your backend signs; paid per load | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) your page creates |
 | License and price | MIT, plus an Enterprise directory under a source-available license (embedding, the agent, data apps, MCP). Cloud Pro from $3,000 a month; embedding $0.05 per load after 1,000 | MIT. Free |
 
 </div>
 
 **Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your metrics, in Slack and through MCP.
 
-**Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a [static page](../guides/static-page.md) on a file with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
+**Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a page on a [file](../guides/on-a-file.md) with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
 
 Lightdash's data apps (Enterprise), React apps written by a coding agent, run in the same kind of frame as a BI Components sandbox: no origin, `default-src 'none'`, a page that answers each message as the viewer. A Lightdash app is built, versioned and shown in Lightdash; a BI Components dashboard is a text your application receives from a model and shows at once.
 
@@ -11681,7 +11657,7 @@ Written in December 2026, from the source of Rill (main of 7 December 2026, afte
 - **You need fast dashboards on a lot of event data, and one semantic layer for dashboards, APIs and AI.** Use Rill.
 - **You want charts inside your product, for your customers.** Use BI Components, unless your dashboards already live in the BI tool. Both embed with an iframe, a token your backend asks for, your users' rules written a second time, and a price per load or per viewer.
 - **Your users ask questions in a chat, and a model answers with a dashboard.** Use BI Components if the chat is yours: the answer is HTML shown in a sandbox, where it can only ask for what [your server allows this user to see](../guides/security.md). Use the BI tool's agent if it can be theirs.
-- **You have a CSV or Parquet file and no server.** Use BI Components: a [static page](../guides/static-page.md). Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
+- **You have a CSV or Parquet file and no server.** Use BI Components: a page on a [file](../guides/on-a-file.md). Lightdash needs a server and Postgres; Rill Developer reads the file on your machine, but sharing takes Rill Cloud.
 - **You need maps, drill-down, alerts and a PDF every Monday, next week.** Use the BI tool.
 
 ---
@@ -11710,7 +11686,7 @@ Written in December 2026, from the source of Evidence Core (CLI 0.12.2), [its do
 | Who reads them | Colleagues who sign in to Evidence | The users of your application, already signed in to it |
 | A query | A SQL statement written in the browser, run by the server with the identity of `connection.yaml` | A description, checked and answered by your server |
 | Rights per viewer | Open source: one shared password, the same data for everyone. Studio: SSO, access per page, row-level security | Those of your application |
-| In your product | An iframe on a page hosted by Studio (Enterprise plan); the self-hosted server refuses frames | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) |
+| In your product | An iframe on a page hosted by Studio (Enterprise plan); the self-hosted server refuses frames | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) |
 | Price | Core free. Studio from $2,500 a month | Free |
 
 </div>
@@ -11742,7 +11718,7 @@ Written in December 2026, from the source of dbt Charts 0.13.0 (25 November 2026
 
 **Where dbt Charts wins.** Dashboards that do not break: a board reads models with `ref()`, `dct impact <column>` lists the boards a change touches, `dct validate` runs in CI with no warehouse and gives a code, a line, a fix. Reports as files: a Rust engine draws every board as SVG on the server, so the same board is a PDF, a PNG or a chart in a README. Maps and composed shapes (lollipop, bullet, slope, bump, streamgraph), drill-down from one board to another, importers from Looker, Omni, Sigma and Hex, an editor extension, a cache with a time to live.
 
-**Where BI Components wins.** Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats `{{ filter('channel', channel) }}`, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see [Your metrics engine](../guides/query-engine.md).
+**Where BI Components wins.** Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats `{{ filter('channel', channel) }}`, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see [Your server](../guides/your-server.md).
 
 ## Mosaic { #mosaic }
 
@@ -11861,7 +11837,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 |---|---|---|
 | You want | Dashboards and a chat made in Cube, shown in your product | Dashboards inside your product, written by your code or a model |
 | Who builds dashboards | People in Cube's workbooks, helped by its agents | Your developers, your users, or a model answering a user |
-| In your page | An iframe with a [signed session](https://docs.cube.dev/embedding/iframe/auth/signed.md) (five minutes, single use); a React SDK in preview | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) |
+| In your page | An iframe with a [signed session](https://docs.cube.dev/embedding/iframe/auth/signed.md) (five minutes, single use); a React SDK in preview | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) |
 | The viewer | An external user your backend names (`externalId`), with `userAttributes` for the access policies | The user of your application |
 | Price | Core: Apache 2.0 and MIT. Cloud: free tier; Starter $40, Premium $80 per developer a month; viewers $20 and explorers $40 on Premium; embedding from Premium. See [pricing](https://cube.dev/pricing) | MIT. Free |
 
@@ -11874,7 +11850,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 ## When to use which
 
 - **Your customers must build their own dashboards.** Use Luzmo, or Embeddable for a builder on your own components. BI Components has no editor.
-- **You have no metrics engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your metrics engine](../guides/query-engine.md).
+- **You have no metrics engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your server](../guides/your-server.md).
 - **Your company needs a BI tool, and the product needs a few charts too.** Use Metabase.
 - **Your metrics already have a home**: a semantic layer, Cube, SQL views, an API. Use BI Components; nothing is defined twice, and no viewer is copied anywhere.
 - **The dashboard must look and behave like the rest of your product.** Use BI Components.

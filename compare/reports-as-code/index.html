@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3387,7 +3387,7 @@
 <tr>
 <td>In your product</td>
 <td>An iframe on a page hosted by Studio (Enterprise plan); the self-hosted server refuses frames</td>
-<td>Tags in your page, or a <a href="../../guides/sandbox/">sandboxed frame</a></td>
+<td>Tags in your page, or a <a href="../../guides/model-in-your-app/">sandboxed frame</a></td>
 </tr>
 <tr>
 <td>Price</td>
@@ -3447,7 +3447,7 @@
 </table>
 </div>
 <p><strong>Where dbt Charts wins.</strong> Dashboards that do not break: a board reads models with <code>ref()</code>, <code>dct impact &lt;column&gt;</code> lists the boards a change touches, <code>dct validate</code> runs in CI with no warehouse and gives a code, a line, a fix. Reports as files: a Rust engine draws every board as SVG on the server, so the same board is a PDF, a PNG or a chart in a README. Maps and composed shapes (lollipop, bullet, slope, bump, streamgraph), drill-down from one board to another, importers from Looker, Omni, Sigma and Hex, an editor extension, a cache with a time to live.</p>
-<p><strong>Where BI Components wins.</strong> Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats <code>{{ filter('channel', channel) }}</code>, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see <a href="../../guides/query-engine/">Your metrics engine</a>.</p>
+<p><strong>Where BI Components wins.</strong> Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats <code>{{ filter('channel', channel) }}</code>, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see <a href="../../guides/your-server/">Your server</a>.</p>
 <h2 id="mosaic">Mosaic<a class="headerlink" href="#mosaic" title="Permanent link">¶</a></h2>
 <p>A framework for exploring very large data, from the University of Washington and Carnegie Mellon. It shares the architecture of BI Components: a chart does not hold data, it asks for it; a coordinator collects the questions, DuckDB answers, a selection on one chart filters the others. You write JavaScript or Python with a grammar of graphics (some 40 marks, scales, interactors), or a YAML specification.</p>
 <p>Written in December 2026, from the source of Mosaic 0.35.1 and <a href="https://idl.uw.edu/mosaic/">its documentation</a>. Mosaic is an active research project, with breaking changes between minor versions.</p>

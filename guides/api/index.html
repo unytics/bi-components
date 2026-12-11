@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../static-page/" class="md-nav__link">
+      <a href="../page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../backend/" class="md-nav__link">
+      <a href="../model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../sandbox/" class="md-nav__link">
+      <a href="../claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../query-engine/" class="md-nav__link">
+      <a href="../on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3676,9 +3676,9 @@
 </code></pre></div>
 <p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). A Host <strong>drops them unless it validates them</strong>, with <code>sanitizeParams</code>.</p>
 <h3 id="meta"><code>meta</code><a class="headerlink" href="#meta" title="Permanent link">¶</a></h3>
-<p>Optional help for the display, in the answer <code>{ rows, meta }</code>: <code>formats</code>, <code>labels</code>, <code>time_col</code>, <code>comparisons</code>. See <a href="../../reference/query-contract/#the-answer">Your metrics engine: the answer</a>. In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
+<p>Optional help for the display, in the answer <code>{ rows, meta }</code>: <code>formats</code>, <code>labels</code>, <code>time_col</code>, <code>comparisons</code>. See <a href="../../reference/query-contract/#the-answer">Query contract: the answer</a>. In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
 <h2 id="source-api"><code>&lt;source-api&gt;</code><a class="headerlink" href="#source-api" title="Permanent link">¶</a></h2>
-<p>Sends the queries of a page to your server: the <a href="../backend/">backend setup</a>.</p>
+<p>Sends the queries of a page to your server: <a href="../your-server/">Your server</a>.</p>
 <div class="highlight"><pre><span></span><code>POST &lt;url&gt;   { ...body, "queries": { "q1": query, "q2": query } }
          -&gt;  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown metrics: margin" } } }
 </code></pre></div>

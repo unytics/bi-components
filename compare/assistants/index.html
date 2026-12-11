@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3375,7 +3375,7 @@
 </div>
 <p><strong>Where the assistant wins.</strong> The people asking have an account. The question is new: a general assistant writes any query, joins any tables, tries again and explains what it found, where BI Components asks for measures by dimensions that must exist on your server. The result is a document: a report for a meeting, a dashboard a data team maintains in Claude Data. Nothing in BI Components makes a model better at analysis.</p>
 <p><strong>Where it loses.</strong> A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.</p>
-<p><strong>The bridge.</strong> BI Components <a href="../../guides/claude-chatgpt/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../reference/python/#streamlit">Streamlit app</a>, in <a href="../../guides/sandbox/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
+<p><strong>The bridge.</strong> BI Components <a href="../../guides/claude-chatgpt/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../reference/python/#streamlit">Streamlit app</a>, in <a href="../../guides/model-in-your-app/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
 <h2 id="nao">nao<a class="headerlink" href="#nao" title="Permanent link">¶</a></h2>
 <p><a href="https://getnao.io">nao</a> is an open-source analytics agent. People ask about the data of their company in a chat, in Slack or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.</p>
 <p>Written in December 2026, from the source of nao 0.4.11 and <a href="https://docs.getnao.io">its documentation</a>. nao releases several times a week.</p>

@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/measures-and-sql/">
       
       
-        <link rel="prev" href="../query-engine/">
+        <link rel="prev" href="../semantic-layers/">
       
       
-        <link rel="next" href="../connect/">
+        <link rel="next" href="../generative-ai/">
       
       
         
@@ -1715,7 +1715,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1731,7 +1731,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1744,14 +1744,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../static-page/" class="md-nav__link">
+      <a href="../page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1772,14 +1772,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../backend/" class="md-nav__link">
+      <a href="../model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1800,14 +1800,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../sandbox/" class="md-nav__link">
+      <a href="../claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1859,7 +1859,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1875,7 +1875,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1888,14 +1888,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../query-engine/" class="md-nav__link">
+      <a href="../on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -2028,34 +2084,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2129,34 +2157,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3404,7 +3404,7 @@
 <li>the <strong>validator</strong> of dashboards, which knows the names and their synonyms;</li>
 <li>a <strong>model</strong> writing dashboards, which reads what each measure means.</li>
 </ul>
-<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need <a href="../query-engine/">one endpoint</a> in front of it. For <a href="../connect/">MetricFlow, the dbt Semantic Layer and Cube</a>, the package has that endpoint, with the same answers as the engine of this file.</p>
+<p>It is a starter engine, not a replacement for yours. If your company already has a metrics engine or a semantic layer, keep it: the components only need <a href="../your-server/">one endpoint</a> in front of it. For <a href="../semantic-layers/">MetricFlow, the dbt Semantic Layer and Cube</a>, the package has that endpoint, with the same answers as the engine of this file.</p>
 <h3 id="the-file">The file<a class="headerlink" href="#the-file" title="Permanent link">¶</a></h3>
 <p>YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># measures.yaml</span>
@@ -3522,7 +3522,7 @@ python<span class="w"> </span>-m<span class="w"> </span>bi_components<span class
     <span class="n">rights</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"country"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"France"</span><span class="p">,</span> <span class="s2">"Spain"</span><span class="p">]}</span>  <span class="c1"># what the signed-in viewer may see</span>
     <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"options"</span><span class="p">)))</span>
 </code></pre></div>
-<p><code>engine.query(spec, row_level_filters=None, *, options=None)</code> answers every semantic query of <a href="../query-engine/">Your metrics engine</a>: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series, a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, with <code>&lt;metric&gt;_prev</code> and <code>&lt;metric&gt;_variation</code>), sort and limit, the values of a dimension, the total row of a table. It checks the query with <code>validate_spec</code>, looks each name up in the file (<code>Unknown metrics: salary</code>), applies the rights of the viewer with <code>restrict_filters</code>, failing closed, and writes DuckDB SQL where every value is a query parameter.</p>
+<p><code>engine.query(spec, row_level_filters=None, *, options=None)</code> answers every semantic query of <a href="../your-server/">Your server</a>: a key figure, rows by dimensions, <code>breakdown-by</code>, attributes, a time series, a comparison (<code>yoy</code>, <code>mom</code>, <code>prev_period</code>, with <code>&lt;metric&gt;_prev</code> and <code>&lt;metric&gt;_variation</code>), sort and limit, the values of a dimension, the total row of a table. It checks the query with <code>validate_spec</code>, looks each name up in the file (<code>Unknown metrics: salary</code>), applies the rights of the viewer with <code>restrict_filters</code>, failing closed, and writes DuckDB SQL where every value is a query parameter.</p>
 <p><code>meta.formats</code> and <code>meta.labels</code> come from the file, for dimensions too. <code>options</code> are the options of the page: those named in <code>params</code> are applied, the others are ignored. In Streamlit, <code>bi_components.streamlit.dashboard</code> puts them in the query. <code>model.duckdb(connection, named_queries={"category_mix": {...}})</code> also answers named queries, whose definition stays on the server.</p>
 <p>A server may load several files, one per table. <code>combine_engines(engine_a, engine_b)</code> sends each query to the file that has all its names, and refuses a query that mixes them: <code>revenue and sessions come from two models</code>.</p>
 <p>For another database than DuckDB, write your engine with the model: <code>model.measures</code>, <code>model.dimensions</code>, <code>model.params</code>, and <code>model.expand(name)</code> for the SQL of a measure with its formula and filter written in place.</p>
@@ -3565,7 +3565,7 @@ Params:
 <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(quantity) as items"</span> <span class="na">by</span><span class="o">=</span><span class="s">"strftime(date, '%A')"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><code>compare</code>, <code>time</code>, <code>sparkline</code> and histograms work on expressions too: see <a href="../../reference/query-contract/#a-comparison">Your metrics engine</a>. In a sandbox, the Host runs them the same way, after <code>validateTableSpec(spec, tables)</code> has refused any table, column or function outside the list: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox source of the sales dashboard</a> and the <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">model-written dashboard with direct SQL</a> do it.</p>
+<p><code>compare</code>, <code>time</code>, <code>sparkline</code> and histograms work on expressions too: see <a href="../../reference/query-contract/#a-comparison">Query contract</a>. In a sandbox, the Host runs them the same way, after <code>validateTableSpec(spec, tables)</code> has refused any table, column or function outside the list: the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox source of the sales dashboard</a> and the <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">model-written dashboard with direct SQL</a> do it.</p>
 <h3 id="on-your-api">On your API<a class="headerlink" href="#on-your-api" title="Permanent link">¶</a></h3>
 <p>The tag sends the expressions, and your engine checks them:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"table"</span><span class="p">,</span><span class="w"> </span><span class="nt">"table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"metrics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sum(revenue)"</span><span class="p">],</span><span class="w"> </span><span class="nt">"dimensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"country"</span><span class="p">],</span><span class="w"> </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Web"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
@@ -3639,7 +3639,7 @@ Params:
 </code></pre></div>
 <p>With <code>check="ast"</code>, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.</p>
 <h2 id="in-a-sandbox">In a sandbox<a class="headerlink" href="#in-a-sandbox" title="Permanent link">¶</a></h2>
-<p>A dashboard asks for data in three ways, and <code>query.mode</code> tells you which. <code>resolveQuery</code> of the <a href="../sandbox/">sandbox</a> can accept all three, as <a href="../../reference/query-contract/#one-endpoint-for-the-three-kinds">one endpoint</a> does:</p>
+<p>A dashboard asks for data in three ways, and <code>query.mode</code> tells you which. <code>resolveQuery</code> of the <a href="../model-in-your-app/">sandbox</a> can accept all three, as <a href="../../reference/query-contract/#one-endpoint-for-the-three-kinds">one endpoint</a> does:</p>
 <table>
 <thead>
 <tr>

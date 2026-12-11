@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3390,7 +3390,7 @@
 <h1 id="mcp-apps-a-dashboard-in-the-conversation">MCP Apps: a dashboard in the conversation<a class="headerlink" href="#mcp-apps-a-dashboard-in-the-conversation" title="Permanent link">¶</a></h1>
 <p>The guide: <a href="../../guides/claude-chatgpt/">Claude and ChatGPT</a>. This page holds the detail.</p>
 <p>Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.</p>
-<p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the <a href="../../guides/sandbox/">sandbox setup</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>, on the modules of the <a href="../../guides/in-your-app/">Python package</a>; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>).</p>
+<p>This works with clients of <a href="https://modelcontextprotocol.io/docs/extensions/apps">MCP Apps</a>, an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of <a href="../../guides/model-in-your-app/">A model in your app</a>, with the client as the page. The server is written in Python with <a href="https://gofastmcp.com">FastMCP</a>, on the modules of the <a href="../../guides/in-your-app/">Python package</a>; the browser keeps the JavaScript of the library (<code>showMcpDashboard</code>, <code>embedDashboard</code>).</p>
 <p>For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read <a href="../conversations-and-artifacts/">Conversations and artifacts</a> first.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p>The server has five tools, one resource, and two routes of its own:</p>

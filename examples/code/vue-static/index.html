@@ -1819,7 +1819,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1835,7 +1835,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1848,14 +1848,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1876,14 +1876,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1904,14 +1904,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1961,7 +1961,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1977,7 +1977,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1990,14 +1990,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -2026,34 +2082,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2140,34 +2168,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3371,7 +3371,7 @@
 <p>A Vue 3 app built with Vite (<code>&lt;script setup&gt;</code>). The reference dashboard of the examples, written with the Vue components of the library (<code>bi-components/vue</code>), on DuckDB-WASM in the browser. No server.</p>
 <p><a href="https://unytics.io/bi-components/examples/vue-static/">Open live</a>. Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
 <h2 id="what-it-is-for">What it is for<a class="headerlink" href="#what-it-is-for" title="Permanent link">¶</a></h2>
-<p>Your app owns the dashboard: you write it in a <code>.vue</code> file, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The setup: <a href="https://unytics.io/bi-components/guides/static-page/">Static page</a>.</p>
+<p>Your app owns the dashboard: you write it in a <code>.vue</code> file, in your repository, and the browser answers its queries. Use it for a page whose data a viewer may read whole. The guides: <a href="https://unytics.io/bi-components/guides/page-or-app/">Your page or app</a>, <a href="https://unytics.io/bi-components/guides/on-a-file/">On a file</a>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p><img alt="The static setup: the page holds the components, DuckDB-WASM answers in the browser" src="https://unytics.io/bi-components/assets/diagrams/static.svg" /></p>
 <ol>
@@ -3415,7 +3415,7 @@ npm<span class="w"> </span>run<span class="w"> </span>dev
 </table>
 <h2 id="swap-a-piece">Swap a piece<a class="headerlink" href="#swap-a-piece" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Another engine</strong>: replace <code>&lt;SourceTable&gt;</code> by your <a href="https://unytics.io/bi-components/guides/query-engine/">connector</a>; the components do not change.</li>
+<li><strong>Another engine</strong>: replace <code>&lt;SourceTable&gt;</code> by your <a href="https://unytics.io/bi-components/guides/your-server/">connector</a>; the components do not change.</li>
 <li><strong>React or Svelte</strong>: the same app in <a href="https://unytics.io/bi-components/examples/code/react-static/">React</a> and <a href="https://unytics.io/bi-components/examples/code/svelte-static/">Svelte</a>.</li>
 </ul>
 

@@ -1711,7 +1711,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1727,7 +1727,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1740,14 +1740,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/static-page/" class="md-nav__link">
+      <a href="../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1768,14 +1768,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/backend/" class="md-nav__link">
+      <a href="../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1796,14 +1796,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/sandbox/" class="md-nav__link">
+      <a href="../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1853,7 +1853,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1869,7 +1869,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1882,14 +1882,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/query-engine/" class="md-nav__link">
+      <a href="../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1918,34 +1974,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2032,34 +2060,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3540,7 +3540,7 @@
 </tr>
 </tbody>
 </table>
-<p>The examples of this page are live. They form one dashboard, a <a href="../guides/static-page/">static page</a> on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.</p>
+<p>The examples of this page are live. They form one dashboard, a page on a <a href="../guides/on-a-file/">CSV file</a> of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.</p>
 <p><source-table
   name="orders"
   url="../examples/data/orders.csv"
@@ -4652,7 +4652,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>With <code>required</code>, on a <code>&lt;value-filter&gt;</code> or a <code>&lt;period-filter&gt;</code>, the components of the page wait for a value: they show "Choose Country to see the data" and send no query. Use it when the data without that filter is too large or means nothing. A chart broken down by that dimension does not wait. A link that carries the selection (see <a href="#selection-in-the-address">Selection in the address</a>) shows the data at once.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"country"</span> <span class="na">type</span><span class="o">=</span><span class="s">"select"</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Country"</span> <span class="na">searchable</span> <span class="na">required</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><code>required</code> is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use <code>restrictFilters</code> in your Host or server: see <a href="../guides/backend/#3-who-is-looking">Who is looking</a>.</p>
+<p><code>required</code> is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use <code>restrictFilters</code> in your Host or server: see <a href="../guides/your-server/#3-who-is-looking">Who is looking</a>.</p>
 <h3 id="option-of-the-page">Option of the page<a class="headerlink" href="#option-of-the-page" title="Permanent link">¶</a></h3>
 <p><code>&lt;option-filter&gt;</code> sets an option of the page rather than a filter. It takes <code>option</code>, <code>type</code>, <code>choices</code>, <code>label</code> and <code>default</code>, as a dimension filter does; a toggle needs no <code>choices</code>: it sets <code>true</code> or <code>false</code>. Two options are known to the components, and you can add your own:</p>
 <div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Drives every component written with `time` (or `sparkline`) and no value --&gt;</span>
@@ -4778,10 +4778,10 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/sandbox/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../reference/mcp-apps/#a-live-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="../reference/conversations-and-artifacts/#who-loads-what-who-runs-the-queries">Conversations and artifacts</a> sums up who answers in each place.</p>
+<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/model-in-your-app/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../reference/mcp-apps/#a-live-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="../reference/conversations-and-artifacts/#who-loads-what-who-runs-the-queries">Conversations and artifacts</a> sums up who answers in each place.</p>
 <p>A <code>&lt;source-view&gt;</code> is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With <code>&lt;source-table&gt;</code>, it is a view of the database in the browser. With <code>&lt;source-api&gt;</code> and in a Claude artifact, each table-mode query on its name leaves with its SQL, <code>view: { sql, date_column }</code>, for the server to check and run at each run (<code>views_engine</code> of <code>bi_components.views</code> accepts it; see <a href="../guides/measures-and-sql/#views-written-by-the-model">Views written by the model</a>). <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code> have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
-<p>Loads a file, or records given by a script, into the database of the browser: the <a href="../guides/static-page/">static page setup</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
+<p>Loads a file, or records given by a script, into the database of the browser: the answer <a href="../guides/on-a-file/">A · On a file</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4857,7 +4857,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;/</span><span class="nt">source-view</span><span class="p">&gt;</span>
 </code></pre></div>
 <h3 id="source-api">Source API<a class="headerlink" href="#source-api" title="Permanent link">¶</a></h3>
-<p>Sends the queries of the page to your server, one <code>POST</code> per render: the <a href="../guides/backend/">backend setup</a>. The components then use named measures.</p>
+<p>Sends the queries of the page to your server, one <code>POST</code> per render: the answer <a href="../guides/your-server/">B · Your server</a>. The components then use named measures.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-api</span> <span class="na">url</span><span class="o">=</span><span class="s">"/api/queries"</span> <span class="na">body</span><span class="o">=</span><span class="s">'{"workspace": "emea"}'</span><span class="p">&gt;&lt;/</span><span class="nt">source-api</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4884,7 +4884,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/backend/#3-who-is-looking">Who is looking</a>.</p>
+<p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/your-server/#3-who-is-looking">Who is looking</a>.</p>
 </details>
 <h3 id="source-cube">Source Cube<a class="headerlink" href="#source-cube" title="Permanent link">¶</a></h3>
 <p>Sends the queries of the page to the REST API of <a href="../reference/semantic-layers/#cube">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
@@ -4921,7 +4921,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../reference/query-contract/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../reference/semantic-layers/#from-the-browser">Cube from the browser</a>.</p>
 </details>
 <h3 id="source-supabase">Source Supabase<a class="headerlink" href="#source-supabase" title="Permanent link">¶</a></h3>
-<p>Sends the queries of the page to a <a href="../guides/connect/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
+<p>Sends the queries of the page to a <a href="../guides/semantic-layers/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"sb_publishable_..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4960,7 +4960,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/connect/">Supabase</a>.</p>
+<p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/semantic-layers/">Supabase</a>.</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
 <p>Four components to look at a dataset, before or instead of building its dashboard.</p>
@@ -5236,7 +5236,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><code>png</code>, for charts: the image of the chart, on the background of the theme.</li>
 </ul>
 <p>With one format the button downloads at once; with several it opens a menu. The file is named after the <code>title</code> of the component, or its measure.</p>
-<p>There is no button while the component is loading, empty or in error. In a <a href="../guides/sandbox/">sandbox</a> there is one only when the Host accepts downloads: the <code>downloads</code> option of <a href="../reference/embed-dashboard/#options"><code>embedDashboard</code></a>.</p>
+<p>There is no button while the component is loading, empty or in error. In a <a href="../guides/model-in-your-app/">sandbox</a> there is one only when the Host accepts downloads: the <code>downloads</code> option of <a href="../reference/embed-dashboard/#options"><code>embedDashboard</code></a>.</p>
 </details>
 <h2 id="print">Print<a class="headerlink" href="#print" title="Permanent link">¶</a></h2>
 <p>A dashboard prints as it is, with nothing to write: <code>Ctrl</code> + <code>P</code>, or "Save as PDF" in the print dialog for a PDF.</p>

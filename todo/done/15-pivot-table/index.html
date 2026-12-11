@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3365,7 +3365,7 @@
 <li><code>export_columns</code> and <code>export_csv</code> (<code>src/components/base_chart.js</code>): the CSV of a pivot is the grid as shown, with a column per (value, measure), named "Web · Revenue"; subtotal and total rows are written, marked in the first column.</li>
 </ul>
 <h3 id="the-three-setups">The three setups<a class="headerlink" href="#the-three-setups" title="Permanent link">¶</a></h3>
-<p>No new field in the query, so nothing changes in <code>sanitizeSpec</code> (<code>src/connectors/host-bridge.js</code>) or in the Python <code>validate_spec</code>. <code>breakdown_limit</code> is already capped at 100 there. A server with named measures gets ordinary queries: one with an extra dimension, others with fewer. Write it in <code>docs/guides/query-engine.md</code>, "What each component expects".</p>
+<p>No new field in the query, so nothing changes in <code>sanitizeSpec</code> (<code>src/connectors/host-bridge.js</code>) or in the Python <code>validate_spec</code>. <code>breakdown_limit</code> is already capped at 100 there. A server with named measures gets ordinary queries: one with an extra dimension, others with fewer. Write it in <code>docs/guides/your-server.md</code>, "What each component expects".</p>
 <h3 id="names-after-item-1">Names after item 1<a class="headerlink" href="#names-after-item-1" title="Permanent link">¶</a></h3>
 <p>If <a href="../11-signatures/">item 1</a> is merged, use its names: <code>measure</code> with a list instead of <code>measures</code>, <code>format</code> instead of <code>formats</code>. <code>breakdown-by</code> and <code>subtotals</code> do not change.</p>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
@@ -3422,7 +3422,7 @@
 <td>Section "Data table": two live examples, the attributes</td>
 </tr>
 <tr>
-<td><code>docs/guides/query-engine.md</code></td>
+<td><code>docs/guides/your-server.md</code></td>
 <td>The queries of a pivot</td>
 </tr>
 <tr>

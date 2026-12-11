@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3517,11 +3517,11 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <h2 id="one-endpoint-for-every-app">One endpoint for every app<a class="headerlink" href="#one-endpoint-for-every-app" title="Permanent link">¶</a></h2>
 <p>Every app sends its queries to the same address: <code>&lt;source-api url="https://metrics.example.com/api/queries"&gt;</code>. One endpoint means one place for the rules:</p>
 <ul>
-<li><strong>Who is looking.</strong> The engine reads the user from the session or the token, never from the page: see <a href="../../guides/backend/#3-who-is-looking">Who is looking</a>. Apps on another domain use <code>credentials="include"</code> (cookies) or <code>headers</code> (a token), and the endpoint allows their origins with CORS.</li>
+<li><strong>Who is looking.</strong> The engine reads the user from the session or the token, never from the page: see <a href="../../guides/your-server/#3-who-is-looking">Who is looking</a>. Apps on another domain use <code>credentials="include"</code> (cookies) or <code>headers</code> (a token), and the endpoint allows their origins with CORS.</li>
 <li><strong>What they may see.</strong> Row-level rules, in the engine, from the user. An app can narrow with <code>body</code> (a workspace, a store), never widen.</li>
 <li><strong>What a query may ask.</strong> Named measures and dimensions only (<code>semantic</code> mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See <a href="../query-contract/#what-your-server-must-check">What your server must check</a>.</li>
 </ul>
-<p>An app that shows dashboards written by a model (a <a href="../../guides/sandbox/">sandbox</a>) calls the same endpoint from its <code>resolveQuery</code>. The <a href="../generative-ai/#the-conversation-loop">conversation loop</a> writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.</p>
+<p>An app that shows dashboards written by a model (a <a href="../../guides/model-in-your-app/">sandbox</a>) calls the same endpoint from its <code>resolveQuery</code>. The <a href="../generative-ai/#the-conversation-loop">conversation loop</a> writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.</p>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'https://metrics.example.com/api/queries'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="nx">credentials</span><span class="o">:</span><span class="w"> </span><span class="s1">'include'</span><span class="p">,</span>

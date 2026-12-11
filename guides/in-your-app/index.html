@@ -1715,7 +1715,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1731,7 +1731,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1744,14 +1744,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../static-page/" class="md-nav__link">
+      <a href="../page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1772,14 +1772,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../backend/" class="md-nav__link">
+      <a href="../model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1800,14 +1800,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../sandbox/" class="md-nav__link">
+      <a href="../claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1857,7 +1857,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1873,7 +1873,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1886,14 +1886,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../query-engine/" class="md-nav__link">
+      <a href="../on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1922,34 +1978,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2036,34 +2064,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3406,7 +3406,7 @@
 
 </figure>
 
-<p><strong>Choose it when</strong> the dashboard lives inside a product you already build. Every setup works the same way in a framework: <code>&lt;source-table&gt;</code> for a <a href="../static-page/">static page</a>, <code>&lt;source-api&gt;</code> for <a href="../backend/">your backend</a>, <code>embedDashboard</code> from a component for a <a href="../sandbox/">sandbox</a>.</p>
+<p><strong>Choose it when</strong> the dashboard lives inside a product you already build. Every setup works the same way in a framework: <code>&lt;source-table&gt;</code> for a <a href="../on-a-file/">file</a>, <code>&lt;source-api&gt;</code> for <a href="../your-server/">your server</a>, <code>embedDashboard</code> from a component for <a href="../model-in-your-app/">a model in your app</a>.</p>
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/react-sandbox/"><img alt="React" loading="lazy" src="../../assets/examples/react.jpg#only-light" /><img alt="React" loading="lazy" src="../../assets/examples/react-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
@@ -3428,7 +3428,7 @@
 <h2 id="2-a-dashboard-someone-else-wrote">2. A dashboard someone else wrote<a class="headerlink" href="#2-a-dashboard-someone-else-wrote" title="Permanent link">¶</a></h2>
 <p><code>SandboxedDashboard</code> (React, Vue) creates the sandboxed frame when it is mounted and removes it when it leaves; in Svelte, an attachment calls <code>embedDashboard</code>. Give it the HTML and your <code>resolveQuery</code>; change the viewer with <code>setState</code>, never by creating the frame again: <a href="../../reference/frameworks/#a-sandboxed-dashboard-in-a-component">A sandboxed dashboard in a component</a>.</p>
 <h2 id="3-python-answer-and-show-in-streamlit">3. Python: answer, and show in Streamlit<a class="headerlink" href="#3-python-answer-and-show-in-streamlit" title="Permanent link">¶</a></h2>
-<p><code>pip install bi-components</code> checks each query, applies the rights and answers a batch: one FastAPI endpoint is <a href="../backend/">your backend</a>. In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:</p>
+<p><code>pip install bi-components</code> checks each query, applies the rights and answers a batch: one FastAPI endpoint is <a href="../your-server/">your server</a>. In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components.streamlit</span><span class="w"> </span><span class="kn">import</span> <span class="n">dashboard</span>
 
 <span class="n">dashboard</span><span class="p">(</span><span class="n">html</span><span class="p">,</span> <span class="n">resolve_query</span><span class="o">=</span><span class="n">resolve</span><span class="p">,</span> <span class="n">state</span><span class="o">=</span><span class="p">{</span><span class="s2">"variables"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"profile"</span><span class="p">:</span> <span class="n">profile</span><span class="p">}},</span> <span class="n">key</span><span class="o">=</span><span class="s2">"sales"</span><span class="p">)</span>

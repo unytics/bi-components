@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3429,7 +3429,7 @@
 </code></pre></div>
 <p>The page names no source. <code>bi-components.js</code> sees <code>window.claude.use</code> and installs the connector of Claude (<code>src/connectors/claude-mcp.js</code>): it asks <code>listTools()</code> and calls <code>run_queries</code> on the first connector that has it. The artifact declares the connector and the tool it uses, <code>{"mcp":{"servers":[{"server":"Sales MCP","tools":["run_queries"]}]}}</code>; <code>listTools()</code> only lists the declared connectors the viewer has, so the one that answers is the declared one. The viewer's own connection is used, with their rights; Claude asks for their consent when it needs to (the page shows "Allow"). A <code>&lt;source-view&gt;</code> is allowed for what the measures cannot say: its SQL leaves with each query, and the server checks it again at each run.</p>
 <p><strong>Saved in your application.</strong> When the person asks, the model calls <code>save_artifact</code> with the same HTML. The server checks it as a live dashboard (no <code>table="q_..."</code>, no date written in the SQL of a view), keeps it with a version, and serves at <code>/artifacts/{id}</code> a Host page that shows it with <code>embedDashboard</code>, in a sandboxed frame: the scripts the model wrote run there, as in a Claude artifact, with no access to the server's origin, cookies or API. The Host answers the queries of the frame through <code>/api/queries</code>, the same function as <code>run_queries</code>, with the rights of whoever opens the page; the SQL of a <code>&lt;source-view&gt;</code> stays in the Host, which sends it with each query on the view.</p>
-<p><strong>In your own application</strong>, a dashboard written by a model goes in <code>embedDashboard</code>: one sandboxed iframe with no network, whose queries the Host answers (<code>resolveQuery</code>), with the session of the page. See the <a href="../../guides/sandbox/">sandbox setup</a>.</p>
+<p><strong>In your own application</strong>, a dashboard written by a model goes in <code>embedDashboard</code>: one sandboxed iframe with no network, whose queries the Host answers (<code>resolveQuery</code>), with the session of the page. See <a href="../../guides/model-in-your-app/">A model in your app</a>.</p>
 <h2 id="in-your-page-the-playground">In your page: the playground<a class="headerlink" href="#in-your-page-the-playground" title="Permanent link">¶</a></h2>
 <p>The <a href="https://unytics.io/bi-components/examples/playground/">playground</a> is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, <code>bi_components_reference</code>, <code>query_data</code>, <code>show_dashboard</code> and <code>save_artifact</code>, from the same MCP server (<code>agent.py</code> of the <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">example server</a> calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.</p>
 <ul>

@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3390,7 +3390,7 @@
 </tr>
 </tbody>
 </table>
-<p>Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande <code>freeze</code> et la documentation. Le <a href="../../reference/frameworks/#charts-in-your-docs">guide des pages de documentation</a> ne parle aujourd'hui que de pages vivantes sur un fichier (<a href="../../guides/static-page/">page statique</a>).</p>
+<p>Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande <code>freeze</code> et la documentation. Le <a href="../../reference/frameworks/#charts-in-your-docs">guide des pages de documentation</a> ne parle aujourd'hui que de pages vivantes sur un fichier (<a href="../../guides/page-or-app/">page statique</a>).</p>
 <h2 id="2-que-veut-dire-statique-pour-linteractivite">2. Que veut dire « statique » pour l'interactivité ?<a class="headerlink" href="#2-que-veut-dire-statique-pour-linteractivite" title="Permanent link">¶</a></h2>
 <p>Trois niveaux, qui se combinent dans une même page :</p>
 <table>
@@ -3514,7 +3514,7 @@
 <li>écrire <code>frozen_by</code> et <code>scope</code> dans le bloc. La commande refuse de figer sans <code>--as &lt;identité&gt;</code> explicite quand le moteur renvoie des variables d'utilisateur ;</li>
 <li>retirer <code>meta.sql</code> par défaut (elle décrit le schéma de l'entrepôt).</li>
 </ul>
-<p>En contrepartie, un instantané ne contient <strong>que des agrégats</strong>, les réponses de la page. C'est moins que la <a href="../../guides/static-page/">page statique</a> actuelle, qui publie le fichier brut (« whoever opens the page can download the files »). Pour une documentation publique sur des données internes, le gel est <strong>plus sûr</strong> que le fichier.</p>
+<p>En contrepartie, un instantané ne contient <strong>que des agrégats</strong>, les réponses de la page. C'est moins que la <a href="../../guides/page-or-app/">page statique</a> actuelle, qui publie le fichier brut (« whoever opens the page can download the files »). Pour une documentation publique sur des données internes, le gel est <strong>plus sûr</strong> que le fichier.</p>
 <h3 id="39-reproductibilite-et-integration-continue">3.9 Reproductibilité et intégration continue<a class="headerlink" href="#39-reproductibilite-et-integration-continue" title="Permanent link">¶</a></h3>
 <ul>
 <li>Le jour est fixé (<code>as_of</code>), l'horloge du navigateur aussi pendant le gel, et les réponses sont rangées par clé triée. Deux gels sur les mêmes données donnent le même fichier : un diff montre ce qui a changé dans les données.</li>
@@ -3531,7 +3531,7 @@
 <p><strong>La provenance, si on veut la prouver.</strong> Le moteur peut signer chaque réponse : HMAC ou Ed25519 sur <code>(clé, réponse, computed_at)</code>. Un Host vérifie côté serveur sans difficulté. Une vérification dans le navigateur (WebCrypto, clé publique dans la page) est possible mais ne protège que contre une modification après coup, pas contre un auteur qui contrôle la page. À garder pour une phase ultérieure, pour le Host.</p>
 <p><strong>Piège du bac à sable.</strong> Une page écrite par un modèle pourrait contenir un faux bloc <code>#bic-frozen</code>, avec des chiffres inventés. Dans un frame d'<code>embedDashboard</code>, l'instantané doit donc venir <strong>des options du Host</strong>, jamais du HTML. Le validateur refuse le bloc en <code>setup: sandbox</code> (<code>not-allowed-in-sandbox</code>, comme <code>&lt;source-table&gt;</code>), et le connecteur du frame l'ignore.</p>
 <h2 id="5-le-mode-extrait">5. Le mode extrait<a class="headerlink" href="#5-le-mode-extrait" title="Permanent link">¶</a></h2>
-<p>La <a href="../../guides/static-page/">page statique</a> le fait déjà : un fichier, DuckDB-WASM, et un fichier de mesures pour des mesures nommées. Ce qui manque, c'est de produire l'extrait depuis le moteur certifié :</p>
+<p>La <a href="../../guides/page-or-app/">page statique</a> le fait déjà : un fichier, DuckDB-WASM, et un fichier de mesures pour des mesures nommées. Ce qui manque, c'est de produire l'extrait depuis le moteur certifié :</p>
 <ul>
 <li>l'outil demande au moteur <strong>une</strong> requête sémantique : les mesures de la page, par l'union des dimensions de la page et le grain de temps le plus fin, sans limite. Il écrit le résultat en Parquet ou en JSON ;</li>
 <li><strong>seules les mesures ré-agrégeables</strong> sont justes après coup : sommes et comptages. Une moyenne doit être livrée en somme et comptage. Un comptage distinct, un percentile ou un ratio de ratios ne le sont pas. Le fichier de mesures devrait déclarer l'additivité ;</li>

@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3312,9 +3312,9 @@
 <li>writes a document with the CSP <code>default-src 'none'; style-src 'unsafe-inline' &lt;styles of the Host's resources&gt;; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; script-src 'sha256-&lt;hash&gt;'</code>, where the hash is that of the one script of the Host in it: <code>addEventListener('message', (e) =&gt; e.data === 'print' &amp;&amp; print())</code>.</li>
 <li>The Host puts the document in a new <code>&lt;iframe sandbox="allow-scripts allow-modals"&gt;</code>, out of sight (<code>position: fixed; left: -10000px; width: 210mm</code>), waits for its <code>load</code>, posts <code>'print'</code>, and removes it on <code>afterprint</code> or after 60 s. The only script that can run in it is the Host's; the copy of the dashboard has none. Printing this frame prints its whole document, on as many sheets as needed.</li>
 <li>Threats, to write in <code>docs/guides/security.md</code>: a dashboard that prints by itself (it cannot: only <code>dashboard.print()</code> of the Host starts it); a snapshot that runs code (no script passes the CSP and the allowlist); a snapshot that sends data out (no network in the CSP, no <code>&lt;meta&gt;</code>, no link, no form); a very large snapshot (refused above 20 MB, as a download).</li>
-<li>Ctrl+P on the Host page still prints the frame cut at its height. Say in <code>docs/guides/sandbox.md</code> that a Host offers a print button.</li>
+<li>Ctrl+P on the Host page still prints the frame cut at its height. Say in <code>docs/guides/model-in-your-app.md</code> that a Host offers a print button.</li>
 </ul>
-<p><strong>PDF.</strong> In every setup, the PDF is "Save as PDF" in the print dialog. A PDF made on a server, for an e-mail, is out of scope; <code>docs/guides/backend.md</code> gets a short recipe: open a page of setup 1 or 2 in Playwright and call <code>page.pdf()</code>, which uses the same print styles.</p>
+<p><strong>PDF.</strong> In every setup, the PDF is "Save as PDF" in the print dialog. A PDF made on a server, for an e-mail, is out of scope; <code>docs/guides/your-server.md</code> gets a short recipe: open a page of setup 1 or 2 in Playwright and call <code>page.pdf()</code>, which uses the same print styles.</p>
 <h3 id="3-excel-downloadxlsx">3. Excel: <code>download="xlsx"</code><a class="headerlink" href="#3-excel-downloadxlsx" title="Permanent link">¶</a></h3>
 <p>An <code>.xlsx</code> file is a ZIP of a few XML files. A writer of one sheet needs no library: about 200 lines in a pure module <code>src/xlsx.js</code>.</p>
 <ul>

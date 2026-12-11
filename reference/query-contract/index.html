@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3586,9 +3586,9 @@
 
 
 <h1 id="query-contract">Query contract<a class="headerlink" href="#query-contract" title="Permanent link">¶</a></h1>
-<p>What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: <a href="../../guides/query-engine/">Your metrics engine</a>.</p>
+<p>What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: <a href="../../guides/your-server/">Your server</a>.</p>
 <h2 id="engines-and-modes">Engines and modes<a class="headerlink" href="#engines-and-modes" title="Permanent link">¶</a></h2>
-<p>Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network (<a href="../../guides/sandbox/">Sandbox</a>), the page around it, the Host, answers each query in its <code>resolveQuery</code>. The dashboard is the same in both.</p>
+<p>Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network (<a href="../../guides/model-in-your-app/">A model in your app</a>), the page around it, the Host, answers each query in its <code>resolveQuery</code>. The dashboard is the same in both.</p>
 <table>
 <thead>
 <tr>
@@ -3625,7 +3625,7 @@
 </tr>
 </tbody>
 </table>
-<p>Behind your backend, any engine: a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="../../guides/connect/">MetricFlow, the dbt Semantic Layer or Cube</a> with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the <code>run_queries</code> tool of your MCP server answers the same queries (<a href="../../guides/claude-chatgpt/">MCP Apps</a>), and in a Claude artifact <code>bi-components.js</code> sends them to it by itself, with the rights of the viewer (<a href="../mcp-apps/#a-live-dashboard-in-a-claude-artifact">A live dashboard in a Claude artifact</a>). The pieces, from the examples the tests run:</p>
+<p>Behind your backend, any engine: a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, <a href="../../guides/semantic-layers/">MetricFlow, the dbt Semantic Layer or Cube</a> with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the <code>run_queries</code> tool of your MCP server answers the same queries (<a href="../../guides/claude-chatgpt/">MCP Apps</a>), and in a Claude artifact <code>bi-components.js</code> sends them to it by itself, with the rights of the viewer (<a href="../mcp-apps/#a-live-dashboard-in-a-claude-artifact">A live dashboard in a Claude artifact</a>). The pieces, from the examples the tests run:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">DuckDB-WASM</label><label for="__tabbed_1_2">Your backend</label><label for="__tabbed_1_3">Cube</label><label for="__tabbed_1_4">Supabase</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4052,7 +4052,7 @@
             <span class="n">answers</span><span class="p">[</span><span class="nb">id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)}</span>  <span class="c1"># shown in the component that asked</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"answers"</span><span class="p">:</span> <span class="n">answers</span><span class="p">}</span>
 </code></pre></div>
-<p>It runs on the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv"><code>orders.csv</code></a> of the examples, with <code>pip install fastapi uvicorn duckdb</code> then <code>uvicorn server:app</code>, and answers the page of <a href="../../guides/backend/#1-the-page">your backend</a>. What matters in it:</p>
+<p>It runs on the <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv"><code>orders.csv</code></a> of the examples, with <code>pip install fastapi uvicorn duckdb</code> then <code>uvicorn server:app</code>, and answers the page of <a href="../../guides/your-server/#1-receive-the-queries">Your server</a>. What matters in it:</p>
 <ul>
 <li><strong>Names come from lists the server owns.</strong> Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.</li>
 <li><strong>The viewer's rights are added to every query</strong>, whatever it asked. A filter of the page is a value, a list, or a condition (<code>{"between": [10, 100]}</code>, <code>{"contains": "dup"}</code>); a condition on <code>country</code> is added to the rights, never in their place.</li>
@@ -4134,7 +4134,7 @@
 <li><strong>Apply the rights of the session to every query.</strong> Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".</li>
 <li><strong>Say why you refuse, in words safe to display.</strong> <code>Unknown metrics: margin</code> helps the author, and a model; a stack trace does not.</li>
 </ul>
-<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>. Its engines make them all: the engine of a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, which the playground runs on, and those of <a href="../../guides/connect/">MetricFlow, the dbt Semantic Layer and Cube</a>. When you have an engine of your own, keep it: the <a href="#a-complete-server">backend guide</a> has a short endpoint to start from, in any language.</p>
+<p>In Python, the package (<code>pip install bi-components</code>) makes the checks that do not depend on your data: <code>validate_spec</code> for the shape and the bounds of a query, <code>restrict_filters</code> for the rights, <code>compile_sql</code> for SQL expressions. See <a href="../python/#what-each-function-checks">Python, FastAPI, Streamlit</a>. Its engines make them all: the engine of a <a href="../../guides/measures-and-sql/#a-file-of-measures">file of measures</a>, which the playground runs on, and those of <a href="../../guides/semantic-layers/">MetricFlow, the dbt Semantic Layer and Cube</a>. When you have an engine of your own, keep it: the <a href="#a-complete-server">backend guide</a> has a short endpoint to start from, in any language.</p>
 <p>These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See <a href="../../guides/security/">Security model</a>.</p>
 <h2 id="the-contract">The contract<a class="headerlink" href="#the-contract" title="Permanent link">¶</a></h2>
 <p>The same contract is two files, <a href="https://json-schema.org/">JSON Schema</a> 2020-12:</p>
@@ -4258,7 +4258,7 @@
 </table>
 <p>Everything but <code>contract</code> and <code>modes</code> can be left out, and what is left out is not checked. The query is optional: <strong>an engine that does not answer it keeps working</strong>. It refuses the mode as any unknown one, and nothing more is checked.</p>
 <h3 id="answering-it">Answering it<a class="headerlink" href="#answering-it" title="Permanent link">¶</a></h3>
-<p>The engines of the library answer it: <code>load_measures(...).duckdb(connection)</code> and <code>combine_engines</code> in Python, the <a href="../../guides/connect/">MetricFlow, dbt Semantic Layer and Cube</a> engines, and the engine in the browser with <code>&lt;source-table measures-file="..."&gt;</code> (which also accepts <code>table</code> and <code>named</code>, in the dialect of DuckDB). Their <code>dictionary</code> and <code>params</code> come from the file of measures or the semantic layer, never its SQL nor its <code>where</code>.</p>
+<p>The engines of the library answer it: <code>load_measures(...).duckdb(connection)</code> and <code>combine_engines</code> in Python, the <a href="../../guides/semantic-layers/">MetricFlow, dbt Semantic Layer and Cube</a> engines, and the engine in the browser with <code>&lt;source-table measures-file="..."&gt;</code> (which also accepts <code>table</code> and <code>named</code>, in the dialect of DuckDB). Their <code>dictionary</code> and <code>params</code> come from the file of measures or the semantic layer, never its SQL nor its <code>where</code>.</p>
 <p>For an engine of your own, give what it accepts to <code>answer_batch</code>. It answers <code>{"mode": "capabilities"}</code> and sends the other queries to <code>resolve</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">bi_components</span><span class="w"> </span><span class="kn">import</span> <span class="n">answer_batch</span><span class="p">,</span> <span class="n">capabilities</span>
 

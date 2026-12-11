@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/generative-ai/">
       
       
-        <link rel="prev" href="../connect/">
+        <link rel="prev" href="../measures-and-sql/">
       
       
-        <link rel="next" href="../claude-chatgpt/">
+        <link rel="next" href="../evals/">
       
       
         
@@ -1715,7 +1715,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1731,7 +1731,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1744,14 +1744,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../static-page/" class="md-nav__link">
+      <a href="../page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1772,14 +1772,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../backend/" class="md-nav__link">
+      <a href="../model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1800,14 +1800,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../sandbox/" class="md-nav__link">
+      <a href="../claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1857,7 +1857,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1873,7 +1873,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1886,14 +1886,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../query-engine/" class="md-nav__link">
+      <a href="../on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1922,34 +1978,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2148,34 +2176,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -3368,7 +3368,7 @@
 
 
 <h1 id="generative-ai">Generative AI<a class="headerlink" href="#generative-ai" title="Permanent link">¶</a></h1>
-<p>Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the <a href="../sandbox/">sandbox</a>, on real data, with the rights of the person looking at it.</p>
+<p>Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the <a href="../model-in-your-app/">sandbox</a>, on real data, with the rights of the person looking at it.</p>
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="384" viewBox="0 0 340 384" role="img" aria-label="A question goes to a model with the reference of the tags and your measures. The model writes a dashboard: a few tags. The validator checks it; its problems go back to the model, at most twice. A dashboard that passes runs in a sandboxed frame with no network, which asks for measures by name; your engine answers with the rights of the viewer.">
 <style>
@@ -3452,7 +3452,7 @@
 </code></pre></div>
 <p>In Python, <code>Conversation</code>; in Streamlit, <code>conversation</code>. Some mistakes only show when the dashboard runs, a refused query or a failing script: <code>correctionMessage</code> turns them into the next question. Options and events: <a href="../../reference/generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
 <h2 id="3-answer-its-queries">3. Answer its queries<a class="headerlink" href="#3-answer-its-queries" title="Permanent link">¶</a></h2>
-<p>The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see <a href="../sandbox/">Sandbox</a> and <a href="../query-engine/">Your metrics engine</a>. Let the model write SQL expressions only on a table you expose whole: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
+<p>The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see <a href="../model-in-your-app/">A model in your app</a> and <a href="../your-server/">Your server</a>. Let the model write SQL expressions only on a table you expose whole: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
 <h2 id="where-the-model-writes">Where the model writes<a class="headerlink" href="#where-the-model-writes" title="Permanent link">¶</a></h2>
 <table>
 <thead>

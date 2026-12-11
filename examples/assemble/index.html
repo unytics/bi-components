@@ -1795,7 +1795,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1811,7 +1811,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1824,14 +1824,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1852,14 +1852,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1880,14 +1880,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1937,7 +1937,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1953,7 +1953,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1966,14 +1966,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -2002,34 +2058,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2116,34 +2144,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3416,8 +3416,8 @@
 <span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">json</span><span class="p">]);</span>
 </code></pre></div>
 <h2 id="2-who-writes-it">2. Who writes it?<a class="headerlink" href="#2-who-writes-it" title="Permanent link">¶</a></h2>
-<p><strong>You: static.</strong> The tags are in the page, as in every piece above. The components query the engine themselves. <a href="../../guides/static-page/">Guide</a></p>
-<p><strong>A model, or another user: sandbox.</strong> The same HTML, given as text to <code>embedDashboard</code>. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very <code>dashboard.html</code> of the static page this way. Closest examples: <a href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/">a model-written dashboard, on named measures</a>, <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">with direct SQL</a>, and the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>. <a href="../../guides/sandbox/">Guide</a></p>
+<p><strong>You: static.</strong> The tags are in the page, as in every piece above. The components query the engine themselves. <a href="../../guides/page-or-app/">Guide</a></p>
+<p><strong>A model, or another user: sandbox.</strong> The same HTML, given as text to <code>embedDashboard</code>. It runs in a frame with no network, and the page around it, the Host, answers each of its queries. The sandbox source of the sales dashboard shows the very <code>dashboard.html</code> of the static page this way. Closest examples: <a href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/">a model-written dashboard, on named measures</a>, <a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">with direct SQL</a>, and the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>. <a href="../../guides/model-in-your-app/">Guide</a></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">HTML</label><label for="__tabbed_2_2">React</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3480,7 +3480,7 @@
 </div>
 </div>
 <h3 id="your-backend">Your backend<a class="headerlink" href="#your-backend" title="Permanent link">¶</a></h3>
-<p>One endpoint of yours, one <code>POST</code> per render. Behind it, any engine: a file of measures, <a href="../../guides/connect/">MetricFlow, the dbt Semantic Layer</a>, or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: <a href="../fastapi-direct/">FastAPI, your backend</a>, the React app in its sandbox, the chats. <a href="../../guides/backend/">Guide</a></p>
+<p>One endpoint of yours, one <code>POST</code> per render. Behind it, any engine: a file of measures, <a href="../../guides/semantic-layers/">MetricFlow, the dbt Semantic Layer</a>, or views written by the model, as in the playground. The server knows the viewer and applies their rights. Closest examples: <a href="../fastapi-direct/">FastAPI, your backend</a>, the React app in its sandbox, the chats. <a href="../../guides/your-server/">Guide</a></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Static</label><label for="__tabbed_4_2">Sandbox</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3526,7 +3526,7 @@
 </div>
 </div>
 <h3 id="supabase">Supabase<a class="headerlink" href="#supabase" title="Permanent link">¶</a></h3>
-<p>Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: <a href="https://unytics.io/bi-components/examples/supabase/">Supabase from the browser</a>. <a href="../../guides/connect/">Guide</a></p>
+<p>Named measures answered by Postgres, from the browser, with the token of the signed-in user: row-level security reads it. Closest example: <a href="https://unytics.io/bi-components/examples/supabase/">Supabase from the browser</a>. <a href="../../guides/semantic-layers/">Guide</a></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Static</label><label for="__tabbed_6_2">Sandbox</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">

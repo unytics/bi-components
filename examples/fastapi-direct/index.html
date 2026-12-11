@@ -1730,7 +1730,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1746,7 +1746,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1759,14 +1759,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1787,14 +1787,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1815,14 +1815,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1872,7 +1872,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1888,7 +1888,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1901,14 +1901,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1937,34 +1993,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2051,34 +2079,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3221,7 +3221,7 @@
 
 <h1 id="a-dashboard-on-a-fastapi-backend">A dashboard on a FastAPI backend<a class="headerlink" href="#a-dashboard-on-a-fastapi-backend" title="Permanent link">¶</a></h1>
 <p><span class="setup__tag">2 · Your backend</span></p>
-<p>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="../../guides/backend/">Guide</a></p>
+<p>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="../../guides/your-server/">Guide</a></p>
 <p>No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one <code>POST</code> per batch, and draw its answers. They name measures and dimensions (no <code>table</code> attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is.</p>
 <p>This server answers named measures only. An endpoint can also accept SQL expressions written in the page (<code>table="orders" measure="sum(revenue)"</code>), checked then turned into SQL by the server, and queries it holds by their names: see <a href="../../reference/query-contract/#one-endpoint-for-the-three-kinds">SQL expressions and named queries</a>.</p>
 <p>The site runs this page. The sandbox source (<code>fastapi-sandbox</code>) shows a dashboard written by someone else, a model or another user, in a frame with no network: its page, the Host, sends each query of the frame to the same server, with who is looking. Compared with this page, it shows the reference dashboard of the examples (<code>data/dashboard.html</code>), with a <code>resolveQuery</code> that sends the queries to the server, and <code>embedDashboard</code>. The <a href="../code/react-sandbox/">React</a>, Vue and Svelte sandbox apps show the same.</p>

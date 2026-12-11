@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3323,7 +3323,7 @@
 <li>Theme change, resize and <code>disconnectedCallback</code> dispose every instance, not only <code>this.chart</code>.</li>
 </ul>
 <h3 id="3-the-three-setups">3. The three setups<a class="headerlink" href="#3-the-three-setups" title="Permanent link">¶</a></h3>
-<p>The query is one that already exists (<code>breakdown</code>). Static page, <code>&lt;source-api&gt;</code> and sandbox need no change. A server with named measures receives one more dimension, as for <code>breakdown-by</code>: say so in <code>docs/guides/query-engine.md</code>.</p>
+<p>The query is one that already exists (<code>breakdown</code>). Static page, <code>&lt;source-api&gt;</code> and sandbox need no change. A server with named measures receives one more dimension, as for <code>breakdown-by</code>: say so in <code>docs/guides/your-server.md</code>.</p>
 <h3 id="a-bug-to-fix-on-the-way-time-by-in-bar-chart-grid">A bug to fix on the way: <code>time-by</code> in <code>&lt;bar-chart-grid&gt;</code><a class="headerlink" href="#a-bug-to-fix-on-the-way-time-by-in-bar-chart-grid" title="Permanent link">¶</a></h3>
 <p>In <code>bar_chart_grid.js</code>, line 84, with <code>table</code>, <code>time-by="month"</code> becomes <code>by="date_trunc('month', date)"</code>. It assumes the table has a column named <code>date</code>, and the axis of the line chart is named after the expression (<code>displayName</code> of <code>by</code> in <code>echarts.js</code>). Other grains (<code>week</code>, <code>quarter</code>, <code>year</code>) are not translated: they are read as a column. A table whose date column is <code>order_date</code> gets an SQL error.</p>
 <p>Fix:</p>

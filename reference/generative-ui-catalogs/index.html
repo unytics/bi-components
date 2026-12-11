@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3389,7 +3389,7 @@
 
 <h1 id="a2ui-json-render-and-markdoc-catalogs">A2UI, json-render and Markdoc catalogs<a class="headerlink" href="#a2ui-json-render-and-markdoc-catalogs" title="Permanent link">¶</a></h1>
 <p>The guide: <a href="../../guides/generative-ai/">Generative AI</a>. This page holds the detail.</p>
-<p>An agent built on <a href="https://a2ui.org">A2UI</a> or <a href="https://json-render.dev">json-render</a> places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a <a href="../../guides/backend/"><code>&lt;source-api&gt;</code></a>, or a file). The agent never writes a figure.</p>
+<p>An agent built on <a href="https://a2ui.org">A2UI</a> or <a href="https://json-render.dev">json-render</a> places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a <a href="../../guides/your-server/"><code>&lt;source-api&gt;</code></a>, or a file). The agent never writes a figure.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">A2UI 1.0</label><label for="__tabbed_1_2">json-render</label><label for="__tabbed_1_3">The same in HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3542,7 +3542,7 @@ Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
 <ul>
 <li><strong>What Markdoc adds to HTML</strong>: <code>true</code> and <code>false</code> for the attributes written alone (<code>horizontal=true</code>, <code>compare=true</code>), lists (<code>measure=["revenue", "orders"]</code>), and <code>params={scope: "like_for_like"}</code> for <code>param-scope</code>. A <code>{% tab-group %}</code> makes a tab of each heading in it. The SQL of a <code>{% source-view %}</code> goes in a code block between its two tags.</li>
 <li><strong>What it takes away</strong>: HTML. Markdoc shows <code>&lt;script&gt;</code> as text, so a Markdoc page has no <a href="../../guides/custom-charts/">custom chart</a> and runs no code of its author.</li>
-<li><strong>Every tag</strong>, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with <code>setup: 'sandbox'</code> and show the HTML in <a href="../../guides/sandbox/"><code>embedDashboard</code></a>.</li>
+<li><strong>Every tag</strong>, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with <code>setup: 'sandbox'</code> and show the HTML in <a href="../../guides/model-in-your-app/"><code>embedDashboard</code></a>.</li>
 </ul>
 <h3 id="check-a-page">Check a page<a class="headerlink" href="#check-a-page" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">validateMarkdoc</span><span class="p">(</span><span class="nx">source</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">measures</span><span class="p">,</span><span class="w"> </span><span class="nx">setup</span><span class="o">:</span><span class="w"> </span><span class="s1">'page'</span><span class="w"> </span><span class="p">});</span>
@@ -3569,7 +3569,7 @@ line 7: Attribute 'horizontal' must be type of 'Boolean'
 <p><a href="../../examples/generative-ui/">What each turn shows, the files, and how to run them locally</a>.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>One connection per page.</strong> The components of every surface ask the engine of the last <code>Dashboard</code> shown. Several dashboards with their own filters in one conversation: use <a href="../../guides/sandbox/"><code>embedDashboard</code></a>, one frame each.</li>
+<li><strong>One connection per page.</strong> The components of every surface ask the engine of the last <code>Dashboard</code> shown. Several dashboards with their own filters in one conversation: use <a href="../../guides/model-in-your-app/"><code>embedDashboard</code></a>, one frame each.</li>
 <li><strong>The web only.</strong> The elements are Web Components on ECharts. The Flutter, SwiftUI and Jetpack Compose renderers of A2UI cannot draw them natively; they need a web view.</li>
 <li><strong>No figures in the message.</strong> A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.</li>
 <li><strong>Props are literals.</strong> A2UI data bindings (<code>{ "@path": ... }</code>) and json-render <code>$state</code> expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.</li>

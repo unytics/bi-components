@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3345,7 +3345,7 @@
 <li><strong><code>src/dashboard.js</code></strong>: <code>isEmpty</code> treats <code>{ contains: "" }</code> and <code>{ between: [null, null] }</code> as no filter. <code>toggle</code> on a dimension that holds a condition starts from an empty selection (a click replaces a range).</li>
 <li><strong>Highlights</strong>: <code>echarts.js</code> (<code>selection</code> in <code>generate_html</code>), <code>datatable.js</code> and <code>UiFilter.update</code> read <code>[].concat(filters.get(by))</code>. Ignore a condition there: only equalities highlight.</li>
 <li><strong><code>src/url_state.js</code></strong>: <code>f.amount=json:{"between":[10,100]}</code> and <code>f.name=json:{"contains":"dup"}</code>. <code>decodeValue</code> accepts these two shapes only, with the limits above; anything else is dropped as today.</li>
-<li><strong>Servers that answer named measures</strong>: the example of <code>docs/guides/backend.md</code> (the loop over <code>filters.items()</code>), <code>docs/examples/playground/core/semantic_engine.py</code> and <code>docs/examples/sandbox-semantic-layer/mock_semantic_backend.js</code> handle both operators. <code>docs/guides/query-engine.md</code>: the <code>filters</code> row of the table, and a sentence in "What your server must check": a server that does not handle a condition refuses it.</li>
+<li><strong>Servers that answer named measures</strong>: the example of <code>docs/guides/your-server.md</code> (the loop over <code>filters.items()</code>), <code>docs/examples/playground/core/semantic_engine.py</code> and <code>docs/examples/sandbox-semantic-layer/mock_semantic_backend.js</code> handle both operators. <code>docs/guides/your-server.md</code>: the <code>filters</code> row of the table, and a sentence in "What your server must check": a server that does not handle a condition refuses it.</li>
 </ol>
 <p>This part adds no attribute and no tag. It merges alone, and changes nothing for a page that never sends a condition.</p>
 <h3 id="6-typerange-and-typetext-on-ui-filter-dimension-pr-d">6. <code>type="range"</code> and <code>type="text"</code> on <code>&lt;ui-filter dimension&gt;</code> (PR D)<a class="headerlink" href="#6-typerange-and-typetext-on-ui-filter-dimension-pr-d" title="Permanent link">¶</a></h3>
@@ -3426,7 +3426,7 @@
 <td>Measure switch; keyboard in a searchable list; cities after a country; a range in a static page and in the sandbox; a required filter, then a value</td>
 </tr>
 <tr>
-<td><code>docs/guides/backend.md</code>, <code>query-engine.md</code>, <code>python.md</code>, the two example servers</td>
+<td><code>docs/guides/your-server.md</code>, <code>query-engine.md</code>, <code>python.md</code>, the two example servers</td>
 <td>The new filter format</td>
 </tr>
 <tr>

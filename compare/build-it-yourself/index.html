@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3350,12 +3350,12 @@
 <p>The first week goes well: a <code>BarChart</code> takes rows and draws them, an endpoint runs a query, the model writes JSX that uses them. The difference is in what comes next. Each item below is small on its own; together they take months, and each new app asks for them again.</p>
 <ul>
 <li><strong>Cross-filtering.</strong> A click on a bar filters every other chart, <code>Ctrl</code> + click selects several values. The chart you clicked keeps showing every value, so its own filter must be left out of its own query.</li>
-<li><strong>Comparisons.</strong> "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says <code>compare="year"</code> and <a href="../../guides/query-engine/">your engine decides</a>.</li>
+<li><strong>Comparisons.</strong> "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says <code>compare="year"</code> and <a href="../../guides/your-server/">your engine decides</a>.</li>
 <li><strong>Pivots and totals.</strong> The total of a margin rate is not the sum of the rates: the engine must compute it. A home-made table usually sums what it received.</li>
 <li><strong>Exports.</strong> CSV, Excel with real numbers, a PNG, a page that prints on A4. Each one is a day, with edge cases (a cell that starts with <code>=</code> is a formula in Excel).</li>
 <li><strong>State in the URL.</strong> A filtered view, sent as a link, opens the same view: <a href="../../components/#selection-in-the-address"><code>&lt;url-state&gt;</code></a>.</li>
 <li><strong>A validator, with errors written for the model.</strong> A model writes <code>&lt;bar-chart metric="revenue"&gt;</code>; nothing appears. BI Components <a href="../../reference/generative-ai/#check-before-you-show">reads the HTML before it is shown</a> and answers: "<code>&lt;bar-chart&gt;</code> needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.</li>
-<li><strong>Isolation of generated code.</strong> What a model writes is untrusted code. It must run in a <a href="../../guides/sandbox/">sandboxed frame</a> with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the <a href="../../guides/security/">security model</a> lists what right took.</li>
+<li><strong>Isolation of generated code.</strong> What a model writes is untrusted code. It must run in a <a href="../../guides/model-in-your-app/">sandboxed frame</a> with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the <a href="../../guides/security/">security model</a> lists what right took.</li>
 <li><strong>MCP Apps.</strong> The same dashboards in Claude, ChatGPT and other clients: see <a href="../../guides/claude-chatgpt/">MCP Apps</a>.</li>
 <li><strong>Ten apps.</strong> The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a <a href="../../reference/generative-ai/#the-system-prompt">reference generated from its code</a> keeps one grammar.</li>
 </ul>
@@ -3364,7 +3364,7 @@
 <li><strong>One chart, in one app, and no model writes it.</strong> Use ECharts, or your design system's chart. BI Components would add a grammar you do not need.</li>
 <li><strong>The visual is very specific</strong>: a floor plan of a store, a gauge your designers drew. Write it. In a BI Components dashboard it can also be a <a href="../../guides/custom-charts/">custom chart</a>.</li>
 <li><strong>Your dashboards are a product feature, designed screen by screen</strong>, and nothing is generated. Components written for your design system may fit better.</li>
-<li><strong>You have no metrics engine, and do not want one.</strong> BI Components asks questions; something must answer. On a file, <a href="../../guides/static-page/">DuckDB-WASM in the browser</a> does; on your data, <a href="../../guides/backend/">one endpoint</a> or the <a href="../../guides/in-your-app/">Python package</a>.</li>
+<li><strong>You have no metrics engine, and do not want one.</strong> BI Components asks questions; something must answer. On a file, <a href="../../guides/page-or-app/">DuckDB-WASM in the browser</a> does; on your data, <a href="../../guides/your-server/">one endpoint</a> or the <a href="../../guides/in-your-app/">Python package</a>.</li>
 </ul>
 <h3 id="when-not-to">When not to<a class="headerlink" href="#when-not-to" title="Permanent link">¶</a></h3>
 <ul>
@@ -3372,7 +3372,7 @@
 <li><strong>Several apps need dashboards.</strong> BI Components started as a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, on a custom engine that runs some queries on Snowflake and others on DuckDB. The same tags then served the other teams building business apps: they did not each write a chart library.</li>
 <li><strong>The people looking have no account on the warehouse.</strong> Your server answers, with their rights. The browser holds no credential, and the model writes no query.</li>
 </ul>
-<p>With BI Components you still write the engine (or connect yours: <a href="../../guides/query-engine/">Your metrics engine</a>), the rights, the prompt around the <a href="../../reference/generative-ai/#the-system-prompt">components reference</a>, and the page around the dashboard. You do not write the layer in between.</p>
+<p>With BI Components you still write the engine (or connect yours: <a href="../../guides/your-server/">Your server</a>), the rights, the prompt around the <a href="../../reference/generative-ai/#the-system-prompt">components reference</a>, and the page around the dashboard. You do not write the layer in between.</p>
 <h2 id="a-chart-written-by-the-model">A chart written by the model<a class="headerlink" href="#a-chart-written-by-the-model" title="Permanent link">¶</a></h2>
 <div class="compare">
 <table>
@@ -3435,7 +3435,7 @@
 <h3 id="both">Both<a class="headerlink" href="#both" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Give the model the figures too</strong>, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.</li>
-<li><strong>When no component fits</strong>, the dashboard can hold a <a href="../../guides/custom-charts/">custom chart</a>: ECharts code, written by the model, that asks your engine for its rows and runs in the <a href="../../guides/sandbox/">sandbox</a>.</li>
+<li><strong>When no component fits</strong>, the dashboard can hold a <a href="../../guides/custom-charts/">custom chart</a>: ECharts code, written by the model, that asks your engine for its rows and runs in the <a href="../../guides/model-in-your-app/">sandbox</a>.</li>
 <li><strong>In an assistant</strong>, the same tags show in the conversation with <a href="../../guides/claude-chatgpt/">MCP Apps</a>.</li>
 </ul>
 <h3 id="when-to-use-which">When to use which<a class="headerlink" href="#when-to-use-which" title="Permanent link">¶</a></h3>

@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3359,7 +3359,7 @@
 <ul>
 <li><code>src/manifest.js</code>: the five tags, <code>kind: 'chart'</code>, each with an example and a one-sentence summary; new attributes <code>size</code>, <code>color</code>, <code>bins</code>, <code>bin-width</code>, <code>total</code>. <code>requires</code>: <code>by</code> on the scatter, the histogram and the heatmap; <code>measure</code> or <code>measures</code> on the funnel and the waterfall.</li>
 <li><code>src/validate.js</code>: the rules above that the manifest cannot say (two measures on a scatter, <code>bin-width</code> without <code>table</code>).</li>
-<li><code>docs/components.md</code>: one section per tag under "Charts", each with a live example on the orders table of the docs. <code>docs/guides/query-engine.md</code>: "A histogram" under "What each component expects" (the <code>bins</code> field, <code>meta.bins</code>). <code>docs/guides/python.md</code>: <code>bins</code> in <code>validate_spec</code> and <code>compile_sql</code>. <code>docs/examples/playground/core/system_prompt.md</code>: one line per tag. <code>docs/examples/playground/core/semantic_engine.py</code>: <code>bins</code>, so the playground can draw a histogram.</li>
+<li><code>docs/components.md</code>: one section per tag under "Charts", each with a live example on the orders table of the docs. <code>docs/guides/your-server.md</code>: "A histogram" under "What each component expects" (the <code>bins</code> field, <code>meta.bins</code>). <code>docs/guides/python.md</code>: <code>bins</code> in <code>validate_spec</code> and <code>compile_sql</code>. <code>docs/examples/playground/core/system_prompt.md</code>: one line per tag. <code>docs/examples/playground/core/semantic_engine.py</code>: <code>bins</code>, so the playground can draw a histogram.</li>
 <li><code>CHANGELOG.md</code>: "Added", one entry for the tags, one for the <code>bins</code> field, saying what a server does with it.</li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>

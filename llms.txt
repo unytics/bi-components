@@ -53,22 +53,22 @@
 
 - [Get started](https://unytics.io/bi-components/guides/)
 
-## Guides · The three setups
+## Guides · Who writes the tags?
 
-- [1 · Static page](https://unytics.io/bi-components/guides/static-page/)
-- [2 · Your backend](https://unytics.io/bi-components/guides/backend/)
-- [3 · Sandbox](https://unytics.io/bi-components/guides/sandbox/)
+- [1 · Your page or app](https://unytics.io/bi-components/guides/page-or-app/)
+- [2 · A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/)
+- [3 · Claude and ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/)
 
-## Guides · Your metrics engine
+## Guides · Who answers the queries?
 
-- [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/)
+- [A · On a file](https://unytics.io/bi-components/guides/on-a-file/)
+- [B · Your server](https://unytics.io/bi-components/guides/your-server/)
+- [C · Semantic layers and hosted engines](https://unytics.io/bi-components/guides/semantic-layers/)
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
-- [Connect Cube, MetricFlow, dbt, Supabase](https://unytics.io/bi-components/guides/connect/)
 
 ## Guides · Generative AI
 
 - [Generative AI](https://unytics.io/bi-components/guides/generative-ai/)
-- [Claude and ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/)
 - [Evaluations and observability](https://unytics.io/bi-components/guides/evals/)
 
 ## Guides · In your apps

@@ -1710,7 +1710,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1726,7 +1726,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1739,14 +1739,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/static-page/" class="md-nav__link">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1767,14 +1767,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/backend/" class="md-nav__link">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1795,14 +1795,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/sandbox/" class="md-nav__link">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1852,7 +1852,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1868,7 +1868,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1881,14 +1881,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../guides/query-engine/" class="md-nav__link">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1917,34 +1973,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2031,34 +2059,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3458,7 +3458,7 @@
 <li><strong>A2UI</strong>: <code>bi-components/a2ui</code> is an A2UI 1.0 catalog, one component per tag and a <code>Dashboard</code> that holds the connection to your engine, drawn by the Lit, React and Angular renderers next to the basic catalog.</li>
 <li><strong>json-render</strong>: <code>bi-components/json-render</code> gives the Zod definitions of the same components, rules for <code>catalog.prompt()</code>, and a React registry, to spread into your catalog.</li>
 <li><strong>Markdoc</strong>: <code>bi-components/markdoc</code> is a Markdoc config where every tag is a Markdoc tag: <code>{% bar-chart measure="revenue" by="country" /%}</code> renders as <code>&lt;bar-chart measure="revenue" by="country"&gt;</code>, and <code>validateMarkdoc</code> runs Markdoc's checks, then the validator.</li>
-<li><strong>The AI SDK</strong>: a tool <code>showDashboard</code> takes the dashboard in its <a href="../../reference/generative-ai/#json-instead-of-html">JSON form</a>, returns the validator's errors to the model, or the dashboard, drawn with <a href="../../guides/sandbox/"><code>embedDashboard</code></a>. See the <a href="../../examples/code/ai-sdk/">example</a>.</li>
+<li><strong>The AI SDK</strong>: a tool <code>showDashboard</code> takes the dashboard in its <a href="../../reference/generative-ai/#json-instead-of-html">JSON form</a>, returns the validator's errors to the model, or the dashboard, drawn with <a href="../../guides/model-in-your-app/"><code>embedDashboard</code></a>. See the <a href="../../examples/code/ai-sdk/">example</a>.</li>
 <li><strong>CopilotKit</strong>: the same, as a frontend tool; see <a href="../../reference/generative-ai/#json-instead-of-html">the code in Generative AI</a>. Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.</li>
 <li><strong>In an assistant</strong>, the same tags are shown by <a href="../../guides/claude-chatgpt/">MCP Apps</a>, which A2UI and CopilotKit also support.</li>
 </ul>
@@ -3466,7 +3466,7 @@
 <h2 id="markdoc">Markdoc<a class="headerlink" href="#markdoc" title="Permanent link">¶</a></h2>
 <p>Markdoc describes a page as text, where A2UI and json-render describe an interface as JSON. It is better than HTML when <strong>people</strong> write the page: it reads as a document, it has what a long report needs, its parser has a real schema with errors per line, and a Markdoc page cannot hold a script, so there is nothing to sandbox. Markdoc tags mean something only to the config that defines them; BI Components tags are HTML and work in any page with no parser. With <code>bi-components/markdoc</code> you get both: see <a href="../../reference/generative-ui-catalogs/#markdoc">Markdoc</a> in the catalogs guide. Evidence, which writes its pages in Markdoc with SQL in them, is compared in <a href="../reports-as-code/#evidence">Reports as code</a>.</p>
 <h2 id="catalog-or-sandbox">Catalog or sandbox<a class="headerlink" href="#catalog-or-sandbox" title="Permanent link">¶</a></h2>
-<p>The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in <a href="../../guides/sandbox/"><code>embedDashboard</code></a> runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.</p>
+<p>The catalogs draw the components in your page, next to the other components of the agent: one design, one surface, filters the agent sees. A dashboard in <a href="../../guides/model-in-your-app/"><code>embedDashboard</code></a> runs in a sandboxed frame, with its own state and no access to the page. Pick the catalog when the agent composes your interface, the sandbox when it writes whole dashboards, several per conversation, or HTML you show as it is.</p>
 <h2 id="what-is-not-there">What is not there<a class="headerlink" href="#what-is-not-there" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Native rendering.</strong> BI Components runs in a browser, as Web Components on ECharts. An A2UI renderer for Flutter, SwiftUI or Jetpack Compose needs a web view.</li>

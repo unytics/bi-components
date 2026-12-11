@@ -156,15 +156,7 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/backend/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/guides/claude-chatgpt/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/guides/connect/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
@@ -196,15 +188,19 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/guides/model-in-your-app/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/on-a-file/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/page-or-app/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/guides/platform/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/guides/query-engine/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/guides/sandbox/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
@@ -212,7 +208,11 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/static-page/</loc>
+         <loc>https://unytics.io/bi-components/guides/semantic-layers/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/your-server/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>

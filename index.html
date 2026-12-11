@@ -1822,7 +1822,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1838,7 +1838,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1851,14 +1851,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guides/static-page/" class="md-nav__link">
+      <a href="guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1879,14 +1879,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guides/backend/" class="md-nav__link">
+      <a href="guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1907,14 +1907,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guides/sandbox/" class="md-nav__link">
+      <a href="guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1964,7 +1964,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1980,7 +1980,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1993,14 +1993,70 @@
   
   
     <li class="md-nav__item">
-      <a href="guides/query-engine/" class="md-nav__link">
+      <a href="guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -2029,34 +2085,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2143,34 +2171,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3451,7 +3451,7 @@
 <span class="w">  </span><span class="nt">"sort_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"revenue"</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers <code>{ "rows": [...], "meta": {...} }</code>. See <a href="guides/query-engine/">Your metrics engine</a>.</p>
+<p>Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers <code>{ "rows": [...], "meta": {...} }</code>. See <a href="guides/your-server/">Your server</a>.</p>
 </div>
 <div class="tabbed-block">
 <p>This page has no server: the same tags are answered in the browser, from a CSV file and a <a href="guides/measures-and-sql/">file of measures</a> next to it.</p>
@@ -3476,11 +3476,11 @@
 <ul>
 <li>
 <p><strong>Bring your own engine</strong></p>
-<p>Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one <a href="guides/query-engine/">documented contract</a>. No engine yet? A <a href="guides/measures-and-sql/">file of measures</a> next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.</p>
+<p>Your definitions, your calendars and comparable periods, your backends: Snowflake, DuckDB, both. One endpoint to write, one <a href="guides/your-server/">documented contract</a>. No engine yet? A <a href="guides/measures-and-sql/">file of measures</a> next to a CSV or Parquet file, as on this page; the tags move to your engine later without a change.</p>
 </li>
 <li>
 <p><strong>Made for LLMs</strong></p>
-<p>A short vocabulary a model writes well, a <a href="reference/generative-ai/#check-before-you-show">validator</a> whose errors go back to the model, and a <a href="guides/sandbox/">sandbox</a> for what it writes. Names of measures, or <a href="guides/measures-and-sql/#direct-sql">direct SQL</a> on the tables you expose.</p>
+<p>A short vocabulary a model writes well, a <a href="reference/generative-ai/#check-before-you-show">validator</a> whose errors go back to the model, and a <a href="guides/model-in-your-app/">sandbox</a> for what it writes. Names of measures, or <a href="guides/measures-and-sql/#direct-sql">direct SQL</a> on the tables you expose.</p>
 </li>
 <li>
 <p><strong>In the apps you already have</strong></p>

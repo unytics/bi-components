@@ -1704,7 +1704,7 @@
   <span class="md-ellipsis">
     
   
-    The three setups
+    Who writes the tags?
   
 
     
@@ -1720,7 +1720,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    The three setups
+    Who writes the tags?
   
 
           </label>
@@ -1733,14 +1733,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/static-page/" class="md-nav__link">
+      <a href="../../../guides/page-or-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    1 · Static page
+    1 · Your page or app
   
 
     
@@ -1761,14 +1761,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/backend/" class="md-nav__link">
+      <a href="../../../guides/model-in-your-app/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    2 · Your backend
+    2 · A model in your app
   
 
     
@@ -1789,14 +1789,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/sandbox/" class="md-nav__link">
+      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    3 · Sandbox
+    3 · Claude and ChatGPT
   
 
     
@@ -1846,7 +1846,7 @@
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    Who answers the queries?
   
 
     
@@ -1862,7 +1862,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Your metrics engine
+    Who answers the queries?
   
 
           </label>
@@ -1875,14 +1875,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/query-engine/" class="md-nav__link">
+      <a href="../../../guides/on-a-file/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Your metrics engine
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
   
 
     
@@ -1911,34 +1967,6 @@
     
   
     Measures and SQL
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/connect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2025,34 +2053,6 @@
     
   
     Generative AI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/claude-chatgpt/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Claude and ChatGPT
   
 
     
@@ -3343,7 +3343,7 @@
 <li><code>src/format.js</code>: <code>CELL_FORMATS</code> gets <code>sparkline</code>. Rule words and widths are read by <code>parseColumnFormats</code>, not listed there.</li>
 <li><code>src/manifest.js</code>: <code>link</code>, <code>sparkline-granularity</code>, <code>sparkline-by</code> on <code>data-table</code>; a few words in the descriptions of <code>tableFormats</code> and <code>valueFormat</code>. Count the characters of the reference before and after.</li>
 <li><code>src/validate.js</code>, <code>checkFormats</code>: accept rule words and widths, report a rule with an unknown level or a number that is not one (<code>bad&lt;ten</code>), and a width with an unknown unit. Report <code>link</code> with a scheme other than http(s), and a <code>{column}</code> that is not a column of the table.</li>
-<li><code>docs/components.md</code>: "Data table" (rules, sparkline, link, widths, labels, frozen dimensions) and "Score card" (rules). <code>docs/guides/sandbox.md</code> and <code>docs/guides/security.md</code>: the <code>links</code> option. <code>docs/examples/playground/core/system_prompt.md</code>: one line for rules.</li>
+<li><code>docs/components.md</code>: "Data table" (rules, sparkline, link, widths, labels, frozen dimensions) and "Score card" (rules). <code>docs/guides/model-in-your-app.md</code> and <code>docs/guides/security.md</code>: the <code>links</code> option. <code>docs/examples/playground/core/system_prompt.md</code>: one line for rules.</li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
 <table>
@@ -3395,7 +3395,7 @@
 <td>As above</td>
 </tr>
 <tr>
-<td><code>docs/components.md</code>, <code>docs/guides/customization.md</code>, <code>docs/guides/sandbox.md</code>, <code>docs/guides/security.md</code>, <code>docs/examples/playground/core/system_prompt.md</code></td>
+<td><code>docs/components.md</code>, <code>docs/guides/customization.md</code>, <code>docs/guides/model-in-your-app.md</code>, <code>docs/guides/security.md</code>, <code>docs/examples/playground/core/system_prompt.md</code></td>
 <td>As above</td>
 </tr>
 <tr>
