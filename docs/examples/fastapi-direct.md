@@ -12,7 +12,7 @@ Source: [static](https://github.com/unytics/bi-components/blob/main/docs/example
 
 No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one `POST` per batch, and draw its answers. They name measures and dimensions (no `table` attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is.
 
-This server answers named measures only. An endpoint can also accept SQL expressions written in the page (`table="orders" measure="sum(revenue)"`), checked then turned into SQL by the server, and queries it holds by their names: see [SQL expressions and named queries](../guides/backend.md#3-sql-expressions-and-named-queries).
+This server answers named measures only. An endpoint can also accept SQL expressions written in the page (`table="orders" measure="sum(revenue)"`), checked then turned into SQL by the server, and queries it holds by their names: see [SQL expressions and named queries](../guides/query-engine.md#one-endpoint-for-the-three-kinds).
 
 The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboard written by someone else, a model or another user, in a frame with no network: its page, the Host, sends each query of the frame to the same server, with who is looking. Compared with this page, it has a `dashboard.html`, a `resolveQuery` that sends the queries to the server, and `embedDashboard`. Its `dashboard.html` is the one of the [React](react-app.md), Vue and Svelte sandbox apps.
 

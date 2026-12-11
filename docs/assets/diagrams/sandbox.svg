@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="380" height="452" viewBox="0 0 380 452" role="img" aria-label="The sealed frame, written by a model or a user, with no network and no access to your page, asks the Host for revenue by country. The Host, your page, checks the message, then calls resolveQuery. Your server checks the names and the viewer's rights, then asks your engine. Rows come back up the same way, limited to what the viewer may see.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs */
+.dg{--dg-ink:#1d2a33;--dg-muted:#5c6b74;--dg-line:#c3d1d7;--dg-card:#f5f9fa;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;--dg-co:#b8492a;--dg-cobg:#fdf0eb;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){.dg:root,:root:not([data-md-color-scheme]) .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted);font-size:12px}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{fill:var(--dg-co);font-weight:600}
+.dg .dg-box{fill:var(--dg-card);stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:var(--dg-cobg);stroke:var(--dg-co);stroke-width:1.6;stroke-dasharray:6 4}
+.dg .dg-zone{fill:none;stroke:var(--dg-cy);stroke-width:1.2;stroke-dasharray:3 3}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:var(--dg-co);opacity:.75}
+</style>
+<defs><marker id="sandbox-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="sandbox-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-untrusted" x="20" y="10" width="340" height="96" rx="12"/><text class="dg-title" x="36" y="36">Sealed frame</text><text class="dg-note" x="36" y="58">written by a model or a user</text><text class="dg-note" x="36" y="78">no network, no access to your page</text>
+<rect class="dg-bar dg-warn" x="268" y="66" width="14" height="26"/><rect class="dg-bar dg-warn" x="288" y="50" width="14" height="42"/><rect class="dg-bar dg-warn" x="308" y="60" width="14" height="32"/><rect class="dg-bar dg-warn" x="328" y="42" width="14" height="50"/>
+<path class="dg-arrow" d="M70 106V152" marker-end="url(#sandbox-a)"/><text class="dg-note" x="78" y="134">asks: revenue by country</text>
+<path class="dg-arrow dg-back" d="M300 152V110" marker-end="url(#sandbox-b)"/><text class="dg-label" x="308" y="134">rows</text>
+<rect class="dg-yours" x="20" y="156" width="340" height="70" rx="12"/><text class="dg-title" x="36" y="182">Your page: the Host</text><text class="dg-note" x="36" y="204">embedDashboard checks the message</text>
+<rect class="dg-pill" x="286" y="170" width="62" height="22" rx="11"/><text class="dg-label" x="317" y="185" text-anchor="middle" style="font-size:11.5px">check 1</text>
+<path class="dg-arrow" d="M70 226V272" marker-end="url(#sandbox-a)"/><text class="dg-note" x="78" y="254">resolveQuery(query)</text>
+<path class="dg-arrow dg-back" d="M300 272V230" marker-end="url(#sandbox-b)"/><text class="dg-label" x="308" y="254">rows</text>
+<rect class="dg-yours" x="20" y="276" width="340" height="70" rx="12"/><text class="dg-title" x="36" y="302">Your server</text><text class="dg-note" x="36" y="324">checks the names and the viewer's rights</text>
+<rect class="dg-pill" x="286" y="290" width="62" height="22" rx="11"/><text class="dg-label" x="317" y="305" text-anchor="middle" style="font-size:11.5px">check 2</text>
+<path class="dg-arrow" d="M70 346V392" marker-end="url(#sandbox-a)"/><text class="dg-note" x="78" y="374">query + rights</text>
+<path class="dg-arrow dg-back" d="M300 392V350" marker-end="url(#sandbox-b)"/><text class="dg-label" x="308" y="374">rows</text>
+<rect class="dg-box" x="20" y="396" width="340" height="46" rx="12"/><text class="dg-title" x="36" y="424">Your engine</text><text class="dg-note" x="130" y="424">warehouse, semantic layer</text>
+</svg>

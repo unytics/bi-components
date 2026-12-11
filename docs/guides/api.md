@@ -135,135 +135,8 @@ POST <url>   { ...body, "queries": { "q1": query, "q2": query } }
 
 ## `embedDashboard`
 
-Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: the [sandbox setup](sandbox.md).
+Shows a dashboard written by someone else in a sandboxed frame: every option, the handle, `createDuckDBEngine`, `restrictFilters`, `validateTableSpec`, `readUrlState`: [`embedDashboard` options](../reference/embed-dashboard.md).
 
-``` js
-import { embedDashboard, restrictFilters, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
-
-const dashboard = embedDashboard(container, options);
-```
-
-`container` is the element the iframe goes in; the iframe takes its width and height.
-
-### Options
-
-| Option | |
-|---|---|
-| `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. |
-| `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
-| `json` | The dashboard in its [JSON form](#the-json-form), in place of `html`. |
-| `state` | `{ filters, dateRange, options, variables, theme }` at start. |
-| `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
-| `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
-| `css` | Your own rules, placed after the stylesheets. |
-| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](customization.md#layout). |
-| `theme` | `'light'` or `'dark'` at start. |
-| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](customization.md#language). |
-| `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
-| `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
-| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
-| `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
-| `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
-| `maxLimit` | The highest `limit` a query may ask (10000). |
-| `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
-| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security.md#downloads) (CSV, Excel and PNG only, a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
-| `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](sandbox.md#print-a-dashboard) and [its checks](security.md#print). |
-| `autoHeight` | `false` by default: the iframe takes the height of `container`. `true`: the iframe takes the height of the dashboard, which its frame reports with a `SIZE` message, at most 5,000 px; a number of pixels is the highest height instead. For a page that grows with its content, a Streamlit app, an [MCP App](mcp-apps.md). See the [security model](security.md#the-height-of-the-frame). |
-| `onReady()` | The first render of the dashboard is done. |
-| `onStateChange(state)` | The viewer changed a filter, the period or an option. |
-| `onRuntimeError({ message, line, stack })` | A script of the dashboard failed. Text written by the dashboard: see the [security model](security.md#what-your-application-must-do). |
-| `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
-| `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](evals.md#observability). |
-| `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
-
-An unknown option is refused, with the list of those that exist.
-
-### The handle
-
-| | |
-|---|---|
-| `setState(partial)` | Pushes theme, filters, period, options or variables to the running dashboard. Nothing is reloaded: `setState({ theme: { mode: 'dark' } })` changes the theme of the frame as it is. |
-| `load(html, state)` | Shows another dashboard in the same iframe, without reloading the Host page. Filters, period and options go back to those given at start; theme and variables are kept, or replaced by `state`. Answers to the previous dashboard never reach the new one. With [`createDuckDBEngine`](#createduckdbenginesettings), call `engine.load(html)` first. |
-| `configure(rules)` | Changes a rule for the next queries, for instance `{ maxLimit: 500 }` or another `resolveQuery`. |
-| `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
-| `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
-| `state` | The current state, including what the viewer selected. |
-| `iframe` | The element it created. |
-| `destroy()` | Removes the iframe and stops listening. |
-
-### `createDuckDBEngine(settings)`
-
-DuckDB-WASM in the Host page, for dashboards written with [`<source-table>`](../components.md) and `<source-view>`: the frame has no network, so the Host loads their files and answers the frame with the engine of a page of its own (same download, format detection, gzip, retries and time zones, same SQL, same named measures, same messages). The same HTML gives the same figures in a page of its own and in `embedDashboard`.
-
-``` js
-import { embedDashboard, createDuckDBEngine } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
-
-const engine = createDuckDBEngine();
-engine.load(html, { base: 'https://example.com/artifacts/sales/' });
-const dashboard = embedDashboard(container, { html, resolveQuery: engine.resolveQuery });
-
-// Another dashboard, without reloading the page: DuckDB-WASM stays started, the tables already loaded are kept
-engine.load(otherHtml, { base: 'https://example.com/artifacts/stocks/' });
-dashboard.load(otherHtml);
-```
-
-`createDuckDBEngine` is in `bi-components-host.js`; the engine itself is `bi-components-duckdb.js`, next to it (24 kB compressed, also `import { createDuckDBEngine } from 'bi-components/duckdb'`), imported when the first engine is created. DuckDB-WASM is downloaded from jsDelivr when the first dashboard declares a table: never with these files, never in a frame (`embedDashboard` removes `<source-table>` and `<source-view>` from what it sends to the frame).
-
-| Setting | |
-|---|---|
-| `maxBytes` | What the tables no dashboard uses may hold before the least recently used are dropped: the size of their files once unzipped, 256 MB by default (DuckDB keeps each file in the memory of the page). `Infinity`: never on its own. |
-| `lang` | The language of the messages (`'fr'`); by default that of the Host page. |
-| `timeoutMs` | How long a query waits for its table (30 s). |
-| `fetch` | The function that downloads the files, for headers of your own. |
-| `db` | A DuckDB-WASM database you instantiated yourself (`AsyncDuckDB`, for instance self-hosted), in place of the one from jsDelivr. |
-
-| Method | |
-|---|---|
-| `load(html, { base, lang })` | Reads the `<source-table>` and `<source-view>` of the dashboard and loads them; `base` is the address their files are relative to (the Host page by default). The same name with the same file (address, `format`, `columns`, `date-column`, `measures-file`) is kept as it is, not downloaded again; the same name with another file replaces the table, and a query asked meanwhile gets the new one. A table that failed is loaded again. Resolves once all are ready or failed: `{ tables, views, errors: [{ name, message }] }`. No need to wait for it: each query waits for its table. |
-| `resolveQuery(query)` | The `resolveQuery` of `embedDashboard`. It reaches only the tables and views of the last `load`, refuses any column or function outside them (`validateTableSpec`), and answers as in a page of its own: `{ rows, meta }`, with `meta.sql`. Errors (a file that cannot be downloaded, DuckDB-WASM that cannot start) are thrown with the message a page of its own shows, and appear in the component that asked. |
-| `query(query, { names, options, timeoutMs })` | The same, with `names` (the tables and views it may reach) and `options` (`dashboard.state.options`, for the `params` of a file of measures). |
-| `retain(names)` | Keeps these tables and views, drops every other one. |
-| `sql(text)` | Raw SQL, for your own code; never give it to a frame. |
-| `tables` | `[{ name, kind, url, bytes, ready, error }]`. |
-| `starts` | How many times DuckDB-WASM was started: 1, unless a start failed and a later `load` tried again. |
-
-### `restrictFilters(filters, allowed)`
-
-Row-level security for `resolveQuery`: **intersects** what the frame asked with what the viewer may see, instead of overwriting it.
-
-``` js
-resolveQuery: (query) => callYourEngine({ ...query, filters: restrictFilters(query.filters, { store_code: ['M001', 'M002', 'M003'] }) })
-```
-
-- no filter asked on the dimension: the viewer's three stores;
-- a click on `M001`: `M001` only, so cross-filtering keeps working on restricted dimensions;
-- only values outside the viewer's scope (`M999`): the query is refused with an access error;
-- a viewer whose allowed list is empty: refused as well. An empty list never means "no restriction".
-
-### `validateTableSpec(query, tables)`
-
-For queries with SQL expressions: throws unless the table and every column of every expression are in `tables`.
-
-``` js
-validateTableSpec(query, { sales: ['date', 'country', 'revenue'] });
-```
-
-### `readUrlState(options)` and `writeUrlState(state, options)`
-
-The selection in the address of your page, for a dashboard in a frame. Both are exported by `bi-components-host.js`.
-
-``` js
-embedDashboard(element, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState });
-```
-
-| | |
-|---|---|
-| `readUrlState({ prefix, mode })` | Returns `{ filters, dateRange, options }` read from the address, with only the keys the address has: what `state` takes. |
-| `writeUrlState(state, { prefix, mode })` | Writes `filters`, `dateRange` and `options` in the address with `history.replaceState`, and keeps the other parameters. `variables` and `theme` are never written. |
-| `prefix` | For several dashboards in one page: `'sales'` gives `?sales.f.region=North`. |
-| `mode` | `'hash'` uses the fragment (`#f.region=North`) instead of the query string. |
-
-The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](../components.md#selection-in-the-address).
 ## `describeView(state, answers, options)`
 
 What the viewer sees, as a short text for a model: the filters, the period and the options, then for each answer its measures and dimensions and its first rows. Pure, in a browser or in Node; exported by `bi-components-host.js`.
@@ -335,7 +208,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
 | `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures-and-sql.md#a-file-of-measures). |
-| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
+| `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](../reference/embed-dashboard.md#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](query-engine.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 | `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
@@ -369,7 +242,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `comparison-not-accepted` | With `capabilities`: a `compare`, or a choice of `<option-filter option="period_comparison_method">`, that is not one of its comparisons. |
 | `unknown-param` | With `capabilities`: a `param-*` attribute it does not read. |
 | `invalid-table-query` | With `table`: an expression a Host refuses (a statement, a sub-query, an unsafe function), or with `tables`, an unknown table or column. Without `tables`, skipped with `setup: 'page'`, where the SQL is yours. |
-| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-api>`, and `<source-view>` unless the engine takes [views](sandbox.md#views-written-by-the-model) (`views` in its capabilities). |
+| `not-allowed-in-sandbox` | With `setup: 'sandbox'`: a `where` attribute, `<source-table>`, `<source-api>`, and `<source-view>` unless the engine takes [views](measures-and-sql.md#views-written-by-the-model) (`views` in its capabilities). |
 | `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
 | `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `validate_dashboard(..., views=registry)`): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
@@ -384,7 +257,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
 
-`extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](sandbox.md#views-written-by-the-model).
+`extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](measures-and-sql.md#views-written-by-the-model).
 
 The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
 

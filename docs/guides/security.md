@@ -10,7 +10,7 @@ In short:
 
 In the two other setups you write the dashboard, and there is no sandbox:
 
-- in a [static page](static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](static-page.md#data-for-each-viewer));
+- in a [static page](static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
 - with [your backend](backend.md), your endpoint is the only guard, as for any API: see [What your server must check](query-engine.md#what-your-server-must-check).
 
 ## The case to design for
@@ -57,6 +57,30 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 
 In short: with these protections a malicious dashboard cannot take over the viewer's session or the Host, and has no direct way to send data out. Treat what it shows as untrusted, and treat what it sends you as untrusted text you keep private.
 
+## A static page
+
+The file is downloaded by the viewer's browser, as the page is: it can be protected the same way, and hold only what this viewer may see.
+
+- **Behind your login.** An address on the same site as the page is requested with its cookies: `url="/data/orders.parquet"` is answered by your application, which knows who is asking.
+- **One file per viewer.** That address can return a file written for this viewer, with their rows only: a Parquet file exported by your server for each customer, or the answer of an endpoint that runs one query for the signed-in user. The components then filter, group and compute in the browser, on what they were given.
+- **On another site**, such as a bucket: give a signed address that expires, written into the page by your server for this viewer. Cookies are not sent to another site.
+- **With a token**, load the data from a script: fetch it with your headers, then give the records to the table.
+
+``` html
+<source-table name="orders" date-column="date"></source-table>
+
+<script type="module">
+  const response = await fetch('/api/my-orders', { headers: { authorization: `Bearer ${token}` } });
+  const table = document.querySelector('source-table[name="orders"]');
+  table.data = await response.json();   // only this viewer's rows
+  await table.load(true);
+</script>
+```
+
+The browser keeps a file it has downloaded. When the same address serves different viewers, answer it with `Cache-Control: private, no-store`, or put the viewer in the address (`/data/orders.parquet?customer=42`), so that a second account in the same browser never gets the file of the first.
+
+What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is [your backend](backend.md).
+
 ## What your engine must check
 
 Your engine is the security boundary. The Host and the frame run in the viewer's browser: their checks stop a dashboard, not a viewer who opens the developer tools and calls your API directly. So your engine, as any API:
@@ -80,7 +104,7 @@ Off unless your engine declares `views` in its capabilities. A view is a `<sourc
 - **A signed token, checked again.** The token holds the checked views and an HMAC of your secret: any instance of your server reads it, and a forged one is refused. The views are checked again when a token is read, so even a leaked secret gives no more than a model may write.
 - **Not certified.** Every answer of a view carries `meta.certified: false`, and its component shows an "Exploratory" badge.
 
-What remains yours: run the views with a **read-only role** that sees only the tables of the allow-list, with a timeout and a cost limit in the warehouse. The checks above stop a model; the role stops everything else. See [Views written by the model](sandbox.md#views-written-by-the-model) for the setup.
+What remains yours: run the views with a **read-only role** that sees only the tables of the allow-list, with a timeout and a cost limit in the warehouse. The checks above stop a model; the role stops everything else. See [Views written by the model](measures-and-sql.md#views-written-by-the-model) for the setup.
 
 ## What the browser checks (a first line)
 
@@ -103,7 +127,7 @@ A filter may be a condition: `{ "between": [from, to] }` or `{ "contains": "text
 
 `required` on a `<value-filter>` or a `<period-filter>` only makes the components wait for a value. A frame can still send a query without it: limit what a viewer may see in `resolveQuery` or on your server, as above.
 
-Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](sandbox.md#4-named-measures-sql-expressions-named-queries). Every query of the frame goes through `resolveQuery`: from the frame, there is no second path to your engine. Your API itself stays reachable from outside the frame, which is why it checks every query.
+Which names, tables and columns exist, and who may read them, is for `resolveQuery` and your server: see [Named measures, SQL expressions, named queries](measures-and-sql.md#in-a-sandbox). Every query of the frame goes through `resolveQuery`: from the frame, there is no second path to your engine. Your API itself stays reachable from outside the frame, which is why it checks every query.
 
 ## Downloads
 
@@ -154,7 +178,7 @@ The prefixes bound where a viewer can be sent, not what the address carries: bel
 
 ## Print
 
-A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](sandbox.md#print-a-dashboard)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
+A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](../reference/embed-dashboard.md#print)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
 
 The copy is written by the frame, so by the author of the dashboard. The threats are:
 

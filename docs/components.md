@@ -787,7 +787,7 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     | `sparkline` | A cell format that adds a column after the measure, with no header: its line over time, for the row. `format="Revenue:eur:sparkline"`, or `Revenue:eur:bar:sparkline` with a bar too. The table sends one more query for every row, once the rows are there: its own query, per period, on the rows loaded (500 at most). The line covers the selected period. If that query fails, the column stays empty. Search, pages and the CSV ignore it. The table needs `by`; with `table`, a date column. |
     | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
     | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
-    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](guides/sandbox.md#links). |
+    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](reference/embed-dashboard.md#links). |
     | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
@@ -899,7 +899,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
 ```
 
-`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#who-is-looking).
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#3-who-is-looking).
 
 ### Option of the page
 
@@ -980,7 +980,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
-    In a [sandbox](guides/sandbox.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
+    In a [sandbox](reference/embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
 ## Layout
 
@@ -1036,7 +1036,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](guides/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](guides/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
 
-A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/sandbox.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
+A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/measures-and-sql.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
@@ -1057,6 +1057,43 @@ Loads a file, or records given by a script, into the database of the browser: th
     | `measures-file` | A [file of measures](guides/measures-and-sql.md#a-file-of-measures) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
 
     Without `url`: set `element.data = records`, then call `element.load(true)`; `element.measures = { ... }` gives a file of measures as an object. It emits `data-loaded` when its data is ready.
+
+#### Loading a file
+
+``` html
+<!-- A file: Parquet, CSV or JSON (gzip too: orders.csv.gz), recognized by its extension -->
+<source-table name="orders" url="data/orders.parquet" date-column="date"></source-table>
+
+<!-- Choose or compute columns while loading -->
+<source-table name="orders" url="orders.csv" columns="*, date_trunc('month', date) as month, revenue - cost as margin"></source-table>
+
+<!-- An API that returns JSON; `format` says what it is when the address has no extension -->
+<source-table name="stars" url="https://example.com/api/stars" format="json"></source-table>
+```
+
+**The format of a file** is the `format` attribute (`parquet`, `csv`, `tsv`, `json`) when it is there; else the extension of the address (`.parquet`, `.csv`, `.tsv`, `.json`, `.ndjson`, with or without `.gz`); else the `Content-Type` of the answer (`text/csv`, `application/json`, `...parquet`); else the first bytes of the file (`PAR1` is Parquet, `[` or `{` is JSON); else CSV. A gzip file (`.csv.gz`, or any file that starts as gzip) is unzipped in the page. An export API without extension (Opendatasoft, Eurostat) is read as it is, without `format`.
+
+**When it fails**: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards ([A live dashboard in a Claude artifact](examples/claude-artifact.md)).
+
+**Dates with a time zone** (`2026-12-10T23:15:03Z` in a CSV, `TIMESTAMP WITH TIME ZONE` in a Parquet file) are read as timestamps in UTC: `time::date`, `time - interval 7 day` and `date-column="time"` work as with any date.
+
+**From a script**, for data you fetch or compute yourself: leave `url` out, give the records, then load. Calling `load(true)` again replaces the data and refreshes every component. A `<source-table>` given another `url` or other `columns` loads again by itself.
+
+``` html
+<source-table name="stars"></source-table>
+
+<script type="module">
+  const table = document.querySelector('source-table[name="stars"]');
+  table.data = await (await fetch('https://example.com/api/stars')).json();   // an array of records
+  await table.load(true);
+</script>
+```
+
+Things to know:
+
+- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see [a static page](guides/security.md#a-static-page) to serve each viewer their own.
+- **Several tables** can live in one page. A click filters the components of every table that has the clicked column.
+- **Parquet and JSON files** make DuckDB-WASM download a reader from `extensions.duckdb.org` the first time; CSV files and records pushed by a script need nothing more.
 
 ### Source view
 
@@ -1083,7 +1120,7 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
     | `body` | A JSON object added to every request. |
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
-    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/backend.md#who-is-looking).
+    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/backend.md#3-who-is-looking).
 
 ### Source Cube
 
@@ -1294,7 +1331,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
-    There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](guides/api.md#options).
+    There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
 
 ## Print
 
@@ -1320,7 +1357,24 @@ Three classes place the rest of the page:
 <section class="page-break">...</section>
 ```
 
-A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](guides/sandbox.md#print-a-dashboard).
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](reference/embed-dashboard.md#print).
+
+### A PDF on the server
+
+To send a dashboard by e-mail or archive it, print it in a headless browser such as [Playwright](https://playwright.dev/), with the session of the person the PDF is for:
+
+``` js
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+await page.goto('https://your.app/dashboards/sales', { waitUntil: 'domcontentloaded' });
+await page.evaluate(() => new Promise((resolve) => document.addEventListener('dashboard-rendered', resolve, { once: true })));
+await page.pdf({ path: 'sales.pdf', format: 'A4', printBackground: true });
+await browser.close();
+```
+
+`page.pdf()` prints as `Ctrl` + `P` does: see above. The PDF holds what the token may see.
 
 ## Language
 

@@ -12,7 +12,7 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 
 
 **Complete apps**, in [React](../examples/react-app.md), in [Vue](../examples/vue-app.md) and in [SvelteKit](../examples/svelte-app.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
-In a documentation site built with React, the same components go in the pages: [Docusaurus](static-page.md#docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
+In a documentation site built with React, the same components go in the pages: [Docusaurus](#docusaurus), with a [site of metrics documentation](../examples/docusaurus-site.md) as an example.
 
 ## React and Vue components
 
@@ -338,11 +338,79 @@ Without the wrappers (Svelte, or any framework), create the frame when the compo
 
 The [React app](../examples/react-app.md#sandbox-a-dashboard-someone-else-wrote), the [Vue app](../examples/vue-app.md#sandbox-a-dashboard-someone-else-wrote) and the [SvelteKit app](../examples/svelte-app.md#sandbox-a-dashboard-someone-else-wrote) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
-To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](sandbox.md#5-drive-the-dashboard).
+To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](../reference/embed-dashboard.md#the-handle).
 
 ## What to know
 
 - **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<value-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
 - **One dashboard per page.** All the components of a page share `window.dashboard`: a click on a bar filters every component, in every framework component. A page has either `<source-table>` elements or one `<source-api>`.
-- **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](backend.md#in-a-single-page-application-or-a-markdown-site).
+- **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](#in-a-single-page-application).
 - **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](custom-charts.md).
+
+## In a single-page application
+
+Each `<source-api>` added to a page installs a new dashboard, with an empty selection, and the components follow it. A site that replaces its content without reloading (a single-page application, the instant navigation of mkdocs-material) thus starts each page fresh, with nothing to call.
+
+Give filters a value at start with `default`, so that the first render already asks for the right period:
+
+``` html
+<period-filter presets="30d,90d,365d" default="90d"></period-filter>
+<option-filter option="period_comparison_method" type="segmented" choices="prev_period:vs previous period, yoy:vs last year" default="yoy"></option-filter>
+```
+
+A page has either a `<source-api>` or `<source-table>` elements, not both.
+
+## Charts in your docs
+
+The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
+
+It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
+
+### MkDocs
+
+Write the tags in the Markdown file, and load the script once, in the page or in the theme:
+
+``` markdown
+# Orders of the week
+
+The figures below are read from `orders.parquet`, published every night.
+
+<source-table name="orders" url="../data/orders.parquet" date-column="date" measures-file="../data/measures.json"></source-table>
+
+<score-card measure="revenue" compare="year"></score-card>
+<bar-chart measure="revenue" by="country"></bar-chart>
+
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js" defer></script>
+```
+
+- With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.
+- To load the script on every page, add it to `extra_javascript` in `mkdocs.yml`.
+- The addresses of the files are relative to the page as it is served. MkDocs serves `guide.md` at `guide/`: one more `../` than in the Markdown folder.
+- With the instant navigation of Material for MkDocs, the components follow the change of page: a `<source-table>` of the new page loads its data.
+
+Hugo and Jekyll take the same tags in the Markdown or the template of the page, and the script once in the layout, with a version.
+
+### Docusaurus
+
+A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components of `bi-components/react`, inside a component of your site that declares the data of the page in `<BrowserOnly>`:
+
+``` mdx title="docs/revenue.mdx"
+<Metrics>
+  <ValueFilter dimension="channel" type="segmented" />
+  <ScoreCard measure="revenue" compare="year" sparkline="week" />
+  <LineChart measure="revenue" time="week" compare="year" />
+</Metrics>
+```
+
+`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/docusaurus-site.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
+
+### Markdoc
+
+[Markdoc](https://markdoc.dev) does not let HTML through: a `<bar-chart>` in a Markdoc page is shown as text. Write the tags as Markdoc tags instead, with the config of `bi-components/markdoc`:
+
+``` markdown
+{% score-card measure="revenue" compare=true /%}
+{% bar-chart measure="revenue" by="country" horizontal=true /%}
+```
+
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).

@@ -302,6 +302,186 @@ A switch for the whole page is an *option*: `<option-filter option="exclude_disc
         return answer_batch(body, lambda spec: resolve(spec, options))
     ```
 
+## A complete server
+
+The components of a render send their queries together, as one request. Each query has an id; your server gives one answer per id.
+
+``` text
+POST /api/queries
+{
+  "queries": {
+    "q1": { "mode": "semantic", "metrics": ["revenue"], "dimensions": null, "date_range": ["2026-09-01", "2026-11-29"], "filters": null, ... },
+    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], ... }
+  }
+}
+
+200
+{
+  "answers": {
+    "q1": { "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" }, "labels": { "revenue": "Revenue" } } },
+    "q2": { "error": "Unknown names: margin" }
+  }
+}
+```
+
+- A query describes a chart: named measures and dimensions, or SQL expressions on a table, with the filters and the period selected in the page. It is never a SQL statement: your server writes it.
+- An answer is `{ rows, meta }`, or `{ error }`. The error text is shown in the component that asked, and nowhere else.
+- A refused request (HTTP 4xx or 5xx) fails every query it held, with the `detail` or `error` of its body.
+
+Here is a complete server for named measures, with FastAPI and DuckDB. It knows two measures and three dimensions, applies filters, the period and a time granularity, and restricts every query to the countries its viewer may see:
+
+``` python title="server.py"
+import duckdb
+from fastapi import FastAPI, Request
+
+MEASURES = {  # name: (SQL, label, format)
+    "revenue": ("sum(revenue)", "Revenue", "eur"),
+    "orders": ("count(*)", "Orders", "int"),
+}
+DIMENSIONS = ["country", "channel", "category"]
+GRANULARITIES = ["day", "week", "month", "quarter", "year"]
+
+db = duckdb.connect()
+db.execute("create table orders as select * from read_csv('orders.csv')")
+app = FastAPI()
+
+
+def answer(spec: dict, countries: list[str]) -> dict:
+    metrics, dimensions = spec.get("metrics") or [], spec.get("dimensions") or []
+    filters, granularity = spec.get("filters") or {}, spec.get("date_granularity")
+    unknown = [m for m in metrics if m not in MEASURES] + [d for d in [*dimensions, *filters] if d not in DIMENSIONS]
+    if spec.get("mode") != "semantic" or unknown or granularity not in [None, *GRANULARITIES]:
+        raise ValueError(f"Unknown names: {', '.join(unknown)}" if unknown else "Unsupported query")
+
+    columns = [*(["date"] if granularity else []), *dimensions]
+    select = [f"strftime(date_trunc('{granularity}', date), '%Y-%m-%d') as date"] if granularity else []
+    select += dimensions + [f"{MEASURES[m][0]} as {m}" for m in metrics]
+    where, values = ["country in (select unnest(?))"], [countries]  # the viewer's rights, on every query
+    for dimension, value in filters.items():
+        if isinstance(value, dict) and list(value) == ["between"]:  # {"between": [10, 100]}: an end may be None
+            where.append(f"{dimension} between coalesce(?, {dimension}) and coalesce(?, {dimension})")
+            values += value["between"]
+        elif isinstance(value, dict) and list(value) == ["contains"]:  # {"contains": "dup"}: ignoring case
+            where.append(f"contains(lower(cast({dimension} as varchar)), lower(?))")
+            values.append(value["contains"])
+        elif isinstance(value, dict):
+            raise ValueError(f"Unsupported filter on {dimension}")  # a condition you do not know: refuse it
+        else:
+            where.append(f"{dimension} in (select unnest(?))")
+            values.append(value if isinstance(value, list) else [value])
+    if spec.get("date_range"):
+        where.append("date between ? and ?")
+        values += spec["date_range"]
+
+    sql = f"select {', '.join(select)} from orders where {' and '.join(where)}"
+    if columns:
+        sort_by = spec.get("sort_by") if spec.get("sort_by") in [*columns, *metrics] else columns[0]
+        sql += f" group by all order by {sort_by} {'desc' if spec.get('sort_ascending') is False else 'asc'}"
+    if isinstance(spec.get("limit"), int):
+        sql += f" limit {min(spec['limit'], 1000)}"
+    cursor = db.cursor().execute(sql, values)
+    names = [column[0] for column in cursor.description]
+    return {
+        "rows": [dict(zip(names, row)) for row in cursor.fetchall()],
+        "meta": {"formats": {m: MEASURES[m][2] for m in metrics}, "labels": {m: MEASURES[m][1] for m in metrics}, "time_col": "date"},
+    }
+
+
+@app.post("/api/queries")
+async def queries(request: Request) -> dict:
+    countries = ["France", "Spain"]  # in your application: what the signed-in user may see
+    answers = {}
+    for id, spec in (await request.json())["queries"].items():
+        try:
+            answers[id] = answer(spec, countries)
+        except ValueError as error:
+            answers[id] = {"error": str(error)}  # shown in the component that asked
+    return {"answers": answers}
+```
+
+It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of [your backend](backend.md#1-the-page). What matters in it:
+
+- **Names come from lists the server owns.** Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.
+- **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
+- **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
+
+It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which the next section adds. In Python, [a file of measures](measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
+
+## One endpoint for the three kinds
+
+`mode` says which kind of query arrives. One endpoint can take all three: rename `answer` of the complete server to `measures`, and dispatch.
+
+``` python
+def answer(spec: dict, countries: list[str]) -> dict:
+    match spec.get("mode"):
+        case "semantic": return measures(spec, countries)      # the complete server
+        case "table": return expressions(spec, countries)      # SQL expressions
+        case "named": return named(spec, countries)            # a query your server holds
+    raise ValueError("Unsupported query")
+```
+
+**A named query** is the simplest: the page sends a name, with the filters and the period it selected (`spec["filters"]`, `spec["date_range"]`), and your server holds the SQL. Use the selection or not; answer rows of any shape; refuse a name you do not know.
+
+``` python
+NAMED = {
+    "category_mix": "select category, channel, sum(revenue) as revenue from orders where country in (select unnest(?)) group by all",
+}
+
+def named(spec: dict, countries: list[str]) -> dict:
+    if spec.get("name") not in NAMED:
+        raise ValueError(f"Unknown query: {spec.get('name')}")
+    cursor = db.cursor().execute(NAMED[spec["name"]], [countries])
+    names = [column[0] for column in cursor.description]
+    return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
+```
+
+**SQL expressions** let the page ask any question of a table: `sum(revenue)`, `date_trunc('month', date)`. Anyone can send any text, so your server checks each expression against the tables you expose, and adds the viewer's rights as filters ([the rules](measures-and-sql.md#on-your-api)). The library does both and writes the SQL, in Python (`pip install bi-components`) and in JavaScript, with the same test cases:
+
+=== "Python"
+
+    ``` python
+    from bi_components import compile_sql, restrict_filters, validate_spec
+
+    TABLES = {"orders": ["date", "country", "channel", "category", "quantity", "revenue"]}
+
+    def expressions(spec: dict, countries: list[str]) -> dict:
+        spec = validate_spec(spec, max_limit=1000)                                    # a clean copy, or a QueryError
+        spec["filters"] = restrict_filters(spec["filters"], {"country": countries})   # the viewer's rights
+        sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"})       # raises for anything else
+        cursor = db.cursor().execute(sql)
+        names = [column[0] for column in cursor.description]                          # the expressions: row["sum(revenue)"]
+        return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
+    ```
+
+=== "JavaScript"
+
+    ``` js
+    import { compileSQL } from 'bi-components/src/connectors/sql_compiler.js';
+    import { restrictFilters } from 'bi-components/src/connectors/host-bridge.js';
+
+    const TABLES = { orders: ['date', 'country', 'channel', 'category', 'quantity', 'revenue'] };
+
+    function expressions(spec, countries) {
+      const sql = compileSQL(
+        { ...spec, filters: restrictFilters(spec.filters, { country: countries }) },  // the viewer's rights
+        { tables: TABLES, dateColumns: { orders: 'date' } },                         // throws for anything else
+      );
+      return { rows: runOnYourDatabase(sql), meta: {} };   // keyed by the expressions: row['sum(revenue)']
+    }
+    ```
+
+It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
+
+The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](python.md).
+
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](measures-and-sql.md#views-written-by-the-model).
+
+## How queries travel
+
+- **One request per render.** The queries asked within 10 ms leave together: the score cards and the charts of a page are one `POST`, and so is what a click on a filter refreshes. A batch of more than 100 queries is split.
+- **The latest query of a component wins.** A new query replaces the previous one, whose answer is ignored.
+- **A query times out** after 30 seconds, with an error in its component.
+
 ## What your server must check
 
 The page, and the Host of a sandbox, run in the viewer's browser. Whatever they check, anyone can call your endpoint with any query. Treat it as any public API:
@@ -314,7 +494,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](backend.md#2-the-endpoint) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](security.md).
 

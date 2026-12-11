@@ -102,7 +102,7 @@ tab-group::part(tab) { font-size: .875rem; }
 
 | Component | Parts |
 |---|---|
-| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button`, `badges`, `badge` (the "Exploratory" badge of an answer from a [view](sandbox.md#views-written-by-the-model)) |
+| Charts and tables | `title`, `body`, `content`, `overlay`, `download-button`, `badges`, `badge` (the "Exploratory" badge of an answer from a [view](measures-and-sql.md#views-written-by-the-model)) |
 | `<score-card>` | `card`, `label`, `value`, `sparkline` |
 | `<tab-group>` | `tablist`, `tab` |
 
@@ -312,7 +312,7 @@ The rule behind every option: **the Host decides, the dashboard never does.** Th
 | A CSS framework | Your page loads what it wants | The `resources` option (below) |
 | The title read by screen readers | The page's own | The `title` option |
 
-All the options of `embedDashboard`: [JavaScript API](api.md#options).
+All the options of `embedDashboard`: [JavaScript API](../reference/embed-dashboard.md#options).
 
 ### A CSS framework for generated dashboards
 

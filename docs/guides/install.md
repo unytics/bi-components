@@ -97,6 +97,8 @@ The package also holds:
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
 | `bi-components/schema/*.json` | The [contract](query-engine.md#the-contract). |
 
+See [the files of a Host](../reference/embed-dashboard.md#the-files-of-a-host).
+
 ### A Host with npm
 
 ``` js
