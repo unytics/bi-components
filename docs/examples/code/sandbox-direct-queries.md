@@ -1,0 +1,1 @@
+--8<-- "docs/examples/sandbox-direct-queries/README.md"

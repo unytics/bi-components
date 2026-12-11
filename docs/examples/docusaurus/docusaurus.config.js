@@ -49,7 +49,7 @@ export default {
     navbar: {
       title: 'Shop metrics',
       items: [
-        { href: 'https://unytics.io/bi-components/examples/docusaurus-site/', label: 'How it is made', position: 'right' },
+        { href: 'https://unytics.io/bi-components/examples/code/docusaurus/', label: 'How it is made', position: 'right' },
         { href: 'https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus', label: 'Source', position: 'right' },
       ],
     },

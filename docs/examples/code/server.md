@@ -1,0 +1,1 @@
+--8<-- "docs/examples/server/README.md"

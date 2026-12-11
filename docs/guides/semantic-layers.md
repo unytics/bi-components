@@ -188,7 +188,7 @@ Nothing to install: the module calls Cube's REST API with the standard library o
 
 ### The Cube of the examples
 
-[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/cube.md#through-your-backend). The data model defines the measures of the examples, under the same names:
+[`docs/examples/cube`](https://github.com/unytics/bi-components/tree/main/docs/examples/cube) is a Cube server on the orders of the examples, with DuckDB, and the dashboard of the [FastAPI example](../examples/fastapi-direct.md) on top of it: see [its page](../examples/code/cube.md). The data model defines the measures of the examples, under the same names:
 
 ``` yaml
 # model/cubes/orders.yml (extract)

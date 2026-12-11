@@ -42,7 +42,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) is this 
 
 **In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python.md#visual).
 
-Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
+Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/code/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
 
 ## Who loads what, who runs the queries
 

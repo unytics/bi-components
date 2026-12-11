@@ -74,5 +74,5 @@ Never trust the page to say what its user may see: anyone can call your API with
 | Batches, time-outs, the latest query wins | [How queries travel](query-engine.md#how-queries-travel) |
 | A single-page app, a Markdown site | [In a single-page application](frameworks.md#in-a-single-page-application) |
 | A PDF on the server | [Print](../components.md#a-pdf-on-the-server) |
-| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](semantic-layers.md), and [Cube through your backend](../examples/cube.md#through-your-backend) |
+| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](semantic-layers.md), and [Cube through your backend](../examples/code/cube.md) |
 | Your own chart on the same endpoint | [Custom charts and scripts](custom-charts.md) |

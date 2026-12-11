@@ -23,7 +23,7 @@ const selection = computed(() => Object.entries(filters.value)
 <template>
   <main class="app">
     <h1>BI Components in a Vue app</h1>
-    <p class="about">The components in the app, through bi-components/vue. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
+    <p class="about">The components in the app, through bi-components/vue. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server. <a href="https://unytics.io/bi-components/examples/code/vue-static/#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
     <Dashboard @change="(state) => (filters = state.filters)">
       <!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures -->
       <SourceTable name="orders" :url="ordersUrl" :measures-file="measuresUrl" date-column="date" />

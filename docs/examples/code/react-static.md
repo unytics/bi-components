@@ -1,0 +1,1 @@
+--8<-- "docs/examples/react-static/README.md"

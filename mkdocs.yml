@@ -16,34 +16,41 @@ nav:
     - All examples: examples/README.md
     - Assemble yours: examples/assemble.md
     # Grouped by the axes of the examples (docs/examples/assemble.md): who answers the queries, where the dashboard
-    # renders. A full address for a page named index.html: it would be taken as the page of the group itself.
+    # renders. Each entry is named "Subject · setup" and leads to the page of the example: its README, rendered by
+    # docs/examples/code/, which opens the live app, or the live page itself.
     - Start:
-      - Playground: https://unytics.io/bi-components/examples/playground/
-      - Sales dashboard: https://unytics.io/bi-components/examples/sales-dashboard/
-      - Metrics explorer: https://unytics.io/bi-components/examples/metrics-explorer/
+      - Playground · sandbox: examples/code/server.md
+      - Sales dashboard · static: examples/code/sales-dashboard.md
+      - Sales dashboard · sandbox: examples/code/sales-dashboard-sandbox.md
+      - Metrics explorer · static: examples/code/metrics-explorer.md
     - By engine:
-      - Data from any API, on DuckDB-WASM: examples/conference-proposals.md
-      - A model-written dashboard, on named measures: https://unytics.io/bi-components/examples/sandbox-semantic-layer/
-      - A model-written dashboard, with direct SQL: https://unytics.io/bi-components/examples/sandbox-direct-queries/
-      - FastAPI, your backend: examples/fastapi-direct.md
-      - "Cube: from the browser, or through your backend": examples/cube.md
-      - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
+      - Conference proposals · static: examples/conference-proposals.md
+      - Named measures · sandbox: examples/code/sandbox-semantic-layer.md
+      - Direct SQL · sandbox: examples/code/sandbox-direct-queries.md
+      - FastAPI · backend: examples/fastapi-direct.md
+      - FastAPI · sandbox: examples/code/fastapi-sandbox.md
+      - Cube · static: examples/cube.md
+      - Cube · backend: examples/code/cube.md
+      - Cube · sandbox: examples/code/cube-sandbox.md
+      - Supabase · static: examples/code/supabase.md
+      - Supabase · sandbox: examples/code/supabase-sandbox.md
     - By front:
-      - HTML page: https://unytics.io/bi-components/examples/sales-dashboard/
-      - React app: examples/react-app.md
-      - Vue app: examples/vue-app.md
-      - Svelte app: examples/svelte-app.md
-      - Claude artifact: examples/claude-artifact.md
-      - Docusaurus site: examples/docusaurus-site.md
-      - MkDocs site: https://unytics.io/bi-components/guides/frameworks/#mkdocs
-      - Streamlit app: https://unytics.io/bi-components/examples/streamlit/
+      - React · static: examples/code/react-static.md
+      - React · sandbox: examples/code/react-sandbox.md
+      - Vue · static: examples/code/vue-static.md
+      - Vue · sandbox: examples/code/vue-sandbox.md
+      - Svelte · static: examples/code/svelte-static.md
+      - Svelte · sandbox: examples/code/svelte-sandbox.md
+      - Docusaurus · static: examples/code/docusaurus.md
+      - MkDocs · static: https://unytics.io/bi-components/guides/frameworks/#mkdocs
+      - Streamlit · sandbox: examples/code/streamlit.md
     - In a chat:
-      - A chat on the Vercel AI SDK: examples/ai-sdk.md
-      - A dashboard in Open WebUI: examples/open-webui.md
+      - AI SDK · sandbox: examples/code/ai-sdk.md
+      - Open WebUI · sandbox: examples/code/open-webui.md
       # The page of the example is a section of the guide
-      - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
-      - A live dashboard in a Claude artifact: examples/claude-artifact.md
-      - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
+      - MCP App · sandbox: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
+      - Claude artifact · sandbox: examples/claude-artifact.md
+      - Generative UI · static: examples/generative-ui/README.md
   - Guides:
     - Get started: guides/index.md
     - The three setups:
@@ -131,9 +138,16 @@ plugins:
         architecture.md: guides/api.md
         bi_components.md: components.md
         # Removed examples: their page leads to the closest one
-        examples/copilotkit.md: examples/ai-sdk.md
+        examples/copilotkit.md: examples/code/ai-sdk.md
         # Merged examples: their page leads to the page that holds them
-        examples/cube-backend.md: examples/cube.md#through-your-backend
+        examples/cube-backend.md: examples/code/cube.md
+        # The pages of the examples with a folder: their README, rendered (docs/examples/code/)
+        examples/react-app.md: examples/code/react-static.md
+        examples/vue-app.md: examples/code/vue-static.md
+        examples/svelte-app.md: examples/code/svelte-static.md
+        examples/docusaurus-site.md: examples/code/docusaurus.md
+        examples/ai-sdk.md: examples/code/ai-sdk.md
+        examples/open-webui.md: examples/code/open-webui.md
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
         # Merged guides of the engine: their page leads to the section that holds them
@@ -179,11 +193,14 @@ extra:
 # Writes llms.txt and llms-full.txt: the documentation as plain text, for agents
 hooks:
   - scripts/mkdocs_hooks.py
-# The sources of the applications among the examples: not pages. Their pages (examples/ai-sdk.md...) include
-# their files with pymdownx.snippets, from the repository.
+# The sources of the applications among the examples: not pages. Their README is rendered by a page of
+# docs/examples/code/, with pymdownx.snippets, from the repository.
 exclude_docs: |
   # The cards of the examples: included in the gallery and the guides by pymdownx.snippets
   /examples/_cards/
+  # The READMEs of the examples: rendered by docs/examples/code/<example>.md (a README.md would be the index of its folder)
+  /examples/*/README.md
+  !/examples/generative-ui/README.md
   /examples/server/
   /examples/streamlit/
   /examples/open-webui/

@@ -25,7 +25,7 @@ export default function App() {
   return (
     <main className="app">
       <h1>BI Components in a React app</h1>
-      <p className="about">A dashboard written by someone else, in a sandboxed frame. The app is the Host: a FastAPI server answers every query, with the rights of the viewer. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-sandbox#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
+      <p className="about">A dashboard written by someone else, in a sandboxed frame. The app is the Host: a FastAPI server answers every query, with the rights of the viewer. <a href="https://unytics.io/bi-components/examples/code/react-sandbox/#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
       <div className="toolbar">
         <label>
           Viewing as

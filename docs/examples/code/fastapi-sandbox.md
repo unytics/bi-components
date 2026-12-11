@@ -1,0 +1,1 @@
+--8<-- "docs/examples/fastapi-sandbox/README.md"

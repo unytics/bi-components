@@ -5,6 +5,6 @@
 
 SQL expressions checked by the Host, then run by DuckDB-WASM in the page.
 
-[Open live](https://unytics.io/bi-components/examples/sandbox-direct-queries/){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/sandbox-direct-queries/){ .md-button .md-button--primary } [How it is built](../examples/code/sandbox-direct-queries.md){ .md-button }
 </div>
 </div>
