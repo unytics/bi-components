@@ -10,7 +10,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 --8<-- "docs/assets/diagrams/connect.svg"
 </figure>
 
-**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md).
+**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md). In [Get started](index.md#who-answers-the-queries), Cube and Supabase called from the browser are the answer C · A hosted engine; through your server, B.
 
 | | Where the metrics are defined | Who applies the rights | From the browser |
 |---|---|---|---|

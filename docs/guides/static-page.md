@@ -12,7 +12,7 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 --8<-- "docs/assets/diagrams/static.svg"
 </figure>
 
-**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model.
+**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model. Not in a Claude artifact: `<source-table>` does not load there, and your MCP server answers ([Claude and ChatGPT](claude-chatgpt.md)).
 
 --8<-- "docs/examples/_cards/sales-dashboard.md"
 

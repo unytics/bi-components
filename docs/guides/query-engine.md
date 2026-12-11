@@ -10,7 +10,7 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 --8<-- "docs/assets/diagrams/engine.svg"
 </figure>
 
-**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md).
+**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md). In [Get started](index.md#who-answers-the-queries), it is the answer B · Your server.
 
 --8<-- "docs/examples/_cards/fastapi.md"
 

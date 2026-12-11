@@ -76,7 +76,7 @@ Each fact has one page that owns it; the others link to it in a line.
 
 | Level | Role, in one sentence |
 |---|---|
-| Get started | Two questions, a diagram, three setups, an example for each. |
+| Get started | Two questions, who writes the tags and who answers the queries: a diagram and a table of guides for each, then a table of examples. |
 | Examples | The gallery: a card per example, then each example with its README. |
 | Guides | One mechanism per page: a diagram, when to choose it, three steps, the example that shows it. |
 | Reference | Everything one looks up: attributes, options, fields, versions. Tables, no story. |

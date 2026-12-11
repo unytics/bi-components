@@ -77,6 +77,10 @@
    No wider than 22rem: its text stays near the size of the page */
 .md-typeset .dg-figure { margin: 1.4em auto; }
 .md-typeset .dg-figure svg { display: block; width: 100%; max-width: 22rem; height: auto; margin: 0 auto; }
+/* A diagram whose title is a question (dg-q), right under a heading that asks it: the heading is enough. The
+   title is hidden and the drawing moves up by its height, 34 of 340 (10% of its width, at most 22rem) */
+.md-typeset :is(h2, h3) + .dg-figure .dg-q { display: none; }
+.md-typeset :is(h2, h3) + .dg-figure svg:has(.dg-q) { margin-top: max(-10%, -2.2rem); }
 .md-typeset .dg-figure figcaption { max-width: 34rem; margin: .6em auto 0; color: var(--md-default-fg-color--light); font-size: .68rem; }
 
 /* ---- tables on a phone: narrower cells, so that a table of two or four short columns fits 360 pixels
