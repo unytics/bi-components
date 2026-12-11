@@ -139,7 +139,7 @@ A Claude artifact (a page of claude.ai) can call the MCP connectors of the perso
 The page is the tags of a live dashboard, and one line that loads the library at the exact version of the server's package (`artifact_script()`), so that an artifact never changes under its author when the library does:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.12.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.13.0/dist/bi-components.js" defer></script>
 <period-filter default="this_month"></period-filter>
 <value-filter dimension="country"></value-filter>
 <score-card measure="revenue"></score-card>

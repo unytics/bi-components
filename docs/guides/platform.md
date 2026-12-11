@@ -26,7 +26,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine:
 1. **Install, at the version you publish.**
 
     ``` bash
-    npm install --save-exact bi-components@1.12.0
+    npm install --save-exact bi-components@1.13.0
     ```
 
 2. **Load the theme.** In `index.html`, or the root layout:
@@ -137,7 +137,7 @@ A change to the file reaches every app at its next load, with no release. To try
 
 ## Versions
 
-Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.12.0, contract 1": a new app starts there.
+Pin the version of BI Components in each app, and let the engine follow the version of the contract: apps on different versions talk to the same engine. See [Install and versions: versions](install.md#versions). Publish the version you support in the README of the shared engine, "BI Components 1.13.0, contract 1": a new app starts there.
 
 ## Upgrading
 
@@ -148,11 +148,11 @@ For your team, once per version of BI Components:
 
     ``` bash
     for file in saved-dashboards/*.html; do
-      npx bi-components@1.12.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
+      npx bi-components@1.13.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
     done
     ```
 
-3. Run the [conformance suite](query-engine.md#test-your-engine) against the engine: `npx bi-components@1.12.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](query-engine.md#the-contract).
+3. Run the [conformance suite](query-engine.md#test-your-engine) against the engine: `npx bi-components@1.13.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](query-engine.md#the-contract).
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app team, when they are ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.
