@@ -14,6 +14,14 @@ Working examples, each with its source. Most show the same dashboard on the same
 
 </div>
 
+## A complete app
+
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/open-data-analytics.md"
+
+</div>
+
 ## By engine
 
 <div class="ex-cards" markdown>
