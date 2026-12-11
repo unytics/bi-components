@@ -11,26 +11,43 @@
 - [All examples](https://unytics.io/bi-components/examples/)
 - [Assemble yours](https://unytics.io/bi-components/examples/assemble/)
 
+## Examples · Start
+
+- [Playground · sandbox](https://unytics.io/bi-components/examples/code/server/)
+- [Sales dashboard · static](https://unytics.io/bi-components/examples/code/sales-dashboard/)
+- [Sales dashboard · sandbox](https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/)
+- [Metrics explorer · static](https://unytics.io/bi-components/examples/code/metrics-explorer/)
+
 ## Examples · By engine
 
-- [Data from any API, on DuckDB-WASM](https://unytics.io/bi-components/examples/conference-proposals/)
-- [FastAPI, your backend](https://unytics.io/bi-components/examples/fastapi-direct/)
-- [Cube: from the browser, or through your backend](https://unytics.io/bi-components/examples/cube/)
+- [Conference proposals · static](https://unytics.io/bi-components/examples/conference-proposals/)
+- [Named measures · sandbox](https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/)
+- [Direct SQL · sandbox](https://unytics.io/bi-components/examples/code/sandbox-direct-queries/)
+- [FastAPI · backend](https://unytics.io/bi-components/examples/fastapi-direct/)
+- [FastAPI · sandbox](https://unytics.io/bi-components/examples/code/fastapi-sandbox/)
+- [Cube · static](https://unytics.io/bi-components/examples/cube/)
+- [Cube · backend](https://unytics.io/bi-components/examples/code/cube/)
+- [Cube · sandbox](https://unytics.io/bi-components/examples/code/cube-sandbox/)
+- [Supabase · static](https://unytics.io/bi-components/examples/code/supabase/)
+- [Supabase · sandbox](https://unytics.io/bi-components/examples/code/supabase-sandbox/)
 
 ## Examples · By front
 
-- [React app](https://unytics.io/bi-components/examples/react-app/)
-- [Vue app](https://unytics.io/bi-components/examples/vue-app/)
-- [Svelte app](https://unytics.io/bi-components/examples/svelte-app/)
-- [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
-- [Docusaurus site](https://unytics.io/bi-components/examples/docusaurus-site/)
+- [React · static](https://unytics.io/bi-components/examples/code/react-static/)
+- [React · sandbox](https://unytics.io/bi-components/examples/code/react-sandbox/)
+- [Vue · static](https://unytics.io/bi-components/examples/code/vue-static/)
+- [Vue · sandbox](https://unytics.io/bi-components/examples/code/vue-sandbox/)
+- [Svelte · static](https://unytics.io/bi-components/examples/code/svelte-static/)
+- [Svelte · sandbox](https://unytics.io/bi-components/examples/code/svelte-sandbox/)
+- [Docusaurus · static](https://unytics.io/bi-components/examples/code/docusaurus/)
+- [Streamlit · sandbox](https://unytics.io/bi-components/examples/code/streamlit/)
 
 ## Examples · In a chat
 
-- [A chat on the Vercel AI SDK](https://unytics.io/bi-components/examples/ai-sdk/)
-- [A dashboard in Open WebUI](https://unytics.io/bi-components/examples/open-webui/)
-- [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/)
-- [Conversations in A2UI, json-render, Markdoc](https://unytics.io/bi-components/examples/generative-ui/)
+- [AI SDK · sandbox](https://unytics.io/bi-components/examples/code/ai-sdk/)
+- [Open WebUI · sandbox](https://unytics.io/bi-components/examples/code/open-webui/)
+- [Claude artifact · sandbox](https://unytics.io/bi-components/examples/claude-artifact/)
+- [Generative UI · static](https://unytics.io/bi-components/examples/generative-ui/)
 
 ## Guides
 

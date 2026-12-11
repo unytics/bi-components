@@ -40,10 +40,6 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/ai-sdk/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/examples/assemble/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
@@ -60,27 +56,91 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/docusaurus-site/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/examples/fastapi-direct/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/open-webui/</loc>
+         <loc>https://unytics.io/bi-components/examples/code/ai-sdk/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/react-app/</loc>
+         <loc>https://unytics.io/bi-components/examples/code/cube-sandbox/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/svelte-app/</loc>
+         <loc>https://unytics.io/bi-components/examples/code/cube/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/examples/vue-app/</loc>
+         <loc>https://unytics.io/bi-components/examples/code/docusaurus/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/fastapi-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/metrics-explorer/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/open-webui/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/react-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/react-static/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/sales-dashboard/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/sandbox-direct-queries/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/sandbox-semantic-layer/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/server/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/streamlit/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/supabase-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/supabase/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/svelte-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/svelte-static/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/vue-sandbox/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/vue-static/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
