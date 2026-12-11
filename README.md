@@ -21,7 +21,7 @@
 It is not a BI tool. It puts dashboards **inside the apps you already have**: Streamlit, an internal portal, a business app, your documentation, or Claude and ChatGPT through MCP Apps.
 
 - **Bring your own engine.** One endpoint, one [documented contract](https://unytics.io/bi-components/guides/your-server/). Named measures, or [direct SQL](https://unytics.io/bi-components/guides/measures-and-sql/) on the tables you expose. No engine yet? A file of measures next to a CSV or Parquet file, answered in the browser.
-- **Made for LLMs.** 27 tags a model writes well, a validator whose errors go back to the model, and a sandbox where what it writes cannot read your app or reach the network.
+- **Made for LLMs.** 27 tags a model writes well, a validator whose errors go back to the model, and a sealed frame, in your app or in Claude, from which what it writes can only ask for figures.
 - **Security where it belongs.** Your engine checks every query and applies the viewer's rights. The checks in the browser are a first line, not the boundary: [security model](https://unytics.io/bi-components/guides/security/).
 
 In production, a large retail network uses it to add a conversational interface to a Streamlit app used by thousands of people in stores and at headquarters, answered by the company's own metrics engine on Snowflake and DuckDB.
@@ -49,15 +49,20 @@ Save this as an `.html` file and open it:
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-A click on a bar filters the rest of the page. No server: DuckDB-WASM answers in the browser, from a file of measures; `table="orders"` asks with SQL instead. On your data, the same tags are answered by your engine, in one of three setups:
+A click on a bar filters the rest of the page. No server: DuckDB-WASM answers in the browser, from a file of measures; `table="orders"` asks with SQL instead. On your data, two questions pick your setup:
 
-| | Who writes the dashboard | Queries are answered by | You add |
+<p align="center">
+  <img src="https://unytics.io/bi-components/assets/diagrams/who-writes.svg" alt="Who writes the tags? 1, you, in your page; 2, a model or your users, in a sealed frame of your page that can only ask for figures; 3, a model in Claude or ChatGPT, isolated by the client and answered by your MCP server" width="340">
+  <img src="https://unytics.io/bi-components/assets/diagrams/who-answers.svg" alt="Who answers the queries? A, the browser, on a file; B, your server, your API or an MCP server; C, a hosted engine, Supabase or Cube" width="340">
+</p>
+
+| Who writes · answers | A · A file | B · Your server | C · Hosted |
 |---|---|---|---|
-| [**1 · Static page**](https://unytics.io/bi-components/guides/page-or-app/) | You | DuckDB-WASM in the browser, on CSV / Parquet / JSON files | `<source-table>` |
-| [**2 · Your backend**](https://unytics.io/bi-components/guides/your-server/) | You | Your server, one `POST` per render | `<source-api url="/api/queries">` and one endpoint |
-| [**3 · Sandbox**](https://unytics.io/bi-components/guides/model-in-your-app/) | A model, or your users | Your server, through your page, with the viewer's rights | `embedDashboard(element, { html, resolveQuery })` |
+| [1 · You](https://unytics.io/bi-components/guides/page-or-app/) | [Sales dashboard](https://unytics.io/bi-components/examples/code/sales-dashboard/) | [FastAPI](https://unytics.io/bi-components/examples/fastapi-direct/), [Cube](https://unytics.io/bi-components/examples/code/cube/) | [Supabase](https://unytics.io/bi-components/examples/code/supabase/), [Cube](https://unytics.io/bi-components/examples/cube/) |
+| [2 · A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/) | [Open Data Analytics](https://opendata.unytics.io) | [Playground](https://unytics.io/bi-components/examples/code/server/) | [Supabase](https://unytics.io/bi-components/examples/code/supabase-sandbox/), [Cube](https://unytics.io/bi-components/examples/code/cube-sandbox/) |
+| [3 · Claude, ChatGPT](https://unytics.io/bi-components/guides/claude-chatgpt/) | — | [MCP App](https://unytics.io/bi-components/reference/mcp-apps/#run-the-example), [Claude artifact](https://unytics.io/bi-components/examples/claude-artifact/) | — |
 
-For a model: `npx bi-components validate dashboard.html --setup sandbox` checks what it wrote, and [an MCP server in Python](https://unytics.io/bi-components/guides/claude-chatgpt/) shows them in Claude or ChatGPT: frozen figures in the conversation, live dashboards in artifacts ([Conversations and artifacts](https://unytics.io/bi-components/guides/claude-chatgpt/)). See [Generative AI](https://unytics.io/bi-components/guides/generative-ai/).
+The guide of each answer: [Get started](https://unytics.io/bi-components/guides/).
 
 ## Install
 
