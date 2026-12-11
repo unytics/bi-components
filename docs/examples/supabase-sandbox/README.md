@@ -6,7 +6,7 @@ The site runs the static version: [open it live](https://unytics.io/bi-component
 
 ## What it is for
 
-A dashboard you do not trust, on data protected by row-level security: the frame has no network and never sees the token. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A dashboard you do not trust, on data protected by row-level security: the frame has no network and never sees the token. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

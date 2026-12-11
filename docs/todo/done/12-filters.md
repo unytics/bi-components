@@ -76,7 +76,7 @@ Change, in this order, with the shared cases in `tests/fixtures/filters.json` an
 4. **`src/dashboard.js`**: `isEmpty` treats `{ contains: "" }` and `{ between: [null, null] }` as no filter. `toggle` on a dimension that holds a condition starts from an empty selection (a click replaces a range).
 5. **Highlights**: `echarts.js` (`selection` in `generate_html`), `datatable.js` and `UiFilter.update` read `[].concat(filters.get(by))`. Ignore a condition there: only equalities highlight.
 6. **`src/url_state.js`**: `f.amount=json:{"between":[10,100]}` and `f.name=json:{"contains":"dup"}`. `decodeValue` accepts these two shapes only, with the limits above; anything else is dropped as today.
-7. **Servers that answer named measures**: the example of `docs/guides/backend.md` (the loop over `filters.items()`), `docs/examples/playground/core/semantic_engine.py` and `docs/examples/sandbox-semantic-layer/mock_semantic_backend.js` handle both operators. `docs/guides/query-engine.md`: the `filters` row of the table, and a sentence in "What your server must check": a server that does not handle a condition refuses it.
+7. **Servers that answer named measures**: the example of `docs/guides/your-server.md` (the loop over `filters.items()`), `docs/examples/playground/core/semantic_engine.py` and `docs/examples/sandbox-semantic-layer/mock_semantic_backend.js` handle both operators. `docs/guides/your-server.md`: the `filters` row of the table, and a sentence in "What your server must check": a server that does not handle a condition refuses it.
 
 This part adds no attribute and no tag. It merges alone, and changes nothing for a page that never sends a condition.
 
@@ -122,7 +122,7 @@ As in the first brief: two `<ui-filter dimension>` with `default` log `TypeError
 | `tests/fixtures/filters.json`, `compile_sql.json` | Conditions: accepted, refused, restricted, compiled (both languages) |
 | `tests/periods.test.mjs`, `query_spec.test.mjs`, `dashboard.test.mjs`, `url_state.test.mjs` | Presets on a Monday, a 31 March, a 1 January, a 29 February; options; empty conditions, `missing()`; the address |
 | `tests/e2e/pages/filters.html`, `tests/e2e/run.mjs` | Measure switch; keyboard in a searchable list; cities after a country; a range in a static page and in the sandbox; a required filter, then a value |
-| `docs/guides/backend.md`, `query-engine.md`, `python.md`, the two example servers | The new filter format |
+| `docs/guides/your-server.md`, `query-engine.md`, `python.md`, the two example servers | The new filter format |
 | `src/manifest.js`, `src/validate.js`, `docs/components.md`, `system_prompt.md`, `CHANGELOG.md` | As above |
 
 ## Out of scope

@@ -10,7 +10,7 @@ A dashboard someone else wrote, a model or a user, runs inside your application 
 --8<-- "docs/assets/diagrams/boundaries.svg"
 </figure>
 
-In the two other setups you write the dashboard yourself, and there is no frame: in a [static page](static-page.md) the viewer can read every file the page loads, so give each viewer a file with only their rows ([A static page](../reference/security-controls.md#a-static-page)); with [your backend](backend.md), your endpoint is the guard, as for any API.
+In the two other setups you write the dashboard yourself, and there is no frame: on a [file](on-a-file.md) the viewer can read every file the page loads, so give each viewer a file with only their rows ([A static page](../reference/security-controls.md#a-static-page)); with [your server](your-server.md), your endpoint is the guard, as for any API.
 
 ## 1. The browser isolates the code
 

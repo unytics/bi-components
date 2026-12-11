@@ -28,12 +28,12 @@ BI Components works another way. Each tag asks a question, `<score-card measure=
 The first week goes well: a `BarChart` takes rows and draws them, an endpoint runs a query, the model writes JSX that uses them. The difference is in what comes next. Each item below is small on its own; together they take months, and each new app asks for them again.
 
 - **Cross-filtering.** A click on a bar filters every other chart, `Ctrl` + click selects several values. The chart you clicked keeps showing every value, so its own filter must be left out of its own query.
-- **Comparisons.** "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says `compare="year"` and [your engine decides](../guides/query-engine.md).
+- **Comparisons.** "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says `compare="year"` and [your engine decides](../guides/your-server.md).
 - **Pivots and totals.** The total of a margin rate is not the sum of the rates: the engine must compute it. A home-made table usually sums what it received.
 - **Exports.** CSV, Excel with real numbers, a PNG, a page that prints on A4. Each one is a day, with edge cases (a cell that starts with `=` is a formula in Excel).
 - **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
 - **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
-- **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/sandbox.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
+- **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/model-in-your-app.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
 - **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/claude-chatgpt.md).
 - **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../reference/generative-ai.md#the-system-prompt) keeps one grammar.
 
@@ -42,7 +42,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **One chart, in one app, and no model writes it.** Use ECharts, or your design system's chart. BI Components would add a grammar you do not need.
 - **The visual is very specific**: a floor plan of a store, a gauge your designers drew. Write it. In a BI Components dashboard it can also be a [custom chart](../guides/custom-charts.md).
 - **Your dashboards are a product feature, designed screen by screen**, and nothing is generated. Components written for your design system may fit better.
-- **You have no metrics engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/static-page.md) does; on your data, [one endpoint](../guides/backend.md) or the [Python package](../guides/in-your-app.md).
+- **You have no metrics engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/page-or-app.md) does; on your data, [one endpoint](../guides/your-server.md) or the [Python package](../guides/in-your-app.md).
 
 ### When not to
 
@@ -50,7 +50,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **Several apps need dashboards.** BI Components started as a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, on a custom engine that runs some queries on Snowflake and others on DuckDB. The same tags then served the other teams building business apps: they did not each write a chart library.
 - **The people looking have no account on the warehouse.** Your server answers, with their rights. The browser holds no credential, and the model writes no query.
 
-With BI Components you still write the engine (or connect yours: [Your metrics engine](../guides/query-engine.md)), the rights, the prompt around the [components reference](../reference/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
+With BI Components you still write the engine (or connect yours: [Your server](../guides/your-server.md)), the rights, the prompt around the [components reference](../reference/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
 
 ## A chart written by the model { #a-chart-written-by-the-model }
 
@@ -87,7 +87,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 ### Both
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
-- **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/sandbox.md).
+- **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/model-in-your-app.md).
 - **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/claude-chatgpt.md).
 
 ### When to use which

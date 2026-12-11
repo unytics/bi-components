@@ -12,8 +12,8 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 
 | Setup | In Python you write | Example |
 |---|---|---|
-| [2 · Your backend](../guides/backend.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
-| [3 · Sandbox](../guides/sandbox.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
+| [B · Your server](../guides/your-server.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
+| [2 · A model in your app](../guides/model-in-your-app.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
 
 ## FastAPI in ten lines
 
@@ -34,7 +34,7 @@ def queries(body: dict, user = Depends(current_user)):
 
 `run` is yours: it sends the SQL to your database and returns a list of rows, each a `dict`. A complete server, with DuckDB, is in the [README of the package](https://github.com/unytics/bi-components/tree/main/python#fastapi).
 
-This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your metrics engine](../guides/query-engine.md).
+This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your server](../guides/your-server.md).
 
 ## Streamlit in five lines { #streamlit }
 

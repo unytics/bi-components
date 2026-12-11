@@ -90,7 +90,7 @@ Give each its own key (`{ key: `${this.uid}:previous` }`, `{ key: `${this.uid}:t
 | `tests/e2e/pages/score_card.html`, `tests/e2e/run.mjs` | On `orders_sample.parquet`: the variation equals the one computed by two SQL queries; the sparkline has one point per month; `good="down"` swaps the classes |
 | `src/manifest.js` | The new attributes. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Section "Score card" |
-| `docs/guides/query-engine.md` | Section "A comparison": what a card asks in table mode |
+| `docs/guides/your-server.md` | Section "A comparison": what a card asks in table mode |
 | `docs/examples/sales-dashboard/` | Add `compare` and `sparkline-by` to its cards: the static example then shows them |
 | `CHANGELOG.md` | One entry under "Added" |
 

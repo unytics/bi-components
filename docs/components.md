@@ -16,7 +16,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 
-The examples of this page are live. They form one dashboard, a [static page](guides/static-page.md) on a CSV file of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
+The examples of this page are live. They form one dashboard, a page on a [CSV file](guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
 <source-table
   name="orders"
@@ -899,7 +899,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
 ```
 
-`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/backend.md#3-who-is-looking).
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/your-server.md#3-who-is-looking).
 
 ### Option of the page
 
@@ -1034,13 +1034,13 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/sandbox.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](reference/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/model-in-your-app.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](reference/mcp-apps.md#a-live-dashboard-in-a-claude-artifact): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Conversations and artifacts](reference/conversations-and-artifacts.md#who-loads-what-who-runs-the-queries) sums up who answers in each place.
 
 A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`views_engine` of `bi_components.views` accepts it; see [Views written by the model](guides/measures-and-sql.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Source table
 
-Loads a file, or records given by a script, into the database of the browser: the [static page setup](guides/static-page.md). The `orders` table of this page is one, [at the top](#components).
+Loads a file, or records given by a script, into the database of the browser: the answer [A · On a file](guides/on-a-file.md). The `orders` table of this page is one, [at the top](#components).
 
 ``` html
 <source-table name="orders" url="orders.parquet" columns="*, revenue - cost as margin" date-column="date"></source-table>
@@ -1107,7 +1107,7 @@ A SQL query used as a table: `table="top_days"`. It takes `name` and `date-colum
 
 ### Source API
 
-Sends the queries of the page to your server, one `POST` per render: the [backend setup](guides/backend.md). The components then use named measures.
+Sends the queries of the page to your server, one `POST` per render: the answer [B · Your server](guides/your-server.md). The components then use named measures.
 
 ``` html
 <source-api url="/api/queries" body='{"workspace": "emea"}'></source-api>
@@ -1120,7 +1120,7 @@ Sends the queries of the page to your server, one `POST` per render: the [backen
     | `body` | A JSON object added to every request. |
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
-    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/backend.md#3-who-is-looking).
+    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/your-server.md#3-who-is-looking).
 
 ### Source Cube
 
@@ -1142,7 +1142,7 @@ Sends the queries of the page to the REST API of [Cube](reference/semantic-layer
 
 ### Source Supabase
 
-Sends the queries of the page to a [Supabase](guides/connect.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
+Sends the queries of the page to a [Supabase](guides/semantic-layers.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
 
 ``` html
 <source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
@@ -1158,7 +1158,7 @@ Sends the queries of the page to a [Supabase](guides/connect.md) project, from t
     | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
-    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/connect.md).
+    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/semantic-layers.md).
 
 ## Explore a table
 
@@ -1331,7 +1331,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
-    There is no button while the component is loading, empty or in error. In a [sandbox](guides/sandbox.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
+    There is no button while the component is loading, empty or in error. In a [sandbox](guides/model-in-your-app.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
 
 ## Print
 

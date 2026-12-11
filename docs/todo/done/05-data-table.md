@@ -83,7 +83,7 @@ The row index used for the click (`data-index`, `this.row_values`) must keep poi
 | `tests/e2e/pages/data_table.html`, `tests/e2e/run.mjs` | Total equals what DuckDB returns for the whole table; search narrows the rows; next page; a click on a row of page 2 filters on the right value |
 | `src/manifest.js` | The new attributes. Required: `tests/manifest.test.mjs` fails when a component reads an attribute the manifest does not list |
 | `docs/components.md` | Section "Data table": the attributes and one live example with all of them |
-| `docs/guides/query-engine.md` | Under "What each component expects": the total query (no dimension, one row) |
+| `docs/guides/your-server.md` | Under "What each component expects": the total query (no dimension, one row) |
 | `CHANGELOG.md` | One entry under "Added" |
 
 ## Out of scope

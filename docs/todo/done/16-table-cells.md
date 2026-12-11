@@ -82,7 +82,7 @@ The reference for a model has a budget (`REFERENCE_BUDGET = 12000` in `tests/man
 - `src/format.js`: `CELL_FORMATS` gets `sparkline`. Rule words and widths are read by `parseColumnFormats`, not listed there.
 - `src/manifest.js`: `link`, `sparkline-granularity`, `sparkline-by` on `data-table`; a few words in the descriptions of `tableFormats` and `valueFormat`. Count the characters of the reference before and after.
 - `src/validate.js`, `checkFormats`: accept rule words and widths, report a rule with an unknown level or a number that is not one (`bad<ten`), and a width with an unknown unit. Report `link` with a scheme other than http(s), and a `{column}` that is not a column of the table.
-- `docs/components.md`: "Data table" (rules, sparkline, link, widths, labels, frozen dimensions) and "Score card" (rules). `docs/guides/sandbox.md` and `docs/guides/security.md`: the `links` option. `docs/examples/playground/core/system_prompt.md`: one line for rules.
+- `docs/components.md`: "Data table" (rules, sparkline, link, widths, labels, frozen dimensions) and "Score card" (rules). `docs/guides/model-in-your-app.md` and `docs/guides/security.md`: the `links` option. `docs/examples/playground/core/system_prompt.md`: one line for rules.
 
 ## Files
 
@@ -98,7 +98,7 @@ The reference for a model has a budget (`REFERENCE_BUDGET = 12000` in `tests/man
 | `tests/host_bridge.test.mjs`, `tests/iframe_bridge.test.mjs` | Links refused without the option, outside the prefixes, too often |
 | `tests/e2e/pages/data_table.html`, `export_host.html`, `tests/e2e/run.mjs` | Colors of a rule, a sparkline per row, a link opened from a sandboxed frame, a column frozen while scrolling |
 | `src/manifest.js`, `src/validate.js`, `tests/validate.test.mjs` | As above |
-| `docs/components.md`, `docs/guides/customization.md`, `docs/guides/sandbox.md`, `docs/guides/security.md`, `docs/examples/playground/core/system_prompt.md` | As above |
+| `docs/components.md`, `docs/guides/customization.md`, `docs/guides/model-in-your-app.md`, `docs/guides/security.md`, `docs/examples/playground/core/system_prompt.md` | As above |
 | `CHANGELOG.md` | One entry under "Added" |
 
 ## Out of scope

@@ -2,7 +2,7 @@
 
 The guide: [Security model](../guides/security.md). This page holds the detail.
 
-This page is about the [sandbox](../guides/sandbox.md): a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.
+This page is about the [sandbox](../guides/model-in-your-app.md): a dashboard written by someone else (a language model, a user), shown inside your application. It says what the library guarantees, how, and what remains your engine's job.
 
 In short:
 
@@ -12,8 +12,8 @@ In short:
 
 In the two other setups you write the dashboard, and there is no sandbox:
 
-- in a [static page](../guides/static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
-- with [your backend](../guides/backend.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+- on a [file](../guides/on-a-file.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
+- with [your server](../guides/your-server.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
 ## The case to design for
 
@@ -81,7 +81,7 @@ The file is downloaded by the viewer's browser, as the page is: it can be protec
 
 The browser keeps a file it has downloaded. When the same address serves different viewers, answer it with `Cache-Control: private, no-store`, or put the viewer in the address (`/data/orders.parquet?customer=42`), so that a second account in the same browser never gets the file of the first.
 
-What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: that is [your backend](../guides/backend.md).
+What a viewer may not see must not be in their file: a filter of the page hides rows, it does not protect them. When the rows of a viewer are too many to download, the queries belong on your server: see [Your server](../guides/your-server.md).
 
 ## What your engine must check
 

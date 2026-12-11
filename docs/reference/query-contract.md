@@ -1,10 +1,10 @@
 # Query contract
 
-What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: [Your metrics engine](../guides/query-engine.md).
+What a tag asks and what an engine answers: the queries of each component, the answer, the batch endpoint, what a server must check, the JSON Schemas, the capabilities, and the command that tests an engine. The guide: [Your server](../guides/your-server.md).
 
 ## Engines and modes
 
-Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network ([Sandbox](../guides/sandbox.md)), the page around it, the Host, answers each query in its `resolveQuery`. The dashboard is the same in both.
+Who answers does not depend on who writes the dashboard. In a static page, written by you, a source tag sends the queries. In a sandbox, where a model's dashboard runs in a frame with no network ([A model in your app](../guides/model-in-your-app.md)), the page around it, the Host, answers each query in its `resolveQuery`. The dashboard is the same in both.
 
 | Engine | Static: a source tag | Sandbox: the `resolveQuery` of the Host | Example |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/connect.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([A live dashboard in a Claude artifact](mcp-apps.md#a-live-dashboard-in-a-claude-artifact)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -397,7 +397,7 @@ async def queries(request: Request) -> dict:
     return {"answers": answers}
 ```
 
-It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of [your backend](../guides/backend.md#1-the-page). What matters in it:
+It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/orders.csv) of the examples, with `pip install fastapi uvicorn duckdb` then `uvicorn server:app`, and answers the page of [Your server](../guides/your-server.md#1-receive-the-queries). What matters in it:
 
 - **Names come from lists the server owns.** Nothing a query contains is written into the SQL text: names are looked up, values are query parameters.
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
@@ -492,7 +492,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/connect.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 
@@ -581,7 +581,7 @@ Everything but `contract` and `modes` can be left out, and what is left out is n
 
 ### Answering it
 
-The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/connect.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
 
 For an engine of your own, give what it accepts to `answer_batch`. It answers `{"mode": "capabilities"}` and sends the other queries to `resolve`:
 

@@ -19,7 +19,7 @@ Written in December 2026, from the source of Evidence Core (CLI 0.12.2), [its do
 | Who reads them | Colleagues who sign in to Evidence | The users of your application, already signed in to it |
 | A query | A SQL statement written in the browser, run by the server with the identity of `connection.yaml` | A description, checked and answered by your server |
 | Rights per viewer | Open source: one shared password, the same data for everyone. Studio: SSO, access per page, row-level security | Those of your application |
-| In your product | An iframe on a page hosted by Studio (Enterprise plan); the self-hosted server refuses frames | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) |
+| In your product | An iframe on a page hosted by Studio (Enterprise plan); the self-hosted server refuses frames | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) |
 | Price | Core free. Studio from $2,500 a month | Free |
 
 </div>
@@ -51,7 +51,7 @@ Written in December 2026, from the source of dbt Charts 0.13.0 (25 November 2026
 
 **Where dbt Charts wins.** Dashboards that do not break: a board reads models with `ref()`, `dct impact <column>` lists the boards a change touches, `dct validate` runs in CI with no warehouse and gives a code, a line, a fix. Reports as files: a Rust engine draws every board as SVG on the server, so the same board is a PDF, a PNG or a chart in a README. Maps and composed shapes (lollipop, bullet, slope, bump, streamgraph), drill-down from one board to another, importers from Looker, Omni, Sigma and Hex, an editor extension, a cache with a time to live.
 
-**Where BI Components wins.** Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats `{{ filter('channel', channel) }}`, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see [Your metrics engine](../guides/query-engine.md).
+**Where BI Components wins.** Each reader sees their own rows; we found no row-level security per reader in the documentation of dbt Charts. The dashboard holds no statement, so a customer or a model can write it. Filters, comparisons and totals are written once, in the engine: in a board, every query repeats `{{ filter('channel', channel) }}`, and a comparison with last year is SQL in each board. A click on any chart filters the page with nothing to wire. If your metrics are in a dbt project, your endpoint can answer BI Components from them: see [Your server](../guides/your-server.md).
 
 ## Mosaic { #mosaic }
 

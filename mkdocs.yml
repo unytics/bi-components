@@ -55,17 +55,17 @@ nav:
       - Generative UI · static: examples/generative-ui/README.md
   - Guides:
     - Get started: guides/index.md
-    - The three setups:
-      - 1 · Static page: guides/static-page.md
-      - 2 · Your backend: guides/backend.md
-      - 3 · Sandbox: guides/sandbox.md
-    - Your metrics engine:
-      - Your metrics engine: guides/query-engine.md
+    - Who writes the tags?:
+      - 1 · Your page or app: guides/page-or-app.md
+      - 2 · A model in your app: guides/model-in-your-app.md
+      - 3 · Claude and ChatGPT: guides/claude-chatgpt.md
+    - Who answers the queries?:
+      - A · On a file: guides/on-a-file.md
+      - B · Your server: guides/your-server.md
+      - C · Semantic layers and hosted engines: guides/semantic-layers.md
       - Measures and SQL: guides/measures-and-sql.md
-      - Connect Cube, MetricFlow, dbt, Supabase: guides/connect.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
-      - Claude and ChatGPT: guides/claude-chatgpt.md
       - Evaluations and observability: guides/evals.md
     - In your apps:
       - In your app: guides/in-your-app.md
@@ -140,10 +140,10 @@ plugins:
   # Addresses of the pages before the site was reorganized around the three setups
   - redirects:
       redirect_maps:
-        get_started.md: guides/static-page.md
+        get_started.md: guides/page-or-app.md
         generative_ai.md: guides/generative-ai.md
         integrations.md: guides/index.md
-        frame_resources.md: guides/sandbox.md
+        frame_resources.md: guides/model-in-your-app.md
         customization.md: guides/customization.md
         architecture.md: guides/api.md
         bi_components.md: components.md
@@ -165,8 +165,7 @@ plugins:
         guides/conformance.md: reference/query-contract.md#test-your-engine
         guides/measures.md: guides/measures-and-sql.md#a-file-of-measures
         guides/metricflow.md: reference/semantic-layers.md#metricflow
-        guides/semantic-layers.md: guides/connect.md
-        guides/supabase.md: guides/connect.md#supabase
+        guides/supabase.md: guides/semantic-layers.md#supabase
         guides/engines.md: reference/write-a-connector.md
         guides/dbt-semantic-layer.md: reference/semantic-layers.md#dbt-semantic-layer
         guides/cube.md: reference/semantic-layers.md#cube
@@ -194,6 +193,12 @@ plugins:
         guides/docs-pages.md: reference/frameworks.md#charts-in-your-docs
         guides/frameworks.md: guides/in-your-app.md
         guides/python.md: guides/in-your-app.md
+        # The guides of the three setups, regrouped by the two questions of Get started
+        guides/static-page.md: guides/page-or-app.md
+        guides/backend.md: guides/your-server.md
+        guides/query-engine.md: guides/your-server.md
+        guides/sandbox.md: guides/model-in-your-app.md
+        guides/connect.md: guides/semantic-layers.md
 extra_css:
   - stylesheets/extra.css
 extra:

@@ -1,6 +1,6 @@
 # Cube, MetricFlow, dbt Semantic Layer
 
-The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail of each engine.
+The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail of each engine.
 
 Your metrics are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
 
@@ -284,7 +284,7 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 
 ### In a sandboxed frame
 
-A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](../guides/sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
+A dashboard written by a model runs in a sandboxed frame with no network ([A model in your app](../guides/model-in-your-app.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
 
 ``` js title="cube-sandbox/index.html"
 --8<-- "docs/examples/cube-sandbox/index.html:engine"

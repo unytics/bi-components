@@ -81,7 +81,7 @@ Every number is computed by the engine. The browser only places numbers in a gri
 
 ### The three setups
 
-No new field in the query, so nothing changes in `sanitizeSpec` (`src/connectors/host-bridge.js`) or in the Python `validate_spec`. `breakdown_limit` is already capped at 100 there. A server with named measures gets ordinary queries: one with an extra dimension, others with fewer. Write it in `docs/guides/query-engine.md`, "What each component expects".
+No new field in the query, so nothing changes in `sanitizeSpec` (`src/connectors/host-bridge.js`) or in the Python `validate_spec`. `breakdown_limit` is already capped at 100 there. A server with named measures gets ordinary queries: one with an extra dimension, others with fewer. Write it in `docs/guides/your-server.md`, "What each component expects".
 
 ### Names after item 1
 
@@ -102,7 +102,7 @@ If [item 1](11-signatures.md) is merged, use its names: `measure` with a list in
 | `src/manifest.js` | `breakdown-by`, `breakdown-limit`, `subtotals` on `data-table`. Mind the budget: the reference has about 570 characters left (`REFERENCE_BUDGET` in `tests/manifest.test.mjs`); reuse the shared definitions |
 | `src/validate.js` | `subtotals` with one dimension: a warning |
 | `docs/components.md` | Section "Data table": two live examples, the attributes |
-| `docs/guides/query-engine.md` | The queries of a pivot |
+| `docs/guides/your-server.md` | The queries of a pivot |
 | `docs/examples/playground/core/system_prompt.md` | One line for a pivot |
 | `CHANGELOG.md` | One entry under "Added" |
 

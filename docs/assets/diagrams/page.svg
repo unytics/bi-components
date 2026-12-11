@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="270" viewBox="0 0 340 270" role="img" aria-label="Your page holds the tags you wrote and one source tag, which says who answers their queries: source-table, the browser, where DuckDB-WASM reads a file; source-api, your server; source-cube or source-supabase, a hosted engine. The other tags do not change.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="page-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-zone" x="0" y="10" width="178" height="250" rx="12"/><text class="dg-title" x="12" y="34">Your page</text><text class="dg-note" x="12" y="54">your tags, and one</text><text class="dg-note" x="12" y="72">source tag:</text>
+<rect class="dg-yours" x="10" y="86" width="158" height="40" rx="6"/><text class="dg-mono" x="20" y="111">&lt;source-table&gt;</text>
+<rect class="dg-yours" x="10" y="140" width="158" height="40" rx="6"/><text class="dg-mono" x="20" y="165">&lt;source-api&gt;</text>
+<rect class="dg-yours" x="10" y="194" width="158" height="56" rx="6"/><text class="dg-mono" x="20" y="217">&lt;source-cube&gt;</text><text class="dg-mono" x="20" y="238">&lt;source-supabase&gt;</text>
+<path class="dg-arrow" d="M168 106H188" marker-end="url(#page-a)"/>
+<path class="dg-arrow" d="M168 160H188" marker-end="url(#page-a)"/>
+<path class="dg-arrow" d="M168 222H188" marker-end="url(#page-a)"/>
+<rect class="dg-box" x="190" y="82" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="102">A · The browser</text><text class="dg-note" x="200" y="121">reads a file</text>
+<rect class="dg-box" x="190" y="136" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="156">B · Your server</text><text class="dg-note" x="200" y="175">your API</text>
+<rect class="dg-box" x="190" y="198" width="149" height="48" rx="8"/><text class="dg-title" x="200" y="218">C · Hosted engine</text><text class="dg-note" x="200" y="237">Supabase, Cube</text>
+</svg>

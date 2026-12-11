@@ -102,7 +102,7 @@ The browser never has the rows, so the bins are a grouping the engine does. A co
 
 - `src/manifest.js`: the five tags, `kind: 'chart'`, each with an example and a one-sentence summary; new attributes `size`, `color`, `bins`, `bin-width`, `total`. `requires`: `by` on the scatter, the histogram and the heatmap; `measure` or `measures` on the funnel and the waterfall.
 - `src/validate.js`: the rules above that the manifest cannot say (two measures on a scatter, `bin-width` without `table`).
-- `docs/components.md`: one section per tag under "Charts", each with a live example on the orders table of the docs. `docs/guides/query-engine.md`: "A histogram" under "What each component expects" (the `bins` field, `meta.bins`). `docs/guides/python.md`: `bins` in `validate_spec` and `compile_sql`. `docs/examples/playground/core/system_prompt.md`: one line per tag. `docs/examples/playground/core/semantic_engine.py`: `bins`, so the playground can draw a histogram.
+- `docs/components.md`: one section per tag under "Charts", each with a live example on the orders table of the docs. `docs/guides/your-server.md`: "A histogram" under "What each component expects" (the `bins` field, `meta.bins`). `docs/guides/python.md`: `bins` in `validate_spec` and `compile_sql`. `docs/examples/playground/core/system_prompt.md`: one line per tag. `docs/examples/playground/core/semantic_engine.py`: `bins`, so the playground can draw a histogram.
 - `CHANGELOG.md`: "Added", one entry for the tags, one for the `bins` field, saying what a server does with it.
 
 ## Files

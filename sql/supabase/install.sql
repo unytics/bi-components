@@ -13,7 +13,7 @@
 -- Then, in the dashboard of the project: Project Settings > Data API > Exposed schemas: add `bi`. Run it again
 -- after an upgrade of BI Components: it replaces the functions and keeps your rows.
 --
--- Guide: https://unytics.io/bi-components/guides/connect/#supabase . Audit: npx bi-components check-supabase.
+-- Guide: https://unytics.io/bi-components/guides/semantic-layers/#supabase . Audit: npx bi-components check-supabase.
 --
 -- Why it is safe to call from a browser:
 -- - The browser never sends SQL. It sends names (measures, dimensions, a time grain) and values (a period,

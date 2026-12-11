@@ -6,7 +6,7 @@ A React 19 app built with Vite. A dashboard written by someone else (the referen
 
 ## What it is for
 
-A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+A model or another user writes the dashboard; your app shows it without trusting it. Change the viewer at the top: the countries change, and the browser never decided it. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

@@ -136,7 +136,7 @@ installDashboard(dashboard);
 
 ## Test it
 
-Serve your engine behind a [`<source-api>`](../guides/query-engine.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
+Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
 
 ``` bash
 npx bi-components test-engine http://localhost:8000/api/queries

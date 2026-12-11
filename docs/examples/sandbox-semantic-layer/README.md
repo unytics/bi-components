@@ -6,7 +6,7 @@ A Host page and a dashboard written by a model, in a sealed frame. The dashboard
 
 ## What it is for
 
-See the sandbox at work: change the profile, pick the hostile dashboard, read the messages. The engine is a mock in JavaScript, to keep the example a static page; in production it runs on your server. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/).
+See the sandbox at work: change the profile, pick the hostile dashboard, read the messages. The engine is a mock in JavaScript, to keep the example a static page; in production it runs on your server. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/).
 
 ## How it works
 

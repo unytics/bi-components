@@ -104,7 +104,7 @@ Package the component of `docs/examples/streamlit-basic/` (`app.py` and `dashboa
 | `tests/sql_compiler.test.mjs`, `tests/host_bridge.test.mjs` | Read the fixtures |
 | `.github/workflows/` | The test workflow runs `python -m unittest discover python/tests` |
 | `docs/guides/python.md` | Rewritten around the package: install, FastAPI in ten lines, Streamlit in five, what each function checks |
-| `docs/guides/backend.md`, `docs/guides/query-engine.md` | A Python tab next to each JavaScript sample |
+| `docs/guides/your-server.md`, `docs/guides/your-server.md` | A Python tab next to each JavaScript sample |
 | `docs/examples/streamlit-basic/`, `docs/examples/playground/` | Use the package |
 | `CHANGELOG.md` | One entry under "Added" |
 

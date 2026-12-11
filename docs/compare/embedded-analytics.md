@@ -77,7 +77,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 |---|---|---|
 | You want | Dashboards and a chat made in Cube, shown in your product | Dashboards inside your product, written by your code or a model |
 | Who builds dashboards | People in Cube's workbooks, helped by its agents | Your developers, your users, or a model answering a user |
-| In your page | An iframe with a [signed session](https://docs.cube.dev/embedding/iframe/auth/signed.md) (five minutes, single use); a React SDK in preview | Tags in your page, or a [sandboxed frame](../guides/sandbox.md) |
+| In your page | An iframe with a [signed session](https://docs.cube.dev/embedding/iframe/auth/signed.md) (five minutes, single use); a React SDK in preview | Tags in your page, or a [sandboxed frame](../guides/model-in-your-app.md) |
 | The viewer | An external user your backend names (`externalId`), with `userAttributes` for the access policies | The user of your application |
 | Price | Core: Apache 2.0 and MIT. Cloud: free tier; Starter $40, Premium $80 per developer a month; viewers $20 and explorers $40 on Premium; embedding from Premium. See [pricing](https://cube.dev/pricing) | MIT. Free |
 
@@ -90,7 +90,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 ## When to use which
 
 - **Your customers must build their own dashboards.** Use Luzmo, or Embeddable for a builder on your own components. BI Components has no editor.
-- **You have no metrics engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your metrics engine](../guides/query-engine.md).
+- **You have no metrics engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your server](../guides/your-server.md).
 - **Your company needs a BI tool, and the product needs a few charts too.** Use Metabase.
 - **Your metrics already have a home**: a semantic layer, Cube, SQL views, an API. Use BI Components; nothing is defined twice, and no viewer is copied anywhere.
 - **The dashboard must look and behave like the rest of your product.** Use BI Components.

@@ -4,7 +4,7 @@ budget: guide
 
 # Generative AI
 
-Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](sandbox.md), on real data, with the rights of the person looking at it.
+Language models are good at writing HTML. A model writes a short page with a few of the 27 tags; your application checks it and shows it in the [sandbox](model-in-your-app.md), on real data, with the rights of the person looking at it.
 
 <figure class="dg-figure">
 --8<-- "docs/assets/diagrams/genai.svg"
@@ -40,7 +40,7 @@ In Python, `Conversation`; in Streamlit, `conversation`. Some mistakes only show
 
 ## 3. Answer its queries
 
-The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [Sandbox](sandbox.md) and [Your metrics engine](query-engine.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
+The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [A model in your app](model-in-your-app.md) and [Your server](your-server.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
 
 ## Where the model writes
 

@@ -6,7 +6,7 @@ One HTML page: a CSV file loaded into DuckDB-WASM, and components that each ask 
 
 ## What it is for
 
-The shortest way to a dashboard: a page you can copy, with a script tag and a file. Everything a viewer sees is in the file their browser downloaded. The setup: [Static page](https://unytics.io/bi-components/guides/static-page/).
+The shortest way to a dashboard: a page you can copy, with a script tag and a file. Everything a viewer sees is in the file their browser downloaded. The guides: [Your page or app](https://unytics.io/bi-components/guides/page-or-app/), [On a file](https://unytics.io/bi-components/guides/on-a-file/).
 
 ## How it works
 

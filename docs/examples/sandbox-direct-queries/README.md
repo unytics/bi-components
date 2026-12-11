@@ -6,7 +6,7 @@ A dashboard written by a model with SQL expressions instead of names of measures
 
 ## What it is for
 
-When the model must write its own expressions, on a table you expose whole: the Host only lets through the columns it knows. The setup: [Sandbox](https://unytics.io/bi-components/guides/sandbox/). One Host can serve many dashboards: see [Open Data Analytics](https://opendata.unytics.io), a gallery built this way.
+When the model must write its own expressions, on a table you expose whole: the Host only lets through the columns it knows. The guide: [A model in your app](https://unytics.io/bi-components/guides/model-in-your-app/). One Host can serve many dashboards: see [Open Data Analytics](https://opendata.unytics.io), a gallery built this way.
 
 ## How it works
 

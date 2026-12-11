@@ -45,7 +45,7 @@ COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme
 # of the library. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
-# one else. See docs/guides/sandbox.md.
+# one else. See docs/guides/model-in-your-app.md.
 DASHBOARD_RESOURCES: list[str] = []
 # Who the recorded conversations were held by: their frozen figures are those this viewer read
 RECORDED_PROFILE = "global_hq"
@@ -225,7 +225,7 @@ class Playground:
             "system_prompt": self.agent.system_prompt(),
             "tools": list(MODEL_TOOLS),
             "logo": logo(),
-            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/sandbox/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
+            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
             "contact": {
                 "url": contact_url or f"{REPO_URL}/issues",
                 "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",

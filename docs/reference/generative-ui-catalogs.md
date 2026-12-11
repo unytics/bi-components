@@ -2,7 +2,7 @@
 
 The guide: [Generative AI](../guides/generative-ai.md). This page holds the detail.
 
-An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](../guides/backend.md), or a file). The agent never writes a figure.
+An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](../guides/your-server.md), or a file). The agent never writes a figure.
 
 === "A2UI 1.0"
 
@@ -222,7 +222,7 @@ Each tag renders as its element: `{% bar-chart ... /%}` becomes `<bar-chart meas
 
 - **What Markdoc adds to HTML**: `true` and `false` for the attributes written alone (`horizontal=true`, `compare=true`), lists (`measure=["revenue", "orders"]`), and `params={scope: "like_for_like"}` for `param-scope`. A `{% tab-group %}` makes a tab of each heading in it. The SQL of a `{% source-view %}` goes in a code block between its two tags.
 - **What it takes away**: HTML. Markdoc shows `<script>` as text, so a Markdoc page has no [custom chart](../guides/custom-charts.md) and runs no code of its author.
-- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](../guides/sandbox.md).
+- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](../guides/model-in-your-app.md).
 
 ### Check a page
 
@@ -263,7 +263,7 @@ Three pages of this site, with no agent and no key, ask the same questions in ea
 
 ## Limits
 
-- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](../guides/sandbox.md), one frame each.
+- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](../guides/model-in-your-app.md), one frame each.
 - **The web only.** The elements are Web Components on ECharts. The Flutter, SwiftUI and Jetpack Compose renderers of A2UI cannot draw them natively; they need a web view.
 - **No figures in the message.** A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.
 - **Props are literals.** A2UI data bindings (`{ "@path": ... }`) and json-render `$state` expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.

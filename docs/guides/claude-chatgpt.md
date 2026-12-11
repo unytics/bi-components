@@ -4,7 +4,7 @@ budget: guide
 
 # Claude and ChatGPT
 
-<span class="setup__tag setup__tag--accent">Who writes the tags? A model, in Claude or ChatGPT</span>
+<span class="setup__tag setup__tag--accent">Who writes the tags? 3 · A model, in Claude or ChatGPT</span>
 
 Your users ask Claude or ChatGPT, and the model writes the tags. You write no page: you give the client one MCP server. The client's sandbox isolates the code the model writes, which can only ask your server for figures, with the rights of whoever looks.
 
@@ -12,7 +12,7 @@ Your users ask Claude or ChatGPT, and the model writes the tags. You write no pa
 --8<-- "docs/assets/diagrams/mcp.svg"
 </figure>
 
-**Choose it when** your users already work in Claude or ChatGPT. For a model that writes in a page of yours, your own chat or generative BI, see the [Sandbox](sandbox.md) and [Generative AI](generative-ai.md) guides.
+**Choose it when** your users already work in Claude or ChatGPT. For a model that writes in a page of yours, your own chat or generative BI, see [A model in your app](model-in-your-app.md) and [Generative AI](generative-ai.md).
 
 --8<-- "docs/examples/_cards/mcp-app.md"
 

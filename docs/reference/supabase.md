@@ -1,6 +1,6 @@
 # Supabase
 
-The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail: install, rights, keys, limits and the live demo.
+The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail: install, rights, keys, limits and the live demo.
 
 Your data is in a [Supabase](https://supabase.com) project, and your users sign in with Supabase Auth. A static page shows them a dashboard, answered by Postgres with the rights of each user. No backend of yours:
 
@@ -25,7 +25,7 @@ Two accounts, Store North and Store South: switch accounts and the numbers chang
 - You want dashboards in that app without writing an API for them.
 - Your measures fit in one aggregate each: `sum(revenue)`, `count(*)`, `count(distinct customer_id)`, and ratios of two of them.
 
-Use [your backend](../guides/backend.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](../guides/query-engine.md).
+Use [your server](../guides/your-server.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](../guides/semantic-layers.md).
 
 ## Who sees what
 
@@ -178,7 +178,7 @@ The tests run on PGlite with the roles and `auth.jwt()` of Supabase, in CI on Po
 
 ## In a sandboxed frame
 
-A dashboard written by a model runs in a frame with no network ([Sandbox](../guides/sandbox.md)). Your page asks Supabase for it, with the user's session:
+A dashboard written by a model runs in a frame with no network ([A model in your app](../guides/model-in-your-app.md)). Your page asks Supabase for it, with the user's session:
 
 ``` js
 import { embedDashboard } from 'bi-components';

@@ -1,6 +1,6 @@
 # `embedDashboard` options
 
-Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: the [sandbox setup](../guides/sandbox.md).
+Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: [A model in your app](../guides/model-in-your-app.md).
 
 ``` js
 import { embedDashboard, restrictFilters, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';

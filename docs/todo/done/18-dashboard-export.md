@@ -61,9 +61,9 @@ A frame cannot print itself without `allow-modals`, which would also give a dash
   - writes a document with the CSP `default-src 'none'; style-src 'unsafe-inline' <styles of the Host's resources>; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; script-src 'sha256-<hash>'`, where the hash is that of the one script of the Host in it: `addEventListener('message', (e) => e.data === 'print' && print())`.
 - The Host puts the document in a new `<iframe sandbox="allow-scripts allow-modals">`, out of sight (`position: fixed; left: -10000px; width: 210mm`), waits for its `load`, posts `'print'`, and removes it on `afterprint` or after 60 s. The only script that can run in it is the Host's; the copy of the dashboard has none. Printing this frame prints its whole document, on as many sheets as needed.
 - Threats, to write in `docs/guides/security.md`: a dashboard that prints by itself (it cannot: only `dashboard.print()` of the Host starts it); a snapshot that runs code (no script passes the CSP and the allowlist); a snapshot that sends data out (no network in the CSP, no `<meta>`, no link, no form); a very large snapshot (refused above 20 MB, as a download).
-- Ctrl+P on the Host page still prints the frame cut at its height. Say in `docs/guides/sandbox.md` that a Host offers a print button.
+- Ctrl+P on the Host page still prints the frame cut at its height. Say in `docs/guides/model-in-your-app.md` that a Host offers a print button.
 
-**PDF.** In every setup, the PDF is "Save as PDF" in the print dialog. A PDF made on a server, for an e-mail, is out of scope; `docs/guides/backend.md` gets a short recipe: open a page of setup 1 or 2 in Playwright and call `page.pdf()`, which uses the same print styles.
+**PDF.** In every setup, the PDF is "Save as PDF" in the print dialog. A PDF made on a server, for an e-mail, is out of scope; `docs/guides/your-server.md` gets a short recipe: open a page of setup 1 or 2 in Playwright and call `page.pdf()`, which uses the same print styles.
 
 ### 3. Excel: `download="xlsx"`
 
