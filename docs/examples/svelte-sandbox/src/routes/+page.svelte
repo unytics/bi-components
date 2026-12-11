@@ -2,7 +2,8 @@
   import { resolve } from '$app/paths';
   import { LIBRARY } from '#lib/library.js';
   import { PROFILES, createResolveQuery } from '#lib/queries.js';
-  import html from '#lib/dashboard.html?raw';
+  // The reference dashboard of the examples, as a model writes it (docs/examples/data)
+  import html from '../../../data/dashboard.html?raw';
 
   // The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
   // vite.config.js forwards this path to it.

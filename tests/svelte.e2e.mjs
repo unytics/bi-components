@@ -156,12 +156,12 @@ if (APPS.includes('svelte-static')) {
     assert.notEqual(await changed(page, () => text(page, 'score-card[measure="revenue"]'), revenue), revenue);
     assert.match(await page.getByTestId('selection').textContent(), /channel: Web/);
 
-    // State of the app ($state), written into attributes: the charts ask again
-    const before = await values(page, 'bar-chart');
-    await page.locator('.toolbar select').selectOption('orders');
-    await changed(page, () => values(page, 'bar-chart'), before);
-    assert.equal(await page.locator('bar-chart').first().getAttribute('title'), 'Orders by country');
-    assert.equal(await page.locator('bar-chart').first().getAttribute('measure'), 'orders');
+    // State of the app ($state), written into attributes, after the reference dashboard: the chart asks again
+    const before = await values(page, '.extra bar-chart');
+    await page.locator('.extra .toolbar select').selectOption('orders');
+    await changed(page, () => values(page, '.extra bar-chart'), before);
+    assert.equal(await page.locator('.extra bar-chart').getAttribute('title'), 'Orders by country');
+    assert.equal(await page.locator('.extra bar-chart').getAttribute('measure'), 'orders');
     assert.deepEqual(page.problems, []);
     await page.close();
   });

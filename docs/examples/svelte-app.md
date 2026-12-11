@@ -46,7 +46,7 @@ On this site, the meta of each page names the folder of the library of the site 
 
 ## Sandbox: a dashboard someone else wrote
 
-The dashboard is the HTML of the React and Vue sandbox apps, as a model writes it: tags and names of measures, no SQL (`src/lib/dashboard.html`). The app shows it, and answers its queries:
+The dashboard is the HTML of the React and Vue sandbox apps, as a model writes it: tags and names of measures, no SQL (`data/dashboard.html`, the reference dashboard of the examples). The app shows it, and answers its queries:
 
 ``` svelte title="svelte-sandbox/src/routes/+page.svelte"
 --8<-- "docs/examples/svelte-sandbox/src/routes/+page.svelte"
@@ -100,7 +100,7 @@ Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the
 |---|---|
 | [`svelte-static/src/routes/+page.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/routes/+page.svelte) | The tags in the app, on DuckDB-WASM. |
 | [`svelte-static/src/lib/library.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/lib/library.js) | The library, in the browser only. |
-| [`svelte-sandbox/src/routes/+page.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/routes/+page.svelte), [`svelte-sandbox/src/lib/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/lib/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
+| [`svelte-sandbox/src/routes/+page.svelte`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/routes/+page.svelte), [`data/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
 | [`svelte-sandbox/src/lib/queries.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/lib/queries.js) | `resolveQuery`: one `POST` per render. |
 | `src/routes/+layout.svelte`, [`src/app.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/src/app.html), [`vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-static/vite.config.js) | In each app: the title of the page, the shell of the pages, the options of SvelteKit, and the server during development. |
 

@@ -49,19 +49,6 @@
 <!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures -->
 <source-table name="orders" url={ordersUrl} measures-file={measuresUrl} date-column="date" ondata-loaded={loaded}></source-table>
 
-<div class="toolbar">
-  <label>
-    Measure of the charts
-    <select bind:value={measure}>
-      {#each Object.entries(MEASURES) as [id, label] (id)}
-        <option value={id}>{label}</option>
-      {/each}
-    </select>
-  </label>
-  <output class="selection" data-testid="selection">{selection}</output>
-  <span class="note" data-testid="rows">{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}</span>
-</div>
-
 <bi-dashboard>
   <period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"></period-filter>
   <value-filter dimension="channel" type="segmented" label="Channel"></value-filter>
@@ -70,15 +57,33 @@
   <score-card title="Revenue" measure="revenue" compare="year"></score-card>
   <score-card title="Orders" measure="orders" compare="year"></score-card>
   <score-card title="Average order" measure="avg_order_value" compare="year"></score-card>
-  <score-card title="Web share" measure="web_share" compare="year"></score-card>
+  <score-card title="Units" measure="units" compare="year"></score-card>
 
   <bi-row>
-    <bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"></bar-chart>
-    <line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"></line-chart>
+    <bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"></bar-chart>
+    <line-chart title="Revenue by week" measure="revenue" time="week" height="300px"></line-chart>
   </bi-row>
   <bi-row>
-    <bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
+    <bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"></bar-chart>
     <pie-chart title="Orders by category" measure="orders" by="category" height="300px"></pie-chart>
   </bi-row>
   <data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"></data-table>
 </bi-dashboard>
+
+<!-- After the reference dashboard (docs/examples/data/dashboard.html), what this example adds: the state of the app
+     written into an attribute, and the selection of the dashboard read by the app -->
+<section class="extra">
+  <div class="toolbar">
+    <label>
+      Measure of the charts
+      <select bind:value={measure}>
+        {#each Object.entries(MEASURES) as [id, label] (id)}
+          <option value={id}>{label}</option>
+        {/each}
+      </select>
+    </label>
+    <output class="selection" data-testid="selection">{selection}</output>
+    <span class="note" data-testid="rows">{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}</span>
+  </div>
+  <bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"></bar-chart>
+</section>

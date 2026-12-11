@@ -28,15 +28,6 @@ const selection = computed(() => Object.entries(filters.value)
       <!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures -->
       <SourceTable name="orders" :url="ordersUrl" :measures-file="measuresUrl" date-column="date" />
 
-      <div class="toolbar">
-        <label>
-          Measure of the charts
-          <select v-model="measure">
-            <option v-for="(text, id) in MEASURES" :key="id" :value="id">{{ text }}</option>
-          </select>
-        </label>
-        <output class="selection" data-testid="selection">{{ selection || 'No filter: click a bar to filter the other components' }}</output>
-      </div>
 
       <BiDashboard>
         <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
@@ -48,18 +39,33 @@ const selection = computed(() => Object.entries(filters.value)
         <ScoreCard title="Orders" measure="orders" compare="year" />
         <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
         <!-- --8<-- [end:cards] -->
-        <ScoreCard title="Web share" measure="web_share" compare="year" />
+        <ScoreCard title="Units" measure="units" compare="year" />
 
         <BiRow>
-          <BarChart :title="`${label} by country`" :measure="measure" by="country" :sort-by="`${measure} desc`" height="300px" />
-          <LineChart :title="`${label} by week`" :measure="measure" time="week" height="300px" />
+          <BarChart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px" />
+          <LineChart title="Revenue by week" measure="revenue" time="week" height="300px" />
         </BiRow>
         <BiRow>
-          <BarChart :title="`${label} by month and channel`" :measure="measure" time="month" breakdown-by="channel" stacked height="300px" />
+          <BarChart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px" />
           <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
         </BiRow>
         <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc" />
       </BiDashboard>
+
+      <!-- After the reference dashboard (docs/examples/data/dashboard.html), what this example adds: the state of the
+           app given to a component as a prop, and the selection of the dashboard read by the app -->
+      <section class="extra">
+        <div class="toolbar">
+          <label>
+            Measure of the charts
+            <select v-model="measure">
+              <option v-for="(text, id) in MEASURES" :key="id" :value="id">{{ text }}</option>
+            </select>
+          </label>
+          <output class="selection" data-testid="selection">{{ selection || 'No filter: click a bar to filter the other components' }}</output>
+        </div>
+        <BarChart :title="`${label} by country`" :measure="measure" by="country" :sort-by="`${measure} desc`" height="300px" />
+      </section>
     </Dashboard>
   </main>
 </template>

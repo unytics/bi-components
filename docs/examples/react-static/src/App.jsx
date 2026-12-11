@@ -24,19 +24,6 @@ export default function App() {
         {/* DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures */}
         <SourceTable name="orders" url={ordersUrl} measuresFile={measuresUrl} dateColumn="date" />
 
-        <div className="toolbar">
-          <label>
-            Measure of the charts
-            <select value={measure} onChange={(event) => setMeasure(event.target.value)}>
-              {Object.entries(MEASURES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
-          <output className="selection" data-testid="selection">
-            {Object.keys(filters).length
-              ? Object.entries(filters).map(([dimension, values]) => `${dimension}: ${[].concat(values).join(', ')}`).join(' · ')
-              : 'No filter: click a bar to filter the other components'}
-          </output>
-        </div>
 
         <BiDashboard>
           <PeriodFilter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29" />
@@ -48,18 +35,37 @@ export default function App() {
           <ScoreCard title="Orders" measure="orders" compare="year" />
           <ScoreCard title="Average order" measure="avg_order_value" compare="year" />
           {/* --8<-- [end:cards] */}
-          <ScoreCard title="Web share" measure="web_share" compare="year" />
+          <ScoreCard title="Units" measure="units" compare="year" />
 
           <BiRow>
-            <BarChart title={`${MEASURES[measure]} by country`} measure={measure} by="country" sortBy={`${measure} desc`} height="300px" />
-            <LineChart title={`${MEASURES[measure]} by week`} measure={measure} time="week" height="300px" />
+            <BarChart title="Revenue by country" measure="revenue" by="country" sortBy="revenue desc" height="300px" />
+            <LineChart title="Revenue by week" measure="revenue" time="week" height="300px" />
           </BiRow>
           <BiRow>
-            <BarChart title={`${MEASURES[measure]} by month and channel`} measure={measure} time="month" breakdownBy="channel" stacked height="300px" />
+            <BarChart title="Revenue by month and channel" measure="revenue" time="month" breakdownBy="channel" stacked height="300px" />
             <PieChart title="Orders by category" measure="orders" by="category" height="300px" />
           </BiRow>
           <DataTable title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sortBy="revenue desc" />
         </BiDashboard>
+
+        {/* After the reference dashboard (docs/examples/data/dashboard.html), what this example adds: the state of the
+            app given to a component as a prop, and the selection of the dashboard read by the app */}
+        <section className="extra">
+          <div className="toolbar">
+            <label>
+              Measure of the charts
+              <select value={measure} onChange={(event) => setMeasure(event.target.value)}>
+                {Object.entries(MEASURES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <output className="selection" data-testid="selection">
+              {Object.keys(filters).length
+                ? Object.entries(filters).map(([dimension, values]) => `${dimension}: ${[].concat(values).join(', ')}`).join(' · ')
+                : 'No filter: click a bar to filter the other components'}
+            </output>
+          </div>
+          <BarChart title={`${MEASURES[measure]} by country`} measure={measure} by="country" sortBy={`${measure} desc`} height="300px" />
+        </section>
       </Dashboard>
     </main>
   );

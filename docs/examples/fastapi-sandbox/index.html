@@ -79,7 +79,7 @@
 
     // The frame loads the bi-components.js next to the file imported above
     const embedded = embedDashboard(document.getElementById('sandbox'), {
-      html: await (await fetch('dashboard.html')).text(),
+      html: await (await fetch('../data/dashboard.html')).text(),   // the reference dashboard of the examples
       title: 'Sales on a FastAPI backend',
       autoHeight: true,
       state: { variables: { profile: profile.value } },

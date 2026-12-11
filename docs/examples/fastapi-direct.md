@@ -14,7 +14,7 @@ No frame and no DuckDB-WASM: the components of this page send their queries to a
 
 This server answers named measures only. An endpoint can also accept SQL expressions written in the page (`table="orders" measure="sum(revenue)"`), checked then turned into SQL by the server, and queries it holds by their names: see [SQL expressions and named queries](../guides/query-engine.md#one-endpoint-for-the-three-kinds).
 
-The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboard written by someone else, a model or another user, in a frame with no network: its page, the Host, sends each query of the frame to the same server, with who is looking. Compared with this page, it has a `dashboard.html`, a `resolveQuery` that sends the queries to the server, and `embedDashboard`. Its `dashboard.html` is the one of the [React](react-app.md), Vue and Svelte sandbox apps.
+The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboard written by someone else, a model or another user, in a frame with no network: its page, the Host, sends each query of the frame to the same server, with who is looking. Compared with this page, it shows the reference dashboard of the examples (`data/dashboard.html`), with a `resolveQuery` that sends the queries to the server, and `embedDashboard`. The [React](react-app.md), Vue and Svelte sandbox apps show the same.
 
 <style>
 .md-typeset .grid.cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }

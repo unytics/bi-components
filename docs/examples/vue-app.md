@@ -11,7 +11,7 @@ Two Vue 3 apps built with Vite (composition API, `<script setup>`), one for each
 - **Static** (`vue-static`): the components are part of the app, through the Vue components of the library (`bi-components/vue`). The browser answers their queries: DuckDB-WASM loads the sample orders, and the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) says what `revenue` or `web_share` mean. No server.
 - **Sandbox** (`vue-sandbox`): a dashboard written by someone else (a model, another user) is shown in a sandboxed frame, with `SandboxedDashboard`. The app is the Host: it sends every query of the frame to a FastAPI server, which checks it and applies the rights of the viewer. Change the viewer at the top: the countries change, and the browser never decided it.
 
-The site runs the static version. Each folder is a complete app: copy the one you need. Compared with the static app, the sandbox app has a `dashboard.html`, `resolveQuery` in `src/queries.js`, and `SandboxedDashboard`.
+The site runs the static version. Each folder is a complete app: copy the one you need. Compared with the static app, the sandbox app shows the reference dashboard of the examples (`data/dashboard.html`), `resolveQuery` in `src/queries.js`, and `SandboxedDashboard`.
 
 Both name the same measures: `revenue`, `orders`, `avg_order_value`. The static app gets them from `data/measures.json`, the sandbox from the server's file of measures, on the same orders. The figures are the same.
 
@@ -19,7 +19,7 @@ The same apps in React: [A React app](react-app.md). The components of `bi-compo
 
 ## Static: the components in the app
 
-The app gives the components its own state as props (`:measure`), and gets the dashboard's state back in `@change` (the filters the viewer chose). A click on a bar filters the other components.
+The app writes the reference dashboard of the examples (`data/dashboard.html`) with its components, then adds a chart whose measure is its own state, a prop (`:measure`), and gets the dashboard's state back in `@change` (the filters the viewer chose). A click on a bar filters the other components.
 
 ``` vue title="vue-static/src/App.vue"
 --8<-- "docs/examples/vue-static/src/App.vue"
@@ -33,8 +33,8 @@ The app gives the components its own state as props (`:measure`), and gets the d
 
 The dashboard is HTML, as a model writes it. The app does not read it: it gives it to the frame.
 
-``` html title="vue-sandbox/src/dashboard.html"
---8<-- "docs/examples/vue-sandbox/src/dashboard.html"
+``` html title="data/dashboard.html"
+--8<-- "docs/examples/data/dashboard.html"
 ```
 
 The app shows it, and answers its queries:
@@ -96,7 +96,7 @@ Open the address Vite prints. `vite.config.js` forwards `/playground/api` to the
 |---|---|
 | [`vue-static/src/App.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-static/src/App.vue) | The components in the app, on DuckDB-WASM. |
 | [`vue-static/vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-static/vite.config.js) | The sample data, outside the app folder. |
-| [`vue-sandbox/src/App.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-sandbox/src/App.vue), [`vue-sandbox/src/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-sandbox/src/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
+| [`vue-sandbox/src/App.vue`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-sandbox/src/App.vue), [`data/dashboard.html`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/dashboard.html) | The sandboxed dashboard and the menu of viewers. |
 | [`vue-sandbox/src/queries.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-sandbox/src/queries.js) | `resolveQuery`: one `POST` per render. |
 | [`vue-sandbox/vite.config.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/vue-sandbox/vite.config.js) | The server during development. |
 
