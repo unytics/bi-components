@@ -171,7 +171,7 @@ answer = agent.ask("Revenue by country, compared with last year", history, profi
 # answer["parts"]: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); answer["history"]: for the next question
 ```
 
-The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](../guides/python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
+The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 
@@ -187,7 +187,7 @@ for part in answer["parts"]:
         dashboard(part["html"], resolve_query=resolve, key=f"artifact-{part['id']}")
 ```
 
-`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`conversation.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](../guides/python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`conversation.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 

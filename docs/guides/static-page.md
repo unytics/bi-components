@@ -60,8 +60,8 @@ Answer it with `Cache-Control: private, no-store`. A filter of the page hides ro
 |---|---|
 | Ask by name, or with any SQL expression | [Measures and SQL](measures-and-sql.md) |
 | Formats, failures, time zones, data from a script, views | [Source table](../components.md#source-table) |
-| Signed addresses, tokens, a file per viewer | [Security model](security.md#a-static-page) |
-| Charts in MkDocs, Docusaurus or Markdoc | [Charts in your docs](frameworks.md#charts-in-your-docs) |
-| React, Vue, Svelte | [React, Vue, Svelte](frameworks.md) |
+| Signed addresses, tokens, a file per viewer | [Security model](../reference/security-controls.md#a-static-page) |
+| Charts in MkDocs, Docusaurus or Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs) |
+| React, Vue, Svelte | [React, Vue, Svelte](in-your-app.md) |
 | Pin a version, host the files yourself | [Install and versions](install.md) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |

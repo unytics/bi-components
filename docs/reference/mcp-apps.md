@@ -4,7 +4,7 @@ The guide: [In a conversation](../guides/in-a-conversation.md). This page holds 
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
-This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](../guides/sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](../guides/sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/in-your-app.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
 For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read [Conversations and artifacts](conversations-and-artifacts.md) first.
 

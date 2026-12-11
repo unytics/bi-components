@@ -6,7 +6,7 @@ A conversation in the way of the playground and of Claude, and a live dashboard 
 
 ## What it is for
 
-Dashboards in a Python app, with Python answering every query: `dashboard` and `visual` of the Python package (`pip install "bi-components[streamlit]"`). The guide: [Python](https://unytics.io/bi-components/guides/python/).
+Dashboards in a Python app, with Python answering every query: `dashboard` and `visual` of the Python package (`pip install "bi-components[streamlit]"`). The guide: [In your app](https://unytics.io/bi-components/guides/in-your-app/).
 
 ## How it works
 

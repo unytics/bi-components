@@ -39,7 +39,7 @@ metricflow = ["metricflow>=0.214,<0.215", "duckdb>=1.1"]
 dbt = ["dbt-sl-sdk[sync]>=0.13,<0.14"]
 
 [project.urls]
-Documentation = "https://unytics.io/bi-components/guides/python/"
+Documentation = "https://unytics.io/bi-components/reference/python/"
 Repository = "https://github.com/unytics/bi-components"
 Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
 

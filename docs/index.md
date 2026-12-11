@@ -120,7 +120,7 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **In the apps you already have**
 
-    Streamlit, React, Vue, a plain page, your [documentation](guides/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/in-a-conversation.md): the same tags everywhere, one script, no build.
+    Streamlit, React, Vue, a plain page, your [documentation](reference/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/in-a-conversation.md): the same tags everywhere, one script, no build.
 
 </div>
 

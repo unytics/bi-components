@@ -37,7 +37,7 @@ Beaucoup de pièces sont déjà dans le dépôt (§1). Le premier PR est petit (
 | Forme propre d'une requête | `sanitizeSpec` (JS), `validate_spec` (Python) | La base de la clé canonique. |
 | Validateur qui dérive les requêtes des attributs, sans navigateur | `python/src/bi_components/validate.py` (niveau `engine`), `_attributes.py` | Utile pour vérifier, insuffisant pour énumérer toutes les requêtes (§3.1). |
 
-Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../guides/frameworks.md#charts-in-your-docs) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/static-page.md)).
+Ce qui manque : la fonction de clé canonique, le connecteur de rejeu, le format du bloc (avec sa provenance), la commande `freeze` et la documentation. Le [guide des pages de documentation](../reference/frameworks.md#charts-in-your-docs) ne parle aujourd'hui que de pages vivantes sur un fichier ([page statique](../guides/static-page.md)).
 
 ## 2. Que veut dire « statique » pour l'interactivité ?
 
@@ -196,7 +196,7 @@ Figer après la construction plutôt que pendant évite de dépendre du moteur d
 | Host et bac à sable | Phase ultérieure : `embedDashboard(container, { frozen })`, où `resolveQuery` cherche dans l'instantané. Le frame ne change pas (`connect-src 'none'`). Le Host vérifie la forme et le poids du bloc. |
 | Python | La clé canonique, et `freeze(queries, resolve)` pour B1. |
 | Sécurité | Une section dans le [guide de sécurité](../guides/security.md) : droits au moment du gel, faux bloc dans le bac à sable, `meta.sql` retiré. |
-| Documentation | Un guide « Pages figées », et une section dans le [guide des pages de documentation](../guides/frameworks.md#charts-in-your-docs). |
+| Documentation | Un guide « Pages figées », et une section dans le [guide des pages de documentation](../reference/frameworks.md#charts-in-your-docs). |
 
 ## 8. Ce que font les autres
 
@@ -206,7 +206,7 @@ Figer après la construction plutôt que pendant évite de dépendre du moteur d
 | Observable Framework | Des chargeurs de données exécutés à la construction, avec un cache invalidé quand le chargeur change | Le cache par clé, et l'idée d'une vérification sans source de données |
 | Quarto, Jupyter | Les sorties sont gardées dans le document. `freeze: auto` ne ré-exécute que si la source a changé | Le nom, et `--check` comme équivalent de `freeze: auto` |
 | [Rill](../compare/bi-tools.md#rill), [Metabase](../compare/embedded-analytics.md#metabase) | Leurs intégrations « statiques » restent vivantes, avec un jeton signé. Les rapports par courriel sont des PDF et des PNG planifiés | Pour le courriel, les images, pas le HTML |
-| [Streamlit](../guides/python.md#streamlit-alone-or-with-bi-components) | Pas d'export statique natif. stlite fait tourner Python dans le navigateur (Pyodide) | L'équivalent du mode extrait, avec le même poids |
+| [Streamlit](../reference/python.md#streamlit-alone-or-with-bi-components) | Pas d'export statique natif. stlite fait tourner Python dans le navigateur (Pyodide) | L'équivalent du mode extrait, avec le même poids |
 | Plotly `write_html` | Les données sont écrites dans la page | C'est B1 : les données viennent du programme, pas d'un modèle |
 
 ## 9. Recommandation et plan

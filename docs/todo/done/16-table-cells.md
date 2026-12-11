@@ -18,7 +18,7 @@ Six comparison pages ask for more in the cells of a table:
 - [Lightdash](../../compare/bi-tools.md#lightdash): "Conditional formats on rules: a color when a value is above a threshold, on a cell or a key figure. Frozen columns, hidden columns."
 - [nao](../../compare/assistants.md#nao): "Conditional formats in a table. BI Components has three fixed cell formats."
 - [Rill](../../compare/bi-tools.md#rill): "Column widths, wrapping, alignment and a label per column. Conditional formats by rules."
-- [Streamlit](../../guides/python.md#streamlit-alone-or-with-bi-components): "Column types: a link, an image, a sparkline. Pinned columns."
+- [Streamlit](../../reference/python.md#streamlit-alone-or-with-bi-components): "Column types: a link, an image, a sparkline. Pinned columns."
 
 What BI Components does today:
 

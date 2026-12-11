@@ -21,7 +21,7 @@
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)` and the SQL of `validate_dashboard`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the
-same test cases. See https://unytics.io/bi-components/guides/python/
+same test cases. See https://unytics.io/bi-components/reference/python/
 """
 
 from importlib.metadata import PackageNotFoundError, version as _version

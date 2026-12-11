@@ -1091,7 +1091,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 Things to know:
 
-- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see [a static page](guides/security.md#a-static-page) to serve each viewer their own.
+- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see [a static page](reference/security-controls.md#a-static-page) to serve each viewer their own.
 - **Several tables** can live in one page. A click filters the components of every table that has the clicked column.
 - **Parquet and JSON files** make DuckDB-WASM download a reader from `extensions.duckdb.org` the first time; CSV files and records pushed by a script need nothing more.
 

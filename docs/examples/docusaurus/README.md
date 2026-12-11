@@ -6,7 +6,7 @@ A Docusaurus 3 site that documents the metrics of a shop. Each page is MDX: what
 
 ## What it is for
 
-Charts in your documentation, from the same file of measures as the definitions printed next to them: a page cannot say one thing and show another. The navbar switch turns the figures dark too. The guide: [Charts in your docs](https://unytics.io/bi-components/guides/frameworks/#charts-in-your-docs).
+Charts in your documentation, from the same file of measures as the definitions printed next to them: a page cannot say one thing and show another. The navbar switch turns the figures dark too. The guide: [Charts in your docs](https://unytics.io/bi-components/reference/frameworks/#charts-in-your-docs).
 
 ## How it works
 

@@ -131,7 +131,7 @@ The evaluations need examples, and the case for investing needs figures.
 What a second team needs to ship without the data team in its code:
 
 - **A theme as a file**: the CSS variables, a palette and fonts, loaded once, applied in the page and in sandboxed frames.
-- **Wrappers as packages**: the React and Vue examples of [React, Vue, Svelte](../../guides/frameworks.md), published (`bi-components/react`, `bi-components/vue`), with types.
+- **Wrappers as packages**: the React and Vue examples of [React, Vue, Svelte](../../guides/in-your-app.md), published (`bi-components/react`, `bi-components/vue`), with types.
 - **A guide for the platform team**: one endpoint of the metrics engine for all apps, how a measure becomes visible to the model, a version pinned per app, and how to upgrade.
 - **Done when** a new app shows a dashboard on the shared engine in less than a day, following the guide alone.
 
