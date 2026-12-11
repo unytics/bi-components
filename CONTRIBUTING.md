@@ -89,7 +89,7 @@ A guide shows an example by its card (`docs/examples/_cards/<name>.md`, included
 
 ### Word budgets
 
-Words outside code. `python3 scripts/doc_budget.py` counts them, in the CI (a warning for now).
+Words outside code. `python3 scripts/doc_budget.py` counts them; in the CI, `--strict` fails on a page over its budget or without its diagram.
 
 | Type | Words | Required |
 |---|---|---|
