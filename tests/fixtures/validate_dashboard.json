@@ -6281,7 +6281,7 @@
    "warnings": []
   },
   {
-   "file": "docs/examples/fastapi-sandbox/dashboard.html",
+   "file": "docs/examples/data/dashboard.html",
    "options": {},
    "errors": [],
    "warnings": []
@@ -6345,12 +6345,6 @@
      "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
     }
    ]
-  },
-  {
-   "file": "docs/examples/react-sandbox/src/dashboard.html",
-   "options": {},
-   "errors": [],
-   "warnings": []
   },
   {
    "file": "docs/examples/react-static/index.html",
@@ -6444,12 +6438,6 @@
    ]
   },
   {
-   "file": "docs/examples/svelte-sandbox/src/lib/dashboard.html",
-   "options": {},
-   "errors": [],
-   "warnings": []
-  },
-  {
    "file": "docs/examples/svelte-static/src/app.html",
    "options": {},
    "errors": [],
@@ -6472,12 +6460,6 @@
      "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
     }
    ]
-  },
-  {
-   "file": "docs/examples/vue-sandbox/src/dashboard.html",
-   "options": {},
-   "errors": [],
-   "warnings": []
   },
   {
    "file": "docs/examples/vue-static/index.html",

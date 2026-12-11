@@ -35,3 +35,6 @@ h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; font-
 }
 .toolbar select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .selection { color: var(--muted); }
+
+/* After the reference dashboard: what this example adds */
+.extra { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border, #e3e0d5); }

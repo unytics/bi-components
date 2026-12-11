@@ -1,6 +1,6 @@
 # BI Components in a SvelteKit app: sandbox
 
-A Svelte 5 app on SvelteKit 3, prerendered with `adapter-static`. **Sandbox**: a dashboard written by someone else (`src/lib/dashboard.html`) in a sandboxed frame, created by `embedDashboard` in an attachment (`src/routes/+page.svelte`). The app is the Host: every query goes to the FastAPI server of the playground, which applies the rights of the viewer.
+A Svelte 5 app on SvelteKit 3, prerendered with `adapter-static`. **Sandbox**: a dashboard written by someone else (the reference dashboard of the examples, `../data/dashboard.html`) in a sandboxed frame, created by `embedDashboard` in an attachment (`src/routes/+page.svelte`). The app is the Host: every query goes to the FastAPI server of the playground, which applies the rights of the viewer.
 
 The same app on a static source: [`../svelte-static`](../svelte-static).
 

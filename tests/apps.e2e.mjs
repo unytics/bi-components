@@ -137,11 +137,11 @@ for (const app of APPS.filter((name) => name.endsWith('-static'))) {
     assert.notEqual(await changed(page, () => text(page, 'score-card[measure="revenue"]'), revenue), revenue);
     assert.match(await page.getByTestId('selection').textContent(), /channel: Web/);
 
-    // A prop from the state of the app: the charts ask again
-    const before = await values(page, 'bar-chart');
-    await page.locator('.toolbar select').selectOption('orders');
-    await changed(page, () => values(page, 'bar-chart'), before);
-    assert.match(await page.locator('bar-chart').first().getAttribute('title'), /^Orders/);
+    // A prop from the state of the app, after the reference dashboard: the chart asks again
+    const before = await values(page, '.extra bar-chart');
+    await page.locator('.extra .toolbar select').selectOption('orders');
+    await changed(page, () => values(page, '.extra bar-chart'), before);
+    assert.match(await page.locator('.extra bar-chart').getAttribute('title'), /^Orders/);
     assert.deepEqual(page.problems, []);
     await page.close();
   });

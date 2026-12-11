@@ -36,8 +36,6 @@ const PAIRS = [
 ];
 // Files a source keeps a copy of, to stand alone: the same text in both
 const SAME_FILES = [['supabase/accounts.js', 'supabase-sandbox/accounts.js']];
-// The sandboxed dashboard answered by the FastAPI server of the playground: the same HTML, as a model writes it
-const SAME_DASHBOARD = ['react-sandbox/src/dashboard.html', 'vue-sandbox/src/dashboard.html', 'svelte-sandbox/src/lib/dashboard.html', 'fastapi-sandbox/dashboard.html'];
 
 const isFolder = (source) => !source.endsWith('.md');
 const read = (file) => readFileSync(path.join(EXAMPLES, file), 'utf8');
@@ -115,10 +113,6 @@ test('the two sources of an example show the same dashboard.html, each with its 
   }
   for (const [one, other] of SAME_FILES) {
     assert.equal(read(other), read(one), `${other} is not ${one}: each source keeps the same copy`);
-  }
-  const [first, ...others] = SAME_DASHBOARD;
-  for (const other of others) {
-    assert.equal(read(other), read(first), `${other} is not ${first}: the three apps show the same sandboxed dashboard`);
   }
 });
 

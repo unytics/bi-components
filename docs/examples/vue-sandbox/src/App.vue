@@ -3,7 +3,8 @@ import { ref, watch } from 'vue';
 import { SandboxedDashboard } from 'bi-components/vue';
 import { LIBRARY, PROFILES, createResolveQuery } from './queries.js';
 // A dashboard written by someone else (a model, another user): the app does not read it, it gives it to the frame
-import html from './dashboard.html?raw';
+// The reference dashboard of the examples, as a model writes it (docs/examples/data)
+import html from '../../data/dashboard.html?raw';
 
 // The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
 // vite.config.js forwards this path to it.
