@@ -1856,70 +1856,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../semantic-layers/" class="md-nav__link">
+      <a href="../connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2697,6 +2641,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3156,7 +3212,7 @@
 <span class="c1">// A query by its name: a &lt;source-view&gt; of a static page, or a query your server defines</span>
 <span class="k">await</span><span class="w"> </span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="s1">'top_days'</span><span class="p">);</span>
 </code></pre></div>
-<p>Leave <code>filters</code> and <code>date_range</code> out and the current selection of the page is used. As a table or a chart with <code>measures</code>, a script may ask for several measures at once. The fields are those of <a href="../query-engine/#from-a-tag-to-a-query">a query</a>; <code>meta.formats</code> and <code>meta.labels</code> describe each measure when your server gives them.</p>
+<p>Leave <code>filters</code> and <code>date_range</code> out and the current selection of the page is used. As a table or a chart with <code>measures</code>, a script may ask for several measures at once. The fields are those of <a href="../../reference/query-contract/#from-a-tag-to-a-query">a query</a>; <code>meta.formats</code> and <code>meta.labels</code> describe each measure when your server gives them.</p>
 <p>In a static page only, <code>dashboard.sql('select ...')</code> runs any SQL on the local database and returns the rows.</p>
 <h2 id="read-and-set-the-selection">Read and set the selection<a class="headerlink" href="#read-and-set-the-selection" title="Permanent link">¶</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nx">dashboard</span><span class="p">.</span><span class="nx">filters</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'country'</span><span class="p">);</span><span class="w">                        </span><span class="c1">// 'France', ['France', 'Spain'] or undefined</span>

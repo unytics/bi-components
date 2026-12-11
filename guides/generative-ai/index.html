@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unytics.io/bi-components/guides/generative-ai/">
       
       
-        <link rel="prev" href="../engines/">
+        <link rel="prev" href="../connect/">
       
       
         <link rel="next" href="../evals/">
@@ -1856,70 +1856,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../semantic-layers/" class="md-nav__link">
+      <a href="../connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2708,6 +2652,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3299,7 +3355,7 @@
 </tr>
 <tr>
 <td><code>capabilities</code></td>
-<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../query-engine/#capabilities">the contract</a>). The reference in the prompt then leaves out what the engine refuses.</td>
+<td>Or what your engine answers to <code>{ "mode": "capabilities" }</code> (<a href="../../reference/query-contract/#capabilities">the contract</a>). The reference in the prompt then leaves out what the engine refuses.</td>
 </tr>
 <tr>
 <td><code>dictionary</code></td>
@@ -3453,7 +3509,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <p>Both work, with the same components and the same sandbox, and one application can accept both. The model writes names of your dictionary (<code>measure="revenue" by="country"</code>), for one governed definition of each figure, or SQL expressions on the tables you expose (<code>table="orders" measure="sum(revenue)"</code>), to ask any question without defining measures first. It never sends a full SQL statement: your engine builds the query. The playground uses named measures; the <a href="../../examples/sandbox-direct-queries/">direct SQL example</a> shows the other way, with the SQL that was run. When to choose which, and what your engine checks: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
 <p>A generated dashboard runs with the rights of its <strong>viewer</strong>, not of its author: see the <a href="../security/">security model</a>.</p>
 <h2 id="want-this-on-your-data">Want this on your data?<a class="headerlink" href="#want-this-on-your-data" title="Permanent link">¶</a></h2>
-<p>The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, <a href="../semantic-layers/#metricflow">dbt metrics</a>, or plain SQL views) behind the Host, and connecting the model of your choice. <a href="https://www.linkedin.com/in/paul-marcombes">Contact me on LinkedIn</a> or <a href="https://github.com/unytics/bi-components/issues">open an issue</a>.</p>
+<p>The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, <a href="../../reference/semantic-layers/#metricflow">dbt metrics</a>, or plain SQL views) behind the Host, and connecting the model of your choice. <a href="https://www.linkedin.com/in/paul-marcombes">Contact me on LinkedIn</a> or <a href="https://github.com/unytics/bi-components/issues">open an issue</a>.</p>
 
 
 

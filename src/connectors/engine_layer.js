@@ -1,7 +1,7 @@
 // What every engine that is not the measures engine needs, written once: the components ask more than a
 // semantic layer answers in one query, so a query of the components becomes simple queries, and their rows one
 // answer. Pure functions, no network: the Cube connector (cube.js) and the Python engines of Cube and MetricFlow
-// (python/src/bi_components/engine_layer.py, the same rules) use them. Guide: docs/guides/engines.md.
+// (python/src/bi_components/engine_layer.py, the same rules) use them. Guide: docs/reference/write-a-connector.md.
 //
 //   const plan = planQueries(spec, engine);                 // the simple queries
 //   const answer = composeAnswer(plan, rowsOfEachQuery);    // { rows, meta }, or { period }: plan again

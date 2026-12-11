@@ -1852,70 +1852,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guides/semantic-layers/" class="md-nav__link">
+      <a href="../guides/connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2720,6 +2664,118 @@
     
   
     embedDashboard options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
   
 
     
@@ -3682,7 +3738,7 @@
 <p><code>bin-width</code> gives the width. <code>bins</code> (with <code>table</code> only, 20 by default) asks for about this many bins: the chart first reads the smallest and the biggest value of <code>by</code>, with the filters of the page, then picks a round width (1, 2 or 5 times a power of ten). With named measures, <code>bin-width</code> and <code>measure</code> are required:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">histogram-chart</span> <span class="na">by</span><span class="o">=</span><span class="s">"basket_amount"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">bin-width</span><span class="o">=</span><span class="s">"50"</span><span class="p">&gt;&lt;/</span><span class="nt">histogram-chart</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>The query carries <code>bins: { "basket_amount": 50 }</code>, and a server that computes them answers <code>meta.bins</code> (see <a href="../guides/query-engine/#a-histogram">the query engine guide</a>). Without <code>meta.bins</code> in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, <code>{ "between": [start, end] }</code> on <code>by</code>, both ends included; the bar is highlighted, and a second click clears the filter.</p>
+<p>The query carries <code>bins: { "basket_amount": 50 }</code>, and a server that computes them answers <code>meta.bins</code> (see <a href="../reference/query-contract/#a-histogram">the query engine guide</a>). Without <code>meta.bins</code> in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, <code>{ "between": [start, end] }</code> on <code>by</code>, both ends included; the bar is highlighted, and a second click clears the filter.</p>
 <h3 id="heatmap">Heatmap<a class="headerlink" href="#heatmap" title="Permanent link">¶</a></h3>
 <p>A measure for each pair of values of two dimensions, as shades from the background to the primary color: <code>by="weekday, hour"</code> puts the first on X and the second on Y. With one dimension and <code>time</code>, time is on X and the values of <code>by</code> on Y. The cells show their value when there are fewer than 200. A click filters on the first dimension.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="17:2"><input checked="checked" id="__tabbed_17_1" name="__tabbed_17" type="radio" /><input id="__tabbed_17_2" name="__tabbed_17" type="radio" /><div class="tabbed-labels"><label for="__tabbed_17_1">Result</label><label for="__tabbed_17_2">HTML</label></div>
@@ -4324,7 +4380,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tbody>
 </table>
 </details>
-<p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../guides/query-engine/#what-your-server-must-check">What your server must check</a>.</p>
+<p><code>type="range"</code> filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. <code>type="text"</code> keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: <code>{"between": [10, 100]}</code> (<code>null</code> for an open end) and <code>{"contains": "dup"}</code>. A server receives them in its filters: see <a href="../reference/query-contract/#what-your-server-must-check">What your server must check</a>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="31:2"><input checked="checked" id="__tabbed_31_1" name="__tabbed_31" type="radio" /><input id="__tabbed_31_2" name="__tabbed_31" type="radio" /><div class="tabbed-labels"><label for="__tabbed_31_1">Result</label><label for="__tabbed_31_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4359,7 +4415,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="cm">&lt;!-- A switch of your own, read by your server --&gt;</span>
 <span class="p">&lt;</span><span class="nt">option-filter</span> <span class="na">option</span><span class="o">=</span><span class="s">"exclude_discounts"</span> <span class="na">type</span><span class="o">=</span><span class="s">"toggle"</span> <span class="na">label</span><span class="o">=</span><span class="s">"Exclude discounted orders"</span><span class="p">&gt;&lt;/</span><span class="nt">option-filter</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>How your server reads an option of your own: <a href="../guides/query-engine/#your-own-parameters">Your own parameters</a>.</p>
+<p>How your server reads an option of your own: <a href="../reference/query-contract/#your-own-parameters">Your own parameters</a>.</p>
 <h3 id="what-the-viewer-chooses-to-see">What the viewer chooses to see<a class="headerlink" href="#what-the-viewer-chooses-to-see" title="Permanent link">¶</a></h3>
 <p>A component queries again when one of its attributes changes. On a page written by hand, a <code>&lt;select&gt;</code> and a line of script (or Alpine.js) let the viewer choose the measure or the dimension of a chart:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="32:2"><input checked="checked" id="__tabbed_32_1" name="__tabbed_32" type="radio" /><input id="__tabbed_32_2" name="__tabbed_32" type="radio" /><div class="tabbed-labels"><label for="__tabbed_32_1">Result</label><label for="__tabbed_32_2">HTML</label></div>
@@ -4577,7 +4633,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>Its <code>headers</code> and <code>body</code> properties take an object or a function: see <a href="../guides/backend/#3-who-is-looking">Who is looking</a>.</p>
 </details>
 <h3 id="source-cube">Source Cube<a class="headerlink" href="#source-cube" title="Permanent link">¶</a></h3>
-<p>Sends the queries of the page to the REST API of <a href="../guides/semantic-layers/#cube">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
+<p>Sends the queries of the page to the REST API of <a href="../reference/semantic-layers/#cube">Cube</a>, from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-cube</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://cube.example.com/cubejs-api/v1"</span> <span class="na">token-url</span><span class="o">=</span><span class="s">"/cube-token"</span><span class="p">&gt;&lt;/</span><span class="nt">source-cube</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4608,10 +4664,10 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../guides/query-engine/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../guides/semantic-layers/#from-the-browser">Cube from the browser</a>.</p>
+<p>Its <code>headers</code> property takes an object or a function, for an app that already holds a token: <code>element.headers = () =&gt; ({ authorization: token })</code>. Its <code>params</code> property gives the <a href="../reference/query-contract/#your-own-parameters"><code>param-*</code></a> as Cube filters. See <a href="../reference/semantic-layers/#from-the-browser">Cube from the browser</a>.</p>
 </details>
 <h3 id="source-supabase">Source Supabase<a class="headerlink" href="#source-supabase" title="Permanent link">¶</a></h3>
-<p>Sends the queries of the page to a <a href="../guides/supabase/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
+<p>Sends the queries of the page to a <a href="../guides/connect/">Supabase</a> project, from the browser, with the session of the signed-in user. Postgres answers them with <code>bi.bi_query</code>, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-supabase</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://abcdefgh.supabase.co"</span> <span class="na">anon-key</span><span class="o">=</span><span class="s">"sb_publishable_..."</span><span class="p">&gt;&lt;/</span><span class="nt">source-supabase</span><span class="p">&gt;</span>
 </code></pre></div>
 <details class="info">
@@ -4638,7 +4694,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>token</code></td>
-<td>The JWT of the user, set by the page (the <a href="../guides/supabase/#the-live-demo">live demo</a> signs in with <code>fetch</code> and sets it), or written in the page for tests.</td>
+<td>The JWT of the user, set by the page (the <a href="../reference/supabase/#the-live-demo">live demo</a> signs in with <code>fetch</code> and sets it), or written in the page for tests.</td>
 </tr>
 <tr>
 <td><code>storage-key</code></td>
@@ -4650,7 +4706,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/supabase/">Supabase</a>.</p>
+<p>Its <code>client</code> property takes the supabase-js client of the page: <code>element.client = supabase</code>. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without <code>client</code>, <code>token-url</code> or <code>token</code>, it reads the session supabase-js keeps in <code>localStorage</code>. See <a href="../guides/connect/">Supabase</a>.</p>
 </details>
 <h2 id="explore-a-table">Explore a table<a class="headerlink" href="#explore-a-table" title="Permanent link">¶</a></h2>
 <p>Four components to look at a dataset, before or instead of building its dashboard.</p>

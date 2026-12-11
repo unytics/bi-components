@@ -1,5 +1,5 @@
 // JavaScript mock of a measures-dictionary engine living on the Host side, to keep this example a static page.
-// In production the engine runs on a server: MetricFlow (docs/guides/semantic-layers.md) or a file of measures
+// In production the engine runs on a server: MetricFlow (docs/reference/semantic-layers.md) or a file of measures
 // (docs/guides/measures-and-sql.md), behind one endpoint.
 // `query(...)` takes the fields of a semantic QuerySpec. The dataset is fake and generated in memory,
 // deterministically: 50 optical stores over 24 months.

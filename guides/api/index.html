@@ -1851,70 +1851,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../semantic-layers/" class="md-nav__link">
+      <a href="../connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2750,6 +2694,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3337,7 +3393,7 @@
 <h3 id="named-measures-no-table">Named measures: no <code>table</code><a class="headerlink" href="#named-measures-no-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"region"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"year"</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>sends <code>{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }</code>, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: <a href="../query-engine/#from-a-tag-to-a-query">Your metrics engine: from a tag to a query</a>.</p>
+<p>sends <code>{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }</code>, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: <a href="../../reference/query-contract/#from-a-tag-to-a-query">Your metrics engine: from a tag to a query</a>.</p>
 <h3 id="sql-expressions-table">SQL expressions: <code>table="..."</code><a class="headerlink" href="#sql-expressions-table" title="Permanent link">¶</a></h3>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"stocks"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(stock_value)"</span> <span class="na">by</span><span class="o">=</span><span class="s">"company"</span> <span class="na">breakdown-by</span><span class="o">=</span><span class="s">"sector"</span> <span class="na">sort-by</span><span class="o">=</span><span class="s">"avg(stock_value) desc"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"20"</span><span class="p">&gt;</span>
 </code></pre></div>
@@ -3366,7 +3422,7 @@
 </code></pre></div>
 <p>The library carries <code>params</code> without interpreting them (they also keep two score cards apart when batching). A Host <strong>drops them unless it validates them</strong>, with <code>sanitizeParams</code>.</p>
 <h3 id="meta"><code>meta</code><a class="headerlink" href="#meta" title="Permanent link">¶</a></h3>
-<p>Optional help for the display, in the answer <code>{ rows, meta }</code>: <code>formats</code>, <code>labels</code>, <code>time_col</code>, <code>comparisons</code>. See <a href="../query-engine/#the-answer">Your metrics engine: the answer</a>. In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
+<p>Optional help for the display, in the answer <code>{ rows, meta }</code>: <code>formats</code>, <code>labels</code>, <code>time_col</code>, <code>comparisons</code>. See <a href="../../reference/query-contract/#the-answer">Your metrics engine: the answer</a>. In a static page, <code>meta.sql</code> holds the SQL that was run.</p>
 <h2 id="source-api"><code>&lt;source-api&gt;</code><a class="headerlink" href="#source-api" title="Permanent link">¶</a></h2>
 <p>Sends the queries of a page to your server: the <a href="../backend/">backend setup</a>.</p>
 <div class="highlight"><pre><span></span><code>POST &lt;url&gt;   { ...body, "queries": { "q1": query, "q2": query } }
@@ -3507,7 +3563,7 @@
 </tr>
 <tr>
 <td><code>capabilities</code></td>
-<td>What the engine answered to <code>{ mode: 'capabilities' }</code>, from <a href="../query-engine/#reading-it"><code>fetchCapabilities</code></a>: the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when <code>dictionary</code> and <code>tables</code> are not given. <code>null</code> (an engine that does not answer): nothing more is checked.</td>
+<td>What the engine answered to <code>{ mode: 'capabilities' }</code>, from <a href="../../reference/query-contract/#reading-it"><code>fetchCapabilities</code></a>: the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when <code>dictionary</code> and <code>tables</code> are not given. <code>null</code> (an engine that does not answer): nothing more is checked.</td>
 </tr>
 <tr>
 <td><code>frozenOnly</code></td>
@@ -3652,7 +3708,7 @@
 <p>The rules come from the <a href="../generative-ai/#the-system-prompt">manifest</a> of the library, so they follow each release. The same check as a command, for a server in another language or a test:</p>
 <div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span class="w"> </span>dashboard.html<span class="w"> </span>--setup<span class="w"> </span>sandbox<span class="w"> </span>--dictionary<span class="w"> </span>dictionary.json<span class="w"> </span>--tables<span class="w"> </span>tables.json<span class="w"> </span>--json
 </code></pre></div>
-<p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>--capabilities capabilities.json</code> gives the <a href="../query-engine/#capabilities">capabilities</a> of the engine (its answer, or what it holds). <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
+<p><code>--date-columns orders=date,returns=day</code> gives <code>dateColumns</code>, or a JSON file of it (<code>--date-columns dates.json</code>) for a date column written with a comma. <code>--measures measures.json</code> takes the dictionary from a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a> in JSON, instead of <code>--dictionary</code>. <code>--capabilities capabilities.json</code> gives the <a href="../../reference/query-contract/#capabilities">capabilities</a> of the engine (its answer, or what it holds). <code>-</code> instead of the file reads the standard input. Without <code>--json</code>, it prints one line per problem. It exits with 0 when the dashboard has no error, 1 when it has one, 2 for a wrong usage.</p>
 <h2 id="messages-between-a-frame-and-its-host">Messages between a frame and its Host<a class="headerlink" href="#messages-between-a-frame-and-its-host" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame has no network. <code>iframe-bridge.js</code> implements <code>window.dashboard</code> with serialized <code>postMessage</code> messages only:</p>
 <table>
@@ -3728,7 +3784,7 @@
 </ul>
 <p>What the Host checks in each message, and how the document of the frame is written: <a href="../security/#what-the-browser-checks-a-first-line">Security model</a>.</p>
 <h2 id="another-engine-your-own-connector">Another engine: your own connector<a class="headerlink" href="#another-engine-your-own-connector" title="Permanent link">¶</a></h2>
-<p><code>createDashboard({ query })</code> and <code>installDashboard(dashboard)</code>, from <code>src/dashboard.js</code>, install a <code>window.dashboard</code> that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, <code>&lt;source-api&gt;</code> or a Host. See <a href="../engines/#a-connector-in-the-browser">Write a connector: a connector in the browser</a>.</p>
+<p><code>createDashboard({ query })</code> and <code>installDashboard(dashboard)</code>, from <code>src/dashboard.js</code>, install a <code>window.dashboard</code> that answers queries with a function of yours: an engine reached another way than DuckDB-WASM, <code>&lt;source-api&gt;</code> or a Host. See <a href="../../reference/write-a-connector/#a-connector-in-the-browser">Write a connector: a connector in the browser</a>.</p>
 
 
 

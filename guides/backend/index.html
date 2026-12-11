@@ -1949,70 +1949,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../semantic-layers/" class="md-nav__link">
+      <a href="../connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2664,6 +2608,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3111,7 +3167,7 @@
     <span class="n">rights</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"country"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"France"</span><span class="p">,</span> <span class="s2">"Spain"</span><span class="p">]}</span>   <span class="c1"># what the signed-in user may see</span>
     <span class="k">return</span> <span class="n">answer_batch</span><span class="p">(</span><span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span><span class="p">(),</span> <span class="k">lambda</span> <span class="n">spec</span><span class="p">:</span> <span class="n">engine</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">rights</span><span class="p">))</span>
 </code></pre></div>
-<p>Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: <a href="../query-engine/#a-complete-server">a complete server in 60 lines</a>, and every field of a query: <a href="../query-engine/">Your metrics engine</a>.</p>
+<p>Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: <a href="../../reference/query-contract/#a-complete-server">a complete server in 60 lines</a>, and every field of a query: <a href="../query-engine/">Your metrics engine</a>.</p>
 <h2 id="3-who-is-looking">3. Who is looking<a class="headerlink" href="#3-who-is-looking" title="Permanent link">¶</a></h2>
 <p>Your server decides what each person may see; how it knows who is asking is up to you.</p>
 <table>
@@ -3152,11 +3208,11 @@
 <tbody>
 <tr>
 <td>Take SQL expressions and named queries too</td>
-<td><a href="../query-engine/#one-endpoint-for-the-three-kinds">One endpoint for the three kinds</a></td>
+<td><a href="../../reference/query-contract/#one-endpoint-for-the-three-kinds">One endpoint for the three kinds</a></td>
 </tr>
 <tr>
 <td>Batches, time-outs, the latest query wins</td>
-<td><a href="../query-engine/#how-queries-travel">How queries travel</a></td>
+<td><a href="../../reference/query-contract/#how-queries-travel">How queries travel</a></td>
 </tr>
 <tr>
 <td>A single-page app, a Markdown site</td>
@@ -3168,7 +3224,7 @@
 </tr>
 <tr>
 <td>Cube, MetricFlow, the dbt Semantic Layer behind it</td>
-<td><a href="../semantic-layers/">Semantic layers</a>, and <a href="../../examples/code/cube/">Cube through your backend</a></td>
+<td><a href="../connect/">Semantic layers</a>, and <a href="../../examples/code/cube/">Cube through your backend</a></td>
 </tr>
 <tr>
 <td>Your own chart on the same endpoint</td>

@@ -160,6 +160,10 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/guides/connect/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/guides/conversations-and-artifacts/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
@@ -169,10 +173,6 @@
     </url>
     <url>
          <loc>https://unytics.io/bi-components/guides/customization/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
-         <loc>https://unytics.io/bi-components/guides/engines/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
@@ -224,19 +224,27 @@
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/semantic-layers/</loc>
-         <lastmod>2026-12-11</lastmod>
-    </url>
-    <url>
          <loc>https://unytics.io/bi-components/guides/static-page/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/guides/supabase/</loc>
+         <loc>https://unytics.io/bi-components/reference/embed-dashboard/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
     <url>
-         <loc>https://unytics.io/bi-components/reference/embed-dashboard/</loc>
+         <loc>https://unytics.io/bi-components/reference/query-contract/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/semantic-layers/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/supabase/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/write-a-connector/</loc>
          <lastmod>2026-12-11</lastmod>
     </url>
 </urlset>

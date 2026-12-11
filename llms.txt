@@ -63,9 +63,7 @@
 
 - [Your metrics engine](https://unytics.io/bi-components/guides/query-engine/)
 - [Measures and SQL](https://unytics.io/bi-components/guides/measures-and-sql/)
-- [Cube, MetricFlow, dbt Semantic Layer](https://unytics.io/bi-components/guides/semantic-layers/)
-- [Supabase](https://unytics.io/bi-components/guides/supabase/)
-- [Write a connector for your engine](https://unytics.io/bi-components/guides/engines/)
+- [Connect Cube, MetricFlow, dbt, Supabase](https://unytics.io/bi-components/guides/connect/)
 
 ## Guides · Generative AI
 
@@ -92,6 +90,10 @@
 - [Components](https://unytics.io/bi-components/components/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
 - [embedDashboard options](https://unytics.io/bi-components/reference/embed-dashboard/)
+- [Query contract](https://unytics.io/bi-components/reference/query-contract/)
+- [Cube, MetricFlow, dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/)
+- [Supabase](https://unytics.io/bi-components/reference/supabase/)
+- [Write a connector](https://unytics.io/bi-components/reference/write-a-connector/)
 - [Install and versions](https://unytics.io/bi-components/guides/install/)
 
 ## Compare

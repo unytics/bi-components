@@ -1856,70 +1856,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../semantic-layers/" class="md-nav__link">
+      <a href="../connect/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cube, MetricFlow, dbt Semantic Layer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../supabase/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Supabase
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../engines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Write a connector for your engine
+    Connect Cube, MetricFlow, dbt, Supabase
   
 
     
@@ -2708,6 +2652,118 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../install/" class="md-nav__link">
         
   
@@ -3210,7 +3266,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <ul>
 <li><strong>Who is looking.</strong> The engine reads the user from the session or the token, never from the page: see <a href="../backend/#3-who-is-looking">Who is looking</a>. Apps on another domain use <code>credentials="include"</code> (cookies) or <code>headers</code> (a token), and the endpoint allows their origins with CORS.</li>
 <li><strong>What they may see.</strong> Row-level rules, in the engine, from the user. An app can narrow with <code>body</code> (a workspace, a store), never widen.</li>
-<li><strong>What a query may ask.</strong> Named measures and dimensions only (<code>semantic</code> mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See <a href="../query-engine/#what-your-server-must-check">What your server must check</a>.</li>
+<li><strong>What a query may ask.</strong> Named measures and dimensions only (<code>semantic</code> mode) is the safest choice for apps written by other teams: no SQL leaves the browser. See <a href="../../reference/query-contract/#what-your-server-must-check">What your server must check</a>.</li>
 </ul>
 <p>An app that shows dashboards written by a model (a <a href="../sandbox/">sandbox</a>) calls the same endpoint from its <code>resolveQuery</code>. The <a href="../generative-ai/#the-conversation-loop">conversation loop</a> writes, checks and corrects those dashboards: give it the same measures, so every app's model knows the same names.</p>
 <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">resolveQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">spec</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
@@ -3258,7 +3314,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 <p>So adding a measure is one change in the engine. No app is deployed again:</p>
 <ol>
 <li>Add it to the engine. With a <a href="../measures-and-sql/#a-file-of-measures">file of measures</a>, one entry: its <code>sql</code>, <code>label</code>, <code>format</code>, <code>description</code> and <code>synonyms</code>.</li>
-<li>The engine answers it in <code>{ "mode": "capabilities" }</code> (the engines of the Python package do it from the file). See <a href="../query-engine/#capabilities">Capabilities</a>.</li>
+<li>The engine answers it in <code>{ "mode": "capabilities" }</code> (the engines of the Python package do it from the file). See <a href="../../reference/query-contract/#capabilities">Capabilities</a>.</li>
 <li>Apps that ask the capabilities at start, or in their CI, know it. A model that gets them in its prompt can use it the same day.</li>
 </ol>
 <p>Publish the list for people too. <code>model.prompt_text()</code> (Python) or <code>measuresText(model)</code> (JavaScript) writes it from the file of measures: put it in the README of the shared engine.</p>
@@ -3313,7 +3369,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </code></pre></div>
 </li>
 <li>
-<p>Run the <a href="../query-engine/#test-your-engine">conformance suite</a> against the engine: <code>npx bi-components@1.14.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../query-engine/#the-contract">contract</a>.</p>
+<p>Run the <a href="../../reference/query-contract/#test-your-engine">conformance suite</a> against the engine: <code>npx bi-components@1.14.0 test-engine https://metrics.example.com/api/queries</code>. It sends the queries the components send and checks each answer against the <a href="../../reference/query-contract/#the-contract">contract</a>.</p>
 </li>
 <li>Publish the new version in the README of the engine, with what apps must change.</li>
 </ol>
@@ -3329,12 +3385,12 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>validate<span cl
 </thead>
 <tbody>
 <tr>
-<td><a href="../query-engine/#test-your-engine">The conformance suite</a>: <code>npx bi-components test-engine &lt;address&gt;</code></td>
+<td><a href="../../reference/query-contract/#test-your-engine">The conformance suite</a>: <code>npx bi-components test-engine &lt;address&gt;</code></td>
 <td>Your team, in the CI of the engine</td>
 <td>An answer of the wrong shape, a sort or a limit not applied, a comparison not named, a batch that fails as a whole</td>
 </tr>
 <tr>
-<td><a href="../query-engine/#capabilities">Capabilities</a></td>
+<td><a href="../../reference/query-contract/#capabilities">Capabilities</a></td>
 <td>The engine answers, every app reads</td>
 <td>A mode, a comparison or a param the engine refuses, before a viewer sees it</td>
 </tr>
