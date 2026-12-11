@@ -3572,7 +3572,7 @@
 <li><strong>No generated query runs on your server, unless you opt in to views.</strong> The frame sends names, values and, if your engine accepts them, single SQL expressions. Your engine writes the query. An engine may also take <a href="#views-written-by-the-model">views</a>: one read-only SELECT a model writes, checked and kept by your server. Its SQL never goes through the frame.</li>
 <li><strong>Your engine decides what is answered.</strong> It checks every query and applies the rights of the viewer. The library checks queries in the browser too, to give the author or the model a quick error: a first line, not the boundary.</li>
 </ul>
-<p>In the two other setups you write the dashboard, and there is no sandbox:</p>
+<p>When you write the dashboard yourself, there is no frame:</p>
 <ul>
 <li>on a <a href="../../guides/on-a-file/">file</a>, whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see <a href="#a-static-page">Data for each viewer</a>);</li>
 <li>with <a href="../../guides/your-server/">your server</a>, your endpoint is the only guard, as for any API: see <a href="../query-contract/#what-your-server-must-check">What your server must check</a>.</li>

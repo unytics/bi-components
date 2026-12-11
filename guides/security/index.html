@@ -2407,6 +2407,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-claude-and-chatgpt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Claude and ChatGPT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-your-application-must-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3326,6 +3337,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-claude-and-chatgpt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In Claude and ChatGPT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-your-application-must-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3368,7 +3390,52 @@
 
 
 <h1 id="security-model">Security model<a class="headerlink" href="#security-model" title="Permanent link">¶</a></h1>
-<p>A dashboard someone else wrote, a model or a user, runs inside your application with the rights of the person looking at it. Three layers keep it in its place: the browser isolates its code, your page checks its messages, your server decides what is answered. Only the last one is a boundary against the viewer too.</p>
+<p>Who writes the tags decides what isolates their code; who answers decides what guards the data.</p>
+<table>
+<thead>
+<tr>
+<th>Who writes</th>
+<th>What isolates the code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · You</td>
+<td>Nothing to isolate: it is your code</td>
+</tr>
+<tr>
+<td>2 · A model or your users, in your app</td>
+<td>A sealed frame of your page: <a href="#1-the-browser-isolates-the-code">below</a></td>
+</tr>
+<tr>
+<td>3 · A model, in Claude or ChatGPT</td>
+<td>The client's sandbox: <a href="#in-claude-and-chatgpt">below</a></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Who answers</th>
+<th>What guards the data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A · A file</td>
+<td>What is in it: give each viewer only their rows (<a href="../../reference/security-controls/#a-static-page">A static page</a>)</td>
+</tr>
+<tr>
+<td>B · Your server</td>
+<td>Your endpoint, as any API: <a href="#3-your-server-decides">below</a></td>
+</tr>
+<tr>
+<td>C · A hosted engine</td>
+<td>Its rules: row-level security, a token your backend signs</td>
+</tr>
+</tbody>
+</table>
+<p>In your app, three layers keep a dashboard a model wrote in its place: the browser isolates its code, your page checks its messages, your server decides, with the viewer's rights. Only the last is a boundary against the viewer too.</p>
 <figure class="dg-figure">
 <svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="420" viewBox="0 0 340 420" role="img" aria-label="Two boundaries. In the viewer's browser, the sandboxed frame holds the HTML and scripts someone else wrote: no network, its own empty origin, it can only send messages to your page. Your page, the Host, checks each message as a first line and sends queries to your server. Your server is the boundary: it rebuilds each query from names it knows and applies the rights of the session.">
 <style>
@@ -3423,18 +3490,17 @@
 
 </figure>
 
-<p>In the two other setups you write the dashboard yourself, and there is no frame: on a <a href="../on-a-file/">file</a> the viewer can read every file the page loads, so give each viewer a file with only their rows (<a href="../../reference/security-controls/#a-static-page">A static page</a>); with <a href="../your-server/">your server</a>, your endpoint is the guard, as for any API.</p>
 <h2 id="1-the-browser-isolates-the-code">1. The browser isolates the code<a class="headerlink" href="#1-the-browser-isolates-the-code" title="Permanent link">¶</a></h2>
-<p><code>embedDashboard</code> creates the iframe itself, with <code>sandbox="allow-scripts"</code> and nothing else, inside a second frame that cannot navigate. The dashboard has its own empty origin and a content security policy with no network:</p>
+<p><code>embedDashboard</code> writes the iframe, <code>sandbox="allow-scripts"</code> only, inside a second frame that cannot navigate: an empty origin, a policy with no network.</p>
 <ul>
 <li>it cannot read your page, its cookies, its storage or its tokens;</li>
 <li>it cannot send data out: no <code>fetch</code>, image, font, form or beacon to an address of its choice;</li>
 <li>it cannot navigate your page, open a popup, print or save a file on its own.</li>
 </ul>
-<p>What it can do, by design: query anything the viewer may see, and draw whatever it wants inside its frame, wrong numbers or a fake form included. The full list of attacks and what stops each one: <a href="../../reference/security-controls/#the-case-to-design-for">The case to design for</a>. The end-to-end tests check it in Chromium, Firefox and WebKit on every pull request.</p>
+<p>It can still query anything the viewer may see, and draw anything in its frame, a fake form included: <a href="../../reference/security-controls/#the-case-to-design-for">The case to design for</a>. The browser tests check it in Chromium, Firefox and WebKit.</p>
 <h2 id="2-your-page-checks-the-messages">2. Your page checks the messages<a class="headerlink" href="#2-your-page-checks-the-messages" title="Permanent link">¶</a></h2>
-<p>The frame sends names and values, never a query. Your page, the Host, accepts messages from its own frame only, rebuilds every query from a strict schema, refuses statements and unsafe functions in SQL expressions, and applies the viewer's filters as it holds them. This gives the author or the model a quick, readable error. It is a first line: a viewer who opens the developer tools can call your API without it.</p>
-<p>Downloads, links and print are off until you pass an option, and each goes through checks of the Host: <a href="../../reference/security-controls/#downloads">Downloads</a>, <a href="../../reference/security-controls/#links">Links</a>, <a href="../../reference/security-controls/#print">Print</a>.</p>
+<p>The frame sends names and values, never a query. Your page, the Host, accepts messages from its own frame only, rebuilds every query from a strict schema, refuses unsafe SQL expressions, and applies the viewer's filters. The model gets a quick error. It is a first line: a viewer with the developer tools can call your API without it.</p>
+<p>Downloads, links and print are off until you pass an option: <a href="../../reference/security-controls/#downloads">Downloads</a>, <a href="../../reference/security-controls/#links">Links</a>, <a href="../../reference/security-controls/#print">Print</a>.</p>
 <h2 id="3-your-server-decides">3. Your server decides<a class="headerlink" href="#3-your-server-decides" title="Permanent link">¶</a></h2>
 <p>No generated query runs on your server: your engine writes it from the names it knows. Like any API, it:</p>
 <ul>
@@ -3442,16 +3508,17 @@
 <li>applies the rights of the session to every query, failing closed;</li>
 <li>bounds rows, names and values.</li>
 </ul>
-<p>The list, field by field: <a href="../../reference/query-contract/#what-your-server-must-check">What your server must check</a>. The one exception is opt-in: an engine that declares <code>views</code> runs a SELECT a model wrote, checked on its syntax tree against an allow-list of tables and signed by your server; its SQL never goes through the frame. Run it with a read-only role: <a href="../../reference/security-controls/#views-written-by-the-model">Views written by the model</a>.</p>
+<p>Field by field: <a href="../../reference/query-contract/#what-your-server-must-check">What your server must check</a>. One exception, opt-in: an engine that declares <code>views</code> runs a SELECT a model wrote, checked against an allow-list of tables; run it with a read-only role (<a href="../../reference/security-controls/#views-written-by-the-model">Views written by the model</a>).</p>
+<h2 id="in-claude-and-chatgpt">In Claude and ChatGPT<a class="headerlink" href="#in-claude-and-chatgpt" title="Permanent link">¶</a></h2>
+<p>The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except <code>save_artifact</code>, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server (<a href="../../reference/mcp-apps/#not-yet">Not yet</a>).</p>
 <h2 id="what-your-application-must-do">What your application must do<a class="headerlink" href="#what-your-application-must-do" title="Permanent link">¶</a></h2>
-<p>The browser closes the direct ways out. What remains goes through your page or through the viewer:</p>
 <ul>
-<li><strong>Keep what comes from the frame private to the viewer.</strong> Filter values, error messages and events are written by the dashboard: saved in a shared view or shown to its author, they can carry the viewer's data.</li>
+<li><strong>Keep what comes from the frame private to the viewer.</strong> Filter values, errors and events can carry the viewer's data.</li>
 <li><strong>Put nothing secret in <code>variables</code>.</strong> The dashboard reads them.</li>
 <li><strong>Check <code>event.source</code> in your other <code>message</code> listeners.</strong> The dashboard can post to any window above it.</li>
-<li><strong>Say who wrote the dashboard</strong>, outside the frame, so that its content never passes for your interface.</li>
+<li><strong>Say who wrote the dashboard</strong>, outside the frame.</li>
 </ul>
-<p>The seven points in full: <a href="../../reference/security-controls/#what-your-application-must-do">What your application must do</a>.</p>
+<p>All seven: <a href="../../reference/security-controls/#what-your-application-must-do">What your application must do</a>.</p>
 <h2 id="report-a-vulnerability">Report a vulnerability<a class="headerlink" href="#report-a-vulnerability" title="Permanent link">¶</a></h2>
 <p>Found a way out of the sandbox? Tell us privately: <a href="https://github.com/unytics/bi-components/blob/main/SECURITY.md">SECURITY.md</a>. Every control, message by message: <a href="../../reference/security-controls/">Security controls</a>.</p>
 
