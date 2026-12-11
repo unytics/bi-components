@@ -2293,10 +2293,12 @@ Address: https://unytics.io/bi-components/guides/
 
 # Get started
 
-A dashboard is a few HTML tags. Each tag asks for its figures, and an engine answers. Two questions pick your setup:
+A dashboard is a few HTML tags. Each tag asks for its figures, and an engine answers. Two questions, each on its own, pick your setup.
+
+## Who writes the tags?
 
 <figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="382" viewBox="0 0 340 382" role="img" aria-label="Where do the queries run? In the browser, on a file: setup 1, static page, as in the sales dashboard. On a server of yours, your backend such as FastAPI or an MCP server: then, who writes the dashboard? You: setup 2, your backend, as in the FastAPI example. A model or a user: setup 3, sandbox, as in the playground.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="440" viewBox="0 0 340 440" role="img" aria-label="Who writes the tags? 1, you: the tags sit in your page. 2, a model or your users: the tags run in a sealed frame of your page, with no network and no access to your page or its cookies; they can only ask your page for figures. 3, a model in Claude or ChatGPT: the sandbox of the client isolates the code, which asks your MCP server for figures.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -2304,7 +2306,7 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -2313,6 +2315,7 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -2322,31 +2325,91 @@ A dashboard is a few HTML tags. Each tag asks for its figures, and an engine ans
 .dg .dg-bar{fill:var(--dg-cy)}
 .dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
-<defs><marker id="setups-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="setups-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
-<rect class="dg-box" x="60" y="10" width="220" height="40" rx="20"/><text class="dg-title" x="170" y="35" text-anchor="middle">Where do the queries run?</text>
-<path class="dg-arrow" d="M60 30H14V286" marker-end="url(#setups-a)"/><text class="dg-note" x="22" y="142">In the</text><text class="dg-note" x="22" y="158">browser,</text><text class="dg-note" x="22" y="174">on a file</text>
-<path class="dg-arrow" d="M230 50V96" marker-end="url(#setups-a)"/><text class="dg-note" x="238" y="70">On a server</text><text class="dg-note" x="238" y="86">of yours</text>
-<rect class="dg-zone" x="112" y="100" width="228" height="272" rx="12"/><text class="dg-title" x="124" y="122">A server of yours runs them</text><text class="dg-note" x="124" y="141">your backend (FastAPI),</text><text class="dg-note" x="124" y="157">an MCP server</text>
-<rect class="dg-box" x="130" y="170" width="200" height="36" rx="18"/><text class="dg-title" x="230" y="193" text-anchor="middle">Who writes it?</text>
-<path class="dg-arrow" d="M174 206V286" marker-end="url(#setups-a)"/><text class="dg-note" x="182" y="250">You</text>
-<path class="dg-arrow" d="M288 206V286" marker-end="url(#setups-a)"/><text class="dg-note" x="280" y="236" text-anchor="end">A model,</text><text class="dg-note" x="280" y="252" text-anchor="end">or a user</text>
-<rect class="dg-yours" x="1" y="290" width="109" height="70" rx="10"/><text class="dg-title" x="55" y="318" text-anchor="middle">1 · Static page</text><text class="dg-note" x="55" y="340" text-anchor="middle">Sales dashboard</text>
-<rect class="dg-yours" x="118" y="290" width="112" height="70" rx="10"/><text class="dg-title" x="174" y="318" text-anchor="middle">2 · Backend</text><text class="dg-note" x="174" y="340" text-anchor="middle">FastAPI</text>
-<rect class="dg-untrusted" x="238" y="290" width="101" height="70" rx="10"/><text class="dg-title" x="288" y="318" text-anchor="middle">3 · Sandbox</text><text class="dg-note" x="288" y="340" text-anchor="middle">Playground</text>
+<defs><marker id="who-writes-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
+<text class="dg-q" x="170" y="22" text-anchor="middle">Who writes the tags?</text>
+<text class="dg-title" x="2" y="58">1 · You</text><text class="dg-note" x="2" y="75">the tags sit in your page</text>
+<rect class="dg-box" x="2" y="84" width="336" height="58" rx="8"/><text class="dg-title" x="14" y="118">Your page</text>
+<rect class="dg-yours" x="120" y="96" width="206" height="34" rx="6"/><text class="dg-mono" x="223" y="118" text-anchor="middle">&lt;bar-chart&gt; …</text>
+<text class="dg-title" x="2" y="170">2 · A model or your users</text><text class="dg-note" x="2" y="187">a sealed frame: its code can't reach the</text><text class="dg-note" x="2" y="203">network or your page, only ask for figures</text>
+<rect class="dg-box" x="2" y="214" width="336" height="88" rx="8"/><text class="dg-title" x="14" y="236">Your page</text>
+<rect class="dg-yours dg-untrusted" x="170" y="238" width="156" height="34" rx="6"/><text class="dg-mono" x="248" y="260" text-anchor="middle">&lt;bar-chart&gt; …</text>
+<path class="dg-arrow" d="M168 262H22" marker-end="url(#who-writes-a)"/><text class="dg-note" x="94" y="255" text-anchor="middle">asks for figures</text>
+<text class="dg-note" x="248" y="292" text-anchor="middle">no network, no cookies</text>
+<text class="dg-title" x="2" y="330">3 · A model, in Claude or ChatGPT</text><text class="dg-note" x="2" y="347">the client's sandbox isolates the code;</text><text class="dg-note" x="2" y="363">it asks your MCP server for figures</text>
+<rect class="dg-box" x="2" y="372" width="200" height="58" rx="8"/><text class="dg-title" x="14" y="397">Claude,</text><text class="dg-title" x="14" y="415">ChatGPT</text>
+<rect class="dg-yours dg-untrusted" x="90" y="384" width="104" height="34" rx="6"/><text class="dg-mono" x="142" y="406" text-anchor="middle">&lt;bar-chart&gt;</text>
+<path class="dg-arrow" d="M194 401H234" marker-end="url(#who-writes-a)"/>
+<rect class="dg-box" x="236" y="372" width="102" height="58" rx="8"/><text class="dg-title" x="287" y="397" text-anchor="middle">Your MCP</text><text class="dg-title" x="287" y="415" text-anchor="middle">server</text>
 </svg>
 </figure>
 
-| Setup | Who writes the dashboard | Who runs the queries | See it working |
-|---|---|---|---|
-| [1 · Static page](static-page.md) | You | The browser, on a file | [Sales dashboard](https://unytics.io/bi-components/examples/sales-dashboard/) |
-| [2 · Your backend](backend.md) | You | A server of yours | [FastAPI](../examples/fastapi-direct.md) |
-| [3 · Sandbox](sandbox.md) | A model, or your users | A server of yours | [Playground](https://unytics.io/bi-components/examples/playground/) |
+| Answer | Read |
+|---|---|
+| 1 · You | [Static page](static-page.md), [Your backend](backend.md) |
+| 2 · A model or your users, in your app | [Sandbox](sandbox.md) |
+| 3 · A model, in Claude or ChatGPT | [Claude and ChatGPT](claude-chatgpt.md) |
 
-A server of yours is your backend, such as FastAPI, or an MCP server: either one checks each query and applies the rights of the viewer.
+## Who answers the queries?
+
+<figure class="dg-figure">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="282" viewBox="0 0 340 282" role="img" aria-label="Who answers the queries? The tags ask for their figures: A, the browser, where DuckDB-WASM reads a file; B, your server, your API or an MCP server, in front of a SQL warehouse or a semantic layer; or C, a hosted engine, Supabase with row-level security or Cube with a signed token.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="who-answers-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
+<text class="dg-q" x="170" y="22" text-anchor="middle">Who answers the queries?</text>
+<rect class="dg-yours" x="2" y="132" width="78" height="44" rx="6"/><text class="dg-mono" x="41" y="159" text-anchor="middle">the tags</text>
+<path class="dg-arrow" d="M80 154H96V72H116" marker-end="url(#who-answers-a)"/>
+<path class="dg-arrow" d="M80 154H116" marker-end="url(#who-answers-a)"/>
+<path class="dg-arrow" d="M96 154V238H116" marker-end="url(#who-answers-a)"/>
+<rect class="dg-box" x="118" y="44" width="220" height="56" rx="8"/><text class="dg-title" x="130" y="67">A · The browser</text><text class="dg-note" x="130" y="87">DuckDB-WASM reads a file</text>
+<rect class="dg-box" x="118" y="114" width="220" height="80" rx="8"/><text class="dg-title" x="130" y="136">B · Your server</text><text class="dg-note" x="130" y="155">your API or an MCP server,</text><text class="dg-note" x="130" y="171">in front of a SQL warehouse</text><text class="dg-note" x="130" y="187">or a semantic layer</text>
+<rect class="dg-box" x="118" y="208" width="220" height="64" rx="8"/><text class="dg-title" x="130" y="231">C · A hosted engine</text><text class="dg-note" x="130" y="250">Supabase with RLS, Cube</text><text class="dg-note" x="130" y="265">with a signed token</text>
+</svg>
+</figure>
+
+| Answer | Read |
+|---|---|
+| A · The browser, on a file | [Static page](static-page.md) |
+| B · Your server, in front of a SQL warehouse or a semantic layer | [Your backend](backend.md), [Your metrics engine](query-engine.md) |
+| C · A hosted engine: Supabase, Cube | [Connect Cube, MetricFlow, dbt, Supabase](connect.md) |
+
+In Claude, your MCP server answers every query: the page can neither load DuckDB-WASM nor call an engine.
+
+## See it working
+
+| Who writes · answers | A · A file | B · Your server | C · Hosted |
+|---|---|---|---|
+| 1 · You | [Sales dashboard](../examples/code/sales-dashboard.md) | [FastAPI](../examples/fastapi-direct.md), [Cube](../examples/code/cube.md) | [Supabase](../examples/code/supabase.md), [Cube](../examples/cube.md) |
+| 2 · A model in your app | [Open Data Analytics](https://opendata.unytics.io) | [Playground](../examples/code/server.md) | [Supabase](../examples/code/supabase-sandbox.md), [Cube](../examples/code/cube-sandbox.md) |
+| 3 · Claude, ChatGPT | | [MCP App](../reference/mcp-apps.md#run-the-example), [Claude artifact](../examples/claude-artifact.md) | |
 
 ## Try it in one minute
 
-Save this as `dashboard.html` and open it in a browser:
+You write the page, the browser answers from a file. Save this as `dashboard.html` and open it in a browser:
 
 ``` html
 <source-table name="orders" url="https://unytics.io/bi-components/examples/data/orders.csv" date-column="date"></source-table>
@@ -2355,7 +2418,7 @@ Save this as `dashboard.html` and open it in a browser:
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-The same tags work in all three setups: only who runs the queries changes.
+The same tags work with every answer: only the source tag changes, and Claude needs none.
 
 ## Next
 
@@ -2382,7 +2445,7 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -2391,6 +2454,7 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -2411,7 +2475,7 @@ You write the dashboard, the data is a file. The browser downloads it once and q
 </svg>
 </figure>
 
-**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model.
+**Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Otherwise, see [your backend](backend.md), or the [sandbox](sandbox.md) for a dashboard written by a model. Not in a Claude artifact: `<source-table>` does not load there, and your MCP server answers ([Claude and ChatGPT](claude-chatgpt.md)).
 
 <div class="ex-card" markdown>
 [![Sales dashboard](../assets/examples/sales-dashboard.jpg#only-light){ loading=lazy }![Sales dashboard](../assets/examples/sales-dashboard-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/sales-dashboard/)
@@ -2495,7 +2559,7 @@ You write the dashboard, the data stays on your server. The components send thei
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -2504,6 +2568,7 @@ You write the dashboard, the data stays on your server. The components send thei
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -2619,7 +2684,7 @@ A model or one of your users writes the dashboard. It runs in a sealed frame: it
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -2628,6 +2693,7 @@ A model or one of your users writes the dashboard. It runs in a sealed frame: it
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -2681,7 +2747,7 @@ A chat whose answers are dashboards, through the tools of an MCP server, with th
 </script>
 ```
 
-`dashboardHtml` is made of the same tags as in the other setups, for instance what a model answered. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">`, with no network. Your page is the **Host**. Never insert that HTML in your own page.
+`dashboardHtml` is made of the same tags as in the other setups, for instance what a model answered. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">`, with no network. Your page is the **Host**. Never insert that HTML in your own page. In Claude or ChatGPT, the client is the Host and you write no page: see [Claude and ChatGPT](claude-chatgpt.md).
 
 ## 2. Answer the queries
 
@@ -2747,7 +2813,7 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -2756,6 +2822,7 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -2792,7 +2859,7 @@ BI Components draws; **your engine answers**. Each tag sends a query, a JSON des
 </svg>
 </figure>
 
-**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md).
+**Choose it when** your figures already have a home: definitions in a warehouse or a semantic layer, rights in your app. The same engine answers every setup: a [static page](static-page.md) through `<source-api>`, [your backend](backend.md), the Host of a [sandbox](sandbox.md), or the `run_queries` tool of an [MCP server](claude-chatgpt.md). In [Get started](index.md#who-answers-the-queries), it is the answer B · Your server.
 
 <div class="ex-card" markdown>
 [![FastAPI](../assets/examples/fastapi.jpg#only-light){ loading=lazy }![FastAPI](../assets/examples/fastapi-dark.jpg#only-dark){ loading=lazy }](../examples/fastapi-direct.md)
@@ -3222,7 +3289,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -3231,6 +3298,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -3269,7 +3337,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 </svg>
 </figure>
 
-**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md).
+**Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [Your metrics engine](query-engine.md). In [Get started](index.md#who-answers-the-queries), Cube and Supabase called from the browser are the answer C · A hosted engine; through your server, B.
 
 | | Where the metrics are defined | Who applies the rights | From the browser |
 |---|---|---|---|
@@ -3368,7 +3436,7 @@ Language models are good at writing HTML. A model writes a short page with a few
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -3377,6 +3445,7 @@ Language models are good at writing HTML. A model writes a short page with a few
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -3495,7 +3564,7 @@ Your users ask Claude or ChatGPT, and the model writes the tags. You write no pa
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -3504,6 +3573,7 @@ Your users ask Claude or ChatGPT, and the model writes the tags. You write no pa
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -3626,7 +3696,7 @@ Two ways to know whether a model writes the right dashboards. **Evaluations** me
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -3635,6 +3705,7 @@ Two ways to know whether a model writes the right dashboards. **Evaluations** me
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -3726,7 +3797,7 @@ The tags are standard custom elements: a framework renders `<bar-chart>` as it r
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -3735,6 +3806,7 @@ The tags are standard custom elements: a framework renders `<bar-chart>` as it r
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -4306,7 +4378,7 @@ A dashboard someone else wrote, a model or a user, runs inside your application 
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -4315,6 +4387,7 @@ A dashboard someone else wrote, a model or a user, runs inside your application 
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
@@ -4410,7 +4483,7 @@ When several teams want dashboards in their apps, a store app, a back office, an
 @media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
 [data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:17px;font-weight:700}
+.dg .dg-q{font-size:18px;font-weight:700}
 .dg .dg-title{font-weight:600}
 .dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
@@ -4419,6 +4492,7 @@ When several teams want dashboards in their apps, a store app, a back office, an
 .dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
 .dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
 .dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
