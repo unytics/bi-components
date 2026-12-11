@@ -1,48 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="380" height="350" viewBox="0 0 380 350" role="img" aria-label="A tag such as a bar chart of revenue by country sends a query: names of measures and dimensions, filters and a period, never SQL. Your engine applies your definitions, your calendars and the rights of the viewer, runs it on your data, and answers rows and meta: formats and labels.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="350" viewBox="0 0 340 350" role="img" aria-label="A tag such as a bar chart of revenue by country sends a query: names of measures and dimensions, filters and a period, never SQL. Your engine applies your definitions, your calendars and the rights of the viewer, runs it on your data, and answers rows and meta: formats and labels.">
 <style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs */
-.dg{--dg-ink:#1d2a33;--dg-muted:#5c6b74;--dg-line:#c3d1d7;--dg-card:#f5f9fa;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;--dg-co:#b8492a;--dg-cobg:#fdf0eb;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){.dg:root,:root:not([data-md-color-scheme]) .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#9db0b8;--dg-line:#3a4d55;--dg-card:#131e22;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31;--dg-co:#ff9a78;--dg-cobg:#2b1914}
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
 .dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:17px;font-weight:700}
 .dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted);font-size:12px}
+.dg .dg-note{fill:var(--dg-muted)}
 .dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{fill:var(--dg-co);font-weight:600}
-.dg .dg-box{fill:var(--dg-card);stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
 .dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:var(--dg-cobg);stroke:var(--dg-co);stroke-width:1.6;stroke-dasharray:6 4}
-.dg .dg-zone{fill:none;stroke:var(--dg-cy);stroke-width:1.2;stroke-dasharray:3 3}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
 .dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
 .dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
 .dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
 .dg .dg-head{fill:currentColor}
 .dg .dg-head.dg-back{fill:var(--dg-cy)}
 .dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:var(--dg-co);opacity:.75}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
 </style>
 <defs>
 <marker id="engine-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker>
 <marker id="engine-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker>
 </defs>
-<rect class="dg-box" x="20" y="10" width="340" height="62" rx="12"/>
-<text class="dg-title" x="36" y="36">A tag</text>
-<text class="dg-note" x="36" y="57">&lt;bar-chart measure="revenue" by="country"&gt;</text>
-<path class="dg-arrow" d="M70 72V128" marker-end="url(#engine-a)"/>
-<text class="dg-label" x="80" y="92">the query</text>
-<text class="dg-note" x="80" y="110">names, filters, never SQL</text>
-<path class="dg-arrow dg-back" d="M308 128V76" marker-end="url(#engine-b)"/>
-<rect class="dg-pill" x="256" y="88" width="104" height="24" rx="12"/>
-<text class="dg-label" x="308" y="105" text-anchor="middle">{ rows, meta }</text>
-<rect class="dg-yours" x="20" y="132" width="340" height="96" rx="12"/>
-<text class="dg-title" x="36" y="158">Your engine</text>
-<text class="dg-note" x="36" y="180">your definitions and calendars</text>
-<text class="dg-note" x="36" y="198">the rights of the viewer</text>
-<text class="dg-note" x="36" y="216">any backend: warehouse, cache, API</text>
-<path class="dg-arrow dg-back" d="M308 290V232" marker-end="url(#engine-b)"/>
-<text class="dg-label" x="316" y="264">rows</text>
-<path class="dg-arrow" d="M70 228V290" marker-end="url(#engine-a)"/>
-<text class="dg-note" x="80" y="264">its own SQL</text>
-<rect class="dg-box" x="20" y="294" width="340" height="46" rx="12"/>
-<text class="dg-title" x="36" y="322">Your data</text>
+<rect class="dg-box" x="1" y="10" width="338" height="62" rx="12"/>
+<text class="dg-title" x="16" y="36">A tag</text>
+<text class="dg-note" x="16" y="57">&lt;bar-chart measure="revenue" by="country"&gt;</text>
+<path class="dg-arrow" d="M50 72V128" marker-end="url(#engine-a)"/>
+<text class="dg-label" x="60" y="92">the query</text>
+<text class="dg-note" x="60" y="110">names, filters, never SQL</text>
+<path class="dg-arrow dg-back" d="M288 128V76" marker-end="url(#engine-b)"/>
+<rect class="dg-pill" x="236" y="88" width="103" height="24" rx="12"/>
+<text class="dg-label" x="288" y="105" text-anchor="middle">{ rows, meta }</text>
+<rect class="dg-yours" x="1" y="132" width="338" height="96" rx="12"/>
+<text class="dg-title" x="16" y="158">Your engine</text>
+<text class="dg-note" x="16" y="180">your definitions and calendars</text>
+<text class="dg-note" x="16" y="198">the rights of the viewer</text>
+<text class="dg-note" x="16" y="216">any backend: warehouse, cache, API</text>
+<path class="dg-arrow dg-back" d="M288 290V232" marker-end="url(#engine-b)"/>
+<text class="dg-label" x="296" y="264">rows</text>
+<path class="dg-arrow" d="M50 228V290" marker-end="url(#engine-a)"/>
+<text class="dg-note" x="60" y="264">its own SQL</text>
+<rect class="dg-box" x="1" y="294" width="338" height="46" rx="12"/>
+<text class="dg-title" x="16" y="322">Your data</text>
 </svg>

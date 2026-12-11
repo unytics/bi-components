@@ -426,3 +426,10 @@ jobs:
       - run: pip install pillow && python3 scripts/check_screenshots.py
       # The pages load the library from a versioned address, never from src/ or dist/ (scripts/versioned_library.py)
       - run: python3 scripts/versioned_library.py site --apps=react-sandbox,vue-static,svelte-static
+      # The pages on a phone, 360 pixels wide: no sideways scroll, no table wider than the screen in the guides, the
+      # text of the diagrams at 12 pixels or more, light diagrams on a light page when the phone is set to dark
+      - name: The pages on a phone
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          SITE=site node tests/docs_phone.e2e.mjs

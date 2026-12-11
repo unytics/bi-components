@@ -73,10 +73,18 @@
   .md-typeset .flow__arrow::after { content: "\2193"; }
 }
 
-/* ---- diagrams (docs/assets/diagrams/, CONTRIBUTING.md): drawn 380 wide, the same drawing on a phone and a computer */
+/* ---- diagrams (docs/assets/diagrams/, CONTRIBUTING.md): drawn 340 wide, the same drawing on a phone and a computer.
+   No wider than 22rem: its text stays near the size of the page */
 .md-typeset .dg-figure { margin: 1.4em auto; }
-.md-typeset .dg-figure svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; }
+.md-typeset .dg-figure svg { display: block; width: 100%; max-width: 22rem; height: auto; margin: 0 auto; }
 .md-typeset .dg-figure figcaption { max-width: 34rem; margin: .6em auto 0; color: var(--md-default-fg-color--light); font-size: .68rem; }
+
+/* ---- tables on a phone: narrower cells, so that a table of two or four short columns fits 360 pixels
+   (tests/docs_phone.e2e.mjs). An empty cell, a combination that does not exist, shows a dash */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table:not([class]) th, .md-typeset table:not([class]) td { min-width: 0; padding: .5em .6em; }
+}
+.md-typeset table:not([class]) td:empty::after { content: "\2014"; color: var(--md-default-fg-color--lighter); }
 
 /* ---- tables that compare the setups: the first column names the rows */
 .md-typeset .compare table td:first-child { font-weight: 700; white-space: nowrap; }
