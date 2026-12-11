@@ -70,7 +70,7 @@ Or `npm install bi-components`, with wrappers for React and Vue (`bi-components/
 ## Links
 
 - [Playground](https://unytics.io/bi-components/examples/playground/): recorded conversations, the dashboards they produce, and a hostile dashboard being stopped
-- [Get started](https://unytics.io/bi-components/guides/): the three setups side by side
+- [Get started](https://unytics.io/bi-components/guides/): who writes the tags, who answers the queries, and an example for each pair
 - [Components](https://unytics.io/bi-components/components/): every tag and its attributes, with live examples
 - [Examples](https://unytics.io/bi-components/examples/): working pages, by engine and by front
 - [Open Data Analytics](https://opendata.unytics.io): a gallery of dashboards on public data, built with BI Components ([source](https://github.com/unytics/open-data-analytics))

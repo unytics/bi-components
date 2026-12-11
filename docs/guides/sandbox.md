@@ -30,7 +30,7 @@ A model or one of your users writes the dashboard. It runs in a sealed frame: it
 </script>
 ```
 
-`dashboardHtml` is made of the same tags as in the other setups, for instance what a model answered. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">`, with no network. Your page is the **Host**. Never insert that HTML in your own page.
+`dashboardHtml` is made of the same tags as in the other setups, for instance what a model answered. `embedDashboard` writes it in an `<iframe sandbox="allow-scripts">`, with no network. Your page is the **Host**. Never insert that HTML in your own page. In Claude or ChatGPT, the client is the Host and you write no page: see [Claude and ChatGPT](claude-chatgpt.md).
 
 ## 2. Answer the queries
 
