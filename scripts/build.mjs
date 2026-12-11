@@ -114,6 +114,18 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     format: 'esm',
     banner: { js: banner('embedDashboard and restrictFilters: dashboards in a sandboxed frame, which loads bi-components.js') },
   });
+  const host = path.join(outdir, 'bi-components-host.js');
+  writeFileSync(host, leaveImportsToTheBrowser(readFileSync(host, 'utf8')));
+  // The engine of a Host for <source-table> (createDuckDBEngine): imported by bi-components-host.js when first used
+  await build({
+    ...common,
+    entryPoints: ['src/bi-components-duckdb.js'],
+    outfile: path.join(outdir, 'bi-components-duckdb.js'),
+    format: 'esm',
+    banner: { js: banner('createDuckDBEngine: DuckDB-WASM in a Host page, for the frames of embedDashboard; it loads DuckDB-WASM from jsDelivr') },
+  });
+  const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');
+  writeFileSync(duckdbEngine, leaveImportsToTheBrowser(readFileSync(duckdbEngine, 'utf8')));
   // For models and tools: the tags and attributes as data, and as a short text for a system prompt.
   // (.txt, not .md: the site publishes dist/, and mkdocs would take a Markdown file for one of its pages)
   writeFileSync(path.join(outdir, 'bi-components.manifest.json'), `${JSON.stringify({ name: 'bi-components', version, ...MANIFEST }, null, 2)}\n`);
@@ -150,7 +162,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
 export const WATCHED = 'bi-components.js';
 export const TOLERANCE = 0.05;
-const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'layout.css', 'conversation.css'];
+const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'bi-components-duckdb.js', 'layout.css', 'conversation.css'];
 
 export function measure(outdir) {
   return Object.fromEntries(MEASURED.map((name) => {

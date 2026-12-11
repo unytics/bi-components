@@ -153,7 +153,7 @@ test('the build fails when bi-components.js grows by more than 5% over the size 
 // and --sizes records them all: the file and the build agree
 test('scripts/sizes.json records every published file', () => {
   const sizes = JSON.parse(readFileSync(new URL('../scripts/sizes.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(sizes).sort(), ['bi-components-host.js', 'bi-components.js', 'conversation.css', 'echarts.js', 'layout.css', 'ssf.js']);
+  assert.deepEqual(Object.keys(sizes).sort(), ['bi-components-duckdb.js', 'bi-components-host.js', 'bi-components.js', 'conversation.css', 'echarts.js', 'layout.css', 'ssf.js']);
   // What the roadmap asks: the components and what they need, ECharts aside, under 250 kB compressed
   assert.ok(sizes['bi-components.js'].gzip + sizes['ssf.js'].gzip < 250000);
 });

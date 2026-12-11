@@ -415,8 +415,8 @@ function fakePage() {
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
-    'DashboardJsonError', 'correctionMessage', 'createConversation', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
-    'embedDashboard', 'extractHtml', 'extractViews', 'fetchCapabilities', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'DashboardJsonError', 'correctionMessage', 'createConversation', 'createDuckDBEngine', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
+    'embedDashboard', 'extractHtml', 'extractSourceTables', 'extractViews', 'fetchCapabilities', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
     'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
@@ -459,6 +459,16 @@ test('embedDashboard never sends the SQL of a <source-view> to the frame: it is 
   dashboard.load(`<SOURCE-VIEW name="v">select 1 as x from orders</SOURCE-VIEW>${html}`);
   assert.doesNotMatch(container.children[0].srcdoc, /from orders/i);
   assert.equal(typeof published.extractViews, 'function');
+});
+
+test('embedDashboard never sends a <source-table> to the frame: its file is for the engine of the Host (createDuckDBEngine)', () => {
+  const { container } = fakePage();
+  const html = '<source-table name="orders" url="https://data.test/orders.csv.gz" columns="*, revenue > 100 as big"></source-table>\n<bar-chart table="orders" measure="sum(revenue)"></bar-chart>';
+  const dashboard = embed(container, { html, resolveQuery: async () => ({ rows: [] }) });
+  assert.equal(container.children[0].srcdoc, buildSrcdoc({ body: '\n<bar-chart table="orders" measure="sum(revenue)"></bar-chart>', components: BIC, resources: [LAYOUT, FONT], css: FONT_CSS, lang: 'en' }));
+  dashboard.load(`<SOURCE-TABLE name="t" url="t.parquet"/>${html}`);
+  assert.doesNotMatch(container.children[0].srcdoc, /data\.test|t\.parquet|source-table/i);
+  assert.equal(typeof published.createDuckDBEngine, 'function');
 });
 
 test('embedDashboard: layout.css, next to bi-components.js, lays out the dashboard unless layout is false', () => {
