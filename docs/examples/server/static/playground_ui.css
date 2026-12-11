@@ -159,3 +159,11 @@
 @media (max-width: 370px) {
   .pg-back-label { display: none; }  /* very small phones: the arrow alone */
 }
+
+/* The "How it works" dialog: its diagram, as wide as the dialog; a sheet on a phone */
+.pg-how-diagram { display: block; width: 100%; max-width: 20rem; height: auto; margin: .5rem auto; }
+.pg-dialog ol { margin: .3rem 0 .8rem; padding-left: 1.3rem; }
+@media (max-width: 640px) {
+  .pg-modal[data-slot="how"] { align-items: flex-end; }
+  .pg-modal[data-slot="how"] .pg-dialog { width: 100%; max-height: 85vh; overflow: auto; border-radius: 14px 14px 0 0; }
+}

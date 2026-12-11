@@ -11,13 +11,28 @@
 </head>
 <body>
 
-  <h1>A dashboard on a FastAPI backend, in a sandboxed frame</h1>
-  <p>
-    Setup 3, a sandbox: a dashboard written by someone else (a model, another user) runs in a frame with no network.
-    This page, the Host, sends its queries to the FastAPI server of the <a href="../playground/">playground</a>, with who is looking.
-    The server checks each query and applies the rights of the viewer.
-    <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
-  </p>
+  <example-bar setup="Sandbox" engine="FastAPI" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox" examples="../">
+    <h1>A dashboard on a FastAPI backend, in a sandboxed frame</h1>
+    <p>
+      Setup 3, a sandbox: a dashboard written by someone else (a model, another user) runs in a frame with no network.
+      This page, the Host, sends its queries to the FastAPI server of the <a href="../playground/">playground</a>, with who is looking.
+      The server checks each query and applies the rights of the viewer.
+      <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+  <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The reference dashboard, as if written by someone else, in a sealed frame.</p>
+    <img src="../../assets/diagrams/sandbox.svg" alt="">
+    <p>This page sends each query of the frame to a FastAPI server, with who is looking. The server applies the rights of that profile to every query.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Choose another profile: the countries change.</li>
+      <li>Choose the profile with no country: every component says why.</li>
+      <li>Click a bar: one request answers the whole render.</li>
+    </ol>
+  </template>
   <p>
     <label>Viewing as
       <select id="profile">
@@ -90,5 +105,6 @@
     profile.onchange = () => embedded.setState({ variables: { profile: profile.value }, filters: {} });
   </script>
 
+  <script src="../example-bar.js" defer></script>
 </body>
 </html>

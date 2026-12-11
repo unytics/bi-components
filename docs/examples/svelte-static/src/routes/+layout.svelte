@@ -13,6 +13,6 @@
 
 <main class="app">
   <h1>BI Components in a SvelteKit app</h1>
-  <p class="about">The components in the app, as plain tags in Svelte. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server.</p>
+  <p class="about">The components in the app, as plain tags in Svelte. The browser answers: DuckDB-WASM on a CSV file and a file of measures. No server. <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static#how-it-works">How it works</a> · <a href="https://unytics.io/bi-components/examples/">All examples</a></p>
   {@render children()}
 </main>

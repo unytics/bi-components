@@ -9,12 +9,27 @@
 </head>
 <body>
 
-  <h1>Sales dashboard</h1>
-  <p>
-    Setup 1, a static page: the CSV file is loaded in DuckDB-WASM inside your browser, every component uses <code>table="orders"</code>, and there is no backend.
-    Click a bar, a point or a table row to filter the other components (<kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to select several values).
-    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/static-page/">Guide</a> · <a href="../">All examples</a>
-  </p>
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard" examples="../">
+    <h1>Sales dashboard</h1>
+    <p>
+      Setup 1, a static page: the CSV file is loaded in DuckDB-WASM inside your browser, every component uses <code>table="orders"</code>, and there is no backend.
+      Click a bar, a point or a table row to filter the other components (<kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to select several values).
+      <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/static-page/">Guide</a> · <a href="../">All examples</a>
+    </p>
+  </example-bar>
+  <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The page loads a CSV file into DuckDB-WASM, a database inside your browser.</p>
+    <img src="../../assets/diagrams/static.svg" alt="">
+    <p>Each component asks for its figures with a SQL expression on the table: the library writes the SQL. No server: what you see is in the file your browser downloaded.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Click a bar of <b>Revenue by country</b>: every component filters on that country.</li>
+      <li>Pick a channel, then copy the address and open it in another tab: the selection is in it.</li>
+      <li>Press <b>Light / Dark</b>: the charts follow.</li>
+    </ol>
+  </template>
 
   <!-- Data: a local CSV file (Parquet and JSON urls work the same way) -->
   <!-- --8<-- [start:source] (parts shown by docs/examples/assemble.md and docs/guides/query-engine.md) -->
@@ -82,5 +97,6 @@
     };
   </script>
 
+  <script src="../example-bar.js" defer></script>
 </body>
 </html>

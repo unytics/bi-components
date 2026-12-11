@@ -93,7 +93,8 @@ test('a source of plain HTML is a page on the library of the repository and the 
           continue;  // a link to a page (../, ../sales-dashboard/), an anchor
         }
         const target = path.relative(EXAMPLES, path.resolve(EXAMPLES, folder, path.dirname(file), address.split('?')[0])).split(path.sep).join('/');
-        assert.ok(target.startsWith(`${folder}/`) || target.startsWith('data/') || /^\.\.\/(src|dist)\//.test(target), `${folder}/${file} loads ${address}, outside its folder`);
+        // example-bar.js: the bar of the examples on the site; a copied page keeps its title and intro without it
+        assert.ok(target.startsWith(`${folder}/`) || target.startsWith('data/') || target === 'example-bar.js' || /^\.\.\/(src|dist)\//.test(target), `${folder}/${file} loads ${address}, outside its folder`);
         assert.ok(existsSync(path.join(EXAMPLES, target)) || target.startsWith('../dist/'), `${folder}/${file} loads ${address}, which does not exist`);
       }
     }
