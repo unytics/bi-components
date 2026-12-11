@@ -2950,19 +2950,6 @@
 &lt;!-- DuckDB-WASM loads the CSV file in the browser; components name measures of the file of measures --&gt;
 &lt;source-table name="orders" url={ordersUrl} measures-file={measuresUrl} date-column="date" ondata-loaded={loaded}&gt;&lt;/source-table&gt;
 
-&lt;div class="toolbar"&gt;
-  &lt;label&gt;
-    Measure of the charts
-    &lt;select bind:value={measure}&gt;
-      {#each Object.entries(MEASURES) as [id, label] (id)}
-        &lt;option value={id}&gt;{label}&lt;/option&gt;
-      {/each}
-    &lt;/select&gt;
-  &lt;/label&gt;
-  &lt;output class="selection" data-testid="selection"&gt;{selection}&lt;/output&gt;
-  &lt;span class="note" data-testid="rows"&gt;{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}&lt;/span&gt;
-&lt;/div&gt;
-
 &lt;bi-dashboard&gt;
   &lt;period-filter max="2026-11-29" presets="30d,90d,365d,ytd,all" default="2026-06-01, 2026-11-29"&gt;&lt;/period-filter&gt;
   &lt;value-filter dimension="channel" type="segmented" label="Channel"&gt;&lt;/value-filter&gt;
@@ -2971,18 +2958,36 @@
   &lt;score-card title="Revenue" measure="revenue" compare="year"&gt;&lt;/score-card&gt;
   &lt;score-card title="Orders" measure="orders" compare="year"&gt;&lt;/score-card&gt;
   &lt;score-card title="Average order" measure="avg_order_value" compare="year"&gt;&lt;/score-card&gt;
-  &lt;score-card title="Web share" measure="web_share" compare="year"&gt;&lt;/score-card&gt;
+  &lt;score-card title="Units" measure="units" compare="year"&gt;&lt;/score-card&gt;
 
   &lt;bi-row&gt;
-    &lt;bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"&gt;&lt;/bar-chart&gt;
-    &lt;line-chart title="{MEASURES[measure]} by week" {measure} time="week" height="300px"&gt;&lt;/line-chart&gt;
+    &lt;bar-chart title="Revenue by country" measure="revenue" by="country" sort-by="revenue desc" height="300px"&gt;&lt;/bar-chart&gt;
+    &lt;line-chart title="Revenue by week" measure="revenue" time="week" height="300px"&gt;&lt;/line-chart&gt;
   &lt;/bi-row&gt;
   &lt;bi-row&gt;
-    &lt;bar-chart title="{MEASURES[measure]} by month and channel" {measure} time="month" breakdown-by="channel" stacked height="300px"&gt;&lt;/bar-chart&gt;
+    &lt;bar-chart title="Revenue by month and channel" measure="revenue" time="month" breakdown-by="channel" stacked height="300px"&gt;&lt;/bar-chart&gt;
     &lt;pie-chart title="Orders by category" measure="orders" by="category" height="300px"&gt;&lt;/pie-chart&gt;
   &lt;/bi-row&gt;
   &lt;data-table title="Detail by category" by="category" measure="revenue, orders, units, avg_order_value" sort-by="revenue desc"&gt;&lt;/data-table&gt;
 &lt;/bi-dashboard&gt;
+
+&lt;!-- After the reference dashboard (docs/examples/data/dashboard.html), what this example adds: the state of the app
+     written into an attribute, and the selection of the dashboard read by the app --&gt;
+&lt;section class="extra"&gt;
+  &lt;div class="toolbar"&gt;
+    &lt;label&gt;
+      Measure of the charts
+      &lt;select bind:value={measure}&gt;
+        {#each Object.entries(MEASURES) as [id, label] (id)}
+          &lt;option value={id}&gt;{label}&lt;/option&gt;
+        {/each}
+      &lt;/select&gt;
+    &lt;/label&gt;
+    &lt;output class="selection" data-testid="selection"&gt;{selection}&lt;/output&gt;
+    &lt;span class="note" data-testid="rows"&gt;{rows === null ? 'Loading orders.csv' : `${rows.toLocaleString('en')} orders in DuckDB-WASM`}&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;bar-chart title="{MEASURES[measure]} by country" {measure} by="country" sort-by="{measure} desc" height="300px"&gt;&lt;/bar-chart&gt;
+&lt;/section&gt;
 </code></pre></div>
 <ul>
 <li><strong>Attributes</strong> are written as in HTML: <code>measures-file</code>, <code>sort-by</code>, <code>breakdown-by</code>. A value from the state of the app (<code>{measure}</code>, a <code>$state</code>) is written into the attribute, and the component asks again when it changes.</li>
@@ -3020,12 +3025,13 @@
 <p>The folder is read once, when the app starts: SvelteKit changes pages without loading another document, and the folder is relative to the first page.</p>
 <p>On this site, the meta of each page names the folder of the library of the site instead, whose address changes with each version: a browser never keeps an old copy.</p>
 <h2 id="sandbox-a-dashboard-someone-else-wrote">Sandbox: a dashboard someone else wrote<a class="headerlink" href="#sandbox-a-dashboard-someone-else-wrote" title="Permanent link">¶</a></h2>
-<p>The dashboard is the HTML of the React and Vue sandbox apps, as a model writes it: tags and names of measures, no SQL (<code>src/lib/dashboard.html</code>). The app shows it, and answers its queries:</p>
+<p>The dashboard is the HTML of the React and Vue sandbox apps, as a model writes it: tags and names of measures, no SQL (<code>data/dashboard.html</code>, the reference dashboard of the examples). The app shows it, and answers its queries:</p>
 <div class="highlight"><span class="filename">svelte-sandbox/src/routes/+page.svelte</span><pre><span></span><code>&lt;script&gt;
   import { resolve } from '$app/paths';
   import { LIBRARY } from '#lib/library.js';
   import { PROFILES, createResolveQuery } from '#lib/queries.js';
-  import html from '#lib/dashboard.html?raw';
+  // The reference dashboard of the examples, as a model writes it (docs/examples/data)
+  import html from '../../../data/dashboard.html?raw';
 
   // The FastAPI server of the playground. On unytics.io it shares the address of this app; with `npm run dev`,
   // vite.config.js forwards this path to it.
@@ -3152,7 +3158,7 @@ npm<span class="w"> </span>run<span class="w"> </span>dev
 <td>The library, in the browser only.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/routes/+page.svelte"><code>svelte-sandbox/src/routes/+page.svelte</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/lib/dashboard.html"><code>svelte-sandbox/src/lib/dashboard.html</code></a></td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/svelte-sandbox/src/routes/+page.svelte"><code>svelte-sandbox/src/routes/+page.svelte</code></a>, <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/data/dashboard.html"><code>data/dashboard.html</code></a></td>
 <td>The sandboxed dashboard and the menu of viewers.</td>
 </tr>
 <tr>

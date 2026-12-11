@@ -32,8 +32,23 @@
 
   <aside>
     <div>
-      <h1>A model-written dashboard, on named measures</h1>
-      <p class="hint">This page is the Host, the application around the dashboard. The dashboard on the right runs in an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access. Everything goes through <code>postMessage</code>: the Host validates, applies the user's rights, then queries the measures engine. Here that engine is a mock in the page, on fake data; a real one runs on a server, such as <a href="https://unytics.io/bi-components/guides/semantic-layers/#metricflow">MetricFlow</a>.</p>
+      <example-bar setup="Sandbox" engine="Named measures" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer" examples="../">
+        <h1>A model-written dashboard, on named measures</h1>
+        <p class="hint">This page is the Host, the application around the dashboard. The dashboard on the right runs in an <code>&lt;iframe sandbox="allow-scripts"&gt;</code> with no network access. Everything goes through <code>postMessage</code>: the Host validates, applies the user's rights, then queries the measures engine. Here that engine is a mock in the page, on fake data; a real one runs on a server, such as <a href="https://unytics.io/bi-components/guides/semantic-layers/#metricflow">MetricFlow</a>.</p>
+      </example-bar>
+      <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+      <template id="how-it-works">
+        <h2>How it works</h2>
+        <p>This page is the Host: the dashboard on the right was written by a model, and runs in a sealed frame.</p>
+        <img src="../../assets/diagrams/sandbox.svg" alt="">
+        <p>Each query reaches this page as a message, is checked, then answered with the rights of the profile. The log shows every message between the frame and the Host.</p>
+        <p><b>Try it</b></p>
+        <ol>
+          <li>Change the <b>user profile</b>: the figures narrow to what it may see.</li>
+          <li>Pick the hostile dashboard: its attempts are stopped.</li>
+          <li>Read the log of messages under the controls.</li>
+        </ol>
+      </template>
       <p class="hint"><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">Source on GitHub</a> · <a href="https://unytics.io/bi-components/guides/sandbox/">Guide</a> · <a href="../">All examples</a></p>
       <p class="hint">The same, with SQL written by the model instead of named measures: <a href="../sandbox-direct-queries/">a model-written dashboard, with direct SQL</a>.</p>
     </div>
@@ -65,5 +80,6 @@
   </main>
 
   <script type="module" src="host.js?v=2555e3154f"></script>
+  <script src="../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>
 </html>

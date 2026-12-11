@@ -29,9 +29,24 @@
   <meta name="bi-components-libraries" content="../../assets/bi-components/23c99968118f/">
 </head>
 <body>
-  <h1>Two stores, one dashboard: row-level security in Supabase, from the browser</h1>
-  <p>This page talks to a Supabase project directly. No server of ours sits in between. Pick an account: the page signs in, and the same dashboard shows the sales of that account's store only. Postgres filters the rows with the claim <code>app_metadata.store</code> of the user's JWT. The page asks for measures by name (<code>revenue</code>, <code>orders</code>); it never sends SQL.
-    <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="../../guides/supabase/">Guide</a></p>
+  <example-bar setup="Static" engine="Supabase" readme="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase#readme" source="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase" examples="../">
+    <h1>Two stores, one dashboard: row-level security in Supabase, from the browser</h1>
+    <p>This page talks to a Supabase project directly. No server of ours sits in between. Pick an account: the page signs in, and the same dashboard shows the sales of that account's store only. Postgres filters the rows with the claim <code>app_metadata.store</code> of the user's JWT. The page asks for measures by name (<code>revenue</code>, <code>orders</code>); it never sends SQL.
+      <br>Source: <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a> · <a href="../../guides/supabase/">Guide</a></p>
+  </example-bar>
+  <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The page asks Supabase directly: no server of ours.</p>
+    <img src="../../assets/diagrams/supabase.svg" alt="">
+    <p>Each query goes with the token of the signed-in account to one function of Postgres. Row-level security reads the store from the token: Postgres returns only its rows.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Switch accounts: the figures change.</li>
+      <li>Look at the chart by store: only one store answers.</li>
+      <li>Change the period or the channel.</li>
+    </ol>
+  </template>
 
   <div class="accounts" role="group" aria-label="Demo account">
     <span>Signed in as</span>
@@ -173,5 +188,6 @@
       use(ACCOUNTS.find((account) => `#${account.id}` === location.hash) || ACCOUNTS[0]);
     }
   </script>
+  <script src="../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>
 </html>
