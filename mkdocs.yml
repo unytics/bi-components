@@ -29,17 +29,20 @@ nav:
       - "Cube: from the browser, or through your backend": examples/cube.md
       - Supabase from the browser: https://unytics.io/bi-components/examples/supabase/
     - By front:
+      - An HTML page: https://unytics.io/bi-components/examples/sales-dashboard/
       - A React app: examples/react-app.md
       - A Vue app: examples/vue-app.md
       - A Svelte app: examples/svelte-app.md
       - A Claude artifact: examples/claude-artifact.md
       - A Docusaurus site: examples/docusaurus-site.md
-      - In a Streamlit app: https://unytics.io/bi-components/examples/streamlit/
+      - An MkDocs site: https://unytics.io/bi-components/guides/static-page/#mkdocs
+      - A Streamlit app: https://unytics.io/bi-components/examples/streamlit/
     - In a chat:
       - A chat on the Vercel AI SDK: examples/ai-sdk.md
       - A dashboard in Open WebUI: examples/open-webui.md
       # The page of the example is a section of the guide
       - An MCP App: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
+      - A live dashboard in a Claude artifact: examples/claude-artifact.md
       - Conversations in A2UI, json-render, Markdoc: examples/generative-ui/README.md
   - Components: components.md
   - Guides:
