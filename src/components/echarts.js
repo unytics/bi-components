@@ -818,6 +818,8 @@ class Chart extends ChartElement {
     };
     const select_tool = this.getAttribute('select_tool');
     const horizontal_value_name = horizontal && [].concat(value_axes((axis) => axis)).some((axis) => axis.name);
+    const horizontal_label_name = horizontal && !this.repeat_by && label_axis.name;
+    const legend_shown = multiple_series && !end_labels;
     // The measures of a label are read together: the tooltip lists them all
     const several_measures = metrics.length > 1 && !breakdown;
     return {
@@ -834,13 +836,19 @@ class Chart extends ChartElement {
           return `<div>${escapeHtml(list[0].axisValueLabel ?? label)}</div>${drawn_lines}${extra_lines(label)}`;
         } : undefined,
       },
-      legend: multiple_series && !end_labels ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
-      grid: { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: multiple_series && !end_labels ? 40 : 30, bottom: horizontal && !horizontal_value_name ? 12 : 34 },
+      legend: legend_shown ? { type: 'scroll', top: 0, data: breakdown ? legend_data(drawn.map((item) => item.name)) : undefined } : { show: false },
+      grid: horizontal ? {
+        // Horizontal bars: the grid holds the titles of the axes too, not only their labels. The title of the dimension,
+        // above the labels and aligned on their right, may be wider than them: it would be cut at the left edge.
+        // (the titles take the room kept for them otherwise: 25 px above for the dimension, 25 px below for the measure)
+        left: 12, right: end_labels ? 120 : 24, top: legend_shown ? (horizontal_label_name ? 24 : 40) : (horizontal_label_name ? 5 : 30), bottom: horizontal_value_name ? 9 : 12,
+        outerBoundsMode: 'same', outerBoundsContain: 'all',
+      } : { containLabel: true, left: 12, right: end_labels ? 120 : 24, top: legend_shown ? 40 : 30, bottom: 34 },
       // Horizontal bars: the measure below its axis, the dimension above its labels, as on a vertical chart turned
       xAxis: horizontal ? value_axes((axis) => ({ ...axis, nameLocation: 'middle', nameGap: 28 })) : label_axis,
       yAxis: horizontal
         // (not in a panel of repeat-by, whose title is above it)
-        ? { ...label_axis, name: this.repeat_by ? undefined : label_axis.name, inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'right' } }
+        ? { ...label_axis, name: horizontal_label_name || undefined, inverse: true, nameLocation: 'start', nameGap: 12, nameTextStyle: { align: 'right' } }
         : value_axes((axis) => ({ ...axis, nameTextStyle: { align: 'left' } })),
       series,
       toolbox: select_tool ? {

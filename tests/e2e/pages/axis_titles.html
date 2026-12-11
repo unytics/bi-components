@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Axis titles: the title of the categories of horizontal bars stays inside the chart</title>
+  <style>body { width: 520px; }</style>
+</head>
+<body>
+  <source-table name="orders" url="../data/orders_sample.parquet"
+    columns="*, upper(left(country, 2)) as country_of_delivery_of_the_order"></source-table>
+
+  <!-- A title wider than the labels (the bug: it was cut at the left edge of the canvas) -->
+  <bar-chart id="long-title" table="orders" measure="sum(revenue)" by="country_of_delivery_of_the_order" horizontal height="260px"></bar-chart>
+  <!-- A title shorter than the labels, with a title on the value axis -->
+  <bar-chart id="short-title" table="orders" measure="sum(revenue) as revenue" by="country" horizontal height="260px"></bar-chart>
+  <!-- With a legend -->
+  <bar-chart id="legend" table="orders" measure="sum(revenue)" by="country_of_delivery_of_the_order" breakdown-by="channel" stacked horizontal height="260px"></bar-chart>
+  <!-- Vertical bars: unchanged -->
+  <bar-chart id="vertical" table="orders" measure="sum(revenue) as revenue" by="country_of_delivery_of_the_order" height="260px"></bar-chart>
+
+  <script type="module" src="../../../src/connectors/duckdb-wasm.js"></script>
+  <script type="module" src="../../../src/components/source_tables.js"></script>
+  <script type="module" src="../../../src/components/echarts.js"></script>
+</body>
+</html>

@@ -4,6 +4,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Fixed
+
+- `<bar-chart horizontal>`: the title of the labels, above them, is no longer cut at the left edge of the chart when it is wider than the labels ("arrondissement" above "Paris 01" showed "rdissement"). The grid of a horizontal chart now keeps room for the titles of its axes, not only for their labels: the bars start further right when the title needs it. Checked in the browser tests (`tests/e2e/pages/axis_titles.html`).
+
 ### Examples and site
 
 - The documentation is published again: the reference dashboard of the examples, now in `docs/examples/data/`, is also a static file of the Docusaurus site, and the publish step took that fragment for a page of the app without the `<meta>` of the library. Only HTML documents are pages of an app.
