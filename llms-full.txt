@@ -19,6 +19,8 @@ Address: https://unytics.io/bi-components/
 [Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
 [Get started](guides/index.md){ .md-button }
 </div>
+
+See it on public data: [Open Data Analytics](https://opendata.unytics.io).
 </div>
 <a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
 </div>
@@ -237,11 +239,12 @@ One tag that explores every measure of a file of measures, by every dimension.
 
 <div class="ex-cards" markdown>
 
-<div class="ex-card ex-card--text" markdown>
+<div class="ex-card" markdown>
+[![Open Data Analytics](../assets/examples/open-data-analytics.jpg#only-light){ loading=lazy }![Open Data Analytics](../assets/examples/open-data-analytics-dark.jpg#only-dark){ loading=lazy }](https://opendata.unytics.io)
 <div class="ex-card__body" markdown>
 **Open Data Analytics** <span class="ex-card__tag">Sandbox</span>
 
-A complete app in production: dashboards on public data, each in a sandboxed frame, its files queried in the browser by DuckDB-WASM, and an MCP server to add one from Claude. Public data, not the orders of the other examples.
+A complete app in production: dashboards on public data, each in a sandboxed frame, its files queried in the browser by DuckDB-WASM, one page to the next without reloading. Public data, not the orders of the other examples.
 
 [Open live](https://opendata.unytics.io){ .md-button .md-button--primary } [How it is built](https://github.com/unytics/open-data-analytics#readme){ .md-button }
 </div>
@@ -2464,6 +2467,7 @@ Answer it with `Cache-Control: private, no-store`. A filter of the page hides ro
 | React, Vue, Svelte | [React, Vue, Svelte](in-your-app.md) |
 | Pin a version, host the files yourself | [Install and versions](install.md) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
+| See files queried in the browser, many dashboards in one app | [Open Data Analytics](https://opendata.unytics.io) |
 
 ---
 
@@ -3548,6 +3552,7 @@ The HTML a model writes never runs in the interface of the client: it runs one f
 | The playground: who loads what, who runs the queries | [Conversations and artifacts](../reference/conversations-and-artifacts.md) |
 | Run the example server, swap its engine or its model | [Playground · sandbox](../examples/code/server.md) |
 | What was tested, and what is not yet | [What was tested](../reference/mcp-apps.md#what-was-tested) |
+| Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io): each one an HTML file kept in Git, shown in a sandboxed frame |
 
 ---
 
