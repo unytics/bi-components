@@ -51,7 +51,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
-The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](evals.md#on-a-page-with-source-api).
+The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](../reference/evals.md#on-a-page-with-source-api).
 
 ## The query
 
@@ -162,13 +162,13 @@ const text = describeView(dashboard.state, answers);
 
 ## `showMcpDashboard(element, options)`
 
-The interface of an [MCP App](mcp-apps.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
+The interface of an [MCP App](in-a-conversation.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `mcp_app_page(script, resources=..., css=..., lang=..., host_styles=...)` and `resource_domains(script, resources)` of `bi_components.mcp_app` give its HTML and the origins of its policy.
 
 The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (`host_styles=False` of `mcp_app_page`). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. It shows frozen figures only: a tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows; a tag that cites no result says that the conversation shows results of `query_data` only. No query leaves, no tool is called. A result whose `structuredContent.version` is another version than `version` (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: `version`, `timeoutMs` (30,000), `onError(error)`.
 
 ## `createConversation(options)`
 
-The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](generative-ai.md#the-conversation-loop).
+The conversation loop: `createConversation({ model, measures }).ask(question)` sends the question to your model, validates the dashboard it writes, sends the problems back at most twice, and returns `{ ok, html, reply, problems, warnings, corrections, attempts, history, id }`. Also `import { createConversation } from 'bi-components/conversation'`. The options, the events and the Python and Streamlit versions are in [The conversation loop](../reference/generative-ai.md#the-conversation-loop).
 
 ## The JSON form
 
@@ -188,7 +188,7 @@ A dashboard is a list of nodes, or `{ "dashboard": [nodes] }`. A node is a text,
 | `dashboardToHtml(json)` | The HTML, one element per line. Throws a `DashboardJsonError` whose `errors` are `{ path, message }`: `dashboard[1].children[0].measure: an attribute is a text, a number or true, not a list`. It checks the shape only: what the tags mean is the job of the validator. |
 | `dashboardFromHtml(html)` | The JSON of the HTML: integers as numbers, an attribute without a value as `true`, comments and blank text left out. `dashboardToHtml(dashboardFromHtml(html))` gives the same dashboard. |
 | `validateDashboardJson(json, options)` | [`validateDashboard`](#validatedashboardhtml-options) on its HTML, with the same options: `{ ok, errors, warnings, html }`, and each problem has the `path` of its node. A problem of shape is an error of code `json`. |
-| `dashboardJsonSchema(options)` | The JSON Schema (2020-12) of `{ "dashboard": [nodes] }`, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (`div`, `h2`, `p`...) with `class`. `{ descriptions: false }` leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the [reference](generative-ai.md#the-system-prompt) in its prompt. |
+| `dashboardJsonSchema(options)` | The JSON Schema (2020-12) of `{ "dashboard": [nodes] }`, written from the manifest: one definition per tag, with its attributes, the values of each enum and the attributes it requires, and the elements of the layout (`div`, `h2`, `p`...) with `class`. `{ descriptions: false }` leaves out the descriptions of the attributes: about 20 kB instead of 70, for the input of a tool whose model reads the [reference](../reference/generative-ai.md#the-system-prompt) in its prompt. |
 
 ## `validateDashboard(html, options)`
 
@@ -259,7 +259,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 
 `extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](measures-and-sql.md#views-written-by-the-model).
 
-The rules come from the [manifest](generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
+The rules come from the [manifest](../reference/generative-ai.md#the-system-prompt) of the library, so they follow each release. The same check as a command, for a server in another language or a test:
 
 ``` bash
 npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json --tables tables.json --json

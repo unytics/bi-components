@@ -287,7 +287,7 @@ Règle pour les pages fusionnées : un tableau par produit (« choisissez X si�
 | Le contrat | `guides/query-engine.md:1-16`, `guides/contract.md:1-10`, `guides/conformance.md`, `guides/api.md:56-134` (« The query », `meta`) | Your metrics engine ; l'API renvoie |
 | Écrire son connecteur | `guides/api.md:419-438`, `guides/engines.md` | Write a connector |
 | Valider un tableau de bord | `guides/generative-ai.md:94-135`, `guides/api.md:322-394`, `guides/python.md:94-145`, `README.md:132-136` | API pour la référence, Generative AI pour l'usage, Python en trois lignes |
-| La boucle de conversation | `guides/generative-ai.md:79-92`, `guides/conversation.md` | Generative AI fusionné |
+| La boucle de conversation | `guides/generative-ai.md:79-92`, `guides/in-a-conversation.md` | Generative AI fusionné |
 | « How it fits together » | `guides/index.md:127-139`, `guides/generative-ai.md:9-27`, `guides/api.md:5-30` | API |
 | Versions et épinglage | `guides/install.md:110-115`, `guides/platform.md:142-174`, `README.md:88-97`, en-tête de `CHANGELOG.md` | Install and versions |
 | Docusaurus | `guides/docs-pages.md:29-149`, `examples/docusaurus-site.md` | Une section courte de Static page, qui renvoie vers l'exemple |
@@ -296,7 +296,7 @@ Règle pour les pages fusionnées : un tableau par produit (« choisissez X si�
 | « Pas encore essayé dans un client MCP » | `guides/mcp-apps.md:108,117`, `examples/mcp-app.md:19`, `examples/README.md:75`, `compare/assistants.md:61`, `examples/mcp-app/README.md:61` | MCP Apps, une fois |
 | Markdoc et Evidence | `compare/generative-ui.md:74-190`, `compare/evidence.md:116-133`, `guides/generative-ui-catalogs.md:192-255` | Le guide des catalogues ; une ligne dans les comparaisons |
 | Cube comme moteur | `compare/cube.md:12-26`, `guides/cube.md` | Guide |
-| Streamlit | `guides/python.md:37-70`, `guides/conversation.md:111`, `compare/streamlit.md`, `examples/streamlit-basic/README.md` | Guide Python |
+| Streamlit | `guides/python.md:37-70`, `guides/in-a-conversation.md:111`, `compare/streamlit.md`, `examples/streamlit-basic/README.md` | Guide Python |
 | Le pitch (moteur, LLM, sécurité, cas en production, trois setups) | `index.md`, `README.md`, `guides/index.md`, `compare/index.md:22-30` | Accueil ; le README le résume |
 
 ### Contradictions et phrases périmées

@@ -4,6 +4,6 @@
 
 An MCP server in Python whose answers are dashboards in Claude or ChatGPT.
 
-[Open live](../guides/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
+[Open live](../reference/mcp-apps.md#run-the-example){ .md-button .md-button--primary } [How it is built](../examples/code/server.md){ .md-button }
 </div>
 </div>

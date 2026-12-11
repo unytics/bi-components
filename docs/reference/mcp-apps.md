@@ -1,8 +1,10 @@
 # MCP Apps: a dashboard in the conversation
 
+The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a Claude artifact that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
-This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the [sandbox setup](../guides/sandbox.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/python.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`).
 
 For the model as a whole, frozen figures in the conversation, live dashboards in artifacts, and who answers the queries in each place, read [Conversations and artifacts](conversations-and-artifacts.md) first.
 
@@ -78,7 +80,7 @@ app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
 ```
 
-The parts that come from the package: `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `validate_spec`, `check_view`, `answer_batch` and the engine of a [file of measures](measures-and-sql.md#a-file-of-measures) on DuckDB.
+The parts that come from the package: `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `validate_spec`, `check_view`, `answer_batch` and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
 
 ??? example "`tools.py`: the MCP server"
 
@@ -179,7 +181,7 @@ When the person asks to save the artifact, the model calls `save_artifact({ titl
 
 ## Security
 
-The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](security.md). Four things are particular to MCP Apps.
+The dashboard is written by a model: it is untrusted code, as in the [sandbox setup](../guides/security.md). Four things are particular to MCP Apps.
 
 **The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
 

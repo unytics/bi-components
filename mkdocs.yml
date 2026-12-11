@@ -48,7 +48,7 @@ nav:
       - AI SDK · sandbox: examples/code/ai-sdk.md
       - Open WebUI · sandbox: examples/code/open-webui.md
       # The page of the example is a section of the guide
-      - MCP App · sandbox: https://unytics.io/bi-components/guides/mcp-apps/#run-the-example
+      - MCP App · sandbox: https://unytics.io/bi-components/reference/mcp-apps/#run-the-example
       - Claude artifact · sandbox: examples/claude-artifact.md
       - Generative UI · static: examples/generative-ui/README.md
   - Guides:
@@ -63,10 +63,8 @@ nav:
       - Connect Cube, MetricFlow, dbt, Supabase: guides/connect.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
+      - In a conversation: guides/in-a-conversation.md
       - Evaluations and observability: guides/evals.md
-      - A2UI, json-render and Markdoc catalogs: guides/generative-ui-catalogs.md
-      - Conversations and artifacts: guides/conversations-and-artifacts.md
-      - MCP Apps, in Claude or ChatGPT: guides/mcp-apps.md
     - In your apps:
       - React, Vue, Svelte: guides/frameworks.md
       - Python, FastAPI, Streamlit: guides/python.md
@@ -83,6 +81,11 @@ nav:
     - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
     - Supabase: reference/supabase.md
     - Write a connector: reference/write-a-connector.md
+    - Dashboards written by a model: reference/generative-ai.md
+    - MCP Apps: reference/mcp-apps.md
+    - Conversations and artifacts: reference/conversations-and-artifacts.md
+    - Generative UI catalogs: reference/generative-ui-catalogs.md
+    - Evaluations and observability: reference/evals.md
     - Install and versions: guides/install.md
   - Compare:
     - When to use something else: compare/index.md
@@ -151,7 +154,7 @@ plugins:
         examples/ai-sdk.md: examples/code/ai-sdk.md
         examples/open-webui.md: examples/code/open-webui.md
         examples/github-stars.md: examples/conference-proposals.md#github-stars
-        examples/mcp-app.md: guides/mcp-apps.md#run-the-example
+        examples/mcp-app.md: reference/mcp-apps.md#run-the-example
         # Merged guides of the engine: their page leads to the section that holds them
         guides/contract.md: reference/query-contract.md#the-contract
         guides/conformance.md: reference/query-contract.md#test-your-engine
@@ -176,8 +179,11 @@ plugins:
         compare/cube.md: compare/embedded-analytics.md#cube-cloud
         compare/streamlit.md: guides/python.md#streamlit-alone-or-with-bi-components
         # Merged guides of the AI and of the apps
-        guides/conversation.md: guides/generative-ai.md#the-conversation-loop
-        guides/observability.md: guides/evals.md#observability
+        guides/conversation.md: reference/generative-ai.md#the-conversation-loop
+        guides/observability.md: reference/evals.md#observability
+        guides/mcp-apps.md: guides/in-a-conversation.md
+        guides/conversations-and-artifacts.md: guides/in-a-conversation.md
+        guides/generative-ui-catalogs.md: reference/generative-ui-catalogs.md
         guides/layout.md: guides/customization.md#layout
         guides/docs-pages.md: guides/frameworks.md#charts-in-your-docs
 extra_css:

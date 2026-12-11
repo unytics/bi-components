@@ -116,11 +116,11 @@ Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects se
 
 -   **Made for LLMs**
 
-    A short vocabulary a model writes well, a [validator](guides/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/sandbox.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
+    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sandbox](guides/sandbox.md) for what it writes. Names of measures, or [direct SQL](guides/measures-and-sql.md#direct-sql) on the tables you expose.
 
 -   **In the apps you already have**
 
-    Streamlit, React, Vue, a plain page, your [documentation](guides/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/mcp-apps.md): the same tags everywhere, one script, no build.
+    Streamlit, React, Vue, a plain page, your [documentation](guides/frameworks.md#charts-in-your-docs) (this site's pages hold live dashboards), or [Claude and ChatGPT through MCP Apps](guides/in-a-conversation.md): the same tags everywhere, one script, no build.
 
 </div>
 

@@ -1,5 +1,5 @@
 // Observability: the events a Host (`onEvent` of embedDashboard) and a <source-api> page (`bic:event`) give
-// the application, to log them. See docs/guides/evals.md (Observability).
+// the application, to log them. See docs/reference/evals.md (Observability).
 //
 //   { type: 'query', time: '2026-12-08T09:15:02.120Z', dashboard: 'sales-42', mode: 'semantic',
 //     measures: ['revenue'], dimensions: ['region'], filters: ['store_code'], row_count: 12, duration_ms: 84 }

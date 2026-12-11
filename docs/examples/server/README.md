@@ -6,7 +6,7 @@ One FastAPI app, one container, one Cloud Run service. It serves the **playgroun
 
 ## What it is for
 
-A model that answers with figures and dashboards, with every query checked by your server and the rights of whoever looks. How the MCP App works, how to connect Claude or ChatGPT, and its security model: [MCP Apps](https://unytics.io/bi-components/guides/mcp-apps/). The model as a whole: [Conversations and artifacts](https://unytics.io/bi-components/guides/conversations-and-artifacts/).
+A model that answers with figures and dashboards, with every query checked by your server and the rights of whoever looks. How the MCP App works, how to connect Claude or ChatGPT, and its security model: [MCP Apps](https://unytics.io/bi-components/guides/in-a-conversation/). The model as a whole: [Conversations and artifacts](https://unytics.io/bi-components/guides/in-a-conversation/).
 
 ## How it works
 

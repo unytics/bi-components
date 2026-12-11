@@ -32,10 +32,10 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **Pivots and totals.** The total of a margin rate is not the sum of the rates: the engine must compute it. A home-made table usually sums what it received.
 - **Exports.** CSV, Excel with real numbers, a PNG, a page that prints on A4. Each one is a day, with edge cases (a cell that starts with `=` is a formula in Excel).
 - **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
-- **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../guides/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
+- **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
 - **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/sandbox.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
-- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/mcp-apps.md).
-- **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../guides/generative-ai.md#the-system-prompt) keeps one grammar.
+- **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/in-a-conversation.md).
+- **Ten apps.** The second app copies the components, and by the fifth there are three bar charts, and the prompt describes one that no longer exists. A library with a [reference generated from its code](../reference/generative-ai.md#the-system-prompt) keeps one grammar.
 
 ### When to build it yourself
 
@@ -50,7 +50,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **Several apps need dashboards.** BI Components started as a conversational interface inside an existing Streamlit app, used by thousands of people in the stores and at the headquarters of a large retail network, on a custom engine that runs some queries on Snowflake and others on DuckDB. The same tags then served the other teams building business apps: they did not each write a chart library.
 - **The people looking have no account on the warehouse.** Your server answers, with their rights. The browser holds no credential, and the model writes no query.
 
-With BI Components you still write the engine (or connect yours: [Your metrics engine](../guides/query-engine.md)), the rights, the prompt around the [components reference](../guides/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
+With BI Components you still write the engine (or connect yours: [Your metrics engine](../guides/query-engine.md)), the rights, the prompt around the [components reference](../reference/generative-ai.md#the-system-prompt), and the page around the dashboard. You do not write the layer in between.
 
 ## A chart written by the model { #a-chart-written-by-the-model }
 
@@ -88,7 +88,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
 - **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/sandbox.md).
-- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/mcp-apps.md).
+- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/in-a-conversation.md).
 
 ### When to use which
 

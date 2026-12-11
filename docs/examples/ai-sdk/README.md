@@ -1,6 +1,6 @@
 # AI SDK · sandbox
 
-A chat in Next.js on the [Vercel AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel this year": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](https://unytics.io/bi-components/guides/generative-ai/#json-instead-of-html), the tool checks it, and the page draws it with `embedDashboard`. A dashboard with errors goes back to the model, which corrects it.
+A chat in Next.js on the [Vercel AI SDK](https://ai-sdk.dev). Ask "revenue by country and by channel this year": the model calls the tool `showDashboard` with a dashboard in the [JSON form of the tags](https://unytics.io/bi-components/reference/generative-ai/#json-instead-of-html), the tool checks it, and the page draws it with `embedDashboard`. A dashboard with errors goes back to the model, which corrects it.
 
 [Open live](https://unytics.io/bi-components/examples/ai-sdk/live), with recorded answers. [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk) · [All examples](https://unytics.io/bi-components/examples/)
 

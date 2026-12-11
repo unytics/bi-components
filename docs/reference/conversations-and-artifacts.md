@@ -1,5 +1,7 @@
 # Conversations and artifacts
 
+The guide: [In a conversation](../guides/in-a-conversation.md). This page holds the detail.
+
 An assistant that answers with figures needs two things: figures it has read, frozen in the conversation, and dashboards that stay live for whoever opens them. BI Components does both with the same tags. This page explains the model as a whole; [MCP Apps](mcp-apps.md) gives the details of the server, and [A live dashboard in a Claude artifact](../examples/claude-artifact.md) the smallest artifact.
 
 ## One HTML for every place
@@ -30,7 +32,7 @@ The page names no source. `bi-components.js` sees `window.claude.use` and instal
 
 **Saved in your application.** When the person asks, the model calls `save_artifact` with the same HTML. The server checks it as a live dashboard (no `table="q_..."`, no date written in the SQL of a view), keeps it with a version, and serves at `/artifacts/{id}` a Host page that shows it with `embedDashboard`, in a sandboxed frame: the scripts the model wrote run there, as in a Claude artifact, with no access to the server's origin, cookies or API. The Host answers the queries of the frame through `/api/queries`, the same function as `run_queries`, with the rights of whoever opens the page; the SQL of a `<source-view>` stays in the Host, which sends it with each query on the view.
 
-**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](sandbox.md).
+**In your own application**, a dashboard written by a model goes in `embedDashboard`: one sandboxed iframe with no network, whose queries the Host answers (`resolveQuery`), with the session of the page. See the [sandbox setup](../guides/sandbox.md).
 
 ## In your page: the playground
 
@@ -40,7 +42,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/) is this 
 - **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
 - **One look.** The playground, the page `/artifacts/{id}` and your own Host link `conversation.css` (the thread, the visual cards, the panel), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
 
-**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python.md#visual).
+**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](../guides/python.md#visual).
 
 Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/code/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
 
@@ -75,7 +77,7 @@ The source tags are described in [Components](../components.md#data-sources).
 - **Only the server writes the figures of the conversation**; an entry of state written by the model is removed, and a visual never queries.
 - **A saved artifact runs its scripts in a sandboxed frame only**: its page is a Host that holds the HTML as escaped JSON, never as markup, and shows it with `embedDashboard`; the frame has an opaque origin and no network.
 
-More in [MCP Apps, Security](mcp-apps.md#security) and the [security model](security.md).
+More in [MCP Apps, Security](mcp-apps.md#security) and the [security model](../guides/security.md).
 
 ## Known limits
 

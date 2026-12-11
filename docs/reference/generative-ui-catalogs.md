@@ -1,6 +1,8 @@
 # A2UI, json-render and Markdoc catalogs
 
-An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](backend.md), or a file). The agent never writes a figure.
+The guide: [Generative AI](../guides/generative-ai.md). This page holds the detail.
+
+An agent built on [A2UI](https://a2ui.org) or [json-render](https://json-render.dev) places components from a catalog. BI Components ships a catalog for each: charts, key figures, tables and filters that the agent places by naming measures and dimensions. Your engine computes the figures, through the connection your application gives (a [`<source-api>`](../guides/backend.md), or a file). The agent never writes a figure.
 
 === "A2UI 1.0"
 
@@ -55,7 +57,7 @@ const catalog = a2uiCatalog({ catalogId: 'https://example.com/catalogs/sales.jso
 
 `catalog` is an A2UI catalog document: `catalogId`, `instructions`, and one JSON Schema per component. Give it to your agent as any catalog: `Catalog.fromJson(catalog)` with `@a2ui/agent`, or the `instructions` in your own prompt.
 
-- **`measures`** is the JSON of a [file of measures](measures-and-sql.md#a-file-of-measures). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ metrics, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
+- **`measures`** is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ metrics, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
 - **`catalogId`**: give your own with your measures. The catalog is a contract, and yours is no longer the generic one.
 - Without options, it is the generic catalog: `bi-components/a2ui/catalog.json` in the package, and [online](https://unytics.io/bi-components/dist/bi-components.catalog.json) at its `catalogId`. Its instructions end with `{{DATA_DICTIONARY}}`, for you to replace.
 
@@ -70,7 +72,7 @@ if (!result.ok) {
 }
 ```
 
-`validateA2ui` reads the surfaces of the messages (`createSurface`, `updateComponents`, `deleteSurface`), turns each one into the [JSON form](api.md#the-json-form) of the tags and runs the validator on it. Each problem names the component the agent wrote, in the words of the catalog:
+`validateA2ui` reads the surfaces of the messages (`createSurface`, `updateComponents`, `deleteSurface`), turns each one into the [JSON form](../guides/api.md#the-json-form) of the tags and runs the validator on it. Each problem names the component the agent wrote, in the words of the catalog:
 
 ``` text
 The components have problems. Fix them and send the components again:
@@ -80,7 +82,7 @@ The components have problems. Fix them and send the components again:
 
 Components of other catalogs (a `Text`, a `Row` of the basic catalog) are left to them; what they hold is checked. For charts side by side, keep the `Row` of the basic catalog, or `span` on the grid of the `Dashboard`: the catalog has no row of its own, as `<bi-row>` is layout, not a component. `a2uiToDashboardJson(messages)` gives the JSON form alone, for `dashboardToHtml` or a Python backend.
 
-The validator runs in your agent and in the browser. It is a first line: your engine, on the server, decides what is answered, with the rights of the viewer. See [Security](security.md).
+The validator runs in your agent and in the browser. It is a first line: your engine, on the server, decides what is answered, with the rights of the viewer. See [Security](../guides/security.md).
 
 ### The renderer
 
@@ -181,7 +183,7 @@ const { registry, handlers } = biRegistry(catalog, {
 </JSONUIProvider>
 ```
 
-Each element is drawn by the [React component](frameworks.md) of its tag. The `Dashboard` renders the connection. `biRegistryComponents()` gives the render functions alone, to spread in a registry of your own.
+Each element is drawn by the [React component](../guides/frameworks.md) of its tag. The `Dashboard` renders the connection. `biRegistryComponents()` gives the render functions alone, to spread in a registry of your own.
 
 When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }` to the state at `/dashboard` and emits `filterChange`. The agent binds it to an action of your catalog:
 
@@ -219,8 +221,8 @@ const html = Markdoc.renderers.html(Markdoc.transform(Markdoc.parse(source), con
 Each tag renders as its element: `{% bar-chart ... /%}` becomes `<bar-chart measure="revenue, orders" by="country" horizontal></bar-chart>`, which `bi-components.js` draws. The React renderer of Markdoc works too: the elements are custom elements.
 
 - **What Markdoc adds to HTML**: `true` and `false` for the attributes written alone (`horizontal=true`, `compare=true`), lists (`measure=["revenue", "orders"]`), and `params={scope: "like_for_like"}` for `param-scope`. A `{% tab-group %}` makes a tab of each heading in it. The SQL of a `{% source-view %}` goes in a code block between its two tags.
-- **What it takes away**: HTML. Markdoc shows `<script>` as text, so a Markdoc page has no [custom chart](custom-charts.md) and runs no code of its author.
-- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](sandbox.md).
+- **What it takes away**: HTML. Markdoc shows `<script>` as text, so a Markdoc page has no [custom chart](../guides/custom-charts.md) and runs no code of its author.
+- **Every tag**, unlike the catalogs above: the sources and the attributes that take SQL too. A Markdoc page is often written by its author, as an HTML page is. When a model writes it for a viewer, check it with `setup: 'sandbox'` and show the HTML in [`embedDashboard`](../guides/sandbox.md).
 
 ### Check a page
 
@@ -241,7 +243,7 @@ Markdoc checks the attributes first, with the types and choices of the manifest:
 {% bar-chart measure="revenue" group-by="country" horizontal="yes" /%}
 ```
 
-gives, with the [file of measures](measures-and-sql.md#a-file-of-measures) of the examples:
+gives, with the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) of the examples:
 
 ``` text
 line 5: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
@@ -249,7 +251,7 @@ line 7: Invalid attribute: 'group-by'. Did you mean 'by'?
 line 7: Attribute 'horizontal' must be type of 'Boolean'
 ```
 
-`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](api.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](measures-and-sql.md#a-file-of-measures), as for the catalogs. Give `config` when yours has tags of its own.
+`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](../guides/api.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), as for the catalogs. Give `config` when yours has tags of its own.
 
 The config is written from the [manifest](generative-ai.md#the-system-prompt), as the catalogs are. `bi-components/markdoc/schema.json` is the same schema as JSON, without functions, for an editor or a tool in another language.
 
@@ -261,7 +263,7 @@ Three pages of this site, with no agent and no key, ask the same questions in ea
 
 ## Limits
 
-- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](sandbox.md), one frame each.
+- **One connection per page.** The components of every surface ask the engine of the last `Dashboard` shown. Several dashboards with their own filters in one conversation: use [`embedDashboard`](../guides/sandbox.md), one frame each.
 - **The web only.** The elements are Web Components on ECharts. The Flutter, SwiftUI and Jetpack Compose renderers of A2UI cannot draw them natively; they need a web view.
 - **No figures in the message.** A component that draws data the agent sends is not in these catalogs on purpose. If your agent has rows from a tool, a chart of the framework is the right tool.
 - **Props are literals.** A2UI data bindings (`{ "@path": ... }`) and json-render `$state` expressions are resolved by the frameworks before the components get them, but the validator checks what the agent wrote: give measures and dimensions as names.

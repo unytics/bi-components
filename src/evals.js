@@ -7,7 +7,7 @@
 //   const row = caseResult({ ... }); const table = markdownTable(summary(rows), rows);
 //
 // A case is checked on the queries its dashboard sends, never on the text of its HTML: two dashboards that
-// ask the engine the same thing are the same answer, whatever their tags and attributes. See docs/guides/evals.md.
+// ask the engine the same thing are the same answer, whatever their tags and attributes. See docs/reference/evals.md.
 import { extractHtml } from './conversation.js';
 
 // About four characters per token in English for an LLM tokenizer: an estimate, the same for every model.

@@ -60,7 +60,7 @@ npm install bi-components
 There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<source-api>` is `SourceApi`.
 
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
-- **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
+- **Types.** Each prop has the type and the description of its attribute, from the [manifest](../reference/generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
 - **ECharts** is loaded when the first chart renders, from jsDelivr unless you serve it: see [Install](#install) below.
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
@@ -69,7 +69,7 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 |---|---|
 | `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
 | `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
-| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](../reference/evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
 | `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
 | Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
 
@@ -413,4 +413,4 @@ A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components o
 {% bar-chart measure="revenue" by="country" horizontal=true /%}
 ```
 
-Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](../reference/generative-ui-catalogs.md#markdoc).

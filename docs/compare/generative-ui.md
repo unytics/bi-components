@@ -51,15 +51,15 @@ What the BI Components catalog brings to these frameworks: a query described rat
 - **A2UI**: `bi-components/a2ui` is an A2UI 1.0 catalog, one component per tag and a `Dashboard` that holds the connection to your engine, drawn by the Lit, React and Angular renderers next to the basic catalog.
 - **json-render**: `bi-components/json-render` gives the Zod definitions of the same components, rules for `catalog.prompt()`, and a React registry, to spread into your catalog.
 - **Markdoc**: `bi-components/markdoc` is a Markdoc config where every tag is a Markdoc tag: `{% bar-chart measure="revenue" by="country" /%}` renders as `<bar-chart measure="revenue" by="country">`, and `validateMarkdoc` runs Markdoc's checks, then the validator.
-- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../guides/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
-- **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../guides/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
-- **In an assistant**, the same tags are shown by [MCP Apps](../guides/mcp-apps.md), which A2UI and CopilotKit also support.
+- **The AI SDK**: a tool `showDashboard` takes the dashboard in its [JSON form](../reference/generative-ai.md#json-instead-of-html), returns the validator's errors to the model, or the dashboard, drawn with [`embedDashboard`](../guides/sandbox.md). See the [example](../examples/code/ai-sdk.md).
+- **CopilotKit**: the same, as a frontend tool; see [the code in Generative AI](../reference/generative-ai.md#json-instead-of-html). Since AG-UI carries A2UI, a CopilotKit agent can also send surfaces of the A2UI catalog.
+- **In an assistant**, the same tags are shown by [MCP Apps](../guides/in-a-conversation.md), which A2UI and CopilotKit also support.
 
-The [catalogs guide](../guides/generative-ui-catalogs.md) has the code. See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), the same questions in the three.
+The [catalogs guide](../reference/generative-ui-catalogs.md) has the code. See them live, with no key: a recorded conversation [in A2UI](../examples/generative-ui/a2ui.html), [in json-render](../examples/generative-ui/json-render.html) and [in Markdoc](../examples/generative-ui/markdoc.html), the same questions in the three.
 
 ## Markdoc { #markdoc }
 
-Markdoc describes a page as text, where A2UI and json-render describe an interface as JSON. It is better than HTML when **people** write the page: it reads as a document, it has what a long report needs, its parser has a real schema with errors per line, and a Markdoc page cannot hold a script, so there is nothing to sandbox. Markdoc tags mean something only to the config that defines them; BI Components tags are HTML and work in any page with no parser. With `bi-components/markdoc` you get both: see [Markdoc](../guides/generative-ui-catalogs.md#markdoc) in the catalogs guide. Evidence, which writes its pages in Markdoc with SQL in them, is compared in [Reports as code](reports-as-code.md#evidence).
+Markdoc describes a page as text, where A2UI and json-render describe an interface as JSON. It is better than HTML when **people** write the page: it reads as a document, it has what a long report needs, its parser has a real schema with errors per line, and a Markdoc page cannot hold a script, so there is nothing to sandbox. Markdoc tags mean something only to the config that defines them; BI Components tags are HTML and work in any page with no parser. With `bi-components/markdoc` you get both: see [Markdoc](../reference/generative-ui-catalogs.md#markdoc) in the catalogs guide. Evidence, which writes its pages in Markdoc with SQL in them, is compared in [Reports as code](reports-as-code.md#evidence).
 
 ## Catalog or sandbox
 
