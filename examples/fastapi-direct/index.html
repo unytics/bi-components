@@ -3335,8 +3335,7 @@
   
 
 
-<h1 id="a-dashboard-on-a-fastapi-backend">A dashboard on a FastAPI backend<a class="headerlink" href="#a-dashboard-on-a-fastapi-backend" title="Permanent link">¶</a></h1>
-<p><span class="setup__tag">1 · B: you write, your server answers</span></p>
+<h1 id="a-dashboard-on-a-fastapi-backend">A dashboard on a FastAPI backend<a class="headerlink" href="#a-dashboard-on-a-fastapi-backend" title="Permanent link">¶</a></h1><div class="ex-head"><p class="ex-head__setup"><span class="ex-setup"><span class="ex-setup__code">1 · B</span><a class="ex-setup__guide" href="../../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../../guides/your-server/">B · Your server</a></span></p><a class="ex-head__shot" href="#dashboard"><img src="../../assets/examples/fastapi.jpg" alt="The dashboard answered by the FastAPI server. Live on this page" width="1200" height="750"><span class="ex-head__open" aria-hidden="true">Live on this page</span></a></div>
 <p>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a> · <a href="../../guides/your-server/">Guide</a></p>
 <p>No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one <code>POST</code> per batch, and draw its answers. They name measures and dimensions (no <code>table</code> attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the <a href="https://unytics.io/bi-components/examples/playground/">playground</a>, used as it is.</p>
 <p>This server answers named measures only. An endpoint can also accept SQL expressions written in the page (<code>table="orders" measure="sum(revenue)"</code>), checked then turned into SQL by the server, and queries it holds by their names: see <a href="../../reference/query-contract/#one-endpoint-for-the-three-kinds">SQL expressions and named queries</a>.</p>
@@ -3360,7 +3359,7 @@
   }
 </script>
 
-<div class="bic-toolbar">
+<div class="bic-toolbar" id="dashboard">
   <label>Viewing as
     <select id="profile">
       <option value="global_hq">Global HQ: every country</option>

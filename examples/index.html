@@ -3319,13 +3319,13 @@
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¶</a></h1>
 <p>Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (<code>data/orders.csv</code>) and one <a href="../guides/measures-and-sql/#a-file-of-measures">file of measures</a> (<code>data/measures.json</code>). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: <a href="assemble/">Assemble yours</a> shows each piece.</p>
-<p>Each card says who writes the tags, 1 you, 2 a model in your app, 3 Claude or ChatGPT, and who answers, A a file, B your server, C a hosted engine: the two questions of <a href="../guides/">Get started</a>.</p>
+<p>Each card answers the two questions of <a href="../guides/">Get started</a>, who writes the tags and who answers the queries, with a code followed by the guide of each answer.</p>
 <h2 id="start">Start<a class="headerlink" href="#start" title="Permanent link">¶</a></h2>
 <div class="ex-cards">
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/playground/"><img alt="Playground" loading="lazy" src="../assets/examples/playground.jpg#only-light" /><img alt="Playground" loading="lazy" src="../assets/examples/playground-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Playground</strong> <span class="ex-card__tag">2 · B</span></p>
+<p><strong>Playground</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open live</a> <a class="md-button" href="code/server/">How it is built</a></p>
 </div>
@@ -3333,7 +3333,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/sales-dashboard/"><img alt="Sales dashboard" loading="lazy" src="../assets/examples/sales-dashboard.jpg#only-light" /><img alt="Sales dashboard" loading="lazy" src="../assets/examples/sales-dashboard-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Sales dashboard</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Sales dashboard</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>One HTML file on a CSV file: score cards, charts, a table, filters, light and dark.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sales-dashboard/">Open live</a> <a class="md-button" href="code/sales-dashboard/">How it is built</a></p>
 </div>
@@ -3341,7 +3341,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/metrics-explorer/"><img alt="Metrics explorer" loading="lazy" src="../assets/examples/metrics-explorer.jpg#only-light" /><img alt="Metrics explorer" loading="lazy" src="../assets/examples/metrics-explorer-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Metrics explorer</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Metrics explorer</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>One tag that explores every measure of a file of measures, by every dimension.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/metrics-explorer/">Open live</a> <a class="md-button" href="code/metrics-explorer/">How it is built</a></p>
 </div>
@@ -3351,14 +3351,14 @@
 <div class="ex-cards">
 <div class="ex-card ex-card--text">
 <div class="ex-card__body">
-<p><strong>An MCP App</strong> <span class="ex-card__tag">3 · B</span></p>
+<p><strong>An MCP App</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">3 · B</span><a class="ex-setup__guide" href="../guides/claude-chatgpt/">3 · Claude and ChatGPT</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>An MCP server in Python whose answers are dashboards in Claude or ChatGPT.</p>
 <p><a class="md-button md-button--primary" href="../guides/claude-chatgpt/#1-connect-a-client">Open live</a> <a class="md-button" href="code/server/">How it is built</a></p>
 </div>
 </div>
 <div class="ex-card ex-card--text">
 <div class="ex-card__body">
-<p><strong>A Claude artifact</strong> <span class="ex-card__tag">3 · B</span></p>
+<p><strong>A Claude artifact</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">3 · B</span><a class="ex-setup__guide" href="../guides/claude-chatgpt/">3 · Claude and ChatGPT</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>The page Claude writes for a dashboard to explore, answered by the MCP connector of whoever opens it.</p>
 <p><a class="md-button md-button--primary" href="../reference/claude-artifacts/">Open live</a> <a class="md-button" href="code/server/">How it is built</a></p>
 </div>
@@ -3366,7 +3366,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/ai-sdk/live"><img alt="Vercel AI SDK" loading="lazy" src="../assets/examples/ai-sdk.jpg#only-light" /><img alt="Vercel AI SDK" loading="lazy" src="../assets/examples/ai-sdk-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Vercel AI SDK</strong> <span class="ex-card__tag">2 · B</span></p>
+<p><strong>Vercel AI SDK</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>A Next.js chat: a tool checks the dashboard, the page draws it in a sandboxed frame.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/ai-sdk/live">Open live</a> <a class="md-button" href="code/ai-sdk/">How it is built</a></p>
 </div>
@@ -3374,7 +3374,7 @@
 <div class="ex-card">
 <p><a href="code/open-webui/"><img alt="Open WebUI" loading="lazy" src="../assets/open-webui.png" /></a></p>
 <div class="ex-card__body">
-<p><strong>Open WebUI</strong> <span class="ex-card__tag">2 · B</span></p>
+<p><strong>Open WebUI</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>The open-source chat, with any model: a tool server checks the dashboard and shows it.</p>
 <p><a class="md-button md-button--primary" href="code/open-webui/">Open live</a> <a class="md-button" href="code/open-webui/">How it is built</a></p>
 </div>
@@ -3382,7 +3382,7 @@
 <div class="ex-card">
 <p><a href="generative-ui/"><img alt="A2UI, json-render, Markdoc" loading="lazy" src="../assets/examples/generative-ui.jpg#only-light" /><img alt="A2UI, json-render, Markdoc" loading="lazy" src="../assets/examples/generative-ui-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>A2UI, json-render, Markdoc</strong> <span class="ex-card__tag">2 · A</span></p>
+<p><strong>A2UI, json-render, Markdoc</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · A</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>One recorded conversation in three formats of generative UI, each reply checked by the validator.</p>
 <p><a class="md-button md-button--primary" href="generative-ui/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">How it is built</a></p>
 </div>
@@ -3393,7 +3393,7 @@
 <div class="ex-card">
 <p><a href="https://opendata.unytics.io"><img alt="Open Data Analytics" loading="lazy" src="../assets/examples/open-data-analytics.jpg#only-light" /><img alt="Open Data Analytics" loading="lazy" src="../assets/examples/open-data-analytics-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Open Data Analytics</strong> <span class="ex-card__tag">2 · A</span></p>
+<p><strong>Open Data Analytics</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · A</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>A complete app in production: dashboards on public data, each in a sandboxed frame, its files queried in the browser by DuckDB-WASM, one page to the next without reloading. Public data, not the orders of the other examples.</p>
 <p><a class="md-button md-button--primary" href="https://opendata.unytics.io">Open live</a> <a class="md-button" href="https://github.com/unytics/open-data-analytics#readme">How it is built</a></p>
 </div>
@@ -3404,7 +3404,7 @@
 <div class="ex-card">
 <p><a href="fastapi-direct/"><img alt="FastAPI" loading="lazy" src="../assets/examples/fastapi.jpg#only-light" /><img alt="FastAPI" loading="lazy" src="../assets/examples/fastapi-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>FastAPI</strong> <span class="ex-card__tag">1 · B</span></p>
+<p><strong>FastAPI</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · B</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.</p>
 <p><a class="md-button md-button--primary" href="fastapi-direct/">Open live</a> <a class="md-button" href="code/fastapi-sandbox/">How it is built</a></p>
 </div>
@@ -3412,7 +3412,7 @@
 <div class="ex-card">
 <p><a href="cube/"><img alt="Cube" loading="lazy" src="../assets/examples/cube.jpg#only-light" /><img alt="Cube" loading="lazy" src="../assets/examples/cube-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Cube</strong> <span class="ex-card__tag">1 · B, C</span></p>
+<p><strong>Cube</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · B, C</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a><a class="ex-setup__guide" href="../guides/semantic-layers/">C · Semantic layers and hosted engines</a></span></p>
 <p>The page asks Cube with a token per viewer; or your backend asks Cube for it.</p>
 <p><a class="md-button md-button--primary" href="cube/">Open live</a> <a class="md-button" href="code/cube/">How it is built</a></p>
 </div>
@@ -3420,7 +3420,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/supabase/"><img alt="Supabase" loading="lazy" src="../assets/examples/supabase.jpg#only-light" /><img alt="Supabase" loading="lazy" src="../assets/examples/supabase-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Supabase</strong> <span class="ex-card__tag">1 · C</span></p>
+<p><strong>Supabase</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · C</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/semantic-layers/">C · Semantic layers and hosted engines</a></span></p>
 <p>Two accounts on a live project: Postgres row-level security reads the store from the token.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/supabase/">Open live</a> <a class="md-button" href="code/supabase/">How it is built</a></p>
 </div>
@@ -3428,7 +3428,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/"><img alt="A model-written dashboard, on named measures" loading="lazy" src="../assets/examples/sandbox-semantic-layer.jpg#only-light" /><img alt="A model-written dashboard, on named measures" loading="lazy" src="../assets/examples/sandbox-semantic-layer-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>A model-written dashboard, on named measures</strong> <span class="ex-card__tag">2 · B</span></p>
+<p><strong>A model-written dashboard, on named measures</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>The smallest Host to read: generated dashboards, a hostile one, profiles, and the messages between frame and Host.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/">Open live</a> <a class="md-button" href="code/sandbox-semantic-layer/">How it is built</a></p>
 </div>
@@ -3436,7 +3436,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/"><img alt="A model-written dashboard, with direct SQL" loading="lazy" src="../assets/examples/sandbox-direct-queries.jpg#only-light" /><img alt="A model-written dashboard, with direct SQL" loading="lazy" src="../assets/examples/sandbox-direct-queries-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>A model-written dashboard, with direct SQL</strong> <span class="ex-card__tag">2 · A</span></p>
+<p><strong>A model-written dashboard, with direct SQL</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · A</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>SQL expressions checked by the Host, then run by DuckDB-WASM in the page.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">Open live</a> <a class="md-button" href="code/sandbox-direct-queries/">How it is built</a></p>
 </div>
@@ -3444,7 +3444,7 @@
 <div class="ex-card">
 <p><a href="conference-proposals/"><img alt="Data from any API" loading="lazy" src="../assets/examples/conference-proposals.jpg#only-light" /><img alt="Data from any API" loading="lazy" src="../assets/examples/conference-proposals-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Data from any API</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Data from any API</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>Two JSON APIs read by the page: nested JSON made flat by a SQL view, rows fetched by a script.</p>
 <p><a class="md-button md-button--primary" href="conference-proposals/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/conference-proposals.md">How it is built</a></p>
 </div>
@@ -3455,7 +3455,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/react-sandbox/"><img alt="React" loading="lazy" src="../assets/examples/react.jpg#only-light" /><img alt="React" loading="lazy" src="../assets/examples/react-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>React</strong> <span class="ex-card__tag">1 · A, 2 · B</span></p>
+<p><strong>React</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A, 2 · B</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app on the FastAPI server.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/react-sandbox/">Open live</a> <a class="md-button" href="code/react-static/">How it is built</a></p>
 </div>
@@ -3463,7 +3463,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/vue-static/"><img alt="Vue" loading="lazy" src="../assets/examples/vue.jpg#only-light" /><img alt="Vue" loading="lazy" src="../assets/examples/vue-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Vue</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Vue</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>The same dashboard in Vue 3, with bi-components/vue.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/vue-static/">Open live</a> <a class="md-button" href="code/vue-static/">How it is built</a></p>
 </div>
@@ -3471,7 +3471,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/svelte-static/"><img alt="Svelte" loading="lazy" src="../assets/examples/svelte.jpg#only-light" /><img alt="Svelte" loading="lazy" src="../assets/examples/svelte-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Svelte</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Svelte</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>The same dashboard in SvelteKit: the tags as they are, no wrapper.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/svelte-static/">Open live</a> <a class="md-button" href="code/svelte-static/">How it is built</a></p>
 </div>
@@ -3479,7 +3479,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/docusaurus/"><img alt="Docusaurus" loading="lazy" src="../assets/examples/docusaurus.jpg#only-light" /><img alt="Docusaurus" loading="lazy" src="../assets/examples/docusaurus-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Docusaurus</strong> <span class="ex-card__tag">1 · A</span></p>
+<p><strong>Docusaurus</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../guides/on-a-file/">A · On a file</a></span></p>
 <p>Metrics documentation: each page says what a measure means, and shows it.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/docusaurus/">Open live</a> <a class="md-button" href="code/docusaurus/">How it is built</a></p>
 </div>
@@ -3487,7 +3487,7 @@
 <div class="ex-card">
 <p><a href="https://unytics.io/bi-components/examples/streamlit/"><img alt="Streamlit" loading="lazy" src="../assets/examples/streamlit.jpg#only-light" /><img alt="Streamlit" loading="lazy" src="../assets/examples/streamlit-dark.jpg#only-dark" /></a></p>
 <div class="ex-card__body">
-<p><strong>Streamlit</strong> <span class="ex-card__tag">2 · B</span></p>
+<p><strong>Streamlit</strong> <span class="ex-setup ex-setup--card"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../guides/your-server/">B · Your server</a></span></p>
 <p>A conversation with the tools of an MCP server, and a sandboxed dashboard among native widgets.</p>
 <p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/streamlit/">Open live</a> <a class="md-button" href="code/streamlit/">How it is built</a></p>
 </div>
