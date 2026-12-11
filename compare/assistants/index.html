@@ -800,7 +800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/claude-artifact/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/claude-artifacts/" class="md-nav__link">
         
   
   
@@ -2768,14 +2768,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/mcp-apps/" class="md-nav__link">
+      <a href="../../reference/mcp-server/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    MCP Apps
+    MCP server
   
 
     
@@ -2796,14 +2796,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+      <a href="../../reference/claude-artifacts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Conversations and artifacts
+    Claude artifacts
   
 
     
@@ -3491,7 +3491,7 @@
 </div>
 <p><strong>Where the assistant wins.</strong> The people asking have an account. The question is new: a general assistant writes any query, joins any tables, tries again and explains what it found, where BI Components asks for measures by dimensions that must exist on your server. The result is a document: a report for a meeting, a dashboard a data team maintains in Claude Data. Nothing in BI Components makes a model better at analysis.</p>
 <p><strong>Where it loses.</strong> A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.</p>
-<p><strong>The bridge.</strong> BI Components <a href="../../guides/claude-chatgpt/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../reference/python/#streamlit">Streamlit app</a>, in <a href="../../guides/model-in-your-app/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-apps/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
+<p><strong>The bridge.</strong> BI Components <a href="../../guides/claude-chatgpt/">supports MCP Apps</a>: an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a <a href="../../reference/python/#streamlit">Streamlit app</a>, in <a href="../../guides/model-in-your-app/">your other apps</a>, in <a href="../../examples/code/open-webui/">Open WebUI</a>, and in Claude or ChatGPT. It is <a href="../../reference/mcp-server/#what-was-tested">not yet tested in Claude nor in ChatGPT</a>.</p>
 <h2 id="nao">nao<a class="headerlink" href="#nao" title="Permanent link">¶</a></h2>
 <p><a href="https://getnao.io">nao</a> is an open-source analytics agent. People ask about the data of their company in a chat, in Slack or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.</p>
 <p>Written in December 2026, from the source of nao 0.4.11 and <a href="https://docs.getnao.io">its documentation</a>. nao releases several times a week.</p>

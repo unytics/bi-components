@@ -18,10 +18,6 @@
 - [Sales dashboard · 2 · A](https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/)
 - [Metrics explorer · 1 · A](https://unytics.io/bi-components/examples/code/metrics-explorer/)
 
-## Examples · In a conversation · Claude, ChatGPT
-
-- [Claude artifact · 3 · B](https://unytics.io/bi-components/examples/claude-artifact/)
-
 ## Examples · In a conversation · Your own chat
 
 - [AI SDK · 2 · B](https://unytics.io/bi-components/examples/code/ai-sdk/)
@@ -95,8 +91,8 @@
 - [Supabase](https://unytics.io/bi-components/reference/supabase/)
 - [Write a connector](https://unytics.io/bi-components/reference/write-a-connector/)
 - [Dashboards written by a model](https://unytics.io/bi-components/reference/generative-ai/)
-- [MCP Apps](https://unytics.io/bi-components/reference/mcp-apps/)
-- [Conversations and artifacts](https://unytics.io/bi-components/reference/conversations-and-artifacts/)
+- [MCP server](https://unytics.io/bi-components/reference/mcp-server/)
+- [Claude artifacts](https://unytics.io/bi-components/reference/claude-artifacts/)
 - [Generative UI catalogs](https://unytics.io/bi-components/reference/generative-ui-catalogs/)
 - [Evaluations and observability](https://unytics.io/bi-components/reference/evals/)
 - [React, Vue, Svelte](https://unytics.io/bi-components/reference/frameworks/)

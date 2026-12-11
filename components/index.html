@@ -801,7 +801,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../examples/claude-artifact/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/claude-artifacts/" class="md-nav__link">
         
   
   
@@ -2942,14 +2942,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/mcp-apps/" class="md-nav__link">
+      <a href="../reference/mcp-server/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    MCP Apps
+    MCP server
   
 
     
@@ -2970,14 +2970,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/conversations-and-artifacts/" class="md-nav__link">
+      <a href="../reference/claude-artifacts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Conversations and artifacts
+    Claude artifacts
   
 
     
@@ -4894,8 +4894,86 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li>Its look: <code>--bic-primary</code>, <code>--bic-muted</code>, <code>--bic-border</code>, and <code>::part(tablist)</code>, <code>::part(tab)</code>.</li>
 </ul>
 <h2 id="data-sources">Data sources<a class="headerlink" href="#data-sources" title="Permanent link">¶</a></h2>
-<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/model-in-your-app/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../reference/mcp-apps/#a-live-dashboard-in-a-claude-artifact">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="../reference/conversations-and-artifacts/#who-loads-what-who-runs-the-queries">Conversations and artifacts</a> sums up who answers in each place.</p>
+<p>Invisible elements that say where the data comes from. A page has one connector: <code>&lt;source-table&gt;</code> elements (DuckDB-WASM, in the browser), or one <code>&lt;source-api&gt;</code>, one <code>&lt;source-cube&gt;</code> or one <code>&lt;source-supabase&gt;</code>. A dashboard in a <a href="../guides/model-in-your-app/">sandbox</a> has none: its Host answers, and neither has a dashboard in a <a href="../reference/claude-artifacts/">Claude artifact</a>: an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by <code>&lt;source-table&gt;</code> only), and a source tag added later installs its connector. <a href="#who-loads-what-who-runs-the-queries">Who loads what</a> sums up who answers in each place.</p>
 <p>A <code>&lt;source-view&gt;</code> is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With <code>&lt;source-table&gt;</code>, it is a view of the database in the browser. With <code>&lt;source-api&gt;</code> and in a Claude artifact, each table-mode query on its name leaves with its SQL, <code>view: { sql, date_column }</code>, for the server to check and run at each run (<code>views_engine</code> of <code>bi_components.views</code> accepts it; see <a href="../guides/measures-and-sql/#views-written-by-the-model">Views written by the model</a>). <code>&lt;source-cube&gt;</code> and <code>&lt;source-supabase&gt;</code> have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.</p>
+<h3 id="who-loads-what-who-runs-the-queries">Who loads what, who runs the queries<a class="headerlink" href="#who-loads-what-who-runs-the-queries" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Who loads which files</th>
+<th>Who runs the queries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A conversation in an MCP client (Claude, ChatGPT)</td>
+<td>The client shows <code>ui://bi-components/dashboard.html</code>; it loads <code>bi-components-host.js</code> from our server, and its frame loads <code>bi-components.js</code>, <code>layout.css</code> and <code>echarts.js</code> at the version of the result, from jsDelivr, or from the server for its own version</td>
+<td>Nobody: the figures are in the result. <code>query_data</code> ran them before, on the server, with the rights of the person who converses</td>
+</tr>
+<tr>
+<td>A Claude artifact</td>
+<td>Its script line loads <code>bi-components.js</code> from jsDelivr, at the exact version; the library adds <code>layout.css</code> and Inter from the same folder, and loads <code>echarts.js</code> when a chart needs it</td>
+<td><code>run_queries</code> of the first declared connector that has it, through <code>window.claude.use("mcp")</code>, with the viewer's connection and rights</td>
+</tr>
+<tr>
+<td>A saved artifact, <code>/artifacts/{id}</code></td>
+<td>A Host page of the server imports its <code>bi-components-host.js</code>; <code>embedDashboard</code> gives its frame the server's <code>bi-components.js</code>, <code>layout.css</code> and Inter, in place of the script line</td>
+<td>The Host, through <code>/api/queries</code> on the server, the same function as <code>run_queries</code>, with the rights of the viewer; the frame has no network</td>
+</tr>
+<tr>
+<td>The playground, a visual of the thread</td>
+<td>The page imports <code>bi-components-host.js</code> and links <code>conversation.css</code>; <code>embedDashboard</code> gives each frame <code>bi-components.js</code>, <code>layout.css</code> and Inter</td>
+<td>Nobody: <code>query_data</code> ran them, its figures are in the frame</td>
+</tr>
+<tr>
+<td>The playground, the panel</td>
+<td>The same</td>
+<td>The Host, through <code>/api/queries</code>, with the rights of the viewer the page names and the engine it chose</td>
+</tr>
+<tr>
+<td>The Streamlit example, a visual or a saved dashboard</td>
+<td>Streamlit serves the component of the package and its files; the component gives each frame <code>bi-components.js</code>, <code>layout.css</code> and Inter, and links <code>conversation.css</code></td>
+<td>A visual: nobody, as in the playground. A saved dashboard: Python (<code>resolve_query</code>), with the rights of the viewer the page names</td>
+</tr>
+<tr>
+<td>Your application</td>
+<td>The Host page imports <code>bi-components-host.js</code>; <code>embedDashboard</code> gives its frame <code>bi-components.js</code>, <code>layout.css</code> and Inter</td>
+<td>The Host (<code>resolveQuery</code>), with the session of the page; the frame has no network</td>
+</tr>
+<tr>
+<td>A plain page, <code>&lt;source-table&gt;</code></td>
+<td>The script line; DuckDB-WASM from jsDelivr when the first query needs it. <code>&lt;source-table&gt;</code> is the only tag that installs it</td>
+<td>DuckDB-WASM, in the browser, on the files of the page</td>
+</tr>
+<tr>
+<td>A plain page, <code>&lt;source-view&gt;</code></td>
+<td>Nothing more: it is no connector</td>
+<td>The connector of the page: a view of DuckDB-WASM with <code>&lt;source-table&gt;</code>; sent with each query with <code>&lt;source-api&gt;</code> and in a Claude artifact, for the server to check and run; not supported by Cube and Supabase</td>
+</tr>
+<tr>
+<td>A plain page, <code>&lt;source-api&gt;</code></td>
+<td>The script line</td>
+<td>Your backend, one <code>POST</code> per batch of queries</td>
+</tr>
+<tr>
+<td>A plain page, <code>&lt;source-cube&gt;</code></td>
+<td>The script line</td>
+<td>Cube, called from the browser with a token for the viewer</td>
+</tr>
+<tr>
+<td>A plain page, <code>&lt;source-supabase&gt;</code></td>
+<td>The script line</td>
+<td>Postgres, through <code>bi.bi_query</code>, with the session of the signed-in user and the row-level security of your tables</td>
+</tr>
+<tr>
+<td>A plain page, no source tag</td>
+<td>The script line</td>
+<td>Nobody: each component says "No data source" (DuckDB-WASM is never installed by default)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Opened from disk</strong> (<code>file://</code>): the library still adds <code>layout.css</code> and Inter from the folder of its script (Firefox may refuse the font: the page then uses the system font). Browsers do not let such a page fetch a file next to it, so a <code>&lt;source-table&gt;</code> on a local file needs the folder served (<code>python3 -m http.server</code>). Outside Claude there is no <code>window.claude</code>: with no source tag, the page says "No data source".</p>
 <h3 id="source-table">Source table<a class="headerlink" href="#source-table" title="Permanent link">¶</a></h3>
 <p>Loads a file, or records given by a script, into the database of the browser: the answer <a href="../guides/on-a-file/">A · On a file</a>. The <code>orders</code> table of this page is one, <a href="#components">at the top</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"orders.parquet"</span> <span class="na">columns</span><span class="o">=</span><span class="s">"*, revenue - cost as margin"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
@@ -4949,7 +5027,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"stars"</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://example.com/api/stars"</span> <span class="na">format</span><span class="o">=</span><span class="s">"json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 </code></pre></div>
 <p><strong>The format of a file</strong> is the <code>format</code> attribute (<code>parquet</code>, <code>csv</code>, <code>tsv</code>, <code>json</code>) when it is there; else the extension of the address (<code>.parquet</code>, <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, <code>.ndjson</code>, with or without <code>.gz</code>); else the <code>Content-Type</code> of the answer (<code>text/csv</code>, <code>application/json</code>, <code>...parquet</code>); else the first bytes of the file (<code>PAR1</code> is Parquet, <code>[</code> or <code>{</code> is JSON); else CSV. A gzip file (<code>.csv.gz</code>, or any file that starts as gzip) is unzipped in the page. An export API without extension (Opendatasoft, Eurostat) is read as it is, without <code>format</code>.</p>
-<p><strong>When it fails</strong>: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards (<a href="../examples/claude-artifact/">A live dashboard in a Claude artifact</a>).</p>
+<p><strong>When it fails</strong>: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards (<a href="../reference/claude-artifacts/">Claude artifacts</a>).</p>
 <p><strong>Dates with a time zone</strong> (<code>2026-12-10T23:15:03Z</code> in a CSV, <code>TIMESTAMP WITH TIME ZONE</code> in a Parquet file) are read as timestamps in UTC: <code>time::date</code>, <code>time - interval 7 day</code> and <code>date-column="time"</code> work as with any date.</p>
 <p><strong>From a script</strong>, for data you fetch or compute yourself: leave <code>url</code> out, give the records, then load. Calling <code>load(true)</code> again replaces the data and refreshes every component. A <code>&lt;source-table&gt;</code> given another <code>url</code> or other <code>columns</code> loads again by itself.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"stars"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
@@ -5434,7 +5512,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It shows its error</strong>: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.</li>
 <li><strong>It filters the page</strong>: a click on a value of its <code>by</code> dimension selects it, <code>Ctrl</code> / <code>Cmd</code> + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.</li>
 <li><strong>Its legend filters too</strong>, when it lists values of a dimension (a chart with <code>breakdown-by</code>, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with <code>breakdown-by</code> keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.</li>
-<li><strong>Frozen figures do neither.</strong> A component whose <code>table</code> cites a result of <code>query_data</code> (<code>table="q_..."</code>, rows written in the page, see <a href="../reference/mcp-apps/#frozen-figures-in-the-conversation-live-dashboards-in-artifacts">MCP Apps</a>) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A <code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code> or <code>&lt;option-filter&gt;</code> in a page with frozen figures is an error of the validator (<code>frozen-filter</code>). To explore, make a live dashboard.</li>
+<li><strong>Frozen figures do neither.</strong> A component whose <code>table</code> cites a result of <code>query_data</code> (<code>table="q_..."</code>, rows written in the page, see <a href="../reference/mcp-server/#frozen-figures-in-the-conversation">MCP server</a>) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A <code>&lt;period-filter&gt;</code>, <code>&lt;value-filter&gt;</code> or <code>&lt;option-filter&gt;</code> in a page with frozen figures is an error of the validator (<code>frozen-filter</code>). To explore, make a live dashboard.</li>
 <li><strong>It follows the theme</strong> of the page: see <a href="../guides/customization/">Theme, layout, formats, language</a>.</li>
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>

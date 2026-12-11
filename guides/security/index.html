@@ -800,7 +800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/claude-artifact/" class="md-nav__link">
+      <a href="https://unytics.io/bi-components/reference/claude-artifacts/" class="md-nav__link">
         
   
   
@@ -2888,14 +2888,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/mcp-apps/" class="md-nav__link">
+      <a href="../../reference/mcp-server/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    MCP Apps
+    MCP server
   
 
     
@@ -2916,14 +2916,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/conversations-and-artifacts/" class="md-nav__link">
+      <a href="../../reference/claude-artifacts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Conversations and artifacts
+    Claude artifacts
   
 
     
@@ -3626,7 +3626,7 @@
 </ul>
 <p>Field by field: <a href="../../reference/query-contract/#what-your-server-must-check">What your server must check</a>. One exception, opt-in: an engine that declares <code>views</code> runs a SELECT a model wrote, checked against an allow-list of tables; run it with a read-only role (<a href="../../reference/security-controls/#views-written-by-the-model">Views written by the model</a>).</p>
 <h2 id="in-claude-and-chatgpt">In Claude and ChatGPT<a class="headerlink" href="#in-claude-and-chatgpt" title="Permanent link">¶</a></h2>
-<p>The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except <code>save_artifact</code>, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server (<a href="../../reference/mcp-apps/#not-yet">Not yet</a>).</p>
+<p>The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except <code>save_artifact</code>, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server (<a href="../../reference/mcp-server/#not-yet">Not yet</a>).</p>
 <h2 id="what-your-application-must-do">What your application must do<a class="headerlink" href="#what-your-application-must-do" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Keep what comes from the frame private to the viewer.</strong> Filter values, errors and events can carry the viewer's data.</li>
