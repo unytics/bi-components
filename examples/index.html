@@ -2724,197 +2724,169 @@
 
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">¶</a></h1>
-<p>Working pages, each with its source in the repository. Most show the same dashboard on the same data: 3,836 sample orders of a shop that sells glasses in stores and on the web (<code>data/orders.csv</code>), and one <a href="../guides/measures-and-sql/#a-file-of-measures">file of measures</a> (<code>data/measures.json</code>: <code>revenue</code>, <code>orders</code>, <code>avg_order_value</code>...). So a dashboard gives the same figures whatever engine answers it.</p>
-<p>Each example answers three questions: where the dashboard renders, who writes it (you: static; a model: sandbox), and who answers its queries. Changing one answer changes one piece of code: <a href="assemble/">Assemble yours</a> shows each piece.</p>
-<h2 id="where-to-start">Where to start<a class="headerlink" href="#where-to-start" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>You want to</th>
-<th>Open</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>See a chat whose answers are dashboards, with the rights of the viewer</td>
-<td>the <a href="https://unytics.io/bi-components/examples/playground/">playground</a></td>
-</tr>
-<tr>
-<td>Put a dashboard in a page you write, on a file</td>
-<td>the <a href="sales-dashboard/">sales dashboard</a></td>
-</tr>
-<tr>
-<td>Show a dashboard a model wrote, in your app</td>
-<td><a href="sandbox-semantic-layer/">a model-written dashboard, on named measures</a> or <a href="sandbox-direct-queries/">with direct SQL</a></td>
-</tr>
-<tr>
-<td>Answer the queries with your own server</td>
-<td><a href="fastapi-direct/">FastAPI, your backend</a></td>
-</tr>
-<tr>
-<td>Answer with Cube, or with Supabase and no server</td>
-<td><a href="cube/">Cube</a>, <a href="supabase/">Supabase from the browser</a></td>
-</tr>
-<tr>
-<td>Use the components in a React, Vue or Svelte app</td>
-<td><a href="react-app/">a React app</a>, <a href="vue-app/">a Vue app</a>, <a href="svelte-app/">a Svelte app</a></td>
-</tr>
-<tr>
-<td>Show dashboards in a chat</td>
-<td><a href="ai-sdk/">the AI SDK</a>, <a href="open-webui/">Open WebUI</a>, <a href="../guides/mcp-apps/#run-the-example">Claude or ChatGPT</a>, <a href="claude-artifact/">a Claude artifact</a></td>
-</tr>
-</tbody>
-</table>
+<p>Working examples, each with its source. Most show the same dashboard on the same data: 3,836 orders of a shop that sells glasses (<code>data/orders.csv</code>) and one <a href="../guides/measures-and-sql/#a-file-of-measures">file of measures</a> (<code>data/measures.json</code>). So a dashboard gives the same figures whatever engine answers it, and from one example to the next only one piece changes: <a href="assemble/">Assemble yours</a> shows each piece.</p>
 <h2 id="start">Start<a class="headerlink" href="#start" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>Example</th>
-<th>What it shows</th>
-<th>Source</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="https://unytics.io/bi-components/examples/playground/">Playground</a></td>
-<td>A conversation as in Claude: the model calls the tools of the MCP server (<code>query_data</code>, <code>show_dashboard</code>, <code>save_artifact</code>), each answer shows its frozen figures in a sandboxed frame of its own, and the live dashboards it saves open in a panel, with their HTML, their versions and the system prompt. Recorded conversations, replayed through the same tools; everything after the model is real: the sandboxed frame, queries answered on the server by a file of measures, <a href="../guides/semantic-layers/#metricflow">MetricFlow</a>, the <a href="../guides/semantic-layers/#dbt-semantic-layer">dbt Semantic Layer</a>, views written by the model, or <a href="../guides/semantic-layers/#cube">Cube</a>, row-level security for the viewer, and a hostile dashboard being stopped. Served by the example server (FastAPI), which is also the MCP server below.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="sales-dashboard/">Sales dashboard</a></td>
-<td>The reference page: one HTML file on a CSV file, in DuckDB-WASM. Score cards, bar, line and pie charts, a table, period and dimension filters, a light and dark switch, cross-filtering. The sandbox source shows the same <code>dashboard.html</code> in a frame.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="metrics-explorer/">Metrics explorer</a></td>
-<td>One <code>&lt;metrics-explorer&gt;</code> tag on the same file, with named measures: key figures, a leaderboard per dimension, a measure over time. The view lives in the address.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer">GitHub</a></td>
-</tr>
-</tbody>
-</table>
+<div class="ex-cards">
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/playground/"><img alt="Playground" loading="lazy" src="../assets/examples/playground.jpg#only-light" /><img alt="Playground" loading="lazy" src="../assets/examples/playground-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Playground</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>A chat whose answers are dashboards, through the tools of an MCP server, with the rights of the viewer.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/playground/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/sales-dashboard/"><img alt="Sales dashboard" loading="lazy" src="../assets/examples/sales-dashboard.jpg#only-light" /><img alt="Sales dashboard" loading="lazy" src="../assets/examples/sales-dashboard-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Sales dashboard</strong> <span class="ex-card__tag">Static</span></p>
+<p>One HTML file on a CSV file: score cards, charts, a table, filters, light and dark.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sales-dashboard/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/sales-dashboard">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/metrics-explorer/"><img alt="Metrics explorer" loading="lazy" src="../assets/examples/metrics-explorer.jpg#only-light" /><img alt="Metrics explorer" loading="lazy" src="../assets/examples/metrics-explorer-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Metrics explorer</strong> <span class="ex-card__tag">Static</span></p>
+<p>One tag that explores every measure of a file of measures, by every dimension.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/metrics-explorer/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer">How it is built</a></p>
+</div>
+</div>
+</div>
 <h2 id="by-engine">By engine<a class="headerlink" href="#by-engine" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>Example</th>
-<th>Engine</th>
-<th>What it shows</th>
-<th>Source</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="conference-proposals/">Data from any API</a></td>
-<td>DuckDB-WASM</td>
-<td>Two JSON APIs read by the page: nested JSON made flat by a SQL view, and rows fetched by a script. No certified measures and no rights per viewer: for public or demo data.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="sandbox-semantic-layer/">A model-written dashboard, on named measures</a></td>
-<td>A measures engine, simulated in the page</td>
-<td>The smallest Host to read: a static page, no server. Generated dashboards, custom ECharts charts and a hostile page, user profiles with row-level security, and a live view of the messages between the frame and the Host.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="sandbox-direct-queries/">A model-written dashboard, with direct SQL</a></td>
-<td>DuckDB-WASM, in the Host</td>
-<td>No measure defined beforehand: SQL expressions on the columns of the table. The Host checks each query (<code>validateTableSpec</code>), compiles it, runs it and shows the SQL it ran.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="fastapi-direct/">FastAPI, your backend</a></td>
-<td>The FastAPI server of the playground</td>
-<td>Named measures, all the queries of a render in one request, three viewer profiles whose rights the server applies.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="cube/">Cube</a></td>
-<td>Cube</td>
-<td>Queried by the page with <code>&lt;source-cube&gt;</code>, two viewers, each a token. The page also describes Cube through your backend, to run on your machine.</td>
-<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="supabase/">Supabase from the browser</a></td>
-<td>Supabase</td>
-<td>Two demo accounts on a live project: switch accounts and the numbers change, because row-level security reads the store from the JWT. Named measures only (<code>bi.bi_query</code>), no server of ours. <a href="../guides/supabase/">Guide</a></td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase-sandbox">sandbox</a></td>
-</tr>
-</tbody>
-</table>
+<div class="ex-cards">
+<div class="ex-card">
+<p><a href="fastapi-direct/"><img alt="FastAPI" loading="lazy" src="../assets/examples/fastapi.jpg#only-light" /><img alt="FastAPI" loading="lazy" src="../assets/examples/fastapi-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>FastAPI</strong> <span class="ex-card__tag">Backend</span></p>
+<p>The queries of a render in one request to a FastAPI server, which applies the rights of three profiles.</p>
+<p><a class="md-button md-button--primary" href="fastapi-direct/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="cube/"><img alt="Cube" loading="lazy" src="../assets/examples/cube.jpg#only-light" /><img alt="Cube" loading="lazy" src="../assets/examples/cube-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Cube</strong> <span class="ex-card__tag">Static</span></p>
+<p>The page asks Cube with a token per viewer; or your backend asks Cube for it.</p>
+<p><a class="md-button md-button--primary" href="cube/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/supabase/"><img alt="Supabase" loading="lazy" src="../assets/examples/supabase.jpg#only-light" /><img alt="Supabase" loading="lazy" src="../assets/examples/supabase-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Supabase</strong> <span class="ex-card__tag">Static</span></p>
+<p>Two accounts on a live project: Postgres row-level security reads the store from the token.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/supabase/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/supabase">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/"><img alt="A model-written dashboard, on named measures" loading="lazy" src="../assets/examples/sandbox-semantic-layer.jpg#only-light" /><img alt="A model-written dashboard, on named measures" loading="lazy" src="../assets/examples/sandbox-semantic-layer-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>A model-written dashboard, on named measures</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>The smallest Host to read: generated dashboards, a hostile one, profiles, and the messages between frame and Host.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sandbox-semantic-layer/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-semantic-layer">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/sandbox-direct-queries/"><img alt="A model-written dashboard, with direct SQL" loading="lazy" src="../assets/examples/sandbox-direct-queries.jpg#only-light" /><img alt="A model-written dashboard, with direct SQL" loading="lazy" src="../assets/examples/sandbox-direct-queries-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>A model-written dashboard, with direct SQL</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>SQL expressions checked by the Host, then run by DuckDB-WASM in the page.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/sandbox-direct-queries/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/sandbox-direct-queries">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="conference-proposals/"><img alt="Data from any API" loading="lazy" src="../assets/examples/conference-proposals.jpg#only-light" /><img alt="Data from any API" loading="lazy" src="../assets/examples/conference-proposals-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Data from any API</strong> <span class="ex-card__tag">Static</span></p>
+<p>Two JSON APIs read by the page: nested JSON made flat by a SQL view, rows fetched by a script.</p>
+<p><a class="md-button md-button--primary" href="conference-proposals/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/conference-proposals.md">How it is built</a></p>
+</div>
+</div>
+</div>
 <h2 id="by-front">By front<a class="headerlink" href="#by-front" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>Example</th>
-<th>What it shows</th>
-<th>Source</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="react-app/">A React app</a> (<a href="https://unytics.io/bi-components/examples/react-sandbox/">open it</a>)</td>
-<td>React 19 and <code>bi-components/react</code>. Static: the components on DuckDB-WASM. Sandbox, online: <code>SandboxedDashboard</code>, every query sent to the FastAPI server, a menu of viewers.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="vue-app/">A Vue app</a> (<a href="https://unytics.io/bi-components/examples/vue-static/">open it</a>)</td>
-<td>The same in Vue 3 and <code>bi-components/vue</code>. The static app is online.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="svelte-app/">A Svelte app</a> (<a href="https://unytics.io/bi-components/examples/svelte-static/">open it</a>)</td>
-<td>The same in Svelte 5 and SvelteKit: the tags as they are, with no wrapper. The static app is online.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-sandbox">sandbox</a></td>
-</tr>
-<tr>
-<td><a href="docusaurus-site/">A Docusaurus site</a> (<a href="https://unytics.io/bi-components/examples/docusaurus/">open it</a>)</td>
-<td>MDX pages that say what each metric means, and show it, in the light and dark mode of the site.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="https://unytics.io/bi-components/examples/streamlit/">In a Streamlit app</a></td>
-<td>A conversation with the tools of an MCP server, as in the playground: each visual frozen in a frame of its own, a saved dashboard live in a panel. And a sandboxed dashboard among native widgets, its queries answered in Python by DuckDB, with row-level security. Start here for Streamlit.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">GitHub</a></td>
-</tr>
-</tbody>
-</table>
+<div class="ex-cards">
+<div class="ex-card">
+<p><a href="react-app/"><img alt="React" loading="lazy" src="../assets/examples/react.jpg#only-light" /><img alt="React" loading="lazy" src="../assets/examples/react-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>React</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>React 19 and bi-components/react: the static app on DuckDB-WASM, the sandbox app on the FastAPI server.</p>
+<p><a class="md-button md-button--primary" href="react-app/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/react-static">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="vue-app/"><img alt="Vue" loading="lazy" src="../assets/examples/vue.jpg#only-light" /><img alt="Vue" loading="lazy" src="../assets/examples/vue-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Vue</strong> <span class="ex-card__tag">Static</span></p>
+<p>The same dashboard in Vue 3, with bi-components/vue.</p>
+<p><a class="md-button md-button--primary" href="vue-app/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/vue-static">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="svelte-app/"><img alt="Svelte" loading="lazy" src="../assets/examples/svelte.jpg#only-light" /><img alt="Svelte" loading="lazy" src="../assets/examples/svelte-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Svelte</strong> <span class="ex-card__tag">Static</span></p>
+<p>The same dashboard in SvelteKit: the tags as they are, no wrapper.</p>
+<p><a class="md-button md-button--primary" href="svelte-app/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/svelte-static">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="docusaurus-site/"><img alt="Docusaurus" loading="lazy" src="../assets/examples/docusaurus.jpg#only-light" /><img alt="Docusaurus" loading="lazy" src="../assets/examples/docusaurus-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Docusaurus</strong> <span class="ex-card__tag">Static</span></p>
+<p>Metrics documentation: each page says what a measure means, and shows it.</p>
+<p><a class="md-button md-button--primary" href="docusaurus-site/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="https://unytics.io/bi-components/examples/streamlit/"><img alt="Streamlit" loading="lazy" src="../assets/examples/streamlit.jpg#only-light" /><img alt="Streamlit" loading="lazy" src="../assets/examples/streamlit-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Streamlit</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>A conversation with the tools of an MCP server, and a sandboxed dashboard among native widgets.</p>
+<p><a class="md-button md-button--primary" href="https://unytics.io/bi-components/examples/streamlit/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card ex-card--text">
+<div class="ex-card__body">
+<p><strong>A Claude artifact</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>The page Claude writes for a dashboard to explore, answered by the MCP connector of whoever opens it.</p>
+<p><a class="md-button md-button--primary" href="claude-artifact/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">How it is built</a></p>
+</div>
+</div>
+</div>
 <h2 id="in-a-chat">In a chat<a class="headerlink" href="#in-a-chat" title="Permanent link">¶</a></h2>
-<table>
-<thead>
-<tr>
-<th>Example</th>
-<th>What it shows</th>
-<th>Source</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="ai-sdk/">A chat on the Vercel AI SDK</a></td>
-<td>A Next.js app: the tool <code>showDashboard</code> checks the dashboard in its <a href="../guides/generative-ai/#json-instead-of-html">JSON form</a>, the page draws it with <code>embedDashboard</code>. <a href="https://unytics.io/bi-components/examples/ai-sdk/live">Try it online</a> with recorded answers, or run it with the key of a model provider.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="open-webui/">A dashboard in Open WebUI</a></td>
-<td>The open-source chat, with any model: a tool server checks the dashboard with the Python validator and shows it; a refused one goes back to the model. Run with Docker; checked in Open WebUI 0.14.0 with a recorded model.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="../guides/mcp-apps/#run-the-example">An MCP App</a></td>
-<td>An MCP server in Python (FastMCP) whose answers are dashboards in the conversation of Claude or ChatGPT. Online at <code>https://unytics.io/bi-components/examples/mcp-app/mcp</code>.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="claude-artifact/">A live dashboard in a Claude artifact</a></td>
-<td>The page Claude writes when asked for a dashboard to explore: the tags of named measures and one script line. Its components call <code>run_queries</code> of the MCP server above, with the rights of whoever opens it; <code>save_artifact</code> keeps it as a page of the server. <a href="../guides/conversations-and-artifacts/">Guide</a></td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">GitHub</a></td>
-</tr>
-<tr>
-<td><a href="generative-ui/">Conversations in A2UI, json-render, Markdoc</a></td>
-<td>One recorded conversation in three formats: the agent places components next to the others of its interface, or writes them in its text. A reply refused by the validator and corrected, a filter sent back to the agent.</td>
-<td><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">GitHub</a></td>
-</tr>
-</tbody>
-</table>
+<div class="ex-cards">
+<div class="ex-card">
+<p><a href="ai-sdk/"><img alt="Vercel AI SDK" loading="lazy" src="../assets/examples/ai-sdk.jpg#only-light" /><img alt="Vercel AI SDK" loading="lazy" src="../assets/examples/ai-sdk-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>Vercel AI SDK</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>A Next.js chat: a tool checks the dashboard, the page draws it in a sandboxed frame.</p>
+<p><a class="md-button md-button--primary" href="ai-sdk/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/ai-sdk">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="open-webui/"><img alt="Open WebUI" loading="lazy" src="../assets/open-webui.png" /></a></p>
+<div class="ex-card__body">
+<p><strong>Open WebUI</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>The open-source chat, with any model: a tool server checks the dashboard and shows it.</p>
+<p><a class="md-button md-button--primary" href="open-webui/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/open-webui">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card ex-card--text">
+<div class="ex-card__body">
+<p><strong>An MCP App</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>An MCP server in Python whose answers are dashboards in Claude or ChatGPT.</p>
+<p><a class="md-button md-button--primary" href="../guides/mcp-apps/#run-the-example">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/server">How it is built</a></p>
+</div>
+</div>
+<div class="ex-card">
+<p><a href="generative-ui/"><img alt="A2UI, json-render, Markdoc" loading="lazy" src="../assets/examples/generative-ui.jpg#only-light" /><img alt="A2UI, json-render, Markdoc" loading="lazy" src="../assets/examples/generative-ui-dark.jpg#only-dark" /></a></p>
+<div class="ex-card__body">
+<p><strong>A2UI, json-render, Markdoc</strong> <span class="ex-card__tag">Sandbox</span></p>
+<p>One recorded conversation in three formats of generative UI, each reply checked by the validator.</p>
+<p><a class="md-button md-button--primary" href="generative-ui/">Open live</a> <a class="md-button" href="https://github.com/unytics/bi-components/tree/main/docs/examples/generative-ui">How it is built</a></p>
+</div>
+</div>
+</div>
 <h2 id="engines-and-data-used-by-the-examples">Engines and data, used by the examples<a class="headerlink" href="#engines-and-data-used-by-the-examples" title="Permanent link">¶</a></h2>
 <table>
 <thead>
