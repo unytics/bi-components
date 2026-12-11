@@ -2766,7 +2766,7 @@ Then add the address in the client:
 - **Claude**: Settings, Connectors, Add custom connector. Turn it on in the conversation.
 - **ChatGPT**: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.
 
-What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps. [Open Data Analytics](https://opendata.unytics.io) offers a server of its own, built on the same library, as a Claude connector.
+Tested in Claude on 11 December 2026, through the connector of [Open Data Analytics](https://opendata.unytics.io), a server built on the same package: Claude wrote a live artifact, then saved it with `save_artifact`, and the dashboard is now [a public page](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/). Not yet tested in ChatGPT. The browser tests also run the visual of the thread in a stand-in client: [What was tested](../reference/mcp-server.md#what-was-tested).
 
 ## 2. Frozen figures in the thread
 
@@ -8543,7 +8543,7 @@ Another chat can follow the same model: one frame per visual, its figures writte
 https://unytics.io/bi-components/examples/mcp-app/mcp
 ```
 
-Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. It is [not yet checked in a client](#what-was-tested).
+Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), or open it with `npx @modelcontextprotocol/inspector`. [What was tested](#what-was-tested): in Claude, through a server built on the same package; not yet tested in ChatGPT.
 
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css`, `echarts.js` and `inter.woff2` its frames load: `embedDashboard` gives every frame the font of `layout.css`, [Inter](https://rsms.me/inter/), under the SIL Open Font License), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
@@ -9277,7 +9277,9 @@ What the library and the example are tested for:
 | The interface in a client page with the policy of the specification (`frame-src 'none'`, `resourceDomains`): the nested frames load, the height follows, a `ui/message` of the dashboard reaches nothing | Browser test (`tests/e2e/pages/mcp_app.html`), in Chromium, Firefox and WebKit |
 | The interface driven by the `AppBridge` of `@modelcontextprotocol/ext-apps` 2.1.0 | By hand, in Chromium |
 
-**Not yet tested in Claude nor in ChatGPT.** What depends on the client:
+**Tested in Claude** (claude.ai), on 11 December 2026, with the connector of [Open Data Analytics](https://opendata.unytics.io), a server built on the Python package of this library: its `bi_components_reference`, `run_queries` and `save_artifact`, and its own `query` tool in place of `query_data`. Claude read the reference, queried the data, and wrote a live artifact, whose `bi-components.js` found the connector and asked `run_queries` for its figures; `save_artifact` then proposed the dashboard to the gallery ([pull request #23](https://github.com/unytics/open-data-analytics/pull/23), merged, now [a public page](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/)). That connector has no `show_dashboard`, so the visual of the thread was not part of it.
+
+**Not yet tested in ChatGPT.** What depends on the client:
 
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js`, `layout.css` and `inter.woff2` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
@@ -11292,7 +11294,9 @@ Address: https://unytics.io/bi-components/compare/
 
 # When to use something else
 
-BI Components is not a BI tool, a data agent or an assistant. It is the layer that shows dashboards in **your** apps, on **your** metrics engine: HTML tags that your developers and your LLM write, and that your engine answers with your definitions and the rights of the person looking.
+BI Components is **MCP first**: one backend, your MCP server on your metrics engine, serves Claude, ChatGPT and your own app. People read dashboards in your app or in Claude. They build one in a conversation, and it is **kept in your platform**, the same HTML, to open again in any client: Claude, your app, and ChatGPT, where it is not yet tested. Neither Claude, nor ChatGPT, nor a standalone app does that. [Open Data Analytics](https://opendata.unytics.io) runs this path in public, on open data, tested in Claude: [MCP first](assistants.md#mcp-first).
+
+It is not a BI tool, a data agent or an assistant: it is the layer between them and your engine. HTML tags that your developers, your apps and the models write, answered by your engine with your definitions and the rights of the person looking.
 
 Many products below are better choices when what you need is a whole product. Some work with BI Components rather than against it.
 
@@ -11304,8 +11308,12 @@ Many products below are better choices when what you need is a whole product. So
 |---|---|---|
 | [Building it yourself](build-it-yourself.md#building-it-yourself) | One chart in one app, a very specific visual, no model | Several apps, or a model writes the dashboards: the validator and the sandbox are the long part |
 | [A chart written by the model](build-it-yourself.md#a-chart-written-by-the-model) (Vega-Lite, Plotly) | One chart per question, for someone allowed to see the data | A dashboard with filters, live data, figures that never go through the model |
-| [Claude and ChatGPT](assistants.md#claude-and-chatgpt) | People with accounts explore new questions | Readers without accounts, in your apps; the same tags in the assistant with MCP Apps |
-| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | You build the agent into your product: BI Components is what it answers with |
+| [An artifact on a connector](build-it-yourself.md#an-artifact-on-a-connector) (free chart code) | One person explores their own data in Claude | The definitions come from your engine, and the dashboard must leave Claude |
+| [Claude and ChatGPT](assistants.md#claude-and-chatgpt), Claude Data | Everyone has an account, and the dashboards stay in the assistant | One server for Claude, ChatGPT and your app; dashboards kept in your platform |
+| [MotherDuck Dives](assistants.md#motherduck-dives) | Your data is in MotherDuck | Your engine is yours, and the dashboard lives in your app |
+| [Hex, Evidence, Lightdash, Rill in Claude](assistants.md#bi-tools-in-the-conversation) | Your company works in that platform | The dashboard belongs to your own app |
+| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | The same dashboards in your assistants and in your product |
+| [Open Data Analytics](https://opendata.unytics.io) | Public data: a connector for Claude and a gallery of reviewed dashboards | It is BI Components: the same path, on your data |
 | [A2UI, json-render, CopilotKit, the AI SDK](generative-ui.md) | Your agent shows forms, cards, confirmations | Your agent shows figures: use the BI Components catalog inside them |
 | [Markdoc](generative-ui.md#markdoc) | Your site or your model writes Markdoc | Add `bi-components/markdoc`: the same tags, checked |
 | [Lightdash](bi-tools.md#lightdash) | A BI tool for your company, on your dbt project | Dashboards inside your product, on the engine you have |
@@ -11321,18 +11329,28 @@ Many products below are better choices when what you need is a whole product. So
 
 </div>
 
-The pages were written in December 2026, each from the version it names. These products change often: check their documentation for what changed since.
+The pages were written in December 2026, each from the version it names; AI in the conversation and the artifact on a connector on 11 December 2026. These products change often: check their documentation for what changed since.
 
 ## When BI Components is the right choice
 
-All of these together:
+Take the two questions of [Get started](../guides/index.md), and add a third.
 
-- The dashboards must appear **inside apps you already have**: Streamlit, an internal portal, a business app, your documentation.
-- Their readers have **no account** on a BI tool, a warehouse or an assistant, and should not need one.
-- The figures come from **your own engine**: your definitions, your comparable periods, your backends, your rights. Nothing to migrate, no metric to define twice.
-- Some dashboards are **written by an LLM**, and must run without access to your app or the network.
+**Who writes the dashboards?**
 
-If only one of them holds, one of the products above may serve you better.
+- **You or your developers**, in pages and apps you already have: Streamlit, a portal, a business app, your documentation.
+- **A model in your app**, for readers with no account on a BI tool, a warehouse or an assistant. What it writes runs in a sealed frame, with no network.
+- **Claude or ChatGPT**, through one connector: your MCP server.
+
+**Who answers the queries?**
+
+- **Your own engine**: your definitions, your comparable periods, your backends, the rights of the person looking. Nothing to migrate, no metric defined twice.
+- Or, with no server, **a file**, read in the browser by DuckDB-WASM.
+
+**Where does the dashboard live?**
+
+- **In your platform, open in every client.** A dashboard made in a conversation is saved on your server, and opens again in Claude and in your app.
+
+If you need only one client, or no dashboard of yours outlives the conversation, one of the products above may serve you better.
 
 ## What BI Components does not have
 
@@ -11345,10 +11363,11 @@ Address: https://unytics.io/bi-components/compare/build-it-yourself/
 
 # Building it yourself, or a chart from the model
 
-The most common alternative to BI Components is not another product. It is one of two things a team does on its own:
+The most common alternative to BI Components is not another product. It is one of three things a team does on its own:
 
 - **It writes its own components**: a few charts on [ECharts](https://echarts.apache.org/) or another library, an endpoint that runs the queries, and, when a model is involved, a prompt that teaches it the components. With a coding agent, a first version takes days, and a good one a few weeks.
 - **It lets the model write a chart**: a tool queries your engine and returns rows, the model reads them and writes a [Vega-Lite](https://vega.github.io/vega-lite/) spec, a [Plotly](https://plotly.com/javascript/) figure or an ECharts option, with the data inside. This is how most assistants and agent frameworks answer "show me revenue by country".
+- **It lets the model write an artifact on a connector**: in Claude, the model writes a page with its own chart code, which calls the `query` tool of a database connector each time it opens. No library, no data in the page.
 
 Both are fair choices, and sometimes the right ones. This page says what each one leaves out, and when to choose it anyway.
 
@@ -11433,7 +11452,7 @@ With BI Components the model writes names of measures, and SQL expressions only 
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.
 - **When no component fits**, the dashboard can hold a [custom chart](../guides/custom-charts.md): ECharts code, written by the model, that asks your engine for its rows and runs in the [sandbox](../guides/model-in-your-app.md).
-- **In an assistant**, the same tags show in the conversation with [MCP Apps](../guides/claude-chatgpt.md).
+- **In an assistant**, the figures the model read show in the conversation, frozen, with [MCP Apps](../guides/claude-chatgpt.md); a live dashboard is an artifact: see below.
 
 ### When to use which
 
@@ -11443,42 +11462,92 @@ With BI Components the model writes names of measures, and SQL expressions only 
 - **A dashboard saved, shared, or opened again next month.** Use BI Components: it holds no data.
 - **Figures that must match the official definitions**: your retail calendar, a margin computed one way. Use BI Components: your engine computes them.
 
----
+## An artifact on a connector { #an-artifact-on-a-connector }
 
-Page: Assistants and data agents
-Address: https://unytics.io/bi-components/compare/assistants/
-
-# Assistants and data agents
-
-General assistants and analytics agents now answer data questions with charts and dashboards. They ask the question this page answers: should people use an agent that is ready, or see dashboards in your app?
-
-- **An assistant or an agent is the whole product**: the model, the context it reads, the chat, the sharing. People need an account on it.
-- **BI Components is one layer**: what a model's answer is made of, and where it runs. HTML tags, a sandbox, queries your server checks. It has no agent, no chat and no model; you bring those, or none.
-
-## Claude and ChatGPT { #claude-and-chatgpt }
-
-In [Claude](https://claude.ai), a model connected to your warehouse writes artifacts: pages with charts, on live queries. Since October 2026 Claude also has a product for this, [generally available as Claude Data](https://claude.com/changelog/claude-data-generally-available) on 10 November 2026, with certified queries, refresh schedules and live sharing (the last two in beta). In [ChatGPT](https://chatgpt.com), apps built with the [Apps SDK](https://developers.openai.com/apps-sdk) show their own interfaces in the conversation, and ChatGPT implements [MCP Apps](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt), the open standard for this.
-
-Written in December 2026, from the announcements and documentation of Anthropic and OpenAI.
+In Claude, a model can write a live dashboard with no library at all: an artifact with its own chart code (Chart.js, ECharts, D3) that calls the `query` tool of a connector each time it opens. [MotherDuck documents it](https://motherduck.com/docs/key-tasks/ai-and-motherduck/claude-artifacts/) for its connector: each viewer uses their own connection, and the artifact is shared within the Claude organization only. It is the substitute closest to a [BI Components artifact](../reference/claude-artifacts.md), and the one to beat.
 
 <div class="compare" markdown>
 
-| | Use an assistant | Use BI Components |
+| | Free code on a connector | A BI Components artifact |
 |---|---|---|
-| Who looks | People with an account on the assistant, and on the data | Anyone your app signs in, in your app |
-| Where | In the assistant | In your apps, and in the assistant too, with MCP Apps |
-| Who writes the queries | The assistant, on your warehouse, or queries a data team certified | Your server, from the names and expressions in the tags |
-| The engine | The warehouse the connector reaches | Yours: your definitions, your backends |
-| Rights | Those of the connector's account, or of the person who shared | Those of the person looking, applied by your server |
-| Good for | Analysis, exploration, a report for colleagues | Dashboards inside the apps people already use |
+| The page holds | Chart code and SQL statements, written by the model | Tags with names of measures, and one script line |
+| The connector | Any connector with a `query` tool | Your MCP server, whose `run_queries` checks every query |
+| Filters, comparisons, totals | Wired again in each artifact, by the model | Built in: [`<period-filter>`](../components.md#filters), `compare="year"`, totals from your engine |
+| What a figure means | What the SQL of the day computes | Your definitions, in your engine |
+| Outside Claude | Nothing: the page calls `window.claude` | The same HTML, saved with `save_artifact`, is a page of your app |
 
 </div>
 
-**Where the assistant wins.** The people asking have an account. The question is new: a general assistant writes any query, joins any tables, tries again and explains what it found, where BI Components asks for measures by dimensions that must exist on your server. The result is a document: a report for a meeting, a dashboard a data team maintains in Claude Data. Nothing in BI Components makes a model better at analysis.
+**Where free code wins.** Nothing to adopt, any chart, any connector: the model knows Chart.js already. For one person exploring their own data in Claude, it is enough.
 
-**Where it loses.** A store manager opens the app they use every day; they have no Claude or ChatGPT account, and no account on the warehouse. An assistant connected to the warehouse writes SQL on the tables; it does not call your metrics engine (what week 12 of last year is in your retail calendar, which stores are comparable) unless you write a connector, and even then shows the result its own way. It runs queries with the access of its connector: with live sharing in Claude Data, colleagues see results of queries the author approved, so it is the author's access that answers. We could not confirm whether a viewer outside your Claude organization can open a shared dashboard.
+**Where BI Components wins.** The model writes tags, not queries: nothing reaches your engine that your server has not checked. The definitions come from your engine, so two artifacts on revenue show the same revenue. And the dashboard leaves Claude: [MCP first](assistants.md#mcp-first), one server for Claude, ChatGPT and your app.
 
-**The bridge.** BI Components [supports MCP Apps](../guides/claude-chatgpt.md): an MCP server gives the model the components reference and a tool that shows a dashboard, checked before it is shown and answered by your engine with the rights of the MCP session's user. So one dashboard can be shown in a [Streamlit app](../reference/python.md#streamlit), in [your other apps](../guides/model-in-your-app.md), in [Open WebUI](../examples/code/open-webui.md), and in Claude or ChatGPT. It is [not yet tested in Claude nor in ChatGPT](../reference/mcp-server.md#what-was-tested).
+Whether the tags beat free code on the same server, on real questions, is not measured yet: see the [evaluations](../guides/evals.md) for what is.
+
+---
+
+Page: AI in the conversation: Claude, ChatGPT, agents
+Address: https://unytics.io/bi-components/compare/assistants/
+
+# AI in the conversation
+
+Claude, ChatGPT and data agents now answer data questions with live charts and dashboards. This page compares them on four questions: where the figures come from, whose rights answer, who can open the dashboard, and whether the same dashboard works anywhere else.
+
+BI Components takes one position here: **MCP first**. One backend, your MCP server on your engine, serves every client at once.
+
+## MCP first: one server, every client { #mcp-first }
+
+- **The same server answers Claude, ChatGPT and your own app.** It reads your engine, checks every query and applies the rights. In Claude or ChatGPT it is a connector; in your app, the same tools behind your page (the [playground](https://unytics.io/bi-components/examples/playground/)'s model calls them too).
+- **A dashboard built in a conversation is kept on your server.** Ask for a live dashboard: Claude writes an [artifact](../reference/claude-artifacts.md) of tags that asks your server for its figures. Ask to save it: [`save_artifact`](../reference/claude-artifacts.md#save-it-in-your-application) keeps the same HTML in your platform. It becomes a page of your app, open to whoever your app signs in, with or without an assistant account, and stays a live artifact in Claude.
+- **No client does that alone.** Claude keeps its dashboards in Claude, ChatGPT keeps its apps in ChatGPT, and a standalone app has no conversation. Here the conversation is where a dashboard is made, and your platform is where it lives.
+
+**Tested.** In Claude (claude.ai), on 11 December 2026, with the connector of [Open Data Analytics](https://opendata.unytics.io), built on this library: Claude queried it, wrote a live BI Components artifact, then proposed it with `save_artifact`. The [pull request](https://github.com/unytics/open-data-analytics/pull/23) was reviewed and merged, and the dashboard is now [a public page of the gallery](https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/). The connector is standard MCP; it is not yet tested in ChatGPT. Details: [What was tested](../reference/mcp-server.md#what-was-tested).
+
+## Every option, side by side { #every-option }
+
+Written on 11 December 2026, from the documentation of each product, linked below. These products change every month.
+
+<div class="compare" markdown>
+
+| | Where the figures come from | Whose rights answer | Who can open the dashboard | The same dashboard elsewhere |
+|---|---|---|---|---|
+| [Claude Data](#claude-and-chatgpt) | A query stored with each chart, run again on the connector | The viewer's own connector; with live sharing (beta), the sharer's | People of your Claude organization | No: it lives in Claude |
+| [An artifact on a raw connector](#an-artifact-on-a-raw-connector) | Chart code the model writes, calling the connector's `query` tool | The viewer's own connection | People of your Claude organization | No |
+| [MotherDuck Dives](#motherduck-dives) | The MotherDuck MCP server | Access granted per Dive | People given access, in MCP Apps clients | In MotherDuck's clients |
+| [ChatGPT apps](#claude-and-chatgpt) | The server of the app | What that server decides | ChatGPT users of the app | No: the app's interface is for ChatGPT |
+| [Hex, Evidence, Lightdash, Rill](#bi-tools-in-the-conversation) | Their own platform, through MCP | Their platform's | People with an account on it | In their platform |
+| [nao](#nao) | Results the agent stored | The owner of the story | People of your company, in nao | In nao, Slack, PDF |
+| **BI Components** | Your engine, asked again at each display | The person's, as your server identifies them | In Claude, your organization; saved, anyone your app signs in | Yes: Claude and your app, ChatGPT not yet tested |
+
+</div>
+
+## Claude and ChatGPT { #claude-and-chatgpt }
+
+**Claude Data** became [generally available on 10 November 2026](https://claude.com/changelog/claude-data-generally-available), on all paid plans, with a data connector: dashboards whose charts each carry their query, a refresh cadence, certified queries with a badge, and live sharing, the last two in beta. With live sharing, colleagues see the results of the queries the author approved, without access to the connectors behind them: the author's connection answers. Without it, each person connects their own apps. Anthropic's [admin guide](https://support.claude.com/en/articles/16994751-artifacts-admin-guide-for-team-and-enterprise-plans) says the parts of an artifact that use connectors do not work for people who open it from outside your organization.
+
+**ChatGPT** [implements MCP Apps](https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt), the open standard for an interface returned by an MCP server. It blocks nested frames by default (`frameDomains` allows origins), and needs `_meta.ui.domain` to publish an app.
+
+**Where they win.** Your people already have accounts. The question is new: a general assistant writes any query, joins any tables and explains what it found, where BI Components asks for measures by dimensions your server knows. A data team maintains certified dashboards in Claude Data. Nothing in BI Components makes a model better at analysis.
+
+**Where BI Components wins.** The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the same server answers both assistants and your app, so the definitions and the rights live in one place.
+
+## An artifact on a raw connector { #an-artifact-on-a-raw-connector }
+
+The most direct substitute needs no library: the model writes an artifact with its own chart code, which calls the `query` tool of a connector. [MotherDuck documents it](https://motherduck.com/docs/key-tasks/ai-and-motherduck/claude-artifacts/): each viewer approves the tools and uses their own MotherDuck connection; such artifacts can only be shared within the Claude organization, and Pro and Max plans have no organization sharing.
+
+The differences are those of [an artifact on a connector](build-it-yourself.md#an-artifact-on-a-connector), on the page about building it yourself: free code with SQL in it, filters and comparisons to wire again in each artifact, and a page that runs in Claude only. A BI Components artifact holds names of measures, checked by your server, and the same HTML is a page of your app.
+
+## MotherDuck Dives { #motherduck-dives }
+
+[Dives](https://motherduck.com/docs/sql-reference/mcp/) are interactive visualizations that the MotherDuck MCP server creates, updates and shares (`grant_access`, `revoke_access`), rendered inline by a Dive Viewer MCP App in the clients that support it, on live data. The same idea as a saved BI Components dashboard, inside one vendor: the data must be in MotherDuck, and the Dive is opened through MotherDuck. With BI Components the engine is yours and the page lives in your app.
+
+## BI tools in the conversation { #bi-tools-in-the-conversation }
+
+- **Hex**: its [MCP server](https://learn.hex.tech/docs/administration/mcp-server) works with Claude, ChatGPT and other clients; the charts of a Hex thread appear in Claude as a carousel in an interactive widget, which expires after 24 hours.
+- **Evidence**: its [analytics agent](https://evidence.dev/product/analytics-agent) answers in Evidence Studio, Slack, Claude Desktop or ChatGPT, and its MCP server gives a client access to its reports and dashboards.
+- **Lightdash** and **Rill**: see [BI tools](bi-tools.md). Both answer in Claude and ChatGPT through MCP, and draw charts in MCP Apps clients.
+
+Choose them when your company has adopted the platform: the conversation is one more door into it. BI Components is for a dashboard that belongs to your own app, on the engine you have.
 
 ## nao { #nao }
 
@@ -11490,32 +11559,28 @@ Written in December 2026, from the source of nao 0.4.11 and [its documentation](
 
 | | Choose nao | Choose BI Components |
 |---|---|---|
-| You want | An analytics agent, ready to use | Dashboards in the answers of your own agent, or in your own pages |
-| Who reads the dashboards | The people of your company, in nao | The users of your product, in your product |
-| The agent | nao's, on the model of your choice | Yours |
-| What tells the agent about the data | A context layer nao builds from your warehouse and dbt | Your system prompt |
+| You want | An analytics agent, ready to use | One server that answers your assistants and your app |
+| Who reads the dashboards | The people of your company, in nao | Anyone your app signs in, and your people in Claude |
+| The agent | nao's, on the model of your choice | Claude, ChatGPT, or the model of your app |
 | A dashboard is | Markdown with tags that name stored query results | HTML tags that each ask a question |
-| Who runs the queries | nao's server, on your warehouse, as the owner of the story | Your backend, as the viewer |
+| Who runs the queries | nao's server, on your warehouse, as the owner of the story | Your server, as the viewer |
 | Price | Open source; Cloud $50 per user and month, free up to 3 | Free |
 
 </div>
 
-A nao tag draws a result that exists: the agent ran SQL first, saw 40 rows, and names the result (`query_f0ac20cd`). A BI Components tag asks a question, answered when the dashboard is displayed. The rest follows from that. nao's model saw the figures, so its stories have a narrative, and a result can be frozen, exported to PDF or drawn as an image for Slack. A BI Components dashboard holds no data and no stored query: it can be shown to anyone, later, with other filters, and a click on a bar filters the page.
+A nao tag draws a result that exists: the agent ran SQL first and names the result (`query_f0ac20cd`). A live BI Components tag asks a question, answered when the dashboard is displayed: it holds no data, so it can be shown to anyone, later, with other filters. Both projects sandbox what the model writes the same way (`<iframe sandbox="allow-scripts">`, `connect-src 'none'`, data through messages); a nao app can send SQL, a BI Components dashboard only a description of a query, [checked by the page](../reference/security-controls.md#what-the-browser-checks-a-first-line) and by your server.
 
-For its most ambitious format, custom stories (a React or HTML app written by the agent, in beta), nao built the same sandbox as BI Components: `<iframe sandbox="allow-scripts">` with `srcdoc`, `default-src 'none'`, `connect-src 'none'`, data through messages to the page, which calls the server as the viewer. Two teams that let a model write what a browser runs came to the same design. The difference is what crosses the border: a nao app can send SQL, which nao's server makes safe; a BI Components dashboard can only send a description of a query, [checked by the page](../reference/security-controls.md#what-the-browser-checks-a-first-line) and by your server.
+**Where nao wins.** Everything around the agent: the context layer as files in Git, `nao test` to score the agent on your key questions, Slack, Teams and Claude, scheduled e-mails, slides and PDFs, maps, snapshots of a dashboard.
 
-**Where nao wins.** Everything around the agent: the context layer as files in Git, `nao test` to score the agent on your key questions, Slack, Teams and Claude, sharing, scheduled e-mails, slides and PDFs. And in what it shows: maps and radar charts, conditional formats, snapshots and versions of a dashboard, text that follows the data, row-level security written once as rules per group (Enterprise license).
-
-**Where BI Components wins.** It goes in your product, for your users, with your sign-in, and works with your agent or with none. The model writes no SQL statement, ever. Every display asks again, as the reader: no owner, no copy per reader. Filters and clicks apply to the whole page with nothing for the model to wire.
+**Where BI Components wins.** Its dashboards live in your product, for your users, with your sign-in. The model writes no SQL statement unless your server allows it. Every display asks again, as the reader.
 
 ## When to use which
 
-- **Your analysts want to explore the data.** Use an assistant.
+- **Your analysts explore new questions, and all have accounts.** Use Claude or ChatGPT.
 - **A data team maintains dashboards for colleagues who all use Claude.** Look at Claude Data.
-- **The people of your company should be able to ask the data, in a chat or in Slack, and your data team wants to test the answers.** Use nao. Building that with BI Components means writing the agent, the chat, the context, the bots and the sharing.
-- **Your product has a chat, and your customers ask it for figures.** Use BI Components: `embedDashboard` shows your model's answer in your page, and its queries go to your API with your customer's session. nao has no way to place its stories in another product.
-- **Thousands of people need figures inside the apps they already use, without accounts on the warehouse.** Use BI Components, on your engine.
-- **Both.** Use BI Components on your engine, and show the same dashboards in the assistant with [MCP Apps](../guides/claude-chatgpt.md). The definitions stay in one place.
+- **Your data is in MotherDuck, or your company works in Hex, Evidence, Lightdash or Rill.** Use their MCP server: the conversation is one more door into the platform.
+- **The people of your company should ask the data in a chat or in Slack, with answers your data team tests.** Use nao.
+- **Dashboards made in a conversation must also live in your app**, for people without an assistant account, on your engine, with your rights. Use BI Components: one MCP server for Claude, ChatGPT and your app. [Open Data Analytics](https://opendata.unytics.io) shows the path on public data.
 
 ---
 

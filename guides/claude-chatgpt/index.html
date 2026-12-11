@@ -3249,7 +3249,7 @@
   <span class="md-ellipsis">
     
   
-    Assistants and data agents
+    AI in the conversation: Claude, ChatGPT, agents
   
 
     
@@ -3548,7 +3548,7 @@
 <li><strong>Claude</strong>: Settings, Connectors, Add custom connector. Turn it on in the conversation.</li>
 <li><strong>ChatGPT</strong>: Settings, Apps, Advanced settings, developer mode, then Create app, with no authentication.</li>
 </ul>
-<p>What is checked so far: the browser tests run the visual of the thread in a stand-in client, and the artifact with a stand-in for Claude's runtime. The server is not yet checked step by step in Claude itself nor in ChatGPT; <a href="https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client">CONTRIBUTING</a> lists the steps. <a href="https://opendata.unytics.io">Open Data Analytics</a> offers a server of its own, built on the same library, as a Claude connector.</p>
+<p>Tested in Claude on 11 December 2026, through the connector of <a href="https://opendata.unytics.io">Open Data Analytics</a>, a server built on the same package: Claude wrote a live artifact, then saved it with <code>save_artifact</code>, and the dashboard is now <a href="https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/">a public page</a>. Not yet tested in ChatGPT. The browser tests also run the visual of the thread in a stand-in client: <a href="../../reference/mcp-server/#what-was-tested">What was tested</a>.</p>
 <h2 id="2-frozen-figures-in-the-thread">2. Frozen figures in the thread<a class="headerlink" href="#2-frozen-figures-in-the-thread" title="Permanent link">¶</a></h2>
 <p>Ask "How did each country do this month? Show it in a chart." The model reads the figures with <code>query_data</code>, writes its answer from them, then draws them with <code>show_dashboard</code>. The server writes the rows it computed into the HTML it returns, and the client keeps that result with the conversation:</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">table</span><span class="o">=</span><span class="s">"q_9250f54d"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>

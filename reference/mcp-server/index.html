@@ -3269,7 +3269,7 @@
   <span class="md-ellipsis">
     
   
-    Assistants and data agents
+    AI in the conversation: Claude, ChatGPT, agents
   
 
     
@@ -3620,7 +3620,7 @@
 <p><strong>Try it online.</strong> The server runs at this address, over streamable HTTP, read-only, with no authentication:</p>
 <div class="highlight"><pre><span></span><code>https://unytics.io/bi-components/examples/mcp-app/mcp
 </code></pre></div>
-<p>Add it in Claude or ChatGPT as a custom connector (<a href="#connect-it">Connect it</a>), or open it with <code>npx @modelcontextprotocol/inspector</code>. It is <a href="#what-was-tested">not yet checked in a client</a>.</p>
+<p>Add it in Claude or ChatGPT as a custom connector (<a href="#connect-it">Connect it</a>), or open it with <code>npx @modelcontextprotocol/inspector</code>. <a href="#what-was-tested">What was tested</a>: in Claude, through a server built on the same package; not yet tested in ChatGPT.</p>
 <p>One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (<code>/mcp/static/bi-components-host.js</code>, and the <code>bi-components.js</code>, <code>layout.css</code>, <code>echarts.js</code> and <code>inter.woff2</code> its frames load: <code>embedDashboard</code> gives every frame the font of <code>layout.css</code>, <a href="https://rsms.me/inter/">Inter</a>, under the SIL Open Font License), with <code>Access-Control-Allow-Origin: *</code>, which a module imported from the frame of a client needs, and a font too:</p>
 <div class="highlight"><pre><span></span><code><span class="n">mcp_app</span> <span class="o">=</span> <span class="n">mcp</span><span class="o">.</span><span class="n">http_app</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">mcp_path</span><span class="p">,</span> <span class="n">stateless_http</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">json_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">mcp_app</span><span class="o">.</span><span class="n">lifespan</span><span class="p">)</span>
@@ -4362,7 +4362,8 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 </tr>
 </tbody>
 </table>
-<p><strong>Not yet tested in Claude nor in ChatGPT.</strong> What depends on the client:</p>
+<p><strong>Tested in Claude</strong> (claude.ai), on 11 December 2026, with the connector of <a href="https://opendata.unytics.io">Open Data Analytics</a>, a server built on the Python package of this library: its <code>bi_components_reference</code>, <code>run_queries</code> and <code>save_artifact</code>, and its own <code>query</code> tool in place of <code>query_data</code>. Claude read the reference, queried the data, and wrote a live artifact, whose <code>bi-components.js</code> found the connector and asked <code>run_queries</code> for its figures; <code>save_artifact</code> then proposed the dashboard to the gallery (<a href="https://github.com/unytics/open-data-analytics/pull/23">pull request #23</a>, merged, now <a href="https://opendata.unytics.io/artifacts/paris-prix-m2-petits-grands-2025/">a public page</a>). That connector has no <code>show_dashboard</code>, so the visual of the thread was not part of it.</p>
+<p><strong>Not yet tested in ChatGPT.</strong> What depends on the client:</p>
 <ol>
 <li><strong>Frames in the frame of the client.</strong> The dashboard is two sandboxed frames below the interface, written with <code>srcdoc</code>. Browsers do not apply <code>frame-src</code> to a <code>srcdoc</code> frame (the browser test runs with <code>frame-src 'none'</code>), so no <code>frameDomains</code> should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A <code>srcdoc</code> frame has no origin to declare in <code>frameDomains</code>: if a client blocks it, the dashboard cannot be shown there as it is.</li>
 <li><strong><code>resourceDomains</code>.</strong> The interface loads <code>bi-components-host.js</code> and the frames load <code>bi-components.js</code>, and <code>echarts.js</code>, <code>layout.css</code> and <code>inter.woff2</code> next to it, from the server itself (<code>https://unytics.io</code> for the online one). A frame written with <code>srcdoc</code> inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (<code>style-src</code>, <code>font-src</code>), as the specification says. The font is a file, not a <code>data:</code> address, which the policy of the specification does not allow for fonts.</li>

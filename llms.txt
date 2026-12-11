@@ -105,7 +105,7 @@
 
 - [When to use something else](https://unytics.io/bi-components/compare/)
 - [Building it yourself, or a chart from the model](https://unytics.io/bi-components/compare/build-it-yourself/)
-- [Assistants and data agents](https://unytics.io/bi-components/compare/assistants/)
+- [AI in the conversation: Claude, ChatGPT, agents](https://unytics.io/bi-components/compare/assistants/)
 - [Generative UI frameworks](https://unytics.io/bi-components/compare/generative-ui/)
 - [BI tools](https://unytics.io/bi-components/compare/bi-tools/)
 - [Reports as code](https://unytics.io/bi-components/compare/reports-as-code/)

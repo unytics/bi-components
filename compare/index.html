@@ -3225,7 +3225,7 @@
   <span class="md-ellipsis">
     
   
-    Assistants and data agents
+    AI in the conversation: Claude, ChatGPT, agents
   
 
     
@@ -3438,7 +3438,8 @@
 
 
 <h1 id="when-to-use-something-else">When to use something else<a class="headerlink" href="#when-to-use-something-else" title="Permanent link">¶</a></h1>
-<p>BI Components is not a BI tool, a data agent or an assistant. It is the layer that shows dashboards in <strong>your</strong> apps, on <strong>your</strong> metrics engine: HTML tags that your developers and your LLM write, and that your engine answers with your definitions and the rights of the person looking.</p>
+<p>BI Components is <strong>MCP first</strong>: one backend, your MCP server on your metrics engine, serves Claude, ChatGPT and your own app. People read dashboards in your app or in Claude. They build one in a conversation, and it is <strong>kept in your platform</strong>, the same HTML, to open again in any client: Claude, your app, and ChatGPT, where it is not yet tested. Neither Claude, nor ChatGPT, nor a standalone app does that. <a href="https://opendata.unytics.io">Open Data Analytics</a> runs this path in public, on open data, tested in Claude: <a href="assistants/#mcp-first">MCP first</a>.</p>
+<p>It is not a BI tool, a data agent or an assistant: it is the layer between them and your engine. HTML tags that your developers, your apps and the models write, answered by your engine with your definitions and the rights of the person looking.</p>
 <p>Many products below are better choices when what you need is a whole product. Some work with BI Components rather than against it.</p>
 <h2 id="every-product-in-one-line">Every product, in one line<a class="headerlink" href="#every-product-in-one-line" title="Permanent link">¶</a></h2>
 <div class="compare">
@@ -3462,14 +3463,34 @@
 <td>A dashboard with filters, live data, figures that never go through the model</td>
 </tr>
 <tr>
-<td><a href="assistants/#claude-and-chatgpt">Claude and ChatGPT</a></td>
-<td>People with accounts explore new questions</td>
-<td>Readers without accounts, in your apps; the same tags in the assistant with MCP Apps</td>
+<td><a href="build-it-yourself/#an-artifact-on-a-connector">An artifact on a connector</a> (free chart code)</td>
+<td>One person explores their own data in Claude</td>
+<td>The definitions come from your engine, and the dashboard must leave Claude</td>
+</tr>
+<tr>
+<td><a href="assistants/#claude-and-chatgpt">Claude and ChatGPT</a>, Claude Data</td>
+<td>Everyone has an account, and the dashboards stay in the assistant</td>
+<td>One server for Claude, ChatGPT and your app; dashboards kept in your platform</td>
+</tr>
+<tr>
+<td><a href="assistants/#motherduck-dives">MotherDuck Dives</a></td>
+<td>Your data is in MotherDuck</td>
+<td>Your engine is yours, and the dashboard lives in your app</td>
+</tr>
+<tr>
+<td><a href="assistants/#bi-tools-in-the-conversation">Hex, Evidence, Lightdash, Rill in Claude</a></td>
+<td>Your company works in that platform</td>
+<td>The dashboard belongs to your own app</td>
 </tr>
 <tr>
 <td><a href="assistants/#nao">nao</a></td>
 <td>An analytics agent for your company, ready to use, tested on your questions</td>
-<td>You build the agent into your product: BI Components is what it answers with</td>
+<td>The same dashboards in your assistants and in your product</td>
+</tr>
+<tr>
+<td><a href="https://opendata.unytics.io">Open Data Analytics</a></td>
+<td>Public data: a connector for Claude and a gallery of reviewed dashboards</td>
+<td>It is BI Components: the same path, on your data</td>
 </tr>
 <tr>
 <td><a href="generative-ui/">A2UI, json-render, CopilotKit, the AI SDK</a></td>
@@ -3534,16 +3555,25 @@
 </tbody>
 </table>
 </div>
-<p>The pages were written in December 2026, each from the version it names. These products change often: check their documentation for what changed since.</p>
+<p>The pages were written in December 2026, each from the version it names; AI in the conversation and the artifact on a connector on 11 December 2026. These products change often: check their documentation for what changed since.</p>
 <h2 id="when-bi-components-is-the-right-choice">When BI Components is the right choice<a class="headerlink" href="#when-bi-components-is-the-right-choice" title="Permanent link">¶</a></h2>
-<p>All of these together:</p>
+<p>Take the two questions of <a href="../guides/">Get started</a>, and add a third.</p>
+<p><strong>Who writes the dashboards?</strong></p>
 <ul>
-<li>The dashboards must appear <strong>inside apps you already have</strong>: Streamlit, an internal portal, a business app, your documentation.</li>
-<li>Their readers have <strong>no account</strong> on a BI tool, a warehouse or an assistant, and should not need one.</li>
-<li>The figures come from <strong>your own engine</strong>: your definitions, your comparable periods, your backends, your rights. Nothing to migrate, no metric to define twice.</li>
-<li>Some dashboards are <strong>written by an LLM</strong>, and must run without access to your app or the network.</li>
+<li><strong>You or your developers</strong>, in pages and apps you already have: Streamlit, a portal, a business app, your documentation.</li>
+<li><strong>A model in your app</strong>, for readers with no account on a BI tool, a warehouse or an assistant. What it writes runs in a sealed frame, with no network.</li>
+<li><strong>Claude or ChatGPT</strong>, through one connector: your MCP server.</li>
 </ul>
-<p>If only one of them holds, one of the products above may serve you better.</p>
+<p><strong>Who answers the queries?</strong></p>
+<ul>
+<li><strong>Your own engine</strong>: your definitions, your comparable periods, your backends, the rights of the person looking. Nothing to migrate, no metric defined twice.</li>
+<li>Or, with no server, <strong>a file</strong>, read in the browser by DuckDB-WASM.</li>
+</ul>
+<p><strong>Where does the dashboard live?</strong></p>
+<ul>
+<li><strong>In your platform, open in every client.</strong> A dashboard made in a conversation is saved on your server, and opens again in Claude and in your app.</li>
+</ul>
+<p>If you need only one client, or no dashboard of yours outlives the conversation, one of the products above may serve you better.</p>
 <h2 id="what-bi-components-does-not-have">What BI Components does not have<a class="headerlink" href="#what-bi-components-does-not-have" title="Permanent link">¶</a></h2>
 <p>The BI tools above have an editor, accounts, scheduled e-mails, alerts, drill-down, maps and many more chart types; most have an agent. BI Components has <a href="../components/#charts">ten chart types</a>, key figures, a table with pivots and subtotals, filters, CSV and Excel downloads and print, and leaves the rest to your application or to a <a href="../guides/custom-charts/">custom chart</a>. Each page says what the product has that BI Components does not.</p>
 
