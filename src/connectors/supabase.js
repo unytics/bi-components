@@ -16,7 +16,7 @@
 //   made as `anon`, which bi.bi_query refuses: the components say "sign in".
 //
 // Security: nothing here is a security boundary. Postgres is: the grants and policies of your tables, the
-// functions of install.sql. See docs/guides/supabase.md, and `npx bi-components check-supabase` for an audit.
+// functions of install.sql. See docs/reference/supabase.md, and `npx bi-components check-supabase` for an audit.
 import { sanitizeSpec } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';

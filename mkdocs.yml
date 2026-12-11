@@ -60,9 +60,7 @@ nav:
     - Your metrics engine:
       - Your metrics engine: guides/query-engine.md
       - Measures and SQL: guides/measures-and-sql.md
-      - Cube, MetricFlow, dbt Semantic Layer: guides/semantic-layers.md
-      - Supabase: guides/supabase.md
-      - Write a connector for your engine: guides/engines.md
+      - Connect Cube, MetricFlow, dbt, Supabase: guides/connect.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
       - Evaluations and observability: guides/evals.md
@@ -81,6 +79,10 @@ nav:
     - Components: components.md
     - JavaScript API: guides/api.md
     - embedDashboard options: reference/embed-dashboard.md
+    - Query contract: reference/query-contract.md
+    - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
+    - Supabase: reference/supabase.md
+    - Write a connector: reference/write-a-connector.md
     - Install and versions: guides/install.md
   - Compare:
     - When to use something else: compare/index.md
@@ -151,12 +153,15 @@ plugins:
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/mcp-apps.md#run-the-example
         # Merged guides of the engine: their page leads to the section that holds them
-        guides/contract.md: guides/query-engine.md#the-contract
-        guides/conformance.md: guides/query-engine.md#test-your-engine
+        guides/contract.md: reference/query-contract.md#the-contract
+        guides/conformance.md: reference/query-contract.md#test-your-engine
         guides/measures.md: guides/measures-and-sql.md#a-file-of-measures
-        guides/metricflow.md: guides/semantic-layers.md#metricflow
-        guides/dbt-semantic-layer.md: guides/semantic-layers.md#dbt-semantic-layer
-        guides/cube.md: guides/semantic-layers.md#cube
+        guides/metricflow.md: reference/semantic-layers.md#metricflow
+        guides/semantic-layers.md: guides/connect.md
+        guides/supabase.md: guides/connect.md#supabase
+        guides/engines.md: reference/write-a-connector.md
+        guides/dbt-semantic-layer.md: reference/semantic-layers.md#dbt-semantic-layer
+        guides/cube.md: reference/semantic-layers.md#cube
         # Merged comparisons: their page leads to the section that holds them
         compare/llm-charts.md: compare/build-it-yourself.md#a-chart-written-by-the-model
         compare/nao.md: compare/assistants.md#nao

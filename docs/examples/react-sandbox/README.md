@@ -39,5 +39,5 @@ cd docs/examples/react-sandbox && npm ci && npm run dev
 
 ## Swap a piece
 
-- **Another server**: point `resolveQuery` to your backend; it must answer `{ rows, meta }` for each query (the [query contract](https://unytics.io/bi-components/guides/query-engine/)).
+- **Another server**: point `resolveQuery` to your backend; it must answer `{ rows, meta }` for each query (the [query contract](https://unytics.io/bi-components/reference/query-contract/)).
 - **Vue or Svelte**: the same app in [Vue](https://unytics.io/bi-components/examples/code/vue-sandbox/) and [Svelte](https://unytics.io/bi-components/examples/code/svelte-sandbox/).

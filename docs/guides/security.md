@@ -11,7 +11,7 @@ In short:
 In the two other setups you write the dashboard, and there is no sandbox:
 
 - in a [static page](static-page.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
-- with [your backend](backend.md), your endpoint is the only guard, as for any API: see [What your server must check](query-engine.md#what-your-server-must-check).
+- with [your backend](backend.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
 ## The case to design for
 
@@ -27,7 +27,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. There is no option to open it: an engine in the browser (DuckDB-WASM, [Cube](semantic-layers.md#in-a-sandboxed-frame)) is called by the Host, in `resolveQuery`, after its checks. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. There is no option to open it: an engine in the browser (DuckDB-WASM, [Cube](../reference/semantic-layers.md#in-a-sandboxed-frame)) is called by the Host, in `resolveQuery`, after its checks. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
@@ -90,7 +90,7 @@ Your engine is the security boundary. The Host and the frame run in the viewer's
 - applies the rights of the session to every query, failing closed;
 - bounds rows, names and values.
 
-The list, field by field: [What your server must check](query-engine.md#what-your-server-must-check).
+The list, field by field: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 
 ## Views written by the model
 

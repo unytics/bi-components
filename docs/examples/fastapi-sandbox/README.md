@@ -36,4 +36,4 @@ npm run serve      # http://127.0.0.1:8000/docs/examples/fastapi-sandbox/?api=ht
 
 ## Swap a piece
 
-- **Your backend**: point `resolveQuery` to it; it must answer `{ rows, meta }` for each query (the [query contract](https://unytics.io/bi-components/guides/query-engine/)).
+- **Your backend**: point `resolveQuery` to it; it must answer `{ rows, meta }` for each query (the [query contract](https://unytics.io/bi-components/reference/query-contract/)).

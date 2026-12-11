@@ -6,7 +6,7 @@ This version runs on your machine. The site runs the page that asks Cube from th
 
 ## What it is for
 
-You already have Cube, or want a semantic layer with its own rules, and keep your backend in front of it to decide who sees what. The guide: [Cube](https://unytics.io/bi-components/guides/semantic-layers/#cube).
+You already have Cube, or want a semantic layer with its own rules, and keep your backend in front of it to decide who sees what. The guide: [Connect Cube](https://unytics.io/bi-components/guides/connect/#cube).
 
 ## How it works
 

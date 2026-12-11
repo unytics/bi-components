@@ -17,7 +17,7 @@
       Setup 3, a sandbox: a dashboard written by someone else (a model, another user) runs in a frame with no network and no token.
       This page, the Host, asks <a href="https://cube.dev">Cube</a> for it, with the token of the viewer: Cube applies the countries of the token.
       The Cube is the one of the <a href="https://unytics.io/bi-components/examples/cube/">Cube example</a>, on the public sample orders.
-      <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/guides/semantic-layers/#in-a-sandboxed-frame">Guide</a> · <a href="../">All examples</a>
+      <br>Source: <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/cube.md">static</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox">sandbox</a> · <a href="https://unytics.io/bi-components/reference/semantic-layers/#in-a-sandboxed-frame">Guide</a> · <a href="../">All examples</a>
     </p>
   </example-bar>
   <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
@@ -65,7 +65,7 @@
     // The toggle "Without discounts" of the dashboard: an option of the frame, which the Host turns into a Cube filter
     const PARAMS = { exclude_discounts: { type: 'boolean', filters: [{ member: 'orders.has_discount', operator: 'equals', values: ['false'] }] } };
 
-    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md, docs/guides/query-engine.md and docs/guides/semantic-layers.md)
+    // --8<-- [start:engine] (parts shown by docs/examples/assemble.md, docs/guides/query-engine.md and docs/reference/semantic-layers.md)
     // One engine per token: each reads /meta once
     const engines = new Map();
     function engineOf(token) {

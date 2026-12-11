@@ -23,7 +23,7 @@ the structured filters of the query, values as escaped literals: never SQL from 
 
 What the dbt Semantic Layer does not answer in one query (a comparison, weeks a year before, a histogram) is the
 layer of the engines (`bi_components.engine_layer`): simple queries, sent here as `createQuery`, and their rows
-joined there. See https://unytics.io/bi-components/guides/semantic-layers/#dbt-semantic-layer
+joined there. See https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer
 """
 
 from __future__ import annotations

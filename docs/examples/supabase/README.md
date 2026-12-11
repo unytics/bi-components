@@ -6,7 +6,7 @@ Two accounts, Store North and Store South, and one dashboard. Switch accounts an
 
 ## What it is for
 
-Row-level security without a backend: the database already knows who is signed in, so the page can query it from the browser. The guide: [Supabase](https://unytics.io/bi-components/guides/supabase/).
+Row-level security without a backend: the database already knows who is signed in, so the page can query it from the browser. The guide: [Supabase](https://unytics.io/bi-components/guides/connect/#supabase).
 
 ## How it works
 

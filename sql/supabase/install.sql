@@ -13,7 +13,7 @@
 -- Then, in the dashboard of the project: Project Settings > Data API > Exposed schemas: add `bi`. Run it again
 -- after an upgrade of BI Components: it replaces the functions and keeps your rows.
 --
--- Guide: https://unytics.io/bi-components/guides/supabase/ . Audit: npx bi-components check-supabase.
+-- Guide: https://unytics.io/bi-components/guides/connect/#supabase . Audit: npx bi-components check-supabase.
 --
 -- Why it is safe to call from a browser:
 -- - The browser never sends SQL. It sends names (measures, dimensions, a time grain) and values (a period,
@@ -114,7 +114,7 @@ create policy "bi: read by signed-in users" on bi.params for select to authentic
 --                        "date_range": ["2026-01-01", "2026-03-31"], "filters": {"channel": ["Web"]},
 --                        "order": [["date", "asc"]], "limit": 100}');
 --
--- The fields are those of a simple query (https://unytics.io/bi-components/guides/engines/#a-simple-query):
+-- The fields are those of a simple query (https://unytics.io/bi-components/reference/write-a-connector/#a-simple-query):
 -- metrics, dimensions, date_granularity (day, week, month, quarter, year), date_range (two days, both
 -- included), filters ({dimension: value | [values] | {"between": [a, b]} | {"contains": "text"}}), params,
 -- order ([[column, "asc" | "desc"]]), limit. Comparisons, weeks a year before and histograms are computed in

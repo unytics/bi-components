@@ -213,7 +213,7 @@ The layout could have been components with a script (`<dashboard-row>`, `<dashbo
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`. Its separators are those of the language of the page: `1 234,5` in French.
 
-With named measures, your server gives the format and the label of each measure in [`meta`](query-engine.md#the-answer), so dashboards do not have to set them. A [file of measures](measures-and-sql.md) takes the same formats: `format: usd`.
+With named measures, your server gives the format and the label of each measure in [`meta`](../reference/query-contract.md#the-answer), so dashboards do not have to set them. A [file of measures](measures-and-sql.md) takes the same formats: `format: usd`.
 
 ## Language
 

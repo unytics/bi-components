@@ -194,9 +194,9 @@ test('capabilities: the example of the guide and those of a file of measures fol
     assertValid('answer', { capabilities: measuresCapabilities(fixture.model, { named: true }) }, null, fixture.name);
   }
   // the guide shows it
-  const guide = readFileSync(new URL('docs/guides/query-engine.md', ROOT), 'utf8');
+  const guide = readFileSync(new URL('docs/reference/query-contract.md', ROOT), 'utf8');
   const example = JSON.parse(guide.match(/```\s*json\s*\n(\{\s*"capabilities"[\s\S]*?)\n```/)[1]);
-  assertValid('answer', example, null, 'docs/guides/query-engine.md');
+  assertValid('answer', example, null, 'docs/reference/query-contract.md');
 });
 
 test('capabilities: checked, each comparison as { name, label }, the dictionary of the validator', () => {

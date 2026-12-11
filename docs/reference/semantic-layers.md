@@ -1,5 +1,7 @@
 # Cube, MetricFlow, dbt Semantic Layer
 
+The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail of each engine.
+
 Your metrics are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
 
 ``` python
@@ -18,9 +20,9 @@ def queries(body: dict, user = Depends(current_user)):
 
 A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and the semantic layer computes `revenue` and `avg_order_value` as it defines them. The definitions stay where they are: no second copy to keep in sync.
 
-The three engines have the same arguments and the same answers as the engine of a [file of measures](measures-and-sql.md#a-file-of-measures) (`load_measures(...).duckdb(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from the **Metrics engine** choice of its account menu.
+The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`load_measures(...).duckdb(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from the **Metrics engine** choice of its account menu.
 
-For all three, `engine.query(spec, row_level_filters=None, options=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-engine.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
+For all three, `engine.query(spec, row_level_filters=None, options=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
 
 ## Which one
 
@@ -51,7 +53,7 @@ The extra installs MetricFlow 0.214 (Apache-2.0), not dbt. `metricflow_engine(ma
 | Argument | |
 |---|---|
 | `time_column` | The name of the time column for the components: `"date"` by default. MetricFlow calls it `metric_time`. |
-| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`, as in a file of measures. `where` is a filter of MetricFlow: `"{{ Dimension('order__customer_type') }} = 'Returning'"`. |
+| `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`, as in a file of measures. `where` is a filter of MetricFlow: `"{{ Dimension('order__customer_type') }} = 'Returning'"`. |
 | `dimensions` | `{name: MetricFlow name}`, to choose the names of the dimensions yourself. |
 | `named_queries` | `{name: semantic query}`, as for the measures engine. |
 | `max_limit` | The biggest `limit` accepted (10,000). |
@@ -132,7 +134,7 @@ In dbt, [create a service token](https://docs.getdbt.com/docs/use-dbt-semantic-l
 | `metrics` | The metrics a page may ask: a list of names, or `{name: {label, format, description, synonyms, parts}}`. `None`: every metric of the project. |
 | `dimensions` | `{name: dbt name}` to choose the names of the dimensions yourself: `{"country": "order__country"}`. |
 | `time_column` | The name of the time column for the components: `"date"`. dbt calls it `metric_time`. |
-| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`. `where` is a filter of dbt, written by you. |
+| `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`. `where` is a filter of dbt, written by you. |
 | `named_queries` | `{name: semantic query}`, as for the measures engine. The saved queries of the project are named queries too (`saved_queries=False` to leave them out). |
 | `dialect` | The SQL of the warehouse, for the literals of the filters. By default, what dbt says (`environmentInfo`). |
 | `row_limit` | The most rows asked for one query (50,000). A query that reaches it is refused rather than cut. |
@@ -178,7 +180,7 @@ Nothing to install: the module calls Cube's REST API with the standard library o
 | `time_column` | The name of the time column for the components: `"date"` by default. |
 | `cubes` | The cubes and views to offer (all by default). |
 | `measures`, `dimensions` | `{name: Cube member}`, to choose the names yourself. |
-| `params` | The [`param-*`](query-engine.md#your-own-parameters) the engine reads: `{name: {type, filters, label, description}}`. `filters` are Cube filters; `"{value}"` in their `values` is the value of the param. |
+| `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, filters, label, description}}`. `filters` are Cube filters; `"{value}"` in their `values` is the value of the param. |
 | `named_queries` | `{name: semantic query}`, as for the measures engine. |
 | `max_limit` | The biggest `limit` accepted (10,000). |
 | `row_limit` | The most rows asked from Cube for one query (50,000, Cube's default maximum). A query that reaches it is refused, never cut. |
@@ -231,7 +233,7 @@ uvicorn app:app --app-dir docs/examples/cube --port 8000
 npx bi-components test-engine http://127.0.0.1:8000/api/queries
 ```
 
-With Cube 1.8.37 and its DuckDB driver, the [conformance suite](query-engine.md#test-your-engine) passes its 11 cases. The Docker file uses the image of the same version: it is the Cube that answers [the example](../examples/cube.md) on the site, built and deployed to Cloud Run when it changes.
+With Cube 1.8.37 and its DuckDB driver, the [conformance suite](query-contract.md#test-your-engine) passes its 11 cases. The Docker file uses the image of the same version: it is the Cube that answers [the example](../examples/cube.md) on the site, built and deployed to Cloud Run when it changes.
 
 ### From the browser
 
@@ -267,7 +269,7 @@ browser                      your backend                      Cube
 - **An app that already holds a token** gives it as a header: `document.querySelector('source-cube').headers = () => ({ authorization: token })`.
 - **Public data only**: `token="..."` writes a long-lived token in the page, with a fixed security context. Whoever reads the page can use it. The [live example](../examples/cube.md) does that, on the public sample orders; never with data of your own.
 
-`params` (a property) gives the [`param-*`](query-engine.md#your-own-parameters) of the page as Cube filters, as `params` of the Python engine. The checks of the page are a first line only: the rules that matter are in Cube.
+`params` (a property) gives the [`param-*`](query-contract.md#your-own-parameters) of the page as Cube filters, as `params` of the Python engine. The checks of the page are a first line only: the rules that matter are in Cube.
 
 `docs/examples/cube/static.html` is the dashboard of the example with `<source-cube>`, served by `app.py` at `/static`; `GET /cube-token?profile=western_europe` signs a token for a profile, and Cube shows France, Germany and Spain only.
 
@@ -278,11 +280,11 @@ The mapping is two pure functions, with no network, for a Node server, an MCP se
 - `toCubeQueries(spec, model, { rowLevelFilters, options, period })`: a QuerySpec of the components becomes the Cube queries that answer it, in order (the `query` of `POST /cubejs-api/v1/load`).
 - `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ rows, meta }`: comparison columns aligned, bins, totals.
 
-`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are [the layer of the engines](engines.md), `bi-components/engine-layer`.
+`model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are [the layer of the engines](write-a-connector.md), `bi-components/engine-layer`.
 
 ### In a sandboxed frame
 
-A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
+A dashboard written by a model runs in a sandboxed frame with no network ([Sandbox](../guides/sandbox.md)). It never calls Cube and never sees a token: your page, the Host, asks Cube for it, as a Host with DuckDB-WASM does. The [sandbox source of the Cube example](https://github.com/unytics/bi-components/tree/main/docs/examples/cube-sandbox) runs it:
 
 ``` js title="cube-sandbox/index.html"
 --8<-- "docs/examples/cube-sandbox/index.html:engine"
@@ -326,14 +328,14 @@ With MetricFlow and dbt, a dimension takes its own name when no other dimension 
 - Filters: values, lists, `{"between": [a, b]}`, `{"contains": "text"}`. Row-level security with `restrict_filters`.
 - `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
 - The values of a dimension (a `<value-filter>` asks with no measure).
-- Comparisons: `yoy`, `mom`, `prev_period`, and `yoy_364` for Cube and the dbt Semantic Layer (the [comparison methods](query-engine.md#comparison-methods)).
+- Comparisons: `yoy`, `mom`, `prev_period`, and `yoy_364` for Cube and the dbt Semantic Layer (the [comparison methods](query-contract.md#comparison-methods)).
 - Histograms (`bins`).
 - Params, and options of the page named in `params`.
 - Named queries, and `{"mode": "capabilities"}`.
 
 ### Comparisons and histograms
 
-A comparison is a second query on the period before, joined in Python on the columns of the query by [the layer of the engines](engines.md), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row. dbt has no offset at query time: the second query has a shifted filter on `metric_time`. Cube has `compareDateRange`, but it does not move one period onto the other, and it applies the granularity, the order and the limit to both: the engine sends two plain queries and joins them itself.
+A comparison is a second query on the period before, joined in Python on the columns of the query by [the layer of the engines](write-a-connector.md), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row. dbt has no offset at query time: the second query has a shifted filter on `metric_time`. Cube has `compareDateRange`, but it does not move one period onto the other, and it applies the granularity, the order and the limit to both: the engine sends two plain queries and joins them itself.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), both queries are grouped the same way, and any metric works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), the period before is asked by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
 
@@ -351,7 +353,7 @@ Adding up again works for sums, counts, minimums, maximums, and the ratios of tw
 
 Each refusal is a `QueryError`, shown where the chart would be:
 
-- table mode (`table="orders"` and SQL expressions): a semantic layer takes names, not SQL. `Only semantic queries are accepted`. For direct SQL next to it, see [Measures and SQL](measures-and-sql.md#direct-sql).
+- table mode (`table="orders"` and SQL expressions): a semantic layer takes names, not SQL. `Only semantic queries are accepted`. For direct SQL next to it, see [Measures and SQL](../guides/measures-and-sql.md#direct-sql).
 - attributes (`attribute_of`): `Unknown attributes: store_name (MetricFlow has no attributes: ask for a dimension)`.
 - names that are not in the semantic layer (or not in `metrics=`), fields that are not in the contract, a raw `where`.
 - a comparison or a histogram that would add up a metric that cannot be: `MetricFlow cannot answer this comparison by week with countries: only sums, counts, minimums, maximums and their ratios can be added up again`.
@@ -360,7 +362,7 @@ Each refusal is a `QueryError`, shown where the chart would be:
 
 ## Security
 
-The page never writes SQL, nor a filter of the semantic layer. Names are looked up in the manifest, the metadata of dbt or Cube's `/meta`. The rights of the viewer (`row_level_filters`) are added to the filters of every query, the comparison's too, by `restrict_filters`: an empty list means no access, refused, never sent without the filter. The checks are those of the measures engine: see [What your server must check](query-engine.md#what-your-server-must-check).
+The page never writes SQL, nor a filter of the semantic layer. Names are looked up in the manifest, the metadata of dbt or Cube's `/meta`. The rights of the viewer (`row_level_filters`) are added to the filters of every query, the comparison's too, by `restrict_filters`: an empty list means no access, refused, never sent without the filter. The checks are those of the measures engine: see [What your server must check](query-contract.md#what-your-server-must-check).
 
 **Filter values.** For Cube, they go as the `values` of its filters, which Cube binds as parameters of the SQL it writes. For MetricFlow and dbt, a value becomes a SQL literal written by the engine: quotes doubled (backslashes too, on the warehouses that read them as escapes; with dbt, refused when the dialect is not known), a NUL character refused, and every `{` closing the literal, so that no `{{`, `{%` or `{#` reaches the Jinja they run on their filters. `"{{ Dimension('x') }}"` is a value like any other: nothing is found.
 

@@ -1,5 +1,7 @@
 # Supabase
 
+The guide: [Connect Cube, MetricFlow, dbt, Supabase](../guides/connect.md). This page holds the detail: install, rights, keys, limits and the live demo.
+
 Your data is in a [Supabase](https://supabase.com) project, and your users sign in with Supabase Auth. A static page shows them a dashboard, answered by Postgres with the rights of each user. No backend of yours:
 
 ``` html
@@ -23,7 +25,7 @@ Two accounts, Store North and Store South: switch accounts and the numbers chang
 - You want dashboards in that app without writing an API for them.
 - Your measures fit in one aggregate each: `sum(revenue)`, `count(*)`, `count(distinct customer_id)`, and ratios of two of them.
 
-Use [your backend](backend.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](query-engine.md).
+Use [your backend](../guides/backend.md) instead when the rights of a user are not in Postgres, or when the measures need joins and logic that belong in a [semantic layer](../guides/query-engine.md).
 
 ## Who sees what
 
@@ -118,7 +120,7 @@ insert into bi.params (name, table_name, type, "where", label) values
 | `bi.tables` | A table or a view the components may read, and its time column (`date`, `timestamp` or `timestamptz`; null for none). A view must be `with (security_invoker = true)`. |
 | `bi.dimensions` | A column of a table, under the name the components use: `by="country"`. |
 | `bi.measures` | `sql`: one aggregate on the columns of the table. `filter`: a condition on the rows it counts, for an `sql` that is one aggregate call. `numerator` and `denominator`: a ratio of two measures, computed on the whole group. `additive`: `sum` for sums and counts, `min`, `max`, null otherwise; it says how the browser adds a measure up again for a week a year before or a histogram. `format`, `label`, `description`, `synonyms`. |
-| `bi.params` | A [`param-*`](query-engine.md#your-own-parameters) or an `<option-filter>` of the page: `where` is added when it is given. `{value}` in it is the value, written as a literal. |
+| `bi.params` | A [`param-*`](query-contract.md#your-own-parameters) or an `<option-filter>` of the page: `where` is added when it is given. `{value}` in it is the value, written as a literal. |
 
 The time column is named `date` in the answers. The measures of [the sample](https://github.com/unytics/bi-components/blob/main/docs/examples/supabase/sample.sql) have the names of the other examples: their dashboards work unchanged.
 
@@ -127,13 +129,13 @@ The time column is named `date` in the answers. The measures of [the sample](htt
 - Measures and dimensions by name, totals, the values of a dimension (`<value-filter>`).
 - Time series by day, week (Monday), month, quarter or year: `date_trunc` of the time column. A period, both days included.
 - Filters: values and lists (`in`, `is null`), `{"between": [a, b]}`, `{"contains": "text"}` (case-insensitive). Params, and options of the page named in `bi.params`.
-- Comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`), weeks a year before, histograms, the order and the limit: computed in the browser by [the layer of the engines](engines.md), from one `bi.bi_query` call per simple query. A comparison by week, or a histogram, of a measure that is not `additive` (a distinct count) is refused; so is a ratio of measures that are not.
+- Comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`), weeks a year before, histograms, the order and the limit: computed in the browser by [the layer of the engines](write-a-connector.md), from one `bi.bi_query` call per simple query. A comparison by week, or a histogram, of a measure that is not `additive` (a distinct count) is refused; so is a ratio of measures that are not.
 
 On the orders of the examples, the answers are those of Cube and of the measures engine on the same queries: [`tests/supabase.test.mjs`](https://github.com/unytics/bi-components/blob/main/tests/supabase.test.mjs) runs the cases of [`cube_cases.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/cube_cases.json) on Postgres in WebAssembly (PGlite), and CI runs them again through a real PostgREST 13 and Postgres 17. The conformance suite passes.
 
 ## `bi.bi_query`, directly
 
-The function takes one simple query (the [definition](engines.md#a-simple-query)) and returns one `jsonb` value:
+The function takes one simple query (the [definition](write-a-connector.md#a-simple-query)) and returns one `jsonb` value:
 
 ``` sql
 select bi.bi_query('{"metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "month",
@@ -176,7 +178,7 @@ The tests run on PGlite with the roles and `auth.jwt()` of Supabase, in CI on Po
 
 ## In a sandboxed frame
 
-A dashboard written by a model runs in a frame with no network ([Sandbox](sandbox.md)). Your page asks Supabase for it, with the user's session:
+A dashboard written by a model runs in a frame with no network ([Sandbox](../guides/sandbox.md)). Your page asks Supabase for it, with the user's session:
 
 ``` js
 import { embedDashboard } from 'bi-components';

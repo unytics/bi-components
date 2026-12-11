@@ -215,7 +215,7 @@ const dashboard = embedDashboard(container, {
 });
 ```
 
-The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](../guides/semantic-layers.md#in-a-sandboxed-frame).
+The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame).
 
 ## `restrictFilters(filters, allowed)`
 

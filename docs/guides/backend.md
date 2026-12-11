@@ -51,7 +51,7 @@ async def queries(request: Request) -> dict:
     return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
 ```
 
-Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: [a complete server in 60 lines](query-engine.md#a-complete-server), and every field of a query: [Your metrics engine](query-engine.md).
+Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine instead: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server), and every field of a query: [Your metrics engine](query-engine.md).
 
 ## 3. Who is looking
 
@@ -70,9 +70,9 @@ Never trust the page to say what its user may see: anyone can call your API with
 
 | To | See |
 |---|---|
-| Take SQL expressions and named queries too | [One endpoint for the three kinds](query-engine.md#one-endpoint-for-the-three-kinds) |
-| Batches, time-outs, the latest query wins | [How queries travel](query-engine.md#how-queries-travel) |
+| Take SQL expressions and named queries too | [One endpoint for the three kinds](../reference/query-contract.md#one-endpoint-for-the-three-kinds) |
+| Batches, time-outs, the latest query wins | [How queries travel](../reference/query-contract.md#how-queries-travel) |
 | A single-page app, a Markdown site | [In a single-page application](frameworks.md#in-a-single-page-application) |
 | A PDF on the server | [Print](../components.md#a-pdf-on-the-server) |
-| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](semantic-layers.md), and [Cube through your backend](../examples/code/cube.md) |
+| Cube, MetricFlow, the dbt Semantic Layer behind it | [Semantic layers](connect.md), and [Cube through your backend](../examples/code/cube.md) |
 | Your own chart on the same endpoint | [Custom charts and scripts](custom-charts.md) |
