@@ -23,8 +23,6 @@ You write the dashboard, the data is a file. The browser downloads the file and 
 Create `my_first_dashboard.html` with this content:
 
 ``` html title="my_first_dashboard.html"
-<link rel="stylesheet" href="https://unytics.io/bi-components/dist/layout.css">
-
 <source-table
   name="orders"
   url="https://unytics.io/bi-components/examples/data/orders.csv"
@@ -55,7 +53,7 @@ What each part does:
 - `<source-table>` loads a file into the database of the browser and names it.
 - Each component describes what it shows: a `measure` (any SQL aggregate) of a `table`, split `by` a column or an expression.
 - The `<script>` loads BI Components, one file with no code to write. It makes the tags work; DuckDB-WASM is downloaded from jsDelivr when the first table loads. The tag can also go in the `<head>`.
-- The `<link>` is optional: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See [Layout](customization.md#layout).
+- The script also adds `layout.css` and the font Inter from its own folder: `layout.css` lays out the page around the components (a grid, the score cards in one row, a card for each chart). To do without them, write `<script src="..." data-layout="false">`: the components look the same, one under the other. See [Layout](customization.md#layout).
 
 ### 2. Open it in a browser
 
