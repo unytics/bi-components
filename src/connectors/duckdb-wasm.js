@@ -17,6 +17,8 @@ import { saveFile } from '../export.js';
 import { compileSQL, validateTableSpec, validateExpression, applicableFilters } from './sql_compiler.js';
 import { loadMeasures, queryMeasures, modelFor } from './measures_engine.js';
 import { measuresCapabilities } from '../measures.js';
+import { msg } from '../i18n.js';
+import { fetchWithRetry, readSourceFile } from './source_files.js';
 
 export { compileSQL, validateTableSpec, validateExpression };
 
@@ -87,10 +89,37 @@ function timeout(promise, ms, message) {
   return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
 }
 
+// The texts of the engine are in the language of the page
+const pageMsg = (key, params) => msg(key, params, globalThis.document?.documentElement);
+
+// Why DuckDB-WASM did not start, for the viewer. In a Claude artifact the page may only connect to itself: the
+// engine cannot be downloaded there, whatever the page does.
+export function startError(error, win = globalThis) {
+  const claude = win?.claude;
+  if (claude && typeof claude === 'object' && !claude.nodeType) {  // (not an element with id="claude")
+    return new Error(pageMsg('error.engine_claude'));
+  }
+  return new Error(pageMsg('error.engine_start', { reason: String(error?.message || error || '').trim() || '?' }));
+}
+
+// TIMESTAMP WITH TIME ZONE (a CSV in "...Z", some Parquet files) has no ::date nor "- interval" without the ICU
+// extension of DuckDB, which DuckDB-WASM does not have: such columns become TIMESTAMP, in UTC, as they are read.
+export function withoutTimeZones(from, columns) {
+  const zoned = columns.filter((column) => /^TIMESTAMP WITH TIME ZONE$|^TIMESTAMPTZ$/i.test(column.column_type));
+  if (!zoned.length) {
+    return from;
+  }
+  const quoted = (name) => `"${String(name).replace(/"/g, '""')}"`;
+  return `(select * replace (${zoned.map(({ column_name }) => `${quoted(column_name)}::timestamp as ${quoted(column_name)}`).join(', ')}) from ${from})`;
+}
+
 
 class DuckDBEngine {
 
   constructor() {
+    // At most this long to start DuckDB-WASM, and to load a table (download and import)
+    this.startTimeoutMs = 60000;
+    this.loadTimeoutMs = 180000;
     this.sources = new Map();  // name -> { ready: Promise, resolve, loaded, error }
     this.dateColumns = {};
     this.columns = new Map();  // table -> column names (cache)
@@ -107,19 +136,41 @@ class DuckDBEngine {
     return this.starting;
   }
 
+  // A page whose security policy (a Claude artifact), or whose network, keeps the engine from loading shows why
+  // in its components, after at most startTimeoutMs: never a skeleton forever.
   async start() {
-    const duckdb = await import(/* webpackIgnore: true */ /* @vite-ignore */ DUCKDB_URL);  // for the browser, not for a bundler of the app
-    const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-    const workerUrl = URL.createObjectURL(
-      new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' })
-    );
-    const worker = new Worker(workerUrl);
-    this.db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
-    await this.db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-    // Integers as plain numbers (no BigInt) and timestamps in milliseconds; decimals are converted in toPlainValue
-    await this.db.open({ query: { castBigIntToDouble: true, castTimestampToDate: true } });
-    URL.revokeObjectURL(workerUrl);
-    this.conn = await this.db.connect();
+    let worker;
+    let failed;
+    const failure = new Promise((_, reject) => {
+      failed = reject;
+    });
+    const steps = (async () => {
+      const duckdb = await import(/* webpackIgnore: true */ /* @vite-ignore */ DUCKDB_URL);  // for the browser, not for a bundler of the app
+      const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+      // The worker says nothing to the page when its WASM is refused (connect-src): the page asks for it too, and
+      // fails at once where the worker would wait forever
+      fetch(bundle.mainModule, { method: 'HEAD' }).catch(() => failed(new Error(pageMsg('error.engine_blocked'))));
+      const workerUrl = URL.createObjectURL(
+        new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' })
+      );
+      worker = new Worker(workerUrl);
+      // An error of the worker (its script or the WASM refused) is not an answer the engine would ever give
+      worker.addEventListener('error', (event) => failed(new Error(event?.message || 'the worker of DuckDB-WASM failed')));
+      this.db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), worker);
+      await this.db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+      // Integers as plain numbers (no BigInt) and timestamps in milliseconds; decimals are converted in toPlainValue
+      await this.db.open({ query: { castBigIntToDouble: true, castTimestampToDate: true } });
+      URL.revokeObjectURL(workerUrl);
+      this.conn = await this.db.connect();
+    })();
+    const seconds = Math.round(this.startTimeoutMs / 1000);
+    try {
+      await timeout(Promise.race([steps, failure]), this.startTimeoutMs, pageMsg('error.engine_timeout', { seconds }));
+    }
+    catch (error) {
+      worker?.terminate();
+      throw startError(error);
+    }
   }
 
   // Runs raw SQL and returns plain rows (dates as ISO strings, no BigInt).
@@ -161,6 +212,7 @@ class DuckDBEngine {
       throw new Error(`Invalid table name: ${name}`);
     }
     const source = this.source(name);
+    await this.started;  // (an engine that cannot start says so, not that the table is missing)
     await timeout(source.ready, timeoutMs, `Table "${name}" is not available (no <source-table name="${name}"> loaded)`);
     if (source.error) {
       throw source.error;
@@ -190,8 +242,12 @@ class DuckDBEngine {
         await this.createView(name, sql);
       }
       else {
-        const from = await this.registerFile(name, { url, data, format });
-        await this.sql(`create or replace view ${name} as select ${columns || '*'} from ${from}`);
+        const load = async () => {
+          const from = await this.registerFile(name, { url, data, format });
+          const types = await this.sql(`select column_name, column_type from (describe select * from ${from})`);
+          await this.sql(`create or replace view ${name} as select ${columns || '*'} from ${withoutTimeZones(from, types)}`);
+        };
+        await timeout(load(), this.loadTimeoutMs, pageMsg('error.load_timeout', { name, seconds: Math.round(this.loadTimeoutMs / 1000) }));
       }
     }
     catch (error) {
@@ -201,7 +257,7 @@ class DuckDBEngine {
     this.models.delete(name);
     if (measures && !source.error) {
       try {
-        const file = typeof measures === 'string' ? await (await fetch(measures, { cache: 'force-cache' })).json() : measures;
+        const file = typeof measures === 'string' ? await (await fetchWithRetry(measures)).json() : measures;
         const label = typeof measures === 'string' ? measures.split('/').pop() : `The measures of ${name}`;
         this.models.set(name, loadMeasures(file, { source: label, defaults: { table: name, time_column: dateColumn } }));
       }
@@ -218,25 +274,23 @@ class DuckDBEngine {
     return source.ready;
   }
 
+  // The format: `format`, else the extension of the address, else its Content-Type, else its first bytes, else
+  // CSV (source_files.js). A gzip file (.csv.gz) is unzipped in the page.
   async registerFile(name, { url, data, format }) {
-    format = format || (data ? 'json' : (url.match(/\.(parquet|csv|tsv|json)\b/i) || [])[1] || 'json').toLowerCase();
     if (data && isFlat(data)) {
       // Flat records are loaded as CSV: no need to download the DuckDB JSON extension.
       await this.db.registerFileText(`${name}.csv`, toCSV(data));
       return `read_csv('${name}.csv', auto_detect=true, header=true)`;
     }
-    if (format === 'json') {
+    const file = data ? { format: 'json', records: data } : await readSourceFile(url, { format });
+    if (file.format === 'json') {
       // JSON is parsed in the page: APIs returning a single object become a one-row table.
-      const records = data || await (await fetch(url, { cache: 'force-cache' })).json();
+      const records = file.records;
       await this.db.registerFileText(`${name}.json`, JSON.stringify(Array.isArray(records) ? records : [records]));
       return `read_json('${name}.json', auto_detect=true)`;
     }
-    const response = await fetch(url, { cache: 'force-cache' });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} while fetching ${url}`);
-    }
-    await this.db.registerFileBuffer(`${name}.${format}`, new Uint8Array(await response.arrayBuffer()));
-    return format === 'parquet' ? `parquet_scan('${name}.parquet')` : `read_csv('${name}.${format}', auto_detect=true)`;
+    await this.db.registerFileBuffer(`${name}.${file.format}`, file.bytes);
+    return file.format === 'parquet' ? `parquet_scan('${name}.parquet')` : `read_csv('${name}.${file.format}', auto_detect=true)`;
   }
 
   // A view may be declared before the tables it reads: retry each time another source gets ready.
@@ -351,7 +405,9 @@ class DuckDBEngine {
       if (!loading.length && failed) {
         throw failed.error;
       }
-      if (Date.now() - started > timeoutMs) {
+      // Every table of the page is loaded, and none has a file of measures: waiting longer would change nothing
+      const loaded = Array.from(this.sources.values()).some((source) => source.loaded && !source.error);
+      if (Date.now() - started > timeoutMs || (!loading.length && loaded && !this.models.size && Date.now() - started > 1000)) {
         throw new Error('Named measures need a file of measures: <source-table name="..." url="..." measures-file="measures.json">. Or write SQL expressions with table="...".');
       }
       await (loading.length ? timeout(Promise.race(loading.map((source) => source.ready)), timeoutMs, 'timeout').catch(() => {}) : new Promise((resolve) => setTimeout(resolve, 50)));

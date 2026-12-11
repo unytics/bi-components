@@ -8,7 +8,7 @@ import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
 import { escapeHtml, parseFormat } from '../format.js';
 import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
-import { axisBounds, buildSeries, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
+import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
 import { describeChart } from '../describe.js';
 import { localeOf } from '../i18n.js';
@@ -268,9 +268,9 @@ class Chart extends ChartElement {
 
   get css() {
     if (this.repeat_by) {
-      return panelsCss(this.getAttribute('height') || '200px');
+      return panelsCss(this.length_of('height', this.getAttribute('height'), '200px'));
     }
-    return `.bic-content { width: 100%; height: ${this.getAttribute('height') || '400px'}; }`;
+    return `.bic-content { width: 100%; height: ${this.length_of('height', this.getAttribute('height'), '400px')}; }`;
   }
 
   connectedCallback() {
@@ -341,7 +341,7 @@ class Chart extends ChartElement {
     const height = Math.max(1, Math.round((box.clientHeight || parseInt(this.getAttribute('height'), 10) || 400) * width / screenWidth));
     echarts.registerTheme('app-print', appTheme({ ...PRINT_COLORS, palette: themePalette(this.dashboard.theme), font: cssFont() }));
     const screen = this.chart;
-    const figure = echarts.init(null, 'app-print', { renderer: 'svg', ssr: true, width, height });
+    const figure = echarts.init(null, 'app-print', { renderer: 'svg', ssr: true, width, height, locale: localeFor(localeOf(this), echarts) });
     const setOption = figure.setOption.bind(figure);
     figure.setOption = (option, ...rest) => setOption({ ...option, animation: false }, ...rest);
     this.chart = figure;
@@ -409,7 +409,7 @@ class Chart extends ChartElement {
     if (this.dashboard) {
       registerAppTheme(this.dashboard.theme);
     }
-    const chart = echarts.init(element, 'app');
+    const chart = echarts.init(element, 'app', { locale: localeFor(localeOf(this), echarts) });
     if (this.frozen) {
       return inert(chart);
     }
@@ -751,8 +751,8 @@ class Chart extends ChartElement {
       const end = (side, fallback) => bounds[side] ?? fallback;
       return {
         type: bounds.log ? 'log' : 'value',
-        name: index === 1 || multiple_series ? undefined : (meta.labels?.[metric] || displayName(metric)),
-        axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true }) },
+        name: index === 1 || multiple_series ? undefined : axisTitle(metric, meta.labels),
+        axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true, axis: true }) },
         min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
         max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
         // The grid lines of the first axis are enough: two sets would not fall on the same values
@@ -811,7 +811,8 @@ class Chart extends ChartElement {
       // A time axis writes a label at each month and at days between them: on a narrow chart they would overlap.
       // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
       ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
-      name: displayName(label_key),
+      // (the dates of a time series need no title: the time column is named by the engine, not by the author)
+      name: is_time && !has_by ? undefined : axisTitle(label_key, meta.labels),
       nameLocation: 'middle',
       nameGap: 28,
     };

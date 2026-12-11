@@ -1748,7 +1748,7 @@
             "tsv",
             "json"
           ],
-          "description": "When the address does not end with it."
+          "description": "Else guessed: extension, type, bytes."
         },
         "measures-file": {
           "type": "url",

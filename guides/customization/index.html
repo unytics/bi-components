@@ -3104,7 +3104,7 @@
 <li><strong>A wrong code</strong> (<code>currency:XYZ</code>) is reported by the <a href="../api/#validatedashboardhtml-options">validator</a>, and the number is written without a currency.</li>
 <li><strong>The Excel file</strong> of a download keeps the currency: <code>#,##0.00 "$"</code>.</li>
 </ul>
-<p>A score card also takes a spreadsheet pattern: <code>format="#,##0.0"</code>.</p>
+<p>A score card also takes a spreadsheet pattern: <code>format="#,##0.0"</code>. Its separators are those of the language of the page: <code>1 234,5</code> in French.</p>
 <p>With named measures, your server gives the format and the label of each measure in <a href="../query-engine/#the-answer"><code>meta</code></a>, so dashboards do not have to set them. A <a href="../measures-and-sql/">file of measures</a> takes the same formats: <code>format: usd</code>.</p>
 <h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">¶</a></h2>
 <p>The texts of the components are in English and in French. The language is the one of the page:</p>
@@ -3116,7 +3116,7 @@
   <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue) as revenue"</span> <span class="na">format</span><span class="o">=</span><span class="s">"revenue:eur"</span> <span class="na">search</span> <span class="na">page-size</span><span class="o">=</span><span class="s">"10"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
 <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Everything a viewer reads follows: the presets of <code>&lt;period-filter&gt;</code>, "Total", "Previous period", "No data", the errors shown in a component, the download button and its menu, the search box and the pages of a table, the placeholders of the filters, and the labels read by screen readers. Numbers and dates follow the same language: <code>1 234,50 €</code> in French.</p>
+<p>Everything a viewer reads follows: the names of the months on a time axis, the presets of <code>&lt;period-filter&gt;</code>, "Total", "Previous period", "No data", the errors shown in a component, the download button and its menu, the search box and the pages of a table, the placeholders of the filters, and the labels read by screen readers. Numbers and dates follow the same language: <code>1 234,50 €</code> in French.</p>
 <p>A language without its own texts (<code>lang="de"</code>) gets the English ones, with German numbers. <code>fr-CA</code> gets the French ones. To format numbers in another locale than the language:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">window</span><span class="p">.</span><span class="nx">dashboard</span><span class="p">.</span><span class="nx">sync</span><span class="p">({</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">locale</span><span class="o">:</span><span class="w"> </span><span class="s1">'en-GB'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>

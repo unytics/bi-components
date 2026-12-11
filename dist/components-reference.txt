@@ -170,7 +170,7 @@ Shared attributes: format.
 - url: A Parquet, CSV or JSON file, or an API that returns JSON.
 - columns: The columns to keep or compute, as in an SQL select. * by default.
 - date-column: The column the period of the page applies to.
-- format (parquet | csv | tsv | json): When the address does not end with it.
+- format (parquet | csv | tsv | json): Else guessed: extension, type, bytes.
 - measures-file: A file of measures (JSON) for this table: components without table then ask for its measures and dimensions by name.
 
 <source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>

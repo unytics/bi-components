@@ -86,7 +86,7 @@
   <script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
   
 
-    <meta name="bi-components-libraries" content="../../assets/bi-components/6b4e5b044208/">
+    <meta name="bi-components-libraries" content="../../assets/bi-components/46e555987632/">
 </head>
   
   
@@ -2832,7 +2832,7 @@
 </ul>
 <h2 id="load-your-data">Load your data<a class="headerlink" href="#load-your-data" title="Permanent link">¶</a></h2>
 <p><code>&lt;source-table&gt;</code> is invisible. It takes its data from an address, or from a script.</p>
-<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- A file: Parquet, CSV or JSON, recognized by its extension --&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- A file: Parquet, CSV or JSON (gzip too: orders.csv.gz), recognized by its extension --&gt;</span>
 <span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">url</span><span class="o">=</span><span class="s">"data/orders.parquet"</span> <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
 <span class="cm">&lt;!-- Choose or compute columns while loading --&gt;</span>
@@ -2841,6 +2841,9 @@
 <span class="cm">&lt;!-- An API that returns JSON; `format` says what it is when the address has no extension --&gt;</span>
 <span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"stars"</span> <span class="na">url</span><span class="o">=</span><span class="s">"https://example.com/api/stars"</span> <span class="na">format</span><span class="o">=</span><span class="s">"json"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 </code></pre></div>
+<p><strong>The format of a file</strong> is the <code>format</code> attribute (<code>parquet</code>, <code>csv</code>, <code>tsv</code>, <code>json</code>) when it is there; else the extension of the address (<code>.parquet</code>, <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, <code>.ndjson</code>, with or without <code>.gz</code>); else the <code>Content-Type</code> of the answer (<code>text/csv</code>, <code>application/json</code>, <code>...parquet</code>); else the first bytes of the file (<code>PAR1</code> is Parquet, <code>[</code> or <code>{</code> is JSON); else CSV. A gzip file (<code>.csv.gz</code>, or any file that starts as gzip) is unzipped in the page. An export API without extension (Opendatasoft, Eurostat) is read as it is, without <code>format</code>.</p>
+<p><strong>When it fails</strong>: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards (<a href="../../examples/claude-artifact/">A live dashboard in a Claude artifact</a>).</p>
+<p><strong>Dates with a time zone</strong> (<code>2026-12-10T23:15:03Z</code> in a CSV, <code>TIMESTAMP WITH TIME ZONE</code> in a Parquet file) are read as timestamps in UTC: <code>time::date</code>, <code>time - interval 7 day</code> and <code>date-column="time"</code> work as with any date.</p>
 <p><strong>From a script</strong>, for data you fetch or compute yourself: leave <code>url</code> out, give the records, then load. Calling <code>load(true)</code> again replaces the data and refreshes every component. A <code>&lt;source-table&gt;</code> given another <code>url</code> or other <code>columns</code> loads again by itself.</p>
 <div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span> <span class="na">name</span><span class="o">=</span><span class="s">"stars"</span><span class="p">&gt;&lt;/</span><span class="nt">source-table</span><span class="p">&gt;</span>
 
@@ -2955,7 +2958,7 @@ The figures below are read from <span class="sb">`orders.parquet`</span>, publis
 <li><a href="https://unytics.io/bi-components/examples/sales-dashboard/">Sales dashboard</a>: score cards, charts, a table, filters, a light and dark switch.</li>
 <li><a href="../../examples/conference-proposals/">Data from any API</a>: a nested JSON answer made flat by a SQL view, and data fetched from an API by a script.</li>
 </ul>
-<script type="module" src="../../assets/bi-components/6b4e5b044208/bi-components.js"></script>
+<script type="module" src="../../assets/bi-components/46e555987632/bi-components.js"></script>
 
 
 

@@ -449,3 +449,39 @@ export function sharedBounds(extent, references = []) {
   const round = (value) => Number(value.toPrecision(12));
   return { min: round(Math.floor(low / step + 1e-9) * step), max: round(Math.ceil(high / step - 1e-9) * step) };
 }
+
+
+// The names of the months and days on a time axis, in the locale of the chart: ECharts ships English and Chinese
+// only (and picks Chinese for a browser in Chinese). Made from Intl, registered once per locale.
+const LOCALES = new Map();
+export function echartsLocale(locale, library) {
+  const lang = String(locale || 'en').trim() || 'en';
+  if (/^en(-|$)/i.test(lang) || typeof library?.registerLocale !== 'function') {
+    return 'EN';
+  }
+  if (!LOCALES.has(lang)) {
+    let key = 'EN';
+    try {
+      const names = (options, count, date) => Array.from({ length: count }, (_, index) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...options }).format(date(index)));
+      const month = (index) => new Date(Date.UTC(2021, index, 1));
+      const day = (index) => new Date(Date.UTC(2021, 0, 3 + index));  // 3 January 2021 was a Sunday
+      key = `BIC-${lang.toUpperCase()}`;
+      library.registerLocale(key, { time: {
+        month: names({ month: 'long' }, 12, month), monthAbbr: names({ month: 'short' }, 12, month),
+        dayOfWeek: names({ weekday: 'long' }, 7, day), dayOfWeekAbbr: names({ weekday: 'short' }, 7, day),
+      } });
+    }
+    catch {
+      key = 'EN';  // a language Intl does not know
+    }
+    LOCALES.set(lang, key);
+  }
+  return LOCALES.get(lang);
+}
+
+// The title of an axis: the label the engine gives, else the alias (count(*) as Orders), else the column;
+// none for an expression without alias (count(*), sum(amount)): SQL is no title for a viewer
+export function axisTitle(name, labels) {
+  const label = labels?.[name] || splitAlias(name).alias;
+  return label || (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(String(name ?? '')) ? name : undefined);
+}

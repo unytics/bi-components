@@ -1,6 +1,6 @@
 import { ChartElement, escapeHtml, formatValue, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
-import { isNumberFormat, readDelta, ruleOf, splitRules } from '../format.js';
+import { isNumberFormat, localizeDigits, readDelta, ruleOf, splitRules } from '../format.js';
 import { localeOf } from '../i18n.js';
 import { previousRange } from '../periods.js';
 import { comparisonMethod, displayName } from '../query_spec.js';
@@ -14,7 +14,8 @@ async function format(value, pattern, locale) {
   }
   // SSF, loaded the first time a pattern needs it: ssf.js next to bi-components.js (src/libraries.js)
   const ssf = await loadLibrary('ssf');
-  return ssf.format(pattern, value);
+  // (in the separators of the language of the page: 7,4 and 29 683 in French)
+  return localizeDigits(ssf.format(pattern, value), pattern, locale);
 }
 
 
