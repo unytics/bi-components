@@ -6,8 +6,6 @@ hide:
 
 # A dashboard on a FastAPI backend
 
-<span class="setup__tag">1 · B: you write, your server answers</span>
-
 Source: [static](https://github.com/unytics/bi-components/blob/main/docs/examples/fastapi-direct.md) · [sandbox](https://github.com/unytics/bi-components/tree/main/docs/examples/fastapi-sandbox) · [Guide](../guides/your-server.md)
 
 No frame and no DuckDB-WASM: the components of this page send their queries to a FastAPI server, one `POST` per batch, and draw its answers. They name measures and dimensions (no `table` attribute): the server knows what they mean, checks each query and applies row-level security for the viewer. It is the server of the [playground](https://unytics.io/bi-components/examples/playground/), used as it is.
@@ -37,7 +35,7 @@ The site runs this page. The sandbox source (`fastapi-sandbox`) shows a dashboar
   }
 </script>
 
-<div class="bic-toolbar">
+<div class="bic-toolbar" id="dashboard">
   <label>Viewing as
     <select id="profile">
       <option value="global_hq">Global HQ: every country</option>

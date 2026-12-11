@@ -12,6 +12,9 @@ that changes with its content, and points the pages there (versioned_library.py)
 the examples the site runs (versioned_library.APPS), built by `npm run build:apps`, to examples/react-sandbox/,
 examples/vue-static/, examples/svelte-static/ and examples/docusaurus/: their sources are not pages (exclude_docs in
 mkdocs.yml).
+
+Spells out the codes of the examples (`2 · B`), on the cards and at the top of the example pages, under their
+screenshot (example_pages.py).
 """
 
 import json
@@ -27,6 +30,7 @@ from mkdocs.structure.files import File
 from mkdocs.structure.toc import TableOfContents
 
 sys.path.insert(0, str(Path(__file__).parent))
+import example_pages  # noqa: E402
 import versioned_library  # noqa: E402
 
 _markdown: dict[str, str] = {}
@@ -122,6 +126,10 @@ def _with_includes(markdown, root, depth=0):
 def on_page_markdown(markdown, page, config, files):
     _markdown[page.file.src_uri] = _with_includes(markdown, Path(config["config_file_path"]).parent)
     return markdown
+
+
+def on_page_content(html, page, config, files):
+    return example_pages.page_content(html, page.file.src_uri, page.url)
 
 
 def on_page_context(context, page, config, nav):

@@ -3,7 +3,8 @@ scripts/screenshots.mjs), as committed: no network, only the files.
 
 Each picture: a whole JPEG (not cut short), of the size the script takes, not mostly one flat colour (a page taken
 before it rendered, a grey veil, an empty state), the light one light, the dark one clearly darker than its light
-twin. Each card of docs/examples/_cards/ finds its two pictures.
+twin. Each card of docs/examples/_cards/ finds its two pictures, and each example page (scripts/example_pages.py) its
+screenshot.
 
     python3 scripts/check_screenshots.py    # needs Pillow
 """
@@ -73,6 +74,11 @@ def main():
         for picture in re.findall(r'assets/examples/([\w.-]+\.jpg)', card.read_text()):
             if picture not in names:
                 errors.append(f'{card.name}: {picture} is missing')
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from example_pages import PAGES
+    for page, (_, picture, _, _) in sorted(PAGES.items()):
+        if not (ROOT / 'docs/assets' / picture).is_file():
+            errors.append(f'{page}: docs/assets/{picture} is missing')
     for error in errors:
         print(error, file=sys.stderr)
     print(f'{len(pictures)} screenshots checked, {len(errors)} problem(s)')

@@ -1,7 +1,5 @@
 # Data from any API
 
-<span class="setup__tag">1 · A: you write, the browser answers</span>
-
 [Source on GitHub](https://github.com/unytics/bi-components/blob/main/docs/examples/conference-proposals.md) · [Guide](../components.md#source-table)
 
 Any API that answers JSON, read by the page itself: no engine, no backend. The rows go into DuckDB-WASM, in the browser, and the components query them there. Without an engine there are no certified measures and no rights per viewer: anyone who opens the page gets every row the API answers. So use this for public or demo data.
