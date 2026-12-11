@@ -156,19 +156,36 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: .github/workflows/cloudflare/deploy.sh "$AI_SDK_SERVICE" "$SERVER_SERVICE"
 
+      # The token of the purge can only purge the cache of unytics.io: secret bi-components-purger-cloudflare-token
+      # of Secret Manager, created by unytics/terraform, read as bi-components-purger (Workload Identity Federation).
+      # Only an access token is asked: gcloud keeps the identity of the steps above.
+      - name: Identity of the purge
+        id: purger
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_PURGER_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_PURGER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
-      # of the service (*.run.app), not under unytics.io: both are purged. Same token and permission as the purge of
-      # publish-docs.yml ("Cache Purge" on the zone unytics.io); without it, the deploy is done and this step only warns.
+      # of the service (*.run.app), not under unytics.io: both are purged. Same token as the purge of publish-docs.yml;
+      # without it, the deploy is done and this step only warns.
       - name: Purge the applications from the Cloudflare cache
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GCP_ACCESS_TOKEN: ${{ steps.purger.outputs.access_token }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           ZONE_NAME: unytics.io
         run: |
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::warning::No CLOUDFLARE_API_TOKEN: the Cloudflare cache was not purged"; exit 0; }
+          CLOUDFLARE_API_TOKEN=$(.github/workflows/cloudflare/purge_token.sh)
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || exit 0
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ZONE_ID" ] || { echo "::warning::Cloudflare cache not purged: no CLOUDFLARE_ZONE_ID secret (set by unytics/terraform)"; exit 0; }
           api=https://api.cloudflare.com/client/v4
-          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/zones?name=$ZONE_NAME" | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"][0]["id"])') \
-            || { echo "::warning::Cloudflare cache not purged: the zone could not be read with this token"; exit 0; }
+          zone=$CLOUDFLARE_ZONE_ID
           purge() {  # what (for the log), JSON body, then other bodies to try if the first is refused
             what=$1; shift
             for body in "$@"; do
@@ -177,7 +194,7 @@ jobs:
               if echo "$answer" | grep -q '"success": *true'; then echo "Cloudflare cache purged: $what"; return 0; fi
               echo "Refused: $(echo "$answer" | python3 -c 'import json, sys; print([e.get("message") for e in json.load(sys.stdin).get("errors", [])])' 2>/dev/null || echo "$answer")"
             done
-            echo "::warning::Cloudflare cache not purged ($what): the API token needs the Cache Purge permission (zone $ZONE_NAME)"
+            echo "::warning::Cloudflare cache not purged ($what): refused with the token of bi-components-purger-cloudflare-token"
           }
           origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' | sed 's|^https://||'; }
           prefixes() {  # host -> JSON list of the prefixes of the applications of the example server on that host

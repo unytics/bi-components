@@ -32,6 +32,7 @@ jobs:
     permissions:
       contents: write   # push to the gh-pages branch
       pages: read       # wait until GitHub Pages serves the new version
+      id-token: write   # Workload Identity Federation: the token of the Cloudflare purge (Secret Manager)
     steps:
       - uses: actions/checkout@v4
 
@@ -77,15 +78,29 @@ jobs:
           mkdocs build --strict && python3 scripts/versioned_library.py site --apps
           mkdocs gh-deploy --strict --message "Deployed {sha} with MkDocs version {version}"
 
+      # The token of the purge can only purge the cache of unytics.io: secret bi-components-purger-cloudflare-token
+      # of Secret Manager, created by unytics/terraform, read as bi-components-purger (Workload Identity Federation).
+      # Only an access token is asked: nothing else in this job uses Google Cloud.
+      - name: Identity of the purge
+        id: purger
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_PURGER_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_PURGER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+
       # unytics.io is served through Cloudflare, which keeps pages for a while. Once GitHub Pages
       # serves the new version, everything under unytics.io/bi-components is purged from that cache.
-      # Needs the "Cache Purge" permission on the API token (zone unytics.io); without it, the site
-      # is still published and this step only warns.
+      # Without the token (see the step above), the site is still published and this step only warns.
       - name: Wait for GitHub Pages, then purge the Cloudflare cache
         env:
           GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ZONE_NAME: unytics.io
+          GCP_ACCESS_TOKEN: ${{ steps.purger.outputs.access_token }}
+          PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           PREFIX: unytics.io/bi-components
         run: |
           published=$(git rev-parse gh-pages)
@@ -96,12 +111,15 @@ jobs:
             sleep 6
           done
           echo "GitHub Pages: $status"
+          CLOUDFLARE_API_TOKEN=$(.github/workflows/cloudflare/purge_token.sh)
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || exit 0
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ZONE_ID" ] || { echo "::warning::Cloudflare cache not purged: no CLOUDFLARE_ZONE_ID secret (set by unytics/terraform)"; exit 0; }
           api=https://api.cloudflare.com/client/v4
-          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/zones?name=$ZONE_NAME" | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"][0]["id"])') \
-            || { echo "::warning::Cloudflare cache not purged: the zone could not be read with this token"; exit 0; }
+          zone=$CLOUDFLARE_ZONE_ID
           if curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
                --data "{\"prefixes\": [\"$PREFIX\"]}" "$api/zones/$zone/purge_cache" > /dev/null; then
             echo "Cloudflare cache purged for $PREFIX"
           else
-            echo "::warning::Cloudflare cache not purged: add the Cache Purge permission (zone $ZONE_NAME) to the API token"
+            echo "::warning::Cloudflare cache not purged: refused with the token of bi-components-purger-cloudflare-token"
           fi
