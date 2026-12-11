@@ -2779,9 +2779,7 @@
 <h2 id="your-first-dashboard">Your first dashboard<a class="headerlink" href="#your-first-dashboard" title="Permanent link">¶</a></h2>
 <h3 id="1-write-an-html-file">1. Write an HTML file<a class="headerlink" href="#1-write-an-html-file" title="Permanent link">¶</a></h3>
 <p>Create <code>my_first_dashboard.html</code> with this content:</p>
-<div class="highlight"><span class="filename">my_first_dashboard.html</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/dist/layout.css"</span><span class="p">&gt;</span>
-
-<span class="p">&lt;</span><span class="nt">source-table</span>
+<div class="highlight"><span class="filename">my_first_dashboard.html</span><pre><span></span><code><span class="p">&lt;</span><span class="nt">source-table</span>
   <span class="na">name</span><span class="o">=</span><span class="s">"orders"</span>
   <span class="na">url</span><span class="o">=</span><span class="s">"https://unytics.io/bi-components/examples/data/orders.csv"</span>
   <span class="na">date-column</span><span class="o">=</span><span class="s">"date"</span><span class="p">&gt;</span>
@@ -2810,7 +2808,7 @@
 <li><code>&lt;source-table&gt;</code> loads a file into the database of the browser and names it.</li>
 <li>Each component describes what it shows: a <code>measure</code> (any SQL aggregate) of a <code>table</code>, split <code>by</code> a column or an expression.</li>
 <li>The <code>&lt;script&gt;</code> loads BI Components, one file with no code to write. It makes the tags work; DuckDB-WASM is downloaded from jsDelivr when the first table loads. The tag can also go in the <code>&lt;head&gt;</code>.</li>
-<li>The <code>&lt;link&gt;</code> is optional: <code>layout.css</code> lays out the page around the components (a grid, the score cards in one row, a card for each chart). Without it, the components look the same, one under the other. See <a href="../customization/#layout">Layout</a>.</li>
+<li>The script also adds <code>layout.css</code> and the font Inter from its own folder: <code>layout.css</code> lays out the page around the components (a grid, the score cards in one row, a card for each chart). To do without them, write <code>&lt;script src="..." data-layout="false"&gt;</code>: the components look the same, one under the other. See <a href="../customization/#layout">Layout</a>.</li>
 </ul>
 <h3 id="2-open-it-in-a-browser">2. Open it in a browser<a class="headerlink" href="#2-open-it-in-a-browser" title="Permanent link">¶</a></h3>
 <p>Open the file in any recent browser. This is the same page, live:</p>
