@@ -22,7 +22,7 @@ in the list of safe functions, no function that reads files, the environment, a 
 that runs is the one sqlglot writes from the tree it checked, never the text of the model.
 
 These checks are a first line. The barrier is the role your server runs the views with: read-only, on the tables
-of the allow-list, without any external function, integration or UDF (see docs/guides/security.md).
+of the allow-list, without any external function, integration or UDF (see docs/reference/security-controls.md).
 
 `ViewRegistry.register` gives a token: the checked views, signed with your secret (HMAC-SHA256). Your page sends
 it with each batch; `resolve` gives the views back only when the signature is yours. Nothing is stored on the

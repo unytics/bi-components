@@ -16,7 +16,7 @@ And in each sandboxed frame, with the `resources` of the Host:
 embedDashboard(container, { html, resolveQuery, resources: ['/brand/bi-components-theme.css'] });
 ```
 
-The same file gives the same look to a page of your own and to a dashboard written by a model. A team that ships several apps keeps it in one place, next to its design system: see [Many apps, one engine](platform.md#one-theme).
+The same file gives the same look to a page of your own and to a dashboard written by a model. A team that ships several apps keeps it in one place, next to its design system: see [Many apps, one engine](../reference/platform.md#one-theme).
 
 ``` css title="bi-components-theme.css"
 :root {

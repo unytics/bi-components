@@ -1,10 +1,12 @@
 # React, Vue, Svelte
 
+The guide: [In your app](../guides/in-your-app.md). This page holds the detail.
+
 The tags are standard [custom elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements): a framework renders `<bar-chart>` as it renders a `<div>`. Every setup works this way:
 
-- `<source-table>` for a [static page](static-page.md);
-- `<source-api>` for [your backend](backend.md);
-- `embedDashboard` for a [sandbox](sandbox.md), called from a component.
+- `<source-table>` for a [static page](../guides/static-page.md);
+- `<source-api>` for [your backend](../guides/backend.md);
+- `embedDashboard` for a [sandbox](../guides/sandbox.md), called from a component.
 
 React and Vue also have components of their own, `bi-components/react` and `bi-components/vue`: typed props and callbacks, nothing else. They are thin: each one writes its tag.
 
@@ -98,7 +100,7 @@ import 'bi-components/components';
 window.BIComponents.librariesFolder('/assets/bi-components/');
 ```
 
-or in the page, which also works for the import below: `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
+or in the page, which also works for the import below: `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](../guides/install.md#where-echartsjs-and-ssfjs-come-from).
 
 To keep the components out of the first download too, import them when they are needed, as a separate file:
 
@@ -315,9 +317,9 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The other options are read once. Give the component another `key` to start again with new ones.
 - The `<div>` is 600px high, unless `autoHeight`; `style` changes it.
 - The module of the Host is imported when the first sandbox is shown.
-- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
+- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](../guides/install.md#a-host-with-npm).
 
-Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/code/ai-sdk.md) does this in Next.js.
+Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](../guides/install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/code/ai-sdk.md) does this in Next.js.
 
 ``` svelte
 <script>
@@ -345,7 +347,7 @@ To show another dashboard in the same frame, call `dashboard.load(otherHtml)` in
 - **Changed attributes are followed.** A component asks again when its query changes (`measure`, `by`, `table`...), and only draws again for the rest (`title`, `height`, `format`). Several attributes changed in one render make one query. A `<value-filter>` reads its values again, a `<source-table>` given another `url` loads it and refreshes its components.
 - **One dashboard per page.** All the components of a page share `window.dashboard`: a click on a bar filters every component, in every framework component. A page has either `<source-table>` elements or one `<source-api>`.
 - **Changing pages without reloading.** Each `<source-api>` added to the page starts a new dashboard, with an empty selection. Give filters a value at start with `default`: see [In a single-page application](#in-a-single-page-application).
-- **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](custom-charts.md).
+- **Your own code can use the same dashboard**: `window.dashboard.query(...)`, `window.dashboard.filters`, `window.dashboard.subscribe(...)`. See [Custom charts and scripts](../guides/custom-charts.md).
 
 ## In a single-page application
 
@@ -364,7 +366,7 @@ A page has either a `<source-api>` or `<source-table>` elements, not both.
 
 The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
 
-It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
+It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](../guides/measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
 
 ### MkDocs
 

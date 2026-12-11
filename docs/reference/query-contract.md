@@ -84,7 +84,7 @@ def answer(query, user):
     return engines.pop().query(query, row_level_filters=rights_of(user))
 ```
 
-Each engine can be one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/python.md), `combine_engines` does the routing for several files of measures.
+Each engine can be one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `combine_engines` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -470,7 +470,7 @@ def named(spec: dict, countries: list[str]) -> dict:
 
 It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
 
-The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/python.md).
+The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
 
 A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
 
@@ -492,7 +492,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](../guides/python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/connect.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/connect.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 

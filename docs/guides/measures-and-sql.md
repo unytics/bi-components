@@ -125,7 +125,7 @@ Put the file next to the data, as JSON, and name it on the source:
 - `compare="year"`, `time="month"`, attributes, histograms and the values of a filter work as with a backend. An `<option-filter option="exclude_discounts" type="toggle">` switches a param of the file.
 - Several sources can each have their file: a component goes to the one that has all the names it asks for.
 
-The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See [Data for each viewer](security.md#a-static-page).
+The engine in the browser is the same as the Python engine: the same checks, the same SQL, the same answers, tested on the same cases. A dashboard written on a file moves to a server without a change. In a page, whoever opens it can download the file and the data: serve them as you would the page. See [Data for each viewer](../reference/security-controls.md#a-static-page).
 
 ### A server in a few lines
 
@@ -299,7 +299,7 @@ resolveQuery: (query) => {
 },
 ```
 
-Before `resolveQuery`, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and `validateTableSpec` adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with `compileSQL` (or `compile_sql` in Python): see [Measures and SQL](#on-your-api) and [what your engine must check](security.md#what-your-engine-must-check). Refuse a mode you do not want: throw an `Error` that says so.
+Before `resolveQuery`, the Host has checked each SQL expression (one expression, no statement, no function outside a safe list), and `validateTableSpec` adds which tables and columns exist. That gives a quick error in the browser; your server checks every query again, with `compileSQL` (or `compile_sql` in Python): see [Measures and SQL](#on-your-api) and [what your engine must check](../reference/security-controls.md#what-your-engine-must-check). Refuse a mode you do not want: throw an `Error` that says so.
 
 ### Views written by the model
 
@@ -327,5 +327,5 @@ The engine declares `views` in its capabilities (`{dialect, tables, max_views}`)
 
 The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](customization.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
 
-Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](security.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
+Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](../reference/security-controls.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
 

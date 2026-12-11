@@ -183,7 +183,7 @@ const { registry, handlers } = biRegistry(catalog, {
 </JSONUIProvider>
 ```
 
-Each element is drawn by the [React component](../guides/frameworks.md) of its tag. The `Dashboard` renders the connection. `biRegistryComponents()` gives the render functions alone, to spread in a registry of your own.
+Each element is drawn by the [React component](../guides/in-your-app.md) of its tag. The `Dashboard` renders the connection. `biRegistryComponents()` gives the render functions alone, to spread in a registry of your own.
 
 When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }` to the state at `/dashboard` and emits `filterChange`. The agent binds it to an action of your catalog:
 

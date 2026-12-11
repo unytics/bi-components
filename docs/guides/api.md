@@ -48,7 +48,7 @@ The same members in every setup. See [Custom charts and scripts](custom-charts.m
 | `registerSource(config)` | Page of its own only. Used by `<source-table>` / `<source-view>`: `{ name, url \| data \| sql, columns, dateColumn }`. DuckDB-WASM takes all of them; `<source-api>` and the connector of a Claude artifact take a view (`{ name, sql, dateColumn }`) and send it with each table-mode query on its name, as `view: { sql, date_column }`; Cube and Supabase refuse the queries on a view. |
 | `sql(query)` | Static page only. Runs raw SQL on the local database and returns the rows. |
 | `refresh()` | With `<source-api>` only. Every component asks again. |
-| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](security.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
+| `download({ name, type, content })` | Saves a file: what the [`download`](../components.md#download) button of a component calls. `type` is `'text/csv'`, `'image/png'` or the Excel type (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`); `content` is a string: the text of the CSV, the data URL of the image, or for Excel the table as JSON, `{ columns: [{ key, label, format }], rows }`, from which the file is written. In a frame it exists only when the Host accepts downloads (`downloads`), and the Host saves the file after [its checks](../reference/security-controls.md#downloads). Absent from a connector that cannot save a file: the components then show no button. |
 | `ready()` | Called automatically when every component has rendered once: a Host gets `onReady`, a page of your own the `dashboard-rendered` event on `document`. |
 
 The page dispatches `dashboard-ready` on `document` each time a connector installs `window.dashboard`. With `<source-api>`, it also dispatches `bic:event` for each query answered or refused, the first figure and the first render: see [Observability](../reference/evals.md#on-a-page-with-source-api).
@@ -282,14 +282,14 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
 | `DOWNLOAD_REQ` | frame → Host | `{ file: { name, type, content } }`: a file to save. Ignored unless the Host passed `downloads`; nothing is answered. |
 | `PRINT_REQ` | Host → frame | `{ reqId }`: asks for a copy of the dashboard to print. Sent only with the `print` option. |
-| `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security.md#print) before printing. |
+| `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](../reference/security-controls.md#print) before printing. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the frame is never reloaded.
 
-What the Host checks in each message, and how the document of the frame is written: [Security model](security.md#what-the-browser-checks-a-first-line).
+What the Host checks in each message, and how the document of the frame is written: [Security model](../reference/security-controls.md#what-the-browser-checks-a-first-line).
 
 ## Another engine: your own connector
 

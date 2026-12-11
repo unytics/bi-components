@@ -80,7 +80,7 @@ import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.14.
 npm install bi-components
 ```
 
-In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see [React, Vue, Svelte](frameworks.md)):
+In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see [React, Vue, Svelte](in-your-app.md)):
 
 ``` js
 import 'bi-components/components';
@@ -90,7 +90,7 @@ The package also holds:
 
 | Import | |
 |---|---|
-| `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
+| `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](../reference/frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
 | `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
 | `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
 | `bi-components/conversation.css` | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. |
@@ -127,7 +127,7 @@ Two numbers, which move apart:
 
 **Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.14.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
-**The engine follows the contract, not the library.** Apps on 1.13.0 and on 1.14.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
+**The engine follows the contract, not the library.** Apps on 1.13.0 and on 1.14.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](../reference/platform.md#upgrading).
 
 ## What the browser downloads
 

@@ -42,7 +42,7 @@ nav:
       - Svelte · static: examples/code/svelte-static.md
       - Svelte · sandbox: examples/code/svelte-sandbox.md
       - Docusaurus · static: examples/code/docusaurus.md
-      - MkDocs · static: https://unytics.io/bi-components/guides/frameworks/#mkdocs
+      - MkDocs · static: https://unytics.io/bi-components/reference/frameworks/#mkdocs
       - Streamlit · sandbox: examples/code/streamlit.md
     - In a chat:
       - AI SDK · sandbox: examples/code/ai-sdk.md
@@ -66,13 +66,12 @@ nav:
       - In a conversation: guides/in-a-conversation.md
       - Evaluations and observability: guides/evals.md
     - In your apps:
-      - React, Vue, Svelte: guides/frameworks.md
-      - Python, FastAPI, Streamlit: guides/python.md
+      - In your app: guides/in-your-app.md
       - Theme, layout, formats, language: guides/customization.md
       - Custom charts and scripts: guides/custom-charts.md
-      - Many apps, one engine: guides/platform.md
     - Run it:
       - Security model: guides/security.md
+      - Many apps, one engine: guides/platform.md
   - Reference:
     - Components: components.md
     - JavaScript API: guides/api.md
@@ -86,6 +85,10 @@ nav:
     - Conversations and artifacts: reference/conversations-and-artifacts.md
     - Generative UI catalogs: reference/generative-ui-catalogs.md
     - Evaluations and observability: reference/evals.md
+    - React, Vue, Svelte: reference/frameworks.md
+    - Python, FastAPI, Streamlit: reference/python.md
+    - Security controls: reference/security-controls.md
+    - Many apps, one engine (detail): reference/platform.md
     - Install and versions: guides/install.md
   - Compare:
     - When to use something else: compare/index.md
@@ -177,7 +180,7 @@ plugins:
         compare/embeddable.md: compare/embedded-analytics.md#embeddable
         compare/metabase.md: compare/embedded-analytics.md#metabase
         compare/cube.md: compare/embedded-analytics.md#cube-cloud
-        compare/streamlit.md: guides/python.md#streamlit-alone-or-with-bi-components
+        compare/streamlit.md: reference/python.md#streamlit-alone-or-with-bi-components
         # Merged guides of the AI and of the apps
         guides/conversation.md: reference/generative-ai.md#the-conversation-loop
         guides/observability.md: reference/evals.md#observability
@@ -185,7 +188,9 @@ plugins:
         guides/conversations-and-artifacts.md: guides/in-a-conversation.md
         guides/generative-ui-catalogs.md: reference/generative-ui-catalogs.md
         guides/layout.md: guides/customization.md#layout
-        guides/docs-pages.md: guides/frameworks.md#charts-in-your-docs
+        guides/docs-pages.md: reference/frameworks.md#charts-in-your-docs
+        guides/frameworks.md: guides/in-your-app.md
+        guides/python.md: guides/in-your-app.md
 extra_css:
   - stylesheets/extra.css
 extra:

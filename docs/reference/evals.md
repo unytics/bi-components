@@ -297,7 +297,7 @@ The events of the browser reach Python with the next rerun of the script, a quar
 Keep the events of one view together with an identifier (`dashboardId`, a session): the queries of a view say what the dashboard really asked.
 
 !!! warning "Some text in the events is written by the dashboard"
-    The names of a refused query and the message of a `runtime_error` come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the [security model](../guides/security.md#what-your-application-must-do).
+    The names of a refused query and the message of a `runtime_error` come from the dashboard, which may have been written by a model or by someone else. A dashboard could hide what its viewer sees in them. Keep the log private to your team, and never show it to the author of a dashboard. See the [security model](security-controls.md#what-your-application-must-do).
 
 From the same events, per week:
 

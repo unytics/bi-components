@@ -6,7 +6,7 @@
 pip install bi-components
 ```
 
-It has no dependency. Python 3.10 or later. Full guide: <https://unytics.io/bi-components/guides/python/>.
+It has no dependency. Python 3.10 or later. Full guide: <https://unytics.io/bi-components/reference/python/>.
 
 ## FastAPI
 

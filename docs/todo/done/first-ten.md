@@ -9,7 +9,7 @@ robots: noindex, nofollow
 
 The first roadmap, kept for its briefs. Items 1 to 6, 8 and 9 were built in December 2026. Items 7 and 10 were not: they are in the [second roadmap](second-ten.md), with new briefs, and were built there.
 
-This list comes from the four comparison pages ([Evidence](../../compare/reports-as-code.md#evidence), [Mosaic](../../compare/reports-as-code.md#mosaic), [Streamlit](../../guides/python.md#streamlit-alone-or-with-bi-components), [nao](../../compare/assistants.md#nao)). Each of them ends with what the other product has and BI Components does not. The ten items below are the gaps that came back most often, ordered by priority.
+This list comes from the four comparison pages ([Evidence](../../compare/reports-as-code.md#evidence), [Mosaic](../../compare/reports-as-code.md#mosaic), [Streamlit](../../reference/python.md#streamlit-alone-or-with-bi-components), [nao](../../compare/assistants.md#nao)). Each of them ends with what the other product has and BI Components does not. The ten items below are the gaps that came back most often, ordered by priority.
 
 No page of the site links here. Each item has its own page, written as a brief: give the page to a coding agent, it holds the context, the design, the files to change, the tests and what "done" means.
 
