@@ -32,6 +32,11 @@ jobs:
     permissions:
       contents: write   # push to the gh-pages branch
       pages: read       # wait until GitHub Pages serves the new version
+    # Its secrets CLOUDFLARE_PURGE_TOKEN and CLOUDFLARE_ZONE_ID (the purge): only main may use it. No deployment
+    # record: GitHub Pages records its own (environment github-pages).
+    environment:
+      name: deploy
+      deployment: false
     steps:
       - uses: actions/checkout@v4
 
@@ -79,13 +84,13 @@ jobs:
 
       # unytics.io is served through Cloudflare, which keeps pages for a while. Once GitHub Pages
       # serves the new version, everything under unytics.io/bi-components is purged from that cache.
-      # Needs the "Cache Purge" permission on the API token (zone unytics.io); without it, the site
-      # is still published and this step only warns.
+      # The token: CLOUDFLARE_PURGE_TOKEN of the environment deploy, set by unytics/terraform, which can only purge
+      # the cache of unytics.io. Without it, the site is still published and this step only warns.
       - name: Wait for GitHub Pages, then purge the Cloudflare cache
         env:
           GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ZONE_NAME: unytics.io
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
           PREFIX: unytics.io/bi-components
         run: |
           published=$(git rev-parse gh-pages)
@@ -96,12 +101,14 @@ jobs:
             sleep 6
           done
           echo "GitHub Pages: $status"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ZONE_ID" ]; then
+            echo "::warning::Cloudflare cache not purged: no CLOUDFLARE_PURGE_TOKEN or CLOUDFLARE_ZONE_ID in the environment deploy (set by unytics/terraform)"; exit 0
+          fi
           api=https://api.cloudflare.com/client/v4
-          zone=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/zones?name=$ZONE_NAME" | python3 -c 'import json, sys; print(json.load(sys.stdin)["result"][0]["id"])') \
-            || { echo "::warning::Cloudflare cache not purged: the zone could not be read with this token"; exit 0; }
+          zone=$CLOUDFLARE_ZONE_ID
           if curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
                --data "{\"prefixes\": [\"$PREFIX\"]}" "$api/zones/$zone/purge_cache" > /dev/null; then
             echo "Cloudflare cache purged for $PREFIX"
           else
-            echo "::warning::Cloudflare cache not purged: add the Cache Purge permission (zone $ZONE_NAME) to the API token"
+            echo "::warning::Cloudflare cache not purged: refused with CLOUDFLARE_PURGE_TOKEN"
           fi
