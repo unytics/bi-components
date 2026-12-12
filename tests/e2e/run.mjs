@@ -5933,17 +5933,33 @@ const savedFile = async (page, panel, label) => {
   return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
 };
 
+// Chromium only lets a test read the clipboard (clipboard-read), and only Chromium says, by its permissions policy,
+// that a sandboxed frame may not write it
+const CHROMIUM = (process.env.BROWSER || 'chromium') === 'chromium';
+const copiedJson = async (frame, panel) => {
+  const button = panel.locator('[data-action="copy-json"]');
+  await button.click();
+  await frame.waitForFunction((node) => /^(Copied|Select and copy)/.test(node.textContent), await button.elementHandle());
+  const label = await button.textContent();
+  return { label, manual: /^Select/.test(label) ? JSON.parse(await panel.locator('textarea.bic-outputs-manual').inputValue()) : null };
+};
+
 await check('outputs · the complete example: a tab per output, each rendered with its messages, each file valid', async () => {
+  if (CHROMIUM) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
+  }
   const page = await open(context, `${url}/docs/examples/outputs/complete/index.html`);
   await settle(page);
   await page.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await page.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel', 'PNG']);
+  // A preview (content="preview"): the messages in the order of the page, the dashboard, the files; the first opens
+  assert.deepEqual(await page.locator('.bic-outputs [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel', 'PNG']);
+  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Email');
   // for="xlsx": in the Excel file, not in the dashboard
   assert.equal(await page.locator('#annex').isVisible(), false);
-  assert.equal(await page.locator('#kpis').isVisible(), true);
 
   step('email');
-  let panel = await outputTab(page, 'Email');
+  let panel = page.locator('.bic-outputs-panel:not([hidden])');
+  await panel.locator('.bic-outputs-row').waitFor({ state: 'attached', timeout: 60000 });
   assert.match(await panel.textContent(), /Monthly sales · November 2026 · monthly-sales\.xlsx, countries\.png/);
   assert.match(await panel.locator('.bic-outputs-messages').textContent(), /tab-group id="detail"> is drawn as stacked sections/);
   assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
@@ -5956,16 +5972,50 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   assert.match(text, /filename="countries\.png"/);
   assert.match(text, /Content-ID: <[^>]+>/);
 
-  for (const [name, file, check] of [['Teams', 'teams.json', (json) => json.type === 'AdaptiveCard' && json.version === '1.5'], ['Slack', 'slack.json', (json) => Array.isArray(json.blocks)], ['Chat', 'chat.json', (json) => Array.isArray(json.cardsV2)]]) {
+  // Each card: the message of the bot around the mock-up, Copy JSON copies what the official tool takes
+  const cards = {
+    Teams: { file: 'teams.json', valid: (json) => json.type === 'AdaptiveCard' && json.version === '1.5', copied: (json) => json, tool: /^https:\/\/adaptivecards\.microsoft\.com\/designer$/ },
+    Slack: { file: 'slack.json', valid: (json) => Array.isArray(json.blocks), copied: (json) => ({ blocks: json.blocks }), tool: /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/ },
+    Chat: { file: 'chat.json', valid: (json) => Array.isArray(json.cardsV2), copied: (json) => json.cardsV2[0].card, tool: /^https:\/\/addons\.gsuite\.google\.com\/uikit\/builder$/ },
+  };
+  for (const [name, card] of Object.entries(cards)) {
     step(name);
     await page.waitForTimeout(1100);
     panel = await outputTab(page, name);
-    assert.match(await panel.textContent(), new RegExp(`Approximate preview: check in ${name === 'Chat' ? 'Google Chat' : name}`));
+    assert.match(await panel.textContent(), new RegExp(`Approximate preview of ${name === 'Chat' ? 'Google Chat' : name}`));
     if (name !== 'Chat') {
       assert.match(await panel.locator('.bic-outputs-messages').textContent(), /experimental/);
     }
-    const json = await savedFile(page, panel, file);
-    assert.ok(check(JSON.parse(json.bytes.toString('utf8'))), `${file}: ${json.bytes.toString('utf8').slice(0, 200)}`);
+    const mock = panel.locator(`.bic-outputs-mock[data-kind="${name.toLowerCase()}"]`);
+    assert.match(await mock.locator('.bic-outputs-meta').textContent(), name === 'Slack' ? /^BI reportsAPP\d/ : name === 'Chat' ? /^BI reportsApp\d/ : /^BI reports\d/);
+    assert.match(await mock.locator('.bic-outputs-card').textContent(), /Monthly sales/);
+    const json = await savedFile(page, panel, card.file);
+    const sent = JSON.parse(json.bytes.toString('utf8'));
+    assert.ok(card.valid(sent), `${card.file}: ${json.bytes.toString('utf8').slice(0, 200)}`);
+    const copy = await copiedJson(page, panel);
+    if (CHROMIUM) {
+      assert.equal(copy.label, 'Copied');
+      assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), card.copied(sent));
+    }
+    else if (copy.manual) {
+      assert.deepEqual(copy.manual, card.copied(sent));
+    }
+    const tool = panel.locator('a[data-action="official-tool"]');
+    assert.equal(await tool.textContent(), 'Open the official tool');
+    assert.equal(await tool.getAttribute('target'), '_blank');
+    assert.match(await tool.getAttribute('href'), card.tool);
+    if (name === 'Slack') {
+      assert.deepEqual(JSON.parse(decodeURIComponent(new URL(await tool.getAttribute('href')).hash.slice(1))), card.copied(sent));
+    }
+    if (name === 'Teams') {
+      // The tab group of the card as buttons: one pressed, a click shows its section
+      const toggles = mock.locator('.bic-outputs-actions button[aria-pressed]');
+      if (await toggles.count() > 1) {
+        await toggles.nth(1).click();
+        assert.equal(await toggles.nth(1).getAttribute('aria-pressed'), 'true');
+        assert.equal(await toggles.nth(0).getAttribute('aria-pressed'), 'false');
+      }
+    }
   }
 
   step('Excel');
@@ -5981,8 +6031,12 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
   assert.equal(image.bytes.readUInt32BE(16), 1200);
 
-  step('back to the dashboard');
-  await page.locator('.bic-outputs [role="tab"]', { hasText: /^Dashboard$/ }).click();
+  step('back to the dashboard, with the keyboard');
+  await page.locator('.bic-outputs [role="tab"]', { hasText: /^PNG$/ }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Dashboard');
+  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
   assert.equal(await page.locator('#kpis').isVisible(), true);
   assert.equal(await page.locator('#annex').isVisible(), false);
   assert.deepEqual(page.problems, []);
@@ -6039,6 +6093,60 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   panel = await outputTab(frame, 'Excel');
   assert.equal(await panel.locator('button', { hasText: 'Download' }).count(), 0);
   assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a preview (outputs: \'preview\'): the messages first and open, the keyboard goes through the tabs');
+  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel']);
+  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Email');
+  await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-preview').waitFor({ timeout: 60000 });
+  await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').focus();
+  await page.keyboard.press('End');
+  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Excel');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await frame.evaluate(() => document.activeElement.textContent), 'Dashboard');
+  // Markup in the data stays text in each mock-up; nothing runs
+  for (const name of ['Teams', 'Slack', 'Chat']) {
+    step(`${name}: the data as text, Copy JSON in a frame that may not write the clipboard`);
+    panel = await outputTab(frame, name);
+    const mock = panel.locator('.bic-outputs-mock');
+    await mock.waitFor({ timeout: 60000 });
+    assert.match(await mock.textContent(), /<img src=x onerror=window\.pwned=1>/);
+    assert.equal(await mock.locator('img[src="x"], [onerror]').count(), 0);
+    // No `links` in this Host: the address of the official tool, as text
+    assert.match(await panel.locator('[data-action="official-tool"]').textContent(), /^Open the official tool: https:\/\//);
+    assert.equal(await panel.locator('a[data-action="official-tool"]').count(), 0);
+    // Chromium: the frame may not write the clipboard (no clipboard-write in its policy), the JSON selected for Ctrl+C
+    const copy = await copiedJson(frame, panel);
+    if (CHROMIUM) {
+      assert.equal(copy.label, 'Select and copy the JSON (Ctrl+C)');
+      const area = panel.locator('textarea.bic-outputs-manual');
+      assert.equal(await area.evaluate((node) => node.selectionEnd - node.selectionStart), (await area.inputValue()).length);
+    }
+    if (copy.manual) {
+      assert.ok(name === 'Teams' ? copy.manual.type === 'AdaptiveCard' : name === 'Slack' ? Array.isArray(copy.manual.blocks) && !('text' in copy.manual) : Array.isArray(copy.manual.sections), JSON.stringify(copy.manual).slice(0, 200));
+      assert.match(JSON.stringify(copy.manual), /img src=x onerror=window\.pwned=1/);
+    }
+  }
+  assert.equal(await frame.evaluate(() => window.pwned), undefined);
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a Host that opens links: the official tool through the Host, never prefilled (the Host checks a short address)');
+  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?cards=1&links=1`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel']);
+  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
+  panel = await outputTab(frame, 'Slack');
+  await panel.locator('button[data-action="official-tool"]').click();
+  await page.waitForFunction(() => window.opened.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.opened), ['https://app.slack.com/block-kit-builder']);
   await page.close();
 });
 

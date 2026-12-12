@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>The tabs of the outputs in a sandboxed dashboard: the Host saves the files (outputs_host.html?one=1, ?downloads=off)</title>
+  <title>The tabs of the outputs in a sandboxed dashboard: the Host saves the files (outputs_host.html?one=1, ?downloads=off, ?preview=1, ?cards=1, ?links=1)</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; }
     #sandbox { height: 100vh; }
@@ -11,7 +11,9 @@
 <body>
   <div id="sandbox"></div>
 
-  <!-- The dashboard given to the frame: an email that attaches the Excel file, or one output only (?one=1) -->
+  <!-- The dashboard given to the frame: an email that attaches the Excel file, or one output only (?one=1); ?cards=1
+       adds a card per channel and a store whose name is markup, ?preview=1 shows the tabs as a playground does, ?links=1
+       lets the Host open the official tools of the cards -->
   <template id="dashboard-template">
     <period-filter max="2026-12-01" default="last_month"></period-filter>
     <score-card id="revenue" title="Revenue" measure="revenue"></score-card>
@@ -23,12 +25,16 @@
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
 
-    const rows = [{ store: 'Café Zoë', revenue: 1234.5 }, { store: '<b>Lyon</b>', revenue: 99 }];
     const params = new URLSearchParams(location.search);
+    const rows = [{ store: 'Café Zoë', revenue: 1234.5 }, { store: '<b>Lyon</b>', revenue: 99 }, ...(params.get('cards') ? [{ store: '<img src=x onerror=window.pwned=1>', revenue: 7 }] : [])];
     let html = document.getElementById('dashboard-template').innerHTML;
     if (params.get('one')) {
       html = html.replace(/<output-email[^>]*><\/output-email>/, '');
     }
+    if (params.get('cards')) {
+      html += ['teams', 'slack', 'chat'].map((kind) => `<output-${kind} title="Stores <img src=x onerror=window.pwned=1>" include="#revenue, #stores"></output-${kind}>`).join('');
+    }
+    window.opened = [];
     window.errors = [];
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html,
@@ -38,6 +44,8 @@
       }),
       onRuntimeError: (error) => window.errors.push(error.message),
       ...(params.get('downloads') === 'off' ? {} : { downloads: true }),
+      ...(params.get('preview') ? { outputs: 'preview' } : {}),
+      ...(params.get('links') ? { links: (href) => { window.opened.push(href); return false; } } : {}),
     });
   </script>
 </body>
