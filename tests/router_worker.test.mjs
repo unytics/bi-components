@@ -243,3 +243,21 @@ test('the static site is fetched untouched: its cache rules apply', async () => 
     assert.equal(response.headers.get('cache-control'), 'max-age=7200');
   }
 });
+
+test('the secret ORIGIN_AUTH goes to every service in X-Origin-Auth; a value sent by the client never does', async () => {
+  const env = { ...ORIGINS, ORIGIN_AUTH: 'the-secret' };
+  for (const url of [
+    'https://unytics.io/bi-components/examples/playground/api/config',
+    'https://unytics.io/bi-components/examples/mcp-app/mcp',
+    'https://unytics.io/bi-components/examples/streamlit/_stcore/stream',
+    'https://unytics.io/bi-components/examples/cube-api/v1/meta',
+    'https://unytics.io/bi-components/examples/ai-sdk/live/api/queries',
+  ]) {
+    const { forwarded } = await call(url, { env, headers: { 'X-Origin-Auth': 'forged', Upgrade: 'websocket' } });
+    assert.equal(forwarded[0].headers.get('X-Origin-Auth'), 'the-secret', url);
+  }
+  const { forwarded } = await call('https://unytics.io/bi-components/examples/playground/', { headers: { 'X-Origin-Auth': 'forged' } });
+  assert.equal(forwarded[0].headers.get('X-Origin-Auth'), null, 'without the secret (before Terraform), no header');
+  const site = await call('https://unytics.io/bi-components/examples/sales-dashboard/', { env, headers: { 'X-Origin-Auth': 'forged' } });
+  assert.equal(site.forwarded[0].headers.get('X-Origin-Auth'), 'forged', 'the static site is fetched untouched');
+});

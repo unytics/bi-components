@@ -48,6 +48,7 @@ Without `MODEL`, the chat runs in **recorded mode**: `lib/recorded.mjs` replays 
 | `lib/queries.mjs` | `resolveQuery`: the queries of one render in one request |
 | `app/api/queries/route.ts`, `lib/engine.mjs` | The engine: the file of measures of the examples on `orders.csv`, in DuckDB |
 | `app/bi-components/[file]/route.ts` | Serves `dist/`: the `bi-components.js` each frame loads, with the CORS header a frame needs |
+| `proxy.ts` | Optional: with `ORIGIN_AUTH`, answers only the proxy that sends it in `X-Origin-Auth` (on unytics.io, the Cloudflare Worker) |
 
 `tests/bridges_examples.test.mjs` checks the schema, a dashboard shown and one refused, the batching, the engine and the recorded answers, without a key. `tests/example_apps.live.mjs` runs the image in Chromium in CI and after each deploy. A real model was not called.
 

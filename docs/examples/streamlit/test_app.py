@@ -73,6 +73,17 @@ class StreamlitExampleTest(unittest.TestCase):
     def logged(self) -> list[dict]:
         return read_events(self.events.read_text(encoding="utf-8").splitlines())
 
+    def test_with_origin_auth_a_session_without_the_header_of_the_proxy_gets_nothing(self):
+        os.environ["ORIGIN_AUTH"] = "s3cret-value"
+        try:
+            app = AppTest.from_file(APP, default_timeout=60).run()
+        finally:
+            os.environ.pop("ORIGIN_AUTH")
+        self.assertFalse(app.exception, app.exception)
+        self.assertIn("unytics.io", app.error[0].value)
+        self.assertFalse(app.title, "the app does not run")
+        self.assertFalse(app.chat_input)
+
     def test_a_question_gets_tool_calls_a_frozen_visual_and_figures(self):
         app = self.ask(self.start(), QUESTION)
         self.assertEqual([message.name for message in app.chat_message], ["user", "assistant"])

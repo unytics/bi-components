@@ -21,6 +21,12 @@
 // edges, whatever the service said (no-cache), and a purge of unytics.io/bi-components did not reach it.
 // So every forwarded request bypasses that cache (NO_EDGE_CACHE), and the answers of APIs are sent with
 // Cache-Control: no-store (see API_PATHS). The static site keeps the cache rules of the zone.
+//
+// Only the Worker may call the services: each also answers at its own address (*.run.app). Every forwarded request,
+// WebSocket handshakes included, carries the secret ORIGIN_AUTH of the Worker (given by unytics/terraform, the same
+// value as the secret of the services) in the header X-Origin-Auth, and the services that check it refuse any request
+// without it (docs/examples/server/origin_auth.py, docs/examples/ai-sdk/proxy.ts, the Streamlit app). A value of that
+// header sent by the client is never passed on to them, and the static site never gets the secret.
 
 const SITE = '/bi-components';
 // Path of each application -> name of the variable holding the URL of its Cloud Run service
@@ -85,6 +91,8 @@ const MOVED = [
   [`${SITE}/examples/svelte`, `${SITE}/examples/svelte-static`],
 ];
 
+export const ORIGIN_AUTH_HEADER = 'X-Origin-Auth';
+
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
 
 // Where a path lives today (the rules chain: /static_bi/docs/examples/streamlit/ goes straight to /bi-components/examples/streamlit/)
@@ -101,8 +109,13 @@ export function isApi(path, prefix) {
   return API_APPS.includes(prefix) || API_PATHS.some((api) => under(path, prefix + api));
 }
 
-async function forward(request, target, api) {
-  const response = await fetch(new Request(target, request), { cf: NO_EDGE_CACHE });
+async function forward(request, target, api, secret) {
+  const forwarded = new Request(target, request);
+  forwarded.headers.delete(ORIGIN_AUTH_HEADER);
+  if (secret) {
+    forwarded.headers.set(ORIGIN_AUTH_HEADER, secret);
+  }
+  const response = await fetch(forwarded, { cf: NO_EDGE_CACHE });
   // A WebSocket handshake (101) is passed on as is: its headers cannot be rewritten
   if (!api || response.status === 101 || response.webSocket) {
     return response;
@@ -129,7 +142,7 @@ export default {
           return new Response('This application is not configured', { status: 503 });
         }
         const target = new URL(url.pathname + url.search, env[variable]);
-        return forward(request, target, isApi(url.pathname, prefix));
+        return forward(request, target, isApi(url.pathname, prefix), env.ORIGIN_AUTH);
       }
     }
 

@@ -5,6 +5,11 @@
 #
 # The Cloudflare Worker that routes unytics.io to them (cloudflare/worker.js) is deployed by unytics/terraform, not here.
 #
+# Only through the Worker: once unytics/terraform has written the repository secret ORIGIN_AUTH_SECRET (the name of the
+# secret bi-components-runtime-origin-auth, which the Worker sends in X-Origin-Auth), the Streamlit app gets it as
+# ORIGIN_AUTH and runs only for sessions opened through the Worker (docs/examples/streamlit/app.py). Cube does not check
+# it: it serves the public sample orders to the holders of a token, and the token of the page is public anyway.
+#
 # One-time setup (Google Cloud resources, then four repository secrets): see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
 name: Deploy Streamlit and Cube
@@ -85,7 +90,15 @@ jobs:
       # Streamlit keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity.
       # The path and the allowed origin are in the image (docs/examples/streamlit/Dockerfile).
       - name: Deploy the Streamlit example to Cloud Run
+        env:
+          ORIGIN_AUTH_SECRET: ${{ secrets.ORIGIN_AUTH_SECRET }}
         run: |
+          origin_auth=()
+          if [ -n "$ORIGIN_AUTH_SECRET" ]; then
+            origin_auth=(--update-secrets "ORIGIN_AUTH=$ORIGIN_AUTH_SECRET:latest")
+          else
+            echo "::notice::No ORIGIN_AUTH_SECRET yet (unytics/terraform): the app also runs when opened straight on Cloud Run"
+          fi
           gcloud run deploy "$STREAMLIT_BASIC_SERVICE" \
             --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/streamlit:$GITHUB_SHA" \
             --project "$PROJECT_ID" \
@@ -95,6 +108,7 @@ jobs:
             --cpu 1 --memory 1Gi \
             --min-instances 0 --max-instances 1 --timeout 3600 --session-affinity \
             --clear-env-vars \
+            "${origin_auth[@]}" \
             --quiet
 
       # Cube on the public sample orders. Its secret signs the tokens Cube accepts. The page examples/cube/ embeds a

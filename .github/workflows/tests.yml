@@ -205,9 +205,40 @@ jobs:
             sleep 2
           done
           exit 1
+      # ORIGIN_AUTH, as on Cloud Run behind the Worker of unytics.io: a request without the secret in X-Origin-Auth is
+      # refused (403), the health check of the example server excepted; with it, the app answers
+      - name: With ORIGIN_AUTH, only the proxy that sends it is answered
+        run: |
+          docker run -d --name ai-sdk-auth -p 8084:8080 -e ORIGIN_AUTH=ci-origin-secret bi-components-ai-sdk
+          docker run -d --name server-auth -p 8085:8080 -e ORIGIN_AUTH=ci-origin-secret \
+            -e PUBLIC_URL=http://localhost:8085/bi-components/examples/mcp-app/mcp -e PLAYGROUND_PATH=bi-components/examples/playground bi-components-server
+          ai=http://localhost:8084/bi-components/examples/ai-sdk/live
+          server=http://localhost:8085/bi-components/examples
+          status() { curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$@" || true; }
+          for i in $(seq 1 30); do
+            [ "$(status -H 'X-Origin-Auth: ci-origin-secret' "$ai")" = 200 ] && [ "$(status http://localhost:8085/health)" = 200 ] && break
+            sleep 2
+          done
+          fail=0
+          expect() {  # status, what, curl arguments...
+            got=$(status "${@:3}"); echo "$2: HTTP $got (expected $1)"; [ "$got" = "$1" ] || fail=1
+          }
+          query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
+          for header in "" "X-Origin-Auth: wrong" "CF-Connecting-IP: 203.0.113.7"; do
+            expect 403 "chat page [$header]" -H "$header" "$ai"
+            expect 403 "chat queries [$header]" -H "$header" -X POST -H 'content-type: application/json' --data "$query" "$ai/api/queries"
+            expect 403 "playground config [$header]" -H "$header" "$server/playground/api/config"
+            expect 403 "MCP endpoint [$header]" -H "$header" -X POST -H 'content-type: application/json' --data '{}' "$server/mcp-app/mcp"
+          done
+          ok='X-Origin-Auth: ci-origin-secret'
+          expect 200 "chat page [the secret]" -H "$ok" "$ai"
+          expect 200 "chat queries [the secret]" -H "$ok" -X POST -H 'content-type: application/json' --data "$query" "$ai/api/queries"
+          expect 200 "playground config [the secret]" -H "$ok" "$server/playground/api/config"
+          expect 200 "health of the example server, open" http://localhost:8085/health
+          exit $fail
       - name: Logs of the applications
         if: always()
-        run: for app in ai-sdk server streamlit; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
+        run: for app in ai-sdk server streamlit ai-sdk-auth server-auth; do echo "== $app"; docker logs $app 2>&1 | tail -50; done
 
   # <source-supabase> against a real Postgres and a real PostgREST (what a Supabase project runs): the roles and
   # auth.jwt() of Supabase (tests/fixtures/supabase/supabase.sql), sql/supabase/install.sql, the sample and its orders.

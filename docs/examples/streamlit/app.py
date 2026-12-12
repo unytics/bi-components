@@ -51,12 +51,20 @@ from demo_data import data_dates, orders_connection, today  # noqa: E402
 from engines import Engines  # noqa: E402
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine  # noqa: E402
 from identity import PROFILES, DemoIdentity  # noqa: E402
+from origin_auth import allowed  # noqa: E402
 from playground import opening_range  # noqa: E402
 from stores import MemoryArtifactStore  # noqa: E402
 from toy_model import toy_model  # noqa: E402
 
 EXAMPLES = HERE.parent
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
+
+# Optional (server/origin_auth.py): with ORIGIN_AUTH, only sessions opened through the proxy that sends it in
+# X-Origin-Auth run the app. On unytics.io the Cloudflare Worker sends it, with the WebSocket of the session: the
+# address of Cloud Run (*.run.app) shows this line only. Without ORIGIN_AUTH (locally, in the tests), nothing is checked.
+if os.environ.get("ORIGIN_AUTH") and not allowed(st.context.headers.get("X-Origin-Auth")):
+    st.error("Open this example on https://unytics.io/bi-components/examples/streamlit/")
+    st.stop()
 
 # A dashboard as plain HTML. Measures and dimensions are names of the engine's dictionary.
 DASHBOARD = """
