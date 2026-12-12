@@ -27,6 +27,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée (
 | 10 | [Des guides plus courts, pour de vrai](#10-des-guides-plus-courts-pour-de-vrai) | 3 | M | Agent |
 | 11 | [2.0.0](#11-200) | | S | Après les paris 1 et 2 |
 
+**Hors des trois coups, par choix** : [les sorties](outputs.md) (une page de balises rendue en courriel, carte Teams, message Slack, carte Google Chat, Excel et PNG ; l'envoi reste chez l'hôte). Ce n'est aucun des trois prochains coups de l'[analyse du 12 décembre](analyse-strategique-2026-12-12.md) : c'est un choix délibéré, utile au premier client. Spécification du 12 décembre 2026, une PR en étapes.
+
 **Plus tard, sur demande seulement** : [vues sur l'entrepôt](#plus-tard-vues-sur-lentrepot), [pages figées pour la documentation](#plus-tard-pages-figees-pour-la-documentation), [`<metrics-explorer>` et Rill](#plus-tard-metrics-explorer-et-rill).
 
 ## Le détail
