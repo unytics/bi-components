@@ -5918,6 +5918,122 @@ await check('source-table · DuckDB-WASM blocked by the security policy of the p
   }
 });
 
+// The tabs of the outputs (src/outputs/ui.js, dist/bi-components-outputs.js): the complete example of the site, then a
+// sandboxed dashboard whose files the Host saves
+const outputTab = async (frame, name) => {
+  await frame.locator('.bic-outputs [role="tab"]', { hasText: new RegExp(`^${name}$`) }).click();
+  const panel = frame.locator('.bic-outputs-panel:not([hidden])');
+  await panel.locator('.bic-outputs-row').waitFor({ state: 'attached', timeout: 60000 });
+  return panel;
+};
+const savedFile = async (page, panel, label) => {
+  const waiting = page.waitForEvent('download', { timeout: 20000 });
+  await panel.locator('button', { hasText: label }).click();
+  const download = await waiting;
+  return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+};
+
+await check('outputs · the complete example: a tab per output, each rendered with its messages, each file valid', async () => {
+  const page = await open(context, `${url}/docs/examples/outputs/complete/index.html`);
+  await settle(page);
+  await page.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await page.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel', 'PNG']);
+  // for="xlsx": in the Excel file, not in the dashboard
+  assert.equal(await page.locator('#annex').isVisible(), false);
+  assert.equal(await page.locator('#kpis').isVisible(), true);
+
+  step('email');
+  let panel = await outputTab(page, 'Email');
+  assert.match(await panel.textContent(), /Monthly sales · November 2026 · monthly-sales\.xlsx, countries\.png/);
+  assert.match(await panel.locator('.bic-outputs-messages').textContent(), /tab-group id="detail"> is drawn as stacked sections/);
+  assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
+  const eml = await savedFile(page, panel, 'email.eml');
+  const text = eml.bytes.toString('utf8');
+  assert.match(text, /^MIME-Version: 1\.0\r\n/m);
+  assert.match(text, /Content-Type: multipart\/mixed/);
+  assert.match(text, /filename="monthly-sales\.xlsx"/);
+  assert.match(text, /filename="countries\.png"/);
+  assert.match(text, /Content-ID: <[^>]+>/);
+
+  for (const [name, file, check] of [['Teams', 'teams.json', (json) => json.type === 'AdaptiveCard' && json.version === '1.5'], ['Slack', 'slack.json', (json) => Array.isArray(json.blocks)], ['Chat', 'chat.json', (json) => Array.isArray(json.cardsV2)]]) {
+    step(name);
+    await page.waitForTimeout(1100);
+    panel = await outputTab(page, name);
+    assert.match(await panel.textContent(), new RegExp(`Approximate preview: check in ${name === 'Chat' ? 'Google Chat' : name}`));
+    if (name !== 'Chat') {
+      assert.match(await panel.locator('.bic-outputs-messages').textContent(), /experimental/);
+    }
+    const json = await savedFile(page, panel, file);
+    assert.ok(check(JSON.parse(json.bytes.toString('utf8'))), `${file}: ${json.bytes.toString('utf8').slice(0, 200)}`);
+  }
+
+  step('Excel');
+  panel = await outputTab(page, 'Excel');
+  assert.match(await panel.textContent(), /Detail Table \(\d+\)/);
+  const workbook = await savedFile(page, panel, 'monthly-sales.xlsx');
+  const parts = unzip(workbook.bytes);
+  assert.ok(parts['xl/workbook.xml'].includes('name="About"'), Object.keys(parts).join(', '));
+
+  step('PNG');
+  panel = await outputTab(page, 'PNG');
+  const image = await savedFile(page, panel, 'countries.png');
+  assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
+  assert.equal(image.bytes.readUInt32BE(16), 1200);
+
+  step('back to the dashboard');
+  await page.locator('.bic-outputs [role="tab"]', { hasText: /^Dashboard$/ }).click();
+  assert.equal(await page.locator('#kpis').isVisible(), true);
+  assert.equal(await page.locator('#annex').isVisible(), false);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
+await check('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx; one output, no tab bar; no downloads, no button', async () => {
+  let page = await open(context, `${url}/tests/e2e/pages/outputs_host.html`);
+  let frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Excel']);
+  let panel = await outputTab(frame, 'Email');
+  assert.equal(await panel.locator('button', { hasText: 'email.html' }).count(), 0);  // the Host takes no HTML file
+  const eml = await savedFile(page, panel, 'email.eml');
+  assert.equal(eml.name, 'email.eml');
+  const text = eml.bytes.toString('utf8');
+  const subject = text.replace(/\r\n[ \t]+/g, ' ').match(/^Subject: (.*)\r\n/m)[1].replace(/\?=\s+=\?/g, '?==?').replace(/=\?UTF-8\?B\?([^?]*)\?=/gi, (_, encoded) => Buffer.from(encoded, 'base64').toString('utf8'));
+  assert.equal(subject, 'Stores · November 2026');
+  assert.match(text, /filename="stores\.xlsx"/);
+  // The text of the data is escaped in the HTML the Host cleaned and wrote
+  const html = Buffer.from(text.split(/Content-Type: text\/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n/)[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString('utf8');
+  assert.match(html, /&lt;b&gt;Lyon&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /<b>Lyon/);
+  await page.waitForTimeout(1100);
+  panel = await outputTab(frame, 'Excel');
+  const workbook = await savedFile(page, panel, 'stores.xlsx');
+  assert.match(unzip(workbook.bytes)['xl/worksheets/sheet1.xml'], /Café Zoë/);
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('one output: the dashboard only');
+  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?one=1`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  await page.waitForTimeout(500);
+  assert.equal(await frame.locator('.bic-outputs').count(), 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a Host that takes no file: no download button');
+  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?downloads=off`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  panel = await outputTab(frame, 'Excel');
+  assert.equal(await panel.locator('button', { hasText: 'Download' }).count(), 0);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

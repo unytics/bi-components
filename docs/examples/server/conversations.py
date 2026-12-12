@@ -475,6 +475,150 @@ EXPLORE_V2 = EXPLORE_HEAD + EXPLORE_WEEKLY + EXPLORE_RANKS
 
 
 
+# --- outputs: the dashboards of docs/examples/outputs/ (the same tags, without the max of their period filter, as
+# the dates of the playground end yesterday): one tab per output in the panel ---
+
+OUTPUTS_COMPLETE = """\
+<period-filter default="last_month"></period-filter>
+<value-filter dimension="channel" default="Web" label="Channel"></value-filter>
+
+<section id="kpis">
+  <h2>Key figures</h2>
+  <bi-row>
+    <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+    <score-card title="Orders" measure="orders" compare="previous"></score-card>
+    <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+  </bi-row>
+  <p>Units sold over the period: <inline-value measure="units"></inline-value>.</p>
+</section>
+
+<tab-group id="detail">
+  <section id="by-country">
+    <h2>By country</h2>
+    <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" horizontal limit="5"></bar-chart>
+  </section>
+  <section id="trend">
+    <h2>Day by day</h2>
+    <line-chart id="daily" title="Revenue and orders by day" measure="revenue, orders" time="day"></line-chart>
+  </section>
+</tab-group>
+
+<section id="annex" for="xlsx">
+  <h2>Detail by category and channel</h2>
+  <data-table id="detail-table" by="category, channel" measure="revenue, orders" limit="200"></data-table>
+</section>
+
+<output-xlsx id="data" include="#countries, #daily, #detail-table" file-name="monthly-sales"></output-xlsx>
+<output-png id="chart" include="#countries"></output-png>
+<output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #detail" attach="#data, #chart"></output-email>
+<output-teams title="Monthly sales" include="#kpis, #countries"></output-teams>
+<output-slack title="Monthly sales" include="#kpis, #countries"></output-slack>
+<output-chat title="Monthly sales" include="#kpis, #countries"></output-chat>
+"""
+
+OUTPUTS_EMAIL = """\
+<period-filter default="last_month"></period-filter>
+<section id="kpis">
+  <bi-row>
+    <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+    <score-card title="Orders" measure="orders" compare="previous"></score-card>
+    <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+  </bi-row>
+  <p>Units sold over the period: <inline-value measure="units"></inline-value>.</p>
+</section>
+<bi-row id="charts">
+  <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue"></bar-chart>
+  <line-chart id="daily" title="Revenue by day" measure="revenue" time="day"></line-chart>
+</bi-row>
+<data-table id="categories" title="Detail by category" by="category" measure="revenue, orders, units" sort-by="revenue"></data-table>
+
+<output-xlsx id="data" include="#countries, #categories" file-name="monthly-sales"></output-xlsx>
+<output-png id="chart" include="#countries"></output-png>
+<output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #charts, #categories" attach="#data, #chart"></output-email>
+"""
+
+OUTPUTS_TEAMS = """\
+<period-filter default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+  <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+</bi-row>
+<tab-group id="detail">
+  <section id="by-country">
+    <h2>By country</h2>
+    <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue" limit="5"></bar-chart>
+  </section>
+  <section id="by-category">
+    <h2>By category</h2>
+    <pie-chart id="categories" title="Orders by category" measure="orders" by="category"></pie-chart>
+  </section>
+</tab-group>
+
+<output-teams title="Monthly sales" include="#kpis, #detail"></output-teams>
+"""
+
+OUTPUTS_SLACK = """\
+<period-filter default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+</bi-row>
+<bi-row id="charts">
+  <bar-chart id="channels" title="Revenue by channel" measure="revenue" by="channel" sort-by="revenue"></bar-chart>
+  <line-chart id="daily" title="Revenue by day" measure="revenue" time="day"></line-chart>
+</bi-row>
+<data-table id="countries" title="Detail by country" by="country" measure="revenue, orders" sort-by="revenue"></data-table>
+
+<output-slack title="Monthly sales" include="#kpis, #charts, #countries"></output-slack>
+"""
+
+OUTPUTS_CHAT = """\
+<period-filter default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+  <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+</bi-row>
+<tab-group id="detail">
+  <section id="by-country">
+    <h2>By country</h2>
+    <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue"></bar-chart>
+  </section>
+  <section id="by-channel">
+    <h2>By channel</h2>
+    <bar-chart id="channels" title="Revenue by channel" measure="revenue" by="channel" sort-by="revenue"></bar-chart>
+  </section>
+</tab-group>
+
+<output-chat title="Monthly sales" include="#kpis, #detail"></output-chat>
+"""
+
+OUTPUTS_XLSX = """\
+<period-filter default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+  <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+</bi-row>
+<bar-chart id="categories" title="Revenue by category" measure="revenue" by="category" sort-by="revenue"></bar-chart>
+<section id="annex" for="xlsx">
+  <h2>Detail</h2>
+  <data-table id="detail" title="Detail by country, category and channel" by="country, category, channel" measure="revenue, orders, units" sort-by="revenue" limit="500"></data-table>
+</section>
+
+<output-xlsx title="Monthly sales" include="#kpis, #categories, #detail" file-name="monthly-sales"></output-xlsx>
+"""
+
+OUTPUTS_PNG = """\
+<period-filter default="last_month"></period-filter>
+<bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue"></bar-chart>
+<line-chart id="daily" title="Revenue by day" measure="revenue, orders" time="day"></line-chart>
+
+<output-png include="#countries"></output-png>
+"""
+
+
 CONVERSATIONS = [
     {
         "id": "sales-overview",
@@ -629,6 +773,83 @@ CONVERSATIONS = [
                 step("The dashboard in the panel makes nine attempts, from asking for data outside the dictionary to sending "
                      "data out of the page; each row shows what came back. Change the viewer in the account menu to see "
                      "row-level security change the answers."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-complete",
+        "title": "One dashboard, every output",
+        "messages": [
+            user("Every month I want the sales of last month by email with the Excel file and the chart, a card in Teams, Slack and Google Chat, all from one dashboard."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="One dashboard, every output", html=OUTPUTS_COMPLETE)),
+                step("The dashboard is in the panel, with a tab for each output: the email with its two attachments, the Teams card, the Slack message, the Google Chat card, the Excel file and the image of the chart. Each tab shows what would be sent for the default period, with what the channel simplifies. Your server sends them: the dashboard only renders them."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-email",
+        "title": "Monthly sales by email",
+        "messages": [
+            user("Send the sales of last month by email: the key figures, the charts and the detail by category, with the Excel file attached."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Monthly sales by email", html=OUTPUTS_EMAIL)),
+                step("The Email tab of the panel shows the email as sent, with the Excel file and the chart of the countries attached. Download the .eml to open it in your mail app."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-teams",
+        "title": "Monthly sales in Microsoft Teams",
+        "messages": [
+            user("Post the key figures of last month in our Teams channel, with the countries and the categories."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Monthly sales in Microsoft Teams", html=OUTPUTS_TEAMS)),
+                step("The Teams tab shows an approximate mock-up of the Adaptive Card: the key figures, then a button for each section. Teams draws the charts itself; on its mobile apps they are still experimental."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-slack",
+        "title": "Monthly sales in Slack",
+        "messages": [
+            user("A Slack message for our sales channel: revenue and orders of last month, by channel, day by day and by country."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Monthly sales in Slack", html=OUTPUTS_SLACK)),
+                step("The Slack tab shows the blocks a bot would post: the key figures as fields, two charts Slack draws itself (still experimental) and a table of the countries."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-chat",
+        "title": "Monthly sales in Google Chat",
+        "messages": [
+            user("A Google Chat card with last month's key figures, the countries and the channels."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Monthly sales in Google Chat", html=OUTPUTS_CHAT)),
+                step("The Chat tab shows the card: Google Chat draws no chart, so the bars are written as text, and each section can be folded."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-xlsx",
+        "title": "Monthly sales as an Excel file",
+        "messages": [
+            user("I need an Excel file of last month: the key figures, revenue by category and the full detail by country, category and channel, without the detail on the dashboard."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="Monthly sales as an Excel file", html=OUTPUTS_XLSX)),
+                step("The Excel tab lists the sheets of the file. The detail by country, category and channel is in the file only: the dashboard does not show it."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-png",
+        "title": "A chart as a PNG image",
+        "messages": [
+            user("Give me the chart of revenue by country of last month as an image for my slides."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="A chart as a PNG image", html=OUTPUTS_PNG)),
+                step("The PNG tab shows the image of the chart, drawn at twice the pixels, ready to download."),
             ),
         ],
     },

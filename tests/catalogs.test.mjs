@@ -38,6 +38,10 @@ test('the components of the catalogs: the tags an agent places, with named measu
   for (const left of ['SourceApi', 'SourceTable', 'SourceView', 'UrlState', 'TablesList', 'TableColumns', 'BarChartGrid']) {
     assert.ok(!names.includes(left), `${left} is the application's`);
   }
+  // The output tags (<output-email>...) are left out of the A2UI and json-render catalogs: frozen, they draw
+  // nothing in a conversation
+  assert.ok(!components.some((component) => component.tag.startsWith('output-') || MANIFEST.tags[component.tag].kind === 'output'));
+  assert.ok(Object.values(MANIFEST.tags).some((tag) => tag.kind === 'output'));
   for (const component of components) {
     assert.ok(MANIFEST.tags[component.tag], component.tag);
     for (const prop of component.props) {

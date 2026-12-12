@@ -379,7 +379,14 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
   const box = el(doc, 'div', { class: UI });
   const bar = el(doc, 'div', { class: `${UI}-bar`, role: 'tablist', 'aria-label': msg('output.outputs', {}, lang) });
   box.append(bar);
-  doc.body.prepend(box);
+  // At the top of the page, after the bar of an example of the site (docs/examples/example-bar.js) when there is one
+  const intro = Array.from(doc.body.children).find((child) => child.localName === 'example-bar');
+  if (intro) {
+    intro.after(box);
+  }
+  else {
+    doc.body.prepend(box);
+  }
   let tabs = [];
   let state = null;  // { tree, nodes, plan, answers, result } of the default selection
 
@@ -472,17 +479,21 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     if (report.messages.length) {
       out.push(list);
     }
-    const downloads = el(doc, 'div', { class: `${UI}-row` });
+    const row = el(doc, 'div', { class: `${UI}-row` });
+    const downloads = { append: (...items) => row.append(...items.filter(Boolean)) };
     const button = (label, action) => {
       const one = el(doc, 'button', { type: 'button', text: label });
       one.addEventListener('click', () => action(one));
       return one;
     };
+    // In a frame, a Host that takes no file (embedDashboard without `downloads`) gets no download button
+    const canSave = !embedded || typeof dashboard()?.download === 'function';
+    const saveButton = (label, action) => (canSave ? button(label, action) : null);
     if (report.ok && data) {
       if (['teams', 'slack', 'chat'].includes(output.kind)) {
         const json = `${JSON.stringify(output.kind === 'teams' ? data.card : data.payload, null, 2)}\n`;
         downloads.append(
-          button(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)),
+          saveButton(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)),
           button(msg('output.copy', {}, lang), async (one) => {
             await navigator.clipboard?.writeText(json);
             one.textContent = msg('output.copied', {}, lang);
@@ -491,7 +502,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         );
         if (output.kind === 'teams') {
           const message = `${JSON.stringify(data.payload, null, 2)}\n`;
-          downloads.append(button(`${msg('output.download', {}, lang)} teams.message.json`, () => save('teams.message.json', JSON_TYPE, textBytes(message), () => message)));
+          downloads.append(saveButton(`${msg('output.download', {}, lang)} teams.message.json`, () => save('teams.message.json', JSON_TYPE, textBytes(message), () => message)));
         }
         out.push(el(doc, 'p', { class: `${UI}-note`, text: msg('output.approximate', { channel: CHANNELS[output.kind] }, lang) }));
         out.push(output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload));
@@ -507,8 +518,8 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           attachments: data.attachments.map((file) => (file.type === XLSX ? { filename: file.filename, type: XLSX, content: JSON.stringify({ sheets: file.tables }) } : { filename: file.filename, type: PNG, content: dataUrl(file.bytes) })),
         });
         downloads.append(
-          button(`${msg('output.download', {}, lang)} email.eml`, () => save('email.eml', EML, eml.bytes, emailJson)),
-          ...(!embedded ? [button(`${msg('output.download', {}, lang)} email.html`, () => save('email.html', 'text/html', textBytes(data.html), () => data.html))] : []),
+          saveButton(`${msg('output.download', {}, lang)} email.eml`, () => save('email.eml', EML, eml.bytes, emailJson)),
+          ...(!embedded ? [saveButton(`${msg('output.download', {}, lang)} email.html`, () => save('email.html', 'text/html', textBytes(data.html), () => data.html))] : []),
         );
         // The email as sent, its images in place of their cid:
         let html = data.html;
@@ -520,7 +531,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       }
       else if (output.kind === 'xlsx') {
         const file = files.find((one) => one.type === XLSX);
-        downloads.append(button(`${msg('output.download', {}, lang)} ${file.name}`, () => save(file.name, XLSX, file.bytes, () => JSON.stringify({ sheets: data.tables }))));
+        downloads.append(saveButton(`${msg('output.download', {}, lang)} ${file.name}`, () => save(file.name, XLSX, file.bytes, () => JSON.stringify({ sheets: data.tables }))));
         for (const sheet of data.tables) {
           const table = el(doc, 'table');
           table.append(el(doc, 'tr', {}, ...sheet.columns.map((column) => el(doc, 'th', { text: column.label }))));
@@ -533,13 +544,13 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       else if (output.kind === 'png') {
         const images = el(doc, 'div', { class: `${UI}-images` });
         for (const image of data.images) {
-          downloads.append(button(`${msg('output.download', {}, lang)} ${image.filename}`, () => save(image.filename, PNG, image.bytes, () => dataUrl(image.bytes))));
+          downloads.append(saveButton(`${msg('output.download', {}, lang)} ${image.filename}`, () => save(image.filename, PNG, image.bytes, () => dataUrl(image.bytes))));
           images.append(el(doc, 'figure', { style: 'margin:0' }, el(doc, 'img', { src: dataUrl(image.bytes), alt: image.alt, width: image.width / 2 }), el(doc, 'figcaption', { class: `${UI}-note`, text: image.alt })));
         }
         out.push(images);
       }
     }
-    out.splice(1, 0, downloads);
+    out.splice(1, 0, row);
     return out;
   }
 

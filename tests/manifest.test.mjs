@@ -20,7 +20,8 @@ const documentation = read('../docs/components.md');
 
 // Names the extraction below takes for attributes and that are not: options of the page given as the second
 // argument of choice() in query_spec.js, with their default
-const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month']);
+// (for: an attribute of any element, read by src/components/outputs.js, not of one tag: docs/reference/outputs.md)
+const NOT_ATTRIBUTES = new Set(['date_granularity', 'period_comparison_method', 'month', 'for']);
 
 // Every attribute a component reads: getAttribute('x'), hasAttribute('x'), this.attr('x', 'y'), and in
 // query_spec.js get('x', 'y'), flag('x'), choice('x', 'y'). (as tests/components_properties.test.mjs)

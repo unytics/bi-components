@@ -855,6 +855,17 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(agent.artifacts.get(artifact["id"])["html"], artifact["html"])
         self.assertIn(f"?artifact={artifact['id']}", self.calls[1]["messages"][-1]["content"])
 
+    def test_the_outputs_of_a_saved_artifact_go_back_to_the_model(self):
+        html = '<bar-chart id="countries" measure="revenue" by="country"></bar-chart>\n<output-chat include="#countries"></output-chat>'
+        agent = self.connect({"calls": [{"name": "save_artifact", "arguments": {"title": "Revenue", "html": html}}]}, {"text": "Saved."})
+        agent.ask("Save it", profile="global_hq")
+        self.assertIn("Outputs:\nline 1: <bar-chart id=\"countries\"> is drawn as text bars in Google Chat", self.calls[1]["messages"][-1]["content"])
+        # A component the channel refuses: not saved, with what to do
+        refused = '<scatter-chart id="s" x="revenue" y="orders" by="country"></scatter-chart>\n<output-slack include="#s"></output-slack>'
+        agent = self.connect({"calls": [{"name": "save_artifact", "arguments": {"title": "Revenue", "html": refused}}]}, {"text": "Fixed."})
+        agent.ask("Save it", profile="global_hq")
+        self.assertIn("cannot be drawn in Slack", self.calls[-1]["messages"][-1]["content"])
+
     def test_the_steps_are_bounded(self):
         def forever(*, system, messages, tools):  # noqa: ARG001
             return {"text": "", "tool_calls": [{"id": f"c{len(messages)}", "name": "not_a_tool", "arguments": {}}]}
@@ -875,6 +886,19 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
+    @unittest.skipUnless((playground.REPO_ROOT / "docs" / "examples" / "outputs").is_dir(), "needs the repository (not in the image)")
+    def test_the_examples_of_the_outputs_open_in_the_playground(self):
+        """docs/examples/outputs/<name>/index.html links to the conversation outputs-<name>, whose dashboard is its own,
+        without the max of its period filter (the dates of the playground end yesterday)."""
+        saved = {conversation: html for conversation, _engine, html in recorded_artifacts()}
+        folders = sorted(path.parent for path in (playground.REPO_ROOT / "docs" / "examples" / "outputs").glob("*/index.html"))
+        self.assertEqual([folder.name for folder in folders], ["chat", "complete", "email", "png", "slack", "teams", "xlsx"])
+        for folder in folders:
+            page = (folder / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'href="../../playground/?c=outputs-{folder.name}"', page)
+            dashboard = page.split("<!-- --8<-- [start:dashboard] -->\n")[1].split("  <!-- --8<-- [end:dashboard] -->")[0]
+            self.assertEqual(dashboard.replace(' max="2026-12-01"', ""), saved[f"outputs-{folder.name}"], folder.name)
+
     def test_the_recorded_artifacts_pass_the_validator(self):
         """The live dashboards of the recorded conversations, as save_artifact checked them."""
         from bi_components import validate_dashboard

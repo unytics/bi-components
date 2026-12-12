@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The tabs of the outputs in a sandboxed dashboard: the Host saves the files (outputs_host.html?one=1, ?downloads=off)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    #sandbox { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="sandbox"></div>
+
+  <!-- The dashboard given to the frame: an email that attaches the Excel file, or one output only (?one=1) -->
+  <template id="dashboard-template">
+    <period-filter max="2026-12-01" default="last_month"></period-filter>
+    <score-card id="revenue" title="Revenue" measure="revenue"></score-card>
+    <data-table id="stores" title="Stores" by="store" measure="revenue"></data-table>
+    <output-xlsx id="data" include="#stores" file-name="stores"></output-xlsx>
+    <output-email title="Stores" subject="Stores · {period}" include="#revenue, #stores" attach="#data"></output-email>
+  </template>
+
+  <script type="module">
+    import { embedDashboard } from '../../../dist/bi-components-host.js';
+
+    const rows = [{ store: 'Café Zoë', revenue: 1234.5 }, { store: '<b>Lyon</b>', revenue: 99 }];
+    const params = new URLSearchParams(location.search);
+    let html = document.getElementById('dashboard-template').innerHTML;
+    if (params.get('one')) {
+      html = html.replace(/<output-email[^>]*><\/output-email>/, '');
+    }
+    window.errors = [];
+    window.embedded = embedDashboard(document.getElementById('sandbox'), {
+      html,
+      resolveQuery: (query) => ({
+        rows: query.dimensions ? rows : [{ revenue: 1333.5 }],
+        meta: { formats: { revenue: 'eur' } },
+      }),
+      onRuntimeError: (error) => window.errors.push(error.message),
+      ...(params.get('downloads') === 'off' ? {} : { downloads: true }),
+    });
+  </script>
+</body>
+</html>

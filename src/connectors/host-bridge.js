@@ -1051,8 +1051,9 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
     // could remove it: bi-components.js would then try to start DuckDB-WASM, which the CSP does not let it
     // download. The frame only breaks itself; it still has no network and no access to the page.
     '<meta name="bi-components" content="embedded">',
-    // `outputs: false`: the output tags draw no tab bar (src/components/outputs.js); the dashboard only
-    ...(outputs ? [] : ['<meta name="bi-components-outputs" content="off">']),
+    // `outputs: false`: the output tags draw no tab bar (src/components/outputs.js), the dashboard only; 'always':
+    // the tab bar for one output too (a playground)
+    ...(outputs === true ? [] : [`<meta name="bi-components-outputs" content="${outputs === 'always' ? 'always' : 'off'}">`]),
     // The stylesheets of the Host come first: `css` can override them
     ...head.filter((resource) => resource.type === 'style').map(resourceTag),
     `<style>${css}</style>`,
@@ -1204,8 +1205,8 @@ export function embedDashboard(container, options = {}) {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
   const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
-  if (typeof outputs !== 'boolean') {
-    fail('outputs must be true (the default: a page with output tags shows their tabs) or false (the dashboard only)');
+  if (typeof outputs !== 'boolean' && outputs !== 'always') {
+    fail('outputs must be true (the default: a page with two output tags or more shows their tabs), \'always\' (the tabs for one output too) or false (the dashboard only)');
   }
   if (typeof layout !== 'boolean') {
     fail('layout must be true (the default: layout.css next to bi-components.js lays out the dashboard) or false (your own CSS, in resources or css)');
