@@ -1,6 +1,7 @@
 """scripts/versioned_library.py and the React, Vue, SvelteKit and Docusaurus apps of the examples: in the site, an app names the versioned
 folder of the library, and its own copy of dist/ goes."""
 
+import re
 import sys
 import tempfile
 import unittest
@@ -115,3 +116,12 @@ class AppsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilesTest(unittest.TestCase):
+    def test_the_folder_holds_every_library_bi_components_loads(self):
+        # src/libraries.js: the files bi-components.js loads from its own folder (echarts.js, ssf.js, the outputs)
+        libraries = re.findall(r"file: '([^']+)'", (ROOT / "src/libraries.js").read_text(encoding="utf-8"))
+        self.assertIn("bi-components-outputs.js", libraries)
+        for name in libraries:
+            self.assertIn(name, versioned_library.FILES)

@@ -13,7 +13,7 @@ in a folder named after their content, assets/bi-components/<hash>/, and point t
   one file, the one the npm package ships, so no mix of modules. A module, not a classic script: the instant
   navigation of the theme puts the scripts of each new page back in the document, and a module of the same
   address runs only once;
-- the page says where echarts.js and ssf.js are (`<meta name="bi-components-libraries">`): the same folder;
+- the page says where echarts.js, ssf.js and bi-components-outputs.js are (`<meta name="bi-components-libraries">`): the same folder;
 - an import of `dist/bi-components-host.js` (the sandbox examples) takes the one of the folder (with bi-components-duckdb.js,
   which its createDuckDBEngine imports), so the frames load
   the bi-components.js next to it;
@@ -51,7 +51,8 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "assets/bi-components"  # in the site
-FILES = ("bi-components.js", "bi-components-host.js", "bi-components-duckdb.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2")  # from dist/
+# from dist/; with every library bi-components.js loads from its folder (LIBRARY_FILES of src/libraries.js)
+FILES = ("bi-components.js", "bi-components-host.js", "bi-components-duckdb.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2")
 KEEP = 30  # folders kept, this deploy's included
 LIST = "versions.txt"  # in FOLDER: the folders kept, newest first
 
