@@ -145,3 +145,29 @@
   .md-typeset .ex-card__body .md-button { display: inline-block; width: auto; margin: .35rem .4rem 0 0; font-size: .64rem; }
 }
 .md-typeset .ex-card--text { grid-template-columns: minmax(0, 1fr); }
+
+/* ---- home: one document, every output (the code beside six pictures of the outputs, each opening its tab live) */
+.md-typeset .home-badge { display: inline-block; margin: -.4rem 0 .2rem; padding: .15rem .65rem; border-radius: 10rem; background: rgba(201, 100, 66, .12); color: #a8512f; font-size: .62rem; font-weight: 700; letter-spacing: .04em; }
+[data-md-color-scheme="slate"] .md-typeset .home-badge { color: #f0a07f; }
+.md-typeset .outputs-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.4rem; align-items: start; margin: 1em 0; }
+.md-typeset .outputs-demo pre { margin-top: 0; }
+.md-typeset .outputs-demo pre > code { font-size: .62rem; }
+.md-typeset .outputs-demo ul { font-size: .74rem; }
+.md-typeset .outputs-demo__shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.md-typeset .outputs-demo__shot { display: block; color: var(--md-default-fg-color); font-size: .68rem; font-weight: 700; text-align: center; }
+/* Each picture is the playground at 1200x750: the frame shows its content, without the bars of the playground */
+.md-typeset .outputs-demo__frame { display: block; aspect-ratio: 4 / 3; overflow: hidden; margin-bottom: .3rem; border: .05rem solid var(--md-default-fg-color--lightest); border-radius: .4rem; transition: transform .2s, box-shadow .2s; }
+.md-typeset .outputs-demo__shot img { display: block; width: 150%; max-width: none; margin: -17.5% 0 0 -3.75%; }
+/* Material hides #only-dark / #only-light pictures; the rule above would show them again */
+[data-md-color-scheme="default"] .md-typeset .outputs-demo__shot img[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-typeset .outputs-demo__shot img[src$="#only-light"] { display: none; }
+.md-typeset .outputs-demo__shot:hover .outputs-demo__frame { transform: translateY(-.1rem); box-shadow: 0 .5rem 1.4rem rgba(15, 23, 42, .16); }
+.md-typeset .outputs-demo__shot:hover { color: var(--md-accent-fg-color); }
+.md-typeset .home-links { font-weight: 700; }
+.md-typeset .home-note { color: var(--md-default-fg-color--light); font-size: .66rem; }
+@media (max-width: 60em) {
+  .md-typeset .outputs-demo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 45em) {
+  .md-typeset .outputs-demo__shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

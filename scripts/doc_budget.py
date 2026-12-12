@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-BUDGETS = {"get-started": 300, "guide": 800, "how-it-works": 150, "readme": 700}
+BUDGETS = {"get-started": 300, "guide": 800, "home": 600, "how-it-works": 150, "readme": 700}
 DIAGRAM = re.compile(r"<svg|assets/diagrams/[\w-]+\.svg")
 
 
