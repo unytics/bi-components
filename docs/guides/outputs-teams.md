@@ -36,4 +36,4 @@ urllib.request.urlopen(request)   # 202 Accepted: the workflow runs, then posts
 - A card of 28 KB at most: the render refuses a larger one. Six components read well on a phone; the validator warns above.
 - Texts of the data are escaped for the Markdown of Teams; a link is an `Action.OpenUrl` button when it is an `https` address.
 
-Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.com/designer) (the host app: Teams): the Teams tab of a page copies the JSON for it. The [reference](../reference/outputs.md#limits) lists every limit.
+Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.com/designer) (the host app: Teams): the Teams tab of a page draws an approximate preview of the message, and under it **Copy JSON** copies the card and **Open the official tool** opens the Designer. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
