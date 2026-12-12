@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { presetRange, previousRange } from '../src/periods.js';
+import { DEFAULT_PRESETS, PRESETS as NAMED, isPeriodDefault, isPreset, presetRange, previousRange } from '../src/periods.js';
 
 test('yoy: both dates one year earlier', () => {
   assert.deepEqual(previousRange(['2026-06-01', '2026-11-29'], 'yoy'), ['2025-06-01', '2025-11-29']);
@@ -140,4 +140,22 @@ test('presets: the aliases, all, and what is not a preset', () => {
     assert.equal(presetRange(unknown, '2026-05-17'), undefined, String(unknown));
   }
   assert.equal(presetRange('7d', '2026-02-30'), undefined);
+});
+
+test('one list of presets: each name has a period and a label in each language; a default is a preset or two days', async () => {
+  const { MESSAGES } = await import('../src/i18n.js');
+  for (const preset of [...NAMED, ...DEFAULT_PRESETS]) {
+    assert.ok(isPreset(preset), preset);
+  }
+  for (const preset of NAMED) {
+    for (const lang of Object.keys(MESSAGES)) {
+      assert.ok(MESSAGES[lang][`period.${preset}`], `${lang}: period.${preset}`);
+    }
+  }
+  for (const text of ['last_month', ' last_quarter ', '30d', '6m', 'this_year', 'all', '2026-06-01, 2026-11-30', '2026-06-01,2026-11-30']) {
+    assert.equal(isPeriodDefault(text), true, text);
+  }
+  for (const text of ['lastmonth', 'previous_month', '0d', '', '2026-02-30, 2026-03-01', '2026-06-01', '2026-06-01, 2026-07-01, 2026-08-01', 'last_month,']) {
+    assert.equal(isPeriodDefault(text), false, text);
+  }
 });

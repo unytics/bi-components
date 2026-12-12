@@ -14,6 +14,7 @@ import { isStateResult } from './state_results.js';
 import { isSafeLink, linkNames, pickColumns } from './components/table_helpers.js';
 import { COMPARISONS, COMPARISON_NAME, buildQuerySpec, splitAlias, splitList, parseSort } from './query_spec.js';
 import { COMPARISON_METHODS } from './connectors/comparisons.js';
+import { PRESETS, isPeriodDefault, isPreset } from './periods.js';
 import { capabilitiesDictionary, checkCapabilities } from './capabilities.js';
 import { checkTableSpec, validateExpression, validateTableSpec } from './connectors/sql_compiler.js';
 import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseReferences } from './components/series.js';
@@ -695,6 +696,9 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
           error('invalid-value', at, name, attribute, exception.message);
         }
       }
+      if (name === 'period-filter') {
+        checkPeriod(name, attribute, current, value, at);
+      }
       if (current === 'link' && tag.kind !== 'output') {
         checkLink(name, attribute, value, attrs, at);
       }
@@ -829,6 +833,23 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   }
 
   // link="https://shop.example.com/stores/{store}": an address a link may open, and names that are columns
+  // <period-filter>: `default` is a preset or two dates, `presets` lists presets (one list: PRESETS of periods.js).
+  // The component leaves out what it does not know: a period left open, a preset missing from the list.
+  function checkPeriod(tagName, attribute, current, value, at) {
+    const words = `The presets are ${PRESETS.slice(0, 3).join(', ')}, <N>d, <N>m (the last N days or months), ${PRESETS.slice(3).join(', ')}`;
+    if (current === 'default' && value.trim() && !isPeriodDefault(value)) {
+      const suggestion = closest(value.trim(), PRESETS);
+      error('invalid-value', at, tagName, attribute, `${attribute}="${value}" is neither a preset nor two dates: the period would be left open. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}${words}; or two dates: ${attribute}="2026-06-01, 2026-11-30".`);
+    }
+    if (current === 'presets') {
+      const wrong = splitList(value).map((item) => item.split(':')[0].trim()).find((word) => !isPreset(word));
+      if (wrong !== undefined) {
+        const suggestion = closest(wrong, PRESETS);
+        error('invalid-value', at, tagName, attribute, `"${wrong}" in ${attribute} is not a preset: it is left out. ${suggestion ? `Did you mean "${suggestion}"? ` : ''}${words}.`);
+      }
+    }
+  }
+
   function checkLink(tagName, attribute, value, attrs, at) {
     if (!isSafeLink(value.replace(/\{[^{}]*\}/g, 'x'))) {
       error('invalid-value', at, tagName, attribute, `${attribute}="${value}": a link is an http or https address, or one relative to the page. Write for instance ${attribute}="https://shop.example.com/stores/{store}".`);

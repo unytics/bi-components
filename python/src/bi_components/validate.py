@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from datetime import date
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
@@ -456,6 +457,36 @@ def _closest(name: str, names: list[str]) -> str | None:
     return best
 
 
+# The presets of <period-filter> with a name (PRESETS of src/periods.js); <N>d and <N>m are the others, and
+# this_month, this_quarter, this_year other names of mtd, qtd, ytd
+PERIOD_PRESETS = ["all", "today", "yesterday", "wtd", "last_week", "mtd", "last_month", "qtd", "last_quarter", "ytd", "last_year"]
+_PRESET_ALIASES = ("this_month", "this_quarter", "this_year")
+
+
+def _is_preset(word: str) -> bool:
+    word = trim(word)
+    count = re.fullmatch(r"(\d+)[dm]", word)
+    return bool(count and int(count.group(1)) > 0) or word in PERIOD_PRESETS or word in _PRESET_ALIASES
+
+
+def _is_day(text: str) -> bool:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return False
+    try:
+        date.fromisoformat(text)
+        return True
+    except ValueError:
+        return False
+
+
+def _is_period_default(text: str) -> bool:
+    """A `default` of <period-filter>: a preset, or two dates "YYYY-MM-DD, YYYY-MM-DD" (isPeriodDefault of src/periods.js)."""
+    parts = [trim(part) for part in str(text).split(",")]
+    if len(parts) == 2:
+        return all(_is_day(part) for part in parts)
+    return _is_preset(parts[0])
+
+
 def _quoted(names: list[str]) -> str:
     return ", ".join(f'"{name}"' for name in names)
 
@@ -682,6 +713,20 @@ def validate_dashboard(
             if not A.pick_columns([written], columns):
                 listed = ", ".join(A.split_alias(column)["alias"] or column for column in columns)
                 error("invalid-value", at, tag_name, attribute, f"{{{written}}} in {attribute} is not a column of the table. The columns are: {listed}.")
+
+    # <period-filter>: `default` is a preset or two dates, `presets` lists presets (checkPeriod of src/validate.js)
+    def check_period(tag_name: str, attribute: str, current: str, value: str, at: int) -> None:
+        words = f"The presets are {', '.join(PERIOD_PRESETS[:3])}, <N>d, <N>m (the last N days or months), {', '.join(PERIOD_PRESETS[3:])}"
+        if current == "default" and trim(value) and not _is_period_default(value):
+            suggestion = _closest(trim(value), PERIOD_PRESETS)
+            hint = f'Did you mean "{suggestion}"? ' if suggestion else ""
+            error("invalid-value", at, tag_name, attribute, f'{attribute}="{value}" is neither a preset nor two dates: the period would be left open. {hint}{words}; or two dates: {attribute}="2026-06-01, 2026-11-30".')
+        if current == "presets":
+            wrong = next((word for word in (trim(item.split(":")[0]) for item in A.split_list(value)) if not _is_preset(word)), None)
+            if wrong is not None:
+                suggestion = _closest(wrong, PERIOD_PRESETS)
+                hint = f'Did you mean "{suggestion}"? ' if suggestion else ""
+                error("invalid-value", at, tag_name, attribute, f'"{wrong}" in {attribute} is not a preset: it is left out. {hint}{words}.')
 
     # What the engine accepts, when it said it (capabilities)
     def check_modes(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool, line: int, lines: dict) -> None:
@@ -1024,6 +1069,8 @@ def validate_dashboard(
                     CHART_SETTINGS[current](value)
                 except A.AttributeProblem as exception:
                     error("invalid-value", at, name, attribute, str(exception))
+            if name == "period-filter":
+                check_period(name, attribute, current, value, at)
             if current == "link" and tag["kind"] != "output":
                 check_link(name, attribute, value, attrs, at)
             if definition.get("type") == "measure" and one_measure and len(A.split_list(value)) > 1:
