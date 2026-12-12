@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monthly sales in Google Chat · BI Components</title>
-  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
-  <meta name="bi-components-outputs" content="always">
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open (without this line: two outputs or more, the dashboard first) -->
+  <meta name="bi-components-outputs" content="preview">
   <link rel="stylesheet" href="../../../src/layout.css">
 </head>
 <body>
@@ -24,8 +24,8 @@
     <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
     <p><b>Try it</b></p>
     <ol>
-      <li>Open the <b>Chat</b> tab: an approximate mock-up of the card.</li>
-      <li>Download <b>chat.json</b> and paste it in the Card Builder of Google.</li>
+      <li>The <b>Chat</b> tab opens first: an approximate preview of the message, as Google Chat lays it out.</li>
+      <li><b>Copy JSON</b>, then <b>Open the official tool</b>: paste the card in the Card Builder of Google for the exact rendering.</li>
       <li>A bar chart becomes text bars, ten at most: Google Chat draws no chart.</li>
     </ol>
   </template>
