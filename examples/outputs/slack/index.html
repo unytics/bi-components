@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monthly sales in Slack · BI Components</title>
-  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
-  <meta name="bi-components-outputs" content="always">
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open (without this line: two outputs or more, the dashboard first) -->
+  <meta name="bi-components-outputs" content="preview">
   <link rel="stylesheet" href="../../../src/layout.css">
-  <meta name="bi-components-libraries" content="../../../assets/bi-components/df27764afe78/">
+  <meta name="bi-components-libraries" content="../../../assets/bi-components/9943839303c5/">
 </head>
 <body>
 
@@ -25,8 +25,8 @@
     <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
     <p><b>Try it</b></p>
     <ol>
-      <li>Open the <b>Slack</b> tab: an approximate mock-up of the message.</li>
-      <li>Download <b>slack.json</b> and paste it in the Block Kit Builder.</li>
+      <li>The <b>Slack</b> tab opens first: an approximate preview of the message, as Slack lays it out.</li>
+      <li><b>Open the official tool</b>: the Block Kit Builder opens with the blocks already in, for the exact rendering.</li>
       <li>The charts of Slack are experimental: their blocks follow the documentation of Slack, their rendering is not verified yet.</li>
     </ol>
   </template>
@@ -49,7 +49,7 @@
 <output-slack title="Monthly sales" include="#kpis, #charts, #countries"></output-slack>
   <!-- --8<-- [end:dashboard] -->
 
-  <script src="../../../assets/bi-components/df27764afe78/bi-components.js" type="module"></script>
+  <script src="../../../assets/bi-components/9943839303c5/bi-components.js" type="module"></script>
   <script src="../../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>
 </html>

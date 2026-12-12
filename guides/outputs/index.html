@@ -4088,6 +4088,35 @@
 <p><code>max-rows</code> changes the number of rows. The <a href="../../reference/outputs/">reference</a> has every attribute, component and limit.</p>
 <h2 id="2-see-them-in-the-page">2. See them in the page<a class="headerlink" href="#2-see-them-in-the-page" title="Permanent link">¶</a></h2>
 <p>A page with two outputs or more shows a tab bar: <strong>Dashboard · Email · Teams · Slack · Chat · Excel · PNG</strong>. Each tab renders its output from the answers of the page, says what the channel simplifies, its size against the limit of the channel, and gives the files: the <code>.eml</code>, the card JSON, the <code>.xlsx</code>, the <code>.png</code>. In a sandboxed dashboard (<code>embedDashboard</code>), the Host checks and saves them. <a href="../../examples/outputs/">The examples</a> show each output.</p>
+<p>The Teams, Slack and Chat tabs draw an <strong>approximate preview</strong>: the message of a bot, « BI reports », as each tool lays it out, drawn by BI Components (no library of Microsoft, Slack or Google). Under it, <strong>Copy JSON</strong> copies what the official tool takes, and <strong>Open the official tool</strong> opens it: paste the JSON there to see the exact rendering. The real test remains the tool itself.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Copy JSON copies</th>
+<th>Official tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Teams</td>
+<td>the Adaptive Card</td>
+<td><a href="https://adaptivecards.microsoft.com/designer">Adaptive Cards Designer</a></td>
+</tr>
+<tr>
+<td>Slack</td>
+<td><code>{ "blocks": [...] }</code></td>
+<td><a href="https://app.slack.com/block-kit-builder">Block Kit Builder</a>, opened with the blocks already in</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td>the <code>card</code> of <code>cardsV2</code></td>
+<td><a href="https://addons.gsuite.google.com/uikit/builder">Card Builder</a></td>
+</tr>
+</tbody>
+</table>
+<p>In a sandboxed dashboard, the frame may not write the clipboard: Copy JSON selects the JSON for Ctrl+C. It opens no tool either: the Host opens it if its <a href="../../reference/embed-dashboard/"><code>links</code></a> allow the address, otherwise the address is shown.</p>
+<p>The order of the tabs: in a published dashboard, <strong>Dashboard</strong> comes first and opens. In a preview, <code>&lt;meta name="bi-components-outputs" content="preview"&gt;</code> (or <code>embedDashboard({ outputs: 'preview' })</code>, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.</p>
 <h2 id="3-render-them-on-a-server">3. Render them on a server<a class="headerlink" href="#3-render-them-on-a-server" title="Permanent link">¶</a></h2>
 <p>A render has three steps: the <strong>plan</strong> (the queries of the outputs, with the filters at their defaults), the <strong>answers</strong> (your engine runs the queries, with the rights of whoever receives the output), the <strong>render</strong> (the files).</p>
 <p>In Python, the package carries the renderer: no Node to install.</p>

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>One dashboard, every output · BI Components</title>
-  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
-  <meta name="bi-components-outputs" content="always">
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open (without this line: two outputs or more, the dashboard first) -->
+  <meta name="bi-components-outputs" content="preview">
   <link rel="stylesheet" href="../../../src/layout.css">
-  <meta name="bi-components-libraries" content="../../../assets/bi-components/df27764afe78/">
+  <meta name="bi-components-libraries" content="../../../assets/bi-components/9943839303c5/">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
     <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
     <p><b>Try it</b></p>
     <ol>
-      <li>Open each tab: Email, Teams, Slack, Chat, Excel, PNG. Each says what passes, what is simplified, and its size.</li>
+      <li>Open each tab: Email, Teams, Slack, Chat, then Dashboard, Excel, PNG. Each says what passes, what is simplified, and its size.</li>
       <li>Download each file: the <b>.eml</b>, the card JSON, the <b>.xlsx</b>, the <b>.png</b>.</li>
       <li>The Detail table is in the Excel file only (<code>for="xlsx"</code>).</li>
     </ol>
@@ -72,7 +72,7 @@
 <output-chat title="Monthly sales" include="#kpis, #countries"></output-chat>
   <!-- --8<-- [end:dashboard] -->
 
-  <script src="../../../assets/bi-components/df27764afe78/bi-components.js" type="module"></script>
+  <script src="../../../assets/bi-components/9943839303c5/bi-components.js" type="module"></script>
   <script src="../../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>
 </html>

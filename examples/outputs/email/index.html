@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monthly sales by email · BI Components</title>
-  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
-  <meta name="bi-components-outputs" content="always">
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open (without this line: two outputs or more, the dashboard first) -->
+  <meta name="bi-components-outputs" content="preview">
   <link rel="stylesheet" href="../../../src/layout.css">
-  <meta name="bi-components-libraries" content="../../../assets/bi-components/df27764afe78/">
+  <meta name="bi-components-libraries" content="../../../assets/bi-components/9943839303c5/">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
     <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
     <p><b>Try it</b></p>
     <ol>
-      <li>Open the <b>Email</b> tab: the email as sent, in a frame 600 pixels wide.</li>
+      <li>The <b>Email</b> tab opens first: the email as sent, in a frame 600 pixels wide.</li>
       <li>Download the <b>.eml</b> and open it in your mail app: the images and the two attachments are in it.</li>
       <li>Change the period of the dashboard: the email keeps the default selection, the one a delivery sends.</li>
     </ol>
@@ -55,7 +55,7 @@
 <output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #charts, #categories" attach="#data, #chart"></output-email>
   <!-- --8<-- [end:dashboard] -->
 
-  <script src="../../../assets/bi-components/df27764afe78/bi-components.js" type="module"></script>
+  <script src="../../../assets/bi-components/9943839303c5/bi-components.js" type="module"></script>
   <script src="../../example-bar.js?v=ace7c6ae8a" defer></script>
 </body>
 </html>
