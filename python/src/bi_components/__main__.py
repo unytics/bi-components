@@ -1,9 +1,13 @@
-"""The command of the Python package. One command for now:
+"""The commands of the Python package:
 
     python -m bi_components measures measures.yaml           # checks the file, prints the text for a model
     python -m bi_components measures measures.yaml --json    # checks the file, prints it as JSON
+    python -m bi_components render plan page.html --today 2026-12-14 > plan.json
+    python -m bi_components render page.html --answers answers.json --out outputs/
 
 The JSON is what `npx bi-components validate --measures` and `src/measures.js` read: JavaScript reads no YAML.
+`render` is `bi-components render` of the npm package, run by the renderer of this package (no Node needed with a
+wheel of your platform): the same arguments, the same files, the same exit codes.
 Exit code: 0 when the file is accepted, 1 when it is refused, 2 for a wrong usage.
 """
 
@@ -15,11 +19,30 @@ import sys
 from .measures import MeasuresError, load_measures
 
 USAGE = """Usage: python -m bi_components measures <file.yaml | file.json> [--json]
+       python -m bi_components render plan <file.html> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
+       python -m bi_components render <file.html> --answers answers.json [--out dir] [options]
 
-Checks a file of measures and prints the text a model reads, or with --json the file as JSON."""
+measures: checks a file of measures and prints the text a model reads, or with --json the file as JSON.
+render: the outputs of a dashboard (python -m bi_components render --help)."""
+
+
+def render_command(argv: list[str]) -> int:
+    """`render`: the arguments go to the renderer as they are; its output and exit code are this command's."""
+    import subprocess
+
+    from .outputs import RenderError, renderer_command
+
+    try:
+        command = renderer_command()
+    except RenderError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return subprocess.run([*command, *argv], check=False).returncode
 
 
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["render"]:
+        return render_command(argv[1:])
     if any(arg in ("-h", "--help") for arg in argv):
         print(USAGE)
         return 0

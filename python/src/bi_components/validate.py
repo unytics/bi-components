@@ -81,7 +81,7 @@ def _list_modes(modes: list[str]) -> str:
 
 
 # Never reported, even when close to an attribute of the component (`id` and `by`). `param-*` goes to the server.
-ALWAYS_ACCEPTED = re.compile(r"^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex)$")
+ALWAYS_ACCEPTED = re.compile(r"^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex|for)$")
 
 # What a sandboxed frame may not load: its Content Security Policy has no network
 RESOURCES = {"script": "src", "link": "href", "img": "src", "iframe": "src"}
@@ -663,6 +663,7 @@ def validate_dashboard(
     page_filters: list[tuple[str, int]] = []  # the names and lines of the <period-filter>, <value-filter> and <option-filter>
     frozen_data = 0
     components = 0
+    output_tags = 0
     unknown_tags = 0
 
     # ---- the checks that need what was read: the ones of the JavaScript functions inside validateDashboard ----
@@ -916,6 +917,7 @@ def validate_dashboard(
             unknown_tags += 1
             continue
         components += 1
+        output_tags += 1 if tag["kind"] == "output" else 0
         errors_before = len(errors)
         period_filter = period_filter or name == "period-filter"
         if sandbox and tag["kind"] == "source" and not (views_taken and tag.get("sandbox") == "engine"):
@@ -1022,7 +1024,7 @@ def validate_dashboard(
                     CHART_SETTINGS[current](value)
                 except A.AttributeProblem as exception:
                     error("invalid-value", at, name, attribute, str(exception))
-            if current == "link":
+            if current == "link" and tag["kind"] != "output":
                 check_link(name, attribute, value, attrs, at)
             if definition.get("type") == "measure" and one_measure and len(A.split_list(value)) > 1:
                 error("several-measures", at, name, attribute, f'{attribute}="{value}" has {len(A.split_list(value))} measures. {several}')
@@ -1119,6 +1121,16 @@ def validate_dashboard(
     if not components and not unknown_tags:
         examples = ", ".join(f"<{current}>" for current in current_tags[:3])
         warning("no-component", 1, None, None, f"The document has no component. A dashboard is HTML with tags such as {examples}.")
+
+    # The outputs (outputs/_check.py): where their tags are, what they take, what each channel refuses or simplifies
+    if output_tags or re.search(r"\sfor\s*=", text, re.IGNORECASE):
+        from .outputs._check import check_outputs
+        from .outputs._tree import line_of, parse_tree
+
+        for problem in check_outputs(parse_tree(text)):
+            report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem.get("attribute"), problem["message"])
+            if problem.get("output"):
+                (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
 
     errors.sort(key=lambda problem: problem["line"])
     warnings.sort(key=lambda problem: problem["line"])

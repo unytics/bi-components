@@ -47,6 +47,12 @@ export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
 export declare const MetricsExplorer: Tag<A.MetricsExplorerAttributes>;
 export declare const TablesList: Tag<A.TablesListAttributes>;
 export declare const TableColumns: Tag<A.TableColumnsAttributes>;
+export declare const OutputEmail: Tag<A.OutputEmailAttributes>;
+export declare const OutputTeams: Tag<A.OutputTeamsAttributes>;
+export declare const OutputSlack: Tag<A.OutputSlackAttributes>;
+export declare const OutputChat: Tag<A.OutputChatAttributes>;
+export declare const OutputXlsx: Tag<A.OutputXlsxAttributes>;
+export declare const OutputPng: Tag<A.OutputPngAttributes>;
 
 export declare const SourceApi: Tag<A.SourceApiAttributes & { headers?: RequestHeaders }>;
 export declare const SourceCube: Tag<A.SourceCubeAttributes & { headers?: RequestHeaders }>;

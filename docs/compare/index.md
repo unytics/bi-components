@@ -77,6 +77,10 @@ Take the two questions of [Get started](../guides/index.md), and add a third.
 
 If you need only one client, or no dashboard of yours outlives the conversation, one of the products above may serve you better.
 
+## One dashboard, every output { #outputs }
+
+What BI tools call subscriptions or scheduled deliveries, BI Components writes as tags of the same page: `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat>`, `<output-xlsx>`, `<output-png>`. A render on your server, in Node or Python, gives the email, the cards, the Excel file and the images, with the charts each channel draws itself, from the queries your engine answers with the rights of the recipient. It never sends: your scheduler, your bot and your mail server do, so the secrets and the list of recipients stay yours. There is no scheduler, no alert on a threshold and no PDF. See [One dashboard, every output](../guides/outputs.md).
+
 ## What BI Components does not have
 
-The BI tools above have an editor, accounts, scheduled e-mails, alerts, drill-down, maps and many more chart types; most have an agent. BI Components has [ten chart types](../components.md#charts), key figures, a table with pivots and subtotals, filters, CSV and Excel downloads and print, and leaves the rest to your application or to a [custom chart](../guides/custom-charts.md). Each page says what the product has that BI Components does not.
+The BI tools above have an editor, accounts, a scheduler, alerts, drill-down, maps and many more chart types; most have an agent. BI Components has [ten chart types](../components.md#charts), key figures, a table with pivots and subtotals, filters, CSV and Excel downloads, print, and [outputs](../guides/outputs.md) your scheduler sends, and leaves the rest to your application or to a [custom chart](../guides/custom-charts.md). Each page says what the product has that BI Components does not.

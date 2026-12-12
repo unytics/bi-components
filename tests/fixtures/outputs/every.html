@@ -1,0 +1,48 @@
+<h1>Every component</h1>
+<period-filter default="last_month"></period-filter>
+<value-filter dimension="country" default="France, Germany, Spain"></value-filter>
+
+<section id="figures">
+  <h2>Key figures</h2>
+  <score-card id="revenue" measure="revenue" compare="previous" sparkline></score-card>
+  <score-card id="orders" measure="orders" compare="year"></score-card>
+  <p>The average order is <inline-value measure="avg_order_value"></inline-value>.</p>
+</section>
+
+<section id="charts">
+  <h2>Charts</h2>
+  <bar-chart id="bars" measure="revenue" by="country" compare="previous"></bar-chart>
+  <bar-chart id="grouped" measure="revenue" by="category" breakdown-by="channel" horizontal></bar-chart>
+  <bar-chart id="stacked" measure="revenue" by="category" breakdown-by="channel" stacked></bar-chart>
+  <line-chart id="line" measure="revenue, orders" time="day"></line-chart>
+  <area-chart id="area" measure="revenue" time="day" breakdown-by="channel"></area-chart>
+  <pie-chart id="pie" measure="revenue" by="channel"></pie-chart>
+  <doughnut-chart id="doughnut" measure="orders" by="customer_type"></doughnut-chart>
+  <histogram-chart id="histogram" measure="orders" by="order_amount" bin-width="100"></histogram-chart>
+  <funnel-chart id="funnel" measure="orders, units"></funnel-chart>
+  <waterfall-chart id="waterfall" measure="revenue" by="category"></waterfall-chart>
+</section>
+
+<section id="others">
+  <scatter-chart id="scatter" measure="revenue, orders" by="country"></scatter-chart>
+  <heatmap-chart id="heatmap" measure="revenue" by="country, channel"></heatmap-chart>
+  <bar-chart-grid id="grid" measure="revenue" by="channel, customer_type"></bar-chart-grid>
+</section>
+
+<section id="tables">
+  <h2>Tables</h2>
+  <data-table id="table" by="category, channel" measure="revenue, orders, avg_order_value" totals></data-table>
+  <data-table id="pivot" by="category" breakdown-by="channel" measure="revenue"></data-table>
+</section>
+
+<tab-group id="tabs">
+  <section><h2>By country</h2><bar-chart measure="orders" by="country"></bar-chart></section>
+  <section><h2>By channel</h2><pie-chart measure="orders" by="channel"></pie-chart></section>
+</tab-group>
+
+<output-email subject="Every component · {period}" include="#figures, #charts, #others, #tables, #tabs" attach="#data, #images" link="https://example.com/dashboards/every"></output-email>
+<output-teams include="#figures, #bars, #grouped, #pie, #table" link="https://example.com/dashboards/every"></output-teams>
+<output-slack include="#figures, #bars, #line, #waterfall, #table" text="Every component: {period}"></output-slack>
+<output-chat include="#figures, #bars, #line, #pie, #funnel, #waterfall, #table, #tabs"></output-chat>
+<output-xlsx id="data" include="#figures, #charts, #others, #tables" file-name="every-{period}"></output-xlsx>
+<output-png id="images" include="#charts, #scatter, #heatmap" width="900"></output-png>

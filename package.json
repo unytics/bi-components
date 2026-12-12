@@ -25,6 +25,7 @@
     "./components": "./dist/bi-components.js",
     "./manifest": "./src/manifest.js",
     "./validate": "./src/validate.js",
+    "./render": "./src/outputs/index.js",
     "./react": {
       "types": "./packages/react/index.d.ts",
       "default": "./packages/react/index.js"
@@ -114,7 +115,6 @@
     "@types/react": "19.3.3",
     "ajv": "8.20.0",
     "daisyui": "5.8.3",
-    "echarts": "6.1.0",
     "esbuild": "^0.25.0",
     "lit": "3.3.3",
     "react": "19.3.1",
@@ -123,5 +123,9 @@
     "typescript": "5.9.3",
     "vue": "3.5.47",
     "zod": "4.3.6"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "echarts": "6.1.0"
   }
 }

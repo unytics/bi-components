@@ -187,6 +187,29 @@ The expressions are still read as DuckDB, the language of the library: the dashb
 
 One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 
+## Send a dashboard: email, Teams, Slack, Google Chat, Excel, PNG { #outputs }
+
+`bi_components.outputs` renders the [output tags](../guides/outputs.md) of a page on your server: the queries with the filters frozen at their defaults, the answers of your engine, then the files of each output. It renders and never sends: your scheduler posts the card, or hands the email to SMTP or Microsoft Graph.
+
+```python
+from bi_components.outputs import render_with_engine
+
+result = render_with_engine(html, engine, rights={"store": ["M001"]}, today="2026-12-14", timezone="Europe/Paris")
+result.write("out/")                       # email.eml, teams.json, slack.json, chat.json, *.xlsx, *.png
+message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
+```
+
+| | |
+|---|---|
+| `plan(html, ...)` | The queries of the outputs and the frozen selection. |
+| `answers_from(plan, run, ...)` / `answers(plan, results, ...)` | The answers file, from a function that runs a query or from your own results. |
+| `render(html, answers, ...)` | `RenderResult`: `ok`, `files`, `report`, `messages`, and `email`, `teams`, `slack`, `chat` by name. |
+| `render_with_engine(html, engine, ...)` | Plan, answer through `validate_spec` and `restrict_filters` with `rights`, and render. |
+| `result.email` | `to_mime(...)` (an `EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(...)` (Microsoft Graph `sendMail`). |
+| `python -m bi_components render` | The command line of `bi-components render`, with the same arguments. |
+
+The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. Every argument, every class: [Outputs, Python](outputs.md#python). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
+
 ## Three examples, one engine
 
 All three run on the same [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](../reference/semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.

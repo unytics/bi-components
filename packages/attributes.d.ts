@@ -684,6 +684,116 @@ export interface TableColumnsAttributes {
   maxHeight?: string;
 }
 
+/** <output-email>: An email: key figures and tables as text, charts as images, files of other outputs attached. */
+export interface OutputEmailAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+  /** The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure. */
+  subject?: string;
+  /** The text a mailbox shows after the subject: the selection by default. */
+  preheader?: string;
+  /** The #ids of <output-xlsx> and <output-png> to attach: attach="#data, #chart". */
+  attach?: string;
+}
+
+/** <output-teams>: A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws. */
+export interface OutputTeamsAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+}
+
+/** <output-slack>: A Slack message for a bot (Block Kit), with the charts and tables Slack draws. */
+export interface OutputSlackAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+  /** The notification text: the title and the first key figure by default. */
+  text?: string;
+}
+
+/** <output-chat>: A Google Chat card: key figures, charts as text bars, tables as grids. */
+export interface OutputChatAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+}
+
+/** <output-xlsx>: An Excel file: a sheet per chart or table (every row), key figures, and an About sheet. */
+export interface OutputXlsxAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+  /** The name of the file, without extension: the title by default. */
+  fileName?: string;
+}
+
+/** <output-png>: A PNG image per chart. */
+export interface OutputPngAttributes {
+  /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
+  include?: string;
+  /** The heading of the card or mail, the name of the file: the first <h1> by default. */
+  title?: string;
+  /** The https address of "Open the dashboard". No button without it (the render may give it). */
+  link?: string;
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  maxRows?: number | string;
+  /** The language of its texts and formats (en, fr): the lang of the page by default. */
+  lang?: string;
+  /** The IANA time zone of today, of the period and of "Data at" (UTC by default). */
+  timezone?: string;
+  /** The name of the file, without extension: the title by default. */
+  fileName?: string;
+  /** The width of the image in pixels, 300 to 2000 (1200). */
+  width?: number | string;
+}
+
 /** Every tag, with the interface of its attributes */
 export interface TagAttributes {
   'bar-chart': BarChartAttributes;
@@ -715,4 +825,10 @@ export interface TagAttributes {
   'metrics-explorer': MetricsExplorerAttributes;
   'tables-list': TablesListAttributes;
   'table-columns': TableColumnsAttributes;
+  'output-email': OutputEmailAttributes;
+  'output-teams': OutputTeamsAttributes;
+  'output-slack': OutputSlackAttributes;
+  'output-chat': OutputChatAttributes;
+  'output-xlsx': OutputXlsxAttributes;
+  'output-png': OutputPngAttributes;
 }

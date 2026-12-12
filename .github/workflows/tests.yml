@@ -60,6 +60,11 @@ jobs:
       - run: python -m pytest -v docs/examples/streamlit
       - run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
+  # The wheels of the Python package, built and tested (.github/workflows/wheels.yml): one per platform with the
+  # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel
+  wheels:
+    uses: ./.github/workflows/wheels.yml
+
   # LiveTest of python/tests/test_dbt_semantic_layer.py, against the dbt Semantic Layer of an account, when the
   # environment live-tests (main only: a workflow of another branch cannot read its secrets) has DBT_SL_TOKEN and
   # DBT_SL_ENVIRONMENT_ID (and DBT_SL_HOST outside the US); skipped otherwise. Not on pull requests: the job python

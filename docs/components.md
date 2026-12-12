@@ -15,6 +15,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
+| [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-chat>` `<output-xlsx>` `<output-png>` |
 
 The examples of this page are live. They form one dashboard, a page on a [CSV file](guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
@@ -1293,6 +1294,41 @@ In a static page, `<tables-list>` lists the tables of the page and `<table-colum
 
     <table-columns table="orders"></table-columns>
     ```
+
+## Outputs
+
+The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with two outputs or more gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](guides/outputs.md).
+
+``` html
+<section id="kpis">
+  <h2>Key figures</h2>
+  <score-card measure="revenue" compare="previous"></score-card>
+</section>
+<bar-chart id="countries" measure="revenue" by="country" horizontal limit="5"></bar-chart>
+<data-table id="detail" by="country, channel" measure="revenue, orders" for="xlsx"></data-table>
+
+<output-xlsx id="data" include="#countries, #detail" file-name="weekly-sales-{period}"></output-xlsx>
+<output-png id="chart" include="#countries" file-name="countries" width="1200"></output-png>
+<output-email include="#kpis, #countries" subject="Weekly sales · {period}" preheader="Revenue by country" attach="#data, #chart" link="https://example.com/sales" max-rows="25" lang="en" timezone="Europe/Paris"></output-email>
+<output-teams include="#kpis, #countries" title="Weekly sales"></output-teams>
+<output-slack include="#kpis, #countries" text="Weekly sales · {period}"></output-slack>
+<output-chat include="#kpis, #countries"></output-chat>
+```
+
+??? info "Attributes of the output tags"
+    | Attribute | Tags | |
+    |---|---|---|
+    | `include` | all | What the output takes: selectors separated by commas (a tag, `#id`, `.class`, `[attr]`, and descendants), in the order of the page. Without it, the whole page. |
+    | `title` | all | The heading of the card or mail, the name of a file: the first `<h1>` by default. |
+    | `link` | all | The https address of "Open the dashboard". |
+    | `max-rows` | all | Rows of each `<data-table>`: email 25, Teams 10, Slack 20, Chat 10 by default. |
+    | `lang`, `timezone` | all | The language of the texts, and the IANA zone of "today", of the period and of "Data at". |
+    | `subject`, `preheader`, `attach` | `<output-email>` | The subject, the text shown after it, and the `#id`s of `<output-xlsx>` and `<output-png>` to attach. |
+    | `text` | `<output-slack>` | The notification text. |
+    | `file-name` | `<output-xlsx>`, `<output-png>` | The name of the file, without extension. |
+    | `width` | `<output-png>` | The width of each image, 300 to 2000 pixels (1200). |
+
+    In `subject`, `title`, `text`, `file-name` and `preheader`, `{period}`, `{as_of}` and `{title}` are replaced when the output is rendered. `for="xlsx"` (or `dashboard`, `email`, `teams`, `slack`, `chat`, `png`, the `#id` of an output) on any element keeps it to those outputs. Filters are frozen at their default. Every attribute, the validator's messages and the limits of each channel: [Outputs reference](reference/outputs.md).
 
 ## Attributes of every component
 

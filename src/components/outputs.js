@@ -1,0 +1,116 @@
+// The output tags: <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>. In the
+// dashboard they draw nothing and query nothing: they say what a render (bi-components render, the Python package)
+// writes for each channel, from the same page (src/outputs/).
+//
+// A page with two outputs or more gets a row of tabs at its top (Dashboard · Email · Teams · ...): each tab shows
+// what that output would send, rendered in the page. Its code (dist/bi-components-outputs.js) is loaded then, and
+// only then: the components do not grow. <meta name="bi-components-outputs" content="off"> turns the tabs off
+// (embedDashboard({ outputs: false }), as the gallery of Open Data Analytics does); content="always" shows them for
+// one output too (the examples of each channel).
+import { loadLibrary } from './libraries.js';
+
+const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-chat', 'output-xlsx', 'output-png'];
+
+let scheduled = false;
+let mounted = null;
+
+// `for="xlsx, #data"` on an element: it belongs to these outputs only, and the dashboard hides it unless the list says
+// dashboard. The words as src/outputs/select.js reads them (a <label for> or an <output for> is HTML's own)
+const HIDDEN = 'data-bic-output-only';
+function hideOutputOnly() {
+  if (!document.getElementById('bic-output-only')) {
+    const style = document.createElement('style');
+    style.id = 'bic-output-only';
+    style.textContent = `[${HIDDEN}] { display: none !important; }`;
+    document.head.append(style);
+  }
+  for (const element of document.querySelectorAll('[for]')) {
+    if (element.localName === 'label' || element.localName === 'output') {
+      continue;
+    }
+    const words = element.getAttribute('for').split(/[\s,]+/).map((word) => word.toLowerCase());
+    element.toggleAttribute(HIDDEN, !words.includes('dashboard'));
+  }
+}
+
+// off, always, or '' (two outputs or more)
+function outputsSetting() {
+  return (document.querySelector('meta[name="bi-components-outputs"]')?.content || '').trim().toLowerCase();
+}
+
+// Once the page settled: two outputs or more, and the tabs come
+function schedule() {
+  if (scheduled) {
+    return;
+  }
+  scheduled = true;
+  setTimeout(async () => {
+    scheduled = false;
+    hideOutputOnly();
+    const count = document.querySelectorAll(TAGS.join(', ')).length;
+    const setting = outputsSetting();
+    if (count < (setting === 'always' ? 1 : 2) || setting === 'off') {
+      mounted?.unmount?.();
+      mounted = null;
+      return;
+    }
+    if (mounted) {
+      mounted.refresh?.();
+      return;
+    }
+    try {
+      const library = await loadLibrary('outputs');
+      mounted = library.mountOutputs({ document, dashboard: () => window.dashboard });
+    }
+    catch (error) {
+      console.error(`The tabs of the outputs could not start: ${error.message}`);
+    }
+  }, 0);
+}
+
+class OutputTag extends HTMLElement {
+  static get observedAttributes() {
+    return ['include', 'title', 'link', 'max-rows', 'lang', 'timezone', 'subject', 'preheader', 'attach', 'text', 'file-name', 'width'];
+  }
+
+  connectedCallback() {
+    // Nothing to see in the dashboard
+    this.hidden = true;
+    this.setAttribute('aria-hidden', 'true');
+    schedule();
+  }
+
+  disconnectedCallback() {
+    schedule();
+  }
+
+  attributeChangedCallback() {
+    if (this.isConnected) {
+      schedule();
+    }
+  }
+
+  // What the output says, read as written (src/outputs/ reads the HTML itself)
+  get settings() {
+    return Object.fromEntries(OutputTag.observedAttributes.filter((name) => this.hasAttribute(name)).map((name) => [name, this.getAttribute(name)]));
+  }
+}
+
+// (one line each: tests/manifest.test.mjs reads the tags defined here)
+if (typeof document !== 'undefined') {
+  // A page whose `for` elements come after its output tags, or with no output tag
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideOutputOnly, { once: true });
+  }
+  else {
+    hideOutputOnly();
+  }
+}
+
+const define = (name, define_) => customElements.get(name) || define_();
+define('output-email', () => customElements.define('output-email', class extends OutputTag {}));
+define('output-teams', () => customElements.define('output-teams', class extends OutputTag {}));
+define('output-slack', () => customElements.define('output-slack', class extends OutputTag {}));
+define('output-chat', () => customElements.define('output-chat', class extends OutputTag {}));
+define('output-xlsx', () => customElements.define('output-xlsx', class extends OutputTag {}));
+define('output-png', () => customElements.define('output-png', class extends OutputTag {}));

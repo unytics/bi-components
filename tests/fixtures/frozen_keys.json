@@ -1,0 +1,174 @@
+{
+ "description": "Queries, their canonical JSON and their key: src/outputs/key.js writes them (node scripts/frozen-keys-fixture.mjs), bi_components.outputs.query_key gives the same.",
+ "cases": [
+  {
+   "spec": {
+    "metrics": [
+     "revenue"
+    ],
+    "dimensions": [
+     "country"
+    ]
+   },
+   "canonical": "{\"dimensions\":[\"country\"],\"metrics\":[\"revenue\"]}",
+   "key": "e649e81b857ada07"
+  },
+  {
+   "spec": {
+    "dimensions": [
+     "country"
+    ],
+    "metrics": [
+     "revenue"
+    ]
+   },
+   "canonical": "{\"dimensions\":[\"country\"],\"metrics\":[\"revenue\"]}",
+   "key": "e649e81b857ada07"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue",
+     "orders"
+    ],
+    "dimensions": [
+     "day"
+    ],
+    "filters": {
+     "channel": [
+      "Web",
+      "Store"
+     ]
+    },
+    "dateRange": [
+     "2026-11-01",
+     "2026-11-30"
+    ]
+   },
+   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"metrics\":[\"revenue\",\"orders\"]}",
+   "key": "f47d6e19af9e7592"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue",
+     "orders"
+    ],
+    "dimensions": [
+     "day"
+    ],
+    "filters": {
+     "channel": [
+      "Store",
+      "Web"
+     ]
+    },
+    "dateRange": [
+     "2026-11-01",
+     "2026-11-30"
+    ]
+   },
+   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"metrics\":[\"revenue\",\"orders\"]}",
+   "key": "f47d6e19af9e7592"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "orders",
+     "revenue"
+    ],
+    "dimensions": [
+     "day"
+    ]
+   },
+   "canonical": "{\"dimensions\":[\"day\"],\"metrics\":[\"orders\",\"revenue\"]}",
+   "key": "7365abdb7290f2fb"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue"
+    ],
+    "filters": {
+     "year": [
+      2026,
+      2025,
+      "2024"
+     ],
+     "amount": {
+      "between": [
+       10,
+       1.5
+      ]
+     }
+    }
+   },
+   "canonical": "{\"filters\":{\"amount\":{\"between\":[10,1.5]},\"year\":[2025,2026,\"2024\"]},\"metrics\":[\"revenue\"]}",
+   "key": "c6c2e5d6d6f38ea2"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue"
+    ],
+    "dimensions": [
+     "country"
+    ],
+    "order": [
+     {
+      "field": "revenue",
+      "desc": true
+     }
+    ],
+    "limit": 10
+   },
+   "canonical": "{\"dimensions\":[\"country\"],\"limit\":10,\"metrics\":[\"revenue\"],\"order\":[{\"desc\":true,\"field\":\"revenue\"}]}",
+   "key": "f9aa2f74129a9d3c"
+  },
+  {
+   "spec": {
+    "table": "orders",
+    "select": [
+     {
+      "expr": "sum(amount)",
+      "as": "total"
+     }
+    ],
+    "where": "country = 'Français été'"
+   },
+   "canonical": "{\"select\":[{\"as\":\"total\",\"expr\":\"sum(amount)\"}],\"table\":\"orders\",\"where\":\"country = 'Français été'\"}",
+   "key": "1feed3b731b9d246"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue"
+    ],
+    "compare": {
+     "period": "previous_period"
+    },
+    "ratio": 0.25,
+    "tiny": 1e-7,
+    "big": 1e+21,
+    "negative": -0.5
+   },
+   "canonical": "{\"big\":1e+21,\"compare\":{\"period\":\"previous_period\"},\"metrics\":[\"revenue\"],\"negative\":-0.5,\"ratio\":0.25,\"tiny\":1e-7}",
+   "key": "020892129f56994e"
+  },
+  {
+   "spec": {
+    "metrics": [
+     "revenue"
+    ],
+    "options": {
+     "empty": [],
+     "none": null,
+     "yes": true,
+     "no": false
+    }
+   },
+   "canonical": "{\"metrics\":[\"revenue\"],\"options\":{\"empty\":[],\"no\":false,\"none\":null,\"yes\":true}}",
+   "key": "506c0038995357bd"
+  }
+ ]
+}

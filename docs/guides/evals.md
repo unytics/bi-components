@@ -20,7 +20,7 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 
 For each question, the runner gives the model the system prompt of the set, validates its answer, renders it in a sandboxed frame whose queries DuckDB answers, and compares the queries it sends with those a right answer sends. A case is checked on its queries, never on its HTML: two dashboards that ask the engine the same thing are the same answer.
 
-The table gives, per model: **valid** (the validator found no error), **correctness** (the share of the expected queries sent, from 0 to 1), **rendered with no error**, and the cost in characters and tokens. `evals/public` holds 52 questions in English and French, on the sample orders.
+The table gives, per model: **valid** (the validator found no error), **correctness** (the share of the expected queries sent, from 0 to 1), **rendered with no error**, and the cost in characters and tokens. `evals/public` holds 56 questions in English and French, on the sample orders.
 
 ## 2. Plug your model
 

@@ -1,0 +1,207 @@
+{
+    "version": 1,
+    "contract": "1",
+    "computed_at": "2026-12-01T06:58:00Z",
+    "as_of": "2026-12-01",
+    "state": {
+        "filters": {
+            "channel": "Web"
+        },
+        "dateRange": [
+            "2026-11-23",
+            "2026-11-29"
+        ],
+        "options": {}
+    },
+    "answers": {
+        "e40e11efe5a84c2e": {
+            "rows": [
+                {
+                    "country": "France",
+                    "revenue": 2574.53
+                },
+                {
+                    "country": "Germany",
+                    "revenue": 2090.6400000000003
+                },
+                {
+                    "country": "Belgium",
+                    "revenue": 979.25
+                },
+                {
+                    "country": "Spain",
+                    "revenue": 501.45000000000005
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "country": "Country"
+                }
+            }
+        },
+        "f9cfa7dde7464b9e": {
+            "rows": [
+                {
+                    "date": "2026-11-23",
+                    "revenue": 784.4399999999999,
+                    "orders": 2
+                },
+                {
+                    "date": "2026-11-24",
+                    "revenue": 1149.49,
+                    "orders": 2
+                },
+                {
+                    "date": "2026-11-25",
+                    "revenue": 1117.14,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-26",
+                    "revenue": 755.3,
+                    "orders": 1
+                },
+                {
+                    "date": "2026-11-27",
+                    "revenue": 396.37,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-28",
+                    "revenue": 987.98,
+                    "orders": 2
+                },
+                {
+                    "date": "2026-11-29",
+                    "revenue": 955.1500000000001,
+                    "orders": 2
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders"
+                },
+                "time_col": "date"
+            }
+        },
+        "3b7675db9343bc17": {
+            "rows": [
+                {
+                    "category": "Accessories",
+                    "channel": "Web",
+                    "revenue": 30.81,
+                    "orders": 1
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Web",
+                    "revenue": 5277.259999999999,
+                    "orders": 9
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Web",
+                    "revenue": 837.8,
+                    "orders": 7
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders",
+                    "category": "Category",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "33935b7fe218ceb0": {
+            "rows": [
+                {
+                    "revenue": 6145.869999999999,
+                    "revenue_prev": 3451.8399999999997,
+                    "revenue_variation": 0.7804620144618521
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue"
+                },
+                "comparisons": {
+                    "revenue": "revenue_prev"
+                }
+            }
+        },
+        "395cd9186e3ff265": {
+            "rows": [
+                {
+                    "orders": 17,
+                    "orders_prev": 14,
+                    "orders_variation": 0.21428571428571427
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders"
+                },
+                "comparisons": {
+                    "orders": "orders_prev"
+                }
+            }
+        },
+        "bfd9dece98cab3b3": {
+            "rows": [
+                {
+                    "avg_order_value": 361.5217647058823,
+                    "avg_order_value_prev": 246.55999999999997,
+                    "avg_order_value_variation": 0.4662628354391723
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "avg_order_value": "eur"
+                },
+                "labels": {
+                    "avg_order_value": "Average order"
+                },
+                "comparisons": {
+                    "avg_order_value": "avg_order_value_prev"
+                }
+            }
+        },
+        "85b367d52e478550": {
+            "rows": [
+                {
+                    "web_share": 1.0
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "web_share": "pct"
+                },
+                "labels": {
+                    "web_share": "Web share"
+                }
+            }
+        }
+    },
+    "errors": {}
+}

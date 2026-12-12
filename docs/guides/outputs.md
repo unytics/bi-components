@@ -1,0 +1,79 @@
+---
+budget: guide
+---
+
+# One dashboard, every output
+
+The dashboard you wrote is also the weekly email, the card in Teams, the message in Slack and Google Chat, the Excel file and the chart for the slides. One document holds the content once; after it, one output tag per channel says what that channel gets. BI Components renders each one. It never sends anything: your server does, with its own secrets and schedule.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/outputs.svg"
+</figure>
+
+## 1. Write the outputs
+
+Give an `id` to what an output takes, then add the tags after the content:
+
+```html
+<period-filter default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card measure="revenue" compare="previous"></score-card>
+  <score-card measure="orders" compare="previous"></score-card>
+</bi-row>
+<bar-chart id="countries" measure="revenue" by="country"></bar-chart>
+<section id="annex" for="xlsx">
+  <data-table id="detail" by="country, category" measure="revenue, orders"></data-table>
+</section>
+
+<output-xlsx id="data" include="#countries, #detail" file-name="monthly-sales"></output-xlsx>
+<output-email subject="Monthly sales · {period}" include="#kpis, #countries" attach="#data"></output-email>
+<output-teams include="#kpis, #countries"></output-teams>
+<output-slack include="#kpis, #countries"></output-slack>
+```
+
+- `include` selects what an output takes, with `#id`, a tag, `.class` or `[attribute]`. Without it, an output takes the whole page.
+- `for="xlsx"` keeps an element for some outputs only: the detail table goes in the Excel file, not in the dashboard.
+- The filters are frozen at their defaults: an output shows `last_month` as it is on the day of the render. `{period}` writes it in a subject.
+- Each channel gets its own form: native charts in Teams and Slack, text bars in Google Chat, PNG images in the email, values in Excel. What a channel cannot draw is an error of the validator, with what to use instead.
+
+| | Key figures | Charts | Tables |
+|---|---|---|---|
+| Email | table | images | 25 rows |
+| Teams | columns | native | 10 rows |
+| Slack | fields | native, experimental | 20 rows |
+| Google Chat | text | text bars | 10 rows |
+| Excel | sheet | values | every row |
+| PNG | no | images | no |
+
+`max-rows` changes the number of rows. The [reference](../reference/outputs.md) has every attribute, component and limit.
+
+## 2. See them in the page
+
+A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, says what the channel simplifies, its size against the limit of the channel, and gives the files: the `.eml`, the card JSON, the `.xlsx`, the `.png`. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. [The examples](../examples/outputs/README.md) show each output.
+
+## 3. Render them on a server
+
+A render has three steps: the **plan** (the queries of the outputs, with the filters at their defaults), the **answers** (your engine runs the queries, with the rights of whoever receives the output), the **render** (the files).
+
+In Python, the package carries the renderer: no Node to install.
+
+```python
+from bi_components.outputs import render_with_engine
+
+result = render_with_engine(html, engine, ["email", "teams"], rights={"country": ["France"]})
+message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
+post_to_teams(result.teams.payload)          # your workflow URL, your secret
+```
+
+In Node, `npx bi-components render plan page.html` writes the plan; your server answers it, then `npx bi-components render page.html --answers answers.json --out out/` writes the files and `report.json`.
+
+## 4. Send them
+
+Sending is the job of your server:
+
+- **Email**: the `.eml`, or a message for SMTP or Microsoft Graph ([Email](outputs-email.md)).
+- **Teams**: a workflow that posts a card in a channel ([Teams](outputs-teams.md)).
+- **Slack**: an app with a bot token, `chat.postMessage` ([Slack](outputs-slack.md)).
+- **Google Chat**: the webhook of a space ([Google Chat](outputs-google-chat.md)).
+
+Run a delivery with an identity scoped to its recipients: an output shows what its queries returned. Texts of the data are escaped for each channel, links are checked, an attachment holds aggregates and never a formula ([Security](security.md#outputs-what-a-delivery-sends)).

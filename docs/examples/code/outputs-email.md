@@ -1,0 +1,1 @@
+--8<-- "docs/examples/outputs/email/README.md"

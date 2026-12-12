@@ -1,0 +1,559 @@
+// What an output shows, whatever its channel: the selection of the output, its components read from their answers,
+// as a list of blocks. Each translator (teams.js, slack.js, chat.js, email.js, xlsx_output.js, png.js) writes these
+// blocks in its own channel. Pure module, browser and Node.
+//
+// A block: heading { level, text } · paragraph { parts } · list { ordered, items } · kpis { items } · chart · table ·
+// tabs { sections: [{ title, blocks }] } · row { blocks } · unavailable { title, message } · divider
+// A part of a text: { text, strong, em, code, href }
+import { displayName, namedIn, splitList } from '../query_spec.js';
+import { formatValue, formatDelta, parseFormat, parseFormats, readDelta, splitRules } from '../format.js';
+import { describeChart } from '../describe.js';
+import { buildSeries } from '../components/series.js';
+import { histogramBars, funnelSteps, waterfallSteps, scatterPoints, heatmapCells, measureName } from '../components/chart_shapes.js';
+import { isSafeLink, linkOf } from '../components/table_helpers.js';
+import { msg } from '../i18n.js';
+import { elements, textOf, clean } from './tree.js';
+import { selection, allowedIn } from './select.js';
+import { CHART_TAGS, FILTER_TAGS, DEFAULT_ROWS, CHANNEL_ROWS, isContent, verdictOf, componentName } from './kinds.js';
+import { componentQueries } from './plan.js';
+import { queryKey } from './key.js';
+import { dayText, dateTimeText, selectionLine } from './text.js';
+
+const CONTAINERS = new Set(['div', 'section', 'article', 'header', 'footer', 'aside', 'main', 'figure', 'details', 'nav', 'bi-dashboard', 'body', 'html', 'form', 'fieldset', 'center']);
+const TEXT_BLOCKS = new Set(['p', 'blockquote', 'figcaption', 'summary', 'address', 'pre', 'dd', 'dt', 'caption']);
+const HEADINGS = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 };
+const ISO_DAY = /^(\d{4}-\d{2}-\d{2})(T00:00:00(\.000)?Z?)?$/;
+const present = (attrs, name) => Object.hasOwn(attrs, name) && attrs[name] !== 'false';
+
+// A label of a chart or a cell: a day without its midnight
+export function labelText(value, lang) {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  const day = ISO_DAY.exec(String(value));
+  if (day) {
+    return dayText(day[1], lang, { year: true, month: 'short' });
+  }
+  return typeof value === 'number' ? String(value) : String(value);
+}
+
+// The value of a cell in a text: a number in its format, a day without its midnight
+export function cellText(value, format, locale) {
+  if (typeof value === 'number' || typeof value === 'bigint') {
+    return formatValue(value, format, { locale });
+  }
+  const day = ISO_DAY.exec(String(value ?? ''));
+  return day ? day[1] : formatValue(value, undefined, { locale });
+}
+
+// "▲ +4.2%": a variation is never a colour alone
+export function deltaText(ratio, locale) {
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) {
+    return '';
+  }
+  const arrow = ratio > 0 ? '▲' : ratio < 0 ? '▼' : '■';
+  return `${arrow} ${formatDelta(ratio, { locale })}`;
+}
+
+// The format of a measure: its own (format="revenue:eur"), else the one of the component, else the one the engine gives
+function formatOf(attrs, meta, name) {
+  const { shared } = parseFormat(attrs.format);
+  return namedIn(parseFormats(attrs.format), name) ?? (shared || meta?.formats?.[name] || (present(attrs, 'normalized') ? 'pct' : undefined));
+}
+
+const labelOf = (meta, name) => meta?.labels?.[name] || displayName(name);
+
+// The parts of an inline text: strong, em, code, links (safe ones only), the values of <inline-value>
+function partsOf(node, ctx, style = {}) {
+  const parts = [];
+  for (const child of node.children || []) {
+    if (child.tag === '#text') {
+      parts.push({ text: child.text, ...style });
+    }
+    else if (!allowedIn(child, ctx.output) || !isContent(child) || FILTER_TAGS.includes(child.tag)) {
+      continue;
+    }
+    else if (child.tag === 'br') {
+      parts.push({ text: '\n', ...style });
+    }
+    else if (child.tag === 'inline-value') {
+      const value = ctx.inlineValue(child);
+      parts.push({ text: value, ...style, strong: true });
+    }
+    else if (['strong', 'b'].includes(child.tag)) {
+      parts.push(...partsOf(child, ctx, { ...style, strong: true }));
+    }
+    else if (['em', 'i'].includes(child.tag)) {
+      parts.push(...partsOf(child, ctx, { ...style, em: true }));
+    }
+    else if (['code', 'kbd', 'samp'].includes(child.tag)) {
+      parts.push({ text: textOf(child), ...style, code: true });
+    }
+    else if (child.tag === 'a') {
+      const href = (child.attrs.href || '').trim();
+      const safe = /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href);
+      parts.push(...partsOf(child, ctx, safe ? { ...style, href } : style));
+    }
+    else {
+      parts.push(...partsOf(child, ctx, style));
+    }
+  }
+  // Spaces collapsed, as a browser draws them
+  const merged = [];
+  for (const part of parts) {
+    const text = part.text === '\n' ? '\n' : part.text.replace(/\s+/g, ' ');
+    if (text) {
+      merged.push({ ...part, text });
+    }
+  }
+  if (merged.length) {
+    merged[0] = { ...merged[0], text: merged[0].text.replace(/^ +/, '') };
+    const last = merged.length - 1;
+    merged[last] = { ...merged[last], text: merged[last].text.replace(/ +$/, '') };
+  }
+  return merged.filter((part) => part.text);
+}
+
+// A number for a card: the float noise of a sum taken off (2090.6400000000003 -> 2090.64)
+export const tidy = (value) => (typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(12)) : value);
+
+export const partsText = (parts) => parts.map((part) => part.text).join('');
+
+// The content of an output: { title, lang, locale, selectionText, dataAt, link, blocks, verdicts, problems }
+// ctx: { output, kind, answers: { key: { rows, meta } }, errors: { key: { message } }, state, selection, lang, locale,
+//        timezone, computedAt, link, linkHosts, ref(node), maxRows }
+export function buildContent(root, output, options) {
+  const kind = output.kind;
+  const lang = (output.attrs.lang || options.lang || 'en').trim() || 'en';
+  const locale = options.locale || lang;
+  const timezone = (output.attrs.timezone || options.timezone || 'UTC').trim();
+  const problems = [];
+  const verdicts = [];
+  const asked = Number.parseInt(output.attrs['max-rows'], 10);
+  const maxRows = kind === 'xlsx' ? Infinity : Math.min(asked > 0 ? asked : DEFAULT_ROWS[kind] ?? 25, CHANNEL_ROWS[kind] ?? 500);
+  const linkHosts = options.linkHosts || null;
+  const ctx = {
+    output,
+    linkAllowed: (href) => !linkHosts || linkHosts.some((host) => new URL(href).host === host),
+  };
+
+  // The answer of a query of a component: { rows, meta }, { error }, or null when the answers have none
+  const answerOf = (node, role = 'main') => {
+    const query = componentQueries(node, options.state).find((one) => one.role === role);
+    if (!query) {
+      return null;
+    }
+    const key = queryKey(query.spec);
+    if (options.errors?.[key]) {
+      return { error: options.errors[key].message || 'refused', key, spec: query.spec };
+    }
+    if (options.answers?.[key]) {
+      return { ...options.answers[key], key, spec: query.spec, attrs: query.attrs };
+    }
+    return { missing: true, key, spec: query.spec };
+  };
+  const failed = (node, answer) => {
+    if (answer?.missing) {
+      problems.push({ level: 'error', code: 'output-answers', node, message: `${componentName(node)} has no answer (key ${answer.key}): run the plan of this document again, with the same today and timezone, and answer each of its queries.` });
+      return { type: 'unavailable', ref: options.ref(node), title: node.attrs.title || null, message: msg('output.unavailable', { reason: 'no answer' }, lang) };
+    }
+    if (answer?.error) {
+      problems.push({ level: options.allowErrors ? 'warning' : 'error', code: 'output-answers', node, message: `${componentName(node)}: the engine did not answer (${answer.error}).` });
+      return { type: 'unavailable', ref: options.ref(node), title: node.attrs.title || null, message: msg('output.unavailable', { reason: answer.error }, lang) };
+    }
+    return null;
+  };
+
+  ctx.inlineValue = (node) => {
+    const answer = answerOf(node);
+    if (!answer || answer.missing || answer.error) {
+      failed(node, answer);
+      return '—';
+    }
+    const metric = answer.spec.metrics[0];
+    const { format } = splitRules(node.attrs.format);
+    return formatValue(answer.rows?.[0]?.[metric], format || answer.meta?.formats?.[metric], { locale });
+  };
+
+  const kpi = (node) => {
+    const answer = answerOf(node);
+    const unavailable = failed(node, answer);
+    const metric = answer?.spec?.metrics?.[0];
+    const title = node.attrs.title || labelOf(answer?.meta, metric) || '';
+    if (unavailable) {
+      return { ref: options.ref(node), title, value: '—', raw: null, delta: null, deltaText: '', tone: null, compareLabel: '', unavailable: unavailable.message };
+    }
+    const row = answer.rows?.[0];
+    const { format } = splitRules(node.attrs.format);
+    const used = format || answer.meta?.formats?.[metric];
+    let delta = present(node.attrs, 'compare') ? readDelta(row, answer.meta, metric) : null;
+    if (present(node.attrs, 'compare') && answer.spec.mode === 'table') {
+      const previous = answerOf(node, 'previous');
+      const before = previous?.rows?.[0]?.[metric];
+      delta = typeof before === 'number' && before !== 0 && typeof row?.[metric] === 'number' ? (row[metric] - before) / Math.abs(before) : null;
+    }
+    const good = node.attrs.good || 'up';
+    const tone = delta === null || delta === undefined ? null : good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    return {
+      ref: options.ref(node),
+      title,
+      value: formatValue(row?.[metric], used, { locale }),
+      raw: row?.[metric] ?? null,
+      format: used,
+      delta: delta ?? null,
+      deltaText: deltaText(delta, locale),
+      tone,
+      compareLabel: delta === null || delta === undefined ? '' : (node.attrs['compare-label'] || '').trim(),
+    };
+  };
+
+  const chart = (node, attrsOverride = null, answerOverride = null) => {
+    const attrs = attrsOverride || node.attrs;
+    const answer = answerOverride || answerOf(node);
+    const unavailable = failed(node, answer);
+    if (unavailable) {
+      return unavailable;
+    }
+    const rows = answer.rows || [];
+    const meta = answer.meta || {};
+    const spec = answer.spec;
+    const tag = attrsOverride ? 'bar-chart' : node.tag;
+    const block = {
+      type: 'chart', ref: options.ref(node), tag, id: node.attrs.id || null, title: attrs.title || null,
+      horizontal: present(attrs, 'horizontal'), stacked: present(attrs, 'stacked') ? (attrs.stacked === 'percent' ? 'percent' : 'value') : null,
+      categories: [], series: [], rows, meta, spec, attrs,
+    };
+    const drawn = ['bar-chart', 'line-chart', 'area-chart'].includes(tag) ? splitList(attrs.measure).length || 1 : 1;
+    const metrics = spec.metrics.slice(0, Math.max(1, drawn));
+    const by = splitList(attrs.by)[0] || null;
+    let dimensions = spec.dimensions?.length ? [...spec.dimensions] : [];
+    let time = false;
+    if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag)) {
+      const breakdown = (attrs['breakdown-by'] || attrs['repeat-by'] || '').trim() || null;
+      const labelKey = by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && key !== breakdown);
+      const built = buildSeries(rows, {
+        metrics: ['pie-chart', 'doughnut-chart'].includes(tag) ? metrics.slice(0, 1) : metrics,
+        breakdown: ['pie-chart', 'doughnut-chart'].includes(tag) ? null : breakdown,
+        labelKey,
+        labels: meta.labels,
+        comparison: { column: meta.comparisons?.[metrics[0]], name: msg('chart.comparison', {}, lang) },
+        stacked: Boolean(block.stacked),
+      });
+      time = !by && Boolean(labelKey);
+      block.categories = built.labels.map((label) => labelText(label, lang));
+      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, meta, item.metric) }));
+      if (!dimensions.length && labelKey) {
+        dimensions = [labelKey];
+      }
+    }
+    else if (tag === 'histogram-chart') {
+      const width = Number(attrs['bin-width']) || meta.bins?.[by] || 1;
+      const bars = histogramBars(rows, { by, measure: metrics[0], width });
+      block.categories = bars.map((bar) => `${formatValue(bar.start, undefined, { locale })}–${formatValue(bar.end, undefined, { locale })}`);
+      block.series = [{ name: labelOf(meta, metrics[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, meta, metrics[0]) }];
+    }
+    else if (tag === 'funnel-chart') {
+      const steps = funnelSteps(rows, { measures: metrics.length > 1 || !by ? spec.metrics : metrics, by, labels: meta.labels });
+      block.categories = steps.map((step) => labelText(step.name, lang));
+      block.series = [{ name: labelOf(meta, spec.metrics[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.metrics[0]) }];
+      block.shares = steps.map((step) => step.share);
+    }
+    else if (tag === 'waterfall-chart') {
+      const values = by ? rows.map((row) => row[spec.metrics[0]]) : spec.metrics.map((metric) => rows[0]?.[metric]);
+      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.metrics.map((metric) => measureName(metric, meta.labels));
+      const total = present(attrs, 'total');
+      const steps = waterfallSteps(values, { start: !by, total });
+      block.categories = [...names, ...(total ? [attrs.total?.trim() || msg('output.total', {}, lang)] : [])];
+      block.steps = steps;
+      block.series = [{ name: labelOf(meta, spec.metrics[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.metrics[0]) }];
+    }
+    else if (tag === 'scatter-chart') {
+      const [x, y, size] = spec.metrics;
+      const color = (attrs.color || '').trim() || null;
+      const { groups } = scatterPoints(rows, { by, x, y, size: size || null, color });
+      block.points = groups.flatMap((group) => group.points);
+      block.axes = { x: { name: labelOf(meta, x), format: formatOf(attrs, meta, x) }, y: { name: labelOf(meta, y), format: formatOf(attrs, meta, y) } };
+      block.series = [];
+    }
+    else if (tag === 'heatmap-chart') {
+      const byList = splitList(attrs.by);
+      const timeColumn = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && !byList.includes(key));
+      const [x, y] = byList.length >= 2 ? byList : [timeColumn, byList[0]];
+      const { values, ...cells } = heatmapCells(rows, { x, y, measure: spec.metrics[0], sorted: !attrs['sort-by'] });
+      block.cells = cells;
+      block.format = formatOf(attrs, meta, spec.metrics[0]);
+      block.series = [];
+    }
+    // The name of what the categories are (Country, date): the head of their column where a chart becomes a table
+    block.categoryLabel = by ? labelOf(meta, by) : dimensions[0] ? labelOf(meta, dimensions[0]) : null;
+    const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? metrics : spec.metrics;
+    const first = dimensions[0];
+    time = time || (Boolean(first) && rows.length > 0 && rows.every((row) => ISO_DAY.test(String(row[first] ?? ''))));
+    block.alt = describeChart({
+      tag,
+      title: attrs.title || null,
+      measures: described.map((name) => ({ key: name, label: labelOf(meta, name), format: formatOf(attrs, meta, name) })),
+      dimensions,
+      dimensionLabel: dimensions.map((name) => labelOf(meta, name)).join(', '),
+      rows,
+      time,
+      lang,
+      locale,
+    });
+    block.format = block.format || block.series[0]?.format;
+    return block;
+  };
+
+  const table = (node) => {
+    const answer = answerOf(node);
+    const unavailable = failed(node, answer);
+    if (unavailable) {
+      return unavailable;
+    }
+    const attrs = node.attrs;
+    const rows = answer.rows || [];
+    const meta = answer.meta || {};
+    const spec = answer.spec;
+    const breakdown = (attrs['breakdown-by'] || '').trim();
+    const keys = [...splitList(attrs.by), ...splitList(attrs.attributes), ...(breakdown ? [breakdown] : []), ...spec.metrics];
+    const present_ = (key) => !rows.length || rows.some((row) => Object.hasOwn(row, key));
+    const columns = keys.filter((key, index) => keys.indexOf(key) === index && present_(key)).map((key) => ({
+      key, label: labelOf(meta, key), format: spec.metrics.includes(key) ? formatOf(attrs, meta, key) : undefined, numeric: spec.metrics.includes(key),
+    }));
+    // A comparison the engine answered: its change, as a column after its measure
+    for (const metric of spec.metrics) {
+      const column = meta.comparisons?.[metric];
+      if (column && rows.some((row) => row[column] !== undefined)) {
+        const index = columns.findIndex((one) => one.key === metric);
+        columns.splice(index + 1, 0, { key: `${metric}__change`, label: `${labelOf(meta, metric)} · ${msg('output.change', {}, lang)}`, format: 'pct', numeric: true, change: { metric, column } });
+      }
+    }
+    const withChanges = rows.map((row) => {
+      const out = { ...row };
+      for (const column of columns.filter((one) => one.change)) {
+        const before = row[column.change.column];
+        out[column.key] = typeof before === 'number' && before !== 0 && typeof row[column.change.metric] === 'number' ? (row[column.change.metric] - before) / Math.abs(before) : null;
+      }
+      const link = (attrs.link || '').trim();
+      const href = link ? linkOf(link, row, keys) : null;
+      if (href && /^https?:\/\//i.test(href) && ctx.linkAllowed(href)) {
+        out.__link = href;
+      }
+      return out;
+    });
+    const totals = present(attrs, 'totals') ? answerOf(node, 'totals') : null;
+    const shown = withChanges.slice(0, maxRows);
+    if (shown.length < withChanges.length) {
+      problems.push({ level: 'warning', code: 'output-limit', node, message: `${componentName(node)}: ${shown.length} rows of ${withChanges.length} in ${kind === 'xlsx' ? 'the sheet' : 'this output'}: the rest is in the dashboard (max-rows raises it, up to ${CHANNEL_ROWS[kind] ?? '—'}).` });
+    }
+    return {
+      type: 'table', ref: options.ref(node), id: attrs.id || null, title: attrs.title || null, columns, rows: shown, totalRows: withChanges.length,
+      total: totals && !totals.missing && !totals.error ? totals.rows?.[0] || null : null,
+      note: shown.length < withChanges.length ? msg('output.rows_shown', { shown: shown.length, total: withChanges.length }, lang) : null,
+    };
+  };
+
+  const record = (node) => {
+    const verdict = verdictOf(node, kind);
+    if (verdict) {
+      verdicts.push({ component: options.ref(node), tag: node.tag, level: verdict.level, ...(verdict.reason ? { reason: verdict.reason } : {}) });
+    }
+    return verdict;
+  };
+
+  // The blocks of a list of nodes
+  function blocksOf(nodes) {
+    const blocks = [];
+    const pushKpi = (item) => {
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'kpis') {
+        last.items.push(item);
+      }
+      else {
+        blocks.push({ type: 'kpis', items: [item] });
+      }
+    };
+    for (const node of nodes) {
+      if (node.tag === '#text') {
+        if (node.text.trim()) {
+          blocks.push({ type: 'paragraph', parts: [{ text: clean(node.text) }] });
+        }
+        continue;
+      }
+      if (!allowedIn(node, output) || !isContent(node) || FILTER_TAGS.includes(node.tag)) {
+        continue;
+      }
+      const verdict = record(node);
+      if (verdict?.level === 'refused') {
+        continue;
+      }
+      if (HEADINGS[node.tag]) {
+        const text = clean(partsText(partsOf(node, ctx)));
+        if (text) {
+          blocks.push({ type: 'heading', level: HEADINGS[node.tag], text });
+        }
+      }
+      else if (node.tag === 'score-card') {
+        pushKpi(kpi(node));
+      }
+      else if (node.tag === 'inline-value') {
+        blocks.push({ type: 'paragraph', parts: [{ text: ctx.inlineValue(node), strong: true }] });
+      }
+      else if (CHART_TAGS.includes(node.tag)) {
+        blocks.push(chart(node));
+      }
+      else if (node.tag === 'bar-chart-grid') {
+        for (const query of componentQueries(node, options.state)) {
+          const key = queryKey(query.spec);
+          const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? { ...options.answers[key], key, spec: query.spec } : { missing: true, key, spec: query.spec };
+          blocks.push(chart(node, query.attrs, answer));
+        }
+      }
+      else if (node.tag === 'data-table') {
+        blocks.push(table(node));
+      }
+      else if (node.tag === 'tab-group') {
+        const sections = node.children.filter((child) => child.tag !== '#text' && allowedIn(child, output) && isContent(child)).map((section) => {
+          const heading = section.children.find((child) => HEADINGS[child.tag]);
+          return {
+            title: heading ? clean(textOf(heading)) : '',
+            blocks: blocksOf(section.children.filter((child) => child !== heading)),
+          };
+        });
+        blocks.push({ type: 'tabs', ref: options.ref(node), sections });
+      }
+      else if (node.tag === 'bi-row') {
+        const inner = blocksOf(node.children);
+        if (inner.length && inner.every((block) => block.type === 'kpis')) {
+          for (const block of inner) {
+            for (const item of block.items) {
+              pushKpi(item);
+            }
+          }
+        }
+        else if (inner.length) {
+          blocks.push({ type: 'row', blocks: inner });
+        }
+      }
+      else if (node.tag === 'ul' || node.tag === 'ol') {
+        const items = node.children.filter((child) => child.tag === 'li' && allowedIn(child, output)).map((item) => partsOf(item, ctx)).filter((parts) => parts.length);
+        if (items.length) {
+          blocks.push({ type: 'list', ordered: node.tag === 'ol', items });
+        }
+      }
+      else if (node.tag === 'hr') {
+        blocks.push({ type: 'divider' });
+      }
+      else if (TEXT_BLOCKS.has(node.tag) || (!CONTAINERS.has(node.tag) && !hasBlockChildren(node))) {
+        const parts = partsOf(node, ctx);
+        if (parts.length) {
+          blocks.push({ type: 'paragraph', parts });
+        }
+      }
+      else {
+        blocks.push(...blocksOf(node.children));
+      }
+    }
+    return blocks;
+  }
+
+  function hasBlockChildren(node) {
+    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || CHART_TAGS.includes(child.tag) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid'].includes(child.tag));
+  }
+
+  const { nodes } = selection(root, output);
+  const all = Array.from(elements(root));
+  // The title: the attribute, else the first <h1> of the selection, else of the document, else <title>
+  const inSelection = (node) => nodes.some((top) => top === node || [...ancestorsOf(node)].includes(top));
+  const h1 = all.find((node) => node.tag === 'h1' && inSelection(node) && allowedIn(node, output)) || all.find((node) => node.tag === 'h1');
+  const titleTag = all.find((node) => node.tag === 'title');
+  const title = (output.attrs.title?.trim()) || (h1 ? clean(textOf(h1)) : '') || (titleTag ? clean(textOf(titleTag)) : '');
+  let blocks = blocksOf(nodes);
+  // The title is written once, as the heading of the card or the mail
+  const firstHeading = blocks.findIndex((block) => block.type === 'heading' && block.level === 1);
+  if (firstHeading !== -1 && blocks[firstHeading].text === title) {
+    blocks = blocks.filter((_, index) => index !== firstHeading);
+  }
+  return {
+    kind,
+    title,
+    lang,
+    locale,
+    timezone,
+    selectionText: selectionLine(options.selection || [], lang),
+    dataAt: options.computedAt ? msg('output.data_at', { date: dateTimeText(options.computedAt, lang, timezone) }, lang) : '',
+    link: options.link || output.attrs.link?.trim() || null,
+    blocks,
+    verdicts,
+    problems,
+  };
+}
+
+function* ancestorsOf(node) {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    yield parent;
+  }
+}
+
+// Every block of a content, tabs and rows opened, in order
+export function* flatBlocks(blocks) {
+  for (const block of blocks) {
+    if (block.type === 'tabs') {
+      for (const section of block.sections) {
+        yield { type: 'heading', level: 2, text: section.title, fromTab: true };
+        yield* flatBlocks(section.blocks);
+      }
+    }
+    else if (block.type === 'row') {
+      yield* flatBlocks(block.blocks);
+    }
+    else {
+      yield block;
+    }
+  }
+}
+
+// The plain text of a content: title, selection, key figures, the sentence of each chart, tables. The text/plain part
+// of the email, the fallback text of the cards, what a screen reader reads.
+export function plainText(content, { tables = true } = {}) {
+  const lines = [content.title, content.selectionText, content.dataAt].filter(Boolean);
+  lines.push('');
+  for (const block of flatBlocks(content.blocks)) {
+    if (block.type === 'heading' && block.text) {
+      lines.push('', block.text);
+    }
+    else if (block.type === 'paragraph') {
+      lines.push(partsText(block.parts));
+    }
+    else if (block.type === 'list') {
+      block.items.forEach((item, index) => lines.push(`${block.ordered ? `${index + 1}.` : '-'} ${partsText(item)}`));
+    }
+    else if (block.type === 'kpis') {
+      for (const item of block.items) {
+        lines.push(`${item.title}: ${item.value}${item.deltaText ? ` (${item.deltaText}${item.compareLabel ? ` ${item.compareLabel}` : ''})` : ''}`);
+      }
+    }
+    else if (block.type === 'chart') {
+      lines.push(block.alt);
+    }
+    else if (block.type === 'table' && tables) {
+      if (block.title) {
+        lines.push(block.title);
+      }
+      lines.push(block.columns.map((column) => column.label).join(' | '));
+      for (const row of block.rows) {
+        lines.push(block.columns.map((column) => cellText(row[column.key], column.format, content.locale)).join(' | '));
+      }
+      if (block.note) {
+        lines.push(block.note);
+      }
+    }
+    else if (block.type === 'unavailable') {
+      lines.push(`${block.title ? `${block.title}: ` : ''}${block.message}`);
+    }
+  }
+  if (content.link) {
+    lines.push('', `${msg('output.open', {}, content.lang)}: ${content.link}`);
+  }
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+}

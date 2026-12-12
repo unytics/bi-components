@@ -343,6 +343,15 @@ function attributeSchema(attribute, descriptions) {
   return { type: 'string', ...schema };
 }
 
+// id and for, on any element: what the outputs of a page take (include="#kpis", attach="#data") and keep (for="xlsx")
+function outputProperties(descriptions) {
+  const text = (description) => ({ type: 'string', ...(descriptions ? { description } : {}) });
+  return {
+    id: text('A name of the element, unique in the page: the outputs name it (include="#kpis", attach="#data").'),
+    for: text('The outputs this element is for, and no other: kinds (dashboard, email, teams, slack, chat, xlsx, png) or #ids of outputs, separated by spaces or commas.'),
+  };
+}
+
 // The JSON Schema (2020-12) of a dashboard in JSON, from the manifest: one definition per tag with its attributes,
 // their descriptions and the attributes it requires, and the elements of the layout (LAYOUT_TAGS) with `class`.
 // A dashboard is { "dashboard": [nodes] }: an object, as the input of a tool must be.
@@ -359,6 +368,7 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
       }
     }
     properties.class = { type: 'string', description: 'Classes of the page, if it has its own.' };
+    Object.assign(properties, outputProperties(descriptions));
     if (tag.css) {
       properties.children = { type: 'array', items: { $ref: '#/$defs/node' } };
     }
@@ -384,6 +394,7 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
     properties: {
       tag: { type: 'string', enum: [...layout] },
       class: { type: 'string' },
+      ...outputProperties(descriptions),
       children: { type: 'array', items: { $ref: '#/$defs/node' } },
     },
     required: ['tag'],

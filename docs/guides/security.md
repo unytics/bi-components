@@ -54,6 +54,10 @@ Field by field: [What your server must check](../reference/query-contract.md#wha
 
 The client's sandbox runs what the model writes; a visual of the thread holds its rows and sends no query. Your MCP server is the guard, as in 3: its tools only read, except `save_artifact`, called when the person asks; the model reads at most 20 rows of a result; every query of an artifact is checked. The example server has no authentication: every session sees every country. Rights per user need OAuth on your server ([Not yet](../reference/mcp-server.md#not-yet)).
 
+## Outputs: what a delivery sends
+
+An email, a card or a file shows what its queries returned, to everyone who receives it. Run a delivery with an identity scoped to its recipients (`render_with_engine(rights=...)` applies them as for a viewer), keep its secrets (SMTP, the Slack token, the Teams and Google Chat URLs) on your server, and send aggregates: a detail table goes to whoever may read each row. The render escapes every text of the data for its channel, keeps only `https` links, and writes values, never formulas, in Excel. [Security controls](../reference/security-controls.md#outputs) has the detail.
+
 ## What your application must do
 
 - **Keep what comes from the frame private to the viewer.** Filter values, errors and events can carry the viewer's data.

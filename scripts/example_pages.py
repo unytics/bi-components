@@ -30,6 +30,22 @@ SOURCE = "https://github.com/unytics/bi-components/tree/main/docs/examples/"
 # main link of the page: the app online; its source when it has none; `#dashboard` when the page is the app
 # itself: its first dashboard) and the text of the screenshot, for whoever cannot see it.
 PAGES = {
+    "examples/outputs/README.md": ("1 · A", "examples/outputs-complete.jpg", LIVE + "outputs/complete/",
+                                   "One dashboard, every output: a tab per output"),
+    "examples/code/outputs-complete.md": ("1 · A", "examples/outputs-complete.jpg", LIVE + "outputs/complete/",
+                                    "One dashboard, every output: a tab per output"),
+    "examples/code/outputs-email.md": ("1 · A", "examples/outputs-email.jpg", LIVE + "outputs/email/",
+                                    "The email of the monthly sales, with its attachments"),
+    "examples/code/outputs-teams.md": ("1 · A", "examples/outputs-teams.jpg", LIVE + "outputs/teams/",
+                                    "The Teams card of the monthly sales"),
+    "examples/code/outputs-slack.md": ("1 · A", "examples/outputs-slack.jpg", LIVE + "outputs/slack/",
+                                    "The Slack message of the monthly sales"),
+    "examples/code/outputs-chat.md": ("1 · A", "examples/outputs-chat.jpg", LIVE + "outputs/chat/",
+                                    "The Google Chat card of the monthly sales"),
+    "examples/code/outputs-xlsx.md": ("1 · A", "examples/outputs-xlsx.jpg", LIVE + "outputs/xlsx/",
+                                    "The Excel file of the monthly sales"),
+    "examples/code/outputs-png.md": ("1 · A", "examples/outputs-png.jpg", LIVE + "outputs/png/",
+                                    "A chart as a PNG image"),
     "examples/code/server.md": ("2 · B", "examples/playground.jpg", LIVE + "playground/",
                                 "The playground: a conversation whose answers are dashboards"),
     "examples/code/sales-dashboard.md": ("1 · A", "examples/sales-dashboard.jpg", LIVE + "sales-dashboard/",

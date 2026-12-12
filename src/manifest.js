@@ -26,7 +26,7 @@
 //   suggests the attribute. Never shown either.
 //
 // A tag:
-// - kind: chart | value | table | filter | layout | source | explore
+// - kind: chart | value | table | filter | layout | source | explore | output
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something: 'sql' (a text),
 //   'sections' (HTML: <section>s, each named by its first heading)
@@ -142,6 +142,18 @@ const LIST_TYPES = ['select', 'segmented', 'toggle'];
 // The attributes <value-filter> and <option-filter> share
 const filterType = { type: 'enum', values: ['select', 'segmented', 'toggle'], description: 'A list (default), buttons or a checkbox.' };
 const filterLabel = { type: 'text', description: 'The text before the control. label="" for none.' };
+
+
+// The outputs (src/outputs/): tags at the end of the page that draw nothing, and say what to send where. Their
+// attributes are shared: one line each in the reference, under "Outputs".
+const include = { type: 'text', description: 'What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page.' };
+const outputTitle = { type: 'text', description: 'The heading of the card or mail, the name of the file: the first <h1> by default.' };
+const outputLink = { type: 'url', description: 'The https address of "Open the dashboard". No button without it (the render may give it).' };
+const maxRows = { type: 'integer', description: 'The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default).' };
+const outputLang = { type: 'text', description: 'The language of its texts and formats (en, fr): the lang of the page by default.' };
+const timezone = { type: 'text', description: 'The IANA time zone of today, of the period and of "Data at" (UTC by default).' };
+const fileName = { type: 'text', description: 'The name of the file, without extension: the title by default.' };
+const OUTPUT = { include, title: outputTitle, link: outputLink, 'max-rows': maxRows, lang: outputLang, timezone };
 
 
 export const MANIFEST = {
@@ -466,6 +478,47 @@ export const MANIFEST = {
       requires: [['table']],
       attributes: { table, title, format: tableFormat, 'max-height': maxHeight },
     },
+    'output-email': {
+      kind: 'output',
+      summary: 'An email: key figures and tables as text, charts as images, files of other outputs attached.',
+      example: '<output-email include="#kpis, #trend" subject="Weekly sales · {period}" attach="#data"></output-email>',
+      attributes: {
+        ...OUTPUT,
+        subject: { type: 'text', description: 'The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure.' },
+        preheader: { type: 'text', description: 'The text a mailbox shows after the subject: the selection by default.' },
+        attach: { type: 'text', description: 'The #ids of <output-xlsx> and <output-png> to attach: attach="#data, #chart".' },
+      },
+    },
+    'output-teams': {
+      kind: 'output',
+      summary: 'A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws.',
+      example: '<output-teams include="#kpis, #countries"></output-teams>',
+      attributes: { ...OUTPUT },
+    },
+    'output-slack': {
+      kind: 'output',
+      summary: 'A Slack message for a bot (Block Kit), with the charts and tables Slack draws.',
+      example: '<output-slack include="#kpis, #countries"></output-slack>',
+      attributes: { ...OUTPUT, text: { type: 'text', description: 'The notification text: the title and the first key figure by default.' } },
+    },
+    'output-chat': {
+      kind: 'output',
+      summary: 'A Google Chat card: key figures, charts as text bars, tables as grids.',
+      example: '<output-chat include="#kpis, #countries"></output-chat>',
+      attributes: { ...OUTPUT },
+    },
+    'output-xlsx': {
+      kind: 'output',
+      summary: 'An Excel file: a sheet per chart or table (every row), key figures, and an About sheet.',
+      example: '<output-xlsx id="data" include="#countries, #detail" file-name="weekly-sales"></output-xlsx>',
+      attributes: { ...OUTPUT, 'file-name': fileName },
+    },
+    'output-png': {
+      kind: 'output',
+      summary: 'A PNG image per chart.',
+      example: '<output-png id="chart" include="#countries" width="1200"></output-png>',
+      attributes: { ...OUTPUT, 'file-name': fileName, width: { type: 'integer', description: 'The width of the image in pixels, 300 to 2000 (1200).' } },
+    },
   },
 };
 
@@ -478,7 +531,11 @@ const KINDS = [
   ['layout', 'Layout'],
   ['source', 'Data sources'],
   ['explore', 'Explore a table'],
+  ['output', 'Outputs'],
 ];
+
+// The words of the Outputs group, before its tags
+const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.';
 
 const shown = (item) => !item.internal;
 
@@ -542,10 +599,10 @@ function modesText(engine) {
 // - setup: 'sandbox' for a dashboard in a sandboxed frame (embedDashboard, a Host): no source, no where, and no
 //   <url-state>, as the app keeps the selection in its address (readUrlState, writeUrlState)
 // - version: written in the title
-export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup } = {}) {
+export function componentsReference(manifest = MANIFEST, { version, capabilities = null, setup, outputs = true } = {}) {
   const engine = accepted(capabilities, setup);
   const tags = Object.entries(manifest.tags)
-    .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source' || viewsTaken(tag, engine)))
+    .filter(([, tag]) => shown(tag) && takes(tag, engine) && (engine.sources || tag.kind !== 'source' || viewsTaken(tag, engine)) && (outputs || tag.kind !== 'output'))
     .map(([name, tag]) => [name, { ...tag, attributes: Object.fromEntries(Object.entries(tag.attributes).filter(([, attribute]) => shown(attribute) && takes(attribute, engine))) }])
     // A tag whose required attributes are all refused (<table-columns> needs table) is refused too
     .filter(([, tag]) => (tag.requires || []).every((group) => group.some((attribute) => attribute in tag.attributes)));
@@ -554,7 +611,8 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
   // what the reference does not show (mistakes) does not make two definitions differ.
   const keyOf = (name, attribute) => describe(name, attribute, engine);
   const uses = new Map();
-  for (const [, tag] of tags) {
+  // (the attributes of the output tags are shared among them only: printed once, under Outputs)
+  for (const [, tag] of tags.filter(([, one]) => one.kind !== 'output')) {
     for (const [name, attribute] of Object.entries(tag.attributes)) {
       if (shown(attribute)) {
         const key = keyOf(name, attribute);
@@ -584,6 +642,15 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
       continue;
     }
     lines.push('', `## ${heading}`);
+    if (kind === 'output') {
+      // Every output tag takes the same attributes: once, then each tag with its own
+      const common = Object.entries(group[0][1].attributes).filter(([attribute, definition]) => shown(definition) && group.every(([, tag]) => tag.attributes[attribute] && keyOf(attribute, tag.attributes[attribute]) === keyOf(attribute, definition)));
+      lines.push('', OUTPUTS_INTRO, 'Every output tag takes:', ...common.map(([attribute, definition]) => describe(attribute, definition, engine)));
+      for (const [name, tag] of group) {
+        lines.push('', tag.example, `<${name}>: ${tag.summary}`, ...Object.entries(tag.attributes).filter(([attribute, definition]) => shown(definition) && !common.some(([other]) => other === attribute)).map(([attribute, definition]) => describe(attribute, definition, engine)));
+      }
+      continue;
+    }
     for (const [name, tag] of group) {
       const isShared = ([attribute, definition]) => sharedKeys.has(keyOf(attribute, definition));
       const own = Object.entries(tag.attributes).filter((entry) => shown(entry[1]) && !isShared(entry));

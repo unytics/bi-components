@@ -372,3 +372,24 @@ test('httpEngine: an error status and a body that is not JSON say what they are'
   await assert.rejects(httpEngine('http://x', { fetch: fake(200, '<html>') })({}), /the answer is not JSON: <html>/);
   assert.deepEqual(await httpEngine('http://x', { fetch: fake(200, '{"answers": {}}') })({}), { answers: {} });
 });
+
+// The outputs (src/outputs/) add nothing to the contract of an engine: the queries of their plan are ordinary
+// queries, which any engine that passes this suite answers, and the answers file holds ordinary answers
+test('outputs send ordinary queries: nothing to add to the conformance suite', async () => {
+  const { planOutputs } = await import('../src/outputs/plan.js');
+  const answersSchema = JSON.parse(readFileSync(new URL('../schema/answers.schema.json', import.meta.url), 'utf8'));
+  for (const name of ['weekly', 'every']) {
+    const html = readFileSync(new URL(`fixtures/outputs/${name}.html`, import.meta.url), 'utf8');
+    const plan = planOutputs(html, { today: '2026-12-01' });
+    assert.ok(plan.queries.length > 0, name);
+    for (const { spec } of plan.queries) {
+      assert.ok(validator('query')(spec), `${name}: ${JSON.stringify(spec)}`);
+    }
+    const answers = JSON.parse(readFileSync(new URL(`fixtures/outputs/${name}.answers.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(schemaErrors(answersSchema, answers), [], name);
+    for (const answer of Object.values(answers.answers)) {
+      assert.ok(validator('answer', 'result')(answer), `${name}: ${JSON.stringify(answer).slice(0, 200)}`);
+    }
+  }
+  assert.ok(!CASES.some((item) => /output/i.test(`${item.id} ${item.title}`)));
+});

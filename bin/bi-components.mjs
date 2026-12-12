@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The command of BI Components. Four commands:
+// The command of BI Components. Five commands:
 //
 //   bi-components validate <file.html | -> [--setup page|backend|sandbox] [--dictionary file.json | --measures file.json] [--tables file.json] [--date-columns orders=date | file.json] [--capabilities file.json] [--json]
 //
@@ -21,20 +21,27 @@
 //
 // audits a Supabase project that answers the components with sql/supabase/install.sql (bin/check_supabase.mjs).
 // Exit code: 0 when no check fails, 1 when one does, 2 for a wrong usage.
+//
+//   bi-components render plan <file.html> [--today ...] | bi-components render <file.html> --answers answers.json
+//
+// renders the outputs a document declares (bin/render.mjs): email, Teams, Slack, Google Chat, Excel, PNG.
+// Exit code: 0, 1 when an asked output has an error, 2 for a wrong usage.
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
 import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
 import { checkSupabaseCommand, USAGE as CHECK_SUPABASE_USAGE, UsageError as CheckSupabaseUsageError } from './check_supabase.mjs';
+import { USAGE as RENDER_USAGE, UsageError as RenderUsageError } from './render.mjs';
 
 const USAGE = `Usage: bi-components validate <file.html | -> [options]
        bi-components test-engine <url> [options]
        bi-components eval <cases dir> --model <name> (--answers <dir> | --command "..." | --hook file.mjs) [options]
        bi-components check-supabase --db-url <postgres url> [--json]
+       bi-components render plan <file.html> | bi-components render <file.html> --answers answers.json [options]
 
 bi-components validate --help, bi-components test-engine --help, bi-components eval --help,
-bi-components check-supabase --help: the options of each.
+bi-components check-supabase --help, bi-components render --help: the options of each.
 `;
 
 const VALIDATE_USAGE = `Usage: bi-components validate <file.html | -> [options]
@@ -324,7 +331,21 @@ async function checkSupabase(args) {
   }
 }
 
-const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE] };
+// render: its own module, loaded when asked (it reads the outputs, and loads ECharts and resvg for images)
+async function render(args) {
+  const { renderCommand } = await import('./render.mjs');
+  try {
+    const code = await renderCommand(args);
+    // Exit at once, once stdout is written out: nothing of a render (WebAssembly, ECharts) may keep the process alive
+    await new Promise((resolve) => process.stdout.write('', resolve));
+    process.exit(code);
+  }
+  catch (error) {
+    throw error instanceof RenderUsageError ? new UsageError(error.message) : error;
+  }
+}
+
+const COMMANDS = { validate: [validate, VALIDATE_USAGE], 'test-engine': [testEngineCommand, TEST_ENGINE_USAGE], eval: [evaluate, EVAL_USAGE], 'check-supabase': [checkSupabase, CHECK_SUPABASE_USAGE], render: [render, RENDER_USAGE] };
 
 const [command, ...args] = process.argv.slice(2);
 const [run, usage] = COMMANDS[command] || [null, USAGE];

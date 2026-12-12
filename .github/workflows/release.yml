@@ -26,7 +26,13 @@ permissions:
   id-token: write   # Trusted Publishing on npm and PyPI
 
 jobs:
+  # The wheels of every platform, each with the renderer of bi_components.outputs inside, built and tested
+  wheels:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/wheels.yml
+
   release:
+    needs: wheels
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     steps:
@@ -68,14 +74,33 @@ jobs:
       # uv is the frontend; the backend stays setuptools, because setup.py takes the version of package.json and
       # copies the built files of dist/, built above, into the package.
       - uses: astral-sh/setup-uv@v6
+      # The pure wheel carries the renderer of bi_components.outputs as one script, run by the system's node
+      # (scripts/build_renderer.mjs, BIC_RENDERER=js); the wheels of each platform, built and tested by the job
+      # wheels, carry their own executable and need no Node: they are published with it.
       - name: Build the Python package
+        env:
+          BIC_RENDERER: js
         run: |
+          node scripts/build_renderer.mjs
           # PyYAML: the tests read the measures.yaml of the playground; sqlglot: the tests of check="ast" and dialect=;
           # duckdb: the engine of a file of measures, which the conformance tests require under CI
           # (the package itself needs nothing)
           uv run --isolated --no-project --python 3.13 --with pyyaml --with sqlglot --with duckdb python -m unittest discover python/tests
           uv build python --out-dir python/dist
           test -f "python/dist/bi_components-${{ inputs.version }}-py3-none-any.whl" || { echo "The wheel is not at ${{ inputs.version }}"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          path: wheels
+          merge-multiple: true
+      - name: The wheels of each platform, next to the pure one
+        run: |
+          for tag in manylinux_2_28_x86_64 manylinux_2_28_aarch64 macosx_11_0_arm64 macosx_11_0_x86_64 win_amd64; do
+            wheel="wheels/bi_components-${{ inputs.version }}-py3-none-$tag.whl"
+            test -f "$wheel" || { echo "No wheel $tag at ${{ inputs.version }}"; exit 1; }
+            cp "$wheel" python/dist/
+          done
+          ls -l python/dist
       - name: Publish on PyPI
         env:
           VERSION: ${{ inputs.version }}

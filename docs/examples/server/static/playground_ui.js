@@ -241,6 +241,10 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
   inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
     resources: RESOURCES,
     lang: "en",
+    // A dashboard with output tags shows a tab per output (Email, Teams, Slack...), for one output too, and the
+    // files it renders are saved by this page, checked by embedDashboard (the frame cannot download)
+    outputs: "always",
+    downloads: true,
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: rangeOf(inst.ui.engine), theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },

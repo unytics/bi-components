@@ -360,8 +360,12 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
         except KeyError:
             return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
         url = artifact_url(saved) if artifact_url else f"{public_url}/artifacts/{saved['id']}"
+        # What each output of the dashboard simplifies (a chart drawn as text bars in Google Chat...): saved all the
+        # same, told to the model so that it can say so or choose another component
+        notes = problem_lines([warning for warning in checked["warnings"] if warning.get("output")])
         return ToolResult(
-            content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"),
+            content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"
+                         + ("\nOutputs:\n" + "\n".join(notes) if notes else "")),
             structured_content={"id": saved["id"], "version": saved["version"], "url": url},
         )
 
