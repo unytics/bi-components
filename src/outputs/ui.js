@@ -6,7 +6,9 @@
 // shows a preview (the email as sent, an approximate mock-up of each card), the messages of the validator and the
 // sizes, and offers the files. In a sandboxed frame, the Host checks and saves the files (host-bridge.js).
 //
-// Every text of the data is written with textContent, never as HTML; the email preview is a sandboxed frame.
+// Every text of the data is written with textContent, never as HTML; the email preview is a sandboxed frame, or,
+// inside a sandboxed dashboard (whose first script removes every nested frame), the email cleaned by
+// sanitizeSnapshot in a shadow root: no script, no event attribute, the styles of the page kept out.
 import { msg } from '../i18n.js';
 import { saveFile, PNG, XLSX, JSON_TYPE, EML } from '../export.js';
 import { planOutputs } from './plan.js';
@@ -16,6 +18,7 @@ import { chartPng, browserPlatform } from './png.js';
 import { KIND_LABELS } from './kinds.js';
 import { todayIn } from './text.js';
 import { base64 } from './mime.js';
+import { sanitizeSnapshot } from '../snapshot.js';
 
 const ORDER = ['email', 'teams', 'slack', 'chat', 'xlsx', 'png'];
 const CHANNELS = { teams: 'Teams', slack: 'Slack', chat: 'Google Chat' };
@@ -42,6 +45,7 @@ const CSS = `
 .${UI}-messages li[data-level="error"] { border-left: 3px solid #b42318; }
 .${UI}-messages li[data-level="warning"] { border-left: 3px solid #d99a00; }
 .${UI}-frame { width: 100%; max-width: 640px; height: 900px; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 8px; background: #f1f0ea; }
+.${UI}-preview { box-sizing: border-box; overflow: auto; }
 .${UI}-card { max-width: 560px; border: 1px solid #d6d3c8; border-radius: 8px; background: #fff; color: #242424; padding: 14px 16px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.4; display: grid; gap: 8px; overflow-wrap: anywhere; }
 .${UI}-card[data-kind="slack"] { font-family: Lato, system-ui, sans-serif; color: #1d1c1d; }
 .${UI}-card[data-kind="chat"] { font-family: Roboto, system-ui, sans-serif; color: #1f1f1f; border-radius: 12px; }
@@ -527,7 +531,14 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           html = html.split(`cid:${image.contentId}`).join(dataUrl(image.bytes));
         }
         out.push(el(doc, 'div', { class: `${UI}-note`, text: `${data.subject}${data.attachments.length ? ` · ${data.attachments.map((file) => file.filename).join(', ')}` : ''}` }));
-        out.push(el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }));
+        if (embedded) {
+          const preview = el(doc, 'div', { class: `${UI}-frame ${UI}-preview`, role: 'document', 'aria-label': data.subject });
+          preview.attachShadow({ mode: 'open' }).innerHTML = sanitizeSnapshot(html);
+          out.push(preview);
+        }
+        else {
+          out.push(el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }));
+        }
       }
       else if (output.kind === 'xlsx') {
         const file = files.find((one) => one.type === XLSX);
