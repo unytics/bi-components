@@ -3994,6 +3994,11 @@
 <td>One chart as an image</td>
 <td><a href="../code/outputs-png/">Code</a></td>
 </tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/examples/playground/?c=outputs-commentary">Commentary</a></td>
+<td>A <code>&lt;bi-markdown&gt;</code> text with its <code>&lt;bi-value&gt;</code> figures, in the email, Teams, Slack and Google Chat</td>
+<td><a href="../../components/#text">Text</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
@@ -4006,6 +4011,7 @@
 <p><code>render.py</code> is the server side in Python: it plans the queries of the dashboard of a conversation, answers them with DuckDB on the orders, renders and writes the files. The Python package carries the renderer: no Node.</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>bi-components<span class="w"> </span>duckdb
 python<span class="w"> </span>docs/examples/outputs/render.py<span class="w"> </span><span class="nb">complete</span><span class="w">      </span><span class="c1"># out/complete/: email.eml, teams.json, slack.json...</span>
+python<span class="w"> </span>docs/examples/outputs/render.py<span class="w"> </span>commentary<span class="w">    </span><span class="c1"># out/commentary/: the text and its figures in each message</span>
 </code></pre></div>
 <p>In Node: <code>npx bi-components render plan page.html</code>, run the queries, then <code>npx bi-components render page.html --answers answers.json</code>. The <a href="../../guides/outputs/">guide</a> says what a delivery does around it, and the <a href="../../reference/outputs/">reference</a> lists every attribute and limit.</p>
 <h2 id="run-them-locally">Run them locally<a class="headerlink" href="#run-them-locally" title="Permanent link">¶</a></h2>

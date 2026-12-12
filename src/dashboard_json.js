@@ -375,6 +375,13 @@ export function dashboardJsonSchema({ manifest = MANIFEST, layout = LAYOUT_TAGS,
     else if (tag.content === 'sections') {
       properties.children = { type: 'array', items: { $ref: '#/$defs/node' }, description: 'The sections: { "tag": "section", "children": [{ "tag": "h2", "children": ["Sales"] }, ...] }.' };
     }
+    else if (tag.content === 'markdown') {
+      // Texts, and a value for each figure (the summary of the tag says it, for a schema without descriptions)
+      properties.children = { type: 'array', items: { anyOf: [{ type: 'string' }, { $ref: '#/$defs/bi-value' }] } };
+      if (descriptions) {
+        properties.children.description = 'The Markdown, as texts, with a { "tag": "bi-value", ... } for each figure: ["## What happened\\n\\nRevenue reached ", { "tag": "bi-value", "measure": "revenue" }, "."].';
+      }
+    }
     else if (tag.content) {
       properties.children = { type: 'array', items: { type: 'string' }, maxItems: 1, description: `What goes between the tags: ${tag.content === 'sql' ? 'the SQL of the view' : tag.content}.` };
     }

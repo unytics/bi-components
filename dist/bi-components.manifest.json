@@ -1254,11 +1254,11 @@
             "previous"
           ],
           "open": true,
-          "description": "A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column."
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
         },
         "compare-label": {
           "type": "text",
-          "description": "A short text after the badge: compare-label=\"vs last year\"."
+          "description": "A short text after the change: compare-label=\"vs last year\"."
         },
         "good": {
           "type": "enum",
@@ -1267,7 +1267,7 @@
             "down",
             "none"
           ],
-          "description": "Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge."
+          "description": "Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour."
         },
         "sparkline": {
           "type": "enum",
@@ -1286,10 +1286,10 @@
         }
       }
     },
-    "inline-value": {
+    "bi-value": {
       "kind": "value",
-      "summary": "A value alone, to put in a sentence.",
-      "example": "<inline-value measure=\"revenue\" format=\"eur\"></inline-value>",
+      "summary": "A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.",
+      "example": "<bi-value measure=\"revenue\" format=\"eur\" compare=\"year\" compare-label=\"vs last year\"></bi-value>",
       "requires": [
         [
           "measure"
@@ -1309,26 +1309,6 @@
           ],
           "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\"."
         },
-        "by": {
-          "type": "dimension",
-          "mistakes": [
-            "group-by",
-            "group_by",
-            "groupby",
-            "dimension",
-            "dimensions",
-            "x"
-          ],
-          "description": "The dimension to split by. Clicking one of its values filters the other components."
-        },
-        "sort-by": {
-          "type": "text",
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "limit": {
-          "type": "integer",
-          "description": "The number of rows."
-        },
         "format": {
           "type": "format",
           "description": "eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format=\"revenue:eur, margin_rate:pct:line:right\". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0."
@@ -1344,9 +1324,38 @@
           "only": "table",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "download": {
+        "compare": {
+          "type": "enum",
+          "values": [
+            "year",
+            "month",
+            "previous"
+          ],
+          "open": true,
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "show": {
+          "type": "enum",
+          "values": [
+            "value",
+            "change",
+            "both",
+            "previous"
+          ],
+          "description": "What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: \"€851,204 (+4.2% vs last year)\"), or the value of the period compared."
+        },
+        "compare-label": {
           "type": "text",
-          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
+          "description": "A short text after the change: compare-label=\"vs last year\"."
+        },
+        "good": {
+          "type": "enum",
+          "values": [
+            "up",
+            "down",
+            "none"
+          ],
+          "description": "Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour."
         }
       }
     },
@@ -1676,6 +1685,13 @@
       "summary": "Tabs: one <section> at a time, named by its first heading.",
       "example": "<tab-group><section><h2>Sales</h2><bar-chart measure=\"revenue\" by=\"region\"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>",
       "content": "sections",
+      "attributes": {}
+    },
+    "bi-markdown": {
+      "kind": "layout",
+      "summary": "Commentary in Markdown, where a block goes: ## headings, paragraphs, **bold**, *italic*, [links](https://...), - and 1. lists, > quotes. Every figure is a <bi-value>, never typed. Write &lt; before a letter. No HTML, tables or images inside.",
+      "example": "<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure=\"revenue\" format=\"eur\"></bi-value>**, <bi-value measure=\"revenue\" compare=\"year\" show=\"change\" compare-label=\"vs last year\"></bi-value>.\n\n- Orders: <bi-value measure=\"orders\" compare=\"year\"></bi-value>\n</bi-markdown>",
+      "content": "markdown",
       "attributes": {}
     },
     "bi-row": {

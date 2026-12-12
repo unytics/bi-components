@@ -214,6 +214,39 @@ export function createDashboard(engine, initialState = {}) {
   // Queries wait for it, so that they never run with a stale state.
   const whenReady = Promise.resolve(engine.whenReady);
 
+  // Queries in flight by their spec: two components that ask the same (a <bi-value> and a <score-card> of the same
+  // measure) share one. A shared query dropped for the component that sent it (AbortError: the connector drops the
+  // previous query of a key) is sent again for the other one, alone. Each gets its own copy of the answer.
+  const inflight = new Map();
+  const copy = (result) => (result && Array.isArray(result.rows) ? { ...result, rows: [...result.rows] } : result);
+  const send = (spec, options) => {
+    // The same spec with the same options (timeout...), from another component: a component that asks again
+    // replaces its own query, it does not share it
+    const { key = null, ...rest } = options;
+    const id = typeof spec === 'object' && spec ? JSON.stringify([spec, rest]) : null;
+    const shared = id ? inflight.get(id) : null;
+    if (shared && shared.key !== key) {
+      return shared.promise.then(copy, (error) => {
+        if (error?.name === 'AbortError') {
+          return engine.query(spec, { timeoutMs: 30000, ...options });
+        }
+        throw error;
+      });
+    }
+    const promise = engine.query(spec, { timeoutMs: 30000, ...options });
+    if (id) {
+      const entry = { promise, key };
+      inflight.set(id, entry);
+      const done = () => {
+        if (inflight.get(id) === entry) {
+          inflight.delete(id);
+        }
+      };
+      promise.then(done, done);
+    }
+    return promise.then(copy);
+  };
+
   const dashboard = {
     whenReady,
     query(specOrQueryId, options = {}) {
@@ -229,7 +262,7 @@ export function createDashboard(engine, initialState = {}) {
           }
           return answerFromState(id, entry, spec);
         }
-        return engine.query(spec, { timeoutMs: 30000, ...options });
+        return send(spec, options);
       });
     },
     filters,

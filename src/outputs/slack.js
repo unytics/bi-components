@@ -2,7 +2,7 @@
 // (data_visualization, 2 per message) and native tables (table block). No image. Pure module.
 import { msg } from '../i18n.js';
 import { escapeSlack, plainText, clip, safeUrl } from './escape.js';
-import { cellText, flatBlocks, plainText as contentText, tidy } from './content.js';
+import { cellText, flatBlocks, listLines, mergeParts, plainText as contentText, tidy } from './content.js';
 import { LIMITS } from './kinds.js';
 
 const mrkdwn = (text) => ({ type: 'mrkdwn', text: clip(text, LIMITS.slackText) });
@@ -13,7 +13,7 @@ const number = (value) => (typeof value === 'number' && Number.isFinite(value) ?
 
 // The parts of a text in mrkdwn, each value escaped; a link as <url|text>
 function mrkdwnOf(parts) {
-  return parts.map((part) => {
+  return mergeParts(parts).map((part) => {
     if (part.text === '\n') {
       return '\n';
     }
@@ -27,9 +27,36 @@ function mrkdwnOf(parts) {
     if (part.em) {
       text = `_${text}_`;
     }
+    if (part.mailto) {
+      // An address with a character of the markup of Slack is written as text
+      return /[<>|&\s]/.test(part.mailto) ? `${text} (${escapeSlack(part.mailto)})` : `<mailto:${part.mailto}|${text.replace(/\|/g, '¦')}>`;
+    }
     const href = safeUrl(part.href);
     return href ? `<${href}|${text.replace(/\|/g, '¦')}>` : text;
   }).join('');
+}
+
+// The lines of the text of a quote, in mrkdwn: its paragraphs, lists and headings
+function quoteLines(blocks) {
+  const lines = [];
+  for (const block of blocks) {
+    if (lines.length) {
+      lines.push('');
+    }
+    if (block.type === 'heading') {
+      lines.push(`*${escapeSlack(block.text)}*`);
+    }
+    else if (block.type === 'paragraph') {
+      lines.push(...mrkdwnOf(block.parts).split('\n'));
+    }
+    else if (block.type === 'list') {
+      lines.push(...listLines(block, mrkdwnOf, { bullet: '•', indent: '    ' }));
+    }
+    else if (block.type === 'quote') {
+      lines.push(...quoteLines(block.blocks));
+    }
+  }
+  return lines;
 }
 
 // A data_visualization block, or null when Slack cannot draw this chart
@@ -133,7 +160,10 @@ export function slackMessage(content, { text: notification = null } = {}) {
       blocks.push(section(mrkdwnOf(block.parts)));
     }
     else if (block.type === 'list') {
-      blocks.push(section(block.items.map((item, index) => `${block.ordered ? `${index + 1}.` : '•'} ${mrkdwnOf(item)}`).join('\n')));
+      blocks.push(section(listLines(block, mrkdwnOf, { bullet: '•', indent: '    ' }).join('\n')));
+    }
+    else if (block.type === 'quote') {
+      blocks.push(section(quoteLines(block.blocks).map((line) => `>${line ? ` ${line}` : ''}`).join('\n')));
     }
     else if (block.type === 'kpis') {
       for (let start = 0; start < block.items.length; start += LIMITS.slackFields) {

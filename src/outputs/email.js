@@ -9,7 +9,7 @@ import { LIMITS } from './kinds.js';
 const WIDTH = 600;
 const PAD = 24;
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const C = { text: '#141413', muted: '#5f5e58', line: '#e3e0d5', soft: '#f6f5f0', page: '#f1f0ea', accent: '#0e7490', good: '#15803d', bad: '#b42318' };
+const C = { text: '#141413', muted: '#5f5e58', line: '#e3e0d5', soft: '#f6f5f0', page: '#f1f0ea', accent: '#0e7490', good: '#15803d', bad: '#b42318', warn: '#b45309' };
 
 const style = (rules) => Object.entries(rules).map(([key, value]) => `${key}:${value}`).join(';');
 const P = style({ margin: '0 0 12px', 'font-family': FONT, 'font-size': '15px', 'line-height': '22px', color: C.text });
@@ -28,6 +28,13 @@ function inline(parts) {
     }
     if (part.em) {
       html = `<em>${html}</em>`;
+    }
+    // A value of <bi-value> colored by its rule, a change by its direction (its sign says it without the color)
+    if (part.tone && C[part.tone]) {
+      html = `<span style="color:${C[part.tone]}">${html}</span>`;
+    }
+    if (part.mailto) {
+      return `<a href="mailto:${escapeHtml(part.mailto)}" style="color:${C.accent}">${html}</a>`;
     }
     const href = safeUrl(part.href);
     return href ? `<a href="${escapeHtml(href)}" style="color:${C.accent}">${html}</a>` : html;
@@ -103,8 +110,15 @@ export async function renderEmail(content, { subject, preheader, png, attachment
         out.push(`<p style="${P}">${inline(block.parts)}</p>`);
       }
       else if (block.type === 'list') {
-        const tag = block.ordered ? 'ol' : 'ul';
-        out.push(`<${tag} style="margin:0 0 12px;padding-left:22px;font-family:${FONT};font-size:15px;line-height:22px;color:${C.text}">${block.items.map((item) => `<li>${inline(item)}</li>`).join('')}</${tag}>`);
+        const list = (one, margin) => {
+          const tag = one.ordered ? 'ol' : 'ul';
+          const start = one.ordered && (one.start ?? 1) !== 1 ? ` start="${Number(one.start)}"` : '';
+          return `<${tag}${start} style="margin:${margin};padding-left:22px;font-family:${FONT};font-size:15px;line-height:22px;color:${C.text}">${one.items.map((item, index) => `<li>${inline(item)}${one.sub?.[index] ? list(one.sub[index], '4px 0 0') : ''}</li>`).join('')}</${tag}>`;
+        };
+        out.push(list(block, '0 0 12px'));
+      }
+      else if (block.type === 'quote') {
+        out.push(`<blockquote style="margin:0 0 12px;padding:0 0 0 14px;border-left:3px solid ${C.line};color:${C.muted}">${await blocksHtml(block.blocks, width - 17)}</blockquote>`);
       }
       else if (block.type === 'kpis') {
         out.push(kpis(block.items, width));

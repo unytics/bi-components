@@ -4041,7 +4041,7 @@
 <h2 id="what-the-catalogs-hold">What the catalogs hold<a class="headerlink" href="#what-the-catalogs-hold" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>A <code>Dashboard</code></strong>, the container. It holds the connection to your engine, which your application gives and the agent never sees. Its children are the components; filters in it filter all of them, a click on a bar filters the others. <code>columns</code> lays them out in a grid, <code>span</code> on a child takes several columns.</li>
-<li><strong>The components that ask the engine</strong>: <code>ScoreCard</code>, <code>InlineValue</code>, <code>BarChart</code>, <code>LineChart</code>, <code>AreaChart</code>, <code>PieChart</code>, <code>DoughnutChart</code>, <code>ScatterChart</code>, <code>HistogramChart</code>, <code>HeatmapChart</code>, <code>FunnelChart</code>, <code>WaterfallChart</code>, <code>DataTable</code>, <code>PeriodFilter</code>, <code>ValueFilter</code>, <code>OptionFilter</code>.</li>
+<li><strong>The components that ask the engine</strong>: <code>ScoreCard</code>, <code>BiValue</code>, <code>BarChart</code>, <code>LineChart</code>, <code>AreaChart</code>, <code>PieChart</code>, <code>DoughnutChart</code>, <code>ScatterChart</code>, <code>HistogramChart</code>, <code>HeatmapChart</code>, <code>FunnelChart</code>, <code>WaterfallChart</code>, <code>DataTable</code>, <code>PeriodFilter</code>, <code>ValueFilter</code>, <code>OptionFilter</code>.</li>
 <li><strong>Named measures only.</strong> The attributes that take SQL (<code>table</code>, <code>where</code>, <code>date-column</code>) are left out, and so are the sources, <code>&lt;url-state&gt;</code> and the tags that explore a table. They belong to the application.</li>
 <li><strong><code>params</code></strong>: an object for the <code>param-*</code> attributes. <code>{ "scope": "like_for_like" }</code> is <code>param-scope="like_for_like"</code>.</li>
 </ul>
@@ -4149,7 +4149,7 @@
 
 {% period-filter default="365d" /%}
 
-Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
+Revenue over the period: {% bi-value measure="revenue" format="eur" /%}.
 
 {% score-card measure="revenue" compare=true /%}
 {% bar-chart measure=["revenue", "orders"] by="country" horizontal=true /%}

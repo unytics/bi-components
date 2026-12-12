@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/289824a56d8f/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/d0191bcdd510/">
 </head>
   
   
@@ -3134,6 +3134,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4037,6 +4048,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#layout" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4162,7 +4184,7 @@
 </tr>
 <tr>
 <td><a href="#key-figures">Key figures</a></td>
-<td><code>&lt;score-card&gt;</code> <code>&lt;inline-value&gt;</code></td>
+<td><code>&lt;score-card&gt;</code> <code>&lt;bi-value&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#tables">Tables</a></td>
@@ -4171,6 +4193,10 @@
 <tr>
 <td><a href="#filters">Filters</a></td>
 <td><code>&lt;period-filter&gt;</code> <code>&lt;value-filter&gt;</code> <code>&lt;option-filter&gt;</code> <code>&lt;url-state&gt;</code></td>
+</tr>
+<tr>
+<td><a href="#text">Text</a></td>
+<td><code>&lt;bi-markdown&gt;</code></td>
 </tr>
 <tr>
 <td><a href="#layout">Layout</a></td>
@@ -4819,24 +4845,53 @@
 </tbody>
 </table>
 <p><code>format</code> also takes a spreadsheet pattern here: <code>format="#,##0.0"</code>.</p>
-<p>Rules color the value, as in a <a href="#data-table">data table</a>: <code>good</code>, <code>bad</code> or <code>warn</code>, an operator and a number, after the format. <code>format="pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</code>: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (<code>h:mm</code>) stays whole. <code>&lt;inline-value&gt;</code> takes them too.</p>
+<p>Rules color the value, as in a <a href="#data-table">data table</a>: <code>good</code>, <code>bad</code> or <code>warn</code>, an operator and a number, after the format. <code>format="pct:bad&lt;0.1:warn&lt;0.2:good&gt;=0.3"</code>: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (<code>h:mm</code>) stays whole. <code>&lt;bi-value&gt;</code> takes them too.</p>
 <p>With <code>table</code>, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: <code>date-column</code> on the card or on its <code>&lt;source-table&gt;</code>. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.</p>
 </details>
-<h3 id="inline-value">Inline value<a class="headerlink" href="#inline-value" title="Permanent link">¶</a></h3>
-<p>The figure alone, to place in a sentence or a title. Like a score card, it takes a spreadsheet pattern in <code>format</code>.</p>
+<h3 id="value-in-a-sentence">Value in a sentence<a class="headerlink" href="#value-in-a-sentence" title="Permanent link">¶</a></h3>
+<p><code>&lt;bi-value&gt;</code> is the figure alone, to place in a sentence, a title, a list item or a <a href="#text">text</a>. It takes the attributes of a score card that make sense in a sentence: <code>format</code> (with spreadsheet patterns and rules), <code>compare</code>, <code>compare-label</code>, <code>good</code>, and <code>show</code> for what it writes.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="22:2"><input checked="checked" id="__tabbed_22_1" name="__tabbed_22" type="radio" /><input id="__tabbed_22_2" name="__tabbed_22" type="radio" /><div class="tabbed-labels"><label for="__tabbed_22_1">Result</label><label for="__tabbed_22_2">HTML</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>The shop took <strong><inline-value table="orders" measure="count(*)" format="int"></inline-value></strong> orders from <strong><inline-value table="orders" measure="count(distinct country)"></inline-value></strong> countries, for <strong><inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value></strong> items.</p>
+<p>The shop took <strong><bi-value table="orders" measure="count(*)" format="int"></bi-value></strong> orders from <strong><bi-value table="orders" measure="count(distinct country)"></bi-value></strong> countries, for <strong><bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value></strong> items.</p>
+<p>Revenue over the period: <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" compare-label="vs previous period"></bi-value>; the average order moved by <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous" show="change"></bi-value>.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code>The shop took <span class="p">&lt;</span><span class="nt">inline-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">inline-value</span><span class="p">&gt;</span> orders
-from <span class="p">&lt;</span><span class="nt">inline-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(distinct country)"</span><span class="p">&gt;&lt;/</span><span class="nt">inline-value</span><span class="p">&gt;</span> countries,
-for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(quantity)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"#,##0"</span><span class="p">&gt;&lt;/</span><span class="nt">inline-value</span><span class="p">&gt;</span> items.
+<div class="highlight"><pre><span></span><code>The shop took <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(*)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span> orders
+from <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"count(distinct country)"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span> countries,
+for <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(quantity)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"#,##0"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span> items.
+
+Revenue over the period: <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"sum(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span> <span class="na">compare-label</span><span class="o">=</span><span class="s">"vs previous period"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>;
+the average order moved by <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">table</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg(revenue)"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span>
+  <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span> <span class="na">show</span><span class="o">=</span><span class="s">"change"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>.
 </code></pre></div>
 </div>
 </div>
 </div>
+<details class="info">
+<summary>Attributes of a value</summary>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show</code></td>
+<td><code>value</code> (default without <code>compare</code>), <code>change</code> (the variation, then <code>compare-label</code>), <code>both</code> (default with <code>compare</code>: "€851,204 (+4.2% vs last year)") or <code>previous</code> (the value of the period compared). <code>change</code> and <code>previous</code> need <code>compare</code>.</td>
+</tr>
+<tr>
+<td><code>compare</code>, <code>compare-label</code>, <code>good</code></td>
+<td>As a <a href="#score-card">score card</a>. The change is green or red as its badge, with a sign, so it does not rely on color.</td>
+</tr>
+</tbody>
+</table>
+<p>It reads <code>table</code> and SQL expressions in <code>measure</code> as every component, or a named measure. It has no <code>by</code>, <code>limit</code> nor <code>title</code>: one value. While it loads it shows "…", without a value "—", and an error as a dotted underline with the message in its title. A screen reader reads the value and its change in words ("up 4.2% compared with the previous period").</p>
+<p><code>&lt;bi-value&gt;</code> replaced <code>&lt;inline-value&gt;</code>, removed: write <code>&lt;bi-value&gt;</code> where you wrote <code>&lt;inline-value&gt;</code>, with the same attributes.</p>
+</details>
 <h2 id="tables">Tables<a class="headerlink" href="#tables" title="Permanent link">¶</a></h2>
 <h3 id="data-table">Data table<a class="headerlink" href="#data-table" title="Permanent link">¶</a></h3>
 <p>Dimensions, then measures, in the declared order. Click a column header to sort, click a row to filter the other components (<code>Ctrl</code> / <code>Cmd</code> + click to select several rows).</p>
@@ -5386,6 +5441,95 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <p>The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.</p>
 <p>In a <a href="../reference/embed-dashboard/#the-selection-in-the-address">sandbox</a> the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses <code>readUrlState</code> and <code>writeUrlState</code>. A model writing a sandboxed dashboard is not told about it.</p>
 </details>
+<h2 id="text">Text<a class="headerlink" href="#text" title="Permanent link">¶</a></h2>
+<p><code>&lt;bi-markdown&gt;</code> is commentary in Markdown, where a block goes: the words of the author, the figures of the data. Every figure is a <a href="#value-in-a-sentence"><code>&lt;bi-value&gt;</code></a>: it follows the filters, and it is never typed.</p>
+<div class="bic-text-example">
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value table="orders" measure="sum(revenue)" format="eur"></bi-value>** over the period, <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" show="change" compare-label="vs the period before"></bi-value>.
+
+- Orders: <bi-value table="orders" measure="count(*)" format="int"></bi-value>
+- Average order: <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous"></bi-value>
+
+> Filter a country above: the figures follow, the words stay. See [how a model writes it](guides/generative-ai.md#commentary-text-and-figures).
+</bi-markdown>
+</div>
+
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bi-markdown</span><span class="p">&gt;</span>
+## What happened
+
+Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>** over the period,
+<span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span> <span class="na">show</span><span class="o">=</span><span class="s">"change"</span> <span class="na">compare-label</span><span class="o">=</span><span class="s">"vs the period before"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>.
+
+- Orders: <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">format</span><span class="o">=</span><span class="s">"int"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>
+- Average order: <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">format</span><span class="o">=</span><span class="s">"eur"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>
+
+&gt; Filter a country above: the figures follow, the words stay.
+<span class="p">&lt;/</span><span class="nt">bi-markdown</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>It reads a small part of Markdown, the part commentary needs:</p>
+<table>
+<thead>
+<tr>
+<th>Write</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>## Title</code> (<code>#</code> to <code>####</code>)</td>
+<td>A heading</td>
+</tr>
+<tr>
+<td>A blank line</td>
+<td>A new paragraph; a line break inside a paragraph is a space</td>
+</tr>
+<tr>
+<td><code>**bold**</code>, <code>*italic*</code> (or <code>__</code>, <code>_</code>)</td>
+<td>Emphasis, around a value too: <code>**&lt;bi-value ...&gt;&lt;/bi-value&gt;**</code></td>
+</tr>
+<tr>
+<td><code>[text](https://...)</code></td>
+<td>A link: <code>http</code>, <code>https</code> or <code>mailto</code> only; any other address stays text</td>
+</tr>
+<tr>
+<td><code>- item</code>, <code>1. item</code></td>
+<td>A list; two spaces more for a list inside an item (two levels)</td>
+</tr>
+<tr>
+<td><code>&gt; text</code></td>
+<td>A quote</td>
+</tr>
+<tr>
+<td><code>\*</code>, <code>\#</code>, <code>\[</code></td>
+<td>The character itself</td>
+</tr>
+</tbody>
+</table>
+<p>Tables, images, code, raw HTML and other Markdown are not read: they stay as text, and the validator says so. The rest of the page is HTML, so two characters are written as in HTML:</p>
+<table>
+<thead>
+<tr>
+<th>Character</th>
+<th>Write</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;</code> before a letter, <code>/</code> or <code>!</code></td>
+<td><code>&amp;lt;</code></td>
+<td>The browser would read a tag, and the text after it disappears</td>
+</tr>
+<tr>
+<td><code>&amp;</code> before a name and <code>;</code></td>
+<td><code>&amp;amp;</code></td>
+<td><code>&amp;copy;</code> would become ©; <code>R&amp;D</code> and <code>&amp;</code> alone stay as they are</td>
+</tr>
+</tbody>
+</table>
+<p>The text may be indented as the page around it: the indentation of its first line is taken off every line. The component has no attribute. Its blocks are in its shadow root; style them with <code>::part</code>: <code>bi-markdown::part(h2)</code>, <code>::part(p)</code>, <code>::part(ul)</code>, <code>::part(li)</code>, <code>::part(blockquote)</code>, <code>::part(a)</code>, <code>::part(strong)</code>. A link opens in a new tab; in a frame of a Host, it asks the Host to open it. An empty block takes no room. In an <a href="#outputs">output</a>, the text goes into the message with its values formatted.</p>
 <h2 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">¶</a></h2>
 <p>A dashboard is its tags in reading order. With <a href="../guides/customization/#layout">layout.css</a>, the page lays them out: consecutive score cards in one row, each chart and table in a card, and <code>&lt;bi-row&gt;</code> for components side by side. No CSS and no class.</p>
 <h3 id="side-by-side">Side by side<a class="headerlink" href="#side-by-side" title="Permanent link">¶</a></h3>
@@ -6127,7 +6271,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/289824a56d8f/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/d0191bcdd510/bi-components.js"></script>
 
 
 

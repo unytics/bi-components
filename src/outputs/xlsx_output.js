@@ -74,6 +74,8 @@ export function xlsxSheets(content) {
     }
   };
   walk(content.blocks, '');
+  // The values written in the text (<bi-value>): their text is not in the file, their figures are
+  figures.push(...(content.values || []));
   const out = [];
   if (figures.length) {
     out.push({

@@ -58,7 +58,7 @@ export function isContent(node) {
 
 export const FILTER_TAGS = ['period-filter', 'value-filter', 'option-filter'];
 export const CHART_TAGS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart'];
-export const DATA_TAGS = [...CHART_TAGS, 'bar-chart-grid', 'score-card', 'inline-value', 'data-table'];
+export const DATA_TAGS = [...CHART_TAGS, 'bar-chart-grid', 'score-card', 'bi-value', 'data-table'];
 // The charts Slack draws itself (data_visualization) and Teams (Chart.*)
 export const SLACK_CHARTS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'histogram-chart', 'funnel-chart'];
 export const TEAMS_CHARTS = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart', 'histogram-chart', 'funnel-chart'];
@@ -139,7 +139,13 @@ const TABLE = {
     xlsx: pass,
     png: refused('is not a chart: <output-png> draws charts only'),
   }),
-  'inline-value': () => ({ email: pass, teams: pass, slack: pass, chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
+  'bi-value': () => ({ email: pass, teams: pass, slack: pass, chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
+  // Commentary: its text in every message, its values only in the file
+  'bi-markdown': () => ({
+    email: pass, teams: pass, slack: pass, chat: pass,
+    xlsx: simplified('leaves its text out of the file: its values are in "Key figures"'),
+    png: refused('is not a chart: <output-png> draws charts only'),
+  }),
   'data-table': (attrs) => {
     const pivot = has(attrs, 'breakdown-by') || has(attrs, 'subtotals');
     const flat = pivot ? 'is flattened: breakdown-by becomes a column, subtotals are left out' : null;

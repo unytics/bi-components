@@ -2,11 +2,12 @@
 // app. Google Chat draws no chart and takes no image here: charts become text bars, tables a grid. Pure module.
 import { msg } from '../i18n.js';
 import { escapeChat, plainText, clip, safeUrl } from './escape.js';
-import { cellText, flatBlocks } from './content.js';
+import { cellText, flatBlocks, listLines } from './content.js';
 import { LIMITS } from './kinds.js';
 import { formatValue } from '../format.js';
 
 const paragraph = (text) => ({ textParagraph: { text } });
+const TONES = { good: '#15803d', bad: '#b42318', warn: '#b45309' };
 const BAR = '█';
 
 // The parts of a text in the HTML subset of Chat cards, each value escaped
@@ -21,6 +22,13 @@ function htmlOf(parts) {
     }
     if (part.em) {
       text = `<i>${text}</i>`;
+    }
+    // The change of a <bi-value> in its color (its sign says it without the color)
+    if (part.tone && TONES[part.tone]) {
+      text = `<font color="${TONES[part.tone]}">${text}</font>`;
+    }
+    if (part.mailto) {
+      return `${text} (${escapeChat(part.mailto)})`;
     }
     const href = safeUrl(part.href);
     return href ? `<a href="${escapeChat(href)}">${text}</a>` : text;
@@ -93,7 +101,21 @@ export function chatMessage(content) {
         push(paragraph(htmlOf(block.parts)));
       }
       else if (block.type === 'list') {
-        push(paragraph(block.items.map((item, index) => `${block.ordered ? `${index + 1}.` : '•'} ${htmlOf(item)}`).join('<br>')));
+        push(paragraph(listLines(block, htmlOf, { bullet: '•', indent: '&nbsp;&nbsp;&nbsp;' }).join('<br>')));
+      }
+      else if (block.type === 'quote') {
+        // A quote in italics: Chat cards have no quote
+        for (const inner of block.blocks) {
+          if (inner.type === 'paragraph') {
+            push(paragraph(`<i>${htmlOf(inner.parts)}</i>`));
+          }
+          else if (inner.type === 'list') {
+            push(paragraph(`<i>${listLines(inner, htmlOf, { bullet: '•', indent: '&nbsp;&nbsp;&nbsp;' }).join('<br>')}</i>`));
+          }
+          else if (inner.type === 'heading') {
+            push(paragraph(`<i><b>${escapeChat(inner.text)}</b></i>`));
+          }
+        }
       }
       else if (block.type === 'kpis') {
         // Two key figures per columns widget (Chat draws two columns at most)

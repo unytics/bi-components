@@ -4447,6 +4447,10 @@
 <td><code>frozenOnly</code></td>
 <td><code>true</code> for a visual of the conversation (the result of <code>show_dashboard</code>): every component that shows data reads a result of <code>query_data</code> (<code>table="q_..."</code>), and the page has no filter (<code>not-frozen</code>, <code>frozen-filter</code>). In Python: <code>frozen_only=True</code>.</td>
 </tr>
+<tr>
+<td><code>figures</code></td>
+<td><code>true</code> for a page a model wrote: a number typed in the text of a <code>&lt;bi-markdown&gt;</code> is a warning (<code>markdown-figure</code>), since a <code>&lt;bi-value&gt;</code> would ask the engine. In Python: <code>figures=True</code>. A page written by hand is not warned.</td>
+</tr>
 </tbody>
 </table>
 <p>Every option is optional: the checks that need one are skipped without it. A <code>dictionary</code>, <code>tables</code>, <code>dateColumns</code> or <code>capabilities</code> of another shape throws, and so does an unknown <code>setup</code>: a check is never skipped without a word. <code>ok</code> is <code>false</code> when there is an error. Each error and warning is an object a model can act on:</p>
@@ -4496,7 +4500,7 @@
 </tr>
 <tr>
 <td><code>renamed</code></td>
-<td>A tag, an attribute or a value of an earlier version, which no component reads any more: <code>measures</code>, <code>&lt;ui-filter&gt;</code>, <code>value</code>, <code>order_by</code>, <code>&lt;table-chart&gt;</code>, <code>time="auto"</code>, <code>class="bic-row"</code>... The message gives what to write.</td>
+<td>A tag, an attribute or a value of an earlier version, which no component reads any more: <code>measures</code>, <code>&lt;ui-filter&gt;</code>, <code>value</code>, <code>order_by</code>, <code>&lt;table-chart&gt;</code>, <code>&lt;inline-value&gt;</code>, <code>time="auto"</code>, <code>class="bic-row"</code>... The message gives what to write.</td>
 </tr>
 <tr>
 <td><code>unknown-measure</code>, <code>unknown-dimension</code></td>
@@ -4542,6 +4546,10 @@
 <td><code>missing-date-column</code></td>
 <td>With <code>table</code>: <code>time</code> on a chart or a <code>&lt;bar-chart-grid&gt;</code>, <code>sparkline</code> or <code>compare</code> on a <code>&lt;score-card&gt;</code>, or a <code>sparkline</code> column in the <code>format</code> of a <code>&lt;data-table&gt;</code>, on a table with no date column. The date column is the <code>date-column</code> of the component, else of the <code>&lt;source-table&gt;</code> or <code>&lt;source-view&gt;</code> of that name, else of <code>dateColumns</code>. A table the page does not declare is checked only with <code>dateColumns</code>.</td>
 </tr>
+<tr>
+<td><code>markdown-placement</code>, <code>markdown-tag</code>, <code>markdown-link</code>, <code>markdown-size</code>, <code>markdown-values</code></td>
+<td>A <a href="../../components/#text"><code>&lt;bi-markdown&gt;</code></a> inside a paragraph, a heading or a component; an element other than <code>&lt;bi-value&gt;</code> in its text (its text is shown as text, a <code>&lt;script&gt;</code> is not shown); a link to an address other than <code>https:</code>, <code>http:</code> or <code>mailto:</code> (shown as text); more than 20,000 characters; more than 100 <code>&lt;bi-value&gt;</code>.</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -4579,6 +4587,10 @@
 <tr>
 <td><code>no-component</code></td>
 <td>The document has no component at all.</td>
+</tr>
+<tr>
+<td><code>markdown-table</code>, <code>markdown-image</code>, <code>markdown-entity</code>, <code>markdown-empty</code>, <code>markdown-values</code></td>
+<td>In a <code>&lt;bi-markdown&gt;</code>: a Markdown table or an image (shown as text, nothing loaded), a named entity the outputs do not read (<code>&amp;copy;</code>: write the character), no text, more than 20 <code>&lt;bi-value&gt;</code>; <code>value-placement</code>: a <code>&lt;bi-value&gt;</code> alone in a block, outside a sentence. With <code>figures</code>, <code>markdown-figure</code>: a number typed by hand.</td>
 </tr>
 </tbody>
 </table>

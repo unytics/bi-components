@@ -106,12 +106,12 @@ const QUERY_SETTINGS = {
   'funnel-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstMeasure(attrs), sort_ascending: false }, excludeBreakdownFilter: true }),
   'waterfall-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstBy(attrs), sort_ascending: true }, excludeBreakdownFilter: true }),
   'score-card': () => ({ multi: false }),
-  'inline-value': () => ({ multi: false }),
+  'bi-value': () => ({ multi: false }),
   'data-table': () => ({ multi: true, defaultBreakdownLimit: 12 }),
 };
 
 // The queries of a component with the frozen state: [{ role, spec }]. role: main, totals (a <data-table totals>),
-// previous (a <score-card compare> with table), or one per dimension of a <bar-chart-grid>.
+// previous (a <score-card compare> or a <bi-value compare> with table), or one per dimension of a <bar-chart-grid>.
 export function componentQueries(node, state) {
   const attrs = { ...node.attrs };
   if (node.tag === 'bar-chart-grid') {
@@ -151,7 +151,7 @@ export function componentQueries(node, state) {
       queries.push({ role: 'totals', spec: totals });
     }
   }
-  if (node.tag === 'score-card' && spec.mode === 'table' && present(attrs, 'compare')) {
+  if ((node.tag === 'score-card' || node.tag === 'bi-value') && spec.mode === 'table' && present(attrs, 'compare')) {
     let method = null;
     try {
       method = comparisonMethod(attrs.compare, state.options?.period_comparison_method);

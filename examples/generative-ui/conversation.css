@@ -37,5 +37,5 @@ footer { margin-top: 2rem; }
 .surface--markdoc > article > score-card { flex: 1 1 9rem; }
 .surface--markdoc > article > :is(bar-chart, doughnut-chart, pie-chart, scatter-chart, histogram-chart) { flex: 1 1 22rem; }
 .surface--markdoc > article > :is(period-filter, value-filter) { flex: 0 1 auto; }
-.surface--markdoc inline-value { font-weight: 600; }
+.surface--markdoc bi-value { font-weight: 600; }
 .surface--markdoc .app-button { margin-left: .5rem; }

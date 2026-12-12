@@ -1207,7 +1207,7 @@ No model and no key: the replies are recorded. Everything after the model is rea
 
 ## What each turn shows
 
-1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% inline-value %}`).
+1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% bi-value %}`).
 2. **Where does the revenue come from?** A horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a button that sends an action to the agent.
 3. **Do the countries with a bigger basket sell more?** A scatter chart and a histogram. The first reply names a measure that does not exist: the validator refuses it, the problem goes back to the agent (with the id of its component, or its line in the Markdoc text), and the corrected reply is drawn.
 4. **I want to look at one channel and one period.** A period filter, a value filter and a table. The page has one connection: the filters drive every answer above.
@@ -1257,6 +1257,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-chat.md) |
 | [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
+| [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../components.md#text) |
 
 ## How it works
 
@@ -1271,6 +1272,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 ```bash
 pip install bi-components duckdb
 python docs/examples/outputs/render.py complete      # out/complete/: email.eml, teams.json, slack.json...
+python docs/examples/outputs/render.py commentary    # out/commentary/: the text and its figures in each message
 ```
 
 In Node: `npx bi-components render plan page.html`, run the queries, then `npx bi-components render page.html --answers answers.json`. The [guide](../../guides/outputs.md) says what a delivery does around it, and the [reference](../../reference/outputs.md) lists every attribute and limit.
@@ -1588,7 +1590,7 @@ Two APIs here, both on `unytics.io`: conference proposals, then GitHub stars.
 
 ## Conference proposals
 
-Proposals sent to the conference <strong><inline-value table="proposals" measure="conference_name"></inline-value></strong>, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
+Proposals sent to the conference <strong><bi-value table="proposals" measure="conference_name"></bi-value></strong>, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
 
 
 <style>
@@ -4019,6 +4021,18 @@ In Python, `Conversation`; in Streamlit, `conversation`. Some mistakes only show
 
 The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [A model in your app](model-in-your-app.md) and [Your server](your-server.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
 
+## Commentary: text and figures
+
+A model that comments on a dashboard writes a [`<bi-markdown>`](../components.md#text) after the components it comments on: its own words in Markdown, each figure as a `<bi-value>`. The figures come from the engine and follow the filters; only the words are the model's. The default instructions ask for it, and the validator warns (`markdown-figure`) when the text holds a number typed by hand.
+
+``` html
+<bi-markdown>
+Revenue reached **<bi-value measure="revenue" compare="previous"></bi-value>**, from <bi-value measure="orders"></bi-value> orders.
+</bi-markdown>
+```
+
+The words are written for the selection the model saw: a filter changes the figures, not the sentence around them. The text goes into the [outputs](outputs.md) with the rest.
+
 ## Where the model writes
 
 | Where | See |
@@ -4803,6 +4817,8 @@ Give an `id` to what an output takes, then add the tags after the content:
 | Excel | sheet | values | every row |
 | PNG | no | images | no |
 
+A [`<bi-markdown>`](../components.md#text) goes into every message as text, its `<bi-value>` computed at the render; Excel takes the values only.
+
 `max-rows` changes the number of rows. The [reference](../reference/outputs.md) has every attribute, component and limit.
 
 ## 2. See them in the page
@@ -5310,9 +5326,10 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | | Tags |
 |---|---|
 | [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
-| [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
+| [Key figures](#key-figures) | `<score-card>` `<bi-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
+| [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
@@ -5904,23 +5921,40 @@ With named measures the tags are shorter, and your server computes the compariso
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
-    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<inline-value>` takes them too.
+    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<bi-value>` takes them too.
 
     With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
-### Inline value
+### Value in a sentence
 
-The figure alone, to place in a sentence or a title. Like a score card, it takes a spreadsheet pattern in `format`.
+`<bi-value>` is the figure alone, to place in a sentence, a title, a list item or a [text](#text). It takes the attributes of a score card that make sense in a sentence: `format` (with spreadsheet patterns and rules), `compare`, `compare-label`, `good`, and `show` for what it writes.
 
 === "Result"
-    The shop took <strong><inline-value table="orders" measure="count(*)" format="int"></inline-value></strong> orders from <strong><inline-value table="orders" measure="count(distinct country)"></inline-value></strong> countries, for <strong><inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value></strong> items.
+    The shop took <strong><bi-value table="orders" measure="count(*)" format="int"></bi-value></strong> orders from <strong><bi-value table="orders" measure="count(distinct country)"></bi-value></strong> countries, for <strong><bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value></strong> items.
+
+    Revenue over the period: <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" compare-label="vs previous period"></bi-value>; the average order moved by <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous" show="change"></bi-value>.
 
 === "HTML"
     ``` html
-    The shop took <inline-value table="orders" measure="count(*)" format="int"></inline-value> orders
-    from <inline-value table="orders" measure="count(distinct country)"></inline-value> countries,
-    for <inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value> items.
+    The shop took <bi-value table="orders" measure="count(*)" format="int"></bi-value> orders
+    from <bi-value table="orders" measure="count(distinct country)"></bi-value> countries,
+    for <bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value> items.
+
+    Revenue over the period: <bi-value table="orders" measure="sum(revenue)" format="eur"
+      compare="previous" compare-label="vs previous period"></bi-value>;
+    the average order moved by <bi-value table="orders" measure="avg(revenue)" format="eur"
+      compare="previous" show="change"></bi-value>.
     ```
+
+??? info "Attributes of a value"
+    | Attribute | |
+    |---|---|
+    | `show` | `value` (default without `compare`), `change` (the variation, then `compare-label`), `both` (default with `compare`: "€851,204 (+4.2% vs last year)") or `previous` (the value of the period compared). `change` and `previous` need `compare`. |
+    | `compare`, `compare-label`, `good` | As a [score card](#score-card). The change is green or red as its badge, with a sign, so it does not rely on color. |
+
+    It reads `table` and SQL expressions in `measure` as every component, or a named measure. It has no `by`, `limit` nor `title`: one value. While it loads it shows "…", without a value "—", and an error as a dotted underline with the message in its title. A screen reader reads the value and its change in words ("up 4.2% compared with the previous period").
+
+    `<bi-value>` replaced `<inline-value>`, removed: write `<bi-value>` where you wrote `<inline-value>`, with the same attributes.
 
 ## Tables
 
@@ -6283,6 +6317,58 @@ With `<url-state>`, the filters, the period and the options live in the address 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
     In a [sandbox](reference/embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
+
+## Text
+
+`<bi-markdown>` is commentary in Markdown, where a block goes: the words of the author, the figures of the data. Every figure is a [`<bi-value>`](#value-in-a-sentence): it follows the filters, and it is never typed.
+
+<div class="bic-text-example">
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value table="orders" measure="sum(revenue)" format="eur"></bi-value>** over the period, <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" show="change" compare-label="vs the period before"></bi-value>.
+
+- Orders: <bi-value table="orders" measure="count(*)" format="int"></bi-value>
+- Average order: <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous"></bi-value>
+
+> Filter a country above: the figures follow, the words stay. See [how a model writes it](guides/generative-ai.md#commentary-text-and-figures).
+</bi-markdown>
+</div>
+
+``` html
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value measure="revenue" format="eur"></bi-value>** over the period,
+<bi-value measure="revenue" format="eur" compare="previous" show="change" compare-label="vs the period before"></bi-value>.
+
+- Orders: <bi-value measure="orders" format="int"></bi-value>
+- Average order: <bi-value measure="avg_order_value" format="eur" compare="previous"></bi-value>
+
+> Filter a country above: the figures follow, the words stay.
+</bi-markdown>
+```
+
+It reads a small part of Markdown, the part commentary needs:
+
+| Write | For |
+|---|---|
+| `## Title` (`#` to `####`) | A heading |
+| A blank line | A new paragraph; a line break inside a paragraph is a space |
+| `**bold**`, `*italic*` (or `__`, `_`) | Emphasis, around a value too: `**<bi-value ...></bi-value>**` |
+| `[text](https://...)` | A link: `http`, `https` or `mailto` only; any other address stays text |
+| `- item`, `1. item` | A list; two spaces more for a list inside an item (two levels) |
+| `> text` | A quote |
+| `\*`, `\#`, `\[` | The character itself |
+
+Tables, images, code, raw HTML and other Markdown are not read: they stay as text, and the validator says so. The rest of the page is HTML, so two characters are written as in HTML:
+
+| Character | Write | Why |
+|---|---|---|
+| `<` before a letter, `/` or `!` | `&lt;` | The browser would read a tag, and the text after it disappears |
+| `&` before a name and `;` | `&amp;` | `&copy;` would become ©; `R&D` and `&` alone stay as they are |
+
+The text may be indented as the page around it: the indentation of its first line is taken off every line. The component has no attribute. Its blocks are in its shadow root; style them with `::part`: `bi-markdown::part(h2)`, `::part(p)`, `::part(ul)`, `::part(li)`, `::part(blockquote)`, `::part(a)`, `::part(strong)`. A link opens in a new tab; in a frame of a Host, it asks the Host to open it. An empty block takes no room. In an [output](#outputs), the text goes into the message with its values formatted.
 
 ## Layout
 
@@ -6996,6 +7082,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](../reference/query-contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 | `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
+| `figures` | `true` for a page a model wrote: a number typed in the text of a `<bi-markdown>` is a warning (`markdown-figure`), since a `<bi-value>` would ask the engine. In Python: `figures=True`. A page written by hand is not warned. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
@@ -7018,7 +7105,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `several-measures` | Several measures on a component that shows one, or not two on a `<scatter-chart>`, or one on a `<funnel-chart>` or a `<waterfall-chart>` without `by`. |
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
-| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
+| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `<inline-value>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
 | `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard with a component that reads a result of `query_data` (`table="q_..."`), or in any dashboard with `frozenOnly`: frozen figures are never filtered. |
@@ -7030,6 +7117,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
 | `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `validate_dashboard(..., views=registry)`): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
+| `markdown-placement`, `markdown-tag`, `markdown-link`, `markdown-size`, `markdown-values` | A [`<bi-markdown>`](../components.md#text) inside a paragraph, a heading or a component; an element other than `<bi-value>` in its text (its text is shown as text, a `<script>` is not shown); a link to an address other than `https:`, `http:` or `mailto:` (shown as text); more than 20,000 characters; more than 100 `<bi-value>`. |
 
 | Warning | Case |
 |---|---|
@@ -7040,6 +7128,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `row-children` | A `<bi-row>` with fewer than two elements: a row of one is a column. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
+| `markdown-table`, `markdown-image`, `markdown-entity`, `markdown-empty`, `markdown-values` | In a `<bi-markdown>`: a Markdown table or an image (shown as text, nothing loaded), a named entity the outputs do not read (`&copy;`: write the character), no text, more than 20 `<bi-value>`; `value-placement`: a `<bi-value>` alone in a block, outside a sentence. With `figures`, `markdown-figure`: a number typed by hand. |
 
 `extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](measures-and-sql.md#views-written-by-the-model).
 
@@ -7409,7 +7498,8 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 | `<funnel-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<waterfall-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<score-card>` | yes | yes | yes | yes | yes | no |
-| `<inline-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<metrics-explorer>` | no | no | no | no | no | no |
@@ -7423,6 +7513,8 @@ Simplified, and how:
 - **Slack**: **charts are experimental** (their blocks follow Slack's documentation; their rendering is not verified yet). Bars are vertical, a doughnut is a pie, a histogram and a funnel are bars; two charts per message, the others as tables; a waterfall is a table of its steps; 20 points per chart (the last 20 of a time series); tabs are stacked sections.
 - **Google Chat**: bars, pies, histograms and funnels are text bars (10 at most, with their shares for pies and funnels); a line or an area is a sparkline of text with its first and last values; a waterfall and a table are grids of 10 rows and 3 columns at most; tabs are collapsible sections.
 - **Email**: tabs are stacked sections; a sparkline of a key figure is left out.
+- **Excel**: a `<bi-markdown>` leaves its text out of the file; its values are in the sheet "Key figures".
+- **Text** (`<bi-markdown>`): each channel writes it with its own format, the values formatted as in the dashboard and coloured by their change where the channel can: the email in HTML, Teams in TextBlocks, Slack in `mrkdwn`, Google Chat in its HTML subset. A quote is a quote in the email and Slack, a container in Teams, italics in Google Chat; a list inside an item is indented. Every character of the text and of the data is escaped for the channel, and a link keeps `https:`, `http:` or `mailto:` only.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
 Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.
@@ -9583,7 +9675,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
     MAX_HTML = 200_000
     MAX_QUERIES = 100
     MAX_BATCH_BYTES = 1024 * 1024   # the answers of one batch, as JSON
-    MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component")
+    MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
     VERSION = library_version()     # the version of the library of this server: dist/ and the package are one build
 
 
@@ -9815,7 +9907,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
             # Only the server writes the entries of state: any written in the HTML is removed, and said
             written = without_state(html)
             removed = written != html
-            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, frozen_only=True)
+            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, frozen_only=True, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
             cited = cited_results(written)
             entries: dict[str, dict] = {}
@@ -9836,7 +9928,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
                 hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
                         "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
                 return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(problem_lines(problems)) + hint)
-            components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|inline-value)\b", written))
+            components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|bi-value)\b", written))
             summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
             if removed:
                 summary += " The entries of state written in the HTML were removed: only the server writes them."
@@ -9885,7 +9977,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
             if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
                 return refused(f"html must be the HTML of the artifact, of at most {MAX_HTML} characters.")
             written = without_state(html)
-            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views)
+            checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
             if problems:
                 return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(problem_lines(problems)))
@@ -10404,7 +10496,7 @@ This page was written in December 2026 with `@a2ui/web_core` and `@a2ui/lit` 0.1
 ## What the catalogs hold
 
 - **A `Dashboard`**, the container. It holds the connection to your engine, which your application gives and the agent never sees. Its children are the components; filters in it filter all of them, a click on a bar filters the others. `columns` lays them out in a grid, `span` on a child takes several columns.
-- **The components that ask the engine**: `ScoreCard`, `InlineValue`, `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `DoughnutChart`, `ScatterChart`, `HistogramChart`, `HeatmapChart`, `FunnelChart`, `WaterfallChart`, `DataTable`, `PeriodFilter`, `ValueFilter`, `OptionFilter`.
+- **The components that ask the engine**: `ScoreCard`, `BiValue`, `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `DoughnutChart`, `ScatterChart`, `HistogramChart`, `HeatmapChart`, `FunnelChart`, `WaterfallChart`, `DataTable`, `PeriodFilter`, `ValueFilter`, `OptionFilter`.
 - **Named measures only.** The attributes that take SQL (`table`, `where`, `date-column`) are left out, and so are the sources, `<url-state>` and the tags that explore a table. They belong to the application.
 - **`params`**: an object for the `param-*` attributes. `{ "scope": "like_for_like" }` is `param-scope="like_for_like"`.
 
@@ -10569,7 +10661,7 @@ When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }
 
 {% period-filter default="365d" /%}
 
-Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
+Revenue over the period: {% bi-value measure="revenue" format="eur" /%}.
 
 {% score-card measure="revenue" compare=true /%}
 {% bar-chart measure=["revenue", "orders"] by="country" horizontal=true /%}
@@ -10673,7 +10765,7 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 | en-12 | yes | 0.50 | revenue by country sort revenue desc limit 5 [sort, limit] |
 ```
 
-`evals/public` is a set of 56 questions in the repository (not in the npm package): [the public set](#the-public-set).
+`evals/public` is a set of 60 questions in the repository (not in the npm package): [the public set](#the-public-set).
 
 For each question, the runner:
 
@@ -10815,6 +10907,12 @@ A case about [outputs](outputs.md) (an email, a Teams card...) adds `expect.outp
 "outputs": [{ "kind": "email", "attach": ["xlsx"], "without": ["data-table"] }, { "kind": "teams" }]
 ```
 
+A case that asks for a commentary adds `expect.markdown`, read from the HTML too: a `<bi-markdown>` the validator accepts, a `<bi-value>` in it for each of `values` (its `measure`, and its `compare` when given), and at most `typedFigures` figures typed by hand in its text (the warning `markdown-figure` of the validator). It is one more expected item, scored as the share of its checks that pass.
+
+``` json
+"markdown": { "values": [{ "measure": "avg_order_value", "compare": "year" }], "typedFigures": 0 }
+```
+
 To write the expected queries of a new case, write a right dashboard for it, run it with `--json`, and read `sent`: the queries the page sent, in the words of the cases.
 
 ``` bash
@@ -10823,7 +10921,7 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 ### The public set
 
-`evals/public` has 56 questions on the sample orders of this site (`docs/examples/data`): 41 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`). Four ask for [outputs](outputs.md): a Teams card and an email with the Excel file (`en-38`), a Slack summary (`en-39`), an email without the detailed table (`en-40`), a Google Chat card (`en-41`).
+`evals/public` has 60 questions on the sample orders of this site (`docs/examples/data`): 44 in English and 16 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`). Four ask for [outputs](outputs.md): a Teams card and an email with the Excel file (`en-38`), a Slack summary (`en-39`), an email without the detailed table (`en-40`), a Google Chat card (`en-41`). Four ask for a commentary, a [`<bi-markdown>`](../components.md#text) with its figures as `<bi-value>`: a weekly summary (`en-42`), two bullet points on what drove revenue (`en-43`), a Slack message with one paragraph (`en-44`), and a comment in French on the average order over a year (`fr-16`).
 
 Two baselines check the set and the runner. They are not a benchmark of a model:
 
@@ -11187,7 +11285,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'source-table': Tag; 'source-view': Tag; 'source-api': Tag;
-      'score-card': Tag; 'inline-value': Tag;
+      'score-card': Tag; 'bi-value': Tag;
       'bar-chart': Tag; 'line-chart': Tag; 'area-chart': Tag; 'pie-chart': Tag; 'doughnut-chart': Tag; 'data-table': Tag;
       'value-filter': Tag; 'option-filter': Tag; 'period-filter': Tag;
     }
@@ -11861,6 +11959,19 @@ The threats are a dashboard, written by a model or by someone else, or a value i
 The prefixes bound where a viewer can be sent, not what the address carries: below an allowed prefix, a dashboard can still put what it shows in the path or the query (`https://shop.example.com/stores/?q=<data>`). List prefixes of sites you trust with the data of your viewers, as narrow as you can. A function (`links: (url) => ...`) sees every checked address and opens it only if it returns `true`: to log it, to ask the viewer, or to apply your own rules.
 
 **A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.
+
+## Markdown text
+
+A [`<bi-markdown>`](../components.md#text) holds text written by someone else, often a model, and its `<bi-value>` hold data. Neither is ever read as HTML:
+
+- the reader of the library parses the Markdown itself, in linear time, and builds the blocks with `createElement` and text nodes: no `innerHTML`, no Markdown library, no sanitizer to trust. Raw HTML in the text is not read: `<img src=x onerror=...>` written as text stays text (a `<` before a letter must be written `&lt;`, or the browser reads a tag, and the validator says so);
+- an element other than `<bi-value>` inside it is not drawn: its text is shown as text, and the text of a `<script>`, `<style>` or `<template>` not at all (`markdown-tag`). The block is not a sandbox: a classic `<script>` there runs under the page's own rules, as anywhere in the page;
+- a link keeps `https:`, `http:` or `mailto:` only: `[x](javascript:...)` is shown as text. It opens in a new tab with `noopener noreferrer`; in a sandboxed frame, it asks the Host, as [above](#links);
+- an image is shown as its text: nothing is loaded;
+- each value goes in a text node, formatted;
+- 20,000 characters at most are read: the rest is not shown.
+
+In the outputs, each channel escapes the text and the values for its format, as for the rest of the data: a value cannot mention `@channel`, form a link or a format.
 
 ## Print
 

@@ -88,15 +88,17 @@ Shared attributes: as <scatter-chart>.
 <score-card measure="revenue" compare="year" compare-label="vs last year" sparkline="month" target="1200000:Budget"></score-card>
 <score-card>: A key figure with its title and, on demand, its variation, its trend and its progress to a target.
 Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download, title.
-- compare (year | month | previous): A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.
-- compare-label: A short text after the badge: compare-label="vs last year".
-- good (up | down | none): Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.
+- compare (year | month | previous): The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.
+- compare-label: A short text after the change: compare-label="vs last year".
+- good (up | down | none): Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.
 - sparkline (day | week | month | quarter | year): A small line under the value, per grain as time (without a value: the date_granularity option, else month).
 - target: A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.
 
-<inline-value measure="revenue" format="eur"></inline-value>
-<inline-value>: A value alone, to put in a sentence.
-Shared attributes: table, measure, by, sort-by, limit, format, where, date-column, download.
+<bi-value measure="revenue" format="eur" compare="year" compare-label="vs last year"></bi-value>
+<bi-value>: A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.
+Shared attributes: table, measure, format, where, date-column.
+- show (value | change | both | previous): What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared.
+- compare, compare-label, good: as <score-card>.
 
 ## Tables
 
@@ -146,8 +148,8 @@ Shared attributes: format.
 - option: The option: date_granularity (what time and sparkline follow), period_comparison_method (what compare follows: year, month, previous), or a name the server reads.
 - type (select | segmented | toggle): A list (default), buttons or a checkbox.
 - choices: The values to offer: choices="week, month", or with labels choices="week:Week, month:Month". A toggle needs none: it gives true or false.
-- label: The text before the control. label="" for none.
 - default: The value at start: default="month", default="true" for a toggle.
+- label: as <value-filter>.
 
 <url-state></url-state>
 <url-state>: A page of your own: keeps the filters, the period and the options in the address, so a view can be shared as a link. Renders nothing.
@@ -158,6 +160,15 @@ Shared attributes: format.
 
 <tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>
 <tab-group>: Tabs: one <section> at a time, named by its first heading.
+
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value measure="revenue" format="eur"></bi-value>**, <bi-value measure="revenue" compare="year" show="change" compare-label="vs last year"></bi-value>.
+
+- Orders: <bi-value measure="orders" compare="year"></bi-value>
+</bi-markdown>
+<bi-markdown>: Commentary in Markdown, where a block goes: ## headings, paragraphs, **bold**, *italic*, [links](https://...), - and 1. lists, > quotes. Every figure is a <bi-value>, never typed. Write &lt; before a letter. No HTML, tables or images inside.
 
 <bi-row><line-chart measure="revenue"></line-chart><pie-chart measure="revenue" by="region"></pie-chart></bi-row>
 <bi-row>: Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS.
@@ -175,8 +186,7 @@ Shared attributes: format.
 
 <source-view name="top_stores">select store, sum(revenue) as revenue from orders group by 1</source-view>
 <source-view>: Static page: an SQL query on the source tables, used as table="name".
-- name: The name components use in table="...".
-- date-column: The column the period of the page applies to.
+- name, date-column: as <source-table>.
 
 <source-api url="/api/queries"></source-api>
 <source-api>: Your backend: the queries of the page go to this address, one POST per batch.
@@ -207,7 +217,7 @@ Shared attributes: format.
 Shared attributes: table, measure, sort-by, limit, format, title, where, date-column, compare.
 - by: The dimensions, one chart each. With table and without by: every text column.
 - time (day | week | month | quarter | year): One line chart per grain: time="month", or time="week, month". With table, on the date column.
-- horizontal: Horizontal bars: a ranking, the biggest values first.
+- horizontal: as <bar-chart>.
 
 <metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>
 <metrics-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.

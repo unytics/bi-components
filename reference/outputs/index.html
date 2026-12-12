@@ -4343,12 +4343,21 @@
 <td>no</td>
 </tr>
 <tr>
-<td><code>&lt;inline-value&gt;</code></td>
+<td><code>&lt;bi-value&gt;</code></td>
 <td>yes</td>
 <td>yes</td>
 <td>yes</td>
 <td>yes</td>
 <td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>&lt;bi-markdown&gt;</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>simplified</td>
 <td>no</td>
 </tr>
 <tr>
@@ -4413,6 +4422,8 @@
 <li><strong>Slack</strong>: <strong>charts are experimental</strong> (their blocks follow Slack's documentation; their rendering is not verified yet). Bars are vertical, a doughnut is a pie, a histogram and a funnel are bars; two charts per message, the others as tables; a waterfall is a table of its steps; 20 points per chart (the last 20 of a time series); tabs are stacked sections.</li>
 <li><strong>Google Chat</strong>: bars, pies, histograms and funnels are text bars (10 at most, with their shares for pies and funnels); a line or an area is a sparkline of text with its first and last values; a waterfall and a table are grids of 10 rows and 3 columns at most; tabs are collapsible sections.</li>
 <li><strong>Email</strong>: tabs are stacked sections; a sparkline of a key figure is left out.</li>
+<li><strong>Excel</strong>: a <code>&lt;bi-markdown&gt;</code> leaves its text out of the file; its values are in the sheet "Key figures".</li>
+<li><strong>Text</strong> (<code>&lt;bi-markdown&gt;</code>): each channel writes it with its own format, the values formatted as in the dashboard and coloured by their change where the channel can: the email in HTML, Teams in TextBlocks, Slack in <code>mrkdwn</code>, Google Chat in its HTML subset. A quote is a quote in the email and Slack, a container in Teams, italics in Google Chat; a list inside an item is indented. Every character of the text and of the data is escaped for the channel, and a link keeps <code>https:</code>, <code>http:</code> or <code>mailto:</code> only.</li>
 <li><strong>Every card</strong>: a <code>&lt;data-table&gt;</code> with <code>breakdown-by</code> is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.</li>
 </ul>
 <p>Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), <code>&lt;url-state&gt;</code>, the sources, scripts.</p>

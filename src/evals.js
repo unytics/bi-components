@@ -9,10 +9,12 @@
 // A case is checked on the queries its dashboard sends, never on the text of its HTML: two dashboards that
 // ask the engine the same thing are the same answer, whatever their tags and attributes. See docs/reference/evals.md.
 import { extractHtml } from './conversation.js';
-import { parseTree } from './outputs/tree.js';
+import { elements, parseTree } from './outputs/tree.js';
 import { checkOutputs } from './outputs/check.js';
 import { KINDS } from './outputs/kinds.js';
 import { readOutputs, selection, selected } from './outputs/select.js';
+import { checkMarkdown } from './markdown_check.js';
+import { MANIFEST } from './manifest.js';
 
 // About four characters per token in English for an LLM tokenizer: an estimate, the same for every model.
 export const CHARS_PER_TOKEN = 4;
@@ -197,6 +199,43 @@ export function scoreOutputs(expect = {}, html = '') {
   return { score: expected.reduce((total, item) => total + item.score, 0) / expected.length, expected };
 }
 
+// The fields of expect.markdown: the commentary a right answer writes
+export const MARKDOWN_FIELDS = ['values', 'typedFigures'];
+
+// The commentary expected (expect.markdown), read from the HTML: a <bi-markdown> the validator accepts, a <bi-value>
+// in it for each value given (its measure, and its compare when given), and at most `typedFigures` figures typed by
+// hand in its text (markdown-figure). One expected item, scored as the share of its checks that pass.
+export function scoreMarkdown(expect = {}, html = '') {
+  const wanted = expect.markdown;
+  if (!wanted) {
+    return { score: 1, expected: [] };
+  }
+  const root = parseTree(String(html ?? ''));
+  const blocks = Array.from(elements(root)).filter((node) => node.tag === 'bi-markdown');
+  const values = blocks.flatMap((block) => block.children.filter((child) => child.tag === 'bi-value'));
+  const problems = blocks.length ? checkMarkdown(root, String(html), { manifest: MANIFEST, figures: true }) : [];
+  const errors = problems.filter((problem) => problem.level === 'error');
+  const typed = problems.filter((problem) => problem.code === 'markdown-figure').length;
+  const checks = [];
+  const missed = [];
+  const add = (name, ok) => {
+    checks.push(name);
+    if (!ok) {
+      missed.push(name);
+    }
+  };
+  add('bi-markdown', blocks.length > 0 && !errors.length);
+  for (const item of list(wanted.values ?? [])) {
+    const name = `bi-value ${item.measure}${item.compare ? ` compare ${item.compare}` : ''}`;
+    add(name, values.some((node) => (node.attrs.measure || '').trim() === item.measure && (!item.compare || list(item.compare).includes((node.attrs.compare ?? '').trim() || true))));
+  }
+  if (wanted.typedFigures !== undefined) {
+    add(`at most ${wanted.typedFigures} typed figure${wanted.typedFigures === 1 ? '' : 's'}`, typed <= wanted.typedFigures);
+  }
+  const label = wanted.label || `commentary with ${list(wanted.values ?? []).map((item) => item.measure).join(', ') || 'text'}`;
+  return { score: (checks.length - missed.length) / checks.length, expected: [{ label, score: (checks.length - missed.length) / checks.length, missed }] };
+}
+
 // "revenue by country, compare yoy": an expected query in a few words, for the reports
 export function describeExpected(expected) {
   const parts = [list(expected.measures ?? []).join(', ') || '(any measure)'];
@@ -228,6 +267,19 @@ export function checkCase(testCase) {
   const queries = testCase.expect?.queries;
   if (!Array.isArray(queries) || !queries.length) {
     problems.push(`${where}: expect.queries is a list of the queries a right answer sends`);
+  }
+  const markdown = testCase.expect?.markdown;
+  if (markdown !== undefined) {
+    const unknown = Object.keys(markdown || {}).filter((key) => !MARKDOWN_FIELDS.includes(key) && key !== 'label');
+    if (!markdown || typeof markdown !== 'object' || Array.isArray(markdown)) {
+      problems.push(`${where}: expect.markdown is an object: { "values": [{ "measure": "revenue" }], "typedFigures": 0 }`);
+    }
+    else if (unknown.length) {
+      problems.push(`${where}, expect.markdown: unknown field ${unknown.join(', ')}. The fields are: ${MARKDOWN_FIELDS.join(', ')}`);
+    }
+    else if (markdown.values !== undefined && (!Array.isArray(markdown.values) || markdown.values.some((item) => typeof item?.measure !== 'string'))) {
+      problems.push(`${where}, expect.markdown: values is a list of { "measure", "compare" }`);
+    }
   }
   const outputs = testCase.expect?.outputs;
   if (outputs !== undefined && (!Array.isArray(outputs) || !outputs.length)) {
@@ -261,8 +313,9 @@ export function checkCase(testCase) {
 export function caseResult({ testCase, html, prompt, answer, validation, queries = [], refused = [], renderErrors = [], dataRange = null, rendered = true, answerError = null }) {
   const byQueries = scoreQueries(testCase.expect, queries, { dataRange });
   const byOutputs = scoreOutputs(testCase.expect, html);
-  // One mean over the expected queries and outputs: a case with no expected output scores as before
-  const expected = [...byQueries.expected, ...byOutputs.expected];
+  const byMarkdown = scoreMarkdown(testCase.expect, html);
+  // One mean over the expected queries, outputs and commentary: a case with neither scores as before
+  const expected = [...byQueries.expected, ...byOutputs.expected, ...byMarkdown.expected];
   const score = expected.length ? expected.reduce((total, item) => total + item.score, 0) / expected.length : 1;
   const scored = rendered || !html;  // a case with no answer scores 0, rendered or not
   return {

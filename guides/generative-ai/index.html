@@ -2549,6 +2549,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#commentary-text-and-figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commentary: text and figures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-the-model-writes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3950,6 +3961,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#commentary-text-and-figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commentary: text and figures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-the-model-writes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4077,6 +4099,13 @@
 <p>In Python, <code>Conversation</code>; in Streamlit, <code>conversation</code>. Some mistakes only show when the dashboard runs, a refused query or a failing script: <code>correctionMessage</code> turns them into the next question. Options and events: <a href="../../reference/generative-ai/#the-conversation-loop">The conversation loop</a>.</p>
 <h2 id="3-answer-its-queries">3. Answer its queries<a class="headerlink" href="#3-answer-its-queries" title="Permanent link">¶</a></h2>
 <p>The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see <a href="../model-in-your-app/">A model in your app</a> and <a href="../your-server/">Your server</a>. Let the model write SQL expressions only on a table you expose whole: <a href="../measures-and-sql/">Measures and SQL</a>.</p>
+<h2 id="commentary-text-and-figures">Commentary: text and figures<a class="headerlink" href="#commentary-text-and-figures" title="Permanent link">¶</a></h2>
+<p>A model that comments on a dashboard writes a <a href="../../components/#text"><code>&lt;bi-markdown&gt;</code></a> after the components it comments on: its own words in Markdown, each figure as a <code>&lt;bi-value&gt;</code>. The figures come from the engine and follow the filters; only the words are the model's. The default instructions ask for it, and the validator warns (<code>markdown-figure</code>) when the text holds a number typed by hand.</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">bi-markdown</span><span class="p">&gt;</span>
+Revenue reached **<span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span>**, from <span class="p">&lt;</span><span class="nt">bi-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span><span class="p">&gt;&lt;/</span><span class="nt">bi-value</span><span class="p">&gt;</span> orders.
+<span class="p">&lt;/</span><span class="nt">bi-markdown</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>The words are written for the selection the model saw: a filter changes the figures, not the sentence around them. The text goes into the <a href="../outputs/">outputs</a> with the rest.</p>
 <h2 id="where-the-model-writes">Where the model writes<a class="headerlink" href="#where-the-model-writes" title="Permanent link">¶</a></h2>
 <table>
 <thead>
