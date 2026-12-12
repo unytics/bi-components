@@ -50,7 +50,7 @@ DASHBOARD_RESOURCES: list[str] = []
 # Who the recorded conversations were held by: their frozen figures are those this viewer read
 RECORDED_PROFILE = "global_hq"
 # What a link to the playground looks like when shared (LinkedIn, Slack, X)
-TITLE = "BI Components playground: AI-generated dashboards, safe to embed"
+TITLE = "BI Components playground: dashboards as code"
 DESCRIPTION = "A chat whose model reads the figures, then draws them: frozen visuals in the thread, live dashboards in a panel, the tools of the MCP server, and a hostile dashboard being stopped by the sandbox."
 
 

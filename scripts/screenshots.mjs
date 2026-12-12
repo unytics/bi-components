@@ -40,7 +40,8 @@ function outputTab(conversation, tab) {
     await page.getByRole('button', { name: 'Expand' }).click();
     const frame = await outputsFrame(page);
     await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: new RegExp(`^${tab}$`) }).click();
-    await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-status').waitFor({ timeout: 60_000 });
+    // The Dashboard tab is the dashboard itself: no status line under it
+    if (tab !== 'Dashboard') await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-status').waitFor({ timeout: 60_000 });
   };
   return {
     path: `examples/playground/?c=${conversation}`, components: 1, before,
@@ -89,6 +90,7 @@ export const EXAMPLES = {
   'outputs-chat': outputTab('outputs-chat', 'Chat'),
   'outputs-xlsx': outputTab('outputs-xlsx', 'Excel'),
   'outputs-png': outputTab('outputs-png', 'PNG'),
+  'outputs-dashboard': outputTab('outputs-complete', 'Dashboard'),   // the home page: the Dashboard tab of every output
   'open-data-analytics': { path: 'https://opendata.unytics.io/artifacts/renewables-europe/', dark: '[data-oda-theme-toggle]' },
 };
 
