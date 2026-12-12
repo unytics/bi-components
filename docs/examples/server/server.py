@@ -38,6 +38,7 @@ from engines.dbt_semantic_layer import dbt_semantic_layer_engine
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
 from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
+from origin_auth import OriginAuth
 from playground import Playground
 from stores import MemoryArtifactStore, MemoryResultStore
 from tools import answer_queries, mcp_server
@@ -121,9 +122,11 @@ class Question(BaseModel):
 
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
-               public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "") -> FastAPI:
+               public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "",
+               origin_auth: str | None = None) -> FastAPI:
     """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
-    artifacts under it, and the playground page at `playground_path` (none without `playground`)."""
+    artifacts under it, and the playground page at `playground_path` (none without `playground`). With `origin_auth`
+    (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered."""
     mcp_path = urlsplit(public_url).path or "/mcp"
     mcp = mcp_server(engine=engine, results=results, artifacts=artifacts, identity=identity, public_url=public_url, context=context)
     mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
@@ -262,6 +265,9 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
     # Last: the MCP endpoint (its app answers at mcp_path only)
     app.mount("/", mcp_app)
+    # Outermost: when ORIGIN_AUTH is set, only the proxy that sends it is answered, the health check excepted
+    # (origin_auth.py; on unytics.io, the Cloudflare Worker: the address of Cloud Run serves nothing)
+    app.add_middleware(OriginAuth, secret=origin_auth, open_paths=["/health"])
     return app
 
 

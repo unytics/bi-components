@@ -9,6 +9,11 @@
 # Then checks them on unytics.io in Chromium, through the Cloudflare Worker that routes unytics.io to them
 # (cloudflare/worker.js, deployed by unytics/terraform, not here).
 #
+# Only through the Worker: unytics/terraform generates the secret bi-components-runtime-origin-auth (Secret Manager), gives
+# it to the Worker, which sends it in X-Origin-Auth, then writes the repository secret ORIGIN_AUTH_SECRET (its name, not
+# its value) once the Worker sends it. Only then are the services given it (ORIGIN_AUTH): from then on they refuse any
+# request that does not come from the Worker (docs/examples/server/origin_auth.py, docs/examples/ai-sdk/proxy.ts).
+#
 # Same Google Cloud project, secrets and service accounts as deploy-streamlit-and-cube.yml: see README.md in this folder.
 # Authentication uses Workload Identity Federation: no key is stored in GitHub.
 name: Deploy example apps
@@ -108,15 +113,23 @@ jobs:
           DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
           DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
           DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
+          ORIGIN_AUTH_SECRET: ${{ secrets.ORIGIN_AUTH_SECRET }}
           DBT_SL_TOKEN_SECRET: bi-components-runtime-dbt-sl-token
         run: |
           # Does the secret of Secret Manager have an enabled version? (its metadata only, never its value)
           has_version() { [ -n "$(gcloud secrets versions list "$1" --project "$PROJECT_ID" --filter 'state:ENABLED' --limit 1 --format 'value(name)' 2>/dev/null)" ]; }
+          # Only through the Worker: ORIGIN_AUTH, once unytics/terraform has written ORIGIN_AUTH_SECRET (see the top)
+          origin_auth=""
+          if [ -n "$ORIGIN_AUTH_SECRET" ]; then
+            origin_auth="ORIGIN_AUTH=$ORIGIN_AUTH_SECRET:latest"
+          else
+            echo "::notice::No ORIGIN_AUTH_SECRET yet (unytics/terraform): the services also answer calls made straight to Cloud Run"
+          fi
           more=""
-          secrets=()
+          dbt_secret=""
           if [ -n "$DBT_SL_ENVIRONMENT_ID" ] && has_version "$DBT_SL_TOKEN_SECRET"; then
             more="|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
-            secrets=(--update-secrets "DBT_SL_TOKEN=$DBT_SL_TOKEN_SECRET:latest")
+            dbt_secret="DBT_SL_TOKEN=$DBT_SL_TOKEN_SECRET:latest"
             echo "The dbt Semantic Layer is on in the playground (token from Secret Manager)"
           elif [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
             more="|DBT_SL_TOKEN=$DBT_SL_TOKEN|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
@@ -137,13 +150,18 @@ jobs:
               --min-instances 0 --max-instances "$max" --timeout 60 \
               --quiet "$@"
           }
-          deploy "$AI_SDK_SERVICE" ai-sdk 2
+          # The secrets of each service, from Secret Manager, in one --update-secrets (none: no flag)
+          server_secrets=$(printf '%s,%s' "$origin_auth" "$dbt_secret" | sed 's/^,//; s/,$//')
+          deploy "$AI_SDK_SERVICE" ai-sdk 2 ${origin_auth:+--update-secrets "$origin_auth"}
           deploy "$SERVER_SERVICE" server 1 \
             --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
-            "${secrets[@]}"
+            ${server_secrets:+--update-secrets "$server_secrets"}
 
-      # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
+      # Each service, through the Worker on unytics.io, as visitors call it: a new revision takes a while to start (up
+      # to 3 minutes). Then, at its Cloud Run address, with ORIGIN_AUTH: a call without the header of the Worker is refused.
       - name: Check the services
+        env:
+          ORIGIN_AUTH_SECRET: ${{ secrets.ORIGIN_AUTH_SECRET }}
         run: |
           origin() { gcloud run services describe "$1" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)' 2>/dev/null || true; }
           wait_for() {  # what, expected text, curl arguments...
@@ -157,13 +175,21 @@ jobs:
             echo "$what did not answer in 3 minutes"; return 1
           }
           query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
-          url="$(origin "$AI_SDK_SERVICE")$AI_SDK_PATH"
+          url="$SITE$AI_SDK_PATH"
           wait_for "$AI_SDK_SERVICE: the page" 'Recorded answers' "$url"
           wait_for "$AI_SDK_SERVICE: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
-          wait_for "$SERVER_SERVICE: the playground" '"engines"' "$(origin "$SERVER_SERVICE")$PLAYGROUND_PATH/api/config"
+          wait_for "$SERVER_SERVICE: the playground" '"engines"' "$SITE$PLAYGROUND_PATH/api/config"
           wait_for "$SERVER_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \
-            "$(origin "$SERVER_SERVICE")$MCP_APP_PATH"
+            "$SITE$MCP_APP_PATH"
+          if [ -n "$ORIGIN_AUTH_SECRET" ]; then
+            for target in "$AI_SDK_SERVICE $AI_SDK_PATH/api/queries" "$SERVER_SERVICE $PLAYGROUND_PATH/api/config" "$SERVER_SERVICE $MCP_APP_PATH"; do
+              set -- $target
+              status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST -H 'content-type: application/json' --data "$query" "$(origin "$1")$2" || true)
+              echo "$1 at its Cloud Run address, $2 without the header of the Worker: HTTP $status"
+              [ "$status" = 403 ] || { echo "::error::$1 answers calls that do not come from the Worker (HTTP $status, 403 expected)"; exit 1; }
+            done
+          fi
 
       # Answers kept by Cloudflare before the Worker bypassed its cache (or by any rule that still caches them) would
       # be served instead of the new services for up to 2 hours. A fetch() from the Worker is cached under the URL
