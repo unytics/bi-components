@@ -86,7 +86,7 @@
   <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
   
 
-    <meta name="bi-components-libraries" content="../assets/bi-components/17e2ee309cf1/">
+    <meta name="bi-components-libraries" content="../assets/bi-components/ecc4271976a4/">
 </head>
   
   
@@ -5142,7 +5142,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 <tr>
 <td><code>default</code></td>
-<td>The period at start: a preset (<code>default="last_month"</code>) or two dates (<code>default="2026-06-01, 2026-11-29"</code>).</td>
+<td>The period at start: a preset (<code>default="last_month"</code>) or two dates (<code>default="2026-06-01, 2026-11-29"</code>). A preset that <code>presets</code> leaves out is added at the end of the list, so the list shows it rather than « Custom ».</td>
 </tr>
 <tr>
 <td><code>required</code></td>
@@ -5184,7 +5184,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 </tr>
 </tbody>
 </table>
-<p>Dates are days in UTC, from <code>max</code> or from today. A word that is not a preset is left out of the list, with a warning in the console.</p>
+<p>Dates are days in UTC, from <code>max</code> or from today. A word that is not a preset is left out of the list, with a warning in the console; the validator reports it, and a <code>default</code> that is neither a preset nor two dates (<code>invalid-value</code>).</p>
 </details>
 <h3 id="dimension-filter">Dimension filter<a class="headerlink" href="#dimension-filter" title="Permanent link">¶</a></h3>
 <p><code>&lt;value-filter&gt;</code> filters one dimension: buttons (<code>type="segmented"</code>), a list (<code>type="select"</code>, with <code>multiple</code> for several values) or a checkbox (<code>type="toggle"</code>); a number between two bounds (<code>type="range"</code>) or a text the values contain (<code>type="text"</code>). A long list takes <code>searchable</code>, and a list can follow another filter with <code>depends-on</code>.</p>
@@ -6127,7 +6127,7 @@ for <span class="p">&lt;</span><span class="nt">inline-value</span> <span class=
 <li><strong>It is read by screen readers</strong>: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See <a href="../guides/customization/#accessibility">Accessibility</a>.</li>
 </ul>
 <p>When no component fits, write the chart yourself: <a href="../guides/custom-charts/">Custom charts and scripts</a>.</p>
-<script type="module" src="../assets/bi-components/17e2ee309cf1/bi-components.js"></script>
+<script type="module" src="../assets/bi-components/ecc4271976a4/bi-components.js"></script>
 
 
 
