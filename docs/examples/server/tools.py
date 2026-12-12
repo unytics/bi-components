@@ -49,7 +49,7 @@ EXTRACT_ROWS = 20               # the rows the model reads
 MAX_HTML = 200_000
 MAX_QUERIES = 100
 MAX_BATCH_BYTES = 1024 * 1024   # the answers of one batch, as JSON
-MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component")
+MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
 VERSION = library_version()     # the version of the library of this server: dist/ and the package are one build
 
 
@@ -281,7 +281,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
         # Only the server writes the entries of state: any written in the HTML is removed, and said
         written = without_state(html)
         removed = written != html
-        checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, frozen_only=True)
+        checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, frozen_only=True, figures=True)
         problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
         cited = cited_results(written)
         entries: dict[str, dict] = {}
@@ -351,7 +351,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
         if not isinstance(html, str) or not html.strip() or len(html) > MAX_HTML:
             return refused(f"html must be the HTML of the artifact, of at most {MAX_HTML} characters.")
         written = without_state(html)
-        checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views)
+        checked = validate_dashboard(written, setup="sandbox", capabilities=engine.capabilities, measures=measures, views=views, figures=True)
         problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
         if problems:
             return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(problem_lines(problems)))

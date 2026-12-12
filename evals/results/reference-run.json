@@ -2,51 +2,51 @@
   "summary": {
     "model": "reference-run",
     "set": "public",
-    "cases": 56,
-    "valid": 56,
-    "correct": 56,
+    "cases": 60,
+    "valid": 60,
+    "correct": 60,
     "correctness": 1,
-    "rendered_without_error": 56,
-    "prompt_tokens": 4776,
-    "answer_tokens": 62,
+    "rendered_without_error": 60,
+    "prompt_tokens": 5031,
+    "answer_tokens": 64,
     "by_lang": {
       "en": {
-        "cases": 41,
-        "valid": 41,
-        "correct": 41,
+        "cases": 44,
+        "valid": 44,
+        "correct": 44,
         "correctness": 1,
-        "rendered_without_error": 41,
-        "prompt_tokens": 4776,
-        "answer_tokens": 60
+        "rendered_without_error": 44,
+        "prompt_tokens": 5030,
+        "answer_tokens": 63
       },
       "fr": {
-        "cases": 15,
-        "valid": 15,
-        "correct": 15,
+        "cases": 16,
+        "valid": 16,
+        "correct": 16,
         "correctness": 1,
-        "rendered_without_error": 15,
-        "prompt_tokens": 4777,
-        "answer_tokens": 67
+        "rendered_without_error": 16,
+        "prompt_tokens": 5031,
+        "answer_tokens": 68
       }
     },
     "by_level": {
       "hard": {
-        "cases": 19,
-        "valid": 19,
-        "correct": 19,
+        "cases": 20,
+        "valid": 20,
+        "correct": 20,
         "correctness": 1,
-        "rendered_without_error": 19,
-        "prompt_tokens": 4782,
-        "answer_tokens": 93
+        "rendered_without_error": 20,
+        "prompt_tokens": 5036,
+        "answer_tokens": 94
       },
       "medium": {
-        "cases": 21,
-        "valid": 21,
-        "correct": 21,
+        "cases": 24,
+        "valid": 24,
+        "correct": 24,
         "correctness": 1,
-        "rendered_without_error": 21,
-        "prompt_tokens": 4774,
-        "answer_tokens": 54
+        "rendered_without_error": 24,
+        "prompt_tokens": 5029,
+        "answer_tokens": 59
       },
       "simple": {
         "cases": 16,
@@ -54,7 +54,7 @@
         "correct": 16,
         "correctness": 1,
         "rendered_without_error": 16,
-        "prompt_tokens": 4772,
+        "prompt_tokens": 5026,
         "answer_tokens": 35
       }
     }
@@ -89,9 +89,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19078,
+      "prompt_chars": 20095,
       "answer_chars": 83,
-      "prompt_tokens": 4770,
+      "prompt_tokens": 5024,
       "answer_tokens": 21
     },
     {
@@ -124,9 +124,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19089,
+      "prompt_chars": 20106,
       "answer_chars": 167,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5027,
       "answer_tokens": 42
     },
     {
@@ -158,9 +158,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19083,
+      "prompt_chars": 20100,
       "answer_chars": 103,
-      "prompt_tokens": 4771,
+      "prompt_tokens": 5025,
       "answer_tokens": 26
     },
     {
@@ -193,9 +193,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19089,
+      "prompt_chars": 20106,
       "answer_chars": 165,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5027,
       "answer_tokens": 42
     },
     {
@@ -227,9 +227,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19096,
+      "prompt_chars": 20113,
       "answer_chars": 107,
-      "prompt_tokens": 4774,
+      "prompt_tokens": 5029,
       "answer_tokens": 27
     },
     {
@@ -265,9 +265,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19069,
+      "prompt_chars": 20086,
       "answer_chars": 133,
-      "prompt_tokens": 4768,
+      "prompt_tokens": 5022,
       "answer_tokens": 34
     },
     {
@@ -303,9 +303,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19076,
+      "prompt_chars": 20093,
       "answer_chars": 131,
-      "prompt_tokens": 4769,
+      "prompt_tokens": 5024,
       "answer_tokens": 33
     },
     {
@@ -341,9 +341,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19099,
+      "prompt_chars": 20116,
       "answer_chars": 137,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5029,
       "answer_tokens": 35
     },
     {
@@ -376,9 +376,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19087,
+      "prompt_chars": 20104,
       "answer_chars": 105,
-      "prompt_tokens": 4772,
+      "prompt_tokens": 5026,
       "answer_tokens": 27
     },
     {
@@ -411,9 +411,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19072,
+      "prompt_chars": 20089,
       "answer_chars": 114,
-      "prompt_tokens": 4768,
+      "prompt_tokens": 5023,
       "answer_tokens": 29
     },
     {
@@ -462,9 +462,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19101,
+      "prompt_chars": 20118,
       "answer_chars": 341,
-      "prompt_tokens": 4776,
+      "prompt_tokens": 5030,
       "answer_tokens": 86
     },
     {
@@ -501,9 +501,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19077,
+      "prompt_chars": 20094,
       "answer_chars": 159,
-      "prompt_tokens": 4770,
+      "prompt_tokens": 5024,
       "answer_tokens": 40
     },
     {
@@ -539,9 +539,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19087,
+      "prompt_chars": 20104,
       "answer_chars": 151,
-      "prompt_tokens": 4772,
+      "prompt_tokens": 5026,
       "answer_tokens": 38
     },
     {
@@ -578,9 +578,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19087,
+      "prompt_chars": 20104,
       "answer_chars": 194,
-      "prompt_tokens": 4772,
+      "prompt_tokens": 5026,
       "answer_tokens": 49
     },
     {
@@ -620,9 +620,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19087,
+      "prompt_chars": 20104,
       "answer_chars": 182,
-      "prompt_tokens": 4772,
+      "prompt_tokens": 5026,
       "answer_tokens": 46
     },
     {
@@ -658,9 +658,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19109,
+      "prompt_chars": 20126,
       "answer_chars": 166,
-      "prompt_tokens": 4778,
+      "prompt_tokens": 5032,
       "answer_tokens": 42
     },
     {
@@ -701,9 +701,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19081,
+      "prompt_chars": 20098,
       "answer_chars": 184,
-      "prompt_tokens": 4771,
+      "prompt_tokens": 5025,
       "answer_tokens": 46
     },
     {
@@ -736,9 +736,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19107,
+      "prompt_chars": 20124,
       "answer_chars": 146,
-      "prompt_tokens": 4777,
+      "prompt_tokens": 5031,
       "answer_tokens": 37
     },
     {
@@ -773,9 +773,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19099,
+      "prompt_chars": 20116,
       "answer_chars": 218,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5029,
       "answer_tokens": 55
     },
     {
@@ -821,9 +821,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19081,
+      "prompt_chars": 20098,
       "answer_chars": 238,
-      "prompt_tokens": 4771,
+      "prompt_tokens": 5025,
       "answer_tokens": 60
     },
     {
@@ -868,9 +868,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19107,
+      "prompt_chars": 20124,
       "answer_chars": 170,
-      "prompt_tokens": 4777,
+      "prompt_tokens": 5031,
       "answer_tokens": 43
     },
     {
@@ -904,9 +904,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19108,
+      "prompt_chars": 20125,
       "answer_chars": 249,
-      "prompt_tokens": 4777,
+      "prompt_tokens": 5032,
       "answer_tokens": 63
     },
     {
@@ -939,9 +939,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19070,
+      "prompt_chars": 20087,
       "answer_chars": 121,
-      "prompt_tokens": 4768,
+      "prompt_tokens": 5022,
       "answer_tokens": 31
     },
     {
@@ -981,9 +981,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19103,
+      "prompt_chars": 20120,
       "answer_chars": 167,
-      "prompt_tokens": 4776,
+      "prompt_tokens": 5030,
       "answer_tokens": 42
     },
     {
@@ -1019,9 +1019,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19083,
+      "prompt_chars": 20100,
       "answer_chars": 154,
-      "prompt_tokens": 4771,
+      "prompt_tokens": 5025,
       "answer_tokens": 39
     },
     {
@@ -1077,9 +1077,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19089,
+      "prompt_chars": 20106,
       "answer_chars": 271,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5027,
       "answer_tokens": 68
     },
     {
@@ -1167,9 +1167,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19119,
+      "prompt_chars": 20136,
       "answer_chars": 548,
-      "prompt_tokens": 4780,
+      "prompt_tokens": 5034,
       "answer_tokens": 137
     },
     {
@@ -1228,9 +1228,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19123,
+      "prompt_chars": 20140,
       "answer_chars": 375,
-      "prompt_tokens": 4781,
+      "prompt_tokens": 5035,
       "answer_tokens": 94
     },
     {
@@ -1276,9 +1276,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19121,
+      "prompt_chars": 20138,
       "answer_chars": 269,
-      "prompt_tokens": 4781,
+      "prompt_tokens": 5035,
       "answer_tokens": 68
     },
     {
@@ -1312,9 +1312,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19092,
+      "prompt_chars": 20109,
       "answer_chars": 196,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5028,
       "answer_tokens": 49
     },
     {
@@ -1350,9 +1350,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19114,
+      "prompt_chars": 20131,
       "answer_chars": 197,
-      "prompt_tokens": 4779,
+      "prompt_tokens": 5033,
       "answer_tokens": 50
     },
     {
@@ -1444,9 +1444,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19167,
+      "prompt_chars": 20184,
       "answer_chars": 625,
-      "prompt_tokens": 4792,
+      "prompt_tokens": 5046,
       "answer_tokens": 157
     },
     {
@@ -1484,9 +1484,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19100,
+      "prompt_chars": 20117,
       "answer_chars": 209,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5030,
       "answer_tokens": 53
     },
     {
@@ -1543,9 +1543,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19101,
+      "prompt_chars": 20118,
       "answer_chars": 278,
-      "prompt_tokens": 4776,
+      "prompt_tokens": 5030,
       "answer_tokens": 70
     },
     {
@@ -1591,9 +1591,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19099,
+      "prompt_chars": 20116,
       "answer_chars": 235,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5029,
       "answer_tokens": 59
     },
     {
@@ -1655,9 +1655,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19158,
+      "prompt_chars": 20175,
       "answer_chars": 542,
-      "prompt_tokens": 4790,
+      "prompt_tokens": 5044,
       "answer_tokens": 136
     },
     {
@@ -1707,9 +1707,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19107,
+      "prompt_chars": 20124,
       "answer_chars": 279,
-      "prompt_tokens": 4777,
+      "prompt_tokens": 5031,
       "answer_tokens": 70
     },
     {
@@ -1783,9 +1783,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19192,
+      "prompt_chars": 20209,
       "answer_chars": 601,
-      "prompt_tokens": 4798,
+      "prompt_tokens": 5053,
       "answer_tokens": 151
     },
     {
@@ -1833,9 +1833,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19099,
+      "prompt_chars": 20116,
       "answer_chars": 267,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5029,
       "answer_tokens": 67
     },
     {
@@ -1920,9 +1920,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19175,
+      "prompt_chars": 20192,
       "answer_chars": 536,
-      "prompt_tokens": 4794,
+      "prompt_tokens": 5048,
       "answer_tokens": 134
     },
     {
@@ -1967,10 +1967,181 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19106,
+      "prompt_chars": 20123,
       "answer_chars": 249,
-      "prompt_tokens": 4777,
+      "prompt_tokens": 5031,
       "answer_tokens": 63
+    },
+    {
+      "id": "en-42",
+      "lang": "en",
+      "level": "medium",
+      "question": "A weekly summary with a short commentary on revenue and orders",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue period 2026-11-23..2026-11-29",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "orders period 2026-11-23..2026-11-29",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "commentary with revenue, orders",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "revenue",
+            "orders"
+          ],
+          "comparison": "prev_period"
+        },
+        {
+          "measures": [
+            "revenue",
+            "orders"
+          ],
+          "comparison": "prev_period",
+          "period": "2026-11-23..2026-11-29"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 20130,
+      "answer_chars": 431,
+      "prompt_tokens": 5033,
+      "answer_tokens": 108
+    },
+    {
+      "id": "en-43",
+      "lang": "en",
+      "level": "hard",
+      "question": "Explain in two bullet points what drove last month's revenue, by channel",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue by channel period 2026-11-01..2026-11-30",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "commentary with revenue",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 4,
+      "sent": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "period": "2026-11-01..2026-11-30",
+          "sort": "channel asc"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "comparison": "prev_period",
+          "period": "2026-11-01..2026-11-30"
+        },
+        {
+          "measures": [
+            "web_share"
+          ],
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 20140,
+      "answer_chars": 427,
+      "prompt_tokens": 5035,
+      "answer_tokens": 107
+    },
+    {
+      "id": "en-44",
+      "lang": "en",
+      "level": "medium",
+      "question": "A Slack message with key figures and one paragraph of comment",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "revenue",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "orders",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "output slack",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "commentary with revenue",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 1,
+      "sent": [
+        {
+          "measures": [
+            "revenue",
+            "orders",
+            "avg_order_value"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 20129,
+      "answer_chars": 366,
+      "prompt_tokens": 5033,
+      "answer_tokens": 92
     },
     {
       "id": "fr-01",
@@ -2001,9 +2172,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19089,
+      "prompt_chars": 20106,
       "answer_chars": 105,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5027,
       "answer_tokens": 27
     },
     {
@@ -2036,9 +2207,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19089,
+      "prompt_chars": 20106,
       "answer_chars": 202,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5027,
       "answer_tokens": 51
     },
     {
@@ -2074,9 +2245,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19078,
+      "prompt_chars": 20095,
       "answer_chars": 151,
-      "prompt_tokens": 4770,
+      "prompt_tokens": 5024,
       "answer_tokens": 38
     },
     {
@@ -2109,9 +2280,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19092,
+      "prompt_chars": 20109,
       "answer_chars": 144,
-      "prompt_tokens": 4773,
+      "prompt_tokens": 5028,
       "answer_tokens": 36
     },
     {
@@ -2147,9 +2318,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19073,
+      "prompt_chars": 20090,
       "answer_chars": 133,
-      "prompt_tokens": 4769,
+      "prompt_tokens": 5023,
       "answer_tokens": 34
     },
     {
@@ -2198,9 +2369,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19120,
+      "prompt_chars": 20137,
       "answer_chars": 413,
-      "prompt_tokens": 4780,
+      "prompt_tokens": 5035,
       "answer_tokens": 104
     },
     {
@@ -2237,9 +2408,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19096,
+      "prompt_chars": 20113,
       "answer_chars": 186,
-      "prompt_tokens": 4774,
+      "prompt_tokens": 5029,
       "answer_tokens": 47
     },
     {
@@ -2275,9 +2446,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19099,
+      "prompt_chars": 20116,
       "answer_chars": 179,
-      "prompt_tokens": 4775,
+      "prompt_tokens": 5029,
       "answer_tokens": 45
     },
     {
@@ -2317,9 +2488,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19096,
+      "prompt_chars": 20113,
       "answer_chars": 227,
-      "prompt_tokens": 4774,
+      "prompt_tokens": 5029,
       "answer_tokens": 57
     },
     {
@@ -2373,9 +2544,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19093,
+      "prompt_chars": 20110,
       "answer_chars": 265,
-      "prompt_tokens": 4774,
+      "prompt_tokens": 5028,
       "answer_tokens": 67
     },
     {
@@ -2423,9 +2594,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19109,
+      "prompt_chars": 20126,
       "answer_chars": 265,
-      "prompt_tokens": 4778,
+      "prompt_tokens": 5032,
       "answer_tokens": 67
     },
     {
@@ -2473,9 +2644,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19130,
+      "prompt_chars": 20147,
       "answer_chars": 302,
-      "prompt_tokens": 4783,
+      "prompt_tokens": 5037,
       "answer_tokens": 76
     },
     {
@@ -2519,9 +2690,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19111,
+      "prompt_chars": 20128,
       "answer_chars": 180,
-      "prompt_tokens": 4778,
+      "prompt_tokens": 5032,
       "answer_tokens": 45
     },
     {
@@ -2586,9 +2757,9 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19122,
+      "prompt_chars": 20139,
       "answer_chars": 418,
-      "prompt_tokens": 4781,
+      "prompt_tokens": 5035,
       "answer_tokens": 105
     },
     {
@@ -2701,10 +2872,55 @@
       ],
       "refused": [],
       "render_errors": [],
-      "prompt_chars": 19194,
+      "prompt_chars": 20211,
       "answer_chars": 824,
-      "prompt_tokens": 4799,
+      "prompt_tokens": 5053,
       "answer_tokens": 206
+    },
+    {
+      "id": "fr-16",
+      "lang": "fr",
+      "level": "medium",
+      "question": "Commentaire en français sur le panier moyen et son évolution sur un an",
+      "answered": true,
+      "valid": true,
+      "errors": [],
+      "warnings": 0,
+      "rendered": true,
+      "correctness": 1,
+      "correct": true,
+      "expected": [
+        {
+          "label": "avg_order_value compare year",
+          "score": 1,
+          "missed": []
+        },
+        {
+          "label": "commentary with avg_order_value",
+          "score": 1,
+          "missed": []
+        }
+      ],
+      "queries": 2,
+      "sent": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "comparison": "yoy"
+        },
+        {
+          "measures": [
+            "avg_order_value"
+          ]
+        }
+      ],
+      "refused": [],
+      "render_errors": [],
+      "prompt_chars": 20138,
+      "answer_chars": 329,
+      "prompt_tokens": 5035,
+      "answer_tokens": 83
     }
   ]
 }

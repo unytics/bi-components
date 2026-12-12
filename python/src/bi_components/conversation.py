@@ -35,10 +35,12 @@ Answer with one or two plain sentences, then ONE block of HTML in ```html fences
 - The HTML is a fragment: no <html>, <head> or <body>. It runs in a sandboxed frame that loads nothing: no external script, style, image or font.
 - Use only the names of the data dictionary below. Any other measure or dimension is refused.
 - Keep each chart to one or two measures.
-- When asked to change the dashboard, answer with the whole dashboard again."""
+- When asked to change the dashboard, answer with the whole dashboard again.
+- When you comment on figures, write a <bi-markdown> after the components it comments on, with a <bi-value> for every figure: never type a number you read in the text."""
 
 # The warnings that are mistakes when a model writes the page: it has no elements or attributes of its own
-MODEL_WARNINGS = ("unknown-tag", "unknown-attribute")
+# (markdown-figure: a figure typed in the text of a <bi-markdown>, which a <bi-value> would compute)
+MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "markdown-figure")
 MAX_PROBLEMS = 20
 NO_HTML = {"code": "no-html", "line": None, "message": "The answer has no HTML block."}
 _BLOCK = re.compile(r"```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|\Z)")

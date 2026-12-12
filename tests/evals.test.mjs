@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   evalPrompt, extractDashboard, describeSentQuery, fieldMatches, matchQuery, scoreQueries, clipPeriod,
-  checkCase, caseResult, summary, markdownTable, regressions, approximateTokens, scoreOutputs,
+  checkCase, caseResult, summary, markdownTable, regressions, approximateTokens, scoreOutputs, scoreMarkdown,
 } from '../src/evals.js';
 import { loadSuite } from '../bin/eval.mjs';
 import { validateDashboard } from '../src/validate.js';
@@ -172,6 +172,22 @@ ${outputs}`;
   assert.deepEqual(row.expected[1], { label: 'output chat', score: 0, missed: ['declared', 'accepted'] });
 });
 
+test('the expected commentary of a case: a valid <bi-markdown>, its values, no figure typed by hand', () => {
+  const expect = { markdown: { values: [{ measure: 'revenue', compare: 'year' }, { measure: 'orders' }], typedFigures: 0 } };
+  const good = scoreMarkdown(expect, '<score-card measure="revenue"></score-card>\n<bi-markdown>\n## Sales\n\nRevenue: <bi-value measure="revenue" compare="year"></bi-value>, from <bi-value measure="orders"></bi-value> orders in 2026.\n</bi-markdown>');
+  assert.equal(good.score, 1);
+  assert.deepEqual(good.expected.map((item) => item.label), ['commentary with revenue, orders']);
+  // Typed figures, a value without its comparison, a value written outside the text
+  const bad = scoreMarkdown(expect, '<bi-markdown>Revenue: €851,204, <bi-value measure="revenue"></bi-value>.</bi-markdown><p><bi-value measure="orders"></bi-value></p>');
+  assert.deepEqual(bad.expected[0].missed, ['bi-value revenue compare year', 'bi-value orders', 'at most 0 typed figures']);
+  assert.equal(bad.score, 0.25);
+  // No block, or a block the validator refuses (an element inside)
+  assert.equal(scoreMarkdown(expect, '<p>Revenue</p>').score, 0.25);
+  assert.deepEqual(scoreMarkdown({ markdown: {} }, '<bi-markdown><b>x</b></bi-markdown>').expected[0].missed, ['bi-markdown']);
+  assert.deepEqual(scoreMarkdown({}, '<h1>x</h1>'), { score: 1, expected: [] });
+  assert.deepEqual(checkCase({ id: 'x', question: 'q', expect: { queries: [{ measures: ['revenue'] }], markdown: { value: [] } } }), ['case x, expect.markdown: unknown field value. The fields are: values, typedFigures']);
+});
+
 test('the results of a run: a line per case, a summary, a Markdown table, and the regressions', () => {
   const testCase = { id: 'en-01', lang: 'en', level: 'simple', question: 'Revenue?', expect: { queries: [{ measures: ['revenue'], dimensions: [] }] } };
   const good = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: 'x'.repeat(400), answer: 'y'.repeat(41), validation: { errors: [], warnings: [] }, queries: [{ metrics: ['revenue'] }] });
@@ -202,11 +218,13 @@ test('the results of a run: a line per case, a summary, a Markdown table, and th
   assert.equal(approximateTokens(''), 0);
 });
 
-test('the public set: 56 cases, 41 in English and 15 in French, each with a recorded answer', () => {
+test('the public set: 60 cases, 44 in English and 16 in French, each with a recorded answer', () => {
   const set = loadSuite(PUBLIC);
-  assert.equal(set.cases.length, 56);
-  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 41);
-  assert.equal(set.cases.filter((item) => item.lang === 'fr').length, 15);
+  assert.equal(set.cases.length, 60);
+  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 44);
+  assert.equal(set.cases.filter((item) => item.lang === 'fr').length, 16);
+  assert.equal(set.cases.filter((item) => item.expect.markdown).length, 4);
+  assert.match(set.system, /<bi-markdown> after the components it comments on, with a <bi-value> for every figure/);
   for (const testCase of set.cases) {
     assert.ok(existsSync(path.join(ANSWERS, `${testCase.id}.html`)), `no recorded answer for ${testCase.id}`);
   }

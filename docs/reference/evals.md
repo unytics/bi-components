@@ -27,7 +27,7 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 | en-12 | yes | 0.50 | revenue by country sort revenue desc limit 5 [sort, limit] |
 ```
 
-`evals/public` is a set of 56 questions in the repository (not in the npm package): [the public set](#the-public-set).
+`evals/public` is a set of 60 questions in the repository (not in the npm package): [the public set](#the-public-set).
 
 For each question, the runner:
 
@@ -169,6 +169,12 @@ A case about [outputs](outputs.md) (an email, a Teams card...) adds `expect.outp
 "outputs": [{ "kind": "email", "attach": ["xlsx"], "without": ["data-table"] }, { "kind": "teams" }]
 ```
 
+A case that asks for a commentary adds `expect.markdown`, read from the HTML too: a `<bi-markdown>` the validator accepts, a `<bi-value>` in it for each of `values` (its `measure`, and its `compare` when given), and at most `typedFigures` figures typed by hand in its text (the warning `markdown-figure` of the validator). It is one more expected item, scored as the share of its checks that pass.
+
+``` json
+"markdown": { "values": [{ "measure": "avg_order_value", "compare": "year" }], "typedFigures": 0 }
+```
+
 To write the expected queries of a new case, write a right dashboard for it, run it with `--json`, and read `sent`: the queries the page sent, in the words of the cases.
 
 ``` bash
@@ -177,7 +183,7 @@ npx bi-components eval evals/public --answers my-answers --only en-26 --json
 
 ### The public set
 
-`evals/public` has 56 questions on the sample orders of this site (`docs/examples/data`): 41 in English and 15 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`). Four ask for [outputs](outputs.md): a Teams card and an email with the Excel file (`en-38`), a Slack summary (`en-39`), an email without the detailed table (`en-40`), a Google Chat card (`en-41`).
+`evals/public` has 60 questions on the sample orders of this site (`docs/examples/data`): 44 in English and 16 in French, from one key figure ("What was our total revenue?") to a comparison with last year, a top N, a period, two filters and a breakdown over time ("Monthly orders from new customers in 2026, compared with the year before"). Two ask for a layout: three tabs (`en-36`) and two charts side by side (`en-37`). Four ask for [outputs](outputs.md): a Teams card and an email with the Excel file (`en-38`), a Slack summary (`en-39`), an email without the detailed table (`en-40`), a Google Chat card (`en-41`). Four ask for a commentary, a [`<bi-markdown>`](../components.md#text) with its figures as `<bi-value>`: a weekly summary (`en-42`), two bullet points on what drove revenue (`en-43`), a Slack message with one paragraph (`en-44`), and a comment in French on the average order over a year (`fr-16`).
 
 Two baselines check the set and the runner. They are not a benchmark of a model:
 

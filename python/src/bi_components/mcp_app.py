@@ -127,6 +127,8 @@ def rules_text() -> str:
         "- No where attribute, no external script, style, image or font.",
         "- The tags in reading order, no CSS and no class: the frame lays them out. <bi-row> puts its children side by",
         "  side; <tab-group> holds <section>s, one tab each, named by their first <h2>.",
+        "- To comment on what the figures mean, write a <bi-markdown> after the components it comments on, with a",
+        "  <bi-value> for every figure (it computes it), never a number typed in the text. The server warns of one.",
     ])
 
 

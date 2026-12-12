@@ -171,7 +171,8 @@ export function loadSuite(dir) {
       contexts.set(measuresFile, {
         measures,
         system: evalPrompt(template, { reference, dictionary: measuresText(measures), today }),
-        validation: { setup: suite.setup || 'sandbox', dictionary: measuresDictionary(measures), capabilities },
+        // figures: a figure typed in a commentary is a warning, as in a conversation
+        validation: { setup: suite.setup || 'sandbox', dictionary: measuresDictionary(measures), capabilities, figures: true },
       });
     }
     return contexts.get(measuresFile);

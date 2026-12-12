@@ -1,0 +1,11 @@
+<h1>Last week</h1>
+<period-filter default="last_week"></period-filter>
+<bi-row>
+  <score-card measure="revenue" compare="previous"></score-card>
+  <score-card measure="orders" compare="previous"></score-card>
+</bi-row>
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value measure="revenue" compare="previous"></bi-value>** over the week, from <bi-value measure="orders" compare="previous"></bi-value> orders.
+</bi-markdown>
