@@ -113,14 +113,27 @@ jobs:
 
       # Cube on the public sample orders. Its secret signs the tokens Cube accepts. The page examples/cube/ embeds a
       # long-lived token signed with the example's public secret (dev-secret-for-the-example): that is acceptable
-      # only because the data is the public sample orders. CUBE_API_SECRET (a repository secret, if one is set)
-      # replaces it, and then docs/examples/cube.md needs a token signed with it: the last line checks that Cube
-      # accepts the token of the page, and fails the deploy otherwise.
+      # only because the data is the public sample orders. A real secret replaces it once the secret
+      # bi-components-runtime-cube-api-secret of Secret Manager (created by unytics/terraform, its value added by
+      # hand) has a version: Cloud Run hands it to Cube as CUBEJS_API_SECRET, read by bi-components-runtime, never a
+      # plain variable. Until then, the repository secret CUBE_API_SECRET, if one is set, is still passed as a plain
+      # variable (with a warning). With a real secret, docs/examples/cube.md needs a token signed with it: the last
+      # line checks that Cube accepts the token of the page, and fails the deploy otherwise.
       - name: Deploy Cube to Cloud Run
         env:
           CUBE_API_SECRET: ${{ secrets.CUBE_API_SECRET }}
+          CUBE_API_SECRET_NAME: bi-components-runtime-cube-api-secret
         run: |
-          secret="${CUBE_API_SECRET:-dev-secret-for-the-example}"
+          # Does the secret of Secret Manager have an enabled version? (its metadata only, never its value)
+          if [ -n "$(gcloud secrets versions list "$CUBE_API_SECRET_NAME" --project "$PROJECT_ID" --filter 'state:ENABLED' --limit 1 --format 'value(name)' 2>/dev/null)" ]; then
+            vars="CUBE_BASE_PATH=$CUBE_BASE_PATH"
+            secrets=(--update-secrets "CUBEJS_API_SECRET=$CUBE_API_SECRET_NAME:latest")
+            echo "Cube's secret: from Secret Manager"
+          else
+            [ -z "$CUBE_API_SECRET" ] || echo "::warning::CUBE_API_SECRET passed as a plain variable: add its value to the secret $CUBE_API_SECRET_NAME of Secret Manager, then delete the repository secret CUBE_API_SECRET"
+            vars="CUBEJS_API_SECRET=${CUBE_API_SECRET:-dev-secret-for-the-example},CUBE_BASE_PATH=$CUBE_BASE_PATH"
+            secrets=()
+          fi
           gcloud run deploy "$CUBE_SERVICE" \
             --image "$REGION-docker.pkg.dev/$PROJECT_ID/bi-components/cube:$GITHUB_SHA" \
             --project "$PROJECT_ID" \
@@ -129,7 +142,8 @@ jobs:
             --allow-unauthenticated \
             --cpu 1 --memory 2Gi \
             --min-instances 0 --max-instances 2 --timeout 60 \
-            --set-env-vars "CUBEJS_API_SECRET=$secret,CUBE_BASE_PATH=$CUBE_BASE_PATH" \
+            --set-env-vars "$vars" \
+            "${secrets[@]}" \
             --quiet
           url=$(gcloud run services describe "$CUBE_SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           token=$(grep -o 'token="[^"]*"' docs/examples/cube.md | head -1 | cut -d'"' -f2)

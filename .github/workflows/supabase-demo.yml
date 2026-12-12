@@ -4,17 +4,19 @@
 # sign-ups off. Every step can run again.
 #
 # Runs every week: a free project pauses after 7 days without activity, and this run is its activity and its test.
-# Also on a push to main that touches what it installs, by hand (Actions > Supabase demo > Run workflow), and on a
-# pull request from a branch of this repository that touches it. It is not part of tests.yml: the checks of a pull
+# Also on a push to main that touches what it installs, and by hand (Actions > Supabase demo > Run workflow). Not on
+# pull requests: the job `supabase` of tests.yml tests the same SQL on a local Supabase, and the checks of a pull
 # request never depend on this project.
 #
-# Secrets (Settings > Secrets and variables > Actions), never printed:
-# - SUPABASE_URL: https://<ref>.supabase.co
-# - SUPABASE_ANON_KEY: the publishable key (sb_publishable_...), the one the page has
+# Secrets, never printed:
+# - SUPABASE_URL: https://<ref>.supabase.co (repository secret, public value)
+# - SUPABASE_ANON_KEY: the publishable key (sb_publishable_...), the one the page has (repository secret, public value)
 # - SUPABASE_SERVICE_ROLE_KEY: the secret key (sb_secret_...), for the Auth admin API (job `users` only)
 # - SUPABASE_DB_URL: the connection string of the session pooler (port 5432, user postgres.<ref>) (jobs `install`
 #   and `audit` only)
-# Each job gets only the secrets it needs. See docs/reference/supabase.md#the-live-demo.
+# The last two are secrets of the GitHub environment live-tests, which only main may use (created by
+# unytics/terraform, values added by hand in Settings > Environments > live-tests): a workflow of another branch
+# cannot read them. Each job gets only the secrets it needs. See docs/reference/supabase.md#the-live-demo.
 name: Supabase demo
 
 on:
@@ -23,14 +25,6 @@ on:
     - cron: '17 6 * * 1'   # Mondays, 06:17 UTC
   push:
     branches: [main]
-    paths:
-      - 'sql/supabase/**'
-      - 'docs/examples/supabase/**'
-      - 'src/connectors/supabase.js'
-      - 'scripts/supabase_demo_users.mjs'
-      - 'tests/supabase.demo.live.mjs'
-      - '.github/workflows/supabase-demo.yml'
-  pull_request:
     paths:
       - 'sql/supabase/**'
       - 'docs/examples/supabase/**'
@@ -49,9 +43,11 @@ permissions:
 
 jobs:
   install:
-    # A pull request from a fork has no secrets: nothing to run
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # SUPABASE_DB_URL: main only. No deployment record
+    environment:
+      name: live-tests
+      deployment: false
     timeout-minutes: 10
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -72,6 +68,10 @@ jobs:
   users:
     needs: install
     runs-on: ubuntu-latest
+    # SUPABASE_SERVICE_ROLE_KEY: main only. No deployment record
+    environment:
+      name: live-tests
+      deployment: false
     timeout-minutes: 5
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -87,6 +87,10 @@ jobs:
   audit:
     needs: users
     runs-on: ubuntu-latest
+    # SUPABASE_DB_URL: main only. No deployment record
+    environment:
+      name: live-tests
+      deployment: false
     timeout-minutes: 5
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
