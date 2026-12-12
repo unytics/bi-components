@@ -3547,6 +3547,10 @@
 <td><code>app/bi-components/[file]/route.ts</code></td>
 <td>Serves <code>dist/</code>: the <code>bi-components.js</code> each frame loads, with the CORS header a frame needs</td>
 </tr>
+<tr>
+<td><code>proxy.ts</code></td>
+<td>Optional: with <code>ORIGIN_AUTH</code>, answers only the proxy that sends it in <code>X-Origin-Auth</code> (on unytics.io, the Cloudflare Worker)</td>
+</tr>
 </tbody>
 </table>
 <p><code>tests/bridges_examples.test.mjs</code> checks the schema, a dashboard shown and one refused, the batching, the engine and the recorded answers, without a key. <code>tests/example_apps.live.mjs</code> runs the image in Chromium in CI and after each deploy. A real model was not called.</p>
