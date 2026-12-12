@@ -1,6 +1,6 @@
 # BI Components
 
-> Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.
+> Dashboards as code. Any client writes them, any engine answers them: open-source HTML tags read in a page, an app, Claude, an email, Teams or Slack, answered by your own engine.
 
 ---
 
@@ -9,27 +9,68 @@ Address: https://unytics.io/bi-components/
 
 <div class="hero" markdown>
 <div markdown>
-<span class="hero__eyebrow">Open source · no build step</span>
+<span class="hero__eyebrow">Open source · one script, no build</span>
 
-# <span class="hero__keep">Dashboards on</span> <span class="hero__keep"><em>your</em> metrics engine</span>
+# <span class="hero__keep">Dashboards as code.</span> <span class="hero__keep">Any client <em>writes</em> them,</span> <span class="hero__keep">any engine <em>answers</em> them.</span>
 
-**BI Components** are HTML tags (`<score-card>`, `<bar-chart>`, `<data-table>`) that your apps, your developers and your LLM write. Each tag asks a question; **your engine answers it**, with your definitions, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no metrics to define twice.
+A dashboard is a few HTML tags. Claude, your developers or your app write them; your engine answers each query, with your definitions and the rights of the person looking. The same document is also the email, the Teams card, the Slack message and the Excel file.
 
 <div class="hero__actions" markdown>
-[Open the playground](https://unytics.io/bi-components/examples/playground/){ .md-button .md-button--primary }
+[See one document, every output](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary }
 [Get started](guides/index.md){ .md-button }
 </div>
 
-In Claude or ChatGPT? [Add one connector](guides/claude-chatgpt.md). On public data: [Open Data Analytics](https://opendata.unytics.io).
+In Claude? [Add one connector](guides/claude-chatgpt.md). On public data: [Open Data Analytics](https://opendata.unytics.io).
 </div>
 <a class="hero__shot" href="https://unytics.io/bi-components/examples/playground/" title="Open the playground"><img src="assets/playground.png" alt="The playground: a conversation on the left, the dashboard it produced on the right"></a>
 </div>
 
-<br>
+## One document, every output
+
+<span class="home-badge">New · next release (1.15)</span>
+
+Write the dashboard once, then one output tag per channel. Your server renders them, in Node or in Python, and sends them with its own scheduler and secrets: BI Components never sends.
+
+<div class="outputs-demo" markdown>
+<div markdown>
+
+``` html
+<period-filter default="last_month"></period-filter>
+<score-card id="revenue" measure="revenue" compare="previous"></score-card>
+<bar-chart id="countries" measure="revenue" by="country"></bar-chart>
+<data-table id="detail" by="country, category" measure="revenue" for="xlsx"></data-table>
+
+<output-xlsx id="data" include="#countries, #detail"></output-xlsx>
+<output-email subject="Monthly sales · {period}" include="#revenue, #countries" attach="#data"></output-email>
+<output-teams include="#revenue, #countries"></output-teams>
+<output-slack include="#revenue, #countries"></output-slack>
+<output-chat include="#revenue, #countries"></output-chat>
+```
+
+- **Native in each channel**: charts in Teams and Slack, images in the email, every row in Excel.
+- **Checked before it is sent**: per channel, the validator says what passes and what is refused.
+- **Each recipient's rights**: your engine answers a delivery like any other query.
+
+</div>
+<div class="outputs-demo__shots">
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-complete" title="Open the Dashboard tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-dashboard.jpg#only-light" alt="The dashboard: key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-dashboard-dark.jpg#only-dark" alt="The dashboard: key figures and revenue by country" loading="lazy"></span><span>Dashboard</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-email" title="Open the Email tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-email.jpg#only-light" alt="The email: key figures and a chart image" loading="lazy"><img src="assets/examples/outputs-email-dark.jpg#only-dark" alt="The email: key figures and a chart image" loading="lazy"></span><span>Email</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams" title="Open the Teams tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-teams.jpg#only-light" alt="The Teams card: three key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-teams-dark.jpg#only-dark" alt="The Teams card: three key figures and revenue by country" loading="lazy"></span><span>Teams</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-slack" title="Open the Slack tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-slack.jpg#only-light" alt="The Slack message: key figures and a chart" loading="lazy"><img src="assets/examples/outputs-slack-dark.jpg#only-dark" alt="The Slack message: key figures and a chart" loading="lazy"></span><span>Slack</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-chat" title="Open the Google Chat tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-chat.jpg#only-light" alt="The Google Chat card: key figures and text bars" loading="lazy"><img src="assets/examples/outputs-chat-dark.jpg#only-dark" alt="The Google Chat card: key figures and text bars" loading="lazy"></span><span>Google Chat</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx" title="Open the Excel tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-xlsx.jpg#only-light" alt="The Excel file, drawn as a spreadsheet" loading="lazy"><img src="assets/examples/outputs-xlsx-dark.jpg#only-dark" alt="The Excel file, drawn as a spreadsheet" loading="lazy"></span><span>Excel</span></a>
+</div>
+</div>
+
+[Guide](guides/outputs.md) · [Every output, live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) · [Reference](reference/outputs.md)
+{ .home-links }
+
+*The Teams, Slack and Google Chat previews are approximate: the exact rendering is in each official tool. No scheduler or PDF yet.*
+{ .home-note }
 
 ## A tag asks, your engine answers
 
-The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="year"`. What `revenue` means, how a comparable period is computed, which database runs the query, and what this viewer may see: that stays in your engine.
+The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="year"`. What they mean, which database runs the query and what this viewer may see: that stays in your engine.
 
 === "Result"
 
@@ -86,11 +127,11 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     }
     ```
 
-    Names and values, never a query. Your engine writes the SQL, on the backend it chooses, and answers `{ "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
+    Names and values, never a query: your engine writes the SQL and answers `{ "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
 
 === "On this page"
 
-    This page has no server: the same tags are answered in the browser, from a CSV file and a [file of measures](guides/measures-and-sql.md) next to it.
+    This page has no server: the tags are answered in the browser, from a CSV file and a [file of measures](guides/measures-and-sql.md).
 
     ``` html
     <source-table name="orders" url="orders.csv" date-column="date"
@@ -107,164 +148,62 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
       "dimensions": [{ "name": "country" }, { "name": "channel" }] }
     ```
 
-Click a bar: the rest of the page is filtered. `Ctrl` / `Cmd` + click selects several.
+Click a bar: the rest of the page is filtered.
 
-<br>
+## Any client writes, any engine answers
 
-## Two questions pick your setup
-
-<div class="grid" markdown>
-<figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="440" viewBox="0 0 340 440" role="img" aria-label="Who writes the tags? 1, you: the tags sit in your page. 2, a model or your users: the tags run in a sealed frame of your page, with no network and no access to your page or its cookies; they can only ask your page for figures. 3, a model in Claude or ChatGPT: the sandbox of the client isolates the code, which asks your MCP server for figures.">
-<style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
-.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
-@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
-.dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:18px;font-weight:700}
-.dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted)}
-.dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{font-weight:600}
-.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
-.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
-.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
-.dg .dg-zone{fill:var(--dg-zone);stroke:none}
-.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
-.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
-.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
-.dg .dg-head{fill:currentColor}
-.dg .dg-head.dg-back{fill:var(--dg-cy)}
-.dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
-</style>
-<defs><marker id="who-writes-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
-<text class="dg-q" x="170" y="22" text-anchor="middle">Who writes the tags?</text>
-<text class="dg-title" x="2" y="58">1 · You</text><text class="dg-note" x="2" y="75">the tags sit in your page</text>
-<rect class="dg-box" x="2" y="84" width="336" height="58" rx="8"/><text class="dg-title" x="14" y="118">Your page</text>
-<rect class="dg-yours" x="120" y="96" width="206" height="34" rx="6"/><text class="dg-mono" x="223" y="118" text-anchor="middle">&lt;bar-chart&gt; …</text>
-<text class="dg-title" x="2" y="170">2 · A model or your users</text><text class="dg-note" x="2" y="187">a sealed frame: its code can't reach the</text><text class="dg-note" x="2" y="203">network or your page, only ask for figures</text>
-<rect class="dg-box" x="2" y="214" width="336" height="88" rx="8"/><text class="dg-title" x="14" y="236">Your page</text>
-<rect class="dg-yours dg-untrusted" x="170" y="238" width="156" height="34" rx="6"/><text class="dg-mono" x="248" y="260" text-anchor="middle">&lt;bar-chart&gt; …</text>
-<path class="dg-arrow" d="M168 262H22" marker-end="url(#who-writes-a)"/><text class="dg-note" x="94" y="255" text-anchor="middle">asks for figures</text>
-<text class="dg-note" x="248" y="292" text-anchor="middle">no network, no cookies</text>
-<text class="dg-title" x="2" y="330">3 · A model, in Claude or ChatGPT</text><text class="dg-note" x="2" y="347">the client's sandbox isolates the code;</text><text class="dg-note" x="2" y="363">it asks your MCP server for figures</text>
-<rect class="dg-box" x="2" y="372" width="200" height="58" rx="8"/><text class="dg-title" x="14" y="397">Claude,</text><text class="dg-title" x="14" y="415">ChatGPT</text>
-<rect class="dg-yours dg-untrusted" x="90" y="384" width="104" height="34" rx="6"/><text class="dg-mono" x="142" y="406" text-anchor="middle">&lt;bar-chart&gt;</text>
-<path class="dg-arrow" d="M194 401H234" marker-end="url(#who-writes-a)"/>
-<rect class="dg-box" x="236" y="372" width="102" height="58" rx="8"/><text class="dg-title" x="287" y="397" text-anchor="middle">Your MCP</text><text class="dg-title" x="287" y="415" text-anchor="middle">server</text>
-</svg>
-</figure>
-<figure class="dg-figure">
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="282" viewBox="0 0 340 282" role="img" aria-label="Who answers the queries? The tags ask for their figures: A, the browser, where DuckDB-WASM reads a file; B, your server, your API or an MCP server, in front of a SQL warehouse or a semantic layer; or C, a hosted engine, Supabase with row-level security or Cube with a signed token.">
-<style>
-/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
-.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
-/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
-@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
-[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
-.dg text{fill:currentColor;font-size:13px}
-.dg .dg-q{font-size:18px;font-weight:700}
-.dg .dg-title{font-weight:600}
-.dg .dg-note{fill:var(--dg-muted)}
-.dg .dg-label{fill:var(--dg-cy);font-weight:600}
-.dg .dg-warn{font-weight:600}
-.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
-.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
-.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
-.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
-.dg .dg-zone{fill:var(--dg-zone);stroke:none}
-.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
-.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
-.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
-.dg .dg-head{fill:currentColor}
-.dg .dg-head.dg-back{fill:var(--dg-cy)}
-.dg .dg-bar{fill:var(--dg-cy)}
-.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
-</style>
-<defs><marker id="who-answers-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker></defs>
-<text class="dg-q" x="170" y="22" text-anchor="middle">Who answers the queries?</text>
-<rect class="dg-yours" x="2" y="132" width="78" height="44" rx="6"/><text class="dg-mono" x="41" y="159" text-anchor="middle">the tags</text>
-<path class="dg-arrow" d="M80 154H96V72H116" marker-end="url(#who-answers-a)"/>
-<path class="dg-arrow" d="M80 154H116" marker-end="url(#who-answers-a)"/>
-<path class="dg-arrow" d="M96 154V238H116" marker-end="url(#who-answers-a)"/>
-<rect class="dg-box" x="118" y="44" width="220" height="56" rx="8"/><text class="dg-title" x="130" y="67">A · The browser</text><text class="dg-note" x="130" y="87">DuckDB-WASM reads a file</text>
-<rect class="dg-box" x="118" y="114" width="220" height="80" rx="8"/><text class="dg-title" x="130" y="136">B · Your server</text><text class="dg-note" x="130" y="155">your API or an MCP server,</text><text class="dg-note" x="130" y="171">in front of a SQL warehouse</text><text class="dg-note" x="130" y="187">or a semantic layer</text>
-<rect class="dg-box" x="118" y="208" width="220" height="64" rx="8"/><text class="dg-title" x="130" y="231">C · A hosted engine</text><text class="dg-note" x="130" y="250">Supabase with RLS, Cube</text><text class="dg-note" x="130" y="265">with a signed token</text>
-</svg>
-</figure>
+<div class="hourglass">
+  <div class="hourglass__row"><span>Claude</span><span>ChatGPT</span><span>Your developers</span><span>Your app</span></div>
+  <div class="hourglass__arrow">write</div>
+  <div class="hourglass__waist">The tags: <code>&lt;bar-chart measure="revenue" by="country"&gt;</code></div>
+  <div class="hourglass__arrow">answered by</div>
+  <div class="hourglass__row hourglass__row--yours"><span>Supabase</span><span>Cube</span><span>dbt Semantic Layer, MetricFlow</span><span>DuckDB in the browser</span><span>Your server, any SQL database</span></div>
 </div>
 
-Each answer has its guide, each pair its example: [Get started](guides/index.md).
+- **Written** by Claude through an [MCP server](reference/mcp-server.md), by your developers in [React, Vue, Svelte or Streamlit](reference/frameworks.md), or by a model in your app, in a [sealed frame](guides/model-in-your-app.md).
+- **Answered by your engine** through [one endpoint](guides/your-server.md): your definitions, your backends. No engine yet? A [file of measures](guides/measures-and-sql.md), as above.
+- **Kept, then opened elsewhere**: written in Claude, saved by your server, opened in your app. [Open Data Analytics](https://opendata.unytics.io) does it in public.
 
-<div class="grid cards" markdown>
+*Tested in Claude; ChatGPT not yet tested.*
 
--   **Bring your own engine**
+## Safe by construction
 
-    Your definitions, calendars and backends answer, through [one endpoint](guides/your-server.md). No engine yet? A [file of measures](guides/measures-and-sql.md) next to a CSV file, as on this page.
-
--   **Made for LLMs**
-
-    A short vocabulary a model writes well, a [validator](reference/generative-ai.md#check-before-you-show) whose errors go back to the model, and a [sealed frame](guides/model-in-your-app.md) for what it writes.
-
--   **In Claude and ChatGPT, and in your apps**
-
-    One [MCP server](guides/claude-chatgpt.md), and the model draws in the conversation. Or Streamlit, React, Vue, your [documentation](reference/frameworks.md#charts-in-your-docs): the same tags, one script, no build.
-
-</div>
-
-<br>
-
-## In production
-
-A large retail network uses BI Components to add a conversational interface to an existing Streamlit app, used by **thousands of people in stores and at headquarters**. They have no account on the warehouse. Their questions are answered by the company's own metrics engine, with its own comparable periods, which runs some queries on Snowflake and others on DuckDB. The same tags are then offered to the teams that build the other business apps.
-
-No BI tool, data agent or assistant fitted: each one brings its own engine, its own accounts or its own interface. And building it yourself takes weeks for the first charts, then months for the rest: [BI Components vs building it yourself](compare/build-it-yourself.md).
-
-<br>
-
-## Security, where it belongs
-
-- **Code a model writes runs sealed**, in a frame of your page or in the sandbox of Claude or ChatGPT: no network, no access to your app, its cookies or its tokens. It can only ask for figures.
-- **No generated query runs on your server, unless you opt in.** It receives names, values and, if you allow them, SQL expressions, and writes the query itself.
-- **Your engine decides**, with the rights of the person looking. The checks in the browser give the model a quick error; they are not the boundary.
+- **What a model writes runs sealed**, in a frame or the sandbox of Claude: no network, no cookies, no tokens. It can only ask for figures.
+- **No generated SQL runs unless you opt in**: your server receives names and values and writes the query.
+- **Your engine is the boundary**, with the rights of the person looking.
+- **Outputs carry no secret**: BI Components never sends; your server holds the webhook, the token and the recipients. Texts are escaped; Excel files hold values, never formulas.
 
 [Security model](guides/security.md){ .md-button }
 
-<br>
-
-## Where to go next
+## Pick your path
 
 <div class="grid cards" markdown>
 
--   **[Get started](guides/index.md)**
+-   **Data teams**
 
-    Who writes the tags, who answers them: a guide and an example for each.
+    *Your metrics, everywhere people read them*: email, Teams, Slack, Excel.
 
--   **[Claude and ChatGPT](guides/claude-chatgpt.md)**
+    [Every output](guides/outputs.md) · [Your server](guides/your-server.md) · [Cube, dbt, MetricFlow](guides/semantic-layers.md)
 
-    One MCP server: figures in the conversation, live dashboards in artifacts.
+-   **App developers**
 
--   **[Components](components.md)**
+    *Dashboards in your product*: one script, answered by your API, themed like your app.
 
-    Every tag and its attributes, with live examples.
+    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](components.md)
 
--   **[When to use something else](compare/index.md)**
+-   **AI builders**
 
-    BI tools, data agents, assistants: what each one is for, and how BI Components works with them.
+    *Let a model write the dashboard*: a short vocabulary, a validator, a sealed frame.
+
+    [Claude](guides/claude-chatgpt.md) · [A model in your app](guides/model-in-your-app.md) · [Generative AI](guides/generative-ai.md)
 
 </div>
 
-<br>
+[All examples](examples/README.md) · [When to use something else](compare/index.md)
 
 ## Open source
 
-BI Components is MIT licensed, on [GitHub](https://github.com/unytics/bi-components), and made by [Unytics](https://unytics.io). It is built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components).
+MIT licensed, on [GitHub](https://github.com/unytics/bi-components), made by [Unytics](https://unytics.io). Built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). The library and the Python package ([`pip install bi-components`](reference/python.md)) share one validator.
 
 <script type="module" src="src/bi-components.js"></script>
 
