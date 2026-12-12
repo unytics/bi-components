@@ -46,6 +46,24 @@ export function previousRange(range, method) {
   return comparisonRange(method, [range[0], range[1]]);
 }
 
+// The presets with a name, in the order of a list (the others are <N>d and <N>m; this_month, this_quarter and
+// this_year are other names of mtd, qtd and ytd). One list for <period-filter>, the outputs and the validator.
+export const PRESETS = ['all', 'today', 'yesterday', 'wtd', 'last_week', 'mtd', 'last_month', 'qtd', 'last_quarter', 'ytd', 'last_year'];
+// What <period-filter> offers without `presets`
+export const DEFAULT_PRESETS = ['all', '7d', '30d', '90d', '365d', 'mtd', 'ytd'];
+
+// Whether a word is a preset: a name, or <N>d / <N>m
+export const isPreset = (word) => presetRange(word, '2026-01-01') !== undefined;
+
+// A `default` of <period-filter>: a preset, or two dates "YYYY-MM-DD, YYYY-MM-DD"
+export function isPeriodDefault(text) {
+  const parts = String(text ?? '').split(',').map((part) => part.trim());
+  if (parts.length === 2) {
+    return parts.every((part) => parse(part) !== null);
+  }
+  return isPreset(parts[0]);
+}
+
 // The period of a preset of <period-filter>, ending on `today` ("YYYY-MM-DD"). Weeks start on Monday.
 // - all: null (no period)
 // - today, yesterday

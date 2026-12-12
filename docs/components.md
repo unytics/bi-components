@@ -814,7 +814,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     |---|---|
     | `presets` | The presets of the list, separated by commas (default: `all,7d,30d,90d,365d,mtd,ytd`). A label after a colon replaces the one of the component: `presets="last_month:Previous month, ytd"`. |
     | `max` | The last day of the presets, when it is not today: the last day of your data. |
-    | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). |
+    | `default` | The period at start: a preset (`default="last_month"`) or two dates (`default="2026-06-01, 2026-11-29"`). A preset that `presets` leaves out is added at the end of the list, so the list shows it rather than « Custom ». |
     | `required` | The components wait for a period other than `all`. See [A filter to choose first](#a-filter-to-choose-first). |
 
     | Preset | Period |
@@ -826,7 +826,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | `wtd`, `mtd`, `qtd`, `ytd` | From the start of the week (a Monday), month, quarter or year to today. Also written `this_month`, `this_quarter`, `this_year`. |
     | `last_week`, `last_month`, `last_quarter`, `last_year` | The previous one, whole: on 31 March, `last_month` is 1 to 28 February. |
 
-    Dates are days in UTC, from `max` or from today. A word that is not a preset is left out of the list, with a warning in the console.
+    Dates are days in UTC, from `max` or from today. A word that is not a preset is left out of the list, with a warning in the console; the validator reports it, and a `default` that is neither a preset nor two dates (`invalid-value`).
 
 ### Dimension filter
 

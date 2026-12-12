@@ -6044,6 +6044,41 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   await page.close();
 });
 
+await check('outputs · a message first (preview), then the Dashboard tab: « Last month » of default, the figure of the output', async () => {
+  const page = await open(context, `${url}/docs/examples/outputs/slack/index.html`);
+  await settle(page);
+  const tabs = page.locator('.bic-outputs [role="tab"]');
+  await tabs.first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await tabs.allTextContents(), ['Slack', 'Dashboard']);
+  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Slack');
+  const card = page.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-mock');
+  await card.waitFor({ timeout: 60000 });
+  const sent = await card.textContent();
+  assert.match(sent, /November 2026/);
+  await tabs.filter({ hasText: /^Dashboard$/ }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('score-card')].every((element) => element.dataset.state === 'ready'), null, { timeout: 60000 });
+  const shown = await page.evaluate(() => {
+    const select = document.querySelector('period-filter').shadowRoot.querySelector('select');
+    return {
+      range: window.dashboard.filters.getDateRange(),
+      preset: select.value,
+      label: select.selectedOptions[0].textContent,
+      offered: [...select.options].map((option) => option.value),
+      figures: [...document.querySelectorAll('score-card')].map((element) => element.shadowRoot.querySelector('.value').textContent.trim()),
+    };
+  });
+  // default="last_month" is not among the presets offered by default: it is offered too, after them
+  assert.deepEqual(shown.range, ['2026-11-01', '2026-11-30']);
+  assert.equal(shown.preset, 'last_month');
+  assert.equal(shown.label, 'Last month');
+  assert.deepEqual(shown.offered, ['all', '7d', '30d', '90d', '365d', 'mtd', 'ytd', 'last_month', 'custom']);
+  for (const figure of shown.figures) {
+    assert.ok(sent.includes(figure), `${figure} is not in the Slack card: ${sent.slice(0, 300)}`);
+  }
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx and copies the JSON; one output, no tab bar; no downloads, no button', async () => {
   if (CHROMIUM) {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });

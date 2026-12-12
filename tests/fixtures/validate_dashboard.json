@@ -6298,6 +6298,54 @@
    "warnings": []
   },
   {
+   "name": "period-filter: default, a preset, two dates, a preset outside the list",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<period-filter default=\"2026-06-01, 2026-11-30\" presets=\"all, 30d, last_quarter:Previous quarter, 6m, this_year\"></period-filter>",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "period-filter: a default that is neither a preset nor two dates",
+   "html": "<period-filter default=\"lastmonth\"></period-filter>\n<period-filter default=\"previous_month\"></period-filter>\n<period-filter default=\"2026-02-30, 2026-03-01\"></period-filter>",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "period-filter",
+     "attribute": "default",
+     "message": "default=\"lastmonth\" is neither a preset nor two dates: the period would be left open. Did you mean \"last_month\"? The presets are all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year; or two dates: default=\"2026-06-01, 2026-11-30\"."
+    },
+    {
+     "code": "invalid-value",
+     "line": 2,
+     "tag": "period-filter",
+     "attribute": "default",
+     "message": "default=\"previous_month\" is neither a preset nor two dates: the period would be left open. The presets are all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year; or two dates: default=\"2026-06-01, 2026-11-30\"."
+    },
+    {
+     "code": "invalid-value",
+     "line": 3,
+     "tag": "period-filter",
+     "attribute": "default",
+     "message": "default=\"2026-02-30, 2026-03-01\" is neither a preset nor two dates: the period would be left open. The presets are all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year; or two dates: default=\"2026-06-01, 2026-11-30\"."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "period-filter: a word of presets that is not one",
+   "html": "<period-filter presets=\"all, 0d, ytd:Year to date, last-month\"></period-filter>",
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "period-filter",
+     "attribute": "presets",
+     "message": "\"0d\" in presets is not a preset: it is left out. Did you mean \"wtd\"? The presets are all, today, yesterday, <N>d, <N>m (the last N days or months), wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year."
+    }
+   ],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},

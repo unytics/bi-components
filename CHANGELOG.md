@@ -19,6 +19,11 @@ To be released as 1.15.0. New tags, no breaking change.
 - The model's reference teaches the output tags (`outputs=False` leaves them out), four evaluation cases score them, and `save_artifact` of the example server answers what each channel simplifies.
 - Every surface that defines the tags follows: the manifest, the JSON Schema, `attributes.d.ts`, the Markdoc schema, the validator fixtures shared with Python. The A2UI and json-render catalogs leave them out.
 
+### Fixed
+
+- `<period-filter default="last_month">` (or any preset that `presets` leaves out, as the default list does) showed « Custom » in its list, though the period was right: the preset of `default` is now offered at the end of the list. The presets are one list (`PRESETS` of `src/periods.js`) for the component, the outputs and the validator, which now reports a `default` that is neither a preset nor two dates, and a word of `presets` that is not a preset (`invalid-value`, in JavaScript and Python); the component warns in the console.
+- The playground opened every dashboard on a period of its own, over the `default` of its `<period-filter>`: a preview of the outputs (rendered on the default, « November 2026 ») and the Dashboard tab behind it (« Custom », June to December) showed different figures. A dashboard with a default period now opens on it.
+
 ### Examples and site
 
 - A new section of the examples, **One dashboard, every output**: one example per output and a complete one, each with its README, opening in the playground, and `render.py`, a Python host that renders them on DuckDB. The playground shows the tabs of an artifact with outputs, and saves its files.

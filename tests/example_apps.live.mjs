@@ -340,6 +340,50 @@ if (PLAYGROUND_URL) {
   });
 }
 
+if (PLAYGROUND_URL) {
+  // The outputs render the default selection (default="last_month"); the dashboard behind its tab opens on it too,
+  // not on a period of the playground: the same month, the same figure, « Last month » in the list
+  await check('Playground: an output first (preview), then the Dashboard tab on the default period of the page, the same figure', async () => {
+    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/?c=outputs-slack`);
+    // The frame of the dashboard: the one with the tabs of the outputs
+    let frame = null;
+    for (const deadline = Date.now() + TIMEOUT; !frame && Date.now() < deadline;) {
+      for (const one of page.frames()) {
+        if (!frame && await one.locator('.bic-outputs [role="tab"]').count().catch(() => 0)) {
+          frame = one;
+        }
+      }
+      if (!frame) {
+        await page.waitForTimeout(250);
+      }
+    }
+    assert.ok(frame, 'no tabs of the outputs');
+    const tabs = frame.locator('.bic-outputs [role="tab"]');
+    await tabs.first().waitFor({ timeout: TIMEOUT });
+    assert.deepEqual(await tabs.allTextContents(), ['Slack', 'Dashboard']);
+    const card = frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-mock');
+    await card.waitFor({ timeout: TIMEOUT });
+    const sent = await card.textContent();
+    await tabs.filter({ hasText: /^Dashboard$/ }).click();
+    await frame.waitForFunction(() => [...document.querySelectorAll('score-card')].every((element) => element.dataset.state === 'ready'), null, { timeout: TIMEOUT });
+    const shown = await frame.evaluate(() => ({
+      range: window.dashboard.filters.getDateRange(),
+      preset: document.querySelector('period-filter').shadowRoot.querySelector('select').value,
+      label: document.querySelector('period-filter').shadowRoot.querySelector('select').selectedOptions[0].textContent,
+      revenue: document.querySelector('score-card').shadowRoot.querySelector('.value').textContent.trim(),
+    }));
+    const today = new Date();
+    const first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0)).toISOString().slice(0, 10);
+    assert.deepEqual(shown.range, [first, last]);
+    assert.equal(shown.preset, 'last_month');
+    assert.equal(shown.label, 'Last month');
+    assert.ok(sent.includes(shown.revenue), `${shown.revenue} not in the Slack card: ${sent.slice(0, 300)}`);
+    assert.deepEqual(page.problems, []);
+    await page.context().close();
+  });
+}
+
 if (PLAYGROUND_URL && MCP_URL && process.env.SAME_STYLE) {
   await check('One style: the same visual in the playground, on the page of a saved artifact and on a static page', async () => {
     const base = `${PLAYGROUND_URL.replace(/\/$/, '')}/`;

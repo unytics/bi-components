@@ -4,7 +4,7 @@ import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { MAX_CONDITION_TEXT, isCondition, selectedValues, splitList } from '../query_spec.js';
 import { requirementOf } from '../dashboard.js';
 import { layoutAttributes } from '../print.js';
-import { presetRange } from '../periods.js';
+import { DEFAULT_PRESETS, PRESETS, isPreset, presetRange } from '../periods.js';
 
 const CSS = `
   /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
@@ -244,9 +244,6 @@ function longDate(day, element) {
 }
 
 
-// The presets with a name (the others are <N>d and <N>m)
-const PRESETS = ['all', 'today', 'yesterday', 'wtd', 'last_week', 'mtd', 'last_month', 'qtd', 'last_quarter', 'ytd', 'last_year'];
-
 // <period-filter presets="all,30d,90d,ytd" max="2026-11-30"></period-filter>
 // Quick presets + start / end dates, plugged on `filters.setDateRange`.
 // `max` is the reference day of the presets ("today" when omitted).
@@ -270,7 +267,11 @@ class PeriodFilter extends FilterElement {
     if (dates.length === 2 && dates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))) {
       return dates;
     }
-    return this.range_of(text);
+    const range = this.range_of(text);
+    if (range === undefined) {
+      console.warn(`<${this.localName}>: default="${text}" is neither a preset nor two dates (default="2026-06-01, 2026-11-30"): the period is left open.`);
+    }
+    return range;
   }
 
   // The label of a preset in the language of `element` (the keys period.<preset>, period.days and period.months
@@ -295,17 +296,22 @@ class PeriodFilter extends FilterElement {
   }
 
   // presets="last_month:Previous month, ytd": the presets offered, with their label. A word that is not a
-  // preset is left out, with a warning.
+  // preset is left out, with a warning. The preset of `default` is offered too, after the others, when the list
+  // does not hold it: default="last_month" shows « Last month », not « Custom ».
   get preset_choices() {
     const presets = [];
-    for (const item of splitList(this.getAttribute('presets') || 'all,7d,30d,90d,365d,mtd,ytd')) {
+    for (const item of splitList(this.getAttribute('presets') || DEFAULT_PRESETS.join(','))) {
       const [preset, ...label] = item.split(':');
       const value = preset.trim();
-      if (presetRange(value, '2026-01-01') === undefined) {
-        console.warn(`<${this.localName}>: "${value}" is not a preset. The presets are all, today, yesterday, <N>d, <N>m, wtd, last_week, mtd, last_month, qtd, last_quarter, ytd, last_year.`);
+      if (!isPreset(value)) {
+        console.warn(`<${this.localName}>: "${value}" is not a preset. The presets are ${PRESETS.slice(0, 3).join(', ')}, <N>d, <N>m, ${PRESETS.slice(3).join(', ')}.`);
         continue;
       }
       presets.push({ value, label: label.join(':').trim() || PeriodFilter.label(value, this) || value });
+    }
+    const initial = (this.getAttribute('default') || '').trim();
+    if (initial && !initial.includes(',') && isPreset(initial) && !presets.some(({ value }) => JSON.stringify(this.range_of(value)) === JSON.stringify(this.range_of(initial)))) {
+      presets.push({ value: initial, label: PeriodFilter.label(initial, this) || initial });
     }
     return presets;
   }

@@ -206,6 +206,10 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
   const engineOf = (conversation) => (data.engines || []).some((item) => item.id === conversation.engine && !item.disabled) ? conversation.engine : null;
   // The period a live dashboard opens on: that of the engine (Cube keeps the dates of the file), or that of the server
   const rangeOf = (engine) => (data.engines || []).find((item) => item.id === engine)?.date_range || data.date_range;
+  // A dashboard whose period filter has a `default` opens on it, as its outputs are rendered (the default
+  // selection): this page gives it no period of its own
+  const hasDefaultPeriod = (html) => Boolean(new DOMParser().parseFromString(html || "", "text/html").querySelector("period-filter[default]"));
+  const openingRange = (html, engine) => (hasDefaultPeriod(html) ? null : rangeOf(engine));
 
   const inst = {
     root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
@@ -450,7 +454,8 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       inst.unsettledSpecs.clear();
       // The views of the dashboard stay in this page: embedDashboard takes them out of what the frame gets
       inst.views = Object.fromEntries(extractViews(artifact?.html || "").views.map(({ name, sql, date_column: column }) => [name, { sql, ...(column ? { date_column: column } : {}) }]));
-      inst.dashboard.load(artifact?.html || "", { dateRange: rangeOf(inst.ui.engine), variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
+      inst.periodDefault = hasDefaultPeriod(artifact?.html);
+      inst.dashboard.load(artifact?.html || "", { dateRange: openingRange(artifact?.html, inst.ui.engine), variables: { ...inst.dashboard.state.variables, profile: inst.ui.profile, engine: inst.ui.engine } });
     }
     markCards();
   }
@@ -596,7 +601,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
         // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers;
         // on the period of that engine when its data have their own dates (Cube)
         const range = rangeOf(target.dataset.id);
-        const moved = JSON.stringify(range) !== JSON.stringify(rangeOf(inst.ui.engine));
+        const moved = !inst.periodDefault && JSON.stringify(range) !== JSON.stringify(rangeOf(inst.ui.engine));
         inst.ui.engine = target.dataset.id;
         inst.dashboard.setState({ variables: { ...inst.dashboard.state.variables, engine: inst.ui.engine }, ...(moved ? { dateRange: range } : {}) });
       }
