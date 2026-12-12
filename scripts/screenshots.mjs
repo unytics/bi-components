@@ -49,6 +49,13 @@ export const EXAMPLES = {
     dark: (page) => page.getByText('Dark dashboards').click() },
   'ai-sdk': { path: 'examples/ai-sdk/live', darkArea: 'iframe', scroll: 'iframe', before: (page) => page.getByRole('button').first().click() },
   'generative-ui': { path: 'examples/generative-ui/markdoc.html' },
+  'outputs-complete': { path: 'examples/outputs/complete/', scroll: '.bic-outputs', components: 3 },
+  'outputs-email': { path: 'examples/outputs/email/', scroll: '.bic-outputs', components: 3 },
+  'outputs-teams': { path: 'examples/outputs/teams/', scroll: '.bic-outputs', components: 3 },
+  'outputs-slack': { path: 'examples/outputs/slack/', scroll: '.bic-outputs', components: 3 },
+  'outputs-chat': { path: 'examples/outputs/chat/', scroll: '.bic-outputs', components: 3 },
+  'outputs-xlsx': { path: 'examples/outputs/xlsx/', scroll: '.bic-outputs', components: 3 },
+  'outputs-png': { path: 'examples/outputs/png/', scroll: '.bic-outputs', components: 2 },
   'open-data-analytics': { path: 'https://opendata.unytics.io/artifacts/renewables-europe/', dark: '[data-oda-theme-toggle]' },
 };
 

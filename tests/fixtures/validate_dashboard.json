@@ -6182,6 +6182,122 @@
    "warnings": []
   },
   {
+   "name": "playground: outputs-complete",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\" label=\"Channel\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <inline-value measure=\"units\"></inline-value>.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" title=\"Revenue and orders by day\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams title=\"Monthly sales\" include=\"#kpis, #countries\"></output-teams>\n<output-slack title=\"Monthly sales\" include=\"#kpis, #countries\"></output-slack>\n<output-chat title=\"Monthly sales\" include=\"#kpis, #countries\"></output-chat>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 14,
+     "tag": "tab-group",
+     "message": "<tab-group id=\"detail\"> is drawn as stacked sections in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 17,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn with vertical bars in Slack (its charts have no orientation).",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 17,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-experimental",
+     "line": 33,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 34,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "name": "playground: outputs-email",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <inline-value measure=\"units\"></inline-value>.</p>\n</section>\n<bi-row id=\"charts\">\n  <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\"></bar-chart>\n  <line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue\" time=\"day\"></line-chart>\n</bi-row>\n<data-table id=\"categories\" title=\"Detail by category\" by=\"category\" measure=\"revenue, orders, units\" sort-by=\"revenue\"></data-table>\n\n<output-xlsx id=\"data\" include=\"#countries, #categories\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #charts, #categories\" attach=\"#data, #chart\"></output-email>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "playground: outputs-teams",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<bi-row id=\"kpis\">\n  <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n  <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n  <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n</bi-row>\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\" limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"by-category\">\n    <h2>By category</h2>\n    <pie-chart id=\"categories\" title=\"Orders by category\" measure=\"orders\" by=\"category\"></pie-chart>\n  </section>\n</tab-group>\n\n<output-teams title=\"Monthly sales\" include=\"#kpis, #detail\"></output-teams>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-experimental",
+     "line": 18,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "name": "playground: outputs-slack",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<bi-row id=\"kpis\">\n  <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n  <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n</bi-row>\n<bi-row id=\"charts\">\n  <bar-chart id=\"channels\" title=\"Revenue by channel\" measure=\"revenue\" by=\"channel\" sort-by=\"revenue\"></bar-chart>\n  <line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue\" time=\"day\"></line-chart>\n</bi-row>\n<data-table id=\"countries\" title=\"Detail by country\" by=\"country\" measure=\"revenue, orders\" sort-by=\"revenue\"></data-table>\n\n<output-slack title=\"Monthly sales\" include=\"#kpis, #charts, #countries\"></output-slack>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-experimental",
+     "line": 12,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "name": "playground: outputs-chat",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<bi-row id=\"kpis\">\n  <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n  <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n  <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n</bi-row>\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\"></bar-chart>\n  </section>\n  <section id=\"by-channel\">\n    <h2>By channel</h2>\n    <bar-chart id=\"channels\" title=\"Revenue by channel\" measure=\"revenue\" by=\"channel\" sort-by=\"revenue\"></bar-chart>\n  </section>\n</tab-group>\n\n<output-chat title=\"Monthly sales\" include=\"#kpis, #detail\"></output-chat>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 10,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-simplified",
+     "line": 14,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"channels\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    }
+   ]
+  },
+  {
+   "name": "playground: outputs-xlsx",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<bi-row id=\"kpis\">\n  <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n  <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n  <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n</bi-row>\n<bar-chart id=\"categories\" title=\"Revenue by category\" measure=\"revenue\" by=\"category\" sort-by=\"revenue\"></bar-chart>\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail</h2>\n  <data-table id=\"detail\" title=\"Detail by country, category and channel\" by=\"country, category, channel\" measure=\"revenue, orders, units\" sort-by=\"revenue\" limit=\"500\"></data-table>\n</section>\n\n<output-xlsx title=\"Monthly sales\" include=\"#kpis, #categories, #detail\" file-name=\"monthly-sales\"></output-xlsx>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "playground: outputs-png",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\"></bar-chart>\n<line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n\n<output-png include=\"#countries\"></output-png>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -7170,6 +7286,160 @@
      "code": "no-component",
      "line": 1,
      "message": "The document has no component. A dashboard is HTML with tags such as <bar-chart>, <line-chart>, <area-chart>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/chat/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "output-simplified",
+     "line": 46,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-simplified",
+     "line": 50,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"channels\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/complete/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "output-simplified",
+     "line": 50,
+     "tag": "tab-group",
+     "message": "<tab-group id=\"detail\"> is drawn as stacked sections in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 53,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn with vertical bars in Slack (its charts have no orientation).",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 53,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-experimental",
+     "line": 69,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 70,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/email/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/png/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/slack/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "output-experimental",
+     "line": 48,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/teams/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    },
+    {
+     "code": "output-experimental",
+     "line": 54,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "file": "docs/examples/outputs/xlsx/index.html",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 13,
+     "tag": "example-bar",
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },

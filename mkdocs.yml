@@ -31,6 +31,15 @@ nav:
         - AI SDK · 2 · B: examples/code/ai-sdk.md
         - Open WebUI · 2 · B: examples/code/open-webui.md
         - Generative UI · 2 · A: examples/generative-ui/README.md
+    - One dashboard, every output:
+      - All the outputs: examples/outputs/README.md
+      - Every output · 1 · A: examples/code/outputs-complete.md
+      - Email · 1 · A: examples/code/outputs-email.md
+      - Teams · 1 · A: examples/code/outputs-teams.md
+      - Slack · 1 · A: examples/code/outputs-slack.md
+      - Google Chat · 1 · A: examples/code/outputs-chat.md
+      - Excel · 1 · A: examples/code/outputs-xlsx.md
+      - PNG · 1 · A: examples/code/outputs-png.md
     - A complete app:
       - Open Data Analytics · 2 · A: https://opendata.unytics.io
     - By engine:
@@ -230,6 +239,8 @@ exclude_docs: |
   # The READMEs of the examples: rendered by docs/examples/code/<example>.md (a README.md would be the index of its folder)
   /examples/*/README.md
   !/examples/generative-ui/README.md
+  !/examples/outputs/README.md
+  /examples/outputs/*/README.md
   /examples/server/
   /examples/streamlit/
   /examples/open-webui/

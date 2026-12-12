@@ -32,6 +32,28 @@ Each card answers the two questions of [Get started](../guides/index.md), who wr
 
 </div>
 
+## One dashboard, every output
+
+The same document gives a dashboard, an email, a Teams card, a Slack message, a Google Chat card, an Excel file and PNG images: [the examples of the outputs](outputs/README.md).
+
+<div class="ex-cards" markdown>
+
+--8<-- "docs/examples/_cards/outputs-complete.md"
+
+--8<-- "docs/examples/_cards/outputs-email.md"
+
+--8<-- "docs/examples/_cards/outputs-teams.md"
+
+--8<-- "docs/examples/_cards/outputs-slack.md"
+
+--8<-- "docs/examples/_cards/outputs-chat.md"
+
+--8<-- "docs/examples/_cards/outputs-xlsx.md"
+
+--8<-- "docs/examples/_cards/outputs-png.md"
+
+</div>
+
 ## A complete app
 
 <div class="ex-cards" markdown>

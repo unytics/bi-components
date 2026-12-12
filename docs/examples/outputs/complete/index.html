@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One dashboard, every output · BI Components</title>
+  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
+  <meta name="bi-components-outputs" content="always">
+  <link rel="stylesheet" href="../../../src/layout.css">
+</head>
+<body>
+
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://unytics.io/bi-components/examples/code/outputs-complete/" source="https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/complete" examples="../../">
+    <h1>One dashboard, every output</h1>
+    <p>
+      The dashboard of the guide, with the six outputs: an email with two attachments, a Teams card, a Slack message, a Google Chat card, an Excel file and a PNG image. A tab bar shows each.
+      <br><a href="../../playground/?c=outputs-complete">Open in the playground</a> · <a href="https://unytics.io/bi-components/guides/outputs/">Guide</a> · <a href="../">Every output</a> · <a href="../../">All examples</a>
+    </p>
+  </example-bar>
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The page is a dashboard, answered by DuckDB-WASM in your browser. The output tags below it say what each channel gets.</p>
+    <img src="../../../assets/diagrams/outputs.svg" alt="">
+    <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Open each tab: Email, Teams, Slack, Chat, Excel, PNG. Each says what passes, what is simplified, and its size.</li>
+      <li>Download each file: the <b>.eml</b>, the card JSON, the <b>.xlsx</b>, the <b>.png</b>.</li>
+      <li>The Detail table is in the Excel file only (<code>for="xlsx"</code>).</li>
+    </ol>
+  </template>
+
+  <!-- Data: the sample orders and their measures, in DuckDB-WASM -->
+  <source-table name="orders" url="../../data/orders.csv" date-column="date" measures-file="../../data/measures.json"></source-table>
+
+  <!-- --8<-- [start:dashboard] -->
+<period-filter max="2026-12-01" default="last_month"></period-filter>
+<value-filter dimension="channel" default="Web" label="Channel"></value-filter>
+
+<section id="kpis">
+  <h2>Key figures</h2>
+  <bi-row>
+    <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+    <score-card title="Orders" measure="orders" compare="previous"></score-card>
+    <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+  </bi-row>
+  <p>Units sold over the period: <inline-value measure="units"></inline-value>.</p>
+</section>
+
+<tab-group id="detail">
+  <section id="by-country">
+    <h2>By country</h2>
+    <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" horizontal limit="5"></bar-chart>
+  </section>
+  <section id="trend">
+    <h2>Day by day</h2>
+    <line-chart id="daily" title="Revenue and orders by day" measure="revenue, orders" time="day"></line-chart>
+  </section>
+</tab-group>
+
+<section id="annex" for="xlsx">
+  <h2>Detail by category and channel</h2>
+  <data-table id="detail-table" by="category, channel" measure="revenue, orders" limit="200"></data-table>
+</section>
+
+<output-xlsx id="data" include="#countries, #daily, #detail-table" file-name="monthly-sales"></output-xlsx>
+<output-png id="chart" include="#countries"></output-png>
+<output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #detail" attach="#data, #chart"></output-email>
+<output-teams title="Monthly sales" include="#kpis, #countries"></output-teams>
+<output-slack title="Monthly sales" include="#kpis, #countries"></output-slack>
+<output-chat title="Monthly sales" include="#kpis, #countries"></output-chat>
+  <!-- --8<-- [end:dashboard] -->
+
+  <script src="../../../dist/bi-components.js" defer></script>
+  <script src="../../example-bar.js" defer></script>
+</body>
+</html>
