@@ -270,6 +270,33 @@ test('SIZE: the height of the content, measured with height: max-content, sent w
   assert.deepEqual(sizes().at(-1), { type: 'SIZE', height: 200 });
 });
 
+test('copy: offered only when the Host says it copies, sent as COPY_REQ, resolved with its answer', async () => {
+  const { dashboard, posted, receive } = setup();
+  assert.equal(dashboard.copy, undefined);
+  for (const capabilities of [undefined, {}, { copy: false }, { copy: 'true' }, { downloads: true, links: true }]) {
+    receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities } });
+    assert.equal(dashboard.copy, undefined, JSON.stringify(capabilities));
+  }
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { copy: true } } }, { postMessage() {} });
+  assert.equal(dashboard.copy, undefined);
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { copy: true } } });
+  assert.equal(typeof dashboard.copy, 'function');
+  const first = dashboard.copy('{"blocks":[]}');
+  const request = posted.at(-1);
+  assert.equal(request.type, 'COPY_REQ');
+  assert.equal(request.text, '{"blocks":[]}');
+  // Another window cannot answer for the Host
+  receive({ type: 'COPY_RES', reqId: request.reqId, ok: true }, { postMessage() {} });
+  receive({ type: 'COPY_RES', reqId: request.reqId, ok: 'yes' });
+  assert.equal(await first, false);  // only true is a copy
+  const second = dashboard.copy('[]');
+  receive({ type: 'COPY_RES', reqId: posted.at(-1).reqId, ok: true });
+  assert.equal(await second, true);
+  assert.notEqual(posted.at(-1).reqId, request.reqId);
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: {} } });
+  assert.equal(dashboard.copy, undefined);
+});
+
 test('open: offered only when the Host says it takes links, and sent as OPEN_REQ', async () => {
   const { dashboard, posted, receive } = setup();
   // Without it, a table draws its links as text

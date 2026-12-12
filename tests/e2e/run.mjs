@@ -5934,7 +5934,8 @@ const savedFile = async (page, panel, label) => {
 };
 
 // Chromium only lets a test read the clipboard (clipboard-read), and only Chromium says, by its permissions policy,
-// that a sandboxed frame may not write it
+// that a sandboxed frame may not write it: there, the Host copies (COPY_REQ)
+const CHANNEL = { Teams: 'Teams', Slack: 'Slack', Chat: 'Google Chat' };
 const CHROMIUM = (process.env.BROWSER || 'chromium') === 'chromium';
 const copiedJson = async (frame, panel) => {
   const button = panel.locator('[data-action="copy-json"]');
@@ -5994,7 +5995,7 @@ await check('outputs · the complete example: a tab per output, each rendered wi
     assert.ok(card.valid(sent), `${card.file}: ${json.bytes.toString('utf8').slice(0, 200)}`);
     const copy = await copiedJson(page, panel);
     if (CHROMIUM) {
-      assert.equal(copy.label, 'Copied');
+      assert.equal(copy.label, `Copied: ${CHANNEL[name]} JSON`);
       assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), card.copied(sent));
     }
     else if (copy.manual) {
@@ -6043,7 +6044,10 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   await page.close();
 });
 
-await check('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx; one output, no tab bar; no downloads, no button', async () => {
+await check('outputs · in a sandboxed frame: the Host saves the .eml and the .xlsx and copies the JSON; one output, no tab bar; no downloads, no button', async () => {
+  if (CHROMIUM) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
+  }
   let page = await open(context, `${url}/tests/e2e/pages/outputs_host.html`);
   let frame = await dashboardFrame(page);
   await settle(frame);
@@ -6108,9 +6112,18 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Excel');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await frame.evaluate(() => document.activeElement.textContent), 'Dashboard');
-  // Markup in the data stays text in each mock-up; nothing runs
+  // A dashboard cannot write the clipboard of the viewer by itself: without a click, the Host copies nothing
+  // (later than the activation of the keys pressed above and of the evaluation itself, which counts as a gesture)
+  await frame.evaluate(() => setTimeout(() => window.dashboard.copy('{"pasted":"without a click"}').then((ok) => { window.unasked = ok; }), 6000));
+  await frame.waitForFunction(() => window.unasked !== undefined, null, { timeout: 15000 });
+  assert.equal(await frame.evaluate(() => window.unasked), false);
+  assert.deepEqual(await page.evaluate(() => window.copied), []);
+  assert.deepEqual(await page.evaluate(() => window.errors.splice(0)), ['Rejected COPY_REQ: no click of the viewer just before']);
+  // Markup in the data stays text in each mock-up; nothing runs. Copy JSON: the frame may not write the clipboard,
+  // the Host copies for the click; Teams then Slack (the order of the tabs) leaves the Slack blocks, never the card
+  const kinds = { Teams: (json) => json.type === 'AdaptiveCard', Slack: (json) => Array.isArray(json.blocks) && Object.keys(json).length === 1, Chat: (json) => Array.isArray(json.sections) };
   for (const name of ['Teams', 'Slack', 'Chat']) {
-    step(`${name}: the data as text, Copy JSON in a frame that may not write the clipboard`);
+    step(`${name}: the data as text, Copy JSON through the Host`);
     panel = await outputTab(frame, name);
     const mock = panel.locator('.bic-outputs-mock');
     await mock.waitFor({ timeout: 60000 });
@@ -6119,18 +6132,46 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
     // No `links` in this Host: the address of the official tool, as text
     assert.match(await panel.locator('[data-action="official-tool"]').textContent(), /^Open the official tool: https:\/\//);
     assert.equal(await panel.locator('a[data-action="official-tool"]').count(), 0);
-    // Chromium: the frame may not write the clipboard (no clipboard-write in its policy), the JSON selected for Ctrl+C
-    const copy = await copiedJson(frame, panel);
     if (CHROMIUM) {
-      assert.equal(copy.label, 'Select and copy the JSON (Ctrl+C)');
-      const area = panel.locator('textarea.bic-outputs-manual');
-      assert.equal(await area.evaluate((node) => node.selectionEnd - node.selectionStart), (await area.inputValue()).length);
+      assert.equal(await frame.evaluate(() => (document.permissionsPolicy || document.featurePolicy).allowsFeature('clipboard-write')), false);
     }
-    if (copy.manual) {
-      assert.ok(name === 'Teams' ? copy.manual.type === 'AdaptiveCard' : name === 'Slack' ? Array.isArray(copy.manual.blocks) && !('text' in copy.manual) : Array.isArray(copy.manual.sections), JSON.stringify(copy.manual).slice(0, 200));
-      assert.match(JSON.stringify(copy.manual), /img src=x onerror=window\.pwned=1/);
+    const copy = await copiedJson(frame, panel);
+    assert.equal(copy.label, `Copied: ${CHANNEL[name]} JSON`);
+    assert.equal(await panel.locator('textarea.bic-outputs-manual').count(), 0);
+    const copied = JSON.parse(await page.evaluate(() => window.copied.at(-1)));
+    assert.ok(kinds[name](copied), JSON.stringify(copied).slice(0, 200));
+    assert.match(JSON.stringify(copied), /img src=x onerror=window\.pwned=1/);
+    if (CHROMIUM) {
+      assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), copied);
     }
   }
+  assert.equal(await page.evaluate(() => window.copied.length), 3);
+  assert.equal(await frame.evaluate(() => window.pwned), undefined);
+  assert.deepEqual(await page.evaluate(() => window.errors), []);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+
+  step('a Host that does not copy (clipboard: false): the JSON selected for Ctrl+C, under the name of its channel');
+  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&clipboard=off`);
+  frame = await dashboardFrame(page);
+  await settle(frame);
+  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  for (const name of ['Teams', 'Slack']) {
+    panel = await outputTab(frame, name);
+    await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
+    const copy = await copiedJson(frame, panel);
+    if (CHROMIUM) {
+      assert.equal(copy.label, `Select and copy the ${name} JSON (Ctrl+C)`);
+      const area = panel.locator('textarea.bic-outputs-manual');
+      assert.equal(await area.evaluate((node) => node.selectionEnd - node.selectionStart), (await area.inputValue()).length);
+      assert.equal(await area.getAttribute('aria-label'), `Select and copy the ${name} JSON (Ctrl+C)`);
+      assert.match(await panel.locator('label.bic-outputs-manual-label').textContent(), new RegExp(`^Select and copy the ${name} JSON`));
+    }
+    if (copy.manual) {
+      assert.ok(kinds[name](copy.manual), JSON.stringify(copy.manual).slice(0, 200));
+    }
+  }
+  assert.deepEqual(await page.evaluate(() => window.copied), []);
   assert.equal(await frame.evaluate(() => window.pwned), undefined);
   assert.deepEqual(await page.evaluate(() => window.errors), []);
   assert.deepEqual(page.problems, []);
