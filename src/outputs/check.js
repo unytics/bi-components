@@ -239,7 +239,7 @@ export function checkOutputs(root) {
       if (CHART_TAGS.includes(node.tag) || node.tag === 'bar-chart-grid') {
         charts += 1;
       }
-      if (node.tag !== 'tab-group' && node.tag !== 'bi-value') {
+      if (!['tab-group', 'bi-value', 'bi-markdown'].includes(node.tag)) {
         components += 1;
       }
       if (node.tag === 'histogram-chart' && Object.hasOwn(node.attrs, 'table') && !Object.hasOwn(node.attrs, 'bin-width')) {

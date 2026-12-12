@@ -2,11 +2,14 @@
 // as a list of blocks. Each translator (teams.js, slack.js, chat.js, email.js, xlsx_output.js, png.js) writes these
 // blocks in its own channel. Pure module, browser and Node.
 //
-// A block: heading { level, text } · paragraph { parts } · list { ordered, items } · kpis { items } · chart · table ·
-// tabs { sections: [{ title, blocks }] } · row { blocks } · unavailable { title, message } · divider
-// A part of a text: { text, strong, em, code, href }
+// A block: heading { level, text } · paragraph { parts } · list { ordered, start, items, sub } · quote { blocks } ·
+// kpis { items } · chart · table · tabs { sections: [{ title, blocks }] } · row { blocks } · unavailable { title, message }
+// · divider. A list of a <bi-markdown> may have a second level: sub[i] is the list inside its item i, or null.
+// A part of a text: { text, strong, em, code, href, mailto, tone } (tone: good, bad or neutral, of a change)
 import { displayName, namedIn, splitList } from '../query_spec.js';
-import { formatValue, formatDelta, parseFormat, parseFormats, readDelta, splitRules } from '../format.js';
+import { formatValue, formatDelta, parseFormat, parseFormats, readDelta, ruleOf, splitRules } from '../format.js';
+import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
+import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
 import { buildSeries } from '../components/series.js';
 import { histogramBars, funnelSteps, waterfallSteps, scatterPoints, heatmapCells, measureName } from '../components/chart_shapes.js';
@@ -77,8 +80,7 @@ function partsOf(node, ctx, style = {}) {
       parts.push({ text: '\n', ...style });
     }
     else if (child.tag === 'bi-value') {
-      const value = ctx.value(child);
-      parts.push({ text: value, ...style, strong: true });
+      parts.push(...ctx.valueParts(child, style));
     }
     else if (['strong', 'b'].includes(child.tag)) {
       parts.push(...partsOf(child, ctx, { ...style, strong: true }));
@@ -118,6 +120,23 @@ function partsOf(node, ctx, style = {}) {
 export const tidy = (value) => (typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(12)) : value);
 
 export const partsText = (parts) => parts.map((part) => part.text).join('');
+
+// Next parts of the same style as one: a channel whose markup pairs its marks (**, *) would read **a****b** wrong.
+// The tone of a part is left out: a channel that merges does not color.
+export function mergeParts(parts) {
+  const same = (a, b) => ['strong', 'em', 'code', 'href', 'mailto'].every((key) => (a[key] ?? null) === (b[key] ?? null));
+  const out = [];
+  for (const { tone, ...part } of parts) {
+    const last = out[out.length - 1];
+    if (last && part.text !== '\n' && last.text !== '\n' && same(last, part)) {
+      last.text += part.text;
+    }
+    else {
+      out.push({ ...part });
+    }
+  }
+  return out;
+}
 
 // The content of an output: { title, lang, locale, selectionText, dataAt, link, blocks, verdicts, problems }
 // ctx: { output, kind, answers: { key: { rows, meta } }, errors: { key: { message } }, state, selection, lang, locale,
@@ -164,15 +183,52 @@ export function buildContent(root, output, options) {
     return null;
   };
 
-  ctx.value = (node) => {
+  // The <bi-value>s written in the text, in order: the XLSX lists them with the key figures
+  const values = [];
+
+  // The value of a key figure or of a <bi-value>: its row, format, rule, and change against the period compared
+  const figure = (node, answer) => {
+    const metric = answer.spec.metrics[0];
+    const row = answer.rows?.[0];
+    const { format, rules } = splitRules(node.attrs.format);
+    const used = format || answer.meta?.formats?.[metric];
+    const compared = present(node.attrs, 'compare');
+    let delta = compared ? readDelta(row, answer.meta, metric) : null;
+    let previous = compared ? row?.[answer.meta?.comparisons?.[metric]] ?? null : null;
+    if (compared && answer.spec.mode === 'table') {
+      const before = answerOf(node, 'previous')?.rows?.[0]?.[metric];
+      previous = typeof before === 'number' ? before : null;
+      delta = typeof before === 'number' && before !== 0 && typeof row?.[metric] === 'number' ? (row[metric] - before) / Math.abs(before) : null;
+    }
+    const good = node.attrs.good || 'up';
+    const tone = delta === null || delta === undefined ? null : good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    return { metric, row, raw: row?.[metric] ?? null, used, rule: ruleOf(row?.[metric], rules), delta: delta ?? null, previous, tone };
+  };
+
+  // The parts of a <bi-value>, as it shows in the page (show: value, change, both, previous); "—" when it has no
+  // value or its query failed (the problem of the output says why)
+  ctx.valueParts = (node, style = {}) => {
     const answer = answerOf(node);
     if (!answer || answer.missing || answer.error) {
       failed(node, answer);
-      return '—';
+      return [{ text: '—', ...style }];
     }
-    const metric = answer.spec.metrics[0];
-    const { format } = splitRules(node.attrs.format);
-    return formatValue(answer.rows?.[0]?.[metric], format || answer.meta?.formats?.[metric], { locale });
+    const { raw, used, rule, delta, previous, tone } = figure(node, answer);
+    if (!values.some((item) => item.node === node)) {
+      values.push({ node, item: null });
+    }
+    const written = (node.attrs.show || '').trim();
+    const show = ['value', 'change', 'both', 'previous'].includes(written) ? written : present(node.attrs, 'compare') ? 'both' : 'value';
+    const label = (node.attrs['compare-label'] || '').trim();
+    const change = () => [{ text: formatDelta(delta, { locale }), ...style, tone }, ...(label ? [{ text: ` ${label}`, ...style }] : [])];
+    if (show === 'previous') {
+      return [{ text: previous === null ? '—' : formatValue(previous, used, { locale }), ...style }];
+    }
+    if (show === 'change') {
+      return delta === null ? [{ text: '—', ...style }] : change();
+    }
+    const value = { text: raw === null ? '—' : formatValue(raw, used, { locale }), ...style, ...(rule ? { tone: rule } : {}) };
+    return show === 'both' && delta !== null && raw !== null ? [value, { text: ' (', ...style }, ...change(), { text: ')', ...style }] : [value];
   };
 
   const kpi = (node) => {
@@ -183,27 +239,19 @@ export function buildContent(root, output, options) {
     if (unavailable) {
       return { ref: options.ref(node), title, value: '—', raw: null, delta: null, deltaText: '', tone: null, compareLabel: '', unavailable: unavailable.message };
     }
-    const row = answer.rows?.[0];
-    const { format } = splitRules(node.attrs.format);
-    const used = format || answer.meta?.formats?.[metric];
-    let delta = present(node.attrs, 'compare') ? readDelta(row, answer.meta, metric) : null;
-    if (present(node.attrs, 'compare') && answer.spec.mode === 'table') {
-      const previous = answerOf(node, 'previous');
-      const before = previous?.rows?.[0]?.[metric];
-      delta = typeof before === 'number' && before !== 0 && typeof row?.[metric] === 'number' ? (row[metric] - before) / Math.abs(before) : null;
-    }
-    const good = node.attrs.good || 'up';
-    const tone = delta === null || delta === undefined ? null : good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    const { row, used, delta, tone: toneOf } = figure(node, answer);
+    // (the badge of a card counts no change as good, unless good="none")
+    const tone = delta === 0 && node.attrs.good !== 'none' ? 'good' : toneOf;
     return {
       ref: options.ref(node),
       title,
       value: formatValue(row?.[metric], used, { locale }),
       raw: row?.[metric] ?? null,
       format: used,
-      delta: delta ?? null,
+      delta,
       deltaText: deltaText(delta, locale),
       tone,
-      compareLabel: delta === null || delta === undefined ? '' : (node.attrs['compare-label'] || '').trim(),
+      compareLabel: delta === null ? '' : (node.attrs['compare-label'] || '').trim(),
     };
   };
 
@@ -361,6 +409,56 @@ export function buildContent(root, output, options) {
     return verdict;
   };
 
+  // The blocks of a <bi-markdown>, read by the reader of the browser (src/markdown.js): its text becomes blocks and
+  // parts, never markup of a channel; each channel escapes every part as it escapes the data
+  function markdownBlocks(node) {
+    const values = node.children.filter((child) => child.tag === 'bi-value');
+    const { blocks } = readMarkdown(sourceOfNode(node));
+    const parts = (inlines, style = {}) => {
+      const out = [];
+      for (const inline of inlines) {
+        if (inline.type === 'text') {
+          out.push({ text: inline.text, ...style });
+        }
+        else if (inline.type === 'break') {
+          out.push({ text: '\n', ...style });
+        }
+        else if (inline.type === 'value') {
+          const value = values[inline.index];
+          out.push(...(value && allowedIn(value, output) ? ctx.valueParts(value, style) : [{ text: '—', ...style }]));
+        }
+        else if (inline.type === 'strong' || inline.type === 'em') {
+          out.push(...parts(inline.children, { ...style, [inline.type]: true }));
+        }
+        else if (inline.type === 'link') {
+          const href = inline.href;
+          const mailto = /^mailto:/i.test(href) && isSafeMarkdownLink(href) ? href.slice(7) : null;
+          const web = !mailto && /^https?:\/\//i.test(href) && isSafeLink(href) && ctx.linkAllowed(href) ? href : null;
+          out.push(...parts(inline.children, web ? { ...style, href: web } : mailto ? { ...style, mailto } : style));
+        }
+      }
+      return out.filter((part) => part.text);
+    };
+    const block = (item) => {
+      if (item.type === 'heading') {
+        return { type: 'heading', level: item.level, text: clean(partsText(parts(item.inlines))) };
+      }
+      if (item.type === 'paragraph') {
+        return { type: 'paragraph', parts: parts(item.inlines) };
+      }
+      if (item.type === 'quote') {
+        return { type: 'quote', blocks: item.blocks.map(block) };
+      }
+      const list = (one) => ({
+        type: 'list', ordered: one.ordered, start: one.ordered ? one.start : 1,
+        items: one.items.map((entry) => parts(entry.inlines)),
+        sub: one.items.map((entry) => (entry.list ? list(entry.list) : null)),
+      });
+      return list(item);
+    };
+    return blocks.map(block);
+  }
+
   // The blocks of a list of nodes
   function blocksOf(nodes) {
     const blocks = [];
@@ -397,7 +495,10 @@ export function buildContent(root, output, options) {
         pushKpi(kpi(node));
       }
       else if (node.tag === 'bi-value') {
-        blocks.push({ type: 'paragraph', parts: [{ text: ctx.value(node), strong: true }] });
+        blocks.push({ type: 'paragraph', parts: ctx.valueParts(node) });
+      }
+      else if (node.tag === 'bi-markdown') {
+        blocks.push(...markdownBlocks(node));
       }
       else if (CHART_TAGS.includes(node.tag)) {
         blocks.push(chart(node));
@@ -458,7 +559,7 @@ export function buildContent(root, output, options) {
   }
 
   function hasBlockChildren(node) {
-    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || CHART_TAGS.includes(child.tag) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid'].includes(child.tag));
+    return Array.from(elements(node)).some((child) => CONTAINERS.has(child.tag) || TEXT_BLOCKS.has(child.tag) || HEADINGS[child.tag] || CHART_TAGS.includes(child.tag) || ['score-card', 'data-table', 'tab-group', 'bi-row', 'ul', 'ol', 'bar-chart-grid', 'bi-markdown'].includes(child.tag));
   }
 
   const { nodes } = selection(root, output);
@@ -484,6 +585,8 @@ export function buildContent(root, output, options) {
     dataAt: options.computedAt ? msg('output.data_at', { date: dateTimeText(options.computedAt, lang, timezone) }, lang) : '',
     link: options.link || output.attrs.link?.trim() || null,
     blocks,
+    // The <bi-value>s of the text, as key figures: { title, value, raw, delta, ... }
+    values: values.map(({ node }) => kpi(node)),
     verdicts,
     problems,
   };
@@ -513,20 +616,38 @@ export function* flatBlocks(blocks) {
   }
 }
 
+// The lines of a list, with its numbers from `start` and its second level indented under its item: "1. text",
+// "   ◦ text". render(parts) writes the text of a channel; indent is what goes before a line of the second level.
+export function listLines(block, render, { bullet = '-', indent = '   ' } = {}) {
+  const lines = [];
+  const number = (list, index) => (list.ordered ? `${(list.start ?? 1) + index}.` : null);
+  block.items.forEach((item, index) => {
+    lines.push(`${number(block, index) ?? bullet} ${render(item)}`);
+    const inner = block.sub?.[index];
+    inner?.items.forEach((child, k) => lines.push(`${indent}${number(inner, k) ?? '◦'} ${render(child)}`));
+  });
+  return lines;
+}
+
 // The plain text of a content: title, selection, key figures, the sentence of each chart, tables. The text/plain part
 // of the email, the fallback text of the cards, what a screen reader reads.
 export function plainText(content, { tables = true } = {}) {
   const lines = [content.title, content.selectionText, content.dataAt].filter(Boolean);
   lines.push('');
+  // A link to an address: its text, then the address
+  const text = (parts) => parts.map((part) => (part.mailto ? `${part.text} (${part.mailto})` : part.text)).join('');
   for (const block of flatBlocks(content.blocks)) {
     if (block.type === 'heading' && block.text) {
       lines.push('', block.text);
     }
     else if (block.type === 'paragraph') {
-      lines.push(partsText(block.parts));
+      lines.push(text(block.parts));
     }
     else if (block.type === 'list') {
-      block.items.forEach((item, index) => lines.push(`${block.ordered ? `${index + 1}.` : '-'} ${partsText(item)}`));
+      lines.push(...listLines(block, text));
+    }
+    else if (block.type === 'quote') {
+      lines.push(...plainText({ blocks: block.blocks }, { tables }).trim().split('\n').map((line) => `> ${line}`.trimEnd()));
     }
     else if (block.type === 'kpis') {
       for (const item of block.items) {

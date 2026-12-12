@@ -478,3 +478,89 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
     }
   }
 });
+
+// Commentary (docs/todo/markdown.md §5): the text of a <bi-markdown> in every message, its values formatted, one query
+// per distinct value, and what the author or the data writes as Markdown reaches no channel as markup
+const COMMENTARY = `<h1>Weekly sales</h1>
+<score-card id="card" measure="revenue" compare="previous"></score-card>
+<bi-markdown id="comment">
+  ## What happened
+
+  Revenue reached **<bi-value measure="revenue" compare="previous"></bi-value>**, orders <bi-value measure="orders" compare="previous" show="change" compare-label="vs last week"></bi-value>.
+
+  3. Web: *steady*, see [the report](https://example.com/report) or [write](mailto:team@example.com)
+  4. Stores
+     - Paris <bi-value measure="revenue" show="previous" compare="previous"></bi-value>
+
+  > Read [x](javascript:alert) &lt;!channel> &lt;@U123> \\*bold\\* &lt;https://x|y> &lt;script&gt;
+</bi-markdown>
+<output-email include="#card, #comment"></output-email>
+<output-teams include="#comment"></output-teams>
+<output-slack include="#comment"></output-slack>
+<output-chat include="#comment"></output-chat>
+<output-xlsx include="#comment"></output-xlsx>`;
+
+const commentaryAnswers = (plan, values = {}) => ({
+  computed_at: NOW,
+  answers: Object.fromEntries(plan.queries.map((query) => {
+    const metric = query.spec.metrics[0];
+    const row = { [metric]: values[metric] ?? (metric === 'revenue' ? 851204 : 4210), [`${metric}__previous`]: metric === 'revenue' ? 816900 : 4400 };
+    return [query.key, { rows: [row], meta: { formats: { revenue: 'eur', orders: 'int' }, comparisons: { [metric]: `${metric}__previous` } } }];
+  })),
+});
+
+test('commentary: one query per distinct value, the text in every message, the values formatted', async () => {
+  const plan = planOutputs(COMMENTARY, { today: '2026-12-01' });
+  // The card and two values ask the same revenue: one query; orders: one
+  assert.equal(plan.queries.length, 2);
+  const { ok, files, report } = await renderOutputs(COMMENTARY, commentaryAnswers(plan), { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
+  assert.ok(ok, JSON.stringify(report));
+  const out = Object.fromEntries(files.map((one) => [one.name, one.name.endsWith('.xlsx') ? one.bytes : text(one.bytes)]));
+  const email = out['email.html'];
+  assert.match(email, /<h2[^>]*>What happened<\/h2>/);
+  assert.match(email, /Revenue reached <strong>€851,204<\/strong><strong> \(<\/strong><span style="color:#15803d"><strong>\+4\.2%<\/strong><\/span><strong>\)<\/strong>, orders <span style="color:#b42318">-4\.3%<\/span> vs last week\./);
+  assert.match(email, /<ol start="3"[^>]*><li>Web: <em>steady<\/em>/);
+  assert.match(email, /<a href="https:\/\/example\.com\/report"[^>]*>the report<\/a>/);
+  assert.match(email, /<a href="mailto:team@example\.com"[^>]*>write<\/a>/);
+  assert.match(email, /<li>Stores<ul[^>]*><li>Paris €816,900<\/li><\/ul><\/li>/);
+  assert.match(email, /<blockquote[^>]*>.*Read x &lt;!channel&gt; &lt;@U123&gt; \*bold\* &lt;https:\/\/x\|y&gt; &lt;script&gt;/s);
+  assert.doesNotMatch(email, /javascript:|<script/i);
+  // The plain text of the mail: a link to an address keeps the address
+  const plain = Buffer.from(out['email.eml'].split('Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString('utf8');
+  assert.match(plain, /^3\. Web: steady, see the report or write \(team@example\.com\)\n4\. Stores\n {3}◦ Paris €816,900\n> Read x <!channel> <@U123> \*bold\* <https:\/\/x\|y> <script>$/m);
+
+  const teams = JSON.stringify(JSON.parse(out['teams.json']).body);
+  assert.match(teams, /"text":"Revenue reached \*\*€851,204 \(\+4\.2%\)\*\*, orders -4\.3% vs last week\."/);
+  assert.match(teams, /"text":"3\. _Web: steady_|"text":"3\. Web: _steady_, see \[the report\]\(https:\/\/example\.com\/report\) or write \(team@example\.com\)"/);
+  assert.match(teams, /"text":"\u00a0{3}◦ Paris €816,900","wrap":true,"spacing":"None"/);
+  assert.match(teams, /"type":"Container","style":"emphasis"/);
+  assert.ok(!teams.includes('javascript'));
+
+  const slack = JSON.parse(out['slack.json']);
+  const mrkdwn = slack.blocks.filter((block) => block.text?.type === 'mrkdwn').map((block) => block.text.text).join('\n');
+  assert.match(mrkdwn, /3\. Web: _steady_, see <https:\/\/example\.com\/report\|the report> or <mailto:team@example\.com\|write>/);
+  assert.match(mrkdwn, /\n {4}◦ Paris €816,900/);
+  assert.match(mrkdwn, /^> Read x &lt;!channel&gt; &lt;@U123&gt; \*‍bold\*‍ &lt;https:\/\/x\|y&gt; &lt;script&gt;$/m);
+  assert.doesNotMatch(mrkdwn, /<!channel>|<@U123>|<https:\/\/x\|y>|javascript/);
+
+  const chat = out['chat.json'];
+  assert.match(chat, /<font color=\\"#15803d\\"><b>\+4\.2%<\/b><\/font>/);
+  assert.match(chat, /write \(team@example\.com\)/);
+  assert.doesNotMatch(chat, /<!channel>|<script|javascript/);
+
+  // The file: the values of the text in "Key figures"; the text is left out, with a warning
+  const sheets = unzip(out['comment.xlsx'] || files.find((one) => one.name.endsWith('.xlsx')).bytes);
+  assert.ok(Object.values(sheets).some((xml) => xml.includes('851204')));
+  assert.ok(report.outputs.find((one) => one.kind === 'xlsx').messages.some((one) => one.level === 'warning' && /leaves its text out/.test(one.message)));
+});
+
+test('a <bi-value compare> with table asks the period compared, as a key figure does, and shares its queries', () => {
+  const html = `<source-table name="orders" url="orders.csv" date-column="date"></source-table>
+<period-filter default="last_week"></period-filter>
+<score-card table="orders" measure="sum(revenue)" compare="previous"></score-card>
+<bi-markdown>Revenue: <bi-value table="orders" measure="sum(revenue)" compare="previous"></bi-value></bi-markdown>
+<output-email></output-email>`;
+  const plan = planOutputs(html, { today: '2026-12-01' });
+  assert.equal(plan.queries.length, 2);
+  assert.notDeepEqual(plan.queries[0].spec.date_range, plan.queries[1].spec.date_range);
+});

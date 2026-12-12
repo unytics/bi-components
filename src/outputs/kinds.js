@@ -140,6 +140,12 @@ const TABLE = {
     png: refused('is not a chart: <output-png> draws charts only'),
   }),
   'bi-value': () => ({ email: pass, teams: pass, slack: pass, chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
+  // Commentary: its text in every message, its values only in the file
+  'bi-markdown': () => ({
+    email: pass, teams: pass, slack: pass, chat: pass,
+    xlsx: simplified('leaves its text out of the file: its values are in "Key figures"'),
+    png: refused('is not a chart: <output-png> draws charts only'),
+  }),
   'data-table': (attrs) => {
     const pivot = has(attrs, 'breakdown-by') || has(attrs, 'subtotals');
     const flat = pivot ? 'is flattened: breakdown-by becomes a column, subtotals are left out' : null;

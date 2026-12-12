@@ -180,6 +180,12 @@ _TABLE: dict[str, Callable[[dict], dict]] = {
         "png": _NOT_A_CHART,
     },
     "bi-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
+    # Commentary: its text in every message, its values only in the file
+    "bi-markdown": lambda attrs: {
+        "email": PASS, "teams": PASS, "slack": PASS, "chat": PASS,
+        "xlsx": _simplified('leaves its text out of the file: its values are in "Key figures"'),
+        "png": _NOT_A_CHART,
+    },
     "data-table": _data_table,
     "bar-chart-grid": lambda attrs: {
         "email": PASS, "xlsx": PASS, "png": PASS,

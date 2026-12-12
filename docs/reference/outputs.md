@@ -62,6 +62,7 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 | `<waterfall-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<score-card>` | yes | yes | yes | yes | yes | no |
 | `<bi-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<metrics-explorer>` | no | no | no | no | no | no |
