@@ -15,8 +15,9 @@
 
 import { checkBins, checkTableSpec } from './sql_compiler.js';
 import { isCondition, satisfies } from '../query_spec.js';
-import { CSV, PNG, XLSX, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
-import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS } from '../xlsx.js';
+import { CSV, PNG, XLSX, JSON_TYPE, EML, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
+import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS, toXlsx } from '../xlsx.js';
+import { toEml } from '../outputs/mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
 import { msg } from '../i18n.js';
@@ -306,6 +307,8 @@ function refuseRemoved(options, where) {
 // unless the Host asks.
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const DOWNLOAD_INTERVAL_MS = 1000;   // one download per second
+const MAX_SHEETS = 100;              // sheets of an Excel file of the outputs
+const MAX_JSON_BYTES = 1024 * 1024;  // a card as JSON
 const DOWNLOADS_PER_MINUTE = 5;
 
 // `downloads`: true, or a function called with each checked file. `print`: true or false. Any other value is
@@ -414,10 +417,25 @@ const isObject = (value) => Boolean(value) && typeof value === 'object' && !Arra
 export function sanitizeTable(content) {
   let table;
   try {
-    table = JSON.parse(content);
+    table = typeof content === 'string' ? JSON.parse(content) : content;
   }
   catch {
     fail('An Excel file is sent as the JSON of its table');
+  }
+  // Several sheets (the Excel output of a page, src/outputs/xlsx_output.js): { sheets: [{ name, columns, rows }] }
+  if (isObject(table) && Array.isArray(table.sheets)) {
+    if (!table.sheets.length || table.sheets.length > MAX_SHEETS) {
+      fail(`An Excel file has 1 to ${MAX_SHEETS} sheets`);
+    }
+    return {
+      sheets: table.sheets.map((sheet) => {
+        if (!isObject(sheet)) {
+          fail('Invalid sheet');
+        }
+        const name = typeof sheet.name === 'string' ? clip(sheet.name, 100) : '';
+        return { name, ...sanitizeTable({ columns: sheet.columns, rows: sheet.rows }) };
+      }),
+    };
   }
   if (!isObject(table) || !Array.isArray(table.columns) || !Array.isArray(table.rows)) {
     fail('An Excel file is { columns, rows }');
@@ -453,6 +471,81 @@ export function sanitizeTable(content) {
   return { columns, rows };
 }
 
+// A card of an output (Teams, Slack, Google Chat) as JSON: an object, written again by the Host, 1 MB at most
+export function sanitizeJson(content) {
+  let value;
+  try {
+    value = JSON.parse(content);
+  }
+  catch {
+    fail('A JSON file is sent as its text');
+  }
+  if (!isObject(value)) {
+    fail('A JSON file holds an object');
+  }
+  const text = `${JSON.stringify(value, null, 2)}\n`;
+  return text.length > MAX_JSON_BYTES ? fail('JSON file above 1 MB') : text;
+}
+
+// An email of the outputs, as the frame sends it: { subject, html, text, images: [{ contentId, filename, content }]
+// (PNG data: addresses), attachments: [{ filename, type, content }] (a PNG, or an Excel file as its tables) }. The
+// Host cleans each part (sanitizeSnapshot with the email's own cid: images, pngBytes, sanitizeTable) and builds the
+// message itself (toEml): it never takes a MIME message from the frame.
+export function sanitizeEmail(content) {
+  let email;
+  try {
+    email = JSON.parse(content);
+  }
+  catch {
+    fail('An email is sent as the JSON of its parts');
+  }
+  if (!isObject(email) || typeof email.html !== 'string' || !Array.isArray(email.images ?? []) || !Array.isArray(email.attachments ?? [])) {
+    fail('An email is { subject, html, text, images, attachments }');
+  }
+  const text = (value, length) => (typeof value === 'string' ? clip(value, length) : '');
+  const images = (email.images || []).slice(0, 50).map((image) => {
+    const bytes = isObject(image) ? pngBytes(image.content) : null;
+    if (!bytes || typeof image.contentId !== 'string' || !/^[\w.@-]{1,100}$/.test(image.contentId)) {
+      fail('An image of an email is a PNG with a contentId');
+    }
+    return { contentId: image.contentId, filename: fileName(text(image.filename, 100).replace(/\.png$/i, ''), 'png'), content: image.content };
+  });
+  const attachments = (email.attachments || []).slice(0, 20).map((file) => {
+    if (!isObject(file) || typeof file.content !== 'string') {
+      fail('Invalid attachment');
+    }
+    const base = text(file.filename, 200).replace(/\.[A-Za-z0-9]{1,5}$/, '');
+    if (file.type === PNG && pngBytes(file.content)) {
+      return { filename: fileName(base, 'png'), type: PNG, content: file.content };
+    }
+    if (file.type === XLSX) {
+      return { filename: fileName(base, 'xlsx'), type: XLSX, content: JSON.stringify(sanitizeTable(file.content)) };
+    }
+    return fail('An attachment of an email is a PNG image or an Excel file');
+  });
+  const subject = text(email.subject, 300).replace(/[\r\n]+/g, ' ');
+  const lang = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(email.lang || '') ? email.lang : 'en';
+  const body = sanitizeSnapshot(email.html, { email: { cids: images.map((image) => image.contentId) } });
+  const html = `<!DOCTYPE html>\n<html lang="${lang}">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${subject.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char])}</title></head>\n<body style="margin:0;padding:0;background:#f1f0ea">${body}</body></html>`;
+  return JSON.stringify({ subject, html, text: text(email.text, 200000), images, attachments });
+}
+
+// The bytes of the .eml of a clean email (sanitizeEmail)
+export async function emailBytes(clean) {
+  const email = JSON.parse(clean);
+  const attachments = [];
+  for (const file of email.attachments) {
+    attachments.push({ filename: file.filename, type: file.type, bytes: file.type === PNG ? pngBytes(file.content) : await toXlsx(JSON.parse(file.content)) });
+  }
+  return toEml({
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    images: email.images.map((image) => ({ contentId: image.contentId, filename: image.filename, bytes: pngBytes(image.content) })),
+    attachments,
+  });
+}
+
 // Rebuilds a clean file from an untrusted message, or throws. The frame chooses neither the extension nor
 // the type the browser will see: a file is a CSV saved as text, an image whose bytes are those of a PNG, or an
 // Excel file the Host writes from a checked table. Nor what a spreadsheet runs: a script of the dashboard can
@@ -462,7 +555,7 @@ export function sanitizeDownload(file) {
     fail('Invalid file');
   }
   const { content } = file;
-  const type = [CSV, PNG, XLSX].includes(file.type) ? file.type : fail(`Unsupported type: ${printable(clip(file.type, 50))}`);
+  const type = [CSV, PNG, XLSX, JSON_TYPE, EML].includes(file.type) ? file.type : fail(`Unsupported type: ${printable(clip(file.type, 50))}`);
   // (a character is at most 3 bytes of UTF-8: the exact size of a text is only computed when it may fit)
   if (content.length > MAX_DOWNLOAD_BYTES || (type === CSV && content.length * 3 > MAX_DOWNLOAD_BYTES && new TextEncoder().encode(content).length > MAX_DOWNLOAD_BYTES)) {
     fail('File above 20 MB');
@@ -472,7 +565,11 @@ export function sanitizeDownload(file) {
   }
   // The name the frame gave, without the extension it gave: "report.exe" becomes "report.png"
   const base = clip(typeof file.name === 'string' ? file.name : '', 200).replace(/\.[A-Za-z0-9]{1,5}$/, '');
-  const clean = type === CSV ? sanitizeCsv(content) : type === XLSX ? JSON.stringify(sanitizeTable(content)) : content;
+  const clean = type === CSV ? sanitizeCsv(content)
+    : type === XLSX ? JSON.stringify(sanitizeTable(content))
+    : type === JSON_TYPE ? sanitizeJson(content)
+    : type === EML ? sanitizeEmail(content)
+    : content;
   return { name: fileName(base, EXTENSIONS[type]), type, content: clean };
 }
 
@@ -828,6 +925,9 @@ export class HostBridge {
       }
       this.downloadTimes.push(now);
       const clean = sanitizeDownload(file);
+      if (clean.type === EML) {
+        clean.content = await emailBytes(clean.content);  // the Host writes the message
+      }
       const downloads = this.downloads;
       if (typeof downloads === 'function' && await downloads(clean) === false) {
         this.emit('download', { file_type: clean.type, saved: false });
@@ -939,7 +1039,7 @@ function resourceTag({ type, href, src, text, defer, cors = true }) {
 
 // The document of the dashboard itself. The CSP <meta> is the very first element of <head>,
 // so that it applies to everything that follows.
-export function buildDashboardDocument({ body = '', head = [], css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en' } = {}) {
+export function buildDashboardDocument({ body = '', head = [], css = '', csp = DEFAULT_CSP, theme = 'light', lang = 'en', outputs = true } = {}) {
   return [
     '<!doctype html>',
     `<html lang="${attribute(lang)}" data-theme="${attribute(theme)}">`,
@@ -951,6 +1051,8 @@ export function buildDashboardDocument({ body = '', head = [], css = '', csp = D
     // could remove it: bi-components.js would then try to start DuckDB-WASM, which the CSP does not let it
     // download. The frame only breaks itself; it still has no network and no access to the page.
     '<meta name="bi-components" content="embedded">',
+    // `outputs: false`: the output tags draw no tab bar (src/components/outputs.js); the dashboard only
+    ...(outputs ? [] : ['<meta name="bi-components-outputs" content="off">']),
     // The stylesheets of the Host come first: `css` can override them
     ...head.filter((resource) => resource.type === 'style').map(resourceTag),
     `<style>${css}</style>`,
@@ -1009,7 +1111,7 @@ export function fontFile(components) {
   return new URL(FONT_FILE, components).href;
 }
 
-const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base'];
+const SRCDOC_OPTIONS = ['body', 'components', 'resources', 'css', 'theme', 'lang', 'base', 'outputs'];
 
 // The libraries bi-components.js loads from its own folder when a component needs them (src/libraries.js):
 // echarts.js, ssf.js. The frame may load them, there and nowhere else.
@@ -1041,7 +1143,7 @@ export function buildSrcdoc(options = {}) {
   allowed.scripts.push(fileSource(components), ...libraries.map(fileSource));
   head.push({ type: 'script', src: components, defer: true, cors: false });
   const csp = buildCsp(allowed);
-  const { body, css, theme, lang } = options;
+  const { body, css, theme, lang, outputs } = options;
   return [
     '<!doctype html>',
     '<html>',
@@ -1051,7 +1153,7 @@ export function buildSrcdoc(options = {}) {
     '<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } iframe { display: block; border: 0; width: 100%; height: 100%; }</style>',
     '</head>',
     '<body>',
-    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument({ body, head, css, csp, theme, lang }))}"></iframe>`,
+    `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="${attribute(buildDashboardDocument({ body, head, css, csp, theme, lang, outputs }))}"></iframe>`,
     `<script>(() => {
   const dashboard = document.querySelector('iframe').contentWindow;
   addEventListener('message', (event) => {
@@ -1069,7 +1171,7 @@ export function buildSrcdoc(options = {}) {
 // embedDashboard: the one function a Host calls
 // ---------------------------------------------------------------------------
 
-const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout'];
+const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
@@ -1101,7 +1203,10 @@ export function embedDashboard(container, options = {}) {
   if (typeof options.resolveQuery !== 'function') {
     fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
   }
-  const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, ...bridgeOptions } = options;
+  const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
+  if (typeof outputs !== 'boolean') {
+    fail('outputs must be true (the default: a page with output tags shows their tabs) or false (the dashboard only)');
+  }
   if (typeof layout !== 'boolean') {
     fail('layout must be true (the default: layout.css next to bi-components.js lays out the dashboard) or false (your own CSS, in resources or css)');
   }
@@ -1196,7 +1301,7 @@ export function embedDashboard(container, options = {}) {
       // are for the engine of the Host (createDuckDBEngine), the frame has no network.
       // The lines that load bi-components.js and layout.css (written for a page of its own) go too: the frame has both
       const body = extractSourceTables(extractViews(withoutPageTags(String(nextHtml ?? ''))).html).html;
-      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode });
+      iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode, outputs });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },
     destroy() {

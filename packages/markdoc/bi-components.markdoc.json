@@ -2077,6 +2077,310 @@
           "description": "Anything else the engine reads: params={scope: \"like_for_like\"} becomes param-scope=\"like_for_like\"."
         }
       }
+    },
+    "output-email": {
+      "render": "output-email",
+      "selfClosing": true,
+      "description": "An email: key figures and tables as text, charts as images, files of other outputs attached.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "subject": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure."
+        },
+        "preheader": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The text a mailbox shows after the subject: the selection by default."
+        },
+        "attach": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The #ids of <output-xlsx> and <output-png> to attach: attach=\"#data, #chart\"."
+        }
+      }
+    },
+    "output-teams": {
+      "render": "output-teams",
+      "selfClosing": true,
+      "description": "A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        }
+      }
+    },
+    "output-slack": {
+      "render": "output-slack",
+      "selfClosing": true,
+      "description": "A Slack message for a bot (Block Kit), with the charts and tables Slack draws.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "text": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The notification text: the title and the first key figure by default."
+        }
+      }
+    },
+    "output-chat": {
+      "render": "output-chat",
+      "selfClosing": true,
+      "description": "A Google Chat card: key figures, charts as text bars, tables as grids.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        }
+      }
+    },
+    "output-xlsx": {
+      "render": "output-xlsx",
+      "selfClosing": true,
+      "description": "An Excel file: a sheet per chart or table (every row), key figures, and an About sheet.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "file-name": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The name of the file, without extension: the title by default."
+        }
+      }
+    },
+    "output-png": {
+      "render": "output-png",
+      "selfClosing": true,
+      "description": "A PNG image per chart.",
+      "attributes": {
+        "include": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "String",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "Number",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "file-name": {
+          "type": [
+            "String",
+            "Number"
+          ],
+          "description": "The name of the file, without extension: the title by default."
+        },
+        "width": {
+          "type": "Number",
+          "description": "The width of the image in pixels, 300 to 2000 (1200)."
+        }
+      }
     }
   }
 }

@@ -1,0 +1,12 @@
+<h1>Weekly sales</h1>
+<period-filter default="last_week"></period-filter>
+<section id="kpis">
+  <bi-row>
+    <score-card measure="revenue" compare="previous"></score-card>
+    <score-card measure="orders" compare="previous"></score-card>
+  </bi-row>
+</section>
+<bar-chart id="countries" measure="revenue" by="country" sort-by="revenue desc" title="Revenue by country"></bar-chart>
+<output-xlsx id="data" include="#countries" file-name="weekly-sales"></output-xlsx>
+<output-email subject="Weekly sales, {period}" attach="#data"></output-email>
+<output-teams include="#kpis, #countries"></output-teams>

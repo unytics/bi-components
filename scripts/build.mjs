@@ -124,6 +124,14 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
     format: 'esm',
     banner: { js: banner('createDuckDBEngine: DuckDB-WASM in a Host page, for the frames of embedDashboard; it loads DuckDB-WASM from jsDelivr') },
   });
+  // The tabs of the outputs: loaded by bi-components.js when a page declares two outputs or more
+  await build({
+    ...common,
+    entryPoints: ['src/bi-components-outputs.js'],
+    outfile: path.join(outdir, LIBRARIES.outputs.file),
+    format: 'iife',
+    banner: { js: banner('the tabs of the outputs of a page: email, Teams, Slack, Google Chat, Excel, PNG; loaded by bi-components.js') },
+  });
   const duckdbEngine = path.join(outdir, 'bi-components-duckdb.js');
   writeFileSync(duckdbEngine, leaveImportsToTheBrowser(readFileSync(duckdbEngine, 'utf8')));
   // For models and tools: the tags and attributes as data, and as a short text for a system prompt.

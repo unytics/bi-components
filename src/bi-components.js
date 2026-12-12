@@ -55,6 +55,7 @@ import './components/filters.js';
 import './components/bar_chart_grid.js';
 import './components/metrics_explorer.js';
 import './components/tabs.js';
+import './components/outputs.js';
 
 // The texts of the interface (src/i18n.js): BIComponents.setMessages('fr', { 'table.search': 'Chercher' }) adds or
 // replaces texts of a language; BIComponents.messages holds the shipped ones (English and French)

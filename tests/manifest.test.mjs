@@ -87,7 +87,7 @@ test('the manifest has every attribute the components read, and no other', () =>
 
 test('every tag and attribute is well formed', () => {
   const types = ['measure', 'measures', 'dimension', 'dimensions', 'table', 'sql', 'enum', 'boolean', 'integer', 'css-length', 'format', 'formats', 'text', 'json', 'url'];
-  const kinds = ['chart', 'value', 'table', 'filter', 'layout', 'source', 'explore'];
+  const kinds = ['chart', 'value', 'table', 'filter', 'layout', 'source', 'explore', 'output'];
   for (const [name, tag] of tags) {
     assert.ok(kinds.includes(tag.kind), `${name}: kind`);
     assert.ok(tag.summary && tag.example, `${name}: summary and example`);
@@ -122,7 +122,8 @@ test('each example uses its own tag, closed, and attributes it has', () => {
     assert.equal(opening?.[1], name, `${name}: example`);
     assert.ok(tag.example.endsWith(`</${name}>`), `${name}: the example closes its tag`);
     for (const attribute of attributesOf(opening[0])) {
-      assert.ok(tag.attributes[attribute], `${name}: the example uses "${attribute}"`);
+      // (id is an attribute of every element: an output is named by it in attach and for)
+      assert.ok(tag.attributes[attribute] || attribute === 'id', `${name}: the example uses "${attribute}"`);
     }
     for (const group of tag.requires || []) {
       assert.ok(group.some((attribute) => attributesOf(opening[0]).includes(attribute)), `${name}: the example has none of ${group.join(', ')}`);
@@ -156,8 +157,10 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
 // <source-supabase> (Supabase from the browser): 700 more. <bi-row>, a tag with its example, instead of a class
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> came (18,807) and went:
-// a page of Claude gets its connector with no tag, 18,440 again.
-const REFERENCE_BUDGET = 18450;
+// a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/todo/outputs.md: one
+// page, every output): a group "Outputs" of six tags, their six shared attributes once, 2,650 more (21,082); a host
+// that does not render outputs leaves it out with { outputs: false }.
+const REFERENCE_BUDGET = 21100;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

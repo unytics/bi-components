@@ -1,0 +1,1375 @@
+{
+    "version": 1,
+    "contract": "1",
+    "computed_at": "2026-12-01T06:58:00Z",
+    "as_of": "2026-12-01",
+    "state": {
+        "filters": {
+            "country": [
+                "France",
+                "Germany",
+                "Spain"
+            ]
+        },
+        "dateRange": [
+            "2026-11-01",
+            "2026-11-30"
+        ],
+        "options": {}
+    },
+    "answers": {
+        "ac347331d8aed396": {
+            "rows": [
+                {
+                    "revenue": 42454.53999999998,
+                    "revenue_prev": 53414.72,
+                    "revenue_variation": -0.2051902546713719
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue"
+                },
+                "comparisons": {
+                    "revenue": "revenue_prev"
+                }
+            }
+        },
+        "5688bc3101fee227": {
+            "rows": [
+                {
+                    "orders": 155,
+                    "orders_prev": 170,
+                    "orders_variation": -0.08823529411764706
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders"
+                },
+                "comparisons": {
+                    "orders": "orders_prev"
+                }
+            }
+        },
+        "b857d06e7abdf8fa": {
+            "rows": [
+                {
+                    "avg_order_value": 273.900258064516
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "avg_order_value": "eur"
+                },
+                "labels": {
+                    "avg_order_value": "Average order"
+                }
+            }
+        },
+        "26f8a390f098c497": {
+            "rows": [
+                {
+                    "country": "Belgium",
+                    "revenue": 5368.74,
+                    "revenue_prev": 4916.709999999999,
+                    "revenue_variation": 0.09193749478818168
+                },
+                {
+                    "country": "France",
+                    "revenue": 19113.909999999993,
+                    "revenue_prev": 27692.549999999996,
+                    "revenue_variation": -0.3097815116339956
+                },
+                {
+                    "country": "Germany",
+                    "revenue": 13665.439999999997,
+                    "revenue_prev": 17274.019999999997,
+                    "revenue_variation": -0.20890215479662524
+                },
+                {
+                    "country": "Italy",
+                    "revenue": 10423.700000000003,
+                    "revenue_prev": 7787.389999999999,
+                    "revenue_variation": 0.33853576101877564
+                },
+                {
+                    "country": "Spain",
+                    "revenue": 9675.189999999997,
+                    "revenue_prev": 8448.15,
+                    "revenue_variation": 0.1452436332214742
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "country": "Country"
+                },
+                "comparisons": {
+                    "revenue": "revenue_prev"
+                }
+            }
+        },
+        "9e16c9bbdc4e801b": {
+            "rows": [
+                {
+                    "category": "Glasses",
+                    "channel": "Store",
+                    "revenue": 14032.809999999998
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Web",
+                    "revenue": 8064.36
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Store",
+                    "revenue": 5191.680000000001
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Store",
+                    "revenue": 4054.1600000000003
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Marketplace",
+                    "revenue": 3657.79
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Web",
+                    "revenue": 2889.7400000000002
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Web",
+                    "revenue": 2270.77
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Marketplace",
+                    "revenue": 901.48
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Store",
+                    "revenue": 750.67
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Web",
+                    "revenue": 232.37
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Marketplace",
+                    "revenue": 221.84
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Marketplace",
+                    "revenue": 186.86999999999998
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "category": "Category",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "3a23e74a0a5fb29e": {
+            "rows": [
+                {
+                    "category": "Accessories",
+                    "channel": "Marketplace",
+                    "revenue": 186.86999999999998
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Store",
+                    "revenue": 750.67
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Web",
+                    "revenue": 232.37
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Marketplace",
+                    "revenue": 3657.79
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Store",
+                    "revenue": 14032.809999999998
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Web",
+                    "revenue": 8064.36
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Marketplace",
+                    "revenue": 901.48
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Store",
+                    "revenue": 4054.1600000000003
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Web",
+                    "revenue": 2889.7400000000002
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Marketplace",
+                    "revenue": 221.84
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Store",
+                    "revenue": 5191.680000000001
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Web",
+                    "revenue": 2270.77
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "category": "Category",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "7f04b4715d40a158": {
+            "rows": [
+                {
+                    "date": "2026-11-01",
+                    "revenue": 920.24,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-02",
+                    "revenue": 1355.98,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-03",
+                    "revenue": 798.16,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-04",
+                    "revenue": 1451.7599999999998,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-05",
+                    "revenue": 1118.5300000000002,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-06",
+                    "revenue": 574.22,
+                    "orders": 3
+                },
+                {
+                    "date": "2026-11-07",
+                    "revenue": 635.4699999999999,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-08",
+                    "revenue": 1587.2199999999998,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-09",
+                    "revenue": 1763.67,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-10",
+                    "revenue": 1263.53,
+                    "orders": 7
+                },
+                {
+                    "date": "2026-11-11",
+                    "revenue": 1016.51,
+                    "orders": 3
+                },
+                {
+                    "date": "2026-11-12",
+                    "revenue": 824.5,
+                    "orders": 3
+                },
+                {
+                    "date": "2026-11-13",
+                    "revenue": 1716.19,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-14",
+                    "revenue": 2071.49,
+                    "orders": 3
+                },
+                {
+                    "date": "2026-11-15",
+                    "revenue": 571.76,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-16",
+                    "revenue": 1821.59,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-17",
+                    "revenue": 1545.6,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-18",
+                    "revenue": 1365.5299999999997,
+                    "orders": 7
+                },
+                {
+                    "date": "2026-11-19",
+                    "revenue": 1350.3400000000001,
+                    "orders": 4
+                },
+                {
+                    "date": "2026-11-20",
+                    "revenue": 1759.65,
+                    "orders": 7
+                },
+                {
+                    "date": "2026-11-21",
+                    "revenue": 1988.3000000000002,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-22",
+                    "revenue": 1289.78,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-23",
+                    "revenue": 1407.6899999999998,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-24",
+                    "revenue": 2513.96,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-25",
+                    "revenue": 1874.48,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-26",
+                    "revenue": 1568.5899999999997,
+                    "orders": 5
+                },
+                {
+                    "date": "2026-11-27",
+                    "revenue": 1251.11,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-28",
+                    "revenue": 1950.89,
+                    "orders": 6
+                },
+                {
+                    "date": "2026-11-29",
+                    "revenue": 2400.97,
+                    "orders": 7
+                },
+                {
+                    "date": "2026-11-30",
+                    "revenue": 696.8299999999999,
+                    "orders": 5
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders"
+                },
+                "time_col": "date"
+            }
+        },
+        "60453cb4d3ce3d9f": {
+            "rows": [
+                {
+                    "date": "2026-11-01",
+                    "channel": "Marketplace",
+                    "revenue": 61.56
+                },
+                {
+                    "date": "2026-11-01",
+                    "channel": "Store",
+                    "revenue": 858.6800000000001
+                },
+                {
+                    "date": "2026-11-02",
+                    "channel": "Store",
+                    "revenue": 1189.0
+                },
+                {
+                    "date": "2026-11-02",
+                    "channel": "Web",
+                    "revenue": 166.98
+                },
+                {
+                    "date": "2026-11-03",
+                    "channel": "Store",
+                    "revenue": 237.3
+                },
+                {
+                    "date": "2026-11-03",
+                    "channel": "Web",
+                    "revenue": 560.86
+                },
+                {
+                    "date": "2026-11-04",
+                    "channel": "Store",
+                    "revenue": 1283.62
+                },
+                {
+                    "date": "2026-11-04",
+                    "channel": "Web",
+                    "revenue": 168.14
+                },
+                {
+                    "date": "2026-11-05",
+                    "channel": "Store",
+                    "revenue": 1046.56
+                },
+                {
+                    "date": "2026-11-05",
+                    "channel": "Web",
+                    "revenue": 71.97
+                },
+                {
+                    "date": "2026-11-06",
+                    "channel": "Store",
+                    "revenue": 574.22
+                },
+                {
+                    "date": "2026-11-07",
+                    "channel": "Marketplace",
+                    "revenue": 42.57
+                },
+                {
+                    "date": "2026-11-07",
+                    "channel": "Store",
+                    "revenue": 452.23
+                },
+                {
+                    "date": "2026-11-07",
+                    "channel": "Web",
+                    "revenue": 140.67
+                },
+                {
+                    "date": "2026-11-08",
+                    "channel": "Marketplace",
+                    "revenue": 118.68
+                },
+                {
+                    "date": "2026-11-08",
+                    "channel": "Store",
+                    "revenue": 139.54
+                },
+                {
+                    "date": "2026-11-08",
+                    "channel": "Web",
+                    "revenue": 1329.0
+                },
+                {
+                    "date": "2026-11-09",
+                    "channel": "Store",
+                    "revenue": 1763.67
+                },
+                {
+                    "date": "2026-11-10",
+                    "channel": "Marketplace",
+                    "revenue": 245.94
+                },
+                {
+                    "date": "2026-11-10",
+                    "channel": "Store",
+                    "revenue": 422.55000000000007
+                },
+                {
+                    "date": "2026-11-10",
+                    "channel": "Web",
+                    "revenue": 595.04
+                },
+                {
+                    "date": "2026-11-11",
+                    "channel": "Store",
+                    "revenue": 1016.51
+                },
+                {
+                    "date": "2026-11-12",
+                    "channel": "Store",
+                    "revenue": 824.5
+                },
+                {
+                    "date": "2026-11-13",
+                    "channel": "Marketplace",
+                    "revenue": 876.21
+                },
+                {
+                    "date": "2026-11-13",
+                    "channel": "Store",
+                    "revenue": 124.26
+                },
+                {
+                    "date": "2026-11-13",
+                    "channel": "Web",
+                    "revenue": 715.72
+                },
+                {
+                    "date": "2026-11-14",
+                    "channel": "Store",
+                    "revenue": 1138.72
+                },
+                {
+                    "date": "2026-11-14",
+                    "channel": "Web",
+                    "revenue": 932.77
+                },
+                {
+                    "date": "2026-11-15",
+                    "channel": "Marketplace",
+                    "revenue": 77.64
+                },
+                {
+                    "date": "2026-11-15",
+                    "channel": "Store",
+                    "revenue": 50.38
+                },
+                {
+                    "date": "2026-11-15",
+                    "channel": "Web",
+                    "revenue": 443.74
+                },
+                {
+                    "date": "2026-11-16",
+                    "channel": "Marketplace",
+                    "revenue": 359.24
+                },
+                {
+                    "date": "2026-11-16",
+                    "channel": "Store",
+                    "revenue": 891.36
+                },
+                {
+                    "date": "2026-11-16",
+                    "channel": "Web",
+                    "revenue": 570.99
+                },
+                {
+                    "date": "2026-11-17",
+                    "channel": "Marketplace",
+                    "revenue": 97.15
+                },
+                {
+                    "date": "2026-11-17",
+                    "channel": "Store",
+                    "revenue": 817.6700000000001
+                },
+                {
+                    "date": "2026-11-17",
+                    "channel": "Web",
+                    "revenue": 630.78
+                },
+                {
+                    "date": "2026-11-18",
+                    "channel": "Store",
+                    "revenue": 1094.2
+                },
+                {
+                    "date": "2026-11-18",
+                    "channel": "Web",
+                    "revenue": 271.33000000000004
+                },
+                {
+                    "date": "2026-11-19",
+                    "channel": "Marketplace",
+                    "revenue": 565.25
+                },
+                {
+                    "date": "2026-11-19",
+                    "channel": "Store",
+                    "revenue": 449.87
+                },
+                {
+                    "date": "2026-11-19",
+                    "channel": "Web",
+                    "revenue": 335.22
+                },
+                {
+                    "date": "2026-11-20",
+                    "channel": "Marketplace",
+                    "revenue": 221.84
+                },
+                {
+                    "date": "2026-11-20",
+                    "channel": "Store",
+                    "revenue": 1496.3799999999999
+                },
+                {
+                    "date": "2026-11-20",
+                    "channel": "Web",
+                    "revenue": 41.43
+                },
+                {
+                    "date": "2026-11-21",
+                    "channel": "Marketplace",
+                    "revenue": 87.32
+                },
+                {
+                    "date": "2026-11-21",
+                    "channel": "Store",
+                    "revenue": 1520.74
+                },
+                {
+                    "date": "2026-11-21",
+                    "channel": "Web",
+                    "revenue": 380.24
+                },
+                {
+                    "date": "2026-11-22",
+                    "channel": "Marketplace",
+                    "revenue": 232.23
+                },
+                {
+                    "date": "2026-11-22",
+                    "channel": "Store",
+                    "revenue": 295.58
+                },
+                {
+                    "date": "2026-11-22",
+                    "channel": "Web",
+                    "revenue": 761.97
+                },
+                {
+                    "date": "2026-11-23",
+                    "channel": "Store",
+                    "revenue": 623.25
+                },
+                {
+                    "date": "2026-11-23",
+                    "channel": "Web",
+                    "revenue": 784.4399999999999
+                },
+                {
+                    "date": "2026-11-24",
+                    "channel": "Marketplace",
+                    "revenue": 152.84
+                },
+                {
+                    "date": "2026-11-24",
+                    "channel": "Store",
+                    "revenue": 1211.63
+                },
+                {
+                    "date": "2026-11-24",
+                    "channel": "Web",
+                    "revenue": 1149.49
+                },
+                {
+                    "date": "2026-11-25",
+                    "channel": "Marketplace",
+                    "revenue": 981.29
+                },
+                {
+                    "date": "2026-11-25",
+                    "channel": "Web",
+                    "revenue": 893.19
+                },
+                {
+                    "date": "2026-11-26",
+                    "channel": "Store",
+                    "revenue": 1568.5899999999997
+                },
+                {
+                    "date": "2026-11-27",
+                    "channel": "Store",
+                    "revenue": 854.74
+                },
+                {
+                    "date": "2026-11-27",
+                    "channel": "Web",
+                    "revenue": 396.37
+                },
+                {
+                    "date": "2026-11-28",
+                    "channel": "Marketplace",
+                    "revenue": 700.5500000000001
+                },
+                {
+                    "date": "2026-11-28",
+                    "channel": "Store",
+                    "revenue": 262.36
+                },
+                {
+                    "date": "2026-11-28",
+                    "channel": "Web",
+                    "revenue": 987.98
+                },
+                {
+                    "date": "2026-11-29",
+                    "channel": "Store",
+                    "revenue": 1445.82
+                },
+                {
+                    "date": "2026-11-29",
+                    "channel": "Web",
+                    "revenue": 955.1500000000001
+                },
+                {
+                    "date": "2026-11-30",
+                    "channel": "Marketplace",
+                    "revenue": 147.67
+                },
+                {
+                    "date": "2026-11-30",
+                    "channel": "Store",
+                    "revenue": 375.39
+                },
+                {
+                    "date": "2026-11-30",
+                    "channel": "Web",
+                    "revenue": 173.77
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "channel": "Channel"
+                },
+                "time_col": "date"
+            }
+        },
+        "73694d6ad7d66ff8": {
+            "rows": [
+                {
+                    "channel": "Store",
+                    "revenue": 24029.32000000001
+                },
+                {
+                    "channel": "Web",
+                    "revenue": 13457.240000000003
+                },
+                {
+                    "channel": "Marketplace",
+                    "revenue": 4967.9800000000005
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "ba099bcf6d00a498": {
+            "rows": [
+                {
+                    "customer_type": "New",
+                    "orders": 62
+                },
+                {
+                    "customer_type": "Returning",
+                    "orders": 93
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders",
+                    "customer_type": "Customer type"
+                }
+            }
+        },
+        "c837f5e986c89af4": {
+            "rows": [
+                {
+                    "order_amount": 0.0,
+                    "orders": 36
+                },
+                {
+                    "order_amount": 100.0,
+                    "orders": 38
+                },
+                {
+                    "order_amount": 200.0,
+                    "orders": 27
+                },
+                {
+                    "order_amount": 300.0,
+                    "orders": 19
+                },
+                {
+                    "order_amount": 400.0,
+                    "orders": 12
+                },
+                {
+                    "order_amount": 500.0,
+                    "orders": 3
+                },
+                {
+                    "order_amount": 600.0,
+                    "orders": 9
+                },
+                {
+                    "order_amount": 700.0,
+                    "orders": 1
+                },
+                {
+                    "order_amount": 800.0,
+                    "orders": 6
+                },
+                {
+                    "order_amount": 900.0,
+                    "orders": 4
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders",
+                    "order_amount": "Order amount"
+                },
+                "bins": {
+                    "order_amount": 100
+                }
+            }
+        },
+        "558815e30f81529c": {
+            "rows": [
+                {
+                    "orders": 155,
+                    "units": 365
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int",
+                    "units": "int"
+                },
+                "labels": {
+                    "orders": "Orders",
+                    "units": "Units"
+                }
+            }
+        },
+        "ce9c2c78275acb13": {
+            "rows": [
+                {
+                    "category": "Accessories",
+                    "revenue": 1169.9099999999999
+                },
+                {
+                    "category": "Glasses",
+                    "revenue": 25754.960000000014
+                },
+                {
+                    "category": "Lenses",
+                    "revenue": 7845.38
+                },
+                {
+                    "category": "Sunglasses",
+                    "revenue": 7684.290000000004
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "category": "Category"
+                }
+            }
+        },
+        "e2ca7a0003d37407": {
+            "rows": [
+                {
+                    "country": "France",
+                    "revenue": 19113.909999999993,
+                    "orders": 74
+                },
+                {
+                    "country": "Germany",
+                    "revenue": 13665.439999999997,
+                    "orders": 47
+                },
+                {
+                    "country": "Italy",
+                    "revenue": 10423.700000000003,
+                    "orders": 40
+                },
+                {
+                    "country": "Spain",
+                    "revenue": 9675.189999999997,
+                    "orders": 34
+                },
+                {
+                    "country": "Belgium",
+                    "revenue": 5368.74,
+                    "orders": 15
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders",
+                    "country": "Country"
+                }
+            }
+        },
+        "0cdd4980efc3856b": {
+            "rows": [
+                {
+                    "country": "Belgium",
+                    "channel": "Marketplace",
+                    "revenue": 994.54
+                },
+                {
+                    "country": "Belgium",
+                    "channel": "Store",
+                    "revenue": 3098.13
+                },
+                {
+                    "country": "Belgium",
+                    "channel": "Web",
+                    "revenue": 1276.07
+                },
+                {
+                    "country": "France",
+                    "channel": "Marketplace",
+                    "revenue": 774.4799999999999
+                },
+                {
+                    "country": "France",
+                    "channel": "Store",
+                    "revenue": 12141.229999999998
+                },
+                {
+                    "country": "France",
+                    "channel": "Web",
+                    "revenue": 6198.2
+                },
+                {
+                    "country": "Germany",
+                    "channel": "Marketplace",
+                    "revenue": 1942.35
+                },
+                {
+                    "country": "Germany",
+                    "channel": "Store",
+                    "revenue": 6536.62
+                },
+                {
+                    "country": "Germany",
+                    "channel": "Web",
+                    "revenue": 5186.47
+                },
+                {
+                    "country": "Italy",
+                    "channel": "Marketplace",
+                    "revenue": 1911.7100000000003
+                },
+                {
+                    "country": "Italy",
+                    "channel": "Store",
+                    "revenue": 5852.05
+                },
+                {
+                    "country": "Italy",
+                    "channel": "Web",
+                    "revenue": 2659.94
+                },
+                {
+                    "country": "Spain",
+                    "channel": "Marketplace",
+                    "revenue": 2251.15
+                },
+                {
+                    "country": "Spain",
+                    "channel": "Store",
+                    "revenue": 5351.47
+                },
+                {
+                    "country": "Spain",
+                    "channel": "Web",
+                    "revenue": 2072.57
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "country": "Country",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "4677eb3679078229": {
+            "rows": [
+                {
+                    "channel": "Marketplace",
+                    "revenue": 4967.9800000000005
+                },
+                {
+                    "channel": "Store",
+                    "revenue": 24029.32000000001
+                },
+                {
+                    "channel": "Web",
+                    "revenue": 13457.240000000003
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "7f5231645cb7607a": {
+            "rows": [
+                {
+                    "customer_type": "New",
+                    "revenue": 17439.429999999997
+                },
+                {
+                    "customer_type": "Returning",
+                    "revenue": 25015.11
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "customer_type": "Customer type"
+                }
+            }
+        },
+        "12ce758b16d52873": {
+            "rows": [
+                {
+                    "category": "Accessories",
+                    "channel": "Marketplace",
+                    "revenue": 186.86999999999998,
+                    "orders": 3,
+                    "avg_order_value": 62.28999999999999
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Store",
+                    "revenue": 750.67,
+                    "orders": 15,
+                    "avg_order_value": 50.044666666666664
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Web",
+                    "revenue": 232.37,
+                    "orders": 4,
+                    "avg_order_value": 58.0925
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Marketplace",
+                    "revenue": 3657.79,
+                    "orders": 7,
+                    "avg_order_value": 522.5414285714286
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Store",
+                    "revenue": 14032.809999999998,
+                    "orders": 30,
+                    "avg_order_value": 467.7603333333333
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Web",
+                    "revenue": 8064.36,
+                    "orders": 16,
+                    "avg_order_value": 504.0225
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Marketplace",
+                    "revenue": 901.48,
+                    "orders": 7,
+                    "avg_order_value": 128.78285714285715
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Store",
+                    "revenue": 4054.1600000000003,
+                    "orders": 27,
+                    "avg_order_value": 150.1540740740741
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Web",
+                    "revenue": 2889.7400000000002,
+                    "orders": 19,
+                    "avg_order_value": 152.09157894736845
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Marketplace",
+                    "revenue": 221.84,
+                    "orders": 1,
+                    "avg_order_value": 221.84
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Store",
+                    "revenue": 5191.680000000001,
+                    "orders": 19,
+                    "avg_order_value": 273.2463157894737
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Web",
+                    "revenue": 2270.77,
+                    "orders": 7,
+                    "avg_order_value": 324.3957142857143
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int",
+                    "avg_order_value": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders",
+                    "avg_order_value": "Average order",
+                    "category": "Category",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "0db26b4e56b88290": {
+            "rows": [
+                {
+                    "revenue": 42454.53999999998,
+                    "orders": 155,
+                    "avg_order_value": 273.900258064516
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur",
+                    "orders": "int",
+                    "avg_order_value": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "orders": "Orders",
+                    "avg_order_value": "Average order"
+                }
+            }
+        },
+        "4616a96b195e1e3f": {
+            "rows": [
+                {
+                    "category": "Accessories",
+                    "channel": "Marketplace",
+                    "revenue": 186.86999999999998
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Store",
+                    "revenue": 750.67
+                },
+                {
+                    "category": "Accessories",
+                    "channel": "Web",
+                    "revenue": 232.37
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Marketplace",
+                    "revenue": 3657.79
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Store",
+                    "revenue": 14032.809999999998
+                },
+                {
+                    "category": "Glasses",
+                    "channel": "Web",
+                    "revenue": 8064.36
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Marketplace",
+                    "revenue": 901.48
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Store",
+                    "revenue": 4054.1600000000003
+                },
+                {
+                    "category": "Lenses",
+                    "channel": "Web",
+                    "revenue": 2889.7400000000002
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Marketplace",
+                    "revenue": 221.84
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Store",
+                    "revenue": 5191.680000000001
+                },
+                {
+                    "category": "Sunglasses",
+                    "channel": "Web",
+                    "revenue": 2270.77
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "revenue": "eur"
+                },
+                "labels": {
+                    "revenue": "Revenue",
+                    "category": "Category",
+                    "channel": "Channel"
+                }
+            }
+        },
+        "2aa1ac3e88094bb3": {
+            "rows": [
+                {
+                    "country": "Belgium",
+                    "orders": 15
+                },
+                {
+                    "country": "France",
+                    "orders": 74
+                },
+                {
+                    "country": "Germany",
+                    "orders": 47
+                },
+                {
+                    "country": "Italy",
+                    "orders": 40
+                },
+                {
+                    "country": "Spain",
+                    "orders": 34
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders",
+                    "country": "Country"
+                }
+            }
+        },
+        "35886eb36ff713ce": {
+            "rows": [
+                {
+                    "channel": "Store",
+                    "orders": 91
+                },
+                {
+                    "channel": "Web",
+                    "orders": 46
+                },
+                {
+                    "channel": "Marketplace",
+                    "orders": 18
+                }
+            ],
+            "meta": {
+                "formats": {
+                    "orders": "int"
+                },
+                "labels": {
+                    "orders": "Orders",
+                    "channel": "Channel"
+                }
+            }
+        }
+    },
+    "errors": {}
+}

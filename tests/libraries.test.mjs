@@ -72,13 +72,19 @@ test('the address of a library: next to bi-components.js, or the same file on js
   assert.equal(libraryUrl('echarts', null), 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js');
   assert.equal(libraryUrl('ssf', null), 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js');
   assert.throws(() => libraryUrl('d3', FOLDER), /Unknown library "d3": echarts, ssf/);
-  assert.deepEqual(LIBRARY_FILES, ['echarts.js', 'ssf.js']);
+  assert.deepEqual(LIBRARY_FILES, ['echarts.js', 'ssf.js', 'bi-components-outputs.js']);
 });
 
 test('the jsDelivr addresses name the versions installed, which the build copies into dist/', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  for (const [name, { cdn }] of Object.entries(LIBRARIES)) {
-    assert.ok(cdn.includes(`/${name}@${pkg.devDependencies[name]}/`), cdn);
+  for (const [name, { cdn, own }] of Object.entries(LIBRARIES)) {
+    if (own) {
+      // Built from src/: the address names the version of the package
+      assert.ok(cdn.includes(`/bi-components@${pkg.version}/`), cdn);
+      continue;
+    }
+    // (echarts is an optional dependency: the render of the outputs draws its PNG images with it on a server)
+    assert.ok(cdn.includes(`/${name}@${pkg.devDependencies[name] ?? pkg.optionalDependencies[name]}/`), cdn);
     assert.ok(installed(cdn));  // throws when node_modules holds another version
   }
 });

@@ -288,7 +288,7 @@ const FONT = `${CDN}/bi-components@1.3.0/dist/inter.woff2`;
 const FONT_CSS = `${fontCss(FONT)}\n`;
 const COMPONENTS_TAG = `<script src="${BIC}" defer></script>`;  // no crossorigin: any server can give it
 // The libraries bi-components.js loads from its folder when a component needs them (src/libraries.js)
-const LIBS = [`${CDN}/bi-components@1.3.0/dist/echarts.js`, `${CDN}/bi-components@1.3.0/dist/ssf.js`];
+const LIBS = [`${CDN}/bi-components@1.3.0/dist/echarts.js`, `${CDN}/bi-components@1.3.0/dist/ssf.js`, `${CDN}/bi-components@1.3.0/dist/bi-components-outputs.js`];
 
 // The document of the dashboard, read back from the frame in the frame
 const inner = (srcdoc) => srcdoc.match(/<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="([^"]*)"><\/iframe>/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -311,7 +311,7 @@ test('the frame loads bi-components.js, and may download nothing else', () => {
   order(html, ['Content-Security-Policy', '<meta name="bi-components" content="embedded">', 'RTCPeerConnection', COMPONENTS_TAG, '<body><bar-chart></bar-chart></body>']);
   // A relative address is read from the page of the Host; only an http(s) .js file is accepted
   const relative = inner(buildSrcdoc({ components: '../dist/bi-components.js', base: 'https://host.test/app/page.html' }));
-  assert.deepEqual(scriptsOf(relative), ['https://host.test/dist/bi-components.js', 'https://host.test/dist/echarts.js', 'https://host.test/dist/ssf.js']);
+  assert.deepEqual(scriptsOf(relative), ['https://host.test/dist/bi-components.js', 'https://host.test/dist/echarts.js', 'https://host.test/dist/ssf.js', 'https://host.test/dist/bi-components-outputs.js']);
   for (const [components, message] of [
     [undefined, /needs components: the address of bi-components\.js/],
     ['https://host.test/dist/', /address of bi-components\.js/],
@@ -328,8 +328,8 @@ test('a dashboard whose scripts use echarts gets echarts.js before bi-components
   order(html, [`<script src="${TAILWIND}" crossorigin="anonymous"></script>`, `<script src="${LIBS[0]}" defer></script>`, COMPONENTS_TAG, '<body>']);
   assert.deepEqual(scriptsOf(html), [TAILWIND, BIC, ...LIBS]);  // the same policy, with or without custom charts
   // The files sit next to bi-components.js, whatever its address
-  assert.deepEqual(libraryFiles('https://host.test/static/v2/bic.js?v=3'), ['https://host.test/static/v2/echarts.js', 'https://host.test/static/v2/ssf.js']);
-  assert.deepEqual(LIBRARY_FILES, ['echarts.js', 'ssf.js']);
+  assert.deepEqual(libraryFiles('https://host.test/static/v2/bic.js?v=3'), ['https://host.test/static/v2/echarts.js', 'https://host.test/static/v2/ssf.js', 'https://host.test/static/v2/bi-components-outputs.js']);
+  assert.deepEqual(LIBRARY_FILES, ['echarts.js', 'ssf.js', 'bi-components-outputs.js']);
 });
 
 test('resources: the iframe downloads them, and its CSP names each of them', () => {

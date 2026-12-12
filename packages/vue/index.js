@@ -137,6 +137,7 @@ export const {
   TabGroup, BiRow, BiDashboard,
   SourceView,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
+  OutputEmail, OutputTeams, OutputSlack, OutputChat, OutputXlsx, OutputPng,
 } = COMPONENTS;
 
 // The events of the dashboard of the page (the tags of this app, with <SourceApi> or <SourceTable>):

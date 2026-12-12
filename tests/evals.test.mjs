@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   evalPrompt, extractDashboard, describeSentQuery, fieldMatches, matchQuery, scoreQueries, clipPeriod,
-  checkCase, caseResult, summary, markdownTable, regressions, approximateTokens,
+  checkCase, caseResult, summary, markdownTable, regressions, approximateTokens, scoreOutputs,
 } from '../src/evals.js';
 import { loadSuite } from '../bin/eval.mjs';
 import { validateDashboard } from '../src/validate.js';
@@ -136,6 +136,40 @@ test('a case written by hand is checked', () => {
   assert.equal(problems.length, 4);
   assert.match(problems.join('\n'), /unknown field measure/);
   assert.match(checkCase({ id: 'x', question: 'q', expect: {} })[0], /expect.queries/);
+  const outputs = checkCase({ id: 'x', question: 'q', expect: { queries: [{ measures: ['revenue'] }], outputs: [{ kind: 'fax', attachment: 'xlsx' }] } });
+  assert.equal(outputs.length, 2);
+  assert.match(outputs.join('\n'), /unknown field attachment/);
+  assert.match(outputs.join('\n'), /kind is one of email, teams/);
+});
+
+// expect.outputs: read from the HTML, never rendered. Each expected output scores the share of its checks that pass
+test('the expected outputs of a case: declared, accepted, attach, without', () => {
+  const page = (outputs) => `<h1>Sales</h1>
+<score-card measure="revenue"></score-card>
+<bar-chart id="countries" measure="revenue" by="country"></bar-chart>
+<section id="detail" for="dashboard, xlsx"><data-table measure="revenue" by="country, category"></data-table></section>
+<scatter-chart id="scatter" x="revenue" y="orders" by="country"></scatter-chart>
+${outputs}`;
+  const expect = { outputs: [{ kind: 'email', attach: ['xlsx'], without: ['data-table'] }, { kind: 'teams' }] };
+  const good = scoreOutputs(expect, page('<output-xlsx id="data"></output-xlsx><output-email attach="#data" include="#countries"></output-email><output-teams include="#countries"></output-teams>'));
+  assert.equal(good.score, 1);
+  assert.deepEqual(good.expected.map((item) => item.label), ['output email attach xlsx without data-table', 'output teams']);
+  // No Teams card, no attachment, a table the email takes (with no for on its section)
+  const half = scoreOutputs(expect, page('<output-email include="#countries, #detail"></output-email>').replace(' for="dashboard, xlsx"', ''));
+  assert.deepEqual(half.expected.map((item) => item.missed), [['attach xlsx', 'without data-table'], ['declared', 'accepted']]);
+  // A selector that the for of its element contradicts: an error of the validator, the output is not accepted
+  const conflict = scoreOutputs({ outputs: [{ kind: 'email' }] }, page('<output-email include="#detail"></output-email>'));
+  assert.deepEqual(conflict.expected[0].missed, ['accepted']);
+  // A component the channel refuses: the output is declared, not accepted
+  const refused = scoreOutputs({ outputs: [{ kind: 'slack' }] }, page('<output-slack include="#scatter"></output-slack>'));
+  assert.deepEqual(refused.expected[0].missed, ['accepted']);
+  assert.equal(refused.score, 0.5);
+  assert.deepEqual(scoreOutputs({}, '<h1>x</h1>'), { score: 1, expected: [] });
+  // In the result of a case: one mean over the expected queries and outputs
+  const testCase = { id: 'en-99', question: 'q', expect: { queries: [{ measures: ['revenue'] }], outputs: [{ kind: 'chat' }] } };
+  const row = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: '', answer: '', validation: { errors: [], warnings: [] }, queries: [{ metrics: ['revenue'] }] });
+  assert.equal(row.correctness, 0.5);
+  assert.deepEqual(row.expected[1], { label: 'output chat', score: 0, missed: ['declared', 'accepted'] });
 });
 
 test('the results of a run: a line per case, a summary, a Markdown table, and the regressions', () => {
@@ -168,10 +202,10 @@ test('the results of a run: a line per case, a summary, a Markdown table, and th
   assert.equal(approximateTokens(''), 0);
 });
 
-test('the public set: 52 cases, 37 in English and 15 in French, each with a recorded answer', () => {
+test('the public set: 56 cases, 41 in English and 15 in French, each with a recorded answer', () => {
   const set = loadSuite(PUBLIC);
-  assert.equal(set.cases.length, 52);
-  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 37);
+  assert.equal(set.cases.length, 56);
+  assert.equal(set.cases.filter((item) => item.lang === 'en').length, 41);
   assert.equal(set.cases.filter((item) => item.lang === 'fr').length, 15);
   for (const testCase of set.cases) {
     assert.ok(existsSync(path.join(ANSWERS, `${testCase.id}.html`)), `no recorded answer for ${testCase.id}`);

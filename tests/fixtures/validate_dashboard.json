@@ -792,7 +792,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -813,7 +813,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -834,7 +834,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -855,7 +855,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -907,7 +907,7 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -1179,7 +1179,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4217,7 +4217,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4230,7 +4230,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-attribute",
@@ -4257,7 +4257,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4277,7 +4277,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -5434,6 +5434,754 @@
    ]
   },
   {
+   "name": "outputs: the weekly document of the spec",
+   "html": "<h1>Weekly sales</h1>\n<period-filter default=\"last_week\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Web orders made <inline-value measure=\"web_share\"></inline-value> of revenue.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"weekly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email subject=\"Weekly sales\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams include=\"#kpis, #countries\"></output-teams>\n<output-slack include=\"#kpis, #countries\"></output-slack>\n<output-chat include=\"#kpis, #countries\"></output-chat>\n",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 15,
+     "tag": "tab-group",
+     "message": "<tab-group id=\"detail\"> is drawn as stacked sections in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 18,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn with vertical bars in Slack (its charts have no orientation).",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 18,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-experimental",
+     "line": 34,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 35,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "name": "outputs: a selector that matches nothing, with a suggestion",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-email include=\"#kpi, #countries\"></output-email>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-selector-empty",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "include",
+     "message": "include of <output-email>: \"#kpi\" matches nothing in the document (did you mean \"#kpis\"?).",
+     "output": "email"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: a selector that is not supported",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-teams include=\"section > score-card\"></output-teams>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-selector",
+     "line": 10,
+     "tag": "output-teams",
+     "attribute": "include",
+     "message": "include of <output-teams>: \"section > score-card\": \">\" is not supported. A selector is a type, #id, .class, [attr] or [attr=\"value\"], or several separated by spaces (#detail bar-chart).",
+     "output": "teams"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: an empty include",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-slack include=\" , \"></output-slack>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-selector",
+     "line": 10,
+     "tag": "output-slack",
+     "attribute": "include",
+     "message": "include of <output-slack>: \" , \": an empty list. A selector is a type, #id, .class, [attr] or [attr=\"value\"], or several separated by spaces (#detail bar-chart).",
+     "output": "slack"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: refused and simplified components",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-teams include=\"#scatter, #countries, #detail\"></output-teams>\n<output-chat include=\"#trend, #detail\"></output-chat>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 8,
+     "tag": "scatter-chart",
+     "message": "<scatter-chart id=\"scatter\"> cannot be drawn in Teams: take it out of include, or use a data-table.",
+     "output": "teams"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 7,
+     "tag": "line-chart",
+     "message": "<line-chart id=\"trend\"> is drawn as a sparkline of text in Google Chat, with its first and last values.",
+     "output": "chat"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "teams"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is written as a grid of 10 rows and 3 columns at most in Google Chat.",
+     "output": "chat"
+    },
+    {
+     "code": "output-experimental",
+     "line": 10,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "name": "outputs: output tags inside a section, with content, twice",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<section><output-email></output-email></section>\n<output-email>text</output-email>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-placement",
+     "line": 10,
+     "tag": "output-email",
+     "message": "<output-email> must be a direct child of the page (or of <bi-dashboard>), after the content: not inside <section>.",
+     "output": "email"
+    },
+    {
+     "code": "output-placement",
+     "line": 11,
+     "tag": "output-email",
+     "message": "<output-email> has no content: write <output-email ...></output-email>.",
+     "output": "email"
+    },
+    {
+     "code": "output-duplicate",
+     "line": 11,
+     "tag": "output-email",
+     "message": "Two <output-email>: one per document.",
+     "output": "email"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    }
+   ]
+  },
+  {
+   "name": "outputs: two files of a kind without an id",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-xlsx include=\"#detail\"></output-xlsx>\n<output-xlsx include=\"#countries\"></output-xlsx>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-id",
+     "line": 10,
+     "tag": "output-xlsx",
+     "attribute": "id",
+     "message": "Two <output-xlsx> need an id each: id=\"...\" names the file in attach and in for.",
+     "output": "xlsx"
+    },
+    {
+     "code": "output-id",
+     "line": 11,
+     "tag": "output-xlsx",
+     "attribute": "id",
+     "message": "Two <output-xlsx> need an id each: id=\"...\" names the file in attach and in for.",
+     "output": "xlsx"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: the same id twice",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-xlsx id=\"data\" include=\"#detail\"></output-xlsx>\n<output-png id=\"data\" include=\"#countries\"></output-png>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-id",
+     "line": 11,
+     "tag": "output-png",
+     "attribute": "id",
+     "message": "id=\"data\" is used by two outputs: each needs its own.",
+     "output": "data"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: placeholders and literal figures",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-email subject=\"Sales {date}: 1.2 M€\" preheader=\"Up 4 %\" title=\"{period} {as_of}\"></output-email>\n<output-xlsx id=\"data\" include=\"#detail\" file-name=\"sales-{date}\"></output-xlsx>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-placeholder",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "subject",
+     "message": "subject of <output-email>: {date} is not a placeholder: write {period}, {as_of} or {title}.",
+     "output": "email"
+    },
+    {
+     "code": "output-placeholder",
+     "line": 11,
+     "tag": "output-xlsx",
+     "attribute": "file-name",
+     "message": "file-name of <output-xlsx>: {date} is not a placeholder: write {period}, {as_of} or {title}.",
+     "output": "data"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    },
+    {
+     "code": "output-literal-figure",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "subject",
+     "message": "subject of <output-email> writes a figure: the engine did not answer it, and it will not change. Use {period}, {as_of} or {title} there, and the figures in the content.",
+     "output": "email"
+    },
+    {
+     "code": "output-literal-figure",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "preheader",
+     "message": "preheader of <output-email> writes a figure: the engine did not answer it, and it will not change. Use {period}, {as_of} or {title} there, and the figures in the content.",
+     "output": "email"
+    }
+   ]
+  },
+  {
+   "name": "outputs: link, timezone, max-rows and width",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-email link=\"http://example.com\" timezone=\"Mars/Olympus\" max-rows=\"0\"></output-email>\n<output-slack link=\"https://example.com/d\" timezone=\"europe/paris\" max-rows=\"20\"></output-slack>\n<output-png id=\"chart\" include=\"#countries\" width=\"200\"></output-png>\n<output-png id=\"big\" include=\"#trend\" width=\"1_200\"></output-png>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 8,
+     "tag": "scatter-chart",
+     "message": "<scatter-chart id=\"scatter\"> cannot be drawn in Slack: take it out of include, or use a data-table.",
+     "output": "slack"
+    },
+    {
+     "code": "output-attribute",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "link",
+     "message": "link of <output-email> is an https address: link=\"https://example.com/dashboards/sales\".",
+     "output": "email"
+    },
+    {
+     "code": "output-attribute",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "timezone",
+     "message": "timezone=\"Mars/Olympus\" of <output-email> is not a time zone: an IANA name such as Europe/Paris.",
+     "output": "email"
+    },
+    {
+     "code": "output-attribute",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "max-rows",
+     "message": "max-rows of <output-email> is a number of rows: max-rows=\"20\".",
+     "output": "email"
+    },
+    {
+     "code": "output-attribute",
+     "line": 12,
+     "tag": "output-png",
+     "attribute": "width",
+     "message": "width of <output-png> is a number of pixels from 300 to 2000: width=\"1200\".",
+     "output": "chart"
+    },
+    {
+     "code": "invalid-value",
+     "line": 13,
+     "tag": "output-png",
+     "attribute": "width",
+     "message": "width=\"1_200\" is not a whole number. Write for instance width=\"10\"."
+    },
+    {
+     "code": "output-attribute",
+     "line": 13,
+     "tag": "output-png",
+     "attribute": "width",
+     "message": "width of <output-png> is a number of pixels from 300 to 2000: width=\"1200\".",
+     "output": "big"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in Slack.",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 6,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn with vertical bars in Slack (its charts have no orientation).",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "slack"
+    },
+    {
+     "code": "output-experimental",
+     "line": 11,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "name": "outputs: attach",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-email attach=\"data, #nothing, #teams, #chart\"></output-email>\n<output-teams id=\"teams\" include=\"#kpis\"></output-teams>\n<output-png id=\"chart\" include=\"#countries\"></output-png>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-attach",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "attach",
+     "message": "attach=\"data, #nothing, #teams, #chart\": \"data\" is not an id. Give the id of an <output-xlsx> or an <output-png>: attach=\"#data\".",
+     "output": "email"
+    },
+    {
+     "code": "output-attach",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "attach",
+     "message": "attach=\"data, #nothing, #teams, #chart\": no output has id=\"nothing\".",
+     "output": "email"
+    },
+    {
+     "code": "output-attach",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "attach",
+     "message": "attach=\"data, #nothing, #teams, #chart\": #teams is an <output-teams>: only <output-xlsx> and <output-png> can be attached.",
+     "output": "email"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in Teams.",
+     "output": "teams"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    }
+   ]
+  },
+  {
+   "name": "outputs: an empty attach",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-email attach=\" \"></output-email>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-attach",
+     "line": 10,
+     "tag": "output-email",
+     "attribute": "attach",
+     "message": "attach of <output-email> is a list of ids of file outputs: attach=\"#data, #chart\".",
+     "output": "email"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "email"
+    }
+   ]
+  },
+  {
+   "name": "outputs: a required filter without a default",
+   "html": "<value-filter dimension=\"country\" required></value-filter>\n<period-filter required default=\"last_month\"></period-filter>\n<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n<output-email></output-email>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-required-filter",
+     "line": 1,
+     "tag": "value-filter",
+     "attribute": "default",
+     "message": "<value-filter> is required and has no default: a static output cannot ask for a value. Give it a default.",
+     "output": "email"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: for",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<section for=\"xlsx, #data, sms, #nope\">\n<bar-chart measure=\"revenue\" by=\"channel\"></bar-chart>\n</section>\n<p for=\"dashboard\">Only on the page</p>\n<label for=\"name\">Name</label>\n<output-email include=\"section\"></output-email>\n<output-xlsx id=\"data\" include=\"#detail\"></output-xlsx>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-for-conflict",
+     "line": 15,
+     "tag": "output-email",
+     "attribute": "include",
+     "message": "include of <output-email>: \"section\" is for xlsx, #data, #nope only (for=\"xlsx, #data, sms, #nope\" on <section>): take it out of include, or add email to its for.",
+     "output": "email"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-for-unknown",
+     "line": 10,
+     "tag": "section",
+     "attribute": "for",
+     "message": "for=\"xlsx, #data, sms, #nope\": \"sms\" is not an output (email, teams, slack, chat, xlsx, png, dashboard, or the #id of one)."
+    },
+    {
+     "code": "output-for-unknown",
+     "line": 10,
+     "tag": "section",
+     "attribute": "for",
+     "message": "for=\"xlsx, #data, sms, #nope\": no output has id=\"nope\"."
+    }
+   ]
+  },
+  {
+   "name": "outputs: for without outputs",
+   "html": "<bar-chart measure=\"revenue\" by=\"country\" for=\"email\"></bar-chart>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-for-unknown",
+     "line": 1,
+     "tag": "bar-chart",
+     "attribute": "for",
+     "message": "for=\"email\": the document has no <output-email>."
+    }
+   ]
+  },
+  {
+   "name": "outputs: png without a chart, and with a section of charts",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<output-png id=\"one\" include=\"#detail\"></output-png>\n<output-png id=\"two\" include=\"#kpis, #countries\"></output-png>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is not a chart: <output-png> draws charts only.",
+     "output": "one"
+    },
+    {
+     "code": "output-refused",
+     "line": 10,
+     "tag": "output-png",
+     "attribute": "include",
+     "message": "<output-png> draws charts, and its selection has none: include a chart (include=\"#countries\").",
+     "output": "one"
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "outputs: more than two Slack charts and seven Teams components",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <score-card measure=\"revenue\" sparkline></score-card>\n  <score-card measure=\"orders\"></score-card>\n</section>\n<bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal></bar-chart>\n<line-chart id=\"trend\" measure=\"revenue\" by=\"day\"></line-chart>\n<scatter-chart id=\"scatter\" measure=\"revenue, orders\" by=\"country\"></scatter-chart>\n<data-table id=\"detail\" measure=\"revenue\" by=\"country\" breakdown-by=\"channel\"></data-table>\n<pie-chart id=\"pie\" measure=\"revenue\" by=\"channel\"></pie-chart>\n<output-slack include=\"#countries, #trend, #pie\"></output-slack>\n<output-teams include=\"#kpis, #countries, #trend, #pie, #detail\"></output-teams>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-limit",
+     "line": 10,
+     "tag": "pie-chart",
+     "message": "<pie-chart id=\"pie\">: Slack shows 2 charts per message. Take this one out of include of <output-slack>: its link \"Open the dashboard\" leads to it.",
+     "output": "slack"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 3,
+     "tag": "score-card",
+     "message": "<score-card> loses its sparkline in Teams.",
+     "output": "teams"
+    },
+    {
+     "code": "output-simplified",
+     "line": 6,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"countries\"> is drawn with vertical bars in Slack (its charts have no orientation).",
+     "output": "slack"
+    },
+    {
+     "code": "output-simplified",
+     "line": 9,
+     "tag": "data-table",
+     "message": "<data-table id=\"detail\"> is flattened: breakdown-by becomes a column, subtotals are left out.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 11,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    },
+    {
+     "code": "output-experimental",
+     "line": 12,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "name": "outputs: histogram without bin-width, grid without by",
+   "html": "<histogram-chart id=\"h\" table=\"orders\" by=\"amount\"></histogram-chart>\n<bar-chart-grid id=\"g\" measure=\"revenue\"></bar-chart-grid>\n<output-email></output-email>\n<output-teams></output-teams>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 1,
+     "tag": "histogram-chart",
+     "attribute": "bin-width",
+     "message": "<histogram-chart id=\"h\"> needs bin-width in the email: a static output asks its bins once, without reading the bounds first.",
+     "output": "email"
+    },
+    {
+     "code": "output-refused",
+     "line": 1,
+     "tag": "histogram-chart",
+     "attribute": "bin-width",
+     "message": "<histogram-chart id=\"h\"> needs bin-width in Teams: a static output asks its bins once, without reading the bounds first.",
+     "output": "teams"
+    },
+    {
+     "code": "output-refused",
+     "line": 2,
+     "tag": "bar-chart-grid",
+     "attribute": "by",
+     "message": "<bar-chart-grid id=\"g\"> needs by in the email: the dimensions of its charts.",
+     "output": "email"
+    },
+    {
+     "code": "output-refused",
+     "line": 2,
+     "tag": "bar-chart-grid",
+     "message": "<bar-chart-grid id=\"g\"> cannot be drawn in Teams: take it out of include, or use a bar-chart per dimension.",
+     "output": "teams"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 1,
+     "tag": "histogram-chart",
+     "message": "<histogram-chart id=\"h\"> is drawn as vertical bars in Teams, its bins as categories.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 4,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "name": "outputs: explorers and tabs",
+   "html": "<tab-group><section><h2>A</h2><bar-chart measure=\"revenue\" by=\"country\"></bar-chart></section></tab-group>\n<metrics-explorer></metrics-explorer>\n<output-email></output-email>\n<output-slack></output-slack>",
+   "options": {},
+   "errors": [
+    {
+     "code": "output-refused",
+     "line": 2,
+     "tag": "metrics-explorer",
+     "message": "<metrics-explorer> is an exploration of the live page: a static output cannot draw it.",
+     "output": "email"
+    },
+    {
+     "code": "output-refused",
+     "line": 2,
+     "tag": "metrics-explorer",
+     "message": "<metrics-explorer> is an exploration of the live page: a static output cannot draw it.",
+     "output": "slack"
+    }
+   ],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 1,
+     "tag": "tab-group",
+     "message": "<tab-group> is drawn as stacked sections in the email.",
+     "output": "email"
+    },
+    {
+     "code": "output-simplified",
+     "line": 1,
+     "tag": "tab-group",
+     "message": "<tab-group> is drawn as stacked sections in Slack.",
+     "output": "slack"
+    },
+    {
+     "code": "output-experimental",
+     "line": 4,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "name": "outputs: the link of an output is not checked as the link of a component",
+   "html": "<bar-chart measure=\"revenue\" by=\"country\"></bar-chart>\n<output-teams link=\"https://example.com/x\"></output-teams>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-experimental",
+     "line": 2,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "name": "outputs: a document of outputs only",
+   "html": "<output-email include=\"#a\" attach=\"#b\"></output-email>\n<output-png include=\"#c\"></output-png>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "outputs: inside bi-dashboard and html body",
+   "html": "<html><body><bi-dashboard><bar-chart id=\"c\" measure=\"revenue\" by=\"country\"></bar-chart><output-email include=\"#c\"></output-email></bi-dashboard></body></html>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -5632,6 +6380,48 @@
   {
    "name": "manifest: <table-columns>",
    "html": "<table-columns table=\"orders\"></table-columns>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-email>",
+   "html": "<output-email include=\"#kpis, #trend\" subject=\"Weekly sales · {period}\" attach=\"#data\"></output-email>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-teams>",
+   "html": "<output-teams include=\"#kpis, #countries\"></output-teams>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-slack>",
+   "html": "<output-slack include=\"#kpis, #countries\"></output-slack>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-chat>",
+   "html": "<output-chat include=\"#kpis, #countries\"></output-chat>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-xlsx>",
+   "html": "<output-xlsx id=\"data\" include=\"#countries, #detail\" file-name=\"weekly-sales\"></output-xlsx>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <output-png>",
+   "html": "<output-png id=\"chart\" include=\"#countries\" width=\"1200\"></output-png>",
    "options": {},
    "errors": [],
    "warnings": []
@@ -6161,6 +6951,46 @@
    "warnings": []
   },
   {
+   "file": "evals/answers/reference-run/en-38.html",
+   "options": "evals",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-experimental",
+     "line": 12,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    }
+   ]
+  },
+  {
+   "file": "evals/answers/reference-run/en-39.html",
+   "options": "evals",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-experimental",
+     "line": 7,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
+   "file": "evals/answers/reference-run/en-40.html",
+   "options": "evals",
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "file": "evals/answers/reference-run/en-41.html",
+   "options": "evals",
+   "errors": [],
+   "warnings": []
+  },
+  {
    "file": "evals/answers/reference-run/fr-01.html",
    "options": "evals",
    "errors": [],
@@ -6265,7 +7095,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6296,7 +7126,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6327,7 +7157,7 @@
      "code": "unknown-tag",
      "line": 11,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6382,7 +7212,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6395,7 +7225,7 @@
      "code": "unknown-tag",
      "line": 12,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6415,7 +7245,7 @@
      "code": "unknown-tag",
      "line": 27,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6428,7 +7258,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6447,7 +7277,7 @@
      "code": "unknown-tag",
      "line": 24,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -6460,7 +7290,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },

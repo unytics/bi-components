@@ -193,19 +193,27 @@ function sheetName(name) {
   return cleaned || 'Sheet1';
 }
 
-// The XML files of the workbook, by their path in the ZIP
-export function xlsxFiles({ columns = [], rows = [], sheet } = {}) {
-  if (!Array.isArray(columns) || !Array.isArray(rows)) {
-    throw new Error('toXlsx needs { columns, rows }, two lists');
+// Names of sheets, cleaned and made unique ("Countries", "Countries 2"), 31 characters each
+export function uniqueSheetNames(names) {
+  const used = new Set();
+  return names.map((name, index) => {
+    const base = sheetName(name ?? `Sheet${index + 1}`);
+    let out = base;
+    for (let n = 2; used.has(out.toLowerCase()); n += 1) {
+      out = `${Array.from(base).slice(0, 31 - String(n).length - 1).join('').trim()} ${n}`;
+    }
+    used.add(out.toLowerCase());
+    return out;
+  });
+}
+
+// The XML files of the workbook, by their path in the ZIP.
+// One sheet: { columns, rows, sheet }. Several: { sheets: [{ name, columns, rows }] }, in order.
+export function xlsxFiles({ columns = [], rows = [], sheet, sheets } = {}) {
+  const list = Array.isArray(sheets) ? sheets : [{ name: sheet, columns, rows }];
+  if (!list.length) {
+    throw new Error('An Excel file needs at least one sheet');
   }
-  if (columns.length > MAX_COLUMNS || rows.length > MAX_ROWS) {
-    throw new Error(`An Excel sheet has ${MAX_ROWS + 1} rows and ${MAX_COLUMNS} columns at most`);
-  }
-  const cleanColumns = columns.map((column) => ({
-    key: String(column?.key ?? ''),
-    label: String(column?.label ?? column?.key ?? ''),
-    format: numberFormat(column?.format),
-  }));
   const formats = [];
   const styleOf = (code) => {
     if (!code) {
@@ -216,16 +224,36 @@ export function xlsxFiles({ columns = [], rows = [], sheet } = {}) {
     }
     return 2 + formats.indexOf(code);
   };
-  const sheetXmlText = sheetXml(cleanColumns, rows, styleOf);
+  const names = uniqueSheetNames(list.map((one) => one?.name));
+  const sheetTexts = list.map((one) => {
+    const oneColumns = one?.columns ?? [];
+    const oneRows = one?.rows ?? [];
+    if (!Array.isArray(oneColumns) || !Array.isArray(oneRows)) {
+      throw new Error('toXlsx needs { columns, rows }, two lists');
+    }
+    if (oneColumns.length > MAX_COLUMNS || oneRows.length > MAX_ROWS) {
+      throw new Error(`An Excel sheet has ${MAX_ROWS + 1} rows and ${MAX_COLUMNS} columns at most`);
+    }
+    const cleanColumns = oneColumns.map((column) => ({
+      key: String(column?.key ?? ''),
+      label: String(column?.label ?? column?.key ?? ''),
+      format: numberFormat(column?.format),
+    }));
+    return sheetXml(cleanColumns, oneRows, styleOf);
+  });
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  return {
-    '[Content_Types].xml': `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+  const overrides = sheetTexts.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+  const files = {
+    '[Content_Types].xml': `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${overrides}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `${head}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xml(sheetName(sheet))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/workbook.xml': `${head}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((name, index) => `<sheet name="${xml(name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, index) => `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': stylesXml(formats),
-    'xl/worksheets/sheet1.xml': sheetXmlText,
   };
+  sheetTexts.forEach((text, index) => {
+    files[`xl/worksheets/sheet${index + 1}.xml`] = text;
+  });
+  return files;
 }
 
 

@@ -812,6 +812,137 @@
     }
   },
   {
+    "id": "en-38",
+    "lang": "en",
+    "level": "hard",
+    "question": "A weekly sales report, revenue and orders of last week and revenue by country, to send every Monday to Teams and by email with the Excel file",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "period": "2026-11-23..2026-11-29"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "period": "2026-11-23..2026-11-29"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-11-23..2026-11-29"
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "teams"
+        },
+        {
+          "kind": "email",
+          "attach": [
+            "xlsx"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-39",
+    "lang": "en",
+    "level": "medium",
+    "question": "A Slack summary of revenue and orders by channel",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue",
+            "orders"
+          ],
+          "dimensions": [
+            "channel"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "slack"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-40",
+    "lang": "en",
+    "level": "hard",
+    "question": "A monthly email of last month's revenue and orders, with revenue by country, but without the detailed table of the dashboard",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "period": "2026-11-01..2026-11-30"
+        },
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "country"
+          ],
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "email",
+          "without": [
+            "data-table"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-41",
+    "lang": "en",
+    "level": "simple",
+    "question": "A Google Chat card with last month's revenue and orders",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "period": "2026-11-01..2026-11-30"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "chat"
+        }
+      ]
+    }
+  },
+  {
     "id": "fr-01",
     "lang": "fr",
     "level": "simple",

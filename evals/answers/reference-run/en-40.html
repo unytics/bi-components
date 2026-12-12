@@ -1,0 +1,12 @@
+<h1>Monthly sales by country</h1>
+<period-filter default="last_month"></period-filter>
+<bi-row>
+  <score-card measure="revenue" compare="previous"></score-card>
+  <score-card measure="orders" compare="previous"></score-card>
+</bi-row>
+<bar-chart measure="revenue" by="country" sort-by="revenue desc" title="Revenue by country"></bar-chart>
+<section for="dashboard">
+  <h2>Detail</h2>
+  <data-table measure="revenue, orders" by="country, category"></data-table>
+</section>
+<output-email subject="Monthly sales, {period}"></output-email>
