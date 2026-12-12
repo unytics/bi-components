@@ -5947,6 +5947,7 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   assert.match(await panel.textContent(), /Monthly sales · November 2026 · monthly-sales\.xlsx, countries\.png/);
   assert.match(await panel.locator('.bic-outputs-messages').textContent(), /tab-group id="detail"> is drawn as stacked sections/);
   assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
+  assert.equal(await panel.locator('iframe.bic-outputs-frame[sandbox=""]').count(), 1);
   const eml = await savedFile(page, panel, 'email.eml');
   const text = eml.bytes.toString('utf8');
   assert.match(text, /^MIME-Version: 1\.0\r\n/m);
@@ -5996,6 +5997,13 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Excel']);
   let panel = await outputTab(frame, 'Email');
   assert.equal(await panel.locator('button', { hasText: 'email.html' }).count(), 0);  // the Host takes no HTML file
+  // The preview: no nested frame (the frame's first script removes them), the cleaned email in a shadow root
+  assert.equal(await panel.locator('iframe').count(), 0);
+  const preview = panel.locator('.bic-outputs-preview');
+  assert.equal(await preview.count(), 1);
+  assert.ok((await preview.boundingBox()).height > 200);
+  assert.match(await preview.evaluate((node) => node.shadowRoot.textContent), /Stores[\s\S]*Café Zoë[\s\S]*<b>Lyon<\/b>/);
+  assert.equal(await preview.evaluate((node) => node.shadowRoot.querySelectorAll('script, b, [onerror], [onload]').length), 0);
   const eml = await savedFile(page, panel, 'email.eml');
   assert.equal(eml.name, 'email.eml');
   const text = eml.bytes.toString('utf8');
