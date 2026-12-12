@@ -51,6 +51,18 @@ Give an `id` to what an output takes, then add the tags after the content:
 
 A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, says what the channel simplifies, its size against the limit of the channel, and gives the files: the `.eml`, the card JSON, the `.xlsx`, the `.png`. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. [The examples](../examples/outputs/README.md) show each output.
 
+The Teams, Slack and Chat tabs draw an **approximate preview**: the message of a bot, « BI reports », as each tool lays it out, drawn by BI Components (no library of Microsoft, Slack or Google). Under it, **Copy JSON** copies what the official tool takes, and **Open the official tool** opens it: paste the JSON there to see the exact rendering. The real test remains the tool itself.
+
+| Tab | Copy JSON copies | Official tool |
+|---|---|---|
+| Teams | the Adaptive Card | [Adaptive Cards Designer](https://adaptivecards.microsoft.com/designer) |
+| Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder), opened with the blocks already in |
+| Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
+
+In a sandboxed dashboard, the frame may not write the clipboard: Copy JSON selects the JSON for Ctrl+C. It opens no tool either: the Host opens it if its [`links`](../reference/embed-dashboard.md) allow the address, otherwise the address is shown.
+
+The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
+
 ## 3. Render them on a server
 
 A render has three steps: the **plan** (the queries of the outputs, with the filters at their defaults), the **answers** (your engine runs the queries, with the rights of whoever receives the output), the **render** (the files).

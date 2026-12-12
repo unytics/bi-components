@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monthly sales in Microsoft Teams · BI Components</title>
-  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
-  <meta name="bi-components-outputs" content="always">
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open (without this line: two outputs or more, the dashboard first) -->
+  <meta name="bi-components-outputs" content="preview">
   <link rel="stylesheet" href="../../../src/layout.css">
 </head>
 <body>
@@ -24,8 +24,8 @@
     <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
     <p><b>Try it</b></p>
     <ol>
-      <li>Open the <b>Teams</b> tab: an approximate mock-up of the card, with its size against the limit of Teams.</li>
-      <li>Download <b>teams.json</b> and paste it in the Adaptive Cards Designer to see it as Teams draws it.</li>
+      <li>The <b>Teams</b> tab opens first: an approximate preview of the card in a chat, with its size against the limit of Teams.</li>
+      <li><b>Copy JSON</b>, then <b>Open the official tool</b>: paste the card in the Adaptive Cards Designer to see it as Teams draws it.</li>
       <li>The charts of Teams on mobile are experimental: each has a text fallback.</li>
     </ol>
   </template>

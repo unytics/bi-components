@@ -6,7 +6,8 @@
 // what that output would send, rendered in the page. Its code (dist/bi-components-outputs.js) is loaded then, and
 // only then: the components do not grow. <meta name="bi-components-outputs" content="off"> turns the tabs off
 // (embedDashboard({ outputs: false }), as the gallery of Open Data Analytics does); content="always" shows them for
-// one output too (the examples of each channel).
+// one output too; content="preview" too, for a page that previews its outputs (the examples of the site, the
+// playground): the messages come first, the first tab opens (src/outputs/ui.js).
 import { loadLibrary } from './libraries.js';
 
 const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-chat', 'output-xlsx', 'output-png'];
@@ -33,7 +34,7 @@ function hideOutputOnly() {
   }
 }
 
-// off, always, or '' (two outputs or more)
+// off, always, preview, or '' (two outputs or more)
 function outputsSetting() {
   return (document.querySelector('meta[name="bi-components-outputs"]')?.content || '').trim().toLowerCase();
 }
@@ -49,7 +50,7 @@ function schedule() {
     hideOutputOnly();
     const count = document.querySelectorAll(TAGS.join(', ')).length;
     const setting = outputsSetting();
-    if (count < (setting === 'always' ? 1 : 2) || setting === 'off') {
+    if (count < (setting === 'always' || setting === 'preview' ? 1 : 2) || setting === 'off') {
       mounted?.unmount?.();
       mounted = null;
       return;
@@ -60,7 +61,7 @@ function schedule() {
     }
     try {
       const library = await loadLibrary('outputs');
-      mounted = library.mountOutputs({ document, dashboard: () => window.dashboard });
+      mounted = library.mountOutputs({ document, dashboard: () => window.dashboard, preview: setting === 'preview' });
     }
     catch (error) {
       console.error(`The tabs of the outputs could not start: ${error.message}`);

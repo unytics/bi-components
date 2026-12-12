@@ -28,6 +28,10 @@ const DESIGNERS = {
   chat: 'https://addons.gsuite.google.com/uikit/builder',
 };
 const UI = 'bic-outputs';
+// The longest address of a prefilled Block Kit Builder (the card then goes by Copy JSON)
+const MAX_PREFILL = 30000;
+// The outputs sent as a message, the others are files
+const MESSAGES = ['email', 'teams', 'slack', 'chat'];
 
 const CSS = `
 .${UI} { font-family: var(--bic-font, system-ui, sans-serif); color: var(--bic-fg, #141413); margin: 0 0 var(--bic-gap, 1rem); }
@@ -46,21 +50,104 @@ const CSS = `
 .${UI}-messages li[data-level="warning"] { border-left: 3px solid #d99a00; }
 .${UI}-frame { width: 100%; max-width: 640px; height: 900px; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 8px; background: #f1f0ea; }
 .${UI}-preview { box-sizing: border-box; overflow: auto; }
-.${UI}-card { max-width: 560px; border: 1px solid #d6d3c8; border-radius: 8px; background: #fff; color: #242424; padding: 14px 16px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.4; display: grid; gap: 8px; overflow-wrap: anywhere; }
-.${UI}-card[data-kind="slack"] { font-family: Lato, system-ui, sans-serif; color: #1d1c1d; }
-.${UI}-card[data-kind="chat"] { font-family: Roboto, system-ui, sans-serif; color: #1f1f1f; border-radius: 12px; }
+.${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.${UI}-tools button, .${UI}-tools a { font: inherit; font-size: .875em; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
+.${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
+.${UI}-manual { width: 100%; max-width: 760px; height: 8em; font: 12px ui-monospace, monospace; box-sizing: border-box; }
+
+/* ---- the mock-ups: a message as each tool draws it, approximately (hand-written, light theme) ---- */
+.${UI}-mock { box-sizing: border-box; width: 100%; max-width: 760px; padding: 20px 16px; border-radius: 8px; border: 1px solid var(--bic-border, #e3e0d5); overflow: hidden; }
+.${UI}-mock *, .${UI}-mock *::before { box-sizing: border-box; }
+.${UI}-mock [hidden] { display: none !important; }
+.${UI}-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: start; }
+.${UI}-avatar { display: block; width: 36px; height: 36px; }
+.${UI}-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0 0 4px; }
+.${UI}-name { font-weight: 700; }
+.${UI}-time, .${UI}-meta .${UI}-badge { font-weight: 400; }
+.${UI}-card { overflow-wrap: anywhere; min-width: 0; }
 .${UI}-card img { max-width: 100%; height: auto; display: block; }
-.${UI}-card table { border-collapse: collapse; width: 100%; font-size: 13px; }
-.${UI}-card th, .${UI}-card td { border-bottom: 1px solid #e5e5e5; padding: 4px 6px; text-align: left; }
+.${UI}-card table { border-collapse: collapse; width: 100%; }
+.${UI}-card th, .${UI}-card td { text-align: left; vertical-align: top; }
 .${UI}-card td.num, .${UI}-card th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.${UI}-cols { display: flex; gap: 12px; flex-wrap: wrap; }
-.${UI}-cols > * { flex: 1 1 0; min-width: 90px; }
-.${UI}-small { font-size: 12px; color: #616161; }
-.${UI}-big { font-size: 22px; font-weight: 700; }
-.${UI}-good { color: #15803d; } .${UI}-bad { color: #b42318; }
-.${UI}-button { display: inline-block; padding: 5px 12px; border: 1px solid #c7c7c7; border-radius: 4px; font-weight: 600; font-size: 13px; color: inherit; background: #fff; text-decoration: none; cursor: pointer; }
-.${UI}-header { font-weight: 700; font-size: 17px; }
-.${UI}-section-title { font-weight: 600; font-size: 13px; color: #444746; text-transform: none; }
+.${UI}-card figure { margin: 0; }
+.${UI}-cols { display: flex; flex-wrap: wrap; }
+.${UI}-cols > * { flex: 1 1 0; min-width: 96px; }
+.${UI}-good { color: #107c10; } .${UI}-bad { color: #c4314b; }
+.${UI}-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Teams: the chat pane, a message from the bot, the Adaptive Card with its border, Fluent-like buttons */
+.${UI}-mock[data-kind="teams"] { background: #f5f5f5; color: #242424; font: 14px/20px "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif; }
+.${UI}-mock[data-kind="teams"] .${UI}-avatar { width: 32px; height: 32px; border-radius: 50%; }
+.${UI}-mock[data-kind="teams"] .${UI}-name { font-weight: 600; font-size: 14px; }
+.${UI}-mock[data-kind="teams"] .${UI}-time { font-size: 12px; color: #616161; }
+.${UI}-mock[data-kind="teams"] .${UI}-card { max-width: 600px; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.14), 0 0 2px rgba(0,0,0,.12); padding: 16px; display: grid; gap: 8px; }
+.${UI}-mock[data-kind="teams"] .${UI}-subtle { color: #616161; }
+.${UI}-mock[data-kind="teams"] .${UI}-cols { gap: 16px; }
+.${UI}-mock[data-kind="teams"] .${UI}-cols > * { display: grid; gap: 2px; align-content: start; }
+.${UI}-mock[data-kind="teams"] .${UI}-container { display: grid; gap: 8px; }
+.${UI}-mock[data-kind="teams"] .${UI}-separator { border: 0; border-top: 1px solid #e0e0e0; margin: 4px 0; }
+.${UI}-mock[data-kind="teams"] table { font-size: 14px; border: 1px solid #e0e0e0; border-radius: 4px; }
+.${UI}-mock[data-kind="teams"] th, .${UI}-mock[data-kind="teams"] td { padding: 6px 8px; border: 1px solid #e0e0e0; }
+.${UI}-mock[data-kind="teams"] tr.${UI}-accent > * { background: #e8ebfa; font-weight: 600; }
+.${UI}-mock[data-kind="teams"] .${UI}-button { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 5px 12px; border: 1px solid #d1d1d1; border-radius: 4px; background: #fff; color: #242424; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.${UI}-mock[data-kind="teams"] .${UI}-button:hover { background: #f5f5f5; border-color: #c7c7c7; }
+.${UI}-mock[data-kind="teams"] .${UI}-button[aria-pressed="true"] { border-color: #5b5fc7; color: #4f52b2; background: #ebebf8; }
+.${UI}-mock[data-kind="teams"] a { color: #5b5fc7; }
+.${UI}-mock[data-kind="teams"] .${UI}-chart-title { font-weight: 600; }
+
+/* Slack: a message in a channel, the blocks flat under the name, no card frame */
+.${UI}-mock[data-kind="slack"] { background: #fff; color: #1d1c1d; font: 15px/22px Lato, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.${UI}-mock[data-kind="slack"] .${UI}-avatar { border-radius: 8px; }
+.${UI}-mock[data-kind="slack"] .${UI}-name { font-weight: 900; font-size: 15px; }
+.${UI}-mock[data-kind="slack"] .${UI}-badge { font-size: 10px; line-height: 14px; font-weight: 700; padding: 0 3px; border-radius: 2px; background: rgba(29,28,29,.13); color: rgba(29,28,29,.7); letter-spacing: .02em; align-self: center; }
+.${UI}-mock[data-kind="slack"] .${UI}-time { font-size: 12px; color: #616061; }
+.${UI}-mock[data-kind="slack"] .${UI}-card { display: grid; gap: 8px; max-width: 680px; }
+.${UI}-mock[data-kind="slack"] .${UI}-header { font-size: 18px; line-height: 26px; font-weight: 900; }
+.${UI}-mock[data-kind="slack"] .${UI}-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+.${UI}-mock[data-kind="slack"] .${UI}-context { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; line-height: 18px; color: #616061; }
+.${UI}-mock[data-kind="slack"] .${UI}-divider { border: 0; border-top: 1px solid rgba(29,28,29,.13); margin: 4px 0; width: 100%; }
+.${UI}-mock[data-kind="slack"] .${UI}-table { overflow-x: auto; border: 1px solid rgba(29,28,29,.13); border-radius: 8px; }
+.${UI}-mock[data-kind="slack"] table { font-size: 14px; }
+.${UI}-mock[data-kind="slack"] th, .${UI}-mock[data-kind="slack"] td { padding: 6px 10px; border-bottom: 1px solid rgba(29,28,29,.13); white-space: nowrap; }
+.${UI}-mock[data-kind="slack"] tr:last-child > * { border-bottom: 0; }
+.${UI}-mock[data-kind="slack"] th { font-weight: 700; background: #f8f8f8; }
+.${UI}-mock[data-kind="slack"] .${UI}-chart { border: 1px solid rgba(29,28,29,.13); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+.${UI}-mock[data-kind="slack"] .${UI}-chart-title { font-weight: 700; }
+.${UI}-mock[data-kind="slack"] .${UI}-button { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid rgba(29,28,29,.3); border-radius: 4px; background: #fff; color: #1d1c1d; font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.${UI}-mock[data-kind="slack"] .${UI}-button:hover { background: #f8f8f8; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.${UI}-mock[data-kind="slack"] a { color: #1264a3; text-decoration: none; }
+
+/* Google Chat: a message from an app, a rounded card with its header, sections, "Show more", Material buttons */
+.${UI}-mock[data-kind="chat"] { background: #fff; color: #1f1f1f; font: 14px/20px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+.${UI}-mock[data-kind="chat"] .${UI}-avatar { width: 32px; height: 32px; border-radius: 50%; }
+.${UI}-mock[data-kind="chat"] .${UI}-name { font-weight: 500; font-size: 14px; }
+.${UI}-mock[data-kind="chat"] .${UI}-badge { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 4px; border: 1px solid #c4c7c5; color: #444746; align-self: center; }
+.${UI}-mock[data-kind="chat"] .${UI}-time { font-size: 12px; color: #444746; }
+.${UI}-mock[data-kind="chat"] .${UI}-card { max-width: 600px; background: #fff; border: 1px solid #c4c7c5; border-radius: 16px; overflow: hidden; }
+.${UI}-mock[data-kind="chat"] .${UI}-card-header { padding: 16px; display: grid; gap: 2px; }
+.${UI}-mock[data-kind="chat"] .${UI}-card-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.${UI}-mock[data-kind="chat"] .${UI}-card-subtitle { font-size: 14px; color: #444746; }
+.${UI}-mock[data-kind="chat"] .${UI}-section { border-top: 1px solid #e1e3e1; padding: 12px 16px; display: grid; gap: 12px; }
+.${UI}-mock[data-kind="chat"] .${UI}-section-title { font-size: 14px; font-weight: 500; color: #1f1f1f; }
+.${UI}-mock[data-kind="chat"] .${UI}-label { font-size: 12px; line-height: 16px; color: #444746; }
+.${UI}-mock[data-kind="chat"] .${UI}-cols { gap: 16px; }
+.${UI}-mock[data-kind="chat"] .${UI}-grid { display: grid; gap: 0; font-size: 13px; border: 1px solid #c4c7c5; border-radius: 4px; overflow: hidden; }
+.${UI}-mock[data-kind="chat"] .${UI}-grid > div { padding: 4px 6px; border-bottom: 1px solid #e1e3e1; }
+.${UI}-mock[data-kind="chat"] .${UI}-grid > div.${UI}-head { font-weight: 500; background: #f0f4f9; }
+.${UI}-mock[data-kind="chat"] .${UI}-divider { border: 0; border-top: 1px solid #e1e3e1; margin: 0; width: 100%; }
+.${UI}-mock[data-kind="chat"] .${UI}-button { display: inline-flex; align-items: center; height: 40px; padding: 0 24px; border: 0; border-radius: 20px; background: #0b57d0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.${UI}-mock[data-kind="chat"] .${UI}-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px 6px 0; border: 0; background: none; color: #0b57d0; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.${UI}-mock[data-kind="chat"] .${UI}-more::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.${UI}-mock[data-kind="chat"] .${UI}-more[aria-expanded="true"]::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.${UI}-mock[data-kind="chat"] a { color: #0b57d0; }
+
+@media (max-width: 480px) {
+  .${UI}-mock { padding: 12px 8px; border-radius: 0; border-left: 0; border-right: 0; }
+  .${UI}-msg { column-gap: 8px; }
+  .${UI}-mock .${UI}-avatar { width: 28px; height: 28px; }
+  .${UI}-mock[data-kind="teams"] .${UI}-card { padding: 12px; }
+  .${UI}-mock[data-kind="slack"] .${UI}-fields { grid-template-columns: 1fr; }
+}
 .${UI}-sheet { overflow-x: auto; }
 .${UI}-sheet table { border-collapse: collapse; font-size: .85em; }
 .${UI}-sheet th, .${UI}-sheet td { border: 1px solid var(--bic-border, #e3e0d5); padding: 3px 6px; white-space: nowrap; }
@@ -125,6 +212,8 @@ const dataUrl = (bytes) => `data:image/png;base64,${base64(bytes)}`;
 const textBytes = (text) => new TextEncoder().encode(text);
 
 // ---- mock-ups: each card drawn from its JSON, approximately -------------------------------------------------------
+// Hand-written markup and CSS that look like each tool (no library of the vendors, none of their fonts or logos): the
+// message of a bot, its avatar a generic icon, its name, the time; then the card. The exact rendering is the tool's.
 
 // Bold, italic and links of a Markdown-like text, as DOM nodes (every character as text)
 function inlineNodes(doc, text, { bold, italic, link }) {
@@ -165,8 +254,40 @@ async function chartImage(doc, block, draw) {
     return el(doc, 'img', { src: dataUrl(drawn.bytes), alt: block.alt || block.title || '' });
   }
   catch (error) {
-    return el(doc, 'p', { class: `${UI}-small`, text: block.alt || error.message });
+    return el(doc, 'p', { class: `${UI}-label`, text: block.alt || error.message });
   }
+}
+
+// A generic avatar: three bars on a slate square (no logo of any tool)
+const SVG = 'http://www.w3.org/2000/svg';
+function avatar(doc) {
+  const svg = doc.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 36 36');
+  svg.setAttribute('class', `${UI}-avatar`);
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = (attrs) => {
+    const node = doc.createElementNS(SVG, 'rect');
+    for (const [key, value] of Object.entries(attrs)) {
+      node.setAttribute(key, value);
+    }
+    svg.append(node);
+  };
+  shape({ width: 36, height: 36, fill: '#4b5563' });
+  shape({ x: 9, y: 18, width: 4.5, height: 9, rx: 1, fill: '#fff' });
+  shape({ x: 15.75, y: 12, width: 4.5, height: 15, rx: 1, fill: '#fff' });
+  shape({ x: 22.5, y: 8, width: 4.5, height: 19, rx: 1, fill: '#fff' });
+  return svg;
+}
+
+// The message of the bot around a card: avatar, name (an "APP" badge in Slack, "App" in Google Chat), time
+function messageChrome(doc, kind, card, lang) {
+  const time = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(new Date());
+  const meta = el(doc, 'div', { class: `${UI}-meta` },
+    el(doc, 'span', { class: `${UI}-name`, text: msg('output.bot_name', {}, lang) }),
+    kind === 'slack' ? el(doc, 'span', { class: `${UI}-badge`, text: 'APP' }) : kind === 'chat' ? el(doc, 'span', { class: `${UI}-badge`, text: 'App' }) : null,
+    el(doc, 'span', { class: `${UI}-time`, text: time }));
+  return el(doc, 'figure', { class: `${UI}-mock`, 'data-kind': kind, 'aria-label': msg('output.approximate', { channel: CHANNELS[kind] }, lang), style: 'margin:0' },
+    el(doc, 'div', { class: `${UI}-msg` }, avatar(doc), el(doc, 'div', {}, meta, card)));
 }
 
 // A Teams chart element as a chart block of content.js, to draw it with ECharts
@@ -188,16 +309,21 @@ function teamsChartBlock(element) {
   return { tag: 'bar-chart', horizontal: type === 'Chart.HorizontalBar', title, alt, categories: element.data.map((item) => item.x), series: [{ name: title || '', values: element.data.map((item) => item.y) }] };
 }
 
+const TEAMS_SIZES = { Small: '12px', Default: '14px', Medium: '16px', Large: '18px', ExtraLarge: '24px' };
+const TEAMS_COLORS = { Good: '#107c10', Attention: '#c4314b', Warning: '#835b00', Accent: '#5b5fc7' };
+
 async function teamsMock(doc, card, draw) {
   const box = el(doc, 'div', { class: `${UI}-card`, 'data-kind': 'teams' });
   const byId = new Map();
+  const toggles = [];
   const render = async (items) => {
     const out = [];
     for (const item of items || []) {
       let node = null;
       if (item.type === 'TextBlock') {
-        const size = { Large: '20px', ExtraLarge: '24px', Medium: '16px', Small: '12px' }[item.size] || '14px';
-        node = el(doc, 'div', { style: `font-size:${size};${item.weight === 'Bolder' ? 'font-weight:700;' : ''}${item.isSubtle ? 'color:#616161;' : ''}${item.color === 'Good' ? 'color:#15803d;' : item.color === 'Attention' ? 'color:#b42318;' : ''}white-space:pre-line` }, ...inlineNodes(doc, unTeams(item.text), TEAMS_MARKS));
+        const size = TEAMS_SIZES[item.size] || TEAMS_SIZES.Default;
+        const color = TEAMS_COLORS[item.color] || (item.isSubtle ? '#616161' : '');
+        node = el(doc, 'div', { style: `font-size:${size};line-height:1.35;${item.weight === 'Bolder' ? 'font-weight:600;' : ''}${color ? `color:${color};` : ''}white-space:pre-line` }, ...inlineNodes(doc, unTeams(item.text), TEAMS_MARKS));
       }
       else if (item.type === 'ColumnSet') {
         node = el(doc, 'div', { class: `${UI}-cols` });
@@ -206,7 +332,7 @@ async function teamsMock(doc, card, draw) {
         }
       }
       else if (item.type === 'Container') {
-        node = el(doc, 'div', { style: 'display:grid;gap:6px' }, ...await render(item.items));
+        node = item.separator && !item.items?.length ? el(doc, 'hr', { class: `${UI}-separator` }) : el(doc, 'div', { class: `${UI}-container` }, ...await render(item.items));
         if (item.isVisible === false) {
           node.hidden = true;
         }
@@ -214,32 +340,46 @@ async function teamsMock(doc, card, draw) {
       else if (item.type === 'Table') {
         const table = el(doc, 'table');
         item.rows.forEach((row, index) => {
-          const tr = el(doc, 'tr');
+          const header = index === 0 && item.firstRowAsHeader;
+          const tr = el(doc, 'tr', { class: header || row.style === 'accent' ? `${UI}-accent` : '' });
           for (const cell of row.cells) {
             const text = cell.items?.[0]?.text ?? '';
-            tr.append(el(doc, index === 0 && item.firstRowAsHeader ? 'th' : 'td', { class: cell.items?.[0]?.horizontalAlignment === 'Right' ? 'num' : '', text: unTeams(text) }));
+            tr.append(el(doc, header ? 'th' : 'td', { class: cell.items?.[0]?.horizontalAlignment === 'Right' ? 'num' : '', text: unTeams(text) }));
           }
           table.append(tr);
         });
-        node = table;
+        node = el(doc, 'div', { style: 'overflow-x:auto' }, table);
+      }
+      else if (item.type === 'FactSet') {
+        node = el(doc, 'div', { style: 'display:grid;grid-template-columns:auto 1fr;gap:4px 12px' }, ...(item.facts || []).flatMap((fact) => [el(doc, 'div', { style: 'font-weight:600', text: unTeams(fact.title) }), el(doc, 'div', { text: unTeams(fact.value) })]));
       }
       else if (item.type === 'ActionSet') {
-        node = el(doc, 'div', { class: `${UI}-row` });
+        node = el(doc, 'div', { class: `${UI}-actions` });
+        const group = [];
         for (const action of item.actions) {
+          if (action.type === 'Action.OpenUrl' && /^https:\/\//.test(action.url || '')) {
+            node.append(el(doc, 'a', { class: `${UI}-button`, href: action.url, target: '_blank', rel: 'noopener', text: action.title }));
+            continue;
+          }
           const button = el(doc, 'button', { type: 'button', class: `${UI}-button`, text: action.title });
-          button.addEventListener('click', () => {
-            for (const target of action.targetElements || []) {
-              const shown = byId.get(target.elementId);
-              if (shown) {
-                shown.hidden = target.isVisible === false;
+          if (action.type === 'Action.ToggleVisibility') {
+            group.push(button);
+            button.addEventListener('click', () => {
+              for (const target of action.targetElements || []) {
+                const shown = byId.get(target.elementId);
+                if (shown) {
+                  shown.hidden = target.isVisible === false;
+                }
               }
-            }
-          });
+              group.forEach((one) => one.setAttribute('aria-pressed', String(one === button)));
+            });
+          }
           node.append(button);
         }
+        toggles.push(group);
       }
       else if (String(item.type).startsWith('Chart.')) {
-        node = el(doc, 'figure', { style: 'margin:0' }, el(doc, 'div', { class: `${UI}-small`, text: item.title || '' }), await chartImage(doc, teamsChartBlock(item), draw));
+        node = el(doc, 'figure', {}, item.title ? el(doc, 'div', { class: `${UI}-chart-title`, text: item.title }) : null, await chartImage(doc, teamsChartBlock(item), draw));
       }
       if (node) {
         if (item.id) {
@@ -251,8 +391,13 @@ async function teamsMock(doc, card, draw) {
     return out;
   };
   box.append(...await render(card.body));
+  // The first button of each group of tabs shows its section: pressed
+  for (const group of toggles) {
+    group[0]?.setAttribute('aria-pressed', 'true');
+    group.slice(1).forEach((one) => one.setAttribute('aria-pressed', 'false'));
+  }
   if (card.actions?.length) {
-    box.append(el(doc, 'div', { class: `${UI}-row` }, ...card.actions.map((action) => el(doc, 'a', { class: `${UI}-button`, href: action.url, target: '_blank', rel: 'noopener', text: action.title }))));
+    box.append(el(doc, 'div', { class: `${UI}-actions` }, ...card.actions.filter((action) => /^https:\/\//.test(action.url || '')).map((action) => el(doc, 'a', { class: `${UI}-button`, href: action.url, target: '_blank', rel: 'noopener', text: action.title }))));
   }
   return box;
 }
@@ -265,33 +410,35 @@ async function slackMock(doc, message, draw) {
       box.append(el(doc, 'div', { class: `${UI}-header`, text: block.text.text }));
     }
     else if (block.type === 'context') {
-      box.append(el(doc, 'div', { class: `${UI}-small` }, ...block.elements.map((one) => mrkdwn(one.text))));
-    }
-    else if (block.type === 'section' && block.fields) {
-      box.append(el(doc, 'div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, ...block.fields.map((field) => mrkdwn(field.text))));
+      box.append(el(doc, 'div', { class: `${UI}-context` }, ...block.elements.map((one) => mrkdwn(one.text))));
     }
     else if (block.type === 'section') {
-      box.append(mrkdwn(block.text.text));
+      if (block.text) {
+        box.append(mrkdwn(block.text.text));
+      }
+      if (block.fields) {
+        box.append(el(doc, 'div', { class: `${UI}-fields` }, ...block.fields.map((field) => mrkdwn(field.text))));
+      }
     }
     else if (block.type === 'divider') {
-      box.append(el(doc, 'hr', { style: 'border:0;border-top:1px solid #ddd;width:100%' }));
+      box.append(el(doc, 'hr', { class: `${UI}-divider` }));
     }
     else if (block.type === 'data_visualization') {
       const chart = block.chart;
       const chartBlock = chart.type === 'pie'
         ? { tag: 'pie-chart', title: block.title, categories: chart.segments.map((one) => one.label), series: [{ name: block.title, values: chart.segments.map((one) => one.value) }] }
         : { tag: { line: 'line-chart', area: 'area-chart' }[chart.type] || 'bar-chart', title: block.title, categories: chart.axis_config.categories, series: chart.series.map((series) => ({ name: series.name, values: series.data.map((point) => point.value) })) };
-      box.append(el(doc, 'figure', { style: 'margin:0' }, el(doc, 'div', { style: 'font-weight:700', text: block.title }), await chartImage(doc, chartBlock, draw)));
+      box.append(el(doc, 'figure', { class: `${UI}-chart` }, el(doc, 'div', { class: `${UI}-chart-title`, text: block.title }), await chartImage(doc, chartBlock, draw)));
     }
     else if (block.type === 'table') {
       const table = el(doc, 'table');
       block.rows.forEach((row, index) => {
         table.append(el(doc, 'tr', {}, ...row.map((cell, at) => el(doc, index ? 'td' : 'th', { class: block.column_settings?.[at]?.align === 'right' ? 'num' : '', text: cell.text ?? '' }))));
       });
-      box.append(table);
+      box.append(el(doc, 'div', { class: `${UI}-table` }, table));
     }
     else if (block.type === 'actions') {
-      box.append(el(doc, 'div', { class: `${UI}-row` }, ...block.elements.map((button) => el(doc, 'a', { class: `${UI}-button`, href: button.url, target: '_blank', rel: 'noopener', text: button.text.text }))));
+      box.append(el(doc, 'div', { class: `${UI}-actions` }, ...block.elements.filter((button) => /^https:\/\//.test(button.url || '')).map((button) => el(doc, 'a', { class: `${UI}-button`, href: button.url, target: '_blank', rel: 'noopener', text: button.text.text }))));
     }
   }
   return box;
@@ -328,53 +475,132 @@ function chatText(doc, html) {
   return Array.from(parsed.childNodes).map(copy).filter(Boolean);
 }
 
-function chatMock(doc, message) {
+function chatMock(doc, message, lang = 'en') {
   const card = message.cardsV2[0].card;
   const box = el(doc, 'div', { class: `${UI}-card`, 'data-kind': 'chat' });
-  box.append(el(doc, 'div', { class: `${UI}-header`, text: card.header.title }));
-  if (card.header.subtitle) {
-    box.append(el(doc, 'div', { class: `${UI}-small`, text: card.header.subtitle }));
-  }
+  box.append(el(doc, 'div', { class: `${UI}-card-header` },
+    el(doc, 'div', { class: `${UI}-card-title`, text: card.header.title }),
+    card.header.subtitle ? el(doc, 'div', { class: `${UI}-card-subtitle`, text: card.header.subtitle }) : null));
   const widget = (one) => {
     if (one.textParagraph) {
       return el(doc, 'div', {}, ...chatText(doc, one.textParagraph.text));
     }
     if (one.decoratedText) {
       return el(doc, 'div', {},
-        one.decoratedText.topLabel ? el(doc, 'div', { class: `${UI}-small` }, ...chatText(doc, one.decoratedText.topLabel)) : null,
-        el(doc, 'div', { style: 'font-size:16px' }, ...chatText(doc, one.decoratedText.text)),
-        one.decoratedText.bottomLabel ? el(doc, 'div', { class: `${UI}-small` }, ...chatText(doc, one.decoratedText.bottomLabel)) : null);
+        one.decoratedText.topLabel ? el(doc, 'div', { class: `${UI}-label` }, ...chatText(doc, one.decoratedText.topLabel)) : null,
+        el(doc, 'div', {}, ...chatText(doc, one.decoratedText.text)),
+        one.decoratedText.bottomLabel ? el(doc, 'div', { class: `${UI}-label` }, ...chatText(doc, one.decoratedText.bottomLabel)) : null);
     }
     if (one.columns) {
       return el(doc, 'div', { class: `${UI}-cols` }, ...one.columns.columnItems.map((column) => el(doc, 'div', {}, ...column.widgets.map(widget))));
     }
     if (one.grid) {
-      const grid = el(doc, 'div', { style: `display:grid;grid-template-columns:repeat(${one.grid.columnCount},1fr);gap:4px;font-size:13px` });
-      grid.append(...one.grid.items.map((item, index) => el(doc, 'div', { style: `padding:3px 4px;border-bottom:1px solid #eee;${index < one.grid.columnCount ? 'font-weight:600' : ''}`, text: item.title })));
-      return el(doc, 'div', {}, one.grid.title ? el(doc, 'div', { class: `${UI}-section-title`, text: one.grid.title }) : null, grid);
+      const grid = el(doc, 'div', { class: `${UI}-grid`, style: `grid-template-columns:repeat(${Number(one.grid.columnCount) || 1},minmax(0,1fr))` });
+      grid.append(...one.grid.items.map((item, index) => el(doc, 'div', { class: index < one.grid.columnCount ? `${UI}-head` : '', text: item.title })));
+      return el(doc, 'div', { style: 'display:grid;gap:6px' }, one.grid.title ? el(doc, 'div', { class: `${UI}-label`, text: one.grid.title }) : null, grid);
     }
     if (one.divider) {
-      return el(doc, 'hr', { style: 'border:0;border-top:1px solid #ddd;width:100%' });
+      return el(doc, 'hr', { class: `${UI}-divider` });
     }
     if (one.buttonList) {
-      return el(doc, 'div', { class: `${UI}-row` }, ...one.buttonList.buttons.map((button) => el(doc, 'a', { class: `${UI}-button`, href: button.onClick.openLink.url, target: '_blank', rel: 'noopener', text: button.text })));
+      return el(doc, 'div', { class: `${UI}-actions` }, ...one.buttonList.buttons.filter((button) => /^https:\/\//.test(button.onClick?.openLink?.url || '')).map((button) => el(doc, 'a', { class: `${UI}-button`, href: button.onClick.openLink.url, target: '_blank', rel: 'noopener', text: button.text })));
     }
     return null;
   };
   for (const section of card.sections) {
-    const part = el(doc, 'div', { style: 'display:grid;gap:8px;border-top:1px solid #eee;padding-top:8px' });
+    const part = el(doc, 'div', { class: `${UI}-section` });
     if (section.header) {
       part.append(el(doc, 'div', { class: `${UI}-section-title` }, ...chatText(doc, section.header)));
     }
-    part.append(...section.widgets.map(widget).filter(Boolean));
+    const widgets = section.widgets.map(widget).filter(Boolean);
+    part.append(...widgets);
+    // A collapsible section shows its first widgets, then "Show more"
+    const kept = Number(section.uncollapsibleWidgetsCount) || 0;
+    if (section.collapsible && widgets.length > kept) {
+      const hidden = widgets.slice(kept);
+      hidden.forEach((one) => { one.hidden = true; });
+      const more = el(doc, 'button', { type: 'button', class: `${UI}-more`, 'aria-expanded': 'false', text: msg('output.show_more', {}, lang) });
+      more.addEventListener('click', () => {
+        const open = more.getAttribute('aria-expanded') !== 'true';
+        hidden.forEach((one) => { one.hidden = !open; });
+        more.setAttribute('aria-expanded', String(open));
+        more.textContent = msg(open ? 'output.show_less' : 'output.show_more', {}, lang);
+      });
+      part.append(more);
+    }
     box.append(part);
   }
   return box;
 }
 
+// What the official tool of each channel takes, as "Copy JSON" copies it: the Adaptive Card (Designer), the blocks of
+// the message (Block Kit Builder), the card of the message (Card Builder of Google Chat)
+export function cardJson(kind, data) {
+  if (kind === 'teams') {
+    return data.card;
+  }
+  if (kind === 'slack') {
+    return { blocks: data.payload.blocks };
+  }
+  return data.payload.cardsV2[0].card;
+}
+
+// The official tool, opened with the card where the tool reads it from its address: Block Kit Builder reads the
+// message in the fragment of its address (#{"blocks":[...]}, as the links of Slack's own documentation do)
+export function officialToolUrl(kind, json, { prefill = true } = {}) {
+  if (kind === 'slack' && prefill) {
+    const url = `${DESIGNERS.slack}/#${encodeURIComponent(JSON.stringify(json))}`;
+    return url.length <= MAX_PREFILL ? url : DESIGNERS.slack;
+  }
+  return DESIGNERS[kind];
+}
+
+// Copy a text: the Clipboard API, else a selected textarea and execCommand('copy') (an older browser, a page that is
+// not a secure context). false: nothing was copied, and the caller shows the text selected for the keyboard.
+async function copyText(doc, text) {
+  // A frame whose policy keeps it from the clipboard (a sandboxed dashboard): neither is asked. The API would log an
+  // error, and execCommand answers true without writing anything
+  const policy = doc.permissionsPolicy || doc.featurePolicy;
+  if (policy && !policy.allowsFeature('clipboard-write')) {
+    return false;
+  }
+  try {
+    await doc.defaultView.navigator.clipboard.writeText(text);
+    return true;
+  }
+  catch {
+    const area = el(doc, 'textarea', { 'aria-hidden': 'true', readonly: true, style: 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0' });
+    area.value = text;
+    doc.body.append(area);
+    area.select();
+    let done = false;
+    try {
+      done = doc.execCommand('copy');
+    }
+    catch {
+      done = false;
+    }
+    area.remove();
+    return done;
+  }
+}
+
 // ---- the tabs -----------------------------------------------------------------------------------------------------
 
-export function mountOutputs({ document: doc = globalThis.document, dashboard = () => globalThis.dashboard } = {}) {
+// The tabs of the outputs (those of readOutputs, in the order of the page), null for the Dashboard. A preview: the
+// messages in the order of the page, the Dashboard, the files in the order of the page. Otherwise: the Dashboard,
+// then each kind in the order of ORDER.
+export function tabOrder(outputs, { preview = false } = {}) {
+  if (!preview) {
+    return [null, ...[...outputs].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))];
+  }
+  return [...outputs.filter((one) => MESSAGES.includes(one.kind)), null, ...outputs.filter((one) => !MESSAGES.includes(one.kind))];
+}
+
+// `preview`: a page that previews its outputs (<meta name="bi-components-outputs" content="preview">, the examples of
+// the site and the playground): the messages first, in the order of the page, then the dashboard, then the files;
+// the first tab opens. Otherwise the dashboard comes first and opens, the outputs after it.
+export function mountOutputs({ document: doc = globalThis.document, dashboard = () => globalThis.dashboard, preview = false } = {}) {
   const lang = doc.documentElement.lang || 'en';
   const embedded = doc.querySelector('meta[name="bi-components"]')?.content === 'embedded';
   const style = el(doc, 'style', { 'data-bic-outputs': '' });
@@ -392,6 +618,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     doc.body.prepend(box);
   }
   let tabs = [];
+  let home = 0;  // the index of the Dashboard tab
   let state = null;  // { tree, nodes, plan, answers, result } of the default selection
 
   const draw = async (block, options) => {
@@ -456,6 +683,46 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     return panel;
   }
 
+  // Under a card: Copy JSON, and the official tool of the channel, where the exact rendering is. In a sandboxed frame
+  // the frame opens nothing itself: the Host opens the address if its `links` allow it, else the address is shown
+  function toolsFor(kind, card) {
+    const text = `${JSON.stringify(card, null, 2)}\n`;
+    const row = el(doc, 'div', { class: `${UI}-tools`, 'data-kind': kind });
+    const copy = el(doc, 'button', { type: 'button', 'data-action': 'copy-json', text: msg('output.copy_json', {}, lang) });
+    copy.addEventListener('click', async () => {
+      if (await copyText(doc, text)) {
+        copy.textContent = msg('output.copied', {}, lang);
+        setTimeout(() => { copy.textContent = msg('output.copy_json', {}, lang); }, 2000);
+        return;
+      }
+      // Nothing may write the clipboard here: the JSON, selected, for the keyboard
+      let area = row.parentNode?.querySelector(`.${UI}-manual`);
+      if (!area) {
+        area = el(doc, 'textarea', { class: `${UI}-manual`, readonly: true, 'aria-label': msg('output.copy_manual', {}, lang) });
+        area.value = text;
+        row.after(area);
+      }
+      copy.textContent = msg('output.copy_manual', {}, lang);
+      area.focus();
+      area.select();
+    });
+    row.append(copy);
+    const engine = dashboard();
+    if (!embedded) {
+      row.append(el(doc, 'a', { href: officialToolUrl(kind, card), target: '_blank', rel: 'noopener', 'data-action': 'official-tool', text: msg('output.official_tool', {}, lang) }));
+    }
+    else if (typeof engine?.open === 'function') {
+      // The Host checks each address (embedDashboard's `links`); a long one would be refused: the tool, empty
+      const open = el(doc, 'button', { type: 'button', 'data-action': 'official-tool', text: msg('output.official_tool', {}, lang) });
+      open.addEventListener('click', () => engine.open(officialToolUrl(kind, card, { prefill: false })));
+      row.append(open);
+    }
+    else {
+      row.append(el(doc, 'span', { class: `${UI}-url`, 'data-action': 'official-tool', text: `${msg('output.official_tool', {}, lang)}: ${DESIGNERS[kind]}` }));
+    }
+    return row;
+  }
+
   async function panelContent(output, result, nodes) {
     const report = result.report.outputs.find((one) => one.name === output.name);
     const data = result.results[output.name];
@@ -474,7 +741,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       item.addEventListener('click', () => {
         const target = one.offset !== undefined ? nodes[one.offset] : null;
         if (target) {
-          select(0);
+          select(home);
           target.scrollIntoView({ block: 'center' });
         }
       });
@@ -496,20 +763,15 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     if (report.ok && data) {
       if (['teams', 'slack', 'chat'].includes(output.kind)) {
         const json = `${JSON.stringify(output.kind === 'teams' ? data.card : data.payload, null, 2)}\n`;
-        downloads.append(
-          saveButton(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)),
-          button(msg('output.copy', {}, lang), async (one) => {
-            await navigator.clipboard?.writeText(json);
-            one.textContent = msg('output.copied', {}, lang);
-          }),
-          el(doc, 'a', { href: DESIGNERS[output.kind], target: '_blank', rel: 'noopener', text: msg('output.designer', {}, lang) }),
-        );
+        downloads.append(saveButton(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)));
         if (output.kind === 'teams') {
           const message = `${JSON.stringify(data.payload, null, 2)}\n`;
           downloads.append(saveButton(`${msg('output.download', {}, lang)} teams.message.json`, () => save('teams.message.json', JSON_TYPE, textBytes(message), () => message)));
         }
         out.push(el(doc, 'p', { class: `${UI}-note`, text: msg('output.approximate', { channel: CHANNELS[output.kind] }, lang) }));
-        out.push(output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload));
+        const card = output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload, lang);
+        out.push(messageChrome(doc, output.kind, card, lang));
+        out.push(toolsFor(output.kind, cardJson(output.kind, data)));
       }
       else if (output.kind === 'email') {
         const eml = files.find((file) => file.name === 'email.eml');
@@ -573,23 +835,23 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         tab.panel.hidden = at !== index;
       }
     });
-    doc.body.classList.toggle(`${UI}-open`, index !== 0);
-    if (index !== 0) {
+    doc.body.classList.toggle(`${UI}-open`, index !== home);
+    if (index !== home) {
       tabs[index].panel.fill();
     }
   }
 
   function build() {
-    const outputs = readOutputs(treeFromDom(doc.body).root).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    const outputs = readOutputs(treeFromDom(doc.body).root);
     const several = (kind) => outputs.filter((one) => one.kind === kind).length > 1;
     for (const tab of tabs) {
       tab.panel?.remove();
     }
     bar.replaceChildren();
-    tabs = [{ button: el(doc, 'button', { type: 'button', role: 'tab', text: KIND_LABELS.dashboard }), panel: null }];
-    for (const output of outputs) {
-      tabs.push({ output, button: el(doc, 'button', { type: 'button', role: 'tab', text: several(output.kind) && output.id ? `${KIND_LABELS[output.kind]} · ${output.id}` : KIND_LABELS[output.kind] }), panel: panelFor(output) });
-    }
+    tabs = tabOrder(outputs, { preview }).map((output) => (output
+      ? { output, button: el(doc, 'button', { type: 'button', role: 'tab', text: several(output.kind) && output.id ? `${KIND_LABELS[output.kind]} · ${output.id}` : KIND_LABELS[output.kind] }), panel: panelFor(output) }
+      : { button: el(doc, 'button', { type: 'button', role: 'tab', text: KIND_LABELS.dashboard }), panel: null }));
+    home = tabs.findIndex((tab) => !tab.output);
     tabs.forEach((tab, index) => {
       bar.append(tab.button);
       if (tab.panel) {

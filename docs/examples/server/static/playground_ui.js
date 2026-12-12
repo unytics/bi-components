@@ -241,10 +241,14 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
   inst.dashboard = embedDashboard(root.querySelector(".bic-host-root"), {
     resources: RESOURCES,
     lang: "en",
-    // A dashboard with output tags shows a tab per output (Email, Teams, Slack...), for one output too, and the
-    // files it renders are saved by this page, checked by embedDashboard (the frame cannot download)
-    outputs: "always",
+    // A dashboard with output tags shows a tab per output (Email, Teams, Slack...), for one output too, the messages
+    // first and open (a preview), and the files it renders are saved by this page, checked by embedDashboard (the
+    // frame cannot download)
+    outputs: "preview",
     downloads: true,
+    // The official tools of the cards ("Open the official tool" under a Teams, Slack or Chat preview): the frame
+    // opens nothing itself, this page opens these addresses only
+    links: ["https://adaptivecards.microsoft.com/designer", "https://app.slack.com/block-kit-builder", "https://addons.gsuite.google.com/uikit/builder"],
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: rangeOf(inst.ui.engine), theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },

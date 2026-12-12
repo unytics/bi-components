@@ -59,4 +59,4 @@ From Node, post `slack.json` the same way, with the `channel` added. `rights_of_
 - Tables: 20 rows by default (`max-rows`), and at most 100 rows, 20 columns and 10,000 characters across the tables of a message.
 - Every text of the data is escaped (`&`, `<`, `>`), so a value never becomes a mention or a link. A link is a button, when it is an `https` address.
 
-Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-builder): the Slack tab of a page copies the JSON for it. The [reference](../reference/outputs.md#limits) lists every limit, with its source.
+Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-builder): the Slack tab of a page draws an approximate preview of the message; under it, **Copy JSON** copies its blocks and **Open the official tool** opens the Builder with them already in (in the fragment of its address, as the links of Slack's documentation do). The [reference](../reference/outputs.md#limits) lists every limit, with its source.
