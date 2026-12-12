@@ -886,18 +886,21 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
-    @unittest.skipUnless((playground.REPO_ROOT / "docs" / "examples" / "outputs").is_dir(), "needs the repository (not in the image)")
-    def test_the_examples_of_the_outputs_open_in_the_playground(self):
-        """docs/examples/outputs/<name>/index.html links to the conversation outputs-<name>, whose dashboard is its own,
-        without the max of its period filter (the dates of the playground end yesterday)."""
+    @unittest.skipUnless(built(), "needs the built files (npm run build)")
+    @unittest.skipUnless((playground.REPO_ROOT / "tests" / "e2e" / "pages").is_dir(), "needs the repository (not in the image)")
+    def test_the_pages_of_the_outputs_of_the_e2e_tests_are_the_dashboards_of_the_playground(self):
+        """tests/e2e/pages/outputs_<name>.html holds the dashboard of the conversation outputs-<name>, with the max of
+        its period filter (the sample orders end on 2026-12-01; the dates of the playground end yesterday)."""
         saved = {conversation: html for conversation, _engine, html in recorded_artifacts()}
-        folders = sorted(path.parent for path in (playground.REPO_ROOT / "docs" / "examples" / "outputs").glob("*/index.html"))
-        self.assertEqual([folder.name for folder in folders], ["chat", "complete", "email", "png", "slack", "teams", "xlsx"])
-        for folder in folders:
-            page = (folder / "index.html").read_text(encoding="utf-8")
-            self.assertIn(f'href="../../playground/?c=outputs-{folder.name}"', page)
-            dashboard = page.split("<!-- --8<-- [start:dashboard] -->\n")[1].split("  <!-- --8<-- [end:dashboard] -->")[0]
-            self.assertEqual(dashboard.replace(' max="2026-12-01"', ""), saved[f"outputs-{folder.name}"], folder.name)
+        pages = sorted((playground.REPO_ROOT / "tests" / "e2e" / "pages").glob("outputs_*.html"))
+        names = [path.stem.removeprefix("outputs_") for path in pages]
+        self.assertEqual([name for name in names if name != "host"], ["complete", "slack"])
+        for path, name in zip(pages, names):
+            if name == "host":
+                continue
+            page = path.read_text(encoding="utf-8")
+            dashboard = page.split("<!-- [start:dashboard] -->\n")[1].split("  <!-- [end:dashboard] -->")[0]
+            self.assertEqual(dashboard.replace(' max="2026-12-01"', ""), saved[f"outputs-{name}"], name)
 
     def test_the_recorded_artifacts_pass_the_validator(self):
         """The live dashboards of the recorded conversations, as save_artifact checked them."""

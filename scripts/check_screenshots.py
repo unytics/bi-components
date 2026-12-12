@@ -21,6 +21,10 @@ MOST_FLAT_ROWS = 0.5          # the same thresholds as scripts/screenshots.mjs
 MOST_ONE_COLOUR = 0.97
 LIGHT_AT_LEAST = 150          # mean lightness, 0-255
 DARKER_BY = 90                # a dark picture whose app keeps its own frame light (playground) is still far darker
+# The examples of the outputs show the preview of a card or an email, which keeps the light colours of its app in the
+# dark playground (scripts/screenshots.mjs checks that the playground around it is dark): less darker as a whole
+PREVIEWS = 'outputs-'
+PREVIEWS_DARKER_BY = 60
 
 
 def problems_of(path):
@@ -60,7 +64,8 @@ def main():
     for name, mean in lightness.items():
         if name.endswith('-dark.jpg'):
             light = name.replace('-dark.jpg', '.jpg')
-            if light in lightness and mean > lightness[light] - DARKER_BY:
+            margin = PREVIEWS_DARKER_BY if name.startswith(PREVIEWS) else DARKER_BY
+            if light in lightness and mean > lightness[light] - margin:
                 errors.append(f'{name}: not dark (mean lightness {mean:.0f}, {lightness[light]:.0f} for {light})')
         else:
             if mean < LIGHT_AT_LEAST:

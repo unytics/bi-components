@@ -33,13 +33,13 @@ nav:
         - Generative UI · 2 · A: examples/generative-ui/README.md
     - One dashboard, every output:
       - All the outputs: examples/outputs/README.md
-      - Every output · 1 · A: examples/code/outputs-complete.md
-      - Email · 1 · A: examples/code/outputs-email.md
-      - Teams · 1 · A: examples/code/outputs-teams.md
-      - Slack · 1 · A: examples/code/outputs-slack.md
-      - Google Chat · 1 · A: examples/code/outputs-chat.md
-      - Excel · 1 · A: examples/code/outputs-xlsx.md
-      - PNG · 1 · A: examples/code/outputs-png.md
+      - Every output · 2 · B: examples/code/outputs-complete.md
+      - Email · 2 · B: examples/code/outputs-email.md
+      - Teams · 2 · B: examples/code/outputs-teams.md
+      - Slack · 2 · B: examples/code/outputs-slack.md
+      - Google Chat · 2 · B: examples/code/outputs-chat.md
+      - Excel · 2 · B: examples/code/outputs-xlsx.md
+      - PNG · 2 · B: examples/code/outputs-png.md
     - A complete app:
       - Open Data Analytics · 2 · A: https://opendata.unytics.io
     - By engine:
@@ -177,6 +177,14 @@ plugins:
         examples/open-webui.md: examples/code/open-webui.md
         examples/github-stars.md: examples/conference-proposals.md#github-stars
         examples/mcp-app.md: guides/claude-chatgpt.md#1-connect-a-client
+        # The static pages of the outputs: their conversation in the playground, which shows the same tabs
+        examples/outputs/complete/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-complete
+        examples/outputs/email/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-email
+        examples/outputs/teams/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-teams
+        examples/outputs/slack/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-slack
+        examples/outputs/chat/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-chat
+        examples/outputs/xlsx/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx
+        examples/outputs/png/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-png
         # Merged guides of the engine: their page leads to the section that holds them
         guides/contract.md: reference/query-contract.md#the-contract
         guides/conformance.md: reference/query-contract.md#test-your-engine

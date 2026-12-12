@@ -5918,7 +5918,8 @@ await check('source-table · DuckDB-WASM blocked by the security policy of the p
   }
 });
 
-// The tabs of the outputs (src/outputs/ui.js, dist/bi-components-outputs.js): the complete example of the site, then a
+// The tabs of the outputs (src/outputs/ui.js, dist/bi-components-outputs.js): the dashboard of the conversation outputs-complete
+// of the playground (tests/e2e/pages/outputs_complete.html, with its data), then a
 // sandboxed dashboard whose files the Host saves
 const outputTab = async (frame, name) => {
   await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: new RegExp(`^${name}$`) }).click();
@@ -5951,11 +5952,11 @@ const copiedJson = async (frame, panel) => {
   return { label, manual: /^Select/.test(label) ? JSON.parse(await panel.locator('textarea.bic-outputs-manual').inputValue()) : null };
 };
 
-await check('outputs · the complete example: a tab per output, each rendered with its messages, each file valid', async () => {
+await check('outputs · the complete dashboard of the playground: a tab per output, each rendered with its messages, each file valid', async () => {
   if (CHROMIUM) {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
   }
-  const page = await open(context, `${url}/docs/examples/outputs/complete/index.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/outputs_complete.html`);
   await settle(page);
   await page.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
   // A preview (content="preview"): the messages in the order of the page, the dashboard, the files; the first opens
@@ -6089,7 +6090,7 @@ await check('outputs · the complete example: a tab per output, each rendered wi
 });
 
 await check('outputs · a message first (preview), then the Dashboard tab: « Last month » of default, the figure of the output', async () => {
-  const page = await open(context, `${url}/docs/examples/outputs/slack/index.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/outputs_slack.html`);
   await settle(page);
   const tabs = page.locator('.bic-outputs-bar [role="tab"]');
   await tabs.first().waitFor({ timeout: 30000 });

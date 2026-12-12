@@ -20,18 +20,51 @@ const VIEWPORT = { width: 1200, height: 750 };
 // - dark: for an app with its own light/dark switch, what to do for dark (a selector to click, or a function); without
 //   it, the page is told it is dark before it starts (data-theme="dark" on <html> of the page and of its frames, the
 //   dark palette of a page of this site), on top of the dark color scheme of the browser
-// - darkArea: where the picture must be dark, for an app whose own frame stays light (default: all of it)
+// - darkArea: where the picture must be dark, for an app whose own frame stays light (default: all of it): a selector
+//   in the page, or a function that gives the box
 // - scroll: where the dashboard starts, for a page whose header is not the point (the page is scrolled there)
 // - components: how many components must be ready at least (default 3); errors: how many may show an error on
 //   purpose (default 0)
 // - settle: how long to wait once ready, for the charts to finish drawing (default 1500 ms)
+// The examples of the outputs: a conversation of the playground, its panel expanded on the tab of an output. Dark: the
+// switch of the playground, in the menu of the conversation; the previews of the cards and of the email keep the light
+// colours of their apps, so the picture must be dark around them (the bar of the tabs)
+const playgroundDark = async (page) => {
+  await page.locator('[data-action="toggle-menu"]').click();
+  await page.locator('[data-action="theme"][data-mode="dark"]').click();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+};
+function outputTab(conversation, tab) {
+  const before = async (page) => {
+    await page.getByRole('button', { name: 'Expand' }).click();
+    const frame = await outputsFrame(page);
+    await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: new RegExp(`^${tab}$`) }).click();
+    await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-status').waitFor({ timeout: 60_000 });
+  };
+  return {
+    path: `examples/playground/?c=${conversation}`, components: 1, before,
+    darkArea: async (page) => (await outputsFrame(page)).locator('.bic-outputs-bar').boundingBox(),
+    dark: async (page) => {
+      await page.getByRole('button', { name: 'Show conversation' }).click();
+      await playgroundDark(page);
+      await before(page);
+    },
+  };
+}
+async function outputsFrame(page, timeout = 60_000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    for (const frame of page.frames()) {
+      if (await frame.locator('.bic-outputs-bar [role="tab"]').count().catch(() => 0)) return frame;
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error('no tabs of the outputs');
+}
+
 export const EXAMPLES = {
-  'playground': { path: 'examples/playground/', darkArea: '.bic-host-root', dark: async (page) => {
-    await page.locator('[data-action="toggle-menu"]').click();
-    await page.locator('[data-action="theme"][data-mode="dark"]').click();
-    await page.keyboard.press('Escape');
-    await page.mouse.click(5, 5);
-  } },
+  'playground': { path: 'examples/playground/', darkArea: '.bic-host-root', dark: playgroundDark },
   'sales-dashboard': { path: 'examples/sales-dashboard/', scroll: '#theme' },
   'metrics-explorer': { path: 'examples/metrics-explorer/', scroll: 'period-filter, metrics-explorer', components: 1 },
   'conference-proposals': { scroll: 'period-filter, value-filter, score-card, bar-chart', path: 'examples/conference-proposals/' },
@@ -49,13 +82,13 @@ export const EXAMPLES = {
     dark: (page) => page.getByText('Dark dashboards').click() },
   'ai-sdk': { path: 'examples/ai-sdk/live', darkArea: 'iframe', scroll: 'iframe', before: (page) => page.getByRole('button').first().click() },
   'generative-ui': { path: 'examples/generative-ui/markdoc.html' },
-  'outputs-complete': { path: 'examples/outputs/complete/', scroll: '.bic-outputs', components: 3 },
-  'outputs-email': { path: 'examples/outputs/email/', scroll: '.bic-outputs', components: 3 },
-  'outputs-teams': { path: 'examples/outputs/teams/', scroll: '.bic-outputs', components: 3 },
-  'outputs-slack': { path: 'examples/outputs/slack/', scroll: '.bic-outputs', components: 3 },
-  'outputs-chat': { path: 'examples/outputs/chat/', scroll: '.bic-outputs', components: 3 },
-  'outputs-xlsx': { path: 'examples/outputs/xlsx/', scroll: '.bic-outputs', components: 3 },
-  'outputs-png': { path: 'examples/outputs/png/', scroll: '.bic-outputs', components: 2 },
+  'outputs-complete': outputTab('outputs-complete', 'Email'),
+  'outputs-email': outputTab('outputs-email', 'Email'),
+  'outputs-teams': outputTab('outputs-teams', 'Teams'),
+  'outputs-slack': outputTab('outputs-slack', 'Slack'),
+  'outputs-chat': outputTab('outputs-chat', 'Chat'),
+  'outputs-xlsx': outputTab('outputs-xlsx', 'Excel'),
+  'outputs-png': outputTab('outputs-png', 'PNG'),
   'open-data-analytics': { path: 'https://opendata.unytics.io/artifacts/renewables-europe/', dark: '[data-oda-theme-toggle]' },
 };
 
@@ -171,7 +204,8 @@ async function shoot(browser, checker, name, { path, before, dark, darkArea, scr
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(settle);
     const jpeg = await page.screenshot({ type: 'jpeg', quality: 78 });
-    const box = scheme === 'dark' && darkArea ? await page.locator(darkArea).first().boundingBox() : null;
+    const box = scheme === 'dark' && darkArea
+      ? await (typeof darkArea === 'function' ? darkArea(page) : page.locator(darkArea).first().boundingBox()) : null;
     const area = box && { x: Math.max(0, box.x), y: Math.max(0, box.y), width: box.width, height: Math.min(box.height, VIEWPORT.height - Math.max(0, box.y)) };
     const wrong = await verdict(checker, jpeg, scheme, area);
     if (wrong) throw new Error(`the picture is not written: ${wrong}`);

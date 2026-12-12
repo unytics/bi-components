@@ -449,7 +449,7 @@ New download types for the Host bridge (`host-bridge.js`): `application/json` (a
 
 ## 12. Examples to add
 
-A new section of the examples, **"One dashboard, every output"**, in `docs/examples/outputs/`, on the shop data, rendered in the browser (static page with `<source-table>`), each with its README and the `render` command that gives the same files on a server:
+(Since then, the static pages are gone: each example is a conversation of the playground, `?c=outputs-<name>`, and their old addresses redirect there; `render.py` reads the dashboards of the conversations.) A new section of the examples, **"One dashboard, every output"**, in `docs/examples/outputs/`, on the shop data, rendered in the browser (static page with `<source-table>`), each with its README and the `render` command that gives the same files on a server:
 
 1. `email/`: weekly sales mail, two attachments.
 2. `teams/`: key figures, a bar chart, a tab group as toggles.

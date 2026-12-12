@@ -475,8 +475,8 @@ EXPLORE_V2 = EXPLORE_HEAD + EXPLORE_WEEKLY + EXPLORE_RANKS
 
 
 
-# --- outputs: the dashboards of docs/examples/outputs/ (the same tags, without the max of their period filter, as
-# the dates of the playground end yesterday): one tab per output in the panel ---
+# --- outputs: the examples of the outputs (docs/examples/outputs/), one tab per output in the panel. render.py renders
+# them on a server; tests/e2e/pages/outputs_*.html hold two of them, with the max of their period filter ---
 
 OUTPUTS_COMPLETE = """\
 <period-filter default="last_month"></period-filter>
