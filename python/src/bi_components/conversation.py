@@ -88,7 +88,14 @@ def system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | 
 
 # The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
 # engine. Without them, it is `components-reference.txt`. python/tests/test_conversation.py compares the two.
-_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"))
+_KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"), ("output", "Outputs"))
+# The words of the Outputs group, before its tags (OUTPUTS_INTRO of src/manifest.js)
+_OUTPUTS_INTRO = (
+    "One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. "
+    "They draw nothing in the dashboard. Filters are frozen at their default. for=\"xlsx\" (or dashboard, email, teams, slack, chat, png, "
+    "an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are "
+    "replaced: never write a figure there."
+)
 
 
 def _accepted(capabilities: dict | None, setup: str | None) -> dict:
@@ -133,11 +140,12 @@ def _modes_text(engine: dict) -> str:
     return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.'
 
 
-def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None) -> str:
+def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True) -> str:
     """The reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
     (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
     measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
-    `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>."""
+    `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>. With
+    `outputs=False`, without the output tags (<output-email>...)."""
     manifest = manifest if manifest is not None else load_manifest()
     engine = _accepted(capabilities, setup)
     shown = lambda item: not item.get("internal")  # noqa: E731
@@ -145,12 +153,15 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
     for name, tag in manifest["tags"].items():
         if not shown(tag) or not _takes(tag, engine) or (not engine["sources"] and tag.get("kind") == "source" and not _views_taken(tag, engine)):
             continue
+        if not outputs and tag.get("kind") == "output":
+            continue
         attributes = {key: value for key, value in tag["attributes"].items() if shown(value) and _takes(value, engine)}
         if all(any(attribute in attributes for attribute in group) for group in tag.get("requires") or []):
             tags.append((name, {**tag, "attributes": attributes}))
     key_of = lambda name, attribute: _describe(name, attribute, engine)  # noqa: E731
     uses: dict[str, dict] = {}
-    for _, tag in tags:
+    # (the attributes of the output tags are shared among them only: printed once, under Outputs)
+    for _, tag in [(name, tag) for name, tag in tags if tag.get("kind") != "output"]:
         for name, attribute in tag["attributes"].items():
             key = key_of(name, attribute)
             uses[key] = {"name": name, "attribute": attribute, "count": uses.get(key, {}).get("count", 0) + 1}
@@ -173,6 +184,18 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
         if not group:
             continue
         lines += ["", f"## {heading}"]
+        if kind == "output":
+            # Every output tag takes the same attributes: once, then each tag with its own
+            first = group[0][1]["attributes"]
+            same = [
+                attribute for attribute, definition in first.items()
+                if all(attribute in tag["attributes"] and key_of(attribute, tag["attributes"][attribute]) == key_of(attribute, definition) for _, tag in group)
+            ]
+            lines += ["", _OUTPUTS_INTRO, "Every output tag takes:", *(key_of(attribute, first[attribute]) for attribute in same)]
+            for name, tag in group:
+                lines += ["", tag["example"], f"<{name}>: {tag['summary']}"]
+                lines += [key_of(attribute, definition) for attribute, definition in tag["attributes"].items() if attribute not in same]
+            continue
         for name, tag in group:
             own = [(attribute, definition) for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) not in shared_keys]
             common = [attribute for attribute, definition in tag["attributes"].items() if key_of(attribute, definition) in shared_keys]

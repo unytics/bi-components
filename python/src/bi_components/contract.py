@@ -24,7 +24,7 @@ MODES = ("semantic", "table", "named")
 NAME = re.compile(r"\w{1,100}")
 # The comparisons of the components (compare="year | month | previous"), and what a page may call them
 COMPARISON_LABELS = {"yoy": "Same period, a year before", "mom": "Same period, a month before", "prev_period": "The period just before"}
-SCHEMAS = ("query-spec", "answer")
+SCHEMAS = ("query-spec", "answer", "answers")
 
 
 def is_capabilities_query(spec: Any) -> bool:
@@ -99,7 +99,7 @@ def capabilities(
 
 
 def schema(name: str) -> dict[str, Any]:
-    """The JSON Schema `query-spec` or `answer` of the contract, as a dict (for `jsonschema`, a test of your engine)."""
+    """The JSON Schema `query-spec`, `answer` or `answers` (the answers file of the outputs) of the contract, as a dict (for `jsonschema`, a test of your engine)."""
     if name not in SCHEMAS:
         raise ValueError(f"The schemas are {', '.join(SCHEMAS)}")
     here = Path(__file__).resolve().parent

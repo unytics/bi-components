@@ -44,7 +44,7 @@ FRONTEND = Path(__file__).resolve().parent / "frontend"
 # What the wheel holds besides the component: copied from dist/ of the repository when it is built. The frame loads
 # bi-components.js, which loads echarts.js and ssf.js from the same folder (src/libraries.js of the repository), and
 # gets layout.css and Inter (inter.woff2, its licence next to it) from the component; the component links conversation.css.
-BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css")
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css")
 # "<name of the project>.<name of the component>", as declared in the pyproject.toml next to this file:
 # Streamlit finds the folder of the component with it, and serves its files.
 COMPONENT = "bi-components.dashboard"

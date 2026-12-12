@@ -282,7 +282,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")
@@ -318,7 +318,7 @@ class PackagingTest(unittest.TestCase):
             self.assertEqual(script.version(), "9.8.7")
             # The libraries bi-components.js loads from its folder travel with it (src/libraries.js), and what the frames
             # and the visuals get: layout.css, Inter and its licence, conversation.css
-            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css"})
+            self.assertEqual(set(module.BUILT_FILES), {"bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css"})
             script.copy_built_files()
             for name in script.BUILT_FILES:
                 self.assertEqual((root / "python" / "src" / "bi_components" / "frontend" / name).read_text(encoding="utf-8"), f"// {name}")

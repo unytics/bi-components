@@ -1,0 +1,238 @@
+"""The outputs in Python (`bi_components.outputs`): the key of a query (the cases of tests/fixtures/frozen_keys.json,
+which src/outputs/key.js writes), and plan, answers and render through the renderer of the package (in the
+repository: bin/bi-components.mjs with node; in a wheel: its own executable). The checks of the validator are cases
+of tests/fixtures/validate_dashboard.json (test_validate.py).
+
+    python -m unittest python/tests/test_outputs.py
+"""
+
+import base64
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from email import message_from_bytes, policy
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+
+from bi_components import outputs  # noqa: E402
+from datetime import date  # noqa: E402
+
+from bi_components.outputs import RenderError, answers, answers_from, canonical_json, plan, query_key, render, render_with_engine, renderer_command  # noqa: E402
+
+ROOT = HERE.parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
+WEEKLY = (FIXTURES / "outputs" / "weekly.html").read_text(encoding="utf-8")
+ANSWERS = json.loads((FIXTURES / "outputs" / "weekly.answers.json").read_text(encoding="utf-8"))
+NOW = "2026-12-01T07:00:00Z"
+
+
+def has_renderer() -> bool:
+    try:
+        renderer_command()
+        return True
+    except RenderError:
+        return False
+
+
+needs_renderer = unittest.skipUnless(has_renderer() or os.environ.get("CI"), "no renderer: node and the repository, or a wheel that carries one")
+
+
+class KeyTest(unittest.TestCase):
+
+    def test_the_keys_of_javascript(self):
+        cases = json.loads((FIXTURES / "frozen_keys.json").read_text(encoding="utf-8"))["cases"]
+        self.assertGreaterEqual(len(cases), 8)
+        for case in cases:
+            with self.subTest(case=case["canonical"]):
+                self.assertEqual(canonical_json(case["spec"]), case["canonical"])
+                self.assertEqual(query_key(case["spec"]), case["key"])
+
+    def test_filter_values_in_any_order(self):
+        self.assertEqual(query_key({"metrics": ["a"], "filters": {"c": ["x", "y"]}}), query_key({"filters": {"c": ["y", "x"]}, "metrics": ["a"]}))
+        self.assertNotEqual(query_key({"metrics": ["a", "b"]}), query_key({"metrics": ["b", "a"]}))
+        self.assertEqual(canonical_json({"a": 1.0, "b": 0.1, "c": 1e21, "d": 1e-7}), '{"a":1,"b":0.1,"c":1e+21,"d":1e-7}')
+
+
+class RendererTest(unittest.TestCase):
+
+    def test_the_renderer_given_wins(self):
+        with mock.patch.dict(os.environ, {"BIC_RENDER_BIN": "/opt/bic-render"}):
+            self.assertEqual(renderer_command(), ["/opt/bic-render"])
+
+    def test_a_bundle_needs_node(self):
+        with mock.patch.dict(os.environ, {"BIC_RENDER_BIN": "/opt/bic-render.cjs"}), mock.patch.object(outputs._api, "_node", return_value=None):
+            with self.assertRaisesRegex(RenderError, "needs node"):
+                renderer_command()
+
+    def test_without_any_renderer_the_error_says_what_to_do(self):
+        with mock.patch.object(outputs._api, "PACKAGE", Path(tempfile.mkdtemp())), mock.patch.object(outputs._api, "REPOSITORY", Path(tempfile.mkdtemp())):
+            with mock.patch.dict(os.environ, {"BIC_RENDER_BIN": ""}):
+                with self.assertRaisesRegex(RenderError, "Install a wheel"):
+                    renderer_command()
+
+
+@needs_renderer
+class RenderTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.result = render(WEEKLY, ANSWERS, now=NOW)
+
+    def test_the_plan(self):
+        the_plan = plan(WEEKLY, today="2026-12-01")
+        self.assertEqual(the_plan.as_of, "2026-12-01")
+        self.assertEqual(the_plan.state, {"filters": {"channel": "Web"}, "dateRange": ["2026-11-23", "2026-11-29"], "options": {}})
+        self.assertEqual(sorted(query.key for query in the_plan.queries), sorted(ANSWERS["answers"]))
+        for query in the_plan.queries:
+            self.assertEqual(query.key, query_key(query.spec))
+        only = plan(WEEKLY, "slack", today="2026-12-01")
+        self.assertEqual([one["kind"] for one in only.outputs], ["slack"])
+        with self.assertRaisesRegex(ValueError, "today is a day"):
+            plan(WEEKLY, today="1 December")
+        with self.assertRaisesRegex(ValueError, "no output"):
+            plan(WEEKLY, ["sms"])
+
+    def test_every_output(self):
+        result = self.result
+        self.assertTrue(result.ok)
+        self.assertEqual([one.name for one in result.files], [
+            "weekly-sales.xlsx", "countries.png", "countries.alt.txt", "email.eml", "email.html", "email/chart-1.png", "email/chart-2.png",
+            "teams.json", "teams.message.json", "slack.json", "chat.json", "report.json",
+        ])
+        self.assertEqual(json.loads(result.file("report.json").data), result.report)
+        self.assertEqual(result.teams.payload["attachments"][0]["content"], result.teams.card)
+        self.assertEqual(result.teams.card["version"], "1.5")
+        self.assertIn("blocks", result.slack.payload)
+        self.assertIn("cardsV2", result.chat.payload)
+        self.assertEqual(json.loads(result.file("slack.json").data), result.slack.payload)
+        self.assertTrue(result.file("countries.png").data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(result.outputs["chart"].images[0].filename, "countries.png")
+
+    def test_the_email_as_mime_and_for_graph(self):
+        email = self.result.email
+        self.assertEqual(email.subject, "Weekly sales")
+        self.assertEqual([image.content_id for image in email.images], ["chart-1@bi-components", "chart-2@bi-components"])
+        self.assertEqual([one.filename for one in email.attachments], ["weekly-sales.xlsx", "countries.png"])
+        message = email.to_mime(sender="reports@example.com", to=["team@example.com", "boss@example.com"])
+        self.assertEqual(message["To"], "team@example.com, boss@example.com")
+        types = [part.get_content_type() for part in message.walk()]
+        self.assertEqual(types[:6], ["multipart/mixed", "multipart/alternative", "text/plain", "multipart/related", "text/html", "image/png"])
+        parsed = message_from_bytes(email.to_eml(sender="reports@example.com", to="team@example.com"), policy=policy.default)
+        self.assertEqual(parsed["From"], "reports@example.com")
+        inline = [part for part in parsed.walk() if part["Content-ID"]]
+        self.assertEqual([part["Content-ID"] for part in inline], ["<chart-1@bi-components>", "<chart-2@bi-components>"])
+        self.assertIn('src="cid:chart-1@bi-components"', parsed.get_body(("html",)).get_content())
+        graph = email.to_graph_message(to="team@example.com")
+        attachments = graph["message"]["attachments"]
+        self.assertEqual([one.get("contentId") for one in attachments], ["chart-1@bi-components", "chart-2@bi-components", None, None])
+        self.assertEqual(base64.b64decode(attachments[2]["contentBytes"]), email.attachments[0].data)
+        self.assertTrue(graph["saveToSentItems"])
+
+    def test_the_excel_file_opens(self):
+        data = self.result.outputs["data"].data
+        names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+        self.assertIn("xl/workbook.xml", names)
+        try:
+            import openpyxl
+        except ImportError:
+            self.skipTest("openpyxl is not installed")
+        book = openpyxl.load_workbook(io.BytesIO(data))
+        self.assertEqual(book.sheetnames, ["Countries", "Daily", "Detail Table", "About"])
+
+    def test_write(self):
+        with tempfile.TemporaryDirectory() as folder:
+            written = self.result.write(folder)
+            self.assertTrue((Path(folder) / "email" / "chart-1.png").is_file())
+            self.assertEqual(len(written), len(self.result.files))
+
+    def test_a_query_that_fails(self):
+        the_plan = plan(WEEKLY, "teams", today=date(2026, 12, 1))
+
+        def run(spec):
+            if spec["dimensions"] == ["country"]:
+                raise PermissionError("Access denied on store")
+            key = query_key(spec)
+            return {**ANSWERS["answers"][key], "meta": {**ANSWERS["answers"][key].get("meta", {}), "sql": "select 1"}}
+
+        answers = answers_from(the_plan, run, frozen_by="service:weekly", computed_at=NOW)
+        self.assertEqual(list(answers["errors"].values()), [{"message": "Access denied on store"}])
+        self.assertTrue(all("sql" not in answer.get("meta", {}) for answer in answers["answers"].values()))
+        self.assertEqual(answers["frozen_by"], "service:weekly")
+        refused = render(WEEKLY, answers, "teams", now=NOW)
+        self.assertFalse(refused.ok)
+        self.assertIn("Access denied on store", json.dumps(refused.messages))
+        allowed = render(WEEKLY, answers, "teams", allow_errors=True, now=NOW)
+        self.assertTrue(allowed.ok)
+        self.assertIn("Not available", json.dumps(allowed.teams.card))
+
+    def test_answers_from_your_own_runs(self):
+        the_plan = plan(WEEKLY, "teams", today="2026-12-01")
+        keys = [query.key for query in the_plan.queries]
+        file = answers(the_plan, {keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
+        self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
+        self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
+        with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
+            answers(the_plan, {"0000000000000000": {"rows": []}})
+
+    def test_with_an_engine(self):
+        try:
+            import duckdb
+        except ImportError:
+            self.skipTest("DuckDB is not installed")
+        from bi_components import load_measures
+
+        data = ROOT / "docs" / "examples" / "data"
+        connection = duckdb.connect()
+        connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
+        measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
+        engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
+        result = render_with_engine(WEEKLY, engine, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
+        self.assertTrue(result.ok, result.messages)
+        self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
+        # The rights of whoever the output is for: a filter they may not see is refused, as on a page
+        denied = render_with_engine(WEEKLY, engine, "teams", today="2026-12-01", rights={"channel": ["Store"]}, now=NOW)
+        self.assertFalse(denied.ok)
+        self.assertIn("Access denied", json.dumps(denied.messages))
+
+    def test_the_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            answers = Path(folder) / "answers.json"
+            answers.write_text(json.dumps(ANSWERS), encoding="utf-8")
+            page = Path(folder) / "weekly.html"
+            page.write_text(WEEKLY, encoding="utf-8")
+            command = [sys.executable, "-m", "bi_components", "render"]
+            env = {**os.environ, "PYTHONPATH": str(HERE.parent / "src")}
+            done = subprocess.run([*command, str(page), "--answers", str(answers), "--output", "chat", "--out", folder], env=env, capture_output=True, check=False)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("cardsV2", (Path(folder) / "chat.json").read_text(encoding="utf-8"))
+            wrong = subprocess.run([*command, "plan", str(page), "--nope"], env=env, capture_output=True, check=False)
+            self.assertEqual(wrong.returncode, 2)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class SameAsNodeTest(unittest.TestCase):
+    """The files of a render in Python are those of `bi-components render` in Node, byte for byte."""
+
+    def test_same_files(self):
+        cli = ROOT / "bin" / "bi-components.mjs"
+        if not cli.is_file():
+            self.skipTest("needs the repository")
+        request = json.dumps({"command": "render", "html": WEEKLY, "answers": ANSWERS, "options": {"now": NOW}})
+        node = json.loads(subprocess.run(["node", str(cli), "render", "--stdin"], input=request.encode(), capture_output=True, check=True).stdout)
+        python = render(WEEKLY, ANSWERS, now=NOW)
+        self.assertEqual([one["name"] for one in node["files"]], [one.name for one in python.files])
+        for one, mine in zip(node["files"], python.files):
+            self.assertEqual(base64.b64decode(one["data"]), mine.data, one["name"])
+
+
+if __name__ == "__main__":
+    unittest.main()

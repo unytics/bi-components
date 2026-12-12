@@ -1,0 +1,471 @@
+"""Plan, answer and render the outputs of a dashboard from Python: the renderer of the package (``bic-render``) does
+the rendering, so that a Python render and a Node render cannot differ. BI Components renders and never sends: the
+host delivers (SMTP, Microsoft Graph, a Slack bot, a Teams workflow, a Google Chat webhook).
+
+    from bi_components.outputs import plan, answers_from, render
+
+    the_plan = plan(html, today="2026-12-14", timezone="Europe/Paris")
+    answers = answers_from(the_plan, engine.query)          # your engine, your credentials
+    result = render(html, answers, link="https://example.com/dashboards/sales")
+    result.email.to_eml(sender="reports@example.com", to=["team@example.com"])
+    result.teams.payload                                     # POST it to a Teams workflow
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone as tz
+from email import message_from_bytes, policy
+from email.message import EmailMessage
+from pathlib import Path
+from typing import Any, Callable, Iterable
+
+from ._key import query_key
+
+PACKAGE = Path(__file__).resolve().parents[1]
+REPOSITORY = PACKAGE.parents[2]
+# One render may draw many charts; a renderer that does not answer in this time is stopped
+TIMEOUT = 300
+# Microsoft Graph sendMail in JSON takes attachments up to 3 MB each (larger: the MIME message, or an upload session)
+GRAPH_ATTACHMENT = 3 * 1024 * 1024
+
+
+class RenderError(RuntimeError):
+    """The renderer could not run, or refused the request (a document without the outputs asked, a wrong day)."""
+
+
+# ---------------------------------------------------------------------------
+# The renderer
+# ---------------------------------------------------------------------------
+
+
+def _node() -> str | None:
+    return shutil.which("node")
+
+
+def renderer_command() -> list[str]:
+    """The command that runs the renderer, in this order: BIC_RENDER_BIN (an executable, or a .cjs/.mjs file run by
+    node: for a host that brings its own), the executable of a platform wheel (``_bin/bic-render``), the bundle of the pure wheel with the
+    system's node (``_bin/bic-render.cjs``), the repository's ``bin/bi-components.mjs render`` with node."""
+    given = os.environ.get("BIC_RENDER_BIN")
+    if given:
+        path = Path(given)
+        if path.suffix in (".cjs", ".mjs", ".js"):
+            node = _node()
+            if node is None:
+                raise RenderError(f"BIC_RENDER_BIN={given} needs node on the PATH")
+            return [node, str(path)]
+        return [str(path)]
+    for name in ("bic-render.exe", "bic-render"):
+        executable = PACKAGE / "_bin" / name
+        if executable.is_file():
+            return [str(executable)]
+    bundle = PACKAGE / "_bin" / "bic-render.cjs"
+    node = _node()
+    if bundle.is_file():
+        if node is None:
+            raise RenderError(
+                "This bi-components wheel renders with the system's Node.js (18 or later), which is not on the PATH. "
+                "Install Node.js, or the wheel of your platform, which carries its own renderer."
+            )
+        return [node, str(bundle)]
+    cli = REPOSITORY / "bin" / "bi-components.mjs"
+    if cli.is_file() and node is not None:
+        return [node, str(cli), "render"]
+    raise RenderError(
+        "No renderer: this bi-components package was built without one. Install a wheel from PyPI (the wheel of "
+        "your platform carries its own; the pure wheel needs Node.js 18+ on the PATH), set BIC_RENDER_BIN to a "
+        "renderer, or from the repository build it (node scripts/build_renderer.mjs, then BIC_RENDERER=js pip "
+        "install ./python)."
+    )
+
+
+def _call(request: dict) -> dict:
+    command = [*renderer_command(), "--stdin"]
+    try:
+        done = subprocess.run(command, input=json.dumps(request).encode("utf-8"), capture_output=True, timeout=TIMEOUT, check=False)
+    except subprocess.TimeoutExpired as error:
+        raise RenderError(f"The renderer did not answer in {TIMEOUT} s") from error
+    except OSError as error:
+        raise RenderError(f"The renderer could not start ({command[0]}): {error}") from error
+    try:
+        result = json.loads(done.stdout.decode("utf-8"))
+    except ValueError as error:
+        detail = done.stderr.decode("utf-8", "replace").strip()[-2000:]
+        raise RenderError(f"The renderer failed (exit {done.returncode}): {detail}") from error
+    if result.get("error"):
+        if result.get("usage"):
+            raise ValueError(result["error"])
+        raise RenderError(result["error"])
+    return result
+
+
+# ---------------------------------------------------------------------------
+# The plan and its answers
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Query:
+    """One query of the plan: its key, the query (the spec your engine answers), the components that show it."""
+
+    key: str
+    spec: dict
+    components: list[str]
+
+
+@dataclass(frozen=True)
+class Plan:
+    """The queries of the outputs, with the filters frozen at their defaults. ``raw`` is the JSON of the plan."""
+
+    version: int
+    as_of: str
+    timezone: str
+    state: dict
+    selection: list[dict]
+    queries: list[Query]
+    outputs: list[dict]
+    raw: dict = field(repr=False)
+
+
+def _asked(output: str | Iterable[str] | None) -> list[str] | None:
+    if output is None:
+        return None
+    return [output] if isinstance(output, str) else list(output) or None
+
+
+def _day(value: date | str | None) -> str | None:
+    return value.isoformat() if isinstance(value, date) else value
+
+
+def plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None) -> Plan:
+    """The plan of a document: the queries its outputs need, once each. ``output``: only this one, or these (an
+    id, or a kind: email, teams, slack, chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
+    default) is the day the periods are computed from."""
+    options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": _asked(output)}.items() if value}
+    raw = _call({"command": "plan", "html": html, "options": options})["plan"]
+    return Plan(
+        version=raw["version"],
+        as_of=raw["as_of"],
+        timezone=raw["timezone"],
+        state=raw["state"],
+        selection=raw.get("selection", []),
+        queries=[Query(key=query["key"], spec=query["spec"], components=query.get("components", [])) for query in raw["queries"]],
+        outputs=raw["outputs"],
+        raw=raw,
+    )
+
+
+def _now() -> str:
+    return datetime.now(tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime | str | None = None, errors: dict[str, str] | None = None,
+            frozen_by: str | None = None) -> dict:
+    """The answers file of a plan from your own runs: ``results`` by key (``{"rows", "meta"}``), ``errors`` by key
+    (a message). meta.sql is dropped. A key the plan does not have is refused."""
+    keys = {query.key for query in the_plan.queries}
+    unknown = [key for key in [*results, *(errors or {})] if key not in keys]
+    if unknown:
+        raise ValueError(f"Not a key of the plan: {', '.join(unknown)}")
+    when = computed_at.astimezone(tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(computed_at, datetime) else computed_at
+    out: dict[str, Any] = {
+        "version": 1,
+        "contract": "1",
+        "computed_at": when or _now(),
+        "as_of": the_plan.as_of,
+        "timezone": the_plan.timezone,
+        "state": the_plan.state,
+        "answers": {key: _clean(answer) for key, answer in results.items()},
+    }
+    if frozen_by:
+        out["frozen_by"] = frozen_by
+    if errors:
+        out["errors"] = {key: {"message": str(message)} for key, message in errors.items()}
+    return out
+
+
+def _clean(answer: Any) -> dict:
+    answer = dict(answer or {}) if isinstance(answer, dict) else {"rows": list(answer or [])}
+    if isinstance(answer.get("meta"), dict):
+        answer["meta"] = {key: value for key, value in answer["meta"].items() if key != "sql"}
+    return json.loads(json.dumps(answer, default=str))
+
+
+def answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
+    """The answers file of a plan: ``run(spec)`` answers each query (``engine.query`` of bi_components, or your own
+    function that returns ``{"rows": [...], "meta": {...}}``). A query that raises is written in ``errors``, with
+    its message: the outputs that need it are then not rendered, unless ``allow_errors``. meta.sql is dropped."""
+    results: dict[str, Any] = {}
+    errors: dict[str, str] = {}
+    for query in the_plan.queries:
+        if query_key(query.spec) != query.key:
+            raise RenderError(f"The key of a query of the plan is not its own ({query.key}): the plan was changed")
+        try:
+            results[query.key] = run(query.spec)
+        except Exception as error:  # noqa: BLE001 - every refusal of the engine becomes an error of the file
+            errors[query.key] = str(error) or type(error).__name__
+    return answers(the_plan, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
+
+
+# ---------------------------------------------------------------------------
+# The outputs
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class File:
+    """A file of the render: its name (``teams.json``, ``email/chart-1.png``), its type, its bytes."""
+
+    name: str
+    type: str
+    data: bytes
+
+
+@dataclass(frozen=True)
+class Image:
+    filename: str
+    data: bytes
+    alt: str
+    width: int | None = None
+    height: int | None = None
+    content_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Attachment:
+    filename: str
+    type: str
+    data: bytes
+
+
+def _recipients(value: str | Iterable[str] | None) -> list[str]:
+    if value is None:
+        return []
+    return [value] if isinstance(value, str) else list(value)
+
+
+@dataclass(frozen=True)
+class EmailOutput:
+    """The email: subject, preheader, HTML (table layout, inline styles), text, the images of the charts (by
+    Content-ID) and the attachments. ``eml`` is the MIME message the renderer wrote, without From or To."""
+
+    name: str
+    subject: str
+    preheader: str | None
+    html: str
+    text: str
+    images: list[Image]
+    attachments: list[Attachment]
+    eml: bytes = field(repr=False)
+
+    def to_mime(self, *, sender: str | None = None, to: str | Iterable[str] | None = None, cc: str | Iterable[str] | None = None,
+                reply_to: str | None = None) -> EmailMessage:
+        """The message as an ``email.message.EmailMessage``, with the addresses given: ``smtplib.SMTP.send_message``
+        sends it."""
+        message = message_from_bytes(self.eml, policy=policy.default)
+        for name, value in (("From", sender), ("To", ", ".join(_recipients(to))), ("Cc", ", ".join(_recipients(cc))), ("Reply-To", reply_to)):
+            if value:
+                del message[name]
+                message[name] = value
+        return message  # type: ignore[return-value]
+
+    def to_eml(self, **addresses: Any) -> bytes:
+        """The message as the bytes of an .eml file (CRLF lines), with the addresses given (see ``to_mime``)."""
+        if not any(addresses.values()):
+            return self.eml
+        return self.to_mime(**addresses).as_bytes(policy=policy.SMTP)
+
+    def to_graph_message(self, *, to: str | Iterable[str], cc: str | Iterable[str] | None = None, save_to_sent_items: bool = True) -> dict:
+        """The JSON body of Microsoft Graph ``POST /users/{id}/sendMail``: the HTML, the images inline by contentId,
+        the attachments. Graph takes 3 MB per attachment this way: for larger files, send ``to_eml()`` base64-encoded
+        with Content-Type text/plain to the same endpoint."""
+        files = [(image.filename, "image/png", image.data, True, image.content_id) for image in self.images]
+        files += [(attachment.filename, attachment.type, attachment.data, False, None) for attachment in self.attachments]
+        for name, _, data, _, _ in files:
+            if len(data) > GRAPH_ATTACHMENT:
+                raise ValueError(f"{name} is {len(data)} bytes: Graph sendMail in JSON takes 3 MB per attachment. Send to_eml() instead (MIME).")
+        address = lambda value: {"emailAddress": {"address": value}}  # noqa: E731
+        message: dict[str, Any] = {
+            "subject": self.subject,
+            "body": {"contentType": "HTML", "content": self.html},
+            "toRecipients": [address(value) for value in _recipients(to)],
+            "attachments": [
+                {
+                    "@odata.type": "#microsoft.graph.fileAttachment",
+                    "name": name,
+                    "contentType": content_type,
+                    "contentBytes": base64.b64encode(data).decode("ascii"),
+                    **({"isInline": True, "contentId": content_id} if inline else {}),
+                }
+                for name, content_type, data, inline, content_id in files
+            ],
+        }
+        if cc:
+            message["ccRecipients"] = [address(value) for value in _recipients(cc)]
+        return {"message": message, "saveToSentItems": save_to_sent_items}
+
+
+@dataclass(frozen=True)
+class CardOutput:
+    """A card for Teams, Slack or Google Chat. ``payload`` is what the host posts: for Teams the message a Workflows
+    webhook takes (``card`` is the Adaptive Card alone), for Slack ``{text, blocks}`` (add the channel), for Google
+    Chat ``{text, cardsV2}``."""
+
+    name: str
+    kind: str
+    card: dict
+    payload: dict
+    size: int
+
+    def to_json(self) -> str:
+        return json.dumps(self.payload, ensure_ascii=False)
+
+
+@dataclass(frozen=True)
+class XlsxOutput:
+    name: str
+    filename: str
+    data: bytes = field(repr=False)
+    sheets: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PngOutput:
+    name: str
+    images: list[Image]
+
+
+@dataclass(frozen=True)
+class RenderResult:
+    """What a render gives: ``ok`` (False when an asked output has an error), the files, the report (verdicts,
+    sizes, messages) and each output by its name (``email``, ``teams``, or its id)."""
+
+    ok: bool
+    files: list[File]
+    report: dict
+    outputs: dict[str, Any]
+
+    def file(self, name: str) -> File:
+        for one in self.files:
+            if one.name == name:
+                return one
+        raise KeyError(f"No file {name}: {', '.join(one.name for one in self.files)}")
+
+    def write(self, folder: str | os.PathLike) -> list[Path]:
+        """Writes every file into ``folder`` (email/ for the images of the email): the paths written."""
+        written = []
+        root = Path(folder)
+        for one in self.files:
+            target = root / one.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(one.data)
+            written.append(target)
+        return written
+
+    def _kind(self, kind: str) -> Any:
+        found = [output for output in self.outputs.values() if getattr(output, "kind", None) == kind or (kind == "email" and isinstance(output, EmailOutput))]
+        return found[0] if found else None
+
+    @property
+    def email(self) -> EmailOutput | None:
+        return self._kind("email")
+
+    @property
+    def teams(self) -> CardOutput | None:
+        return self._kind("teams")
+
+    @property
+    def slack(self) -> CardOutput | None:
+        return self._kind("slack")
+
+    @property
+    def chat(self) -> CardOutput | None:
+        return self._kind("chat")
+
+    @property
+    def messages(self) -> list[dict]:
+        return self.report.get("messages", [])
+
+
+def _bytes(value: str | None) -> bytes:
+    return base64.b64decode(value) if value else b""
+
+
+def _output(name: str, data: dict, files: dict[str, File]) -> Any:
+    kind = data.get("kind")
+    if kind == "email":
+        email_file = files.get("email.eml")
+        return EmailOutput(
+            name=name,
+            subject=data.get("subject", ""),
+            preheader=data.get("preheader"),
+            html=data.get("html", ""),
+            text=data.get("text", ""),
+            images=[Image(filename=image["filename"], data=_bytes(image.get("bytes")), alt=image.get("alt", ""), width=image.get("width"), height=image.get("height"), content_id=image.get("contentId")) for image in data.get("images", [])],
+            attachments=[Attachment(filename=item["filename"], type=item["type"], data=_bytes(item.get("bytes"))) for item in data.get("attachments", [])],
+            eml=email_file.data if email_file else b"",
+        )
+    if kind in ("teams", "slack", "chat"):
+        return CardOutput(name=name, kind=kind, card=data["card"], payload=data["payload"], size=data.get("size", 0))
+    if kind == "xlsx":
+        found = files.get(data["filename"])
+        return XlsxOutput(name=name, filename=data["filename"], data=found.data if found else b"", sheets=data.get("sheets", []))
+    if kind == "png":
+        return PngOutput(name=name, images=[Image(filename=image["filename"], data=_bytes(image.get("bytes")), alt=image.get("alt", ""), width=image.get("width"), height=image.get("height")) for image in data.get("images", [])])
+    return data
+
+
+def render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
+           allow_errors: bool = False, today: date | str | None = None, timezone: str | None = None, lang: str | None = None,
+           now: datetime | str | None = None) -> RenderResult:
+    """Renders the outputs of a document from the answers of its plan (``answers_from``, ``answers``, or the answers
+    file a host wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
+    ``allow_errors``: render an output whose queries failed, with "Not available" in their place; ``now``: the
+    time of the render (ISO 8601), for files that do not change between two runs."""
+    options = {
+        "outputs": _asked(output),
+        "link": link,
+        "linkHosts": list(link_hosts) if link_hosts else None,
+        "allowErrors": allow_errors or None,
+        "today": _day(today),
+        "timezone": timezone,
+        "lang": lang,
+        "now": now.isoformat() if isinstance(now, datetime) else now,
+    }
+    result = _call({"command": "render", "html": html, "answers": answers, "options": {key: value for key, value in options.items() if value is not None}})
+    files = [File(name=one["name"], type=one["type"], data=_bytes(one.get("data"))) for one in result.get("files", [])]
+    by_name = {one.name: one for one in files}
+    return RenderResult(
+        ok=bool(result.get("ok")),
+        files=files,
+        report=result.get("report", {}),
+        outputs={name: _output(name, data, by_name) for name, data in (result.get("results") or {}).items()},
+    )
+
+
+def render_with_engine(html: str, engine: Any, output: str | Iterable[str] | None = None, *, rights: dict[str, Any] | None = None,
+                       today: date | str | None = None, timezone: str | None = None, frozen_by: str | None = None,
+                       computed_at: datetime | str | None = None, **options: Any) -> RenderResult:
+    """Plan, answer with ``engine`` and render: the three steps in one call. Each query takes the path of a query of
+    a page: ``validate_spec``, then ``restrict_filters`` with ``rights`` (``{dimension: allowed values}``, the
+    rights of whoever the output is for), then ``engine`` (a Model of ``load_measures``, an engine of the package,
+    or your own function of the spec). ``options`` are those of ``render``."""
+    from ..spec import restrict_filters, validate_spec
+
+    run = engine.query if hasattr(engine, "query") else engine
+
+    def checked(spec: dict) -> Any:
+        clean = validate_spec(spec)
+        if rights:
+            clean["filters"] = restrict_filters(clean.get("filters"), rights)
+        return run(clean)
+
+    the_plan = plan(html, output, today=today, timezone=timezone)
+    file = answers_from(the_plan, checked, frozen_by=frozen_by, computed_at=computed_at)
+    return render(html, file, output, timezone=timezone, **options)

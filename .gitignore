@@ -7,3 +7,5 @@ __pycache__/
 dist/
 docs/examples/generative-ui/build/
 .scratch/
+/build/
+python/src/bi_components/_bin/

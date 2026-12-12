@@ -1,0 +1,77 @@
+# The wheels of the Python package, built and tested; published by release.yml only. One per platform carries the
+# renderer of bi_components.outputs as a Node single executable application (bi_components/_bin/bic-render, built
+# by scripts/build_renderer.mjs --sea on that platform, with the Node the tests run on) and is tested where no Node
+# is installed: in a container on Linux, with node taken off the PATH on macOS and Windows. The pure wheel carries
+# the bundle and renders with the system's node. A wheel over 95 MB fails: PyPI takes 100 MB per file.
+#
+# Called by tests.yml (every pull request) and release.yml (which publishes the wheels it built).
+name: Wheels
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, tag: manylinux_2_28_x86_64 }
+          - { os: ubuntu-24.04-arm, tag: manylinux_2_28_aarch64 }
+          - { os: macos-latest, tag: macosx_11_0_arm64 }
+          - { os: macos-15-intel, tag: macosx_11_0_x86_64 }
+          - { os: windows-latest, tag: win_amd64 }
+          - { os: ubuntu-latest, tag: pure }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build dist/ and the renderer
+        run: |
+          npm ci && npm run build
+          node scripts/build_renderer.mjs ${{ matrix.tag != 'pure' && '--sea' || '' }}
+      - name: The wheel
+        env:
+          BIC_RENDERER: ${{ matrix.tag == 'pure' && 'js' || 'bin' }}
+        run: |
+          python -m pip install build wheel
+          python -m build --wheel --outdir wheelhouse python
+          if [ "${{ matrix.tag }}" != pure ]; then python -m wheel tags --remove --platform-tag ${{ matrix.tag }} wheelhouse/*.whl; fi
+          python -c "import glob, os; [print(f, os.path.getsize(f) // 1000000, 'MB') or exit(os.path.getsize(f) > 95_000_000) for f in glob.glob('wheelhouse/*.whl')]"
+      - name: The platform wheel, in a container without Node (Linux)
+        if: runner.os == 'Linux' && matrix.tag != 'pure'
+        run: docker run --rm -v "$PWD:/w:ro" python:3.13-slim sh -c 'command -v node && exit 1; pip install -q /w/wheelhouse/*.whl && cd /tmp && python -I /w/python/tests/wheel_smoke.py /w bin'
+      - name: The platform wheel, with node off the PATH (macOS, Windows)
+        if: runner.os != 'Linux'
+        run: |
+          root="$(pwd)"
+          python -m venv wheel-venv
+          if [ -d wheel-venv/Scripts ]; then python="$root/wheel-venv/Scripts/python"; else python="$root/wheel-venv/bin/python"; fi
+          "$python" -m pip install -q wheelhouse/*.whl
+          export PATH="$(echo "$PATH" | tr ':' '\n' | grep -vi node | paste -sd: -)"
+          if command -v node; then echo "node is still on the PATH"; exit 1; fi
+          mkdir -p "$root/../elsewhere" && cd "$root/../elsewhere" && "$python" -I "$root/python/tests/wheel_smoke.py" "$root" bin
+      - name: The pure wheel, with the system's node
+        if: matrix.tag == 'pure'
+        run: |
+          root="$(pwd)"
+          python -m venv wheel-venv
+          wheel-venv/bin/python -m pip install -q wheelhouse/*.whl
+          cd /tmp && "$root/wheel-venv/bin/python" -I "$root/python/tests/wheel_smoke.py" "$root" js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.tag }}
+          path: wheelhouse/*.whl
+          retention-days: 7
