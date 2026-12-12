@@ -12,9 +12,9 @@
 export const TAGS = [
   'bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart',
   'scatter-chart', 'histogram-chart', 'heatmap-chart', 'funnel-chart', 'waterfall-chart',
-  'score-card', 'inline-value', 'data-table',
+  'score-card', 'bi-value', 'data-table',
   'period-filter', 'value-filter', 'option-filter', 'url-state',
-  'tab-group', 'bi-row', 'bi-dashboard',
+  'tab-group', 'bi-row', 'bi-dashboard', 'bi-markdown',
   'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
   'bar-chart-grid', 'metrics-explorer', 'tables-list', 'table-columns',
   'output-email', 'output-teams', 'output-slack', 'output-chat', 'output-xlsx', 'output-png',

@@ -195,6 +195,11 @@ class ChartElement extends HTMLElement {
     return '';
   }
 
+  // The look every component shares, before its own `css`
+  get base_css() {
+    return BASE_CSS;
+  }
+
   // ---- Language ----
 
   // The language of the texts of the component: its `lang`, or the one of a parent, or of the page (i18n.js)
@@ -339,7 +344,7 @@ class ChartElement extends HTMLElement {
       </div>
     `;
     this.styleElement = this.shadowRoot.querySelector('style');
-    this.styleElement.textContent = BASE_CSS + this.css;
+    this.styleElement.textContent = this.base_css + this.css;
     this.titleElement = this.shadowRoot.querySelector('.bic-title');
     this.badgesElement = this.shadowRoot.querySelector('.bic-marks');
     this.contentElement = this.shadowRoot.querySelector('.bic-content');
@@ -408,7 +413,7 @@ class ChartElement extends HTMLElement {
   // Attributes changed after the first render: the style may depend on them (height), the query too.
   // `render` asks the connector again only when the query changed; otherwise it draws the last answer again.
   on_attributes_change(names) {
-    this.styleElement.textContent = BASE_CSS + this.css;
+    this.styleElement.textContent = this.base_css + this.css;
     this.render();
   }
 

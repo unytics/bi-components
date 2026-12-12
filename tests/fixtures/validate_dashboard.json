@@ -749,9 +749,16 @@
   },
   {
    "name": "the SQL of a source-view is raw text",
-   "html": "<source-view name=\"v\">select * from t where a<b-c and d > 1</source-view><inline-value measure=\"x\"></inline-value>",
+   "html": "<source-view name=\"v\">select * from t where a<b-c and d > 1</source-view><bi-value measure=\"x\"></bi-value>",
    "errors": [],
-   "warnings": []
+   "warnings": [
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in the page: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    }
+   ]
   },
   {
    "name": "character references, decoded",
@@ -792,7 +799,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -813,7 +820,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -834,7 +841,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -855,7 +862,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -907,7 +914,7 @@
      "code": "unknown-tag",
      "line": 7,
      "tag": "x-y",
-     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -1179,7 +1186,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -2298,19 +2305,26 @@
    "warnings": []
   },
   {
-   "name": "format: <inline-value measure=\"revenue\" format=\"pct:fine>1\"></inline-value>",
-   "html": "<inline-value measure=\"revenue\" format=\"pct:fine>1\"></inline-value>",
+   "name": "format: <bi-value measure=\"revenue\" format=\"pct:fine>1\"></bi-value>",
+   "html": "<bi-value measure=\"revenue\" format=\"pct:fine>1\"></bi-value>",
    "options": "dictionary",
    "errors": [
     {
      "code": "invalid-value",
      "line": 1,
-     "tag": "inline-value",
+     "tag": "bi-value",
      "attribute": "format",
      "message": "\"fine>1\" in format: \"fine\" is not a level. A rule is good, bad or warn, an operator and a number: bad<0.1."
     }
    ],
-   "warnings": []
+   "warnings": [
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in the page: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    }
+   ]
   },
   {
    "name": "format: <data-table by=\"region\" measure=\"revenue\" format=\"revenue:eur:BAR, , region:\"></data-table>",
@@ -2604,7 +2618,7 @@
      "code": "renamed",
      "line": 1,
      "tag": "simple-value",
-     "message": "<simple-value> was renamed in 1.6.0: write <inline-value>."
+     "message": "<simple-value> was renamed in 1.6.0: write <bi-value>."
     }
    ],
    "warnings": []
@@ -4217,7 +4231,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "gantt-view",
-     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<gantt-view> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4230,7 +4244,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     },
     {
      "code": "unknown-attribute",
@@ -4257,7 +4271,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -4277,7 +4291,7 @@
      "code": "unknown-tag",
      "line": 1,
      "tag": "my-widget",
-     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<my-widget> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -5435,7 +5449,7 @@
   },
   {
    "name": "outputs: the weekly document of the spec",
-   "html": "<h1>Weekly sales</h1>\n<period-filter default=\"last_week\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Web orders made <inline-value measure=\"web_share\"></inline-value> of revenue.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"weekly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email subject=\"Weekly sales\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams include=\"#kpis, #countries\"></output-teams>\n<output-slack include=\"#kpis, #countries\"></output-slack>\n<output-chat include=\"#kpis, #countries\"></output-chat>\n",
+   "html": "<h1>Weekly sales</h1>\n<period-filter default=\"last_week\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Web orders made <bi-value measure=\"web_share\"></bi-value> of revenue.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"weekly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email subject=\"Weekly sales\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams include=\"#kpis, #countries\"></output-teams>\n<output-slack include=\"#kpis, #countries\"></output-slack>\n<output-chat include=\"#kpis, #countries\"></output-chat>\n",
    "options": {},
    "errors": [],
    "warnings": [
@@ -6183,7 +6197,7 @@
   },
   {
    "name": "playground: outputs-complete",
-   "html": "<period-filter default=\"last_month\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\" label=\"Channel\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <inline-value measure=\"units\"></inline-value>.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" title=\"Revenue and orders by day\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams title=\"Monthly sales\" include=\"#kpis, #countries\"></output-teams>\n<output-slack title=\"Monthly sales\" include=\"#kpis, #countries\"></output-slack>\n<output-chat title=\"Monthly sales\" include=\"#kpis, #countries\"></output-chat>\n",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\" label=\"Channel\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <bi-value measure=\"units\"></bi-value>.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" title=\"Revenue and orders by day\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams title=\"Monthly sales\" include=\"#kpis, #countries\"></output-teams>\n<output-slack title=\"Monthly sales\" include=\"#kpis, #countries\"></output-slack>\n<output-chat title=\"Monthly sales\" include=\"#kpis, #countries\"></output-chat>\n",
    "options": "playground",
    "errors": [],
    "warnings": [
@@ -6226,7 +6240,7 @@
   },
   {
    "name": "playground: outputs-email",
-   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <inline-value measure=\"units\"></inline-value>.</p>\n</section>\n<bi-row id=\"charts\">\n  <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\"></bar-chart>\n  <line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue\" time=\"day\"></line-chart>\n</bi-row>\n<data-table id=\"categories\" title=\"Detail by category\" by=\"category\" measure=\"revenue, orders, units\" sort-by=\"revenue\"></data-table>\n\n<output-xlsx id=\"data\" include=\"#countries, #categories\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #charts, #categories\" attach=\"#data, #chart\"></output-email>\n",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n<section id=\"kpis\">\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <bi-value measure=\"units\"></bi-value>.</p>\n</section>\n<bi-row id=\"charts\">\n  <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" sort-by=\"revenue\"></bar-chart>\n  <line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue\" time=\"day\"></line-chart>\n</bi-row>\n<data-table id=\"categories\" title=\"Detail by category\" by=\"category\" measure=\"revenue, orders, units\" sort-by=\"revenue\"></data-table>\n\n<output-xlsx id=\"data\" include=\"#countries, #categories\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #charts, #categories\" attach=\"#data, #chart\"></output-email>\n",
    "options": "playground",
    "errors": [],
    "warnings": []
@@ -6346,6 +6360,438 @@
    "warnings": []
   },
   {
+   "name": "removed: <inline-value>",
+   "html": "<p>Revenue: <inline-value measure=\"revenue\" format=\"eur\"></inline-value></p>",
+   "options": {},
+   "errors": [
+    {
+     "code": "renamed",
+     "line": 1,
+     "tag": "inline-value",
+     "message": "<inline-value> was removed: write <bi-value>, the same value, which also takes compare and show."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "bi-value: show and compare",
+   "html": "<p><bi-value measure=\"revenue\" compare=\"year\" show=\"both\" compare-label=\"vs last year\" good=\"down\"></bi-value> <bi-value measure=\"revenue\" show=\"change\"></bi-value> <bi-value measure=\"revenue\" show=\"previous\"></bi-value> <bi-value measure=\"revenue\" show=\"all\"></bi-value></p>",
+   "options": {},
+   "errors": [
+    {
+     "code": "invalid-value",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "show",
+     "message": "show=\"all\" is not a value of \"show\" on <bi-value>. The values are: value, change, both, previous."
+    },
+    {
+     "code": "missing-attribute",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "compare",
+     "message": "show=\"change\" needs compare: compare=\"year\", or show=\"value\"."
+    },
+    {
+     "code": "missing-attribute",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "compare",
+     "message": "show=\"previous\" needs compare: compare=\"year\", or show=\"value\"."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "bi-value: table and an SQL expression",
+   "html": "<source-table name=\"quakes\" url=\"q.csv\"></source-table><p><bi-value table=\"quakes\" measure=\"count(case when region in ('Alaska', 'CA') then 1 end) / count(*)\" format=\"pct\"></bi-value> of the quakes</p>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "bi-value: by, sort-by and limit are not read",
+   "html": "<p><bi-value measure=\"revenue\" by=\"country\" limit=\"1\"></bi-value></p>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "bi-value: where in a sandbox",
+   "html": "<p><bi-value table=\"orders\" measure=\"sum(revenue)\" where=\"channel = 'Web'\"></bi-value></p>",
+   "options": "sandbox",
+   "errors": [
+    {
+     "code": "not-allowed-in-sandbox",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "where",
+     "message": "\"where\" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end)."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "bi-value: dictionary",
+   "html": "<p><bi-value measure=\"revenu\"></bi-value></p>",
+   "options": "dictionary",
+   "errors": [
+    {
+     "code": "unknown-measure",
+     "line": 1,
+     "tag": "bi-value",
+     "attribute": "measure",
+     "message": "\"revenu\" is not a measure the server knows. Did you mean \"revenue\"? The measures are: revenue, orders."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "value-placement",
+   "html": "<section><h2>Revenue</h2><bi-value measure=\"revenue\"></bi-value></section><bi-value measure=\"revenue\"></bi-value><bi-row><bi-value measure=\"revenue\"></bi-value><score-card measure=\"revenue\"></score-card></bi-row><td><bi-value measure=\"revenue\"></bi-value></td>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in <section>: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    },
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in the page: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    },
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in <bi-row>: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    }
+   ]
+  },
+  {
+   "name": "bi-markdown: a complete block",
+   "html": "<bi-markdown id=\"comment\">\n  ## What happened\n\n  Revenue reached **<bi-value measure=\"revenue\" format=\"eur\"></bi-value>**,\n  <bi-value measure=\"revenue\" compare=\"year\" show=\"change\" compare-label=\"vs last year\"></bi-value>.\n\n  - Average basket: <bi-value measure=\"avg\" compare=\"previous\"></bi-value>\n\n  > A quote, R&D and &lt;b&gt;.\n\n  Details in the [stock report](https://reports.example.com/stock) and [mail](mailto:team@example.com).\n</bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "markdown-tag",
+   "html": "<bi-markdown>\n  Revenue <b>grew</b>, see <a href=\"https://x.example\">this</a><br>\n  <script>alert(1)</script><x-y></x-y><p>para</p><h2>Title</h2><ul><li>a</li></ul>\n  a <5 and <c d\n</bi-markdown>",
+   "options": {},
+   "errors": [
+    {
+     "code": "unclosed-tag",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> is not closed: what follows ends up inside it and disappears. Add </bi-markdown>."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 2,
+     "tag": "b",
+     "message": "<b> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Write **bold**."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 2,
+     "tag": "a",
+     "message": "<a> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Write [text](https://...)."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 2,
+     "tag": "br",
+     "message": "<br> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Write a \\ at the end of the line."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 3,
+     "tag": "script",
+     "message": "<script> inside <bi-markdown>: only <bi-value> is read there; its text is not shown. Write the Markdown directly in <bi-markdown>, with &lt; before a letter."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 3,
+     "tag": "x-y",
+     "message": "<x-y> inside <bi-markdown>: only <bi-value> is read there; its text is shown. A < before a letter starts a tag: write &lt;."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 3,
+     "tag": "p",
+     "message": "<p> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Leave a blank line between paragraphs."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 3,
+     "tag": "h2",
+     "message": "<h2> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Start the line with \"## \"."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 3,
+     "tag": "ul",
+     "message": "<ul> inside <bi-markdown>: only <bi-value> is read there; its text is shown. Start each line with \"- \"."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 4,
+     "tag": "c",
+     "message": "<c> inside <bi-markdown>: only <bi-value> is read there; its text is shown. A < before a letter starts a tag: write &lt;."
+    }
+   ],
+   "warnings": [
+    {
+     "code": "unknown-tag",
+     "line": 3,
+     "tag": "x-y",
+     "message": "<x-y> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+    }
+   ]
+  },
+  {
+   "name": "markdown-placement",
+   "html": "<p><bi-markdown>Text</bi-markdown></p><bi-markdown><bi-markdown>Inner</bi-markdown></bi-markdown><section><bi-markdown>Fine</bi-markdown></section><tab-group><section><h2>A</h2><bi-markdown>Fine</bi-markdown></section></tab-group><bi-row><bi-markdown>Fine</bi-markdown><score-card measure=\"revenue\"></score-card></bi-row><li><bi-markdown>No</bi-markdown></li>",
+   "options": {},
+   "errors": [
+    {
+     "code": "markdown-placement",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> inside <p>: a block of text goes where a block goes (the page, a <section>, a tab, a <bi-row>)."
+    },
+    {
+     "code": "markdown-tag",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> inside <bi-markdown>: only <bi-value> is read there; its text is shown. A < before a letter starts a tag: write &lt;."
+    },
+    {
+     "code": "markdown-placement",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> inside <bi-markdown>: a block of text goes where a block goes (the page, a <section>, a tab, a <bi-row>)."
+    },
+    {
+     "code": "markdown-placement",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> inside <li>: a block of text goes where a block goes (the page, a <section>, a tab, a <bi-row>)."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "markdown-link",
+   "html": "<bi-markdown>\n  [a](javascript:alert(1)) [b](data:text/html,x) [c](/relative) [d](//host.example) [e](https://u:p@host.example) [f](https://ok.example) [g](ftp://x.example)\n\n  - [h](vbscript:x)\n</bi-markdown>",
+   "options": {},
+   "errors": [
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[a](javascript:alert(1): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[b](data:text/html,x): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[c](/relative): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[d](//host.example): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[e](https://u:p@host.example): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "[g](ftp://x.example): a link goes to https:, http: or mailto: only. It is shown as text."
+    },
+    {
+     "code": "markdown-link",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "[h](vbscript:x): a link goes to https:, http: or mailto: only. It is shown as text."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "markdown-size",
+   "html": "<bi-markdown>word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </bi-markdown>",
+   "options": {},
+   "errors": [
+    {
+     "code": "markdown-size",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "20,500 characters in this <bi-markdown>, 20,000 at most: the rest is not shown. Split it, or say less."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "markdown-values: a warning above 20",
+   "html": "<bi-markdown><bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value> and <bi-value measure=\"revenue\"></bi-value></bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "markdown-values",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "21 <bi-value> in one <bi-markdown>: each is a query. A <data-table> may say it better."
+    }
+   ]
+  },
+  {
+   "name": "markdown-values: an error above 100",
+   "html": "<bi-markdown><bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value> <bi-value measure=\"revenue\"></bi-value></bi-markdown>",
+   "options": {},
+   "errors": [
+    {
+     "code": "markdown-values",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "101 <bi-value> in one <bi-markdown>, 100 at most: each is a query. A <data-table> may say it better."
+    }
+   ],
+   "warnings": []
+  },
+  {
+   "name": "markdown-table and markdown-image",
+   "html": "<bi-markdown>\n  Before.\n\n  | Country | Revenue |\n  |---|---|\n  | France | 1 |\n\n  ![chart](https://x.example/a.png)\n</bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "markdown-table",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "A Markdown table is shown as text in <bi-markdown>: a <data-table> shows rows from the engine."
+    },
+    {
+     "code": "markdown-image",
+     "line": 8,
+     "tag": "bi-markdown",
+     "message": "An image in <bi-markdown> is not shown, only its text: nothing is loaded."
+    }
+   ]
+  },
+  {
+   "name": "markdown-entity",
+   "html": "<bi-markdown>\n  &copy; 2026, &amp; &lt; &gt; &quot; &apos; &nbsp; &#169; &#xA9; &eacute; &Amp;\n</bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "markdown-entity",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "&copy; in <bi-markdown>: write the character itself, or its number (&#...;). The outputs read six named entities only: &amp; &lt; &gt; &quot; &apos; &nbsp;."
+    },
+    {
+     "code": "markdown-entity",
+     "line": 2,
+     "tag": "bi-markdown",
+     "message": "&eacute; in <bi-markdown>: write the character itself, or its number (&#...;). The outputs read six named entities only: &amp; &lt; &gt; &quot; &apos; &nbsp;."
+    }
+   ]
+  },
+  {
+   "name": "markdown-empty",
+   "html": "<bi-markdown>\n  \n</bi-markdown><bi-markdown><!-- a comment --></bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": [
+    {
+     "code": "markdown-empty",
+     "line": 1,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> is empty: write its text, or remove it."
+    },
+    {
+     "code": "markdown-empty",
+     "line": 3,
+     "tag": "bi-markdown",
+     "message": "<bi-markdown> is empty: write its text, or remove it."
+    }
+   ]
+  },
+  {
+   "name": "markdown-figure: only with figures",
+   "html": "<bi-markdown>\n  Revenue reached 851,204 € (+4.2%), with 3,836 orders.\n</bi-markdown>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "markdown-figure",
+   "html": "<bi-markdown>\n  ## Q4 2026\n\n  Revenue reached 851,204 € (+4.2%), €292 per order, with 3,836 orders in 2026,\n  on 2026-12-01 and 01/12/2026, for the 1st time, in 12 stores, 1 234 567 € in all.\n\n  - [3,836 orders](https://x.example/2026)\n  - <bi-value measure=\"revenue\"></bi-value>\n</bi-markdown>",
+   "options": {
+    "figures": true
+   },
+   "errors": [],
+   "warnings": [
+    {
+     "code": "markdown-figure",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "\"851,204 €\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    },
+    {
+     "code": "markdown-figure",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "\"4.2%\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    },
+    {
+     "code": "markdown-figure",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "\"€292\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    },
+    {
+     "code": "markdown-figure",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "\"3,836\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    },
+    {
+     "code": "markdown-figure",
+     "line": 4,
+     "tag": "bi-markdown",
+     "message": "\"1 234 567 €\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    },
+    {
+     "code": "markdown-figure",
+     "line": 7,
+     "tag": "bi-markdown",
+     "message": "\"3,836\" in the text of <bi-markdown>: a figure typed by hand goes stale. <bi-value measure=\"...\"> asks the engine."
+    }
+   ]
+  },
+  {
    "name": "manifest: <bar-chart>",
    "html": "<bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>",
    "options": {},
@@ -6423,11 +6869,18 @@
    "warnings": []
   },
   {
-   "name": "manifest: <inline-value>",
-   "html": "<inline-value measure=\"revenue\" format=\"eur\"></inline-value>",
+   "name": "manifest: <bi-value>",
+   "html": "<bi-value measure=\"revenue\" format=\"eur\" compare=\"year\" compare-label=\"vs last year\"></bi-value>",
    "options": {},
    "errors": [],
-   "warnings": []
+   "warnings": [
+    {
+     "code": "value-placement",
+     "line": 1,
+     "tag": "bi-value",
+     "message": "<bi-value> alone in the page: a value goes in a sentence (<bi-markdown>, <p>, <li>). A <score-card> gives a figure its label."
+    }
+   ]
   },
   {
    "name": "manifest: <data-table>",
@@ -6460,6 +6913,13 @@
   {
    "name": "manifest: <tab-group>",
    "html": "<tab-group><section><h2>Sales</h2><bar-chart measure=\"revenue\" by=\"region\"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>",
+   "options": {},
+   "errors": [],
+   "warnings": []
+  },
+  {
+   "name": "manifest: <bi-markdown>",
+   "html": "<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure=\"revenue\" format=\"eur\"></bi-value>**, <bi-value measure=\"revenue\" compare=\"year\" show=\"change\" compare-label=\"vs last year\"></bi-value>.\n\n- Orders: <bi-value measure=\"orders\" compare=\"year\"></bi-value>\n</bi-markdown>",
    "options": {},
    "errors": [],
    "warnings": []
@@ -7259,7 +7719,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7290,7 +7750,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7321,7 +7781,7 @@
      "code": "unknown-tag",
      "line": 11,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7376,7 +7836,7 @@
      "code": "unknown-tag",
      "line": 14,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7389,7 +7849,7 @@
      "code": "unknown-tag",
      "line": 12,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7409,7 +7869,7 @@
      "code": "unknown-tag",
      "line": 27,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7422,7 +7882,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7441,7 +7901,7 @@
      "code": "unknown-tag",
      "line": 24,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },
@@ -7454,7 +7914,7 @@
      "code": "unknown-tag",
      "line": 35,
      "tag": "example-bar",
-     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <inline-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
+     "message": "<example-bar> is not a component: it is left as your own custom element. The components are: <bar-chart>, <line-chart>, <area-chart>, <pie-chart>, <doughnut-chart>, <scatter-chart>, <histogram-chart>, <heatmap-chart>, <funnel-chart>, <waterfall-chart>, <score-card>, <bi-value>, <data-table>, <period-filter>, <value-filter>, <option-filter>, <tab-group>, <bi-markdown>, <bi-row>, <url-state>, <source-table>, <source-view>, <source-api>, <source-cube>, <source-supabase>, <bar-chart-grid>, <metrics-explorer>, <tables-list>, <table-columns>, <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>."
     }
    ]
   },

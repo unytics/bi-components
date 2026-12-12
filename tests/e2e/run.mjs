@@ -189,7 +189,7 @@ await check('the markup of the docs pages: one script per file, source views, da
   const all = await states(page);
   assert.equal(all.length, 23);
   assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
-  assert.equal(await text(page, 'inline-value'), '5');
+  assert.equal(await text(page, 'bi-value'), '5');
   assert.match(await text(page, '#formatted'), /Revenue 1,121,103/);  // spreadsheet format '#,##0'
   assert.match(await text(page, '#top-query'), /Top Company France/);
   assert.match(await text(page, '#top-value'), /Top Category Glasses/);
@@ -5286,18 +5286,18 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.turn')].map((turn) => turn.querySelectorAll('.entry--agent').length)), [1, 1, 2, 1, 0]);
   const counts = await page.evaluate((selector) => {
     const found = {};
-    document.querySelectorAll(`${selector}, period-filter, value-filter, inline-value`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
+    document.querySelectorAll(`${selector}, period-filter, value-filter, bi-value`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
     return found;
   }, CONVERSATION_TAGS);
   assert.deepEqual(counts, {
-    'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1, 'inline-value': 3,
+    'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1, 'bi-value': 3,
   });
 
   step('prose around the figures: the values in the sentences are computed too');
-  // The text of a paragraph, with what each <inline-value> shows (in its shadow root)
+  // The text of a paragraph, with what each <bi-value> shows (in its shadow root)
   const prose = (selector) => page.evaluate((s) => [...document.querySelector(s).childNodes]
-    .map((node) => (node.localName === 'inline-value' ? node.shadowRoot.querySelector('.bic-body').textContent.trim() : node.textContent)).join('').replace(/[\u00a0\u202f]/g, ' '), selector);
-  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+    .map((node) => (node.localName === 'bi-value' ? node.shadowRoot.querySelector('.bic-content').textContent.trim() : node.textContent)).join('').replace(/[\u00a0\u202f]/g, ' '), selector);
+  await page.waitForFunction(() => [...document.querySelectorAll('bi-value')].every((element) => element.dataset.state === 'ready'));
   assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €1,121,103, from 3,836 orders\./);
   assert.match(await text(page, 'score-card'), /^Revenue €1,121,103/);
   assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
@@ -5309,7 +5309,7 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   step('what the agent sent: the Markdoc text, under each answer');
   assert.equal(await page.locator('.entry--agent details.sent').count(), 5);
   assert.match(await page.locator('.entry--agent details.sent summary').first().textContent(), /Markdoc/);
-  assert.match(await page.locator('.entry--agent details.sent pre').first().textContent(), /^Revenue is \{% inline-value measure="revenue" format="eur" \/%\}/);
+  assert.match(await page.locator('.entry--agent details.sent pre').first().textContent(), /^Revenue is \{% bi-value measure="revenue" format="eur" \/%\}/);
 
   step('the check refuses the first answer of the third turn, the problem goes back to the agent with its line');
   assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.line, problem.code])), [[3, 'unknown-measure']]);
@@ -5325,7 +5325,7 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   assert.deepEqual(payload.params.filters, { channel: 'Web' });
   assert.equal(await page.locator('.turn[data-turn="5"] .entry--agent').getAttribute('data-state'), 'rendered');
   assert.match(await text(page, 'score-card', 3), /^Revenue of the selection €346,136/);
-  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+  await page.waitForFunction(() => [...document.querySelectorAll('bi-value')].every((element) => element.dataset.state === 'ready'));
   assert.match(await prose('.turn[data-turn="5"] .surface p'), /€346,136 of revenue/);
   assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €346,136/, 'the sentences of the first answer follow the filter');
 

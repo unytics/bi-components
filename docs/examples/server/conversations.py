@@ -489,7 +489,7 @@ OUTPUTS_COMPLETE = """\
     <score-card title="Orders" measure="orders" compare="previous"></score-card>
     <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
   </bi-row>
-  <p>Units sold over the period: <inline-value measure="units"></inline-value>.</p>
+  <p>Units sold over the period: <bi-value measure="units"></bi-value>.</p>
 </section>
 
 <tab-group id="detail">
@@ -524,7 +524,7 @@ OUTPUTS_EMAIL = """\
     <score-card title="Orders" measure="orders" compare="previous"></score-card>
     <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
   </bi-row>
-  <p>Units sold over the period: <inline-value measure="units"></inline-value>.</p>
+  <p>Units sold over the period: <bi-value measure="units"></bi-value>.</p>
 </section>
 <bi-row id="charts">
   <bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue"></bar-chart>

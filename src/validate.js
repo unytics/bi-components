@@ -23,6 +23,7 @@ import { extractViews, viewProblems } from './views.js';
 import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
 import { parseTree } from './outputs/tree.js';
+import { checkMarkdown } from './markdown_check.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -66,7 +67,7 @@ const NOT_CUSTOM = ['annotation-xml', 'color-profile', 'font-face', 'font-face-s
 const RENAMED_TAGS = {
   'ui-filter': '<value-filter dimension="..."> for a dimension, <option-filter option="..."> for an option of the page',
   'date-range-filter': '<period-filter>',
-  'simple-value': '<inline-value>',
+  'simple-value': '<bi-value>',
   'tables-list-chart': '<tables-list>',
   'table-description-chart': '<table-columns>',
 };
@@ -133,7 +134,15 @@ const removedAttribute = (tag, attribute, definition) => [tag, ...(definition.ki
 // The attribute an old name stands for: written, it counts as present (one error, not a second one for a missing measure)
 const STANDS_FOR = { measures: 'measure', value: 'measure', 'measure-option': 'measure' };
 
+// The tags the next major version removed: what to write instead
+const REMOVED_TAGS = {
+  'inline-value': '<bi-value>, the same value, which also takes compare and show',
+};
+
 function oldTag(name) {
+  if (Object.hasOwn(REMOVED_TAGS, name)) {
+    return `<${name}> was removed: write ${REMOVED_TAGS[name]}.`;
+  }
   if (Object.hasOwn(RENAMED_TAGS, name)) {
     return `<${name}> was renamed in 1.6.0: write ${RENAMED_TAGS[name]}.`;
   }
@@ -332,8 +341,10 @@ function suggestAttribute(name, tag) {
 //   With `views` in them, a sandboxed dashboard may hold <source-view>: their names and their shape are checked
 //   here, their SQL by the server (bi_components.views).
 // - manifest: another manifest than the one of the library (a test, a fork)
+// - figures: true warns of a figure typed in the text of a <bi-markdown> (markdown-figure): for a page a model wrote,
+//   whose figures must come from the engine. A page written by hand is not warned.
 // Returns { ok, errors, warnings }: lists of { code, line, tag, attribute, message }, `ok` when no error.
-export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, manifest = MANIFEST } = {}) {
+export function validateDashboard(html, { setup, dictionary, tables, dateColumns, capabilities, frozenOnly = false, figures = false, manifest = MANIFEST } = {}) {
   if (setup !== undefined && setup !== null && !SETUPS.includes(setup)) {
     throw new Error(`Unknown setup "${setup}": ${oneOf(SETUPS)}`);
   }
@@ -1002,6 +1013,14 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     for (const problem of checkOutputs(parseTree(text))) {
       const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
       (problem.level === 'error' ? errors : warnings).push(entry);
+    }
+  }
+
+  // <bi-markdown> and <bi-value> (src/markdown_check.js): where they are, and what the text holds
+  if (/<bi-(markdown|value)(?![\w-])/i.test(text)) {
+    for (const problem of checkMarkdown(parseTree(text), text, { manifest, figures })) {
+      const { level, ...entry } = problem;
+      (level === 'error' ? errors : warnings).push(entry);
     }
   }
 

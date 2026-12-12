@@ -302,7 +302,7 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
             hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
                     "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
             return refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(problem_lines(problems)) + hint)
-        components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|inline-value)\b", written))
+        components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|bi-value)\b", written))
         summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
         if removed:
             summary += " The entries of state written in the HTML were removed: only the server writes them."

@@ -78,7 +78,8 @@ function attributeSchema(definition, required) {
 export function markdocSchema({ manifest = MANIFEST } = {}) {
   const tags = {};
   for (const [tag, definition] of Object.entries(manifest.tags)) {
-    if (definition.internal) {
+    // A Markdoc page is already Markdown: its paragraphs and lists are the commentary, {% bi-value /%} its figures
+    if (definition.internal || definition.content === 'markdown') {
       continue;
     }
     // One attribute alone in a group of `requires`: Markdoc's own `required`. Groups of several: validate below.
@@ -95,6 +96,8 @@ export function markdocSchema({ manifest = MANIFEST } = {}) {
     tags[tag] = {
       render: tag,
       ...(definition.content ? {} : { selfClosing: true }),
+      // A value is in a sentence: Markdoc keeps it in its paragraph
+      ...(tag === 'bi-value' ? { inline: true } : {}),
       description: definition.summary,
       attributes,
     };
@@ -251,6 +254,9 @@ export function validateMarkdoc(source, { setup, measures, capabilities, diction
     if (meant) {
       problem.attribute = unknown;
       problem.message = `${error.message}. Did you mean '${meant}'?`;
+    }
+    if (error.id === 'tag-undefined' && manifest.tags[error.message.match(/'([^']+)'/)?.[1]]?.content === 'markdown') {
+      problem.message = `${error.message}: write the Markdown directly in the page, with {% bi-value /%} for each figure`;
     }
     (['warning', 'info', 'debug'].includes(error.level) ? warnings : errors).push(problem);
   }

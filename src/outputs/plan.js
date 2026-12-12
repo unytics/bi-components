@@ -106,7 +106,7 @@ const QUERY_SETTINGS = {
   'funnel-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstMeasure(attrs), sort_ascending: false }, excludeBreakdownFilter: true }),
   'waterfall-chart': (attrs) => ({ multi: true, defaultSort: { sort_by: firstBy(attrs), sort_ascending: true }, excludeBreakdownFilter: true }),
   'score-card': () => ({ multi: false }),
-  'inline-value': () => ({ multi: false }),
+  'bi-value': () => ({ multi: false }),
   'data-table': () => ({ multi: true, defaultBreakdownLimit: 12 }),
 };
 

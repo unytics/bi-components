@@ -1,0 +1,1824 @@
+{
+ "description": "The trees of the Markdown reader: src/markdown.js and python/src/bi_components/_markdown.py must give them, case by case. The sources are written by hand; the trees by `node scripts/markdown-fixture.mjs`. U+FFFC stands for a <bi-value>.",
+ "cases": [
+  {
+   "name": "heading levels",
+   "source": "# One\n## Two\n###### Six\n####### Seven\n#5 store\n## Closed ##\n##",
+   "tree": {
+    "blocks": [
+     {
+      "type": "heading",
+      "level": 1,
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "level": 2,
+      "line": 1,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "level": 6,
+      "line": 2,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Six"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 3,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "####### Seven #5 store"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "level": 2,
+      "line": 5,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Closed"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "level": 2,
+      "line": 6,
+      "inlines": []
+     }
+    ],
+    "length": 62,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "paragraph lines and hard breaks",
+   "source": "First line\nsecond line\\\nafter a backslash  \nafter two spaces\nlast   ",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "First line second line"
+       },
+       {
+        "type": "break"
+       },
+       {
+        "type": "text",
+        "text": "after a backslash"
+       },
+       {
+        "type": "break"
+       },
+       {
+        "type": "text",
+        "text": "after two spaces last"
+       }
+      ]
+     }
+    ],
+    "length": 68,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "paragraphs split by a blank line",
+   "source": "One\n\nTwo\n\n\nThree",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "One"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 2,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Two"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 5,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Three"
+       }
+      ]
+     }
+    ],
+    "length": 16,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "bulleted list, three markers",
+   "source": "- a\n* b\n+ c",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "c"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 11,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "numbered list with its start",
+   "source": "3. three\n4. four\n9) nine",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": true,
+      "start": 3,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "three"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "four"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "nine"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 24,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "sub-list and a third level",
+   "source": "- a\n  - a.1\n    - a.1.1\n  - a.2\n- b",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": {
+         "type": "list",
+         "ordered": false,
+         "start": null,
+         "items": [
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "a.1"
+            }
+           ],
+           "list": null
+          },
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "a.1.1"
+            }
+           ],
+           "list": null
+          },
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "a.2"
+            }
+           ],
+           "list": null
+          }
+         ]
+        }
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 35,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "numbered sub-list",
+   "source": "1. one\n   1. one.one\n   2. one.two\n2. two",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": true,
+      "start": 1,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "one"
+         }
+        ],
+        "list": {
+         "type": "list",
+         "ordered": true,
+         "start": 1,
+         "items": [
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "one.one"
+            }
+           ],
+           "list": null
+          },
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "one.two"
+            }
+           ],
+           "list": null
+          }
+         ]
+        }
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "two"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 41,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "list continuation lines",
+   "source": "- first line\n  goes on\n- second",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "first line goes on"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "second"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 31,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "blank lines between items",
+   "source": "- a\n\n- b\n\n\n- c\n\nAfter",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "c"
+         }
+        ],
+        "list": null
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 7,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "After"
+       }
+      ]
+     }
+    ],
+    "length": 21,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "a list ends at a line not indented",
+   "source": "- a\nnot in the list",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": null
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 1,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "not in the list"
+       }
+      ]
+     }
+    ],
+    "length": 19,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "a list of another kind starts a new list",
+   "source": "- a\n1. one",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": null
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": true,
+      "start": 1,
+      "line": 1,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "one"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 10,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "a numbered list interrupts a paragraph only from 1",
+   "source": "Text\n2025. A good year\n1. one",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Text 2025. A good year"
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": true,
+      "start": 1,
+      "line": 2,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "one"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 29,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "a bulleted list interrupts a paragraph",
+   "source": "Text\n- item",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Text"
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 1,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "item"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 11,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "block quote with paragraphs and a list",
+   "source": "> Quoted\n> text\n>\n> - a\n> - b\nAfter",
+   "tree": {
+    "blocks": [
+     {
+      "type": "quote",
+      "line": 0,
+      "blocks": [
+       {
+        "type": "paragraph",
+        "line": 0,
+        "inlines": [
+         {
+          "type": "text",
+          "text": "Quoted text"
+         }
+        ]
+       },
+       {
+        "type": "list",
+        "ordered": false,
+        "start": null,
+        "line": 3,
+        "items": [
+         {
+          "inlines": [
+           {
+            "type": "text",
+            "text": "a"
+           }
+          ],
+          "list": null
+         },
+         {
+          "inlines": [
+           {
+            "type": "text",
+            "text": "b"
+           }
+          ],
+          "list": null
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 5,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "After"
+       }
+      ]
+     }
+    ],
+    "length": 35,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "no heading and no quote in a quote",
+   "source": "> ## not a heading\n> > not nested",
+   "tree": {
+    "blocks": [
+     {
+      "type": "quote",
+      "line": 0,
+      "blocks": [
+       {
+        "type": "paragraph",
+        "line": 0,
+        "inlines": [
+         {
+          "type": "text",
+          "text": "## not a heading > not nested"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 33,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "indentation removed",
+   "source": "\n    ## Title\n\n    Text\n      more\n    ",
+   "tree": {
+    "blocks": [
+     {
+      "type": "heading",
+      "level": 2,
+      "line": 1,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Title"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 3,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Text more"
+       }
+      ]
+     }
+    ],
+    "length": 21,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "first line on the tag line",
+   "source": "  Hello\n    world",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Hello world"
+       }
+      ]
+     }
+    ],
+    "length": 11,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "tabs",
+   "source": "\t- a\n\t\t- b",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a"
+         }
+        ],
+        "list": null
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 7,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "mixed tabs and spaces",
+   "source": "  \tText\n    more",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Text more"
+       }
+      ]
+     }
+    ],
+    "length": 9,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "CRLF line ends",
+   "source": "One\r\nTwo\r\rThree",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "One Two"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 3,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Three"
+       }
+      ]
+     }
+    ],
+    "length": 14,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "4 spaces outside a list are not code",
+   "source": "Text\n\n        indented",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Text"
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 2,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "indented"
+       }
+      ]
+     }
+    ],
+    "length": 14,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "bold and italic",
+   "source": "**bold** __bold__ *italic* _italic_ ***both***",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "text",
+          "text": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "text",
+          "text": "bold"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "italic"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "italic"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "em",
+          "children": [
+           {
+            "type": "text",
+            "text": "both"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 46,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "snake_case stays whole",
+   "source": "revenue_2025_total and snake_case",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "revenue_2025_total and snake_case"
+       }
+      ]
+     }
+    ],
+    "length": 33,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "star inside a word",
+   "source": "2*3*4 and un*frigging*believable",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "2"
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "3"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "4 and un"
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "frigging"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "believable"
+       }
+      ]
+     }
+    ],
+    "length": 32,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "unmatched delimiters",
+   "source": "**open and *close** and a * b",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "*"
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "open and "
+         },
+         {
+          "type": "em",
+          "children": [
+           {
+            "type": "text",
+            "text": "close"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " and a * b"
+       }
+      ]
+     }
+    ],
+    "length": 29,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "nested emphasis",
+   "source": "*a **b** c* and **a *b* c**",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "a "
+         },
+         {
+          "type": "strong",
+          "children": [
+           {
+            "type": "text",
+            "text": "b"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " c"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " and "
+       },
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "text",
+          "text": "a "
+         },
+         {
+          "type": "em",
+          "children": [
+           {
+            "type": "text",
+            "text": "b"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " c"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 27,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "too deep",
+   "source": "*a **b *c* d** e*",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "*a "
+       },
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "text",
+          "text": "b "
+         },
+         {
+          "type": "em",
+          "children": [
+           {
+            "type": "text",
+            "text": "c"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " d"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " e*"
+       }
+      ]
+     }
+    ],
+    "length": 17,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "escapes",
+   "source": "\\*not italic\\* \\# \\[x\\] 1\\. \\\\ \\a",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "*not italic* # [x] 1. \\ \\a"
+       }
+      ]
+     }
+    ],
+    "length": 33,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "links",
+   "source": "[text](https://example.com/a?b=c#d) [mail](mailto:a@b.c) [bad](javascript:alert(1)) [rel](/path)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "link",
+        "href": "https://example.com/a?b=c#d",
+        "children": [
+         {
+          "type": "text",
+          "text": "text"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "link",
+        "href": "mailto:a@b.c",
+        "children": [
+         {
+          "type": "text",
+          "text": "mail"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " "
+       },
+       {
+        "type": "link",
+        "href": "javascript:alert(1",
+        "children": [
+         {
+          "type": "text",
+          "text": "bad"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": ") "
+       },
+       {
+        "type": "link",
+        "href": "/path",
+        "children": [
+         {
+          "type": "text",
+          "text": "rel"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 96,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "a link with emphasis and a value",
+   "source": "[**bold** and ￼](https://x.example)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "link",
+        "href": "https://x.example",
+        "children": [
+         {
+          "type": "strong",
+          "children": [
+           {
+            "type": "text",
+            "text": "bold"
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": " and "
+         },
+         {
+          "type": "value",
+          "index": 0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 35,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "no link inside a link",
+   "source": "[a [b](https://b.example) c](https://c.example)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "[a "
+       },
+       {
+        "type": "link",
+        "href": "https://b.example",
+        "children": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " c](https://c.example)"
+       }
+      ]
+     }
+    ],
+    "length": 47,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "not links",
+   "source": "[a] (b) [a](b c) [](https://x.example) [a](￼)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "[a] (b) [a](b c) [](https://x.example) [a]("
+       },
+       {
+        "type": "value",
+        "index": 0
+       },
+       {
+        "type": "text",
+        "text": ")"
+       }
+      ]
+     }
+    ],
+    "length": 45,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "nested brackets",
+   "source": "[[a]](https://x.example)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "link",
+        "href": "https://x.example",
+        "children": [
+         {
+          "type": "text",
+          "text": "[a]"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 24,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "an image is its text",
+   "source": "![alt *text*](https://x.example/a.png) and ![](https://y.example)",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "alt "
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "text",
+          "text": "text"
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " and "
+       }
+      ]
+     }
+    ],
+    "length": 65,
+    "truncated": false,
+    "notes": [
+     {
+      "code": "markdown-image",
+      "line": 0
+     },
+     {
+      "code": "markdown-image",
+      "line": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "values",
+   "source": "￼ starts, **￼** is bold, _￼_ italic, a￼b",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "value",
+        "index": 0
+       },
+       {
+        "type": "text",
+        "text": " starts, "
+       },
+       {
+        "type": "strong",
+        "children": [
+         {
+          "type": "value",
+          "index": 1
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " is bold, "
+       },
+       {
+        "type": "em",
+        "children": [
+         {
+          "type": "value",
+          "index": 2
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": " italic, a"
+       },
+       {
+        "type": "value",
+        "index": 3
+       },
+       {
+        "type": "text",
+        "text": "b"
+       }
+      ]
+     }
+    ],
+    "length": 40,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "values in order across a list",
+   "source": "- a ￼\n  - b ￼\n  c ￼\n- d ￼",
+   "tree": {
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 0,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "a "
+         },
+         {
+          "type": "value",
+          "index": 0
+         },
+         {
+          "type": "text",
+          "text": " c "
+         },
+         {
+          "type": "value",
+          "index": 2
+         }
+        ],
+        "list": {
+         "type": "list",
+         "ordered": false,
+         "start": null,
+         "items": [
+          {
+           "inlines": [
+            {
+             "type": "text",
+             "text": "b "
+            },
+            {
+             "type": "value",
+             "index": 1
+            }
+           ],
+           "list": null
+          }
+         ]
+        }
+       },
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "d "
+         },
+         {
+          "type": "value",
+          "index": 3
+         }
+        ],
+        "list": null
+       }
+      ]
+     }
+    ],
+    "length": 25,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "values in a heading and a quote",
+   "source": "## ￼ title\n\n> ￼",
+   "tree": {
+    "blocks": [
+     {
+      "type": "heading",
+      "level": 2,
+      "line": 0,
+      "inlines": [
+       {
+        "type": "value",
+        "index": 0
+       },
+       {
+        "type": "text",
+        "text": " title"
+       }
+      ]
+     },
+     {
+      "type": "quote",
+      "line": 2,
+      "blocks": [
+       {
+        "type": "paragraph",
+        "line": 2,
+        "inlines": [
+         {
+          "type": "value",
+          "index": 1
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "length": 15,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "table",
+   "source": "| a | b |\n|---|---|\n| 1 | 2 |",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "| a | b | |---|---| | 1 | 2 |"
+       }
+      ]
+     }
+    ],
+    "length": 29,
+    "truncated": false,
+    "notes": [
+     {
+      "code": "markdown-table",
+      "line": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "not in the subset",
+   "source": "`code` ~~strike~~ <https://x.example> ---\n***\n```\nfence\n```\n- [ ] task\nTitle\n===",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "`code` ~~strike~~ <https://x.example> --- *** ``` fence ```"
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "start": null,
+      "line": 5,
+      "items": [
+       {
+        "inlines": [
+         {
+          "type": "text",
+          "text": "[ ] task"
+         }
+        ],
+        "list": null
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "line": 6,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "Title ==="
+       }
+      ]
+     }
+    ],
+    "length": 80,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "empty",
+   "source": "  \n\n  ",
+   "tree": {
+    "blocks": [],
+    "length": 0,
+    "truncated": false,
+    "notes": []
+   }
+  },
+  {
+   "name": "html-looking text",
+   "source": "<b>bold</b> &lt;script&gt; ￼",
+   "tree": {
+    "blocks": [
+     {
+      "type": "paragraph",
+      "line": 0,
+      "inlines": [
+       {
+        "type": "text",
+        "text": "<b>bold</b> &lt;script&gt; "
+       },
+       {
+        "type": "value",
+        "index": 0
+       }
+      ]
+     }
+    ],
+    "length": 28,
+    "truncated": false,
+    "notes": []
+   }
+  }
+ ],
+ "links": [
+  {
+   "href": "https://example.com",
+   "safe": true
+  },
+  {
+   "href": "http://example.com:8080/a b",
+   "safe": false
+  },
+  {
+   "href": "http://example.com:8080/a",
+   "safe": true
+  },
+  {
+   "href": "HTTPS://EXAMPLE.COM",
+   "safe": true
+  },
+  {
+   "href": "mailto:team@example.com",
+   "safe": true
+  },
+  {
+   "href": "mailto:team@example.com?subject=Hi",
+   "safe": true
+  },
+  {
+   "href": "mailto:",
+   "safe": false
+  },
+  {
+   "href": "mailto:@x",
+   "safe": false
+  },
+  {
+   "href": "javascript:alert(1)",
+   "safe": false
+  },
+  {
+   "href": "data:text/html,x",
+   "safe": false
+  },
+  {
+   "href": "/relative",
+   "safe": false
+  },
+  {
+   "href": "//host.example",
+   "safe": false
+  },
+  {
+   "href": "https://user:pass@host.example",
+   "safe": false
+  },
+  {
+   "href": "https://host.example\\@evil",
+   "safe": false
+  },
+  {
+   "href": "https://",
+   "safe": false
+  },
+  {
+   "href": "https://.",
+   "safe": false
+  },
+  {
+   "href": "ftp://x.example",
+   "safe": false
+  },
+  {
+   "href": "https://x.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "safe": false
+  },
+  {
+   "href": "https://x.example/\u0000",
+   "safe": false
+  },
+  {
+   "href": "https://ex ample.com",
+   "safe": false
+  }
+ ]
+}

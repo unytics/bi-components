@@ -162,7 +162,7 @@ NOT_CUSTOM = ("annotation-xml", "color-profile", "font-face", "font-face-src", "
 RENAMED_TAGS = {
     "ui-filter": '<value-filter dimension="..."> for a dimension, <option-filter option="..."> for an option of the page',
     "date-range-filter": "<period-filter>",
-    "simple-value": "<inline-value>",
+    "simple-value": "<bi-value>",
     "tables-list-chart": "<tables-list>",
     "table-description-chart": "<table-columns>",
 }
@@ -242,7 +242,15 @@ def _removed_attribute(tag: str, attribute: str, definition: dict) -> tuple[str,
 STANDS_FOR = {"measures": "measure", "value": "measure", "measure-option": "measure"}
 
 
+# The tags the next major version removed: what to write instead
+REMOVED_TAGS = {
+    "inline-value": "<bi-value>, the same value, which also takes compare and show",
+}
+
+
 def _old_tag(name: str) -> str | None:
+    if name in REMOVED_TAGS:
+        return f"<{name}> was removed: write {REMOVED_TAGS[name]}."
     if name in RENAMED_TAGS:
         return f"<{name}> was renamed in 1.6.0: write {RENAMED_TAGS[name]}."
     return f"<{name}> is a name of version 1, removed in 1.6.0: write {V1_TAGS[name]}." if name in V1_TAGS else None
@@ -542,6 +550,7 @@ def validate_dashboard(
     max_limit: int = 10000,
     views: Any = None,
     frozen_only: bool = False,
+    figures: bool = False,
     manifest: dict | None = None,  # noqa: A002 - another manifest than the one of the package (a test, a fork)
 ) -> dict[str, Any]:
     """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
@@ -559,6 +568,7 @@ def validate_dashboard(
       it gives when `capabilities` is not): each view is checked as the server will check it, with its columns.
     - `frozen_only`: every component that shows data reads a result of query_data (`table="q_..."`), and no
       filter of the page: a visual of the conversation (`show_dashboard`).
+    - `figures`: warns of a figure typed in the text of a <bi-markdown> (`markdown-figure`), for a page a model wrote.
 
     Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
     if setup is not None and setup not in SETUPS:
@@ -1178,6 +1188,15 @@ def validate_dashboard(
             report(errors if problem["level"] == "error" else warnings, problem["code"], line_of(text, problem["offset"]), problem["tag"], problem.get("attribute"), problem["message"])
             if problem.get("output"):
                 (errors if problem["level"] == "error" else warnings)[-1]["output"] = problem["output"]
+
+    # <bi-markdown> and <bi-value> (_markdown_check.py): where they are, and what the text holds
+    if re.search(r"<bi-(markdown|value)(?![\w-])", text, re.IGNORECASE):
+        from ._markdown_check import check_markdown
+        from .outputs._tree import parse_tree
+
+        for problem in check_markdown(parse_tree(text), text, manifest=the_manifest, figures=figures):
+            level = problem.pop("level")
+            (errors if level == "error" else warnings).append(problem)
 
     errors.sort(key=lambda problem: problem["line"])
     warnings.sort(key=lambda problem: problem["line"])

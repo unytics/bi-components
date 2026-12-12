@@ -9,9 +9,10 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | | Tags |
 |---|---|
 | [Charts](#charts) | `<bar-chart>` `<line-chart>` `<area-chart>` `<pie-chart>` `<doughnut-chart>` `<scatter-chart>` `<histogram-chart>` `<heatmap-chart>` `<funnel-chart>` `<waterfall-chart>` |
-| [Key figures](#key-figures) | `<score-card>` `<inline-value>` |
+| [Key figures](#key-figures) | `<score-card>` `<bi-value>` |
 | [Tables](#tables) | `<data-table>` |
 | [Filters](#filters) | `<period-filter>` `<value-filter>` `<option-filter>` `<url-state>` |
+| [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
 | [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
@@ -603,23 +604,40 @@ With named measures the tags are shorter, and your server computes the compariso
 
     `format` also takes a spreadsheet pattern here: `format="#,##0.0"`.
 
-    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<inline-value>` takes them too.
+    Rules color the value, as in a [data table](#data-table): `good`, `bad` or `warn`, an operator and a number, after the format. `format="pct:bad<0.1:warn<0.2:good>=0.3"`: the first rule that matches gives its color. Only the words at the end that are rules are taken off, so a pattern with a colon (`h:mm`) stays whole. `<bi-value>` takes them too.
 
     With `table`, the card asks the same figure for the other period and computes the variation itself. It needs a selected period and a date column: `date-column` on the card or on its `<source-table>`. Without a period there is nothing to compare with, and the card shows no badge. A comparison or a sparkline that fails leaves the value in place.
 
-### Inline value
+### Value in a sentence
 
-The figure alone, to place in a sentence or a title. Like a score card, it takes a spreadsheet pattern in `format`.
+`<bi-value>` is the figure alone, to place in a sentence, a title, a list item or a [text](#text). It takes the attributes of a score card that make sense in a sentence: `format` (with spreadsheet patterns and rules), `compare`, `compare-label`, `good`, and `show` for what it writes.
 
 === "Result"
-    The shop took <strong><inline-value table="orders" measure="count(*)" format="int"></inline-value></strong> orders from <strong><inline-value table="orders" measure="count(distinct country)"></inline-value></strong> countries, for <strong><inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value></strong> items.
+    The shop took <strong><bi-value table="orders" measure="count(*)" format="int"></bi-value></strong> orders from <strong><bi-value table="orders" measure="count(distinct country)"></bi-value></strong> countries, for <strong><bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value></strong> items.
+
+    Revenue over the period: <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" compare-label="vs previous period"></bi-value>; the average order moved by <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous" show="change"></bi-value>.
 
 === "HTML"
     ``` html
-    The shop took <inline-value table="orders" measure="count(*)" format="int"></inline-value> orders
-    from <inline-value table="orders" measure="count(distinct country)"></inline-value> countries,
-    for <inline-value table="orders" measure="sum(quantity)" format="#,##0"></inline-value> items.
+    The shop took <bi-value table="orders" measure="count(*)" format="int"></bi-value> orders
+    from <bi-value table="orders" measure="count(distinct country)"></bi-value> countries,
+    for <bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value> items.
+
+    Revenue over the period: <bi-value table="orders" measure="sum(revenue)" format="eur"
+      compare="previous" compare-label="vs previous period"></bi-value>;
+    the average order moved by <bi-value table="orders" measure="avg(revenue)" format="eur"
+      compare="previous" show="change"></bi-value>.
     ```
+
+??? info "Attributes of a value"
+    | Attribute | |
+    |---|---|
+    | `show` | `value` (default without `compare`), `change` (the variation, then `compare-label`), `both` (default with `compare`: "€851,204 (+4.2% vs last year)") or `previous` (the value of the period compared). `change` and `previous` need `compare`. |
+    | `compare`, `compare-label`, `good` | As a [score card](#score-card). The change is green or red as its badge, with a sign, so it does not rely on color. |
+
+    It reads `table` and SQL expressions in `measure` as every component, or a named measure. It has no `by`, `limit` nor `title`: one value. While it loads it shows "…", without a value "—", and an error as a dotted underline with the message in its title. A screen reader reads the value and its change in words ("up 4.2% compared with the previous period").
+
+    `<bi-value>` replaced `<inline-value>`, removed: write `<bi-value>` where you wrote `<inline-value>`, with the same attributes.
 
 ## Tables
 
@@ -982,6 +1000,58 @@ With `<url-state>`, the filters, the period and the options live in the address 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
     In a [sandbox](reference/embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
+
+## Text
+
+`<bi-markdown>` is commentary in Markdown, where a block goes: the words of the author, the figures of the data. Every figure is a [`<bi-value>`](#value-in-a-sentence): it follows the filters, and it is never typed.
+
+<div class="bic-text-example">
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value table="orders" measure="sum(revenue)" format="eur"></bi-value>** over the period, <bi-value table="orders" measure="sum(revenue)" format="eur" compare="previous" show="change" compare-label="vs the period before"></bi-value>.
+
+- Orders: <bi-value table="orders" measure="count(*)" format="int"></bi-value>
+- Average order: <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous"></bi-value>
+
+> Filter a country above: the figures follow, the words stay. See [how a model writes it](guides/generative-ai.md#commentary-text-and-figures).
+</bi-markdown>
+</div>
+
+``` html
+<bi-markdown>
+## What happened
+
+Revenue reached **<bi-value measure="revenue" format="eur"></bi-value>** over the period,
+<bi-value measure="revenue" format="eur" compare="previous" show="change" compare-label="vs the period before"></bi-value>.
+
+- Orders: <bi-value measure="orders" format="int"></bi-value>
+- Average order: <bi-value measure="avg_order_value" format="eur" compare="previous"></bi-value>
+
+> Filter a country above: the figures follow, the words stay.
+</bi-markdown>
+```
+
+It reads a small part of Markdown, the part commentary needs:
+
+| Write | For |
+|---|---|
+| `## Title` (`#` to `####`) | A heading |
+| A blank line | A new paragraph; a line break inside a paragraph is a space |
+| `**bold**`, `*italic*` (or `__`, `_`) | Emphasis, around a value too: `**<bi-value ...></bi-value>**` |
+| `[text](https://...)` | A link: `http`, `https` or `mailto` only; any other address stays text |
+| `- item`, `1. item` | A list; two spaces more for a list inside an item (two levels) |
+| `> text` | A quote |
+| `\*`, `\#`, `\[` | The character itself |
+
+Tables, images, code, raw HTML and other Markdown are not read: they stay as text, and the validator says so. The rest of the page is HTML, so two characters are written as in HTML:
+
+| Character | Write | Why |
+|---|---|---|
+| `<` before a letter, `/` or `!` | `&lt;` | The browser would read a tag, and the text after it disappears |
+| `&` before a name and `;` | `&amp;` | `&copy;` would become ©; `R&D` and `&` alone stay as they are |
+
+The text may be indented as the page around it: the indentation of its first line is taken off every line. The component has no attribute. Its blocks are in its shadow root; style them with `::part`: `bi-markdown::part(h2)`, `::part(p)`, `::part(ul)`, `::part(li)`, `::part(blockquote)`, `::part(a)`, `::part(strong)`. A link opens in a new tab; in a frame of a Host, it asks the Host to open it. An empty block takes no room. In an [output](#outputs), the text goes into the message with its values formatted.
 
 ## Layout
 

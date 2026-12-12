@@ -18,7 +18,7 @@ const DASHBOARD = [
       { tag: 'value-filter', dimension: 'channel', type: 'segmented', label: '' },
     ],
   },
-  { tag: 'p', children: ['Revenue of ', { tag: 'inline-value', measure: 'revenue' }, ', all channels.'] },
+  { tag: 'p', children: ['Revenue of ', { tag: 'bi-value', measure: 'revenue' }, ', all channels.'] },
   { tag: 'source-view', name: 'big', children: ["select * from orders where revenue > 100 and note <> 'a&b'"] },
 ];
 
@@ -31,7 +31,7 @@ test('JSON -> HTML: one element per line, attributes escaped, true without a val
     '  <bar-chart measure="revenue" by="country" horizontal limit="10" param-scope="web"></bar-chart>',
     '  <value-filter dimension="channel" type="segmented" label=""></value-filter>',
     '</div>',
-    '<p>Revenue of <inline-value measure="revenue"></inline-value>, all channels.</p>',
+    '<p>Revenue of <bi-value measure="revenue"></bi-value>, all channels.</p>',
     '<source-view name="big">select * from orders where revenue &gt; 100 and note &lt;&gt; \'a&amp;b\'</source-view>',
   ].join('\n'));
   assert.equal(dashboardToHtml({ tag: 'score-card', measure: 'a"b', title: false, format: null }), '<score-card measure="a&quot;b"></score-card>');
@@ -118,7 +118,7 @@ test('validateDashboardJson: the problems of the validator, each with the path o
     { tag: 'score-card', measure: 'revenue' },
     { tag: 'div', children: [
       { tag: 'bar-chart', measure: 'profit', by: 'country' },
-      { tag: 'p', children: ['Total ', { tag: 'inline-value', mesure: 'revenue' }] },
+      { tag: 'p', children: ['Total ', { tag: 'bi-value', mesure: 'revenue' }] },
     ] },
   ] }, { setup: 'sandbox', dictionary });
   assert.equal(result.ok, false);
@@ -151,10 +151,22 @@ test('the JSON Schema: the examples of every tag pass, mistakes do not', () => {
   assert.ok(!valid([{ tag: 'div', style: 'color: red' }]), 'no style');
   assert.ok(!valid([{ tag: 'script', children: ['x'] }]), 'no script');
   assert.ok(!valid([{ tag: 'table-chart', measure: 'revenue' }]), 'no unknown tag');
+  // Commentary: texts and values, nothing else
+  assert.ok(valid([{ tag: 'bi-markdown', children: ['## Sales\n\nRevenue: ', { tag: 'bi-value', measure: 'revenue' }, '.'] }]), ajv.errorsText(validate.errors));
+  assert.ok(!valid([{ tag: 'bi-markdown', children: [{ tag: 'strong', children: ['x'] }] }]), 'no element but a value');
+  assert.ok(!valid([{ tag: 'bi-markdown', children: [{ tag: 'bar-chart', measure: 'revenue' }] }]), 'no chart');
 
   // Without the descriptions of the attributes: the same rules, three times smaller
   const compact = dashboardJsonSchema({ descriptions: false });
   assert.ok(JSON.stringify(compact).length * 2.5 < JSON.stringify(schema).length);
   assert.ok(ajv.compile(compact)({ dashboard: DASHBOARD.slice(0, 3) }));
   assert.deepEqual(compact.$defs.element.properties.tag.enum, LAYOUT_TAGS);
+});
+
+test('<bi-markdown> in JSON: the Markdown as texts, written unindented and escaped, and read back the same', () => {
+  const json = [{ tag: 'bi-markdown', children: ['## What happened\n\nRevenue reached **', { tag: 'bi-value', measure: 'revenue', format: 'eur' }, '** & R&D <3.\n\n> A quote'] }];
+  const html = dashboardToHtml(json);
+  assert.equal(html, '<bi-markdown>## What happened\n\nRevenue reached **<bi-value measure="revenue" format="eur"></bi-value>** &amp; R&amp;D &lt;3.\n\n&gt; A quote</bi-markdown>');
+  assert.deepEqual(dashboardFromHtml(html), json);
+  assert.deepEqual(validateDashboardJson(json).errors, []);
 });

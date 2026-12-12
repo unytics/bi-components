@@ -42,6 +42,8 @@ test('the components of the catalogs: the tags an agent places, with named measu
   // nothing in a conversation
   assert.ok(!components.some((component) => component.tag.startsWith('output-') || MANIFEST.tags[component.tag].kind === 'output'));
   assert.ok(Object.values(MANIFEST.tags).some((tag) => tag.kind === 'output'));
+  // Commentary (<bi-markdown>, <bi-value>) neither: those protocols write text with a component of their own
+  assert.ok(!components.some((component) => ['bi-markdown', 'bi-value', 'inline-value'].includes(component.tag)));
   for (const component of components) {
     assert.ok(MANIFEST.tags[component.tag], component.tag);
     for (const prop of component.props) {

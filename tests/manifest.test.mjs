@@ -160,8 +160,10 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> came (18,807) and went:
 // a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/todo/outputs.md: one
 // page, every output): a group "Outputs" of six tags, their six shared attributes once, 2,650 more (21,082); a host
-// that does not render outputs leaves it out with { outputs: false }.
-const REFERENCE_BUDGET = 21100;
+// that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/todo/markdown.md):
+// commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
+// an earlier tag is printed "as <tag>".
+const REFERENCE_BUDGET = 21850;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -218,7 +220,7 @@ test('the reference given with the capabilities of an engine leaves out what it 
   assert.match(sql, /^- where: /m);
   assert.match(sql, /<table-columns table="orders">/);
   assert.doesNotMatch(sql, /^- compare \(year \| month \| previous\): A comparison/m);
-  assert.match(sql, /^- compare \(year \| month \| previous\): A badge/m);  // a key figure compares with table too
+  assert.match(sql, /^- compare \(year \| month \| previous\): The change against a period/m);  // a key figure compares with table too
   assert.doesNotMatch(sql, /<source-/);
   // The examples for named measures are valid for such an engine
   for (const [name, tag] of tags.filter(([, definition]) => definition.semanticExample)) {
@@ -253,7 +255,8 @@ test('a tag only lists the attributes it honours', () => {
   const has = (tag, attribute) => attribute in MANIFEST.tags[tag].attributes;
   // a table has no time column; a value alone has no title, no variation and no time series
   assert.deepEqual(['time'].filter((name) => has('data-table', name)), []);
-  assert.deepEqual(['title', 'compare', 'time'].filter((name) => has('inline-value', name)), []);
+  assert.deepEqual(['title', 'time', 'by', 'limit'].filter((name) => has('bi-value', name)), []);
+  assert.deepEqual(Object.keys(MANIFEST.tags['bi-markdown'].attributes), []);
   assert.deepEqual(['time'].filter((name) => has('score-card', name)), []);
   // only key figures run spreadsheet patterns (one format); charts and tables draw their own words
   assert.equal(MANIFEST.tags['score-card'].attributes.format.type, 'format');

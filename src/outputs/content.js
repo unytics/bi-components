@@ -63,7 +63,7 @@ function formatOf(attrs, meta, name) {
 
 const labelOf = (meta, name) => meta?.labels?.[name] || displayName(name);
 
-// The parts of an inline text: strong, em, code, links (safe ones only), the values of <inline-value>
+// The parts of an inline text: strong, em, code, links (safe ones only), the values of <bi-value>
 function partsOf(node, ctx, style = {}) {
   const parts = [];
   for (const child of node.children || []) {
@@ -76,8 +76,8 @@ function partsOf(node, ctx, style = {}) {
     else if (child.tag === 'br') {
       parts.push({ text: '\n', ...style });
     }
-    else if (child.tag === 'inline-value') {
-      const value = ctx.inlineValue(child);
+    else if (child.tag === 'bi-value') {
+      const value = ctx.value(child);
       parts.push({ text: value, ...style, strong: true });
     }
     else if (['strong', 'b'].includes(child.tag)) {
@@ -164,7 +164,7 @@ export function buildContent(root, output, options) {
     return null;
   };
 
-  ctx.inlineValue = (node) => {
+  ctx.value = (node) => {
     const answer = answerOf(node);
     if (!answer || answer.missing || answer.error) {
       failed(node, answer);
@@ -396,8 +396,8 @@ export function buildContent(root, output, options) {
       else if (node.tag === 'score-card') {
         pushKpi(kpi(node));
       }
-      else if (node.tag === 'inline-value') {
-        blocks.push({ type: 'paragraph', parts: [{ text: ctx.inlineValue(node), strong: true }] });
+      else if (node.tag === 'bi-value') {
+        blocks.push({ type: 'paragraph', parts: [{ text: ctx.value(node), strong: true }] });
       }
       else if (CHART_TAGS.includes(node.tag)) {
         blocks.push(chart(node));

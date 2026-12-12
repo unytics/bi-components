@@ -179,6 +179,8 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
         *(f"- {name}: {description}" for name, description in (manifest.get("patterns") or {}).items()),
     ]
     printed: dict[str, str] = {}
+    # The line of each attribute printed, and the tag it was printed for
+    described: dict[str, str] = {}
     for kind, heading in _KINDS:
         group = [(name, tag) for name, tag in tags if tag.get("kind") == kind]
         if not group:
@@ -209,7 +211,16 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
                     listed = f"all except {', '.join(missing)}"
                 lines.append(f"Shared attributes: {f'as <{printed[listed]}>' if listed in printed else listed}.")
                 printed.setdefault(listed, name)
-            lines += [key_of(attribute, definition) for attribute, definition in own]
+            # An attribute described the same way on a tag printed before: named after that tag, not printed twice
+            same: dict[str, list[str]] = {}
+            for attribute, definition in own:
+                line = key_of(attribute, definition)
+                if line in described:
+                    same.setdefault(described[line], []).append(attribute)
+                else:
+                    described[line] = name
+                    lines.append(line)
+            lines += [f"- {', '.join(attributes)}: as <{other}>." for other, attributes in same.items()]
     return "\n".join(lines) + "\n"
 
 

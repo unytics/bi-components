@@ -61,7 +61,7 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 | `<funnel-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<waterfall-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<score-card>` | yes | yes | yes | yes | yes | no |
-| `<inline-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-value>` | yes | yes | yes | yes | yes | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<metrics-explorer>` | no | no | no | no | no | no |

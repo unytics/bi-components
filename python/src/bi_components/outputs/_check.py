@@ -214,7 +214,7 @@ def check_outputs(root: Node) -> list[dict]:
                 add("warning", "output-simplified", node, f"{component_name(node)} {verdict['reason']}.", output=name)
             if node.tag in CHART_TAGS or node.tag == "bar-chart-grid":
                 charts += 1
-            if node.tag not in ("tab-group", "inline-value"):
+            if node.tag not in ("tab-group", "bi-value"):
                 components += 1
             if node.tag == "histogram-chart" and "table" in node.attrs and "bin-width" not in node.attrs:
                 add("error", "output-refused", node, f"{component_name(node)} needs bin-width in {channel}: a static output asks its bins once, without reading the bounds first.", attribute="bin-width", output=name)

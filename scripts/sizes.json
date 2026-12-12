@@ -1,7 +1,7 @@
 {
   "bi-components.js": {
-    "bytes": 361425,
-    "gzip": 118076
+    "bytes": 387992,
+    "gzip": 127418
   },
   "echarts.js": {
     "bytes": 1121883,
@@ -11,13 +11,17 @@
     "bytes": 23979,
     "gzip": 7576
   },
+  "bi-components-outputs.js": {
+    "bytes": 212956,
+    "gzip": 72341
+  },
   "bi-components-host.js": {
-    "bytes": 166939,
-    "gzip": 59572
+    "bytes": 222442,
+    "gzip": 79577
   },
   "bi-components-duckdb.js": {
-    "bytes": 68500,
-    "gzip": 24147
+    "bytes": 74589,
+    "gzip": 26346
   },
   "layout.css": {
     "bytes": 18250,

@@ -4,7 +4,7 @@
     {
       "user": "How are sales doing this year?",
       "replies": [
-        "Revenue is {% inline-value measure=\"revenue\" format=\"eur\" /%}, from {% inline-value measure=\"orders\" /%} orders. Here are the key figures, each against the same period of last year:\n\n{% score-card title=\"Revenue\" measure=\"revenue\" compare=\"year\" /%}\n{% score-card title=\"Orders\" measure=\"orders\" compare=\"year\" /%}\n{% score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"year\" /%}\n\nAnd the revenue month by month. The dashed line is last year:\n\n{% line-chart title=\"Revenue by month, against last year\" measure=\"revenue\" time=\"month\" compare=\"year\" /%}\n"
+        "Revenue is {% bi-value measure=\"revenue\" format=\"eur\" /%}, from {% bi-value measure=\"orders\" /%} orders. Here are the key figures, each against the same period of last year:\n\n{% score-card title=\"Revenue\" measure=\"revenue\" compare=\"year\" /%}\n{% score-card title=\"Orders\" measure=\"orders\" compare=\"year\" /%}\n{% score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"year\" /%}\n\nAnd the revenue month by month. The dashed line is last year:\n\n{% line-chart title=\"Revenue by month, against last year\" measure=\"revenue\" time=\"month\" compare=\"year\" /%}\n"
       ]
     },
     {
@@ -17,7 +17,7 @@
       "user": "Do the countries with a bigger basket sell more? And how big is an order?",
       "replies": [
         "Each point is a country: its average basket across, its orders up, its revenue as the size of the point.\n\n{% scatter-chart title=\"Basket and orders by country\" measure=[\"avg_basket\", \"orders\"] by=\"country\" size=\"revenue\" /%}\n{% histogram-chart title=\"Orders by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n",
-        "Each point is a country: its average order across, its orders up, its revenue as the size of the point.\n\n{% scatter-chart title=\"Basket and orders by country\" measure=[\"avg_order_value\", \"orders\"] by=\"country\" size=\"revenue\" /%}\n{% histogram-chart title=\"Orders by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n\nAn order is {% inline-value measure=\"avg_order_value\" format=\"eur\" /%} on average.\n"
+        "Each point is a country: its average order across, its orders up, its revenue as the size of the point.\n\n{% scatter-chart title=\"Basket and orders by country\" measure=[\"avg_order_value\", \"orders\"] by=\"country\" size=\"revenue\" /%}\n{% histogram-chart title=\"Orders by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n\nAn order is {% bi-value measure=\"avg_order_value\" format=\"eur\" /%} on average.\n"
       ]
     },
     {
@@ -29,7 +29,7 @@
     {
       "action": "filtersChanged",
       "replies": [
-        "Noted. Every answer now shows your selection: {% inline-value measure=\"revenue\" format=\"eur\" /%} of revenue, from {% inline-value measure=\"orders\" /%} orders.\n\n{% score-card title=\"Revenue of the selection\" measure=\"revenue\" /%}\n{% score-card title=\"Orders of the selection\" measure=\"orders\" /%}\n\nHow its orders are spread by amount:\n\n{% histogram-chart title=\"Orders of the selection by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n"
+        "Noted. Every answer now shows your selection: {% bi-value measure=\"revenue\" format=\"eur\" /%} of revenue, from {% bi-value measure=\"orders\" /%} orders.\n\n{% score-card title=\"Revenue of the selection\" measure=\"revenue\" /%}\n{% score-card title=\"Orders of the selection\" measure=\"orders\" /%}\n\nHow its orders are spread by amount:\n\n{% histogram-chart title=\"Orders of the selection by amount\" measure=\"orders\" by=\"order_amount\" bin-width=50 /%}\n"
       ]
     }
   ]
