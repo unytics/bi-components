@@ -50,26 +50,42 @@ jobs:
       - run: pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
-      # LiveTest of python/tests/test_dbt_semantic_layer.py runs against a dbt account only when the repository has
-      # the secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID; it is skipped otherwise (and in pull requests from forks).
-      - name: Is there a dbt account for the live test of the dbt Semantic Layer?
-        env:
-          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
-          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
-        run: |
-          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then echo "Yes: LiveTest runs against it"
-          else echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: LiveTest is skipped, the engine is tested on recorded answers"; fi
+      # LiveTest of python/tests/test_dbt_semantic_layer.py (a dbt account) is skipped here: no secret in this job.
+      # It runs in the job dbt-live, on main only.
       - run: python -m unittest discover python/tests
-        env:
-          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
-          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
-          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
       # The example server (docs/examples/server): its MCP tools with the in-memory client of FastMCP, the playground
       # page and its API. The job example-apps checks its image over HTTP.
       - run: python -m pytest -v docs/examples/server
       # The Streamlit example (docs/examples/streamlit): its conversation and its dashboards, in Streamlit's AppTest
       - run: python -m pytest -v docs/examples/streamlit
       - run: python -m unittest docs/examples/open-webui/test_open_webui.py
+
+  # LiveTest of python/tests/test_dbt_semantic_layer.py, against the dbt Semantic Layer of an account, when the
+  # environment live-tests (main only: a workflow of another branch cannot read its secrets) has DBT_SL_TOKEN and
+  # DBT_SL_ENVIRONMENT_ID (and DBT_SL_HOST outside the US); skipped otherwise. Not on pull requests: the job python
+  # tests the engine on recorded answers.
+  dbt-live:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: live-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build dist/, which the Python package carries (python/setup.py)
+        run: npm ci && npm run build
+      - run: pip install -r docs/examples/server/requirements.txt
+      - run: python -m unittest -v -k LiveTest python/tests/test_dbt_semantic_layer.py
+        env:
+          DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
+          DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
+          DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
 
   # The dbt project of the examples (docs/examples/metricflow): dbt builds it on DuckDB, the semantic manifest
   # it writes is the one in the repository, and MetricFlow gives the rows of the measures engine.

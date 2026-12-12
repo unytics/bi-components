@@ -96,22 +96,34 @@ jobs:
       # dashboards in memory (stores.py): one instance at most, or a dashboard saved on one instance would be missing
       # on the next. PUBLIC_URL is the address of its MCP endpoint (its interface loads the library from there, and
       # the policy of the resource names its origin), PLAYGROUND_PATH the path of the playground.
-      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only when the repository has the
-      # secrets DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground
-      # shows the choice disabled, and the deploy goes on.
+      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only with a token and the secret
+      # DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground shows the choice disabled,
+      # and the deploy goes on. The token is the secret bi-components-runtime-dbt-sl-token of Secret Manager (created
+      # by unytics/terraform, its value added by hand): Cloud Run hands it to the service as DBT_SL_TOKEN, read by
+      # bi-components-runtime, never a plain variable of the service. Until that secret has a version, the repository
+      # secret DBT_SL_TOKEN, if any, is still passed as a plain variable (with a warning).
       # --set-env-vars replaces every variable, so a secret removed from the repository is removed from the service too.
       - name: Deploy to Cloud Run
         env:
           DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
           DBT_SL_ENVIRONMENT_ID: ${{ secrets.DBT_SL_ENVIRONMENT_ID }}
           DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
+          DBT_SL_TOKEN_SECRET: bi-components-runtime-dbt-sl-token
         run: |
+          # Does the secret of Secret Manager have an enabled version? (its metadata only, never its value)
+          has_version() { [ -n "$(gcloud secrets versions list "$1" --project "$PROJECT_ID" --filter 'state:ENABLED' --limit 1 --format 'value(name)' 2>/dev/null)" ]; }
           more=""
-          if [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
+          secrets=()
+          if [ -n "$DBT_SL_ENVIRONMENT_ID" ] && has_version "$DBT_SL_TOKEN_SECRET"; then
+            more="|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
+            secrets=(--update-secrets "DBT_SL_TOKEN=$DBT_SL_TOKEN_SECRET:latest")
+            echo "The dbt Semantic Layer is on in the playground (token from Secret Manager)"
+          elif [ -n "$DBT_SL_TOKEN" ] && [ -n "$DBT_SL_ENVIRONMENT_ID" ]; then
             more="|DBT_SL_TOKEN=$DBT_SL_TOKEN|DBT_SL_ENVIRONMENT_ID=$DBT_SL_ENVIRONMENT_ID${DBT_SL_HOST:+|DBT_SL_HOST=$DBT_SL_HOST}"
+            echo "::warning::DBT_SL_TOKEN passed as a plain variable: add its value to the secret $DBT_SL_TOKEN_SECRET of Secret Manager, then delete the repository secret DBT_SL_TOKEN"
             echo "The dbt Semantic Layer is on in the playground"
           else
-            echo "No DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID secrets: the dbt Semantic Layer is off in the playground"
+            echo "No dbt token and no DBT_SL_ENVIRONMENT_ID secret: the dbt Semantic Layer is off in the playground"
           fi
           deploy() {  # service, image, max instances, more flags
             service=$1; image=$2; max=$3; shift 3
@@ -127,7 +139,8 @@ jobs:
           }
           deploy "$AI_SDK_SERVICE" ai-sdk 2
           deploy "$SERVER_SERVICE" server 1 \
-            --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more"
+            --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
+            "${secrets[@]}"
 
       # Each service, at its Cloud Run address: a new revision takes a while to start (up to 3 minutes)
       - name: Check the services
