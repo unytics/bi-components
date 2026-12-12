@@ -5,7 +5,7 @@
 <h1 align="center">BI Components</h1>
 
 <p align="center">
-  <em>Dashboards on your metrics engine.</em>
+  <em>Dashboards as code. Any client writes them, any engine answers them.</em>
 </p>
 
 <p align="center">
@@ -24,8 +24,6 @@ It is not a BI tool. It puts dashboards **inside the apps you already have**: St
 - **Made for LLMs.** 27 tags a model writes well, a validator whose errors go back to the model, and a sealed frame, in your app or in Claude, from which what it writes can only ask for figures.
 - **Security where it belongs.** Your engine checks every query and applies the viewer's rights. The checks in the browser are a first line, not the boundary: [security model](https://unytics.io/bi-components/guides/security/).
 - **One dashboard, every output.** Add `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat>`, `<output-xlsx>` or `<output-png>`, and the same page renders on your server, in Node or Python, as an email, a card, an Excel file or images; your scheduler sends them: [outputs](https://unytics.io/bi-components/guides/outputs/).
-
-In production, a large retail network uses it to add a conversational interface to a Streamlit app used by thousands of people in stores and at headquarters, answered by the company's own metrics engine on Snowflake and DuckDB.
 
 <p align="center">
   <a href="https://unytics.io/bi-components/examples/playground/">
