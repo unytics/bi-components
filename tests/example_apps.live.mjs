@@ -349,7 +349,7 @@ if (PLAYGROUND_URL) {
     let frame = null;
     for (const deadline = Date.now() + TIMEOUT; !frame && Date.now() < deadline;) {
       for (const one of page.frames()) {
-        if (!frame && await one.locator('.bic-outputs [role="tab"]').count().catch(() => 0)) {
+        if (!frame && await one.locator('.bic-outputs-bar [role="tab"]').count().catch(() => 0)) {
           frame = one;
         }
       }
@@ -358,7 +358,7 @@ if (PLAYGROUND_URL) {
       }
     }
     assert.ok(frame, 'no tabs of the outputs');
-    const tabs = frame.locator('.bic-outputs [role="tab"]');
+    const tabs = frame.locator('.bic-outputs-bar [role="tab"]');
     await tabs.first().waitFor({ timeout: TIMEOUT });
     assert.deepEqual(await tabs.allTextContents(), ['Slack', 'Dashboard']);
     const card = frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-mock');
