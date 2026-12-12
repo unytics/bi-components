@@ -619,6 +619,40 @@ OUTPUTS_PNG = """\
 """
 
 
+OUTPUTS_COMMENTARY = """\
+<period-filter default="last_month"></period-filter>
+
+<section id="kpis">
+  <h2>Key figures</h2>
+  <bi-row>
+    <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+    <score-card title="Orders" measure="orders" compare="previous"></score-card>
+    <score-card title="Average order" measure="avg_order_value" compare="previous"></score-card>
+  </bi-row>
+</section>
+
+<bi-markdown id="comment">
+## What happened last month
+
+Revenue reached **<bi-value measure="revenue" compare="previous" compare-label="vs the month before"></bi-value>**, from <bi-value measure="orders"></bi-value> orders.
+
+- The average order: <bi-value measure="avg_order_value" compare="previous"></bi-value>
+- Units sold: <bi-value measure="units" compare="previous"></bi-value>; the chart by channel says where the revenue comes from.
+
+> Every figure of this text is computed from the data, none is typed: change the period and they follow.
+</bi-markdown>
+
+<bi-row id="charts">
+  <bar-chart id="channels" title="Revenue by channel" measure="revenue" by="channel" sort-by="revenue"></bar-chart>
+  <line-chart id="daily" title="Revenue by day" measure="revenue" time="day"></line-chart>
+</bi-row>
+
+<output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #comment, #charts"></output-email>
+<output-teams title="Monthly sales" include="#kpis, #comment, #channels"></output-teams>
+<output-slack title="Monthly sales" include="#kpis, #comment, #channels"></output-slack>
+<output-chat title="Monthly sales" include="#kpis, #comment, #channels"></output-chat>
+"""
+
 CONVERSATIONS = [
     {
         "id": "sales-overview",
@@ -784,6 +818,19 @@ CONVERSATIONS = [
             assistant(
                 step("", REFERENCE, call("save_artifact", title="One dashboard, every output", html=OUTPUTS_COMPLETE)),
                 step("The dashboard is in the panel, with a tab for each output: the email with its two attachments, the Teams card, the Slack message, the Google Chat card, the Excel file and the image of the chart. Each tab shows what would be sent for the default period, with what the channel simplifies. Your server sends them: the dashboard only renders them."),
+            ),
+        ],
+    },
+    {
+        "id": "outputs-commentary",
+        "title": "A report with its commentary",
+        "messages": [
+            user("A monthly report of last month with a short commentary on what happened, by email, in Teams, Slack and Google Chat."),
+            assistant(
+                step("", REFERENCE, call("save_artifact", title="A report with its commentary", html=OUTPUTS_COMMENTARY)),
+                step("The report is in the panel: the key figures, a commentary, and the charts. Each figure of the "
+                     "commentary is a value the engine computes, not a number I typed: it follows the period, and every "
+                     "output carries the text with its figures. A tab per output shows what would be sent."),
             ),
         ],
     },

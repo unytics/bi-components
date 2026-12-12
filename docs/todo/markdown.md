@@ -7,7 +7,7 @@ robots: noindex, nofollow
 
 # `<bi-markdown>` and `<bi-value>`: text written in Markdown, figures from the engine
 
-*Specification, 12 December 2026, written on `main` (c6f5dde). No code yet. Decisions already taken by the maintainer are stated as such and not reopened; the choices this page makes on the points left to it are marked **Decision**, with their reason. What is still open is in [§16](#16-open-questions).*
+*Specification, 12 December 2026, written on `main` (c6f5dde). Decisions already taken by the maintainer are stated as such and not reopened; the choices this page makes on the points left to it are marked **Decision**, with their reason. The maintainer answered the questions of [§16](#16-open-questions) on 12 December 2026: no signal of a text written for another selection in v1, no Markdown tables, and `<inline-value>` removed now, with no alias. This page follows those answers. **Done** in one PR (Unreleased, 1.15.0).*
 
 **Why.** A model that reads the figures (bet 1 of the [roadmap](index.md)) writes commentary: what moved, where, why it matters. Today it writes that commentary in HTML (`<h2>`, `<p>`, `<ul>`, `<strong>`), which costs tokens and mistakes, and it is tempted to type the figures it read into the text, where they go stale as soon as a filter changes or the data is refreshed. Markdown is what models write best; `<bi-value>` keeps every figure an answer of the engine. Both go to every output (email, Teams, Slack, Google Chat) through the pipeline of [outputs](outputs.md).
 
@@ -15,7 +15,7 @@ robots: noindex, nofollow
 
 - **`<bi-markdown>`** is a block of Markdown text. It goes wherever a block goes: at the root, in a `<section>` or a `<div>`, in a panel of `<tab-group>`, in a `<bi-row>`. A page may have several. Markdown outside the tag is not supported: the HTML parser has already read it as text.
 - **A small subset, read by our own reader** (`src/markdown.js`, no dependency, pure, ported line for line to Python for the validator): headings, paragraphs, bold, italic, links (`http`, `https`, `mailto`), bulleted and numbered lists (two levels), block quotes. No table, no image, no raw HTML, no code block. The reader builds DOM nodes with `createElement` and `textContent` only: safe by construction.
-- **`<bi-value>`** is a new inline component: one measure, its format, optionally its change against a comparison period. It is the **only** element allowed inside `<bi-markdown>`; it also works in a `<p>`, a `<li>`, a heading or a cell, as `<inline-value>` does today. It follows the page's filters like any component. It replaces `<inline-value>` in what a model is taught; `<inline-value>` stays as a deprecated alias until 2.0.0.
+- **`<bi-value>`** is a new inline component: one measure, its format, optionally its change against a comparison period. It is the **only** element allowed inside `<bi-markdown>`; it also works in a `<p>`, a `<li>`, a heading or a cell, as `<inline-value>` did. It follows the page's filters like any component. It replaces `<inline-value>`, which is removed in the same release, with no alias (the maintainer's answer to [§16](#16-open-questions)).
 - **Rendering**: a shadow root with **manual slot assignment**. The light DOM (the Markdown text and the `<bi-value>` elements) is never changed, so frameworks, the outputs preview and the validator all read the same source; the rendered headings, paragraphs and lists live in the shadow root, and each `<bi-value>` is slotted where it stands in the text.
 - **Authors write `&lt;`** for a `<` followed by a letter, and `&amp;` for a `&` that would read as an entity. Everything else (`*`, `_`, `#`, `>`, `-`, `[`, `]`) passes through HTML unchanged. **No `<script type="text/markdown">` form** ([§3.7](#37-the-script-form-evaluated-and-refused)).
 - **Outputs**: `<bi-markdown>` and `<bi-value>` go through `include` and `for` like any element. Each channel gets the text in its own dialect (email HTML, Teams `TextBlock` Markdown, Slack `mrkdwn`, Chat formatting), every value already formatted and escaped by the existing escapers. One query per distinct `<bi-value>`, in the plan with the others (plan → answers → render). The Python API does not change.
@@ -114,7 +114,7 @@ Not taken: `by`, `sort-by`, `limit` (the value of the selection, not of a row; a
 
 Why no arrow: in a sentence, "▲ +4.2%" says the direction twice and reads badly aloud; the sign is text, so the change is never told by colour alone (the rule of [outputs §9.2](outputs.md#92-accessibility)). Key figures keep their arrows. When no change can be computed (no comparison column, a previous value of 0 or missing, no period with `table`), `change` and `previous` write "—" and `both` writes the value alone.
 
-**Decision: `<bi-value>` and `<inline-value>`.** `<bi-value>` without `compare` does what `<inline-value>` does. Two tags for one thing cost the reference and the model. So: `<inline-value>` keeps working, unchanged, until 2.0.0; it leaves the model's reference and the examples; the validator warns (`deprecated-tag`: "write `<bi-value>`: the same value, and it takes compare"). Its `by`, `sort-by` and `limit`, which no recorded answer writes ([grammar reduction](grammar-reduction.md)), go with it.
+**Maintainer's answer: `<inline-value>` is removed.** `<bi-value>` without `compare` does what `<inline-value>` did. Two tags for one thing cost the reference and the model, so `<inline-value>` goes in the same release, with no alias: the validator reports it as an error (`renamed`: "write `<bi-value>`"), and the CHANGELOG has a migration table. Its `by`, `sort-by` and `limit`, which no recorded answer writes ([grammar reduction](grammar-reduction.md)), go with it. `<bi-value>` keeps `table=` and SQL expressions in `measure`, as `<inline-value>` had.
 
 **Where `<bi-value>` goes.** Inside `<bi-markdown>`, and in any phrasing context of the page: `<p>`, `<li>`, `<h1>`–`<h6>`, `<td>`, `<th>`, `<span>`, `<strong>`, `<em>`, `<a>`, `<figcaption>`, `<summary>`, `<blockquote>`, `<dd>`, `<dt>`. Written directly in a block container (`<body>`, `<section>`, `<bi-row>`), it works but the validator warns (`value-placement`: "a value alone: a `<score-card>` gives it a label").
 
@@ -287,7 +287,7 @@ The class of `<inline-value>`, with `compare` and `show`:
 | Hard break | part `{ text: '\n' }`, as `<br>` |
 | `<bi-value>` | parts: the value `{ text, tone }`, and for `both` and `change` the change `{ text, tone }` (good, bad or neutral); strong only when the author wrote it bold |
 
-A `<bi-value>` in a `<p>` of the page goes through `partsOf`, as `<inline-value>` does, with the same parts. `<inline-value>` keeps its current rendering (bold).
+A `<bi-value>` in a `<p>` of the page goes through `partsOf`, with the same parts.
 
 ### 5.3 Per channel
 
@@ -329,7 +329,7 @@ New codes, in the validator's format `{ code, line, tag, attribute, message }`, 
 | `markdown-empty` | warning | An empty `<bi-markdown>` |
 | `markdown-figure` | warning | "851,204" in the text of `<bi-markdown>`: a figure typed by hand goes stale; `<bi-value measure="…">` asks the engine. Raised for a number of four digits or more, or with a currency sign or `%`, outside a year (1900–2100), a date and an ordinal. Only with a new option, `validateDashboard(html, { figures: true })`, which the conversation, the MCP server and the evaluations pass: a page written by hand is not warned |
 | `value-placement` | warning | `<bi-value>` alone in `<section>`: a `<score-card>` gives a figure its label |
-| `deprecated-tag` | warning | `<inline-value>`: write `<bi-value>`, the same value, and it takes `compare` |
+| `renamed` | error | `<inline-value>`: write `<bi-value>`, the same value, and it takes `compare` (no alias) |
 
 `<bi-value>`'s attributes are checked by the existing rules (`unknown-attribute`, `invalid-value`, `missing-attribute`, `unknown-measure`, `comparison-not-accepted`, `not-allowed-in-sandbox` for `where`), as for any tag of the manifest. `show="change"` or `show="previous"` without `compare`: `missing-attribute` ("show=change needs compare").
 
@@ -378,7 +378,7 @@ The same as `<score-card>`: the locale is the `lang` of the `<bi-value>`, or of 
 
 ### 12.1 Grammar
 
-- **`src/manifest.js`**: `bi-markdown` (`kind: 'layout'`, `content: 'markdown'`, no attributes, summary "Text in Markdown: headings, paragraphs, bold, italic, links, lists, quotes. Only `<bi-value>` inside."); `bi-value` (`kind: 'value'`, `requires: [['measure']]`, attributes of [§2.3](#23-bi-value)); `inline-value` gets a new field, `deprecated: '<bi-value>'`: left out of the generated texts (reference, Markdoc and type docs say "deprecated"), still a working tag, and the source of the validator's `deprecated-tag` warning. The header comment documents `content: 'markdown'`.
+- **`src/manifest.js`**: `bi-markdown` (`kind: 'layout'`, `content: 'markdown'`, no attributes, summary "Text in Markdown: headings, paragraphs, bold, italic, links, lists, quotes. Only `<bi-value>` inside."); `bi-value` (`kind: 'value'`, `requires: [['measure']]`, attributes of [§2.3](#23-bi-value)); `inline-value` leaves the manifest; the validator lists it among the removed tags (`renamed`, pointing to `<bi-value>`). The header comment documents `content: 'markdown'`.
 - **`src/validate.js`** and **`python/src/bi_components/validate.py`**: the codes of §6; the reader for the validator: `src/markdown.js` and its port `python/src/bi_components/_markdown.py`, line for line, kept equal by a shared fixture (`tests/fixtures/markdown.json`: source → tree of blocks).
 - **`tests/manifest.test.mjs`**: the reference grows by the two entries and loses `<inline-value>`; `REFERENCE_BUDGET` is measured and raised by what they cost, no more.
 
@@ -416,11 +416,11 @@ A2UI and json-render (`packages/a2ui`, `packages/json-render`) are frozen: both 
 
 ### 12.8 Docs
 
-- **`docs/components.md`**: a section "Text" with `<bi-markdown>` (the subset in two tables, the `<`/`&` table, indentation, styling with `::part`) and `<bi-value>` under "Key figures", replacing "Inline value" (one line on the deprecated alias). Each with Result and HTML tabs. To check: Python-Markdown must pass the content of a `<bi-markdown>` through untouched in the Result tab (a raw HTML block); if it does not, the Result shows an example page in a frame instead.
+- **`docs/components.md`**: a section "Text" with `<bi-markdown>` (the subset in two tables, the `<`/`&` table, indentation, styling with `::part`) and `<bi-value>` under "Key figures", replacing "Inline value" (no alias: `<inline-value>` is removed). Each with Result and HTML tabs. To check: Python-Markdown must pass the content of a `<bi-markdown>` through untouched in the Result tab (a raw HTML block); if it does not, the Result shows an example page in a frame instead.
 - **Guide**: a section "Commentary: text and figures" in `docs/guides/generative-ai.md` (how a model writes commentary; why figures are `<bi-value>`; the text holds for the default selection) and one paragraph in `docs/guides/outputs.md` (commentary in every output, with the channel table of §5.3 in short).
 - **`docs/reference/outputs.md`**: the rows of §5.3 in its mapping table, the new codes.
 - **`docs/reference/security-controls.md`**: a paragraph "Markdown text" (§7).
-- **`CHANGELOG.md`**, Unreleased: "Added: `<bi-markdown>` and `<bi-value>`", "Deprecated: `<inline-value>`, write `<bi-value>`". `docs/todo/index.md`: this page, then "done".
+- **`CHANGELOG.md`**, Unreleased: "Added: `<bi-markdown>` and `<bi-value>`", "Breaking: `<inline-value>` is removed, write `<bi-value>`", with a migration table. `docs/todo/index.md`: this page, then "done".
 - `mkdocs build --strict` passes.
 
 ## 13. Tests
@@ -445,7 +445,7 @@ A2UI and json-render (`packages/a2ui`, `packages/json-render`) are frozen: both 
 | Two readers (JavaScript, Python) drift | One fixture of source → tree, run in both, as `tree.js` and `_tree.py` |
 | Manual slot assignment missing in an old browser | Named-slot fallback, tested |
 | Page CSS on `h2` does not reach inside the shadow root | Inherited typography covers most pages; `::part` documented |
-| Grammar growth | Two tags, one deprecated; measured against the budget |
+| Grammar growth | Two tags, one removed; measured against the budget |
 
 ## 15. Out of scope
 
@@ -459,11 +459,11 @@ A2UI and json-render (`packages/a2ui`, `packages/json-render`) are frozen: both 
 
 ## 16. Open questions
 
-Each with a recommendation; the rest of this page follows it.
+Each with a recommendation and, since 12 December 2026, the maintainer's answer; the rest of this page follows the answers.
 
-1. **Text written for another selection.** When the viewer changes a filter, the figures follow but the words do not. Show a discreet line under a `<bi-markdown>` ("Written for: last week · all channels") when the selection differs from the default? Recommendation: **not in v1**; the guide asks authors to write words that hold, and the question is reopened with real use.
-2. **Simple tables in a later version.** Recommendation: **no**, unless commentary in real use needs them; then email renders them and the chat channels get a `<data-table>`-like fallback.
-3. **`<inline-value>` in 2.0.0**: removed, or kept as an alias forever? Recommendation: **removed**, with the validator's message pointing to `<bi-value>`.
+1. **Text written for another selection.** When the viewer changes a filter, the figures follow but the words do not. Show a discreet line under a `<bi-markdown>` ("Written for: last week · all channels") when the selection differs from the default? Recommendation: **not in v1**; the guide asks authors to write words that hold, and the question is reopened with real use. **Answer: not in v1.**
+2. **Simple tables in a later version.** Recommendation: **no**, unless commentary in real use needs them; then email renders them and the chat channels get a `<data-table>`-like fallback. **Answer: no Markdown tables.**
+3. **`<inline-value>`**: removed, or kept as an alias forever? Recommendation: **removed**, with the validator's message pointing to `<bi-value>`. **Answer: removed now, in this release, with no alias**: the validator's `renamed` error points to `<bi-value>`, the CHANGELOG has the migration.
 
 ## 17. Step plan (one PR)
 
@@ -477,4 +477,4 @@ Each with a recommendation; the rest of this page follows it.
 | 6 · Model | Reference, instructions, four evaluation cases, reference run, playground conversation | S |
 | 7 · Docs and examples | Components page, guide sections, outputs and security references, examples, CHANGELOG | S |
 
-**Version**: additive (two tags, one deprecation; nothing removed), so it ships in the next minor release, with the outputs if they are not yet published.
+**Version**: two tags added and one removed (`<inline-value>`, the maintainer's answer to [§16](#16-open-questions)), in the next minor release (1.15.0), with the outputs: before 2.0.0, a minor version may break, and the CHANGELOG says what to change.

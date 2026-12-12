@@ -212,6 +212,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](../reference/query-contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
 | `frozenOnly` | `true` for a visual of the conversation (the result of `show_dashboard`): every component that shows data reads a result of `query_data` (`table="q_..."`), and the page has no filter (`not-frozen`, `frozen-filter`). In Python: `frozen_only=True`. |
+| `figures` | `true` for a page a model wrote: a number typed in the text of a `<bi-markdown>` is a warning (`markdown-figure`), since a `<bi-value>` would ask the engine. In Python: `figures=True`. A page written by hand is not warned. |
 
 Every option is optional: the checks that need one are skipped without it. A `dictionary`, `tables`, `dateColumns` or `capabilities` of another shape throws, and so does an unknown `setup`: a check is never skipped without a word. `ok` is `false` when there is an error. Each error and warning is an object a model can act on:
 
@@ -234,7 +235,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `several-measures` | Several measures on a component that shows one, or not two on a `<scatter-chart>`, or one on a `<funnel-chart>` or a `<waterfall-chart>` without `by`. |
 | `conflicting-attributes` | `repeat-by` with `breakdown-by`, or with several measures. |
 | `wrong-mode` | An attribute for SQL expressions (`where`, `date-column`...) without `table`, or an attribute for named measures (`compare` on a chart) with `table`. |
-| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
+| `renamed` | A tag, an attribute or a value of an earlier version, which no component reads any more: `measures`, `<ui-filter>`, `value`, `order_by`, `<table-chart>`, `<inline-value>`, `time="auto"`, `class="bic-row"`... The message gives what to write. |
 | `unknown-measure`, `unknown-dimension` | With `dictionary`, or the dictionary of `capabilities`: a name that is not in it. |
 | `mode-not-accepted` | With `capabilities`: a tag with `table` for an engine that does not accept SQL expressions, or a measure (or a `<value-filter>` without `choices`) for one that does not accept named measures. |
 | `frozen-filter` | A `<period-filter>`, `<value-filter>` or `<option-filter>` in a dashboard with a component that reads a result of `query_data` (`table="q_..."`), or in any dashboard with `frozenOnly`: frozen figures are never filtered. |
@@ -246,6 +247,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `view-name`, `view-too-long`, `view-limit`, `view-date-column` | With an engine that takes views: a `<source-view>` without a plain name, or with the name of a table, a name given twice, more than 20,000 characters, more views than its `max_views`, or a `date-column` that is not a column of the view. |
 | `view-syntax`, `view-not-select`, `view-table`, `view-table-function`, `view-function` | The same, read by the server (Python `validate_dashboard(..., views=registry)`): SQL that does not parse, not one SELECT (a `DELETE`, two statements), a table outside its list, a table function (`read_csv`), a function a view may not call. The browser checks the shape only: the server reads the SQL. |
 | `missing-date-column` | With `table`: `time` on a chart or a `<bar-chart-grid>`, `sparkline` or `compare` on a `<score-card>`, or a `sparkline` column in the `format` of a `<data-table>`, on a table with no date column. The date column is the `date-column` of the component, else of the `<source-table>` or `<source-view>` of that name, else of `dateColumns`. A table the page does not declare is checked only with `dateColumns`. |
+| `markdown-placement`, `markdown-tag`, `markdown-link`, `markdown-size`, `markdown-values` | A [`<bi-markdown>`](../components.md#text) inside a paragraph, a heading or a component; an element other than `<bi-value>` in its text (its text is shown as text, a `<script>` is not shown); a link to an address other than `https:`, `http:` or `mailto:` (shown as text); more than 20,000 characters; more than 100 `<bi-value>`. |
 
 | Warning | Case |
 |---|---|
@@ -256,6 +258,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
 | `row-children` | A `<bi-row>` with fewer than two elements: a row of one is a column. |
 | `unknown-tag` | A custom element that is not a component. A page may define its own, so it is accepted and its attributes are not checked. The message names the closest component, in case it was a mistake. |
 | `no-component` | The document has no component at all. |
+| `markdown-table`, `markdown-image`, `markdown-entity`, `markdown-empty`, `markdown-values` | In a `<bi-markdown>`: a Markdown table or an image (shown as text, nothing loaded), a named entity the outputs do not read (`&copy;`: write the character), no text, more than 20 `<bi-value>`; `value-placement`: a `<bi-value>` alone in a block, outside a sentence. With `figures`, `markdown-figure`: a number typed by hand. |
 
 `extractViews(html)` (exported by `bi-components-host.js`) gives `{ html, views }`: the dashboard without its `<source-view>` elements, and each view as `{ name, sql, date_column, line }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](measures-and-sql.md#views-written-by-the-model).
 

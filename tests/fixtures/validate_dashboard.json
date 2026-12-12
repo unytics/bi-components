@@ -6196,6 +6196,35 @@
    "warnings": []
   },
   {
+   "name": "playground: outputs-commentary",
+   "html": "<period-filter default=\"last_month\"></period-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n</section>\n\n<bi-markdown id=\"comment\">\n## What happened last month\n\nRevenue reached **<bi-value measure=\"revenue\" compare=\"previous\" compare-label=\"vs the month before\"></bi-value>**, from <bi-value measure=\"orders\"></bi-value> orders.\n\n- The average order: <bi-value measure=\"avg_order_value\" compare=\"previous\"></bi-value>\n- Units sold: <bi-value measure=\"units\" compare=\"previous\"></bi-value>; the chart by channel says where the revenue comes from.\n\n> Every figure of this text is computed from the data, none is typed: change the period and they follow.\n</bi-markdown>\n\n<bi-row id=\"charts\">\n  <bar-chart id=\"channels\" title=\"Revenue by channel\" measure=\"revenue\" by=\"channel\" sort-by=\"revenue\"></bar-chart>\n  <line-chart id=\"daily\" title=\"Revenue by day\" measure=\"revenue\" time=\"day\"></line-chart>\n</bi-row>\n\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #comment, #charts\"></output-email>\n<output-teams title=\"Monthly sales\" include=\"#kpis, #comment, #channels\"></output-teams>\n<output-slack title=\"Monthly sales\" include=\"#kpis, #comment, #channels\"></output-slack>\n<output-chat title=\"Monthly sales\" include=\"#kpis, #comment, #channels\"></output-chat>\n",
+   "options": "playground",
+   "errors": [],
+   "warnings": [
+    {
+     "code": "output-simplified",
+     "line": 24,
+     "tag": "bar-chart",
+     "message": "<bar-chart id=\"channels\"> is drawn as text bars in Google Chat, 10 at most.",
+     "output": "chat"
+    },
+    {
+     "code": "output-experimental",
+     "line": 29,
+     "tag": "output-teams",
+     "message": "Teams charts on mobile are experimental: their rendering in the iOS and Android apps is not verified yet; each has a text fallback.",
+     "output": "teams"
+    },
+    {
+     "code": "output-experimental",
+     "line": 30,
+     "tag": "output-slack",
+     "message": "Slack charts (data_visualization) are experimental: their blocks follow the documentation, their rendering is not verified yet.",
+     "output": "slack"
+    }
+   ]
+  },
+  {
    "name": "playground: outputs-complete",
    "html": "<period-filter default=\"last_month\"></period-filter>\n<value-filter dimension=\"channel\" default=\"Web\" label=\"Channel\"></value-filter>\n\n<section id=\"kpis\">\n  <h2>Key figures</h2>\n  <bi-row>\n    <score-card title=\"Revenue\" measure=\"revenue\" compare=\"previous\"></score-card>\n    <score-card title=\"Orders\" measure=\"orders\" compare=\"previous\"></score-card>\n    <score-card title=\"Average order\" measure=\"avg_order_value\" compare=\"previous\"></score-card>\n  </bi-row>\n  <p>Units sold over the period: <bi-value measure=\"units\"></bi-value>.</p>\n</section>\n\n<tab-group id=\"detail\">\n  <section id=\"by-country\">\n    <h2>By country</h2>\n    <bar-chart id=\"countries\" title=\"Revenue by country\" measure=\"revenue\" by=\"country\" horizontal limit=\"5\"></bar-chart>\n  </section>\n  <section id=\"trend\">\n    <h2>Day by day</h2>\n    <line-chart id=\"daily\" title=\"Revenue and orders by day\" measure=\"revenue, orders\" time=\"day\"></line-chart>\n  </section>\n</tab-group>\n\n<section id=\"annex\" for=\"xlsx\">\n  <h2>Detail by category and channel</h2>\n  <data-table id=\"detail-table\" by=\"category, channel\" measure=\"revenue, orders\" limit=\"200\"></data-table>\n</section>\n\n<output-xlsx id=\"data\" include=\"#countries, #daily, #detail-table\" file-name=\"monthly-sales\"></output-xlsx>\n<output-png id=\"chart\" include=\"#countries\"></output-png>\n<output-email title=\"Monthly sales\" subject=\"Monthly sales · {period}\" include=\"#kpis, #detail\" attach=\"#data, #chart\"></output-email>\n<output-teams title=\"Monthly sales\" include=\"#kpis, #countries\"></output-teams>\n<output-slack title=\"Monthly sales\" include=\"#kpis, #countries\"></output-slack>\n<output-chat title=\"Monthly sales\" include=\"#kpis, #countries\"></output-chat>\n",
    "options": "playground",

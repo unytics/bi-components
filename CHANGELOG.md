@@ -4,7 +4,34 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
-To be released as 1.15.0. New tags, no breaking change.
+To be released as 1.15.0. New tags, and one breaking change: `<inline-value>` is removed, replaced by `<bi-value>` (see **Breaking** below).
+
+### Added: text and figures
+
+- `<bi-markdown>`: commentary in Markdown where a block goes, the words of the author and the figures of the data. It reads the part of Markdown commentary needs (headings, paragraphs, bold and italic, links to `https:`, `http:` and `mailto:`, lists on two levels, quotes, escapes) with a reader of its own, in linear time, and draws it with text nodes: no HTML is read, no library is loaded. Tables, images, code and raw HTML stay text. Its blocks are in its shadow root, styled with `::part` (`h2`, `p`, `ul`, `li`, `blockquote`, `a`, `strong`...); a link opens in a new tab, and in a sandboxed frame asks the Host (`links`). An empty block takes no room.
+- `<bi-value>`: a figure in a sentence, in a `<bi-markdown>`, a `<p>`, a `<li>`, a heading or a cell. Named measures or `table=` with a SQL expression in `measure`, `format`, and the change: `compare`, `show="value | change | both | previous"`, `compare-label`, `good`. The change is coloured as in a key figure; the text read aloud says it in words.
+- Identical queries in flight are asked once: a `<bi-value>` and a `<score-card>` of the same measure share one answer.
+- The validator reads the text: `markdown-placement`, `markdown-tag`, `markdown-link`, `markdown-size` (errors), `markdown-table`, `markdown-image`, `markdown-entity`, `markdown-empty`, `markdown-values` (warnings), and with the new option `figures` (`figures=True` in Python), `markdown-figure`: a number typed by hand in the text, a mistake when a model wrote the page. The Python package reads the same Markdown (a port of the reader, checked against the same cases).
+- The outputs carry the text: the email in HTML, Teams in TextBlocks, Slack in `mrkdwn`, Google Chat in its HTML, with the values of the render, coloured by their change where the channel can; Excel puts the values in « Key figures » and leaves the words out (`output-simplified`); PNG refuses it.
+- The model: the default instructions ask for a `<bi-markdown>` with a `<bi-value>` for each figure when it comments, `markdown-figure` is among the warnings sent back to it, and four evaluation cases score a commentary (`expect.markdown`). Every surface that defines the tags follows: the manifest and its reference, the JSON Schema, `attributes.d.ts`, the React and Vue wrappers, the Markdoc schema (`{% bi-value /%}` inline; Markdoc writes the Markdown itself).
+- The playground has a conversation **A report with its commentary** (`?c=outputs-commentary`): key figures, a commentary with its values and their changes, two charts, and the email, Teams, Slack and Google Chat messages that carry the text. `render.py commentary` renders it on DuckDB.
+
+### Breaking: `<inline-value>` is removed
+
+`<inline-value>` is gone, with no alias: a page that still has one shows nothing there, and the validator says what to write (`renamed`). Write `<bi-value>`, with the same attributes:
+
+| `<inline-value>` | `<bi-value>` |
+|---|---|
+| `<inline-value measure="revenue" format="eur"></inline-value>` | `<bi-value measure="revenue" format="eur"></bi-value>` |
+| `table="orders" measure="sum(amount)"` | the same |
+| `filter-*`, `param-*`, `format` | the same |
+| `by`, `sort-by`, `limit` | gone: a figure in a sentence is one value; a `<data-table>` shows rows |
+| `inline-value::part(content)`, `[part="content"]` | `bi-value::part(content)`: the value is still the text of the part `content` |
+| `InlineValue` (React, Vue) | `BiValue` |
+| — | new: `compare`, `show`, `compare-label`, `good` |
+
+The A2UI catalog loses `InlineValue`, and has no `BiValue`: a figure in a sentence needs the text around it, which A2UI does not write. An A2UI surface shows a figure with `ScoreCard`. The json-render catalog had neither. In Markdoc, `{% inline-value /%}` becomes `{% bi-value /%}`, inline in a paragraph.
+
 
 ### Added: one dashboard, every output
 

@@ -24,7 +24,7 @@ DATA = HERE.parent / "data"
 sys.path.insert(0, str(HERE.parent / "server"))
 import conversations  # noqa: E402  (the recorded conversations of the playground: plain strings, no dependency)
 
-EXAMPLES = ("complete", "email", "teams", "slack", "chat", "xlsx", "png")
+EXAMPLES = ("complete", "commentary", "email", "teams", "slack", "chat", "xlsx", "png")
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("example", choices=EXAMPLES, help="the conversation outputs-<example> of the playground")

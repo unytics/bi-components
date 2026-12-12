@@ -42,6 +42,18 @@ In Python, `Conversation`; in Streamlit, `conversation`. Some mistakes only show
 
 The dashboard asks for measures by name, as one you wrote would. The Host checks each query, and your engine answers with the rights of the viewer, whatever the model wrote: see [A model in your app](model-in-your-app.md) and [Your server](your-server.md). Let the model write SQL expressions only on a table you expose whole: [Measures and SQL](measures-and-sql.md).
 
+## Commentary: text and figures
+
+A model that comments on a dashboard writes a [`<bi-markdown>`](../components.md#text) after the components it comments on: its own words in Markdown, each figure as a `<bi-value>`. The figures come from the engine and follow the filters; only the words are the model's. The default instructions ask for it, and the validator warns (`markdown-figure`) when the text holds a number typed by hand.
+
+``` html
+<bi-markdown>
+Revenue reached **<bi-value measure="revenue" compare="previous"></bi-value>**, from <bi-value measure="orders"></bi-value> orders.
+</bi-markdown>
+```
+
+The words are written for the selection the model saw: a filter changes the figures, not the sentence around them. The text goes into the [outputs](outputs.md) with the rest.
+
 ## Where the model writes
 
 | Where | See |
