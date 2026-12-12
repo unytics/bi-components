@@ -39,7 +39,6 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `DBT_SL_TOKEN`, `DBT_SL_ENVIRONMENT_ID`, `DBT_SL_HOST` | The dbt Semantic Layer of the playground (`DBT_SL_HOST` outside the US); shown disabled without them. |
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
 | `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
-| `ORIGIN_AUTH` | A secret that only the proxy in front of the server knows and sends in the header `X-Origin-Auth`: every other request is refused (403), `/health` excepted (`origin_auth.py`). None by default: nothing is checked. On unytics.io, the Cloudflare Worker sends it, so that the address of Cloud Run serves nothing. |
 | `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
 | `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
 | `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the orders end the day before (`2026-12-01` leaves the dates of the file). The date of the server by default. |
@@ -59,7 +58,6 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `playground.py`, `static/playground_ui.*` | The page of the playground and its interface |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
 | `demo_data.py` | The sample orders, their dates moved so that the last one is yesterday |
-| `origin_auth.py` | Optional: answer only the proxy in front of the server (`ORIGIN_AUTH`) |
 | `tests/` | `pytest docs/examples/server`: no browser, no network, a fake model |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |
 
