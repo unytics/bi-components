@@ -384,79 +384,79 @@ The same document gives a dashboard, an email, a Teams card, a Slack message, a 
 <div class="ex-cards" markdown>
 
 <div class="ex-card" markdown>
-[![One dashboard, every output](../assets/examples/outputs-complete.jpg#only-light){ loading=lazy }![One dashboard, every output](../assets/examples/outputs-complete-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/complete/)
+[![One dashboard, every output](../assets/examples/outputs-complete.jpg#only-light){ loading=lazy }![One dashboard, every output](../assets/examples/outputs-complete-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-complete)
 <div class="ex-card__body" markdown>
-**One dashboard, every output** <span class="ex-card__tag">1 · A</span>
+**One dashboard, every output** <span class="ex-card__tag">2 · B</span>
 
 The dashboard of the guide with the six outputs: an email with two attachments, a Teams card, a Slack message, a Google Chat card, an Excel file and a PNG image. A tab bar shows each one.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/complete/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-complete.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-complete.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales by email](../assets/examples/outputs-email.jpg#only-light){ loading=lazy }![Monthly sales by email](../assets/examples/outputs-email-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/email/)
+[![Monthly sales by email](../assets/examples/outputs-email.jpg#only-light){ loading=lazy }![Monthly sales by email](../assets/examples/outputs-email-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-email)
 <div class="ex-card__body" markdown>
-**Monthly sales by email** <span class="ex-card__tag">1 · A</span>
+**Monthly sales by email** <span class="ex-card__tag">2 · B</span>
 
 An email of tables, as mail clients draw them: the key figures, two charts as PNG images, the detail table, and two files attached.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/email/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-email.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-email){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-email.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams.jpg#only-light){ loading=lazy }![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/teams/)
+[![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams.jpg#only-light){ loading=lazy }![Monthly sales in Microsoft Teams](../assets/examples/outputs-teams-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-teams)
 <div class="ex-card__body" markdown>
-**Monthly sales in Microsoft Teams** <span class="ex-card__tag">1 · A</span>
+**Monthly sales in Microsoft Teams** <span class="ex-card__tag">2 · B</span>
 
 An Adaptive Card 1.5 with native charts: three key figures, then a tab group drawn as buttons that show one section at a time.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/teams/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-teams.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-teams){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-teams.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Slack](../assets/examples/outputs-slack.jpg#only-light){ loading=lazy }![Monthly sales in Slack](../assets/examples/outputs-slack-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/slack/)
+[![Monthly sales in Slack](../assets/examples/outputs-slack.jpg#only-light){ loading=lazy }![Monthly sales in Slack](../assets/examples/outputs-slack-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-slack)
 <div class="ex-card__body" markdown>
-**Monthly sales in Slack** <span class="ex-card__tag">1 · A</span>
+**Monthly sales in Slack** <span class="ex-card__tag">2 · B</span>
 
 Block Kit blocks for a Slack app (a bot): the key figures as fields, two native charts and a table block, with no image.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/slack/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-slack.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-slack){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-slack.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales in Google Chat](../assets/examples/outputs-chat.jpg#only-light){ loading=lazy }![Monthly sales in Google Chat](../assets/examples/outputs-chat-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/chat/)
+[![Monthly sales in Google Chat](../assets/examples/outputs-chat.jpg#only-light){ loading=lazy }![Monthly sales in Google Chat](../assets/examples/outputs-chat-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-chat)
 <div class="ex-card__body" markdown>
-**Monthly sales in Google Chat** <span class="ex-card__tag">1 · A</span>
+**Monthly sales in Google Chat** <span class="ex-card__tag">2 · B</span>
 
 A Google Chat card (cardsV2), text only: the key figures, the charts as text bars, a tab group as collapsible sections.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/chat/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-chat.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-chat){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-chat.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![Monthly sales as an Excel file](../assets/examples/outputs-xlsx.jpg#only-light){ loading=lazy }![Monthly sales as an Excel file](../assets/examples/outputs-xlsx-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/xlsx/)
+[![Monthly sales as an Excel file](../assets/examples/outputs-xlsx.jpg#only-light){ loading=lazy }![Monthly sales as an Excel file](../assets/examples/outputs-xlsx-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx)
 <div class="ex-card__body" markdown>
-**Monthly sales as an Excel file** <span class="ex-card__tag">1 · A</span>
+**Monthly sales as an Excel file** <span class="ex-card__tag">2 · B</span>
 
 An Excel file with a sheet per component and an About sheet; the detailed table is for the Excel file only.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/xlsx/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-xlsx.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-xlsx.md){ .md-button }
 </div>
 </div>
 
 <div class="ex-card" markdown>
-[![A chart as a PNG image](../assets/examples/outputs-png.jpg#only-light){ loading=lazy }![A chart as a PNG image](../assets/examples/outputs-png-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/outputs/png/)
+[![A chart as a PNG image](../assets/examples/outputs-png.jpg#only-light){ loading=lazy }![A chart as a PNG image](../assets/examples/outputs-png-dark.jpg#only-dark){ loading=lazy }](https://unytics.io/bi-components/examples/playground/?c=outputs-png)
 <div class="ex-card__body" markdown>
-**A chart as a PNG image** <span class="ex-card__tag">1 · A</span>
+**A chart as a PNG image** <span class="ex-card__tag">2 · B</span>
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/png/){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-png.md){ .md-button }
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png){ .md-button .md-button--primary } [How it is built](../examples/code/outputs-png.md){ .md-button }
 </div>
 </div>
 
@@ -1305,31 +1305,29 @@ Address: https://unytics.io/bi-components/examples/outputs/
 
 # One dashboard, every output
 
-One HTML document holds a dashboard and, after it, one output tag per channel: an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file, PNG images. Each example below is a page of the site, answered in your browser: its tabs show what each output would send. On a server, `bi-components render` writes the same files. BI Components renders them and never sends them: your server does, with its own secrets.
+One HTML document holds a dashboard and, after it, one output tag per channel: an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file, PNG images. Each example below is a conversation of the playground: its panel shows the dashboard and a tab per output, with what each would send. On a server, `bi-components render` writes the same files. BI Components renders them and never sends them: your server does, with its own secrets.
 
 ![One document, its plan, your engine, the render, six outputs](../../assets/diagrams/outputs.svg)
 
 | Example | What it shows | |
 |---|---|---|
-| [Every output](https://unytics.io/bi-components/examples/outputs/complete/) | The six outputs from one dashboard, with the tab bar | [Code](../code/outputs-complete.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) |
-| [Email](https://unytics.io/bi-components/examples/outputs/email/) | Tables, two charts as images, the Excel file and a chart attached | [Code](../code/outputs-email.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-email) |
-| [Teams](https://unytics.io/bi-components/examples/outputs/teams/) | An Adaptive Card with native charts, a tab group as buttons | [Code](../code/outputs-teams.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) |
-| [Slack](https://unytics.io/bi-components/examples/outputs/slack/) | Key figures, two native charts, a table | [Code](../code/outputs-slack.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) |
-| [Google Chat](https://unytics.io/bi-components/examples/outputs/chat/) | Key figures, text bars, collapsible sections | [Code](../code/outputs-chat.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) |
-| [Excel](https://unytics.io/bi-components/examples/outputs/xlsx/) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) |
-| [PNG](https://unytics.io/bi-components/examples/outputs/png/) | One chart as an image | [Code](../code/outputs-png.md) · [Playground](https://unytics.io/bi-components/examples/playground/?c=outputs-png) |
+| [Every output](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) | The six outputs from one dashboard, with the tab bar | [Code](../code/outputs-complete.md) |
+| [Email](https://unytics.io/bi-components/examples/playground/?c=outputs-email) | Tables, two charts as images, the Excel file and a chart attached | [Code](../code/outputs-email.md) |
+| [Teams](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) | An Adaptive Card with native charts, a tab group as buttons | [Code](../code/outputs-teams.md) |
+| [Slack](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) | Key figures, two native charts, a table | [Code](../code/outputs-slack.md) |
+| [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-chat.md) |
+| [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
+| [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
 
 ## How it works
 
-1. Each page loads the sample orders in DuckDB-WASM, with the file of measures of the examples, and draws the dashboard.
-2. Its output tags draw nothing in the dashboard. Their tabs render each output from the answers of the page, for the default selection: the filters at their defaults, the period frozen (`last_month`).
-3. Each tab shows the result, what the channel simplifies or refuses, the size against the limit of the channel, and the files to download.
-
-The playground holds the same dashboards in recorded conversations: the panel shows the same tabs, and the Host of the page saves the files the sandboxed dashboard renders.
+1. Each dashboard is a recorded conversation of the [playground](../code/server.md): the example server answers its queries on the sample orders.
+2. Its output tags draw nothing in the dashboard. The panel shows a tab per output, rendered from the answers of the dashboard for the default selection: the filters at their defaults, the period frozen (`last_month`).
+3. Each tab shows the output first, what the channel simplifies or refuses, the size against the limit of the channel, and the files to download. The Host of the playground saves the files the sandboxed dashboard renders.
 
 ## On a server
 
-`render.py` is the server side in Python: it plans the queries of a page, answers them with DuckDB on the orders, renders and writes the files. The Python package carries the renderer: no Node.
+`render.py` is the server side in Python: it plans the queries of the dashboard of a conversation, answers them with DuckDB on the orders, renders and writes the files. The Python package carries the renderer: no Node.
 
 ```bash
 pip install bi-components duckdb
@@ -1340,263 +1338,301 @@ In Node: `npx bi-components render plan page.html`, run the queries, then `npx b
 
 ## Run them locally
 
-From the root of the repository:
-
-```bash
-npm ci && npm run build && python3 -m http.server 8000   # http://localhost:8000/docs/examples/outputs/complete/
-```
+The playground runs on your machine: [the example server](../code/server.md).
 
 ---
 
-Page: Every output · 1 · A
+Page: Every output · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-complete/
 
 # One dashboard, every output
 
 The dashboard of the guide with the six outputs: an email with two attachments, a Teams card, a Slack message, a Google Chat card, an Excel file and a PNG image. A tab bar shows each one.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/complete/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/complete) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 Six output tags after the content. The detail table has `for="xlsx"`: in the Excel file, not in the dashboard. The email attaches the Excel file and the image by their ids (`attach="#data, #chart"`).
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-complete`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_COMPLETE` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/complete/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/complete/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py complete --today 2026-12-01   # out/complete/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py complete` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_COMPLETE`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: Email · 1 · A
+Page: Email · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-email/
 
 # Monthly sales by email
 
 An email of tables, as mail clients draw them: the key figures, two charts as PNG images, the detail table, and two files attached.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/email/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-email) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/email) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-email) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-email>` takes `#kpis, #charts, #categories` and attaches `#data` (an `<output-xlsx>`) and `#chart` (an `<output-png>`). The charts are images inside the email (`cid:`), drawn by ECharts at twice the pixels. The `.eml` opens in Outlook, Apple Mail or Thunderbird.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-email`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_EMAIL` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/email/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/email/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py email --today 2026-12-01   # out/email/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py email` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_EMAIL`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: Teams · 1 · A
+Page: Teams · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-teams/
 
 # Monthly sales in Microsoft Teams
 
 An Adaptive Card 1.5 with native charts: three key figures, then a tab group drawn as buttons that show one section at a time.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/teams/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/teams) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-teams>` writes `teams.json` (the card) and `teams.message.json` (the message a Teams workflow posts). Teams draws the charts itself (`Chart.HorizontalBar`, `Chart.Pie`); on its mobile apps they are experimental, each with a text fallback. [Teams](https://unytics.io/bi-components/guides/outputs-teams/) says how to post it.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-teams`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_TEAMS` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/teams/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/teams/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py teams --today 2026-12-01   # out/teams/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py teams` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_TEAMS`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: Slack · 1 · A
+Page: Slack · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-slack/
 
 # Monthly sales in Slack
 
 Block Kit blocks for a Slack app (a bot): the key figures as fields, two native charts and a table block, with no image.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/slack/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/slack) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-slack>` writes `slack.json`, the blocks and the text of the notification, for `chat.postMessage`. Slack draws the charts (`data_visualization`, experimental) and the table (`table` block). [Slack](https://unytics.io/bi-components/guides/outputs-slack/) gives the manifest of the app.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-slack`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_SLACK` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/slack/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/slack/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py slack --today 2026-12-01   # out/slack/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py slack` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_SLACK`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: Google Chat · 1 · A
+Page: Google Chat · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-chat/
 
 # Monthly sales in Google Chat
 
 A Google Chat card (cardsV2), text only: the key figures, the charts as text bars, a tab group as collapsible sections.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/chat/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/chat) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-chat>` writes `chat.json`, the body a webhook of a space takes. Google Chat draws no chart and takes no image here: a bar chart becomes ten text bars at most. [Google Chat](https://unytics.io/bi-components/guides/outputs-google-chat/) says how to post it.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-chat`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_CHAT` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/chat/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/chat/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py chat --today 2026-12-01   # out/chat/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py chat` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_CHAT`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: Excel · 1 · A
+Page: Excel · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-xlsx/
 
 # Monthly sales as an Excel file
 
 An Excel file with a sheet per component and an About sheet; the detailed table is for the Excel file only.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/xlsx/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/xlsx) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-xlsx>` takes the key figures, the chart and the detail table. The section of the table has `for="xlsx"`: the dashboard does not show it. The file holds values and number formats, never a formula.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-xlsx`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_XLSX` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/xlsx/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/xlsx/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py xlsx --today 2026-12-01   # out/xlsx/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py xlsx` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_XLSX`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
-Page: PNG · 1 · A
+Page: PNG · 2 · B
 Address: https://unytics.io/bi-components/examples/code/outputs-png/
 
 # A chart as a PNG image
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/outputs/png/) · [Open in the playground](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/png) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-png include="#countries">` writes `countries.png`, 1200 pixels wide, and its alternative text. Add a chart to `include`: one more file.
 
-The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of `bi-components render`. Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-png`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_PNG` in `conversations.py`). Nothing is sent.
 
 ## Render it on a server
 
-From the root of the repository:
+From the root of the repository, in Python, with no Node: `render.py` plans the queries of the dashboard, answers them with DuckDB and renders the files.
 
 ```bash
-npx bi-components render plan docs/examples/outputs/png/index.html --today 2026-12-01 > plan.json
-# run the queries of plan.json with your engine, write answers.json
-npx bi-components render docs/examples/outputs/png/index.html --answers answers.json --out out/
+pip install bi-components duckdb
+python docs/examples/outputs/render.py png --today 2026-12-01   # out/png/
 ```
 
-In Python, with no Node: `python docs/examples/outputs/render.py png` plans, answers with DuckDB and renders ([`render.py`](https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py)).
+In Node, with the dashboard saved as `page.html` (the **Code** tab of the playground):
+
+```bash
+npx bi-components render plan page.html --today 2026-12-01 > plan.json
+# run the queries of plan.json with your engine, write answers.json
+npx bi-components render page.html --answers answers.json --out out/
+```
 
 ## Key files
 
 | File | Role |
 |---|---|
-| `index.html` | The page: the dashboard between its two markers, then its output tags |
-| `../render.py` | The server side, in Python |
+| [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
+| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_PNG`, as the playground saves it |
+| [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
 
 ---
 
@@ -4832,7 +4868,7 @@ Give an `id` to what an output takes, then add the tags after the content:
 
 ## 2. See them in the page
 
-A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (Copy JSON, the official tool, the files: the `.eml`, the card JSON, the `.xlsx`, the `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. [The examples](../examples/outputs/README.md) show each output.
+A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (Copy JSON, the official tool, the files: the `.eml`, the card JSON, the `.xlsx`, the `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
 The Teams, Slack and Chat tabs draw an **approximate preview**: the message of a bot, « BI reports », as each tool lays it out, drawn by BI Components (no library of Microsoft, Slack or Google). Under it, **Copy JSON** copies what the official tool takes, and **Open the official tool** opens it: paste the JSON there to see the exact rendering. The real test remains the tool itself.
 
@@ -7498,7 +7534,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 
 - **0 or 1 output**: the page is the dashboard, unchanged; the output tags draw nothing.
 - **2 outputs or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: first the preview (the email in a 600 px frame, an approximate mock-up of each card, the Excel file as a spreadsheet with its sheet tabs, the images); under it a line with the period of the default selection; one row of actions (Copy JSON, the official tool, the downloads); a status line (the checks, the size against the limit), the errors in view, the warnings and each check in **Details**, open when something is refused. Its code, `bi-components-outputs.js`, loads only then.
-- `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the examples of this site, the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
+- `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
 - Under each card mock-up: **Copy JSON** (the Adaptive Card; the `blocks` of the Slack message; the `card` of `cardsV2`) and **Open the official tool** (the Adaptive Cards Designer, the Block Kit Builder with the blocks in the fragment of its address, the Card Builder of Google Chat). The button names the channel it copied (« Copied: Slack JSON »). In a sandboxed frame the Host copies the JSON for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C under the name of its channel; and the tool opens through the Host when its `links` allow the address. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
 - An element whose `for` does not name `dashboard` is hidden in the dashboard.
 - The [Open Data Analytics](https://opendata.unytics.io) gallery shows the dashboard only (`outputs: false`): its rules neither require nor refuse output tags, it sends nothing, and a page keeps them in its source for whoever reuses it.
@@ -12436,7 +12472,7 @@ If you need only one client, or no dashboard of yours outlives the conversation,
 
 ## One dashboard, every output { #outputs }
 
-What BI tools call subscriptions or scheduled deliveries, BI Components writes as tags of the same page: `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat>`, `<output-xlsx>`, `<output-png>`. A render on your server, in Node or Python, gives the email, the cards, the Excel file and the images, with the charts each channel draws itself, from the queries your engine answers with the rights of the recipient. It never sends: your scheduler, your bot and your mail server do, so the secrets and the list of recipients stay yours. There is no scheduler, no alert on a threshold and no PDF. See [One dashboard, every output](../guides/outputs.md).
+What BI tools call subscriptions or scheduled deliveries, BI Components writes as tags of the same page: `<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat>`, `<output-xlsx>`, `<output-png>`. A render on your server, in Node or Python, gives the email, the cards, the Excel file and the images, with the charts each channel draws itself, from the queries your engine answers with the rights of the recipient. It never sends: your scheduler, your bot and your mail server do, so the secrets and the list of recipients stay yours. There is no scheduler, no alert on a threshold and no PDF. See [One dashboard, every output](../guides/outputs.md), and each output in the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete).
 
 ## What BI Components does not have
 

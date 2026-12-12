@@ -27,13 +27,13 @@
 ## Examples · One dashboard, every output
 
 - [All the outputs](https://unytics.io/bi-components/examples/outputs/)
-- [Every output · 1 · A](https://unytics.io/bi-components/examples/code/outputs-complete/)
-- [Email · 1 · A](https://unytics.io/bi-components/examples/code/outputs-email/)
-- [Teams · 1 · A](https://unytics.io/bi-components/examples/code/outputs-teams/)
-- [Slack · 1 · A](https://unytics.io/bi-components/examples/code/outputs-slack/)
-- [Google Chat · 1 · A](https://unytics.io/bi-components/examples/code/outputs-chat/)
-- [Excel · 1 · A](https://unytics.io/bi-components/examples/code/outputs-xlsx/)
-- [PNG · 1 · A](https://unytics.io/bi-components/examples/code/outputs-png/)
+- [Every output · 2 · B](https://unytics.io/bi-components/examples/code/outputs-complete/)
+- [Email · 2 · B](https://unytics.io/bi-components/examples/code/outputs-email/)
+- [Teams · 2 · B](https://unytics.io/bi-components/examples/code/outputs-teams/)
+- [Slack · 2 · B](https://unytics.io/bi-components/examples/code/outputs-slack/)
+- [Google Chat · 2 · B](https://unytics.io/bi-components/examples/code/outputs-chat/)
+- [Excel · 2 · B](https://unytics.io/bi-components/examples/code/outputs-xlsx/)
+- [PNG · 2 · B](https://unytics.io/bi-components/examples/code/outputs-png/)
 
 ## Examples · By engine
 

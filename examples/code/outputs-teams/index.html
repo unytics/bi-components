@@ -27,7 +27,7 @@
     
     
       
-        <title>Teams · 1 · A - BI Components</title>
+        <title>Teams · 2 · B - BI Components</title>
       
     
     
@@ -69,14 +69,14 @@
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BI Components">
-  <meta property="og:title" content="Teams · 1 · A · BI Components">
+  <meta property="og:title" content="Teams · 2 · B · BI Components">
   <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta property="og:url" content="https://unytics.io/bi-components/examples/code/outputs-teams/">
   <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Teams · 1 · A · BI Components">
+  <meta name="twitter:title" content="Teams · 2 · B · BI Components">
   <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
   <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
 
@@ -138,7 +138,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Teams · 1 · A
+              Teams · 2 · B
             
           </span>
         </div>
@@ -1078,7 +1078,7 @@
   <span class="md-ellipsis">
     
   
-    Every output · 1 · A
+    Every output · 2 · B
   
 
     
@@ -1106,7 +1106,7 @@
   <span class="md-ellipsis">
     
   
-    Email · 1 · A
+    Email · 2 · B
   
 
     
@@ -1143,7 +1143,7 @@
   <span class="md-ellipsis">
     
   
-    Teams · 1 · A
+    Teams · 2 · B
   
 
     
@@ -1161,7 +1161,7 @@
   <span class="md-ellipsis">
     
   
-    Teams · 1 · A
+    Teams · 2 · B
   
 
     
@@ -1242,7 +1242,7 @@
   <span class="md-ellipsis">
     
   
-    Slack · 1 · A
+    Slack · 2 · B
   
 
     
@@ -1270,7 +1270,7 @@
   <span class="md-ellipsis">
     
   
-    Google Chat · 1 · A
+    Google Chat · 2 · B
   
 
     
@@ -1298,7 +1298,7 @@
   <span class="md-ellipsis">
     
   
-    Excel · 1 · A
+    Excel · 2 · B
   
 
     
@@ -1326,7 +1326,7 @@
   <span class="md-ellipsis">
     
   
-    PNG · 1 · A
+    PNG · 2 · B
   
 
     
@@ -3947,19 +3947,22 @@
   
 
 
-<h1 id="monthly-sales-in-microsoft-teams">Monthly sales in Microsoft Teams<a class="headerlink" href="#monthly-sales-in-microsoft-teams" title="Permanent link">¶</a></h1><div class="ex-head"><p class="ex-head__setup"><span class="ex-setup"><span class="ex-setup__code">1 · A</span><a class="ex-setup__guide" href="../../../guides/page-or-app/">1 · Your page or app</a><a class="ex-setup__guide" href="../../../guides/on-a-file/">A · On a file</a></span></p><a class="ex-head__shot" href="https://unytics.io/bi-components/examples/outputs/teams/"><img src="../../../assets/examples/outputs-teams.jpg" alt="The Teams card of the monthly sales. Open live" width="1200" height="750"><span class="ex-head__open" aria-hidden="true">Open live</span></a></div>
+<h1 id="monthly-sales-in-microsoft-teams">Monthly sales in Microsoft Teams<a class="headerlink" href="#monthly-sales-in-microsoft-teams" title="Permanent link">¶</a></h1><div class="ex-head"><p class="ex-head__setup"><span class="ex-setup"><span class="ex-setup__code">2 · B</span><a class="ex-setup__guide" href="../../../guides/model-in-your-app/">2 · A model in your app</a><a class="ex-setup__guide" href="../../../guides/your-server/">B · Your server</a></span></p><a class="ex-head__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams"><img src="../../../assets/examples/outputs-teams.jpg" alt="The Teams card of the monthly sales. Open live" width="1200" height="750"><span class="ex-head__open" aria-hidden="true">Open live</span></a></div>
 <p>An Adaptive Card 1.5 with native charts: three key figures, then a tab group drawn as buttons that show one section at a time.</p>
-<p><a href="https://unytics.io/bi-components/examples/outputs/teams/">Open live</a> · <a href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams">Open in the playground</a> · <a href="https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/teams">Source</a> · <a href="https://unytics.io/bi-components/examples/outputs/">Every output</a> · <a href="https://unytics.io/bi-components/guides/outputs/">Guide</a></p>
+<p><a href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams">Open live</a> · <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py">Server side: render.py</a> · <a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py">The dashboard</a> · <a href="https://unytics.io/bi-components/examples/outputs/">Every output</a> · <a href="https://unytics.io/bi-components/guides/outputs/">Guide</a></p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">¶</a></h2>
 <p><code>&lt;output-teams&gt;</code> writes <code>teams.json</code> (the card) and <code>teams.message.json</code> (the message a Teams workflow posts). Teams draws the charts itself (<code>Chart.HorizontalBar</code>, <code>Chart.Pie</code>); on its mobile apps they are experimental, each with a text fallback. <a href="https://unytics.io/bi-components/guides/outputs-teams/">Teams</a> says how to post it.</p>
-<p>The page is a dashboard on the sample orders, answered by DuckDB-WASM in the browser; the output tags come after its content. The tab of each output renders it from the answers of the page, with the code of <code>bi-components render</code>. Nothing is sent.</p>
+<p>The dashboard is a recorded conversation of the <a href="https://unytics.io/bi-components/examples/code/server/">playground</a>, <code>outputs-teams</code>: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of <code>bi-components render</code>. Its <strong>Code</strong> tab shows the tags (<code>OUTPUTS_TEAMS</code> in <code>conversations.py</code>). Nothing is sent.</p>
 <h2 id="render-it-on-a-server">Render it on a server<a class="headerlink" href="#render-it-on-a-server" title="Permanent link">¶</a></h2>
-<p>From the root of the repository:</p>
-<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>docs/examples/outputs/teams/index.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-01<span class="w"> </span>&gt;<span class="w"> </span>plan.json
-<span class="c1"># run the queries of plan.json with your engine, write answers.json</span>
-npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>docs/examples/outputs/teams/index.html<span class="w"> </span>--answers<span class="w"> </span>answers.json<span class="w"> </span>--out<span class="w"> </span>out/
+<p>From the root of the repository, in Python, with no Node: <code>render.py</code> plans the queries of the dashboard, answers them with DuckDB and renders the files.</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>bi-components<span class="w"> </span>duckdb
+python<span class="w"> </span>docs/examples/outputs/render.py<span class="w"> </span>teams<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-01<span class="w">   </span><span class="c1"># out/teams/</span>
 </code></pre></div>
-<p>In Python, with no Node: <code>python docs/examples/outputs/render.py teams</code> plans, answers with DuckDB and renders (<a href="https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/render.py"><code>render.py</code></a>).</p>
+<p>In Node, with the dashboard saved as <code>page.html</code> (the <strong>Code</strong> tab of the playground):</p>
+<div class="highlight"><pre><span></span><code>npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>page.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-01<span class="w"> </span>&gt;<span class="w"> </span>plan.json
+<span class="c1"># run the queries of plan.json with your engine, write answers.json</span>
+npx<span class="w"> </span>bi-components<span class="w"> </span>render<span class="w"> </span>page.html<span class="w"> </span>--answers<span class="w"> </span>answers.json<span class="w"> </span>--out<span class="w"> </span>out/
+</code></pre></div>
 <h2 id="key-files">Key files<a class="headerlink" href="#key-files" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -3970,12 +3973,16 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>render<span clas
 </thead>
 <tbody>
 <tr>
-<td><code>index.html</code></td>
-<td>The page: the dashboard between its two markers, then its output tags</td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py"><code>render.py</code></a></td>
+<td>The server side, in Python: plan, answer with DuckDB, render, write</td>
 </tr>
 <tr>
-<td><code>../render.py</code></td>
-<td>The server side, in Python</td>
+<td><a href="https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py"><code>conversations.py</code></a></td>
+<td>The dashboard, <code>OUTPUTS_TEAMS</code>, as the playground saves it</td>
+</tr>
+<tr>
+<td><a href="https://unytics.io/bi-components/examples/code/server/"><code>server/</code></a></td>
+<td>The example server of the playground: its Host shows the tabs of the outputs</td>
 </tr>
 </tbody>
 </table>
