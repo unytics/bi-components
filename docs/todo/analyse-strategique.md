@@ -9,6 +9,8 @@ robots: noindex, nofollow
 
 *10 décembre 2026, après 1.12.0 et la fusion du playground et du serveur MCP en un seul serveur d'exemple. Document interne, franc par choix. Il sert à choisir l'orientation du projet. Il remplace l'[analyse de début décembre](done/analyse-strategique-2026-12.md) (archivée) et complète la [stratégie du 9 décembre](strategy.md), qui garde ses trois paris, son gel et la [feuille de route](index.md). Le marché vient de recherches faites le 10 décembre 2026 ; ce qui n'a pas pu être vérifié est marqué « non vérifié ».*
 
+*Suite : l'[analyse du 12 décembre 2026](analyse-strategique-2026-12-12.md), après 1.14.1 et Open Data Analytics. Ce document reste tel quel, comme historique.*
+
 **Échelle des notes**, partout dans ce document : **très bon**, **bon**, **moyen**, **mauvais**, **très mauvais**.
 
 ---
