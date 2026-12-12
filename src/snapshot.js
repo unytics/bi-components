@@ -93,11 +93,20 @@ export function cleanCss(css) {
     .replace(/(^|[^\w-])url\(\s*(?!['"]?\s*(?:data:|#))/gi, '$1blocked-url(');
 }
 
+// An email (options.email): its links (https only, no credentials) and its images by cid: of its own parts
+const HTTPS_LINK = /^https:\/\/[^\s/@]+(?:[/?#][^\s]*)?$/i;
+
 // One attribute, cleaned, or null when it is not kept
-function cleanAttribute(element, svg, rawName, rawValue) {
+function cleanAttribute(element, svg, rawName, rawValue, email = null) {
   const lower = rawName.toLowerCase();
   const value = decode(rawValue);
   let name;
+  if (email && !svg && element === 'img' && lower === 'src') {
+    return value.startsWith('cid:') && email.cids.has(value.slice(4)) ? ['src', value] : null;
+  }
+  if (email && !svg && element === 'a' && lower === 'href') {
+    return HTTPS_LINK.test(value.trim()) ? ['href', value.trim()] : null;
+  }
   if (GLOBAL_ATTRIBUTES.has(lower) || /^aria-[a-z-]+$/.test(lower)) {
     name = lower;
   }
@@ -169,9 +178,12 @@ function readAttributes(html, index) {
   }
 }
 
-// Untrusted HTML -> HTML made only of the allowlist (see the top of this file)
-export function sanitizeSnapshot(input) {
+// Untrusted HTML -> HTML made only of the allowlist (see the top of this file).
+// { email: { cids } }: the HTML of an email (src/outputs/email.js), sent by a frame for the Host to build its .eml:
+// links (<a href="https://...">) are kept, and images by cid: when the id is one of `cids`, its own parts.
+export function sanitizeSnapshot(input, { email = null } = {}) {
   const html = String(input ?? '');
+  const mail = email ? { cids: new Set(email.cids || []) } : null;
   const out = [];
   // Open elements: { name, written, svg, dropped }
   const stack = [];
@@ -251,11 +263,11 @@ export function sanitizeSnapshot(input) {
     else if (HTML_DROPPED.has(name)) {
       element.dropped = true;
     }
-    else if (HTML.has(name)) {
+    else if (HTML.has(name) || (mail && name === 'a')) {
       element.written = name;
     }
     // (any other HTML element: neither written nor dropped, its content is kept)
-    const kept = element.written ? attributes.map(([key, value]) => cleanAttribute(name, svg, key, value)).filter(Boolean) : [];
+    const kept = element.written ? attributes.map(([key, value]) => cleanAttribute(name, svg, key, value, mail)).filter(Boolean) : [];
     if (name === 'img' && !kept.some(([key]) => key === 'src')) {
       element.written = undefined;  // an image without a data: image is nothing
     }

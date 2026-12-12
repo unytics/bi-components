@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monthly sales in Slack · BI Components</title>
+  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
+  <meta name="bi-components-outputs" content="always">
+  <link rel="stylesheet" href="../../../src/layout.css">
+  <meta name="bi-components-libraries" content="../../../assets/bi-components/9ebc0bed75d0/">
+</head>
+<body>
+
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://unytics.io/bi-components/examples/code/outputs-slack/" source="https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/slack" examples="../../">
+    <h1>Monthly sales in Slack</h1>
+    <p>
+      Block Kit blocks for a Slack app (a bot): the key figures as fields, two native charts and a table block. No image: Slack draws everything.
+      <br><a href="../../playground/?c=outputs-slack">Open in the playground</a> · <a href="https://unytics.io/bi-components/guides/outputs/">Guide</a> · <a href="../">Every output</a> · <a href="../../">All examples</a>
+    </p>
+  </example-bar>
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The page is a dashboard, answered by DuckDB-WASM in your browser. The output tags below it say what each channel gets.</p>
+    <img src="../../../assets/diagrams/outputs.svg" alt="">
+    <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Open the <b>Slack</b> tab: an approximate mock-up of the message.</li>
+      <li>Download <b>slack.json</b> and paste it in the Block Kit Builder.</li>
+      <li>The charts of Slack are experimental: their blocks follow the documentation of Slack, their rendering is not verified yet.</li>
+    </ol>
+  </template>
+
+  <!-- Data: the sample orders and their measures, in DuckDB-WASM -->
+  <source-table name="orders" url="../../data/orders.csv" date-column="date" measures-file="../../data/measures.json"></source-table>
+
+  <!-- --8<-- [start:dashboard] -->
+<period-filter max="2026-12-01" default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+</bi-row>
+<bi-row id="charts">
+  <bar-chart id="channels" title="Revenue by channel" measure="revenue" by="channel" sort-by="revenue"></bar-chart>
+  <line-chart id="daily" title="Revenue by day" measure="revenue" time="day"></line-chart>
+</bi-row>
+<data-table id="countries" title="Detail by country" by="country" measure="revenue, orders" sort-by="revenue"></data-table>
+
+<output-slack title="Monthly sales" include="#kpis, #charts, #countries"></output-slack>
+  <!-- --8<-- [end:dashboard] -->
+
+  <script src="../../../assets/bi-components/9ebc0bed75d0/bi-components.js" type="module"></script>
+  <script src="../../example-bar.js?v=ace7c6ae8a" defer></script>
+</body>
+</html>

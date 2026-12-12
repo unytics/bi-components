@@ -9,6 +9,10 @@
 // A case is checked on the queries its dashboard sends, never on the text of its HTML: two dashboards that
 // ask the engine the same thing are the same answer, whatever their tags and attributes. See docs/reference/evals.md.
 import { extractHtml } from './conversation.js';
+import { parseTree } from './outputs/tree.js';
+import { checkOutputs } from './outputs/check.js';
+import { KINDS } from './outputs/kinds.js';
+import { readOutputs, selection, selected } from './outputs/select.js';
 
 // About four characters per token in English for an LLM tokenizer: an estimate, the same for every model.
 export const CHARS_PER_TOKEN = 4;
@@ -151,6 +155,48 @@ export function scoreQueries(expect = {}, specs = [], context = {}) {
   return { score, expected };
 }
 
+// The fields an expected output may give (expect.outputs): its kind, the kinds of the files an email attaches,
+// the tags it must leave out.
+export const OUTPUT_FIELDS = ['kind', 'attach', 'without'];
+
+// Every expected output against the output tags of the page, read from its HTML (an output is never rendered by
+// the eval): each scores the share of its checks that pass. The checks: the output is declared, the validator
+// finds no error in it (a component the channel refuses, a selector that selects nothing...), each kind of `attach`
+// is attached, each tag of `without` is left out of what it takes.
+export function scoreOutputs(expect = {}, html = '') {
+  const wanted = expect.outputs || [];
+  if (!wanted.length) {
+    return { score: 1, expected: [] };
+  }
+  const root = parseTree(String(html ?? ''));
+  const outputs = readOutputs(root);
+  const problems = checkOutputs(root).filter((problem) => problem.level === 'error');
+  const expected = wanted.map((item) => {
+    const attach = list(item.attach ?? []);
+    const without = list(item.without ?? []);
+    const checks = ['declared', 'accepted', ...attach.map((kind) => `attach ${kind}`), ...without.map((tag) => `without ${tag}`)];
+    const label = [`output ${item.kind}`, ...(attach.length ? [`attach ${attach.join(', ')}`] : []), ...(without.length ? [`without ${without.join(', ')}`] : [])].join(' ');
+    let best = { score: 0, missed: checks };
+    for (const output of outputs.filter((current) => current.kind === item.kind)) {
+      const missed = [];
+      if (problems.some((problem) => problem.output === output.name)) {
+        missed.push('accepted');
+      }
+      const ids = String(output.attrs.attach ?? '').split(/[\s,]+/).filter((word) => word.startsWith('#')).map((word) => word.slice(1));
+      const attached = new Set(outputs.filter((current) => current.id && ids.includes(current.id)).map((current) => current.kind));
+      missed.push(...attach.filter((kind) => !attached.has(kind)).map((kind) => `attach ${kind}`));
+      const taken = new Set(Array.from(selected(selection(root, output).nodes, output)).map((node) => node.tag));
+      missed.push(...without.filter((tag) => taken.has(tag)).map((tag) => `without ${tag}`));
+      const score = (checks.length - missed.length) / checks.length;
+      if (score > best.score) {
+        best = { score, missed };
+      }
+    }
+    return { label: item.label || label, ...best };
+  });
+  return { score: expected.reduce((total, item) => total + item.score, 0) / expected.length, expected };
+}
+
 // "revenue by country, compare yoy": an expected query in a few words, for the reports
 export function describeExpected(expected) {
   const parts = [list(expected.measures ?? []).join(', ') || '(any measure)'];
@@ -183,6 +229,19 @@ export function checkCase(testCase) {
   if (!Array.isArray(queries) || !queries.length) {
     problems.push(`${where}: expect.queries is a list of the queries a right answer sends`);
   }
+  const outputs = testCase.expect?.outputs;
+  if (outputs !== undefined && (!Array.isArray(outputs) || !outputs.length)) {
+    problems.push(`${where}: expect.outputs is a list of the outputs a right answer declares`);
+  }
+  for (const [index, item] of (Array.isArray(outputs) ? outputs : []).entries()) {
+    const unknown = Object.keys(item || {}).filter((key) => !OUTPUT_FIELDS.includes(key) && key !== 'label');
+    if (unknown.length) {
+      problems.push(`${where}, expected output ${index + 1}: unknown field ${unknown.join(', ')}. The fields are: ${OUTPUT_FIELDS.join(', ')}`);
+    }
+    if (!KINDS.includes(item?.kind)) {
+      problems.push(`${where}, expected output ${index + 1}: kind is one of ${KINDS.join(', ')}`);
+    }
+  }
   for (const [index, item] of (Array.isArray(queries) ? queries : []).entries()) {
     for (const alternative of item?.anyOf || [item]) {
       const unknown = Object.keys(alternative || {}).filter((key) => !EXPECT_FIELDS.includes(key) && key !== 'label' && key !== 'anyOf');
@@ -200,7 +259,11 @@ export function checkCase(testCase) {
 // The line of a case in the results. `rendered`: false when the dashboard was not rendered (no correctness then).
 // `answerError`: why there is no answer (the command failed).
 export function caseResult({ testCase, html, prompt, answer, validation, queries = [], refused = [], renderErrors = [], dataRange = null, rendered = true, answerError = null }) {
-  const { score, expected } = scoreQueries(testCase.expect, queries, { dataRange });
+  const byQueries = scoreQueries(testCase.expect, queries, { dataRange });
+  const byOutputs = scoreOutputs(testCase.expect, html);
+  // One mean over the expected queries and outputs: a case with no expected output scores as before
+  const expected = [...byQueries.expected, ...byOutputs.expected];
+  const score = expected.length ? expected.reduce((total, item) => total + item.score, 0) / expected.length : 1;
   const scored = rendered || !html;  // a case with no answer scores 0, rendered or not
   return {
     id: testCase.id,
@@ -275,7 +338,7 @@ export function markdownTable(total, results) {
       ...Object.entries(total.by_level).map(([level, figures]) => line(level, figures)),
     ]),
     '',
-    'Valid: no validator error. Correct: every expected query sent. Correctness: the mean share of the expected queries found, partial matches counted. Tokens: the characters divided by 4, an estimate.',
+    'Valid: no validator error. Correct: every expected query sent (and every expected output declared). Correctness: the mean share of the expected queries and outputs found, partial matches counted. Tokens: the characters divided by 4, an estimate.',
     '',
     ...head('llrl', [
       ['Case', 'Valid', 'Correctness', 'Missed'],

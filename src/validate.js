@@ -20,6 +20,8 @@ import { checkSeriesOptions, parseAnnotations, parseAxis, parseColors, parseRefe
 import { chartQuery, checkChartAttributes } from './components/chart_shapes.js';
 import { extractViews, viewProblems } from './views.js';
 import { isPageTag } from './page_tags.js';
+import { checkOutputs } from './outputs/check.js';
+import { parseTree } from './outputs/tree.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -28,7 +30,7 @@ const listModes = (modes) => (modes.length ? modes.map((mode) => MODE_NAMES[mode
 
 // Never reported, even when close to an attribute of the component (`id` and `by`). The second half is IGNORED_ATTRIBUTES of
 // src/components/render_guard.js (tests/validate.test.mjs fails when the two differ); `param-*` goes to the server.
-const ALWAYS_ACCEPTED = /^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex)$/;
+const ALWAYS_ACCEPTED = /^(data-|aria-|param-)|^(class|style|id|hidden|slot|role|tabindex|for)$/;
 
 // What a sandboxed frame may not load: its Content Security Policy has no network (buildCsp in
 // src/connectors/host-bridge.js). `data:` and `blob:` addresses, and anchors, stay inside the frame.
@@ -489,6 +491,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const pageFilters = [];  // the offsets and names of the <period-filter>, <value-filter> and <option-filter>
   let frozenData = 0;
   let components = 0;
+  let outputTags = 0;
   let unknownTags = 0;
 
   for (const element of scanHtml(text, { rawText, count: [ROW] })) {
@@ -548,6 +551,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
       continue;
     }
     components += 1;
+    outputTags += tag.kind === 'output' ? 1 : 0;
     periodFilter ||= name === 'period-filter';
     if (sandbox && tag.kind === 'source' && !(viewsTaken && tag.sandbox === 'engine')) {
       const unless = tag.sandbox === 'engine' ? ', unless the engine takes views (views in its capabilities)' : '';
@@ -691,7 +695,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
           error('invalid-value', at, name, attribute, exception.message);
         }
       }
-      if (current === 'link') {
+      if (current === 'link' && tag.kind !== 'output') {
         checkLink(name, attribute, value, attrs, at);
       }
       if (definition.type === 'measure' && oneMeasure && splitList(value).length > 1) {
@@ -970,6 +974,14 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   }
     if (!components && !unknownTags) {
     warning('no-component', 0, null, null, `The document has no component. A dashboard is HTML with tags such as ${currentTags.slice(0, 3).map((current) => `<${current}>`).join(', ')}.`);
+  }
+
+  // The outputs (src/outputs/check.js): where their tags are, what they take, what each channel refuses or simplifies
+  if (outputTags || /\sfor\s*=/i.test(text)) {
+    for (const problem of checkOutputs(parseTree(text))) {
+      const entry = { code: problem.code, line: lineOf(problem.offset), ...(problem.tag ? { tag: problem.tag } : {}), ...(problem.attribute ? { attribute: problem.attribute } : {}), message: problem.message, ...(problem.output ? { output: problem.output } : {}) };
+      (problem.level === 'error' ? errors : warnings).push(entry);
+    }
   }
 
   const byLine = (a, b) => a.line - b.line;

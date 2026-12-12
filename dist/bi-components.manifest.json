@@ -2129,6 +2129,220 @@
           "description": "The height from which the table scrolls, under a fixed header."
         }
       }
+    },
+    "output-email": {
+      "kind": "output",
+      "summary": "An email: key figures and tables as text, charts as images, files of other outputs attached.",
+      "example": "<output-email include=\"#kpis, #trend\" subject=\"Weekly sales · {period}\" attach=\"#data\"></output-email>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "subject": {
+          "type": "text",
+          "description": "The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure."
+        },
+        "preheader": {
+          "type": "text",
+          "description": "The text a mailbox shows after the subject: the selection by default."
+        },
+        "attach": {
+          "type": "text",
+          "description": "The #ids of <output-xlsx> and <output-png> to attach: attach=\"#data, #chart\"."
+        }
+      }
+    },
+    "output-teams": {
+      "kind": "output",
+      "summary": "A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws.",
+      "example": "<output-teams include=\"#kpis, #countries\"></output-teams>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        }
+      }
+    },
+    "output-slack": {
+      "kind": "output",
+      "summary": "A Slack message for a bot (Block Kit), with the charts and tables Slack draws.",
+      "example": "<output-slack include=\"#kpis, #countries\"></output-slack>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "text": {
+          "type": "text",
+          "description": "The notification text: the title and the first key figure by default."
+        }
+      }
+    },
+    "output-chat": {
+      "kind": "output",
+      "summary": "A Google Chat card: key figures, charts as text bars, tables as grids.",
+      "example": "<output-chat include=\"#kpis, #countries\"></output-chat>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        }
+      }
+    },
+    "output-xlsx": {
+      "kind": "output",
+      "summary": "An Excel file: a sheet per chart or table (every row), key figures, and an About sheet.",
+      "example": "<output-xlsx id=\"data\" include=\"#countries, #detail\" file-name=\"weekly-sales\"></output-xlsx>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "file-name": {
+          "type": "text",
+          "description": "The name of the file, without extension: the title by default."
+        }
+      }
+    },
+    "output-png": {
+      "kind": "output",
+      "summary": "A PNG image per chart.",
+      "example": "<output-png id=\"chart\" include=\"#countries\" width=\"1200\"></output-png>",
+      "attributes": {
+        "include": {
+          "type": "text",
+          "description": "What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: \"#detail bar-chart\"), in the order of the page. Without it, the whole page."
+        },
+        "title": {
+          "type": "text",
+          "description": "The heading of the card or mail, the name of the file: the first <h1> by default."
+        },
+        "link": {
+          "type": "url",
+          "description": "The https address of \"Open the dashboard\". No button without it (the render may give it)."
+        },
+        "max-rows": {
+          "type": "integer",
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+        },
+        "lang": {
+          "type": "text",
+          "description": "The language of its texts and formats (en, fr): the lang of the page by default."
+        },
+        "timezone": {
+          "type": "text",
+          "description": "The IANA time zone of today, of the period and of \"Data at\" (UTC by default)."
+        },
+        "file-name": {
+          "type": "text",
+          "description": "The name of the file, without extension: the title by default."
+        },
+        "width": {
+          "type": "integer",
+          "description": "The width of the image in pixels, 300 to 2000 (1200)."
+        }
+      }
     }
   }
 }

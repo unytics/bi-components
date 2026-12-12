@@ -84,6 +84,34 @@
          <lastmod>2026-12-12</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-chat/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-complete/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-email/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-png/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-slack/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-teams/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/examples/code/outputs-xlsx/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/examples/code/react-sandbox/</loc>
          <lastmod>2026-12-12</lastmod>
     </url>
@@ -144,6 +172,10 @@
          <lastmod>2026-12-12</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/examples/outputs/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/guides/</loc>
          <lastmod>2026-12-12</lastmod>
     </url>
@@ -192,6 +224,26 @@
          <lastmod>2026-12-12</lastmod>
     </url>
     <url>
+         <loc>https://unytics.io/bi-components/guides/outputs-email/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/outputs-google-chat/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/outputs-slack/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/outputs-teams/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/guides/outputs/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
          <loc>https://unytics.io/bi-components/guides/page-or-app/</loc>
          <lastmod>2026-12-12</lastmod>
     </url>
@@ -237,6 +289,10 @@
     </url>
     <url>
          <loc>https://unytics.io/bi-components/reference/mcp-server/</loc>
+         <lastmod>2026-12-12</lastmod>
+    </url>
+    <url>
+         <loc>https://unytics.io/bi-components/reference/outputs/</loc>
          <lastmod>2026-12-12</lastmod>
     </url>
     <url>

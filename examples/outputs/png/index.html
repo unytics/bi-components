@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A chart as a PNG image · BI Components</title>
+  <!-- The tab bar of the outputs, for one output too (two outputs or more show it without this line) -->
+  <meta name="bi-components-outputs" content="always">
+  <link rel="stylesheet" href="../../../src/layout.css">
+  <meta name="bi-components-libraries" content="../../../assets/bi-components/9ebc0bed75d0/">
+</head>
+<body>
+
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://unytics.io/bi-components/examples/code/outputs-png/" source="https://github.com/unytics/bi-components/tree/main/docs/examples/outputs/png" examples="../../">
+    <h1>A chart as a PNG image</h1>
+    <p>
+      One PNG file per chart, drawn by ECharts on the server (or in this page) at twice the pixels: for a slide, a wiki page or a message.
+      <br><a href="../../playground/?c=outputs-png">Open in the playground</a> · <a href="https://unytics.io/bi-components/guides/outputs/">Guide</a> · <a href="../">Every output</a> · <a href="../../">All examples</a>
+    </p>
+  </example-bar>
+  <template id="how-it-works">
+    <h2>How it works</h2>
+    <p>The page is a dashboard, answered by DuckDB-WASM in your browser. The output tags below it say what each channel gets.</p>
+    <img src="../../../assets/diagrams/outputs.svg" alt="">
+    <p>The tabs render each output from the answers of the page, with the same code as <code>bi-components render</code> on a server. Nothing is sent: a server sends what it renders.</p>
+    <p><b>Try it</b></p>
+    <ol>
+      <li>Open the <b>PNG</b> tab: the image, 1200 pixels wide.</li>
+      <li>Download the <b>.png</b>.</li>
+      <li>Add a chart to <code>include</code>: one more file.</li>
+    </ol>
+  </template>
+
+  <!-- Data: the sample orders and their measures, in DuckDB-WASM -->
+  <source-table name="orders" url="../../data/orders.csv" date-column="date" measures-file="../../data/measures.json"></source-table>
+
+  <!-- --8<-- [start:dashboard] -->
+<period-filter max="2026-12-01" default="last_month"></period-filter>
+<bar-chart id="countries" title="Revenue by country" measure="revenue" by="country" sort-by="revenue"></bar-chart>
+<line-chart id="daily" title="Revenue by day" measure="revenue, orders" time="day"></line-chart>
+
+<output-png include="#countries"></output-png>
+  <!-- --8<-- [end:dashboard] -->
+
+  <script src="../../../assets/bi-components/9ebc0bed75d0/bi-components.js" type="module"></script>
+  <script src="../../example-bar.js?v=ace7c6ae8a" defer></script>
+</body>
+</html>

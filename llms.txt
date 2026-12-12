@@ -24,6 +24,17 @@
 - [Open WebUI · 2 · B](https://unytics.io/bi-components/examples/code/open-webui/)
 - [Generative UI · 2 · A](https://unytics.io/bi-components/examples/generative-ui/)
 
+## Examples · One dashboard, every output
+
+- [All the outputs](https://unytics.io/bi-components/examples/outputs/)
+- [Every output · 1 · A](https://unytics.io/bi-components/examples/code/outputs-complete/)
+- [Email · 1 · A](https://unytics.io/bi-components/examples/code/outputs-email/)
+- [Teams · 1 · A](https://unytics.io/bi-components/examples/code/outputs-teams/)
+- [Slack · 1 · A](https://unytics.io/bi-components/examples/code/outputs-slack/)
+- [Google Chat · 1 · A](https://unytics.io/bi-components/examples/code/outputs-chat/)
+- [Excel · 1 · A](https://unytics.io/bi-components/examples/code/outputs-xlsx/)
+- [PNG · 1 · A](https://unytics.io/bi-components/examples/code/outputs-png/)
+
 ## Examples · By engine
 
 - [Conference proposals · 1 · A](https://unytics.io/bi-components/examples/conference-proposals/)
@@ -76,6 +87,14 @@
 - [Theme, layout, formats, language](https://unytics.io/bi-components/guides/customization/)
 - [Custom charts and scripts](https://unytics.io/bi-components/guides/custom-charts/)
 
+## Guides · In your apps · One dashboard, every output
+
+- [One dashboard, every output](https://unytics.io/bi-components/guides/outputs/)
+- [Slack](https://unytics.io/bi-components/guides/outputs-slack/)
+- [Microsoft Teams](https://unytics.io/bi-components/guides/outputs-teams/)
+- [Google Chat](https://unytics.io/bi-components/guides/outputs-google-chat/)
+- [Email](https://unytics.io/bi-components/guides/outputs-email/)
+
 ## Guides · Run it
 
 - [Security model](https://unytics.io/bi-components/guides/security/)
@@ -86,6 +105,7 @@
 - [Components](https://unytics.io/bi-components/components/)
 - [JavaScript API](https://unytics.io/bi-components/guides/api/)
 - [embedDashboard options](https://unytics.io/bi-components/reference/embed-dashboard/)
+- [Outputs](https://unytics.io/bi-components/reference/outputs/)
 - [Query contract](https://unytics.io/bi-components/reference/query-contract/)
 - [Cube, MetricFlow, dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/)
 - [Supabase](https://unytics.io/bi-components/reference/supabase/)

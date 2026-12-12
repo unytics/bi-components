@@ -1,7 +1,7 @@
 // Host application of the playground: owns the data, the state and the security rules.
 // The sandboxed iframe only receives HTML + BI Components, and talks through postMessage.
 
-import { embedDashboard, restrictFilters, validateTableSpec } from '../../assets/bi-components/96b76bba73b9/bi-components-host.js';  // built by `npm run build`
+import { embedDashboard, restrictFilters, validateTableSpec } from '../../assets/bi-components/9ebc0bed75d0/bi-components-host.js';  // built by `npm run build`
 import * as engine from './mock_semantic_backend.js';
 import { PRESETS } from './presets.js';
 

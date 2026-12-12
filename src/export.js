@@ -14,7 +14,10 @@ export const PNG = 'image/png';
 // The content of an Excel download is the table as JSON, { columns, rows }: whoever saves builds the file
 // (in a sandboxed frame, the Host: it never takes a ZIP from the frame)
 export const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-export const EXTENSIONS = { [CSV]: 'csv', [PNG]: 'png', [XLSX]: 'xlsx' };
+// The outputs of a page (src/outputs/): a card as JSON, an email as a message the Host builds (host-bridge.js)
+export const JSON_TYPE = 'application/json';
+export const EML = 'message/rfc822';
+export const EXTENSIONS = { [CSV]: 'csv', [PNG]: 'png', [XLSX]: 'xlsx', [JSON_TYPE]: 'json', [EML]: 'eml' };
 
 // A text cell starting with one of these is run as a formula by a spreadsheet: `=HYPERLINK(...)` in the
 // data would send the row it sits in to another server when the file is opened (CSV injection).
@@ -187,7 +190,10 @@ export function pngBytes(dataUrl) {
 // table as JSON (toTable), which is built here. Returns a promise: an Excel file takes a moment to compress.
 export async function saveFile({ name, type, content }, doc = globalThis.document) {
   let bytes = null;
-  if (type === PNG) {
+  if (content instanceof Uint8Array) {
+    bytes = content;  // a file already built (an email, by the Host; an output of the page)
+  }
+  else if (type === PNG) {
     bytes = pngBytes(content);
     if (!bytes) {
       throw new Error('Not a PNG image');

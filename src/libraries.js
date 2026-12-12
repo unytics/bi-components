@@ -1,6 +1,7 @@
 // The libraries bi-components.js loads on demand, from its folder or the one the page gives (see librariesFolder):
-// ECharts when the first chart renders, SSF when a score card has a spreadsheet format ('#,##0.0,"k"'). A page
-// with only score cards and tables never downloads ECharts.
+// ECharts when the first chart renders, SSF when a score card has a spreadsheet format ('#,##0.0,"k"'), the tabs of
+// the outputs when a page declares two outputs or more. A page with only score cards and tables never downloads
+// ECharts.
 //
 //   dist/bi-components.js   the components
 //   dist/echarts.js         Apache ECharts, whole, as a classic script: window.echarts
@@ -18,6 +19,9 @@
 export const LIBRARIES = Object.freeze({
   echarts: Object.freeze({ file: 'echarts.js', global: 'echarts', uses: 'init', cdn: 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js' }),
   ssf: Object.freeze({ file: 'ssf.js', global: 'SSF', uses: 'format', cdn: 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js' }),
+  // The tabs of the outputs (src/outputs/ui.js), for a page with two outputs or more: built from src/, at the version
+  // of the package (`own`: not a dependency)
+  outputs: Object.freeze({ file: 'bi-components-outputs.js', global: 'BIComponentsOutputs', uses: 'mountOutputs', cdn: 'https://cdn.jsdelivr.net/npm/bi-components@1.14.1/dist/bi-components-outputs.js', own: true }),
 });
 
 // The library on the window, or null: window.echarts of a page that loaded ECharts itself, not <div id="echarts">

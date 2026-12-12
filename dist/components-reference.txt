@@ -225,3 +225,39 @@ Shared attributes: title, format, max-height.
 <table-columns table="orders"></table-columns>
 <table-columns>: Static page: the columns of a table and their types.
 Shared attributes: table, title, format, max-height.
+
+## Outputs
+
+One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.
+Every output tag takes:
+- include: What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page.
+- title: The heading of the card or mail, the name of the file: the first <h1> by default.
+- link: The https address of "Open the dashboard". No button without it (the render may give it).
+- max-rows: The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default).
+- lang: The language of its texts and formats (en, fr): the lang of the page by default.
+- timezone: The IANA time zone of today, of the period and of "Data at" (UTC by default).
+
+<output-email include="#kpis, #trend" subject="Weekly sales · {period}" attach="#data"></output-email>
+<output-email>: An email: key figures and tables as text, charts as images, files of other outputs attached.
+- subject: The subject: the title by default. {period}, {as_of} and {title} are replaced; never a figure.
+- preheader: The text a mailbox shows after the subject: the selection by default.
+- attach: The #ids of <output-xlsx> and <output-png> to attach: attach="#data, #chart".
+
+<output-teams include="#kpis, #countries"></output-teams>
+<output-teams>: A Microsoft Teams card (Adaptive Card 1.5), with the charts Teams draws.
+
+<output-slack include="#kpis, #countries"></output-slack>
+<output-slack>: A Slack message for a bot (Block Kit), with the charts and tables Slack draws.
+- text: The notification text: the title and the first key figure by default.
+
+<output-chat include="#kpis, #countries"></output-chat>
+<output-chat>: A Google Chat card: key figures, charts as text bars, tables as grids.
+
+<output-xlsx id="data" include="#countries, #detail" file-name="weekly-sales"></output-xlsx>
+<output-xlsx>: An Excel file: a sheet per chart or table (every row), key figures, and an About sheet.
+- file-name: The name of the file, without extension: the title by default.
+
+<output-png id="chart" include="#countries" width="1200"></output-png>
+<output-png>: A PNG image per chart.
+- file-name: The name of the file, without extension: the title by default.
+- width: The width of the image in pixels, 300 to 2000 (1200).
