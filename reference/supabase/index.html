@@ -3824,7 +3824,7 @@ npx<span class="w"> </span>bi-components<span class="w"> </span>check-supabase<s
 <ol>
 <li>A free project, with the Data API on, "automatically expose new tables" off and "enable RLS on new tables" on.</li>
 <li>Authentication &gt; Sign In / Providers: "Allow new users to sign up" off. The workflow creates the two accounts.</li>
-<li>Four repository secrets: <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code> (the publishable key), <code>SUPABASE_SERVICE_ROLE_KEY</code> (the secret key), <code>SUPABASE_DB_URL</code> (the session pooler, port 5432, user <code>postgres.&lt;ref&gt;</code>). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.</li>
+<li>Four secrets: <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> (the publishable key) in the repository; <code>SUPABASE_SERVICE_ROLE_KEY</code> (the secret key) and <code>SUPABASE_DB_URL</code> (the session pooler, port 5432, user <code>postgres.&lt;ref&gt;</code>) in the GitHub environment <code>live-tests</code>, which only <code>main</code> may use. Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.</li>
 <li>After the first run of <code>install.sql</code>: Project Settings &gt; Data API &gt; Exposed schemas: add <code>bi</code>.</li>
 </ol>
 

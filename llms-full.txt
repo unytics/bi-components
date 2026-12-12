@@ -8007,7 +8007,7 @@ What the maintainer set up once:
 
 1. A free project, with the Data API on, "automatically expose new tables" off and "enable RLS on new tables" on.
 2. Authentication > Sign In / Providers: "Allow new users to sign up" off. The workflow creates the two accounts.
-3. Four repository secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the publishable key), `SUPABASE_SERVICE_ROLE_KEY` (the secret key), `SUPABASE_DB_URL` (the session pooler, port 5432, user `postgres.<ref>`). Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.
+3. Four secrets: `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the publishable key) in the repository; `SUPABASE_SERVICE_ROLE_KEY` (the secret key) and `SUPABASE_DB_URL` (the session pooler, port 5432, user `postgres.<ref>`) in the GitHub environment `live-tests`, which only `main` may use. Each job of the workflow gets only the ones it needs; the page gets only the URL and the publishable key.
 4. After the first run of `install.sql`: Project Settings > Data API > Exposed schemas: add `bi`.
 
 ---
