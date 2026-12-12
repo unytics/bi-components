@@ -1,0 +1,4821 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+      
+      
+      
+        <link rel="canonical" href="https://unytics.io/bi-components/todo/outputs/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/bi_components_logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Outputs (specification) - BI Components</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta name="robots" content="noindex, nofollow">
+  
+  
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BI Components">
+  <meta property="og:title" content="Outputs (specification) · BI Components">
+  <meta property="og:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta property="og:url" content="https://unytics.io/bi-components/todo/outputs/">
+  <meta property="og:image" content="https://unytics.io/bi-components/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Outputs (specification) · BI Components">
+  <meta name="twitter:description" content="Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine.">
+  <meta name="twitter:image" content="https://unytics.io/bi-components/assets/social.png">
+
+  
+  
+  <script async src="https://plausible.io/js/pa-YHunZhK65WvaJpQXfwUD_.js"></script>
+  <script>window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()</script>
+  
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#outputs-one-dashboard-every-output" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="BI Components" class="md-header__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            BI Components
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Outputs (specification)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guides/" class="md-tabs__link">
+          
+  
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../components/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../compare/" class="md-tabs__link">
+          
+  
+  
+  Compare
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="BI Components" class="md-nav__button md-logo" aria-label="BI Components" data-md-component="logo">
+      
+  <img src="../../assets/bi_components_logo_dark.svg" alt="logo">
+
+    </a>
+    BI Components
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/unytics/bi-components" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    unytics/bi-components
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/assemble/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assemble yours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Playground · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/sales-dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales dashboard · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/sales-dashboard-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales dashboard · 2 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/metrics-explorer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metrics explorer · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In a conversation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In a conversation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4_1" id="__nav_2_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude, ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Claude, ChatGPT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/guides/claude-chatgpt/#1-connect-a-client" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP App · 3 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/reference/claude-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude artifact · 3 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4_2" id="__nav_2_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your own chat
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_2_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Your own chat
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/ai-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI SDK · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/open-webui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open WebUI · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI · 2 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A complete app
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    A complete app
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://opendata.unytics.io" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open Data Analytics · 2 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    By engine
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    By engine
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/conference-proposals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conference proposals · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/sandbox-semantic-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named measures · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/sandbox-direct-queries/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Direct SQL · 2 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/fastapi-direct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI · 1 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/fastapi-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube · 1 · C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/cube/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube · 1 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/cube-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube · 2 · C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase · 1 · C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/supabase-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase · 2 · C
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    By front
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    By front
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/react-static/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/react-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/vue-static/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vue · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/vue-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vue · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/svelte-static/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Svelte · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/svelte-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Svelte · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/docusaurus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docusaurus · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://unytics.io/bi-components/reference/frameworks/#mkdocs" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MkDocs · 1 · A
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/code/streamlit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streamlit · 2 · B
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who writes the tags?
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Who writes the tags?
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/page-or-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1 · Your page or app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-in-your-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2 · A model in your app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/claude-chatgpt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3 · Claude and ChatGPT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who answers the queries?
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Who answers the queries?
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/on-a-file/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A · On a file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/your-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    B · Your server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C · Semantic layers and hosted engines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/measures-and-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measures and SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative AI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your apps
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    In your apps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/in-your-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    In your app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/customization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theme, layout, formats, language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/custom-charts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom charts and scripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run it
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Run it
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JavaScript API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/embed-dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    embedDashboard options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/query-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/semantic-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cube, MetricFlow, dbt Semantic Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/supabase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supabase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/write-a-connector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a connector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards written by a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/claude-artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Claude artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/generative-ui-catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI catalogs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/evals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluations and observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/frameworks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    React, Vue, Svelte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python, FastAPI, Streamlit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/security-controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Many apps, one engine (detail)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Compare
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    When to use something else
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/build-it-yourself/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building it yourself, or a chart from the model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/assistants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI in the conversation: Claude, ChatGPT, agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/generative-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative UI frameworks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/bi-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BI tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/reports-as-code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports as code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/embedded-analytics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedded analytics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-in-one-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. In one page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-goals-and-non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Goals and non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-the-tags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The tags
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-validation-passes-simplified-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Validation: passes, simplified, refused
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-per-output-mapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Per-output mapping
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-limits-per-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Limits per output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-rendering-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Rendering pipeline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-python-the-renderer-inside-the-wheel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Python: the renderer inside the wheel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-safety-and-accessibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Safety and accessibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Downloads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-browser-and-playground" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Browser and playground
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-examples-to-add" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Examples to add
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-docs-and-tag-surfaces-to-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Docs and tag surfaces to change
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. Risks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16-open-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        16. Open decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17-step-plan-one-pr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        17. Step plan (one PR)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="outputs-one-dashboard-every-output">Outputs: one dashboard, every output<a class="headerlink" href="#outputs-one-dashboard-every-output" title="Permanent link">¶</a></h1>
+<p><em>Specification, 12 December 2026, written on <code>main</code> (47c386e). No code yet. It turns the research note « Une boucle, plusieurs sorties » (private) and the decisions the maintainer took on it into what the PR builds. Decisions already taken are stated as such; what is still open is in <a href="#16-open-decisions">§16</a>. Items marked <strong>(unverified)</strong> were not checked against a running client or an official page on that date.</em></p>
+<p><strong>Status: a deliberate choice outside the three moves.</strong> The <a href="../analyse-strategique-2026-12-12/">strategic analysis of 12 December 2026</a> names three next moves (measure ChatGPT and tags against free code, one server, the reference loop in Open Data Analytics). Outputs are none of them. They are taken on purpose, because the first customer needs scheduled reports in its chat tools and in email, and because they make the position concrete: the same tags, written once by a person or a model, answered by any engine, read in a browser, a mailbox, Teams, Slack or Google Chat. The title stays <strong>« Dashboards as code. Any client writes them, any engine answers them. »</strong>; the docs gain a section <strong>« One dashboard, every output »</strong>.</p>
+<h2 id="0-in-one-page">0. In one page<a class="headerlink" href="#0-in-one-page" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>One artifact.</strong> One HTML document holds the content once (key figures, charts, tables, text, <code>&lt;tab-group&gt;</code>), with <code>id</code>s. Below it, <strong>one output tag per channel</strong>: <code>&lt;output-email&gt;</code>, <code>&lt;output-teams&gt;</code>, <code>&lt;output-slack&gt;</code>, <code>&lt;output-chat&gt;</code> (Google Chat), and two file outputs, <code>&lt;output-xlsx&gt;</code> and <code>&lt;output-png&gt;</code>. <code>include="&lt;selector list&gt;"</code> says what an output takes (CSS-like, any element; absent: the whole document); <code>for="&lt;output&gt;"</code> marks a part of the document that belongs to some outputs only. Output tags draw nothing in the dashboard.</li>
+<li><strong>Rendered, never sent.</strong> BI Components turns the document and the answers of the engine into an email (HTML + PNG + attachments, as a <code>.eml</code>), an Adaptive Card, Block Kit blocks, a Google Chat card, an <code>.xlsx</code>, PNG files. Who receives it, when and with which secret is the host's (a <em>delivery</em>). The example server may send, behind secrets, never on the public demo.</li>
+<li><strong>Frozen selection.</strong> A static output has no controls: every filter, period and option takes its default, with "today" = the day of the render, and the selection is written in clear ("Week of 7 to 13 December 2026 · Channel: Web").</li>
+<li><strong>Queries run once.</strong> In a browser the page queries as usual; each output is rendered from the same answers. On a server: <code>bi-components render plan</code> lists the queries, the host runs them with its own credentials, <code>bi-components render</code> writes the outputs from the answers. Same code in both places: the translators are pure modules.</li>
+<li><strong>Python without Node.</strong> The Python package ships the renderer as a standalone executable inside platform wheels (Node single executable application, with the WebAssembly build of resvg), and exposes it as typed functions: <code>plan</code>, <code>render</code>, <code>render_with_engine</code>, with helpers that build a MIME message and a Graph <code>sendMail</code> body, without sending (<a href="#8-python-the-renderer-inside-the-wheel">§8</a>).</li>
+<li><strong>No browser on the server.</strong> Cards, email, XLSX and PNG never need one. Charts become PNG through the server-side SVG rendering of ECharts, then an SVG → PNG converter (resvg). PDF is not in this PR (<a href="#1-goals-and-non-goals">§1</a>).</li>
+<li><strong>The validator says, per output, what passes, what is simplified and what is refused</strong>, with the reason, before anything is sent.</li>
+<li><strong>In the browser and the playground</strong>: 0 or 1 output, the page is a normal dashboard; 2 or more, a tab bar at the top: Dashboard · Email · Teams · Slack · Chat · Excel · PNG (only those declared), each with its preview, its messages and its download.</li>
+<li><strong>One PR</strong>, built in steps (spec, core, playground, examples, docs, live checks), merged on main when green. Release to npm and PyPI after the maintainer approves.</li>
+</ul>
+<h2 id="1-goals-and-non-goals">1. Goals and non-goals<a class="headerlink" href="#1-goals-and-non-goals" title="Permanent link">¶</a></h2>
+<p><strong>Goals</strong></p>
+<ol>
+<li>A person or a model writes one document; it reads as a live dashboard and as every output declared in it.</li>
+<li>Every figure of an output is an answer of the engine at render time. No figure written in a card or a mail by a model.</li>
+<li>Each output is native to its channel: Teams draws its own charts (<code>Chart.*</code>), Slack its own (<code>data_visualization</code>) and its tables, Google Chat gets text and a button, email gets HTML tables and PNG images, Excel gets values.</li>
+<li>What a channel cannot show is said, before sending, by the validator: simplified (with what was done) or refused (with what to do).</li>
+<li>The browser preview and the server render give the same output from the same answers (one code path, pure functions).</li>
+<li>A Python host renders with <code>pip install bi-components</code> alone: the renderer (Node-based) is an executable inside the wheel; users never install Node. A Node host uses <code>bi-components render</code> from npm.</li>
+<li>Every output is readable without the images: alternative text listing the main values, fallback text on cards, a "Data at …" line.</li>
+</ol>
+<p><strong>Non-goals (this PR)</strong></p>
+<ul>
+<li><strong>Sending</strong>: schedules, recipients, channels, webhook URLs, bot tokens, mail credentials. The host's. The example server gets an optional send, configured by secrets, disabled on the public demo.</li>
+<li><strong>Threshold alerts</strong> (<code>&lt;alert-when&gt;</code> or similar): a later PR. The tag design leaves room for it (an output with a condition).</li>
+<li><strong>Interactive cards</strong> (buttons that answer, <code>Action.Execute</code>, Slack interactivity, Chat apps): read-only outputs only; the one action is "Open the dashboard" (a link).</li>
+<li><strong>Images in chat messages.</strong> No image of company figures at a public address, even signed. Teams and Slack draw natively; Google Chat gets text.</li>
+<li><strong>A per-recipient render</strong> (each store gets its figures): the host calls <code>render</code> once per scope with its own credentials. Nothing in the library.</li>
+<li><strong>Templates in cards</strong> (<code>${...}</code> of Adaptive Cards templating): later, if a layout the tags cannot say is asked for.</li>
+<li><strong>PDF (later).</strong> Not in this PR. The tags leave room for an <code>&lt;output-pdf&gt;</code> with the same <code>include</code>, <code>for</code> and <code>attach</code>. The note for later:<ul>
+<li><em>Reliability comes from rendering a static HTML first</em> (charts as inline SVG from the server-side rendering of ECharts, no script), then printing a finished page: most failures of headless PDF come from waiting for scripts and asynchronous rendering. The static HTML is the print path that exists (<code>print.js</code>, <code>snapshotHtml</code>, <code>sanitizeSnapshot</code>), produced in Node.</li>
+<li><em>Options</em>: headless Chromium in its own optional service (for example <a href="https://github.com/gotenberg/gotenberg">Gotenberg</a>, MIT, a Docker API around Chromium, v9), so neither the npm package nor the Python host carries a browser; or <a href="https://doc.courtbouillon.org/weasyprint/stable/">WeasyPrint</a> (Python, no browser; its documentation, version 70.0, calls flexbox support "works for simple use cases but is not deeply tested" and grid "works for simple cases, but has some limitations"; SVG rendered as vectors), lighter but different from the preview. A programmatic layout (pdfmake, Typst) would be a second layout to maintain.</li>
+<li>Meanwhile, a PDF of a dashboard is what exists: print from the browser (Ctrl+P, or the Host's print of a sandboxed frame).</li>
+</ul>
+</li>
+</ul>
+<p><strong>Consequence: no browser is needed anywhere on the server.</strong> PNG comes from ECharts SSR (SVG) converted to PNG; cards, email and XLSX are text and bytes written by pure modules.</p>
+<h2 id="2-the-tags">2. The tags<a class="headerlink" href="#2-the-tags" title="Permanent link">¶</a></h2>
+<h3 id="21-a-complete-example">2.1 A complete example<a class="headerlink" href="#21-a-complete-example" title="Permanent link">¶</a></h3>
+<p>The measures and dimensions are those of the examples (<code>docs/examples/data/measures.json</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Weekly sales<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">period-filter</span> <span class="na">default</span><span class="o">=</span><span class="s">"last_week"</span><span class="p">&gt;&lt;/</span><span class="nt">period-filter</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">value-filter</span> <span class="na">dimension</span><span class="o">=</span><span class="s">"channel"</span> <span class="na">default</span><span class="o">=</span><span class="s">"Web"</span><span class="p">&gt;&lt;/</span><span class="nt">value-filter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"kpis"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Key figures<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">bi-row</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"orders"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">score-card</span> <span class="na">measure</span><span class="o">=</span><span class="s">"avg_order_value"</span> <span class="na">compare</span><span class="o">=</span><span class="s">"previous"</span><span class="p">&gt;&lt;/</span><span class="nt">score-card</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">bi-row</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Web orders made <span class="p">&lt;</span><span class="nt">inline-value</span> <span class="na">measure</span><span class="o">=</span><span class="s">"web_share"</span><span class="p">&gt;&lt;/</span><span class="nt">inline-value</span><span class="p">&gt;</span> of revenue.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">tab-group</span> <span class="na">id</span><span class="o">=</span><span class="s">"detail"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"by-country"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>By country<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">bar-chart</span> <span class="na">id</span><span class="o">=</span><span class="s">"countries"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue"</span> <span class="na">by</span><span class="o">=</span><span class="s">"country"</span> <span class="na">horizontal</span> <span class="na">limit</span><span class="o">=</span><span class="s">"5"</span><span class="p">&gt;&lt;/</span><span class="nt">bar-chart</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"trend"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Day by day<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">line-chart</span> <span class="na">id</span><span class="o">=</span><span class="s">"daily"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders"</span> <span class="na">time</span><span class="o">=</span><span class="s">"day"</span><span class="p">&gt;&lt;/</span><span class="nt">line-chart</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">tab-group</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"annex"</span> <span class="na">for</span><span class="o">=</span><span class="s">"xlsx"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Detail by category and channel<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">data-table</span> <span class="na">id</span><span class="o">=</span><span class="s">"detail-table"</span> <span class="na">by</span><span class="o">=</span><span class="s">"category, channel"</span> <span class="na">measure</span><span class="o">=</span><span class="s">"revenue, orders"</span> <span class="na">limit</span><span class="o">=</span><span class="s">"200"</span><span class="p">&gt;&lt;/</span><span class="nt">data-table</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">output-xlsx</span> <span class="na">id</span><span class="o">=</span><span class="s">"data"</span> <span class="na">include</span><span class="o">=</span><span class="s">"#countries, #daily, #detail-table"</span> <span class="na">file-name</span><span class="o">=</span><span class="s">"weekly-sales"</span><span class="p">&gt;&lt;/</span><span class="nt">output-xlsx</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-png</span> <span class="na">id</span><span class="o">=</span><span class="s">"chart"</span> <span class="na">include</span><span class="o">=</span><span class="s">"#countries"</span><span class="p">&gt;&lt;/</span><span class="nt">output-png</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-email</span> <span class="na">subject</span><span class="o">=</span><span class="s">"Weekly sales"</span> <span class="na">include</span><span class="o">=</span><span class="s">"#kpis, #detail"</span> <span class="na">attach</span><span class="o">=</span><span class="s">"#data, #chart"</span><span class="p">&gt;&lt;/</span><span class="nt">output-email</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-teams</span> <span class="na">include</span><span class="o">=</span><span class="s">"#kpis, #countries"</span><span class="p">&gt;&lt;/</span><span class="nt">output-teams</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-slack</span> <span class="na">include</span><span class="o">=</span><span class="s">"#kpis, #countries"</span><span class="p">&gt;&lt;/</span><span class="nt">output-slack</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">output-chat</span> <span class="na">include</span><span class="o">=</span><span class="s">"#kpis, #countries"</span><span class="p">&gt;&lt;/</span><span class="nt">output-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>What each output gets, sent on Monday 14 December 2026:</p>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard</td>
+<td>Everything except <code>#annex</code> (<code>for="xlsx"</code>), with live filters.</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Title, "Week of 7 to 13 December 2026 · Channel: Web", three key figures, the sentence, the two sections of the tab group one below the other (a PNG each), a button "Open the dashboard"; <code>weekly-sales.xlsx</code> and <code>countries.png</code> attached.</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>An Adaptive Card: three key figures in a <code>ColumnSet</code>, a <code>Chart.HorizontalBar</code> of five bars, the selection line, "Open the dashboard".</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td>Blocks: <code>header</code>, a <code>section</code> with three <code>fields</code>, a <code>data_visualization</code> bar chart (vertical, see §5), the selection as <code>context</code>, a button.</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td>A Cards v2 card: three <code>decoratedText</code> in <code>columns</code>, five text bars <code>▇▇▇▇▇▇ 412 k€</code>, a button.</td>
+</tr>
+<tr>
+<td>Excel</td>
+<td><code>weekly-sales.xlsx</code>: a sheet per selected component (Countries, Daily, Detail), plus an "About" sheet.</td>
+</tr>
+<tr>
+<td>PNG</td>
+<td><code>countries.png</code>: the bar chart, 1200 px wide (600 px at 2×).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-attributes">2.2 Attributes<a class="headerlink" href="#22-attributes" title="Permanent link">¶</a></h3>
+<p>Shared by every <code>&lt;output-*&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Type</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>name</td>
+<td>none; required when two outputs of one kind exist, or when another output attaches it</td>
+<td>Referenced by <code>attach</code> and <code>for</code>.</td>
+</tr>
+<tr>
+<td><code>include</code></td>
+<td>selector list (<a href="#3-selection">§3</a>)</td>
+<td>the whole document</td>
+<td>What the output takes, in document order.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>text</td>
+<td>the first <code>&lt;h1&gt;</code> of the selection, else of the document, else <code>&lt;title&gt;</code></td>
+<td>Heading of the card or mail, name of the file.</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>https URL</td>
+<td>none; the host can give it at render time (<code>--link</code>), which wins</td>
+<td>Target of "Open the dashboard". No button without it.</td>
+</tr>
+<tr>
+<td><code>max-rows</code></td>
+<td>integer</td>
+<td>per output (§6)</td>
+<td>Rows of each <code>&lt;data-table&gt;</code> in this output, capped by the channel limit.</td>
+</tr>
+<tr>
+<td><code>lang</code></td>
+<td>language tag</td>
+<td>the document's <code>lang</code>, else <code>en</code></td>
+<td>Texts and formats of this output (§2.3).</td>
+</tr>
+<tr>
+<td><code>timezone</code></td>
+<td>IANA zone</td>
+<td><code>--timezone</code> of the render, else UTC</td>
+<td>"Today", the period, "Data at" (§2.3).</td>
+</tr>
+</tbody>
+</table>
+<p>Per output:</p>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Attribute</th>
+<th>Type</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;output-email&gt;</code></td>
+<td><code>subject</code></td>
+<td>text</td>
+<td><code>title</code></td>
+<td>Subject line.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>preheader</code></td>
+<td>text</td>
+<td>the selection line</td>
+<td>The text a mailbox shows after the subject.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>attach</code></td>
+<td>list of <code>#id</code></td>
+<td>none</td>
+<td>File outputs (<code>&lt;output-xlsx&gt;</code>, <code>&lt;output-png&gt;</code>) attached to the mail. <strong>One form only</strong>: no shorthand such as <code>attach="xlsx"</code>. An id that names a non-file output, or no output, is an error.</td>
+</tr>
+<tr>
+<td><code>&lt;output-teams&gt;</code></td>
+<td>none</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>&lt;output-slack&gt;</code></td>
+<td><code>text</code></td>
+<td>text</td>
+<td><code>title</code> + first key figure</td>
+<td>The notification text (<code>text</code> of <code>chat.postMessage</code>, required by Slack with blocks).</td>
+</tr>
+<tr>
+<td><code>&lt;output-chat&gt;</code></td>
+<td>none</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>&lt;output-xlsx&gt;</code></td>
+<td><code>file-name</code></td>
+<td>text</td>
+<td><code>title</code></td>
+<td>Without extension; cleaned by <code>fileName</code> of <code>export.js</code>.</td>
+</tr>
+<tr>
+<td><code>&lt;output-png&gt;</code></td>
+<td><code>file-name</code></td>
+<td>text</td>
+<td>the chart's <code>id</code> or title</td>
+<td>One file per chart: <code>&lt;file-name&gt;.png</code>, or <code>&lt;file-name&gt;-&lt;n&gt;.png</code> for several.</td>
+</tr>
+<tr>
+<td></td>
+<td><code>width</code></td>
+<td>integer, 300 to 2000</td>
+<td>1200</td>
+<td>Pixels of the image; height keeps the chart's ratio.</td>
+</tr>
+</tbody>
+</table>
+<p>Rules the validator enforces:</p>
+<ul>
+<li>An output tag is a direct child of <code>&lt;body&gt;</code> (or of <code>&lt;bi-dashboard&gt;</code>), after the content; never inside a section, a row or another output. It has no content.</li>
+<li>At most one <code>&lt;output-email&gt;</code>, <code>&lt;output-teams&gt;</code>, <code>&lt;output-slack&gt;</code>, <code>&lt;output-chat&gt;</code> per document; file outputs may repeat (two XLSX files), with ids.</li>
+<li>Output tags draw nothing and query nothing in the dashboard.</li>
+<li>The model's reference (<a href="#13-docs-and-tag-surfaces-to-change">§13</a>) gains a short "Outputs" section.</li>
+</ul>
+<h3 id="23-titles-dates-time-zone-language">2.3 Titles, dates, time zone, language<a class="headerlink" href="#23-titles-dates-time-zone-language" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>subject</code>, <code>title</code>, <code>text</code> and <code>file-name</code> may hold three <strong>placeholders</strong>, replaced at render time and nowhere else: <code>{period}</code> (the frozen period, written short: "week of 7 Dec", "December 2026", "7–13 Dec 2026"), <code>{as_of}</code> (the date of the data) and <code>{title}</code>. Example: <code>subject="Weekly sales · {period}"</code> gives "Weekly sales · week of 7 Dec". No other placeholder, no expression: a figure in a subject is a figure the engine did not answer, and the validator refuses digits next to a measure word there as it would in a card (warning <code>output-literal-figure</code>). Unknown placeholder: error.</li>
+<li><code>lang</code> and <code>timezone</code> (both optional, on every output tag): the language of the texts and formats (default: the <code>lang</code> of the document, else English) and the IANA zone in which "today", the period and "Data at" are computed and written (default: <code>--timezone</code> of the render, else UTC). Two outputs of one document may differ (an English mail to the group, a French card in a French channel).</li>
+<li><strong>Every output carries a "Data at …" line</strong> ("Data at 14 December 2026, 07:58 (Europe/Paris)"), from <code>computed_at</code> of the answers (the oldest when they differ), in the zone of the output: under the title in email and cards, in the "About" sheet in Excel, in the PNG's alternative text and its file metadata (<code>tEXt</code> chunk).</li>
+</ul>
+<h2 id="3-selection">3. Selection<a class="headerlink" href="#3-selection" title="Permanent link">¶</a></h2>
+<h3 id="31-include">3.1 <code>include</code><a class="headerlink" href="#31-include" title="Permanent link">¶</a></h3>
+<ul>
+<li>A comma-separated list of selectors, <strong>a subset of CSS</strong>: type (<code>bar-chart</code>, <code>section</code>), <code>#id</code>, <code>.class</code>, <code>[attr]</code>, <code>[attr="value"]</code>, compounds of these (<code>section.kpi</code>, <code>bar-chart[horizontal]</code>) and the descendant combinator (<code>#detail bar-chart</code>). No pseudo-class, no <code>&gt;</code>, <code>+</code>, <code>~</code> in this PR: the validator refuses them and names the selector. One pure matcher (no DOM) for the browser and Node, on the tree that <code>dashboardFromHtml</code> (<code>src/dashboard_json.js</code>) already reads.</li>
+<li>Selectors match <strong>content only</strong>: never an output tag, <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code> or a source tag.</li>
+<li>Any element: a section, a chart, a table, a key figure, a paragraph, a heading, a <code>&lt;bi-row&gt;</code>, a <code>&lt;tab-group&gt;</code>.</li>
+<li><strong>Document order</strong>, whatever the order of the list. An element selected twice, or selected with one of its ancestors, is rendered once, in its ancestor.</li>
+<li>An element comes with its content: a <code>&lt;section&gt;</code> brings its heading; a chart alone brings its own <code>title</code> attribute (or none). Ancestors are not brought: a chart taken out of a <code>&lt;bi-row&gt;</code> is alone.</li>
+<li>A selector that matches nothing is an <strong>error</strong> for that output (a typo would silently empty a Monday mail).</li>
+<li><code>include</code> absent: the whole document, minus what <code>for</code> keeps out.</li>
+</ul>
+<h3 id="32-for">3.2 <code>for</code><a class="headerlink" href="#32-for" title="Permanent link">¶</a></h3>
+<ul>
+<li>On any content element: a space- or comma-separated list of output kinds (<code>email</code>, <code>teams</code>, <code>slack</code>, <code>chat</code>, <code>xlsx</code>, <code>png</code>, and <code>dashboard</code>) or <code>#id</code>s of outputs. The element exists only in those outputs.</li>
+<li><code>for="xlsx"</code>: a detailed table for the Excel file only, hidden in the dashboard. <code>for="dashboard"</code>: an explanation or a control for the live page only.</li>
+<li>An element kept out by <code>for</code> and named by an output's <code>include</code> is an error ("<code>#annex</code> is for xlsx only: remove it from include of <code>&lt;output-email&gt;</code>, or add email to its for").</li>
+<li><code>for</code> names an output that is not declared: warning (the document may gain it later).</li>
+</ul>
+<h3 id="33-what-static-outputs-do-with-the-live-parts">3.3 What static outputs do with the live parts<a class="headerlink" href="#33-what-static-outputs-do-with-the-live-parts" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>In the dashboard</th>
+<th>In a static output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;period-filter&gt;</code></td>
+<td>Not drawn. Its <code>default</code> is applied with "today" = the render date (<code>--today</code>, else today in <code>--timezone</code>, UTC by default). The period is written in the selection line. No <code>default</code>: no period, and nothing written.</td>
+</tr>
+<tr>
+<td><code>&lt;value-filter&gt;</code></td>
+<td>Not drawn. Its <code>default</code> is applied and written ("Channel: Web"). No <code>default</code>: all values, nothing written. <code>required</code> without <code>default</code>: <strong>refused</strong> for every static output ("a static output cannot ask for a value: give it a default").</td>
+</tr>
+<tr>
+<td><code>&lt;option-filter&gt;</code></td>
+<td>Not drawn. Its <code>default</code>. Written only if it is a business option.</td>
+</tr>
+<tr>
+<td><code>&lt;url-state&gt;</code>, source tags</td>
+<td>Nothing. Sources still decide who answers in the browser; on a server, the host answers.</td>
+</tr>
+<tr>
+<td>Click on a bar or a row to filter</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>&lt;data-table&gt;</code> sort, search, pages</td>
+<td>Its <code>sort-by</code> (or the engine's order), no search; rows capped by <code>max-rows</code>.</td>
+</tr>
+<tr>
+<td><code>&lt;tab-group&gt;</code></td>
+<td>Per output: Teams toggles (§5), Chat collapsible sections, stacked sections elsewhere; in Excel, the tab names prefix the sheet names.</td>
+</tr>
+<tr>
+<td><code>download</code> buttons, tooltips, zoom</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>link</code> of a <code>&lt;data-table&gt;</code></td>
+<td>A link where the channel has links (email, Teams, Slack, Chat), if <code>isSafeLink</code>; else the text.</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>selection line</strong> ("Week of 7 to 13 December 2026 · Channel: Web · Data at 14 December 2026, 07:58") is written in every output: below the title in email and cards, in the "About" sheet in Excel, not in PNG (in the alternative text). Its words come from <code>i18n.js</code> (English, French), in the language of the document.</p>
+<p><strong>The browser preview renders the default selection</strong>, the one that would be sent. When the viewer has changed a filter, each output tab says "Preview of the default selection, as sent" and its queries are the default ones (asked once more if they differ from the page's).</p>
+<h2 id="4-validation-passes-simplified-refused">4. Validation: passes, simplified, refused<a class="headerlink" href="#4-validation-passes-simplified-refused" title="Permanent link">¶</a></h2>
+<p>Each output gets a verdict per selected component:</p>
+<ul>
+<li><strong>passes</strong>: rendered as in the table of §5;</li>
+<li><strong>simplified</strong>: rendered with less (a warning that says what was dropped: "3 series shown of 5", "reference line dropped", "20 rows of 200: the rest is in the dashboard");</li>
+<li><strong>refused</strong>: not rendered (an error for that output, with what to do: "heatmap-chart cannot be drawn in Slack: take it out of include, or use a data-table").</li>
+</ul>
+<p>Two passes:</p>
+<ol>
+<li><strong>Static</strong> (the HTML alone, in <code>validateDashboard</code>, browser and Node, ported to Python through the shared fixtures): tag placement, attributes, selectors, <code>for</code>/<code>include</code> conflicts, <code>attach</code> targets, refused components, <code>required</code> filters without defaults, the number of charts in Slack.</li>
+<li><strong>With answers</strong> (in <code>render</code>): sizes and counts that depend on data: bytes of the card (Teams 28 KB), characters of a Slack table, number of points, rows, widgets, bytes of the mail HTML and attachments.</li>
+</ol>
+<p>An output with an error is <strong>not rendered</strong>: <code>render</code> writes its report and exits 1, so a host never sends a broken Monday mail. Warnings never stop it.</p>
+<p>Codes (new, in the validator's format <code>{ code, line, tag, attribute, message }</code>, plus <code>output</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Level</th>
+<th>Example message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output-placement</code></td>
+<td>error</td>
+<td><code>&lt;output-teams&gt;</code> must be a direct child of the page, after the content.</td>
+</tr>
+<tr>
+<td><code>output-duplicate</code></td>
+<td>error</td>
+<td>Two <code>&lt;output-email&gt;</code>: one per document.</td>
+</tr>
+<tr>
+<td><code>output-id</code></td>
+<td>error</td>
+<td>Two <code>&lt;output-xlsx&gt;</code> need ids.</td>
+</tr>
+<tr>
+<td><code>output-selector</code></td>
+<td>error</td>
+<td><code>include</code> of <code>&lt;output-slack&gt;</code>: <code>:first-child</code> is not supported (type, #id, .class, [attr], descendant).</td>
+</tr>
+<tr>
+<td><code>output-selector-empty</code></td>
+<td>error</td>
+<td><code>#kpi</code> matches nothing in the document (did you mean <code>#kpis</code>?).</td>
+</tr>
+<tr>
+<td><code>output-for-conflict</code></td>
+<td>error</td>
+<td><code>#annex</code> is for xlsx only and is in include of <code>&lt;output-email&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>output-attach</code></td>
+<td>error</td>
+<td><code>attach="#teams"</code>: only <code>&lt;output-xlsx&gt;</code> and <code>&lt;output-png&gt;</code> can be attached.</td>
+</tr>
+<tr>
+<td><code>output-refused</code></td>
+<td>error</td>
+<td><code>scatter-chart</code> cannot be drawn in Teams: take it out of include.</td>
+</tr>
+<tr>
+<td><code>output-required-filter</code></td>
+<td>error</td>
+<td><code>&lt;value-filter dimension="store" required&gt;</code> has no default: a static output cannot ask.</td>
+</tr>
+<tr>
+<td><code>output-simplified</code></td>
+<td>warning</td>
+<td><code>area-chart</code> is drawn as a line in Teams (no filled areas).</td>
+</tr>
+<tr>
+<td><code>output-limit</code></td>
+<td>error or warning</td>
+<td>Teams card 31.4 KB of 28 KB: take a chart out, or lower max-rows.</td>
+</tr>
+<tr>
+<td><code>output-experimental</code></td>
+<td>warning</td>
+<td>Slack <code>data_visualization</code>: schema checked on the documentation, rendering not verified yet.</td>
+</tr>
+<tr>
+<td><code>output-for-unknown</code></td>
+<td>warning</td>
+<td><code>for="chat"</code> but the document has no <code>&lt;output-chat&gt;</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-per-output-mapping">5. Per-output mapping<a class="headerlink" href="#5-per-output-mapping" title="Permanent link">¶</a></h2>
+<p>From the components of <code>src/manifest.js</code>. <strong>✓</strong> rendered as said · <strong>≈</strong> simplified (warning) · <strong>✗</strong> refused (error). Plain HTML (<code>h1</code>–<code>h6</code>, <code>p</code>, lists, links, <code>strong</code>, <code>em</code>, <code>code</code>) is text in every output: Markdown in Teams and Slack (<code>mrkdwn</code>), Chat formatting in <code>textParagraph</code>, HTML in email, dropped in XLSX and PNG.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Email</th>
+<th>Teams (Adaptive Card 1.5)</th>
+<th>Slack (Block Kit)</th>
+<th>Chat (Cards v2)</th>
+<th>XLSX</th>
+<th>PNG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bar-chart</code></td>
+<td>✓ PNG</td>
+<td>✓ <code>Chart.VerticalBar</code> / <code>Chart.HorizontalBar</code>; with <code>breakdown-by</code> <code>Chart.VerticalBar.Grouped</code> (grouped or stacked) or <code>Chart.HorizontalBar.Stacked</code>; ≈ horizontal grouped → stacked; ≈ <code>compare</code> → two series; ≈ <code>reference</code>, <code>annotations</code> dropped</td>
+<td>✓ <code>data_visualization</code> <code>bar</code>; ≈ horizontal drawn vertical (no orientation in the schema); ≈ more than 20 bars → 20</td>
+<td>≈ text bars, one <code>decoratedText</code> per bar (<code>▇▇▇▅ 412 k€</code>), 10 at most</td>
+<td>✓ sheet of its rows</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>line-chart</code></td>
+<td>✓ PNG</td>
+<td>✓ <code>Chart.Line</code> (one <code>data</code> entry per series, dates as text) <strong>(mobile rendering unverified)</strong></td>
+<td>✓ <code>line</code>; ≈ more than 20 points → last 20</td>
+<td>≈ sparkline text <code>▁▂▃▅▇</code> with first and last values</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>area-chart</code></td>
+<td>✓ PNG</td>
+<td>≈ <code>Chart.Line</code> (no fill)</td>
+<td>✓ <code>area</code></td>
+<td>≈ as <code>line-chart</code></td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>pie-chart</code></td>
+<td>✓ PNG</td>
+<td>✓ <code>Chart.Pie</code></td>
+<td>✓ <code>pie</code> (<code>segments</code>, values &gt; 0; ≈ zero and negative dropped)</td>
+<td>≈ text bars of shares (%)</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>doughnut-chart</code></td>
+<td>✓ PNG</td>
+<td>✓ <code>Chart.Donut</code></td>
+<td>≈ <code>pie</code></td>
+<td>≈ as <code>pie-chart</code></td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>scatter-chart</code></td>
+<td>✓ PNG</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>histogram-chart</code></td>
+<td>✓ PNG</td>
+<td>≈ <code>Chart.VerticalBar</code>, bins as categories</td>
+<td>≈ <code>bar</code>, bins as categories (20 at most)</td>
+<td>≈ text bars</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>heatmap-chart</code></td>
+<td>✓ PNG</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>funnel-chart</code></td>
+<td>✓ PNG</td>
+<td>≈ <code>Chart.HorizontalBar</code> of the steps</td>
+<td>≈ <code>bar</code> of the steps</td>
+<td>≈ text bars with shares</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>waterfall-chart</code></td>
+<td>✓ PNG</td>
+<td>≈ <code>Table</code> of the steps and total</td>
+<td>≈ <code>table</code> of the steps</td>
+<td>≈ <code>grid</code> of the steps</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><code>score-card</code></td>
+<td>✓ text in a table cell; delta coloured by <code>good</code>; ≈ <code>sparkline</code> as a small PNG; <code>target</code> as text</td>
+<td>✓ <code>Container</code> of <code>TextBlock</code>s (title, value, delta in <code>good</code>/<code>attention</code> colour) in a <code>ColumnSet</code>; ≈ <code>sparkline</code> dropped</td>
+<td>✓ one <code>field</code> of a <code>section</code> (<code>*Revenue*\n€851k ▲ 4.2%</code>), 10 per section; ≈ <code>sparkline</code> dropped</td>
+<td>✓ <code>decoratedText</code> (<code>topLabel</code> title, <code>text</code> value, <code>bottomLabel</code> delta), two per <code>columns</code></td>
+<td>✓ "Key figures" sheet: one row per card, value and comparison</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>inline-value</code></td>
+<td>✓ text</td>
+<td>✓ text</td>
+<td>✓ text</td>
+<td>✓ text</td>
+<td>✓ in "Key figures"</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>data-table</code></td>
+<td>✓ HTML table, <code>max-rows</code> 25 by default; totals row ✓; ≈ subtotals, <code>breakdown-by</code> pivot flattened; ≈ sparkline column dropped</td>
+<td>✓ <code>Table</code> (AC 1.5), 10 rows by default; ≈ more columns than fit (6) dropped</td>
+<td>✓ <code>table</code> block (100 rows, 20 columns, 10,000 characters), 20 rows by default</td>
+<td>≈ <code>grid</code>, 10 rows × 3 columns</td>
+<td>✓ every row the engine returned (up to <code>limit</code>), formats as Excel number formats</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>period-filter</code>, <code>value-filter</code>, <code>option-filter</code></td>
+<td>frozen, selection line (§3.3)</td>
+<td>same</td>
+<td>same</td>
+<td>same</td>
+<td>"About" sheet</td>
+<td>alt text</td>
+</tr>
+<tr>
+<td><code>tab-group</code></td>
+<td>≈ stacked sections, each with its heading</td>
+<td>✓ one <code>Container</code> per section, <code>Action.ToggleVisibility</code> buttons; the button rows are duplicated per tab so the open tab is shown</td>
+<td>≈ stacked sections, <code>divider</code> between</td>
+<td>✓ one collapsible section per tab, the first open</td>
+<td>✓ sheet names prefixed by the tab name</td>
+<td>its charts</td>
+</tr>
+<tr>
+<td><code>bi-row</code></td>
+<td>✓ table row, up to 3 cells</td>
+<td>✓ <code>ColumnSet</code></td>
+<td>≈ in order (score cards share one <code>section</code>)</td>
+<td>✓ <code>columns</code> (2 at most; ≈ more wrap)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>bi-dashboard</code></td>
+<td>its content</td>
+<td>its content</td>
+<td>its content</td>
+<td>its content</td>
+<td>its content</td>
+<td>its content</td>
+</tr>
+<tr>
+<td><code>url-state</code>, <code>source-*</code></td>
+<td>nothing</td>
+<td>nothing</td>
+<td>nothing</td>
+<td>nothing</td>
+<td>nothing</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>bar-chart-grid</code></td>
+<td>✓ one PNG per dimension</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓ one sheet per dimension</td>
+<td>✓ one file per dimension</td>
+</tr>
+<tr>
+<td><code>metrics-explorer</code> (frozen)</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><code>tables-list</code>, <code>table-columns</code></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>"Open the dashboard" (<code>link</code>)</td>
+<td>✓ button (a table cell with a link)</td>
+<td>✓ <code>Action.OpenUrl</code></td>
+<td>✓ <code>button</code> with <code>url</code> in an <code>actions</code> block</td>
+<td>✓ <code>buttonList</code> with <code>openLink</code></td>
+<td>✓ link in "About"</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Every chart also gets its sentence from <code>describeChart</code> (<code>src/describe.js</code>): the <code>alt</code> of a PNG in email and of a PNG file, the <code>fallback</code> of a Teams chart (a <code>TextBlock</code>), and the line under each Chat text chart.</p>
+<p>Colours: Teams charts use <code>colorSet</code> (<code>categorical</code>), Slack draws its own; email and PNG use the light print theme of <code>print_figure</code> (solid white background, no transparency, for dark mode mailboxes).</p>
+<h2 id="6-limits-per-output">6. Limits per output<a class="headerlink" href="#6-limits-per-output" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Limit</th>
+<th>Source</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td>Mail HTML under 100 KB (Gmail clips about 102 KB)</td>
+<td>email developer sources <strong>(no official page)</strong></td>
+<td>warning above 90 KB, error above 100 KB</td>
+</tr>
+<tr>
+<td></td>
+<td>No script, no SVG, no <code>data:</code> image, no external image: PNG by <code>cid:</code> only</td>
+<td>caniemail (SVG not shown in Gmail and classic Outlook)</td>
+<td>by construction; <code>sanitizeSnapshot</code> (extended to allow <code>cid:</code>) is the last check</td>
+</tr>
+<tr>
+<td></td>
+<td>Attachments: 10 MB total</td>
+<td>our rule; Graph: under 3 MB per attachment in one request, upload session up to 150 MB; SMTP servers often 25 to 35 MB; base64 adds about 33 %</td>
+<td>error above 10 MB</td>
+</tr>
+<tr>
+<td></td>
+<td>600 px wide, tables, inline styles, system fonts</td>
+<td>practice</td>
+<td>by construction</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>28 KB per message through a Workflows webhook</td>
+<td>Teams docs, checked 12 Dec 2026</td>
+<td>error</td>
+</tr>
+<tr>
+<td></td>
+<td>4 requests per second per webhook</td>
+<td>same</td>
+<td>host</td>
+</tr>
+<tr>
+<td></td>
+<td>Defaults: 6 components, <code>Table</code> 10 rows</td>
+<td>ours</td>
+<td>warning above</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td>50 blocks per message</td>
+<td>Block Kit docs</td>
+<td>error</td>
+</tr>
+<tr>
+<td></td>
+<td>2 <code>data_visualization</code> per message; 1–12 series (or segments); 1–20 points per series; labels and series names 20 characters; title 50</td>
+<td><code>data_visualization</code> reference, checked 12 Dec 2026</td>
+<td>3rd chart: refused with "Open the dashboard" suggested; points cut (warning); labels shortened with <code>…</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>table</code>: 100 rows, 20 columns, 10,000 characters of cells, across all tables of the message</td>
+<td><code>table</code> reference, checked 12 Dec 2026</td>
+<td>rows cut to fit (warning), error if the header alone does not fit</td>
+</tr>
+<tr>
+<td></td>
+<td>3,000 characters per text; 10 fields per section</td>
+<td>Block Kit docs</td>
+<td>split or cut (warning)</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td>32,000 bytes per message; 100 widgets per card; <code>columns</code> 2</td>
+<td>Chat docs (create messages, Cards v2 reference checked 12 Dec 2026)</td>
+<td>error above 32,000 bytes; warning when widgets are dropped</td>
+</tr>
+<tr>
+<td>XLSX</td>
+<td>1,048,575 rows, 16,384 columns, 32,767 characters per cell; sheet names 31 characters</td>
+<td><code>src/xlsx.js</code></td>
+<td>error; names shortened and made unique</td>
+</tr>
+<tr>
+<td></td>
+<td>10 MB when attached</td>
+<td>our rule</td>
+<td>as email</td>
+</tr>
+<tr>
+<td>PNG</td>
+<td>300 to 2000 px wide</td>
+<td>ours</td>
+<td>error outside</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-rendering-pipeline">7. Rendering pipeline<a class="headerlink" href="#7-rendering-pipeline" title="Permanent link">¶</a></h2>
+<h3 id="71-one-path-two-hosts">7.1 One path, two hosts<a class="headerlink" href="#71-one-path-two-hosts" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code>document ──► select (per output) ──► plan (queries, frozen state) ──► answers ──► translate (per output) ──► files + report
+                pure                       pure                      engine            pure (+ ECharts SSR, resvg for PNG)
+</code></pre></div>
+<ul>
+<li><strong>Select</strong> (<code>src/outputs/select.js</code>): the tree of <code>dashboardFromHtml</code>, the selector matcher, <code>for</code>, the per-output list of components.</li>
+<li><strong>Plan</strong> (<code>src/outputs/plan.js</code>): for each data component of the union of the selections, the query spec as the browser builds it (<code>buildQuerySpec</code> of <code>src/query_spec.js</code>) with the frozen state (§3.3, <code>presetRange</code> of <code>src/periods.js</code> with <code>--today</code>); deduplicated by a <strong>canonical key</strong>. Pure, Node and browser.</li>
+<li><strong>Answers</strong>: the host runs them (server) or the page already has them (browser, recorded by a thin wrapper of the connector).</li>
+<li><strong>Translate</strong> (<code>src/outputs/email.js</code>, <code>teams.js</code>, <code>slack.js</code>, <code>chat.js</code>, <code>xlsx.js</code>, <code>png.js</code>): pure functions <code>(selection, answers, context) → { files, report }</code>. They reuse <code>series.js</code> and <code>chart_shapes.js</code> (rows to series, bins, steps), <code>format.js</code> (values, deltas, currencies, languages), <code>describe.js</code> (sentences), <code>export.js</code> (<code>toTable</code>, <code>fileName</code>), <code>xlsx.js</code> (extended to several sheets: <code>xlsxFiles({ sheets })</code>).</li>
+<li><strong>Charts as images</strong> (email and PNG): the ECharts option of each chart, built by a <strong>pure option builder</strong> extracted from <code>src/components/echarts.js</code> and <code>chart_types.js</code> (today the option is built inside the component, which needs a DOM). The component and the renderer then call the same builder, so they cannot drift. <code>echarts.init(null, theme, { renderer: 'svg', ssr: true, width, height })</code> and <code>renderToSVGString()</code> (no DOM; since ECharts 5.3.0, per its handbook; the repo uses 6.1.0), then <strong>resvg</strong> to PNG, in its WebAssembly build (<code>@resvg/resvg-wasm</code> 2.6.2, MPL-2.0, about 2.5 MB unpacked; <code>initWasm(bytes)</code> then <code>new Resvg(svg, opts).render().asPng()</code>), with a bundled font passed as bytes (<code>font.fontBuffers</code>: the WebAssembly build has no system fonts), so the image is the same on every server. <strong>Checked by a spike on 12 December 2026</strong>: ECharts 6.1.0 SSR → SVG → resvg-wasm → a 1200 × 600 PNG of a bar chart with readable labels, inside a single compiled executable (§8). The native <code>@resvg/resvg-js</code> is faster but is a <code>.node</code> addon per platform: not used.</li>
+<li>In the <strong>browser</strong>, email preview PNGs come from the page's ECharts (<code>getDataURL</code>, <code>pixelRatio: 2</code>, solid background): no new code path for pixels in the page. The server path (SSR + resvg) is tested against them for size and text, not pixel by pixel.</li>
+</ul>
+<h3 id="72-the-answers-file">7.2 The answers file<a class="headerlink" href="#72-the-answers-file" title="Permanent link">¶</a></h3>
+<p>It is the frozen block of <a href="../frozen-dashboards/#33-le-format">frozen-dashboards.md §3.3</a>, so frozen documentation pages and outputs share one format and one key:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"contract"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"computed_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-14T06:58:00Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"as_of"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-14"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"frozen_by"</span><span class="p">:</span><span class="w"> </span><span class="s2">"service:weekly-sales"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"channel"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Web"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nt">"dateRange"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"2026-12-07"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2026-12-13"</span><span class="p">],</span><span class="w"> </span><span class="nt">"options"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"answers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"3f9a0c1d2e4b5a69"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"errors"</span><span class="p">:</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nt">"8b21d0e44f0c9a12"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Access denied on store"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>Key</strong>: the query as the connector sees it (after the state is applied), JSON with sorted keys (filter value lists sorted, <code>metrics</code> and <code>dimensions</code> in their order), SHA-256, 16 hexadecimal characters. Same function in JavaScript and Python, same fixtures (<code>tests/fixtures/frozen_keys.json</code>). It does not exist yet: this PR writes it (the phase 1 of frozen-dashboards).</li>
+<li><strong><code>errors</code></strong> (new, optional): a refused or failed query. The component renders the same clear state as in the dashboard ("Not available: …"), and <code>render</code> exits 1 unless <code>--allow-errors</code>: by default nothing incomplete is sent.</li>
+<li><code>meta.sql</code> is dropped from the file by <code>render plan</code>'s instructions and ignored by <code>render</code>.</li>
+<li>A JSON Schema, <code>schema/answers.schema.json</code>, next to <code>answer.schema.json</code>.</li>
+</ul>
+<h3 id="73-command-line-node">7.3 Command line (Node)<a class="headerlink" href="#73-command-line-node" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. The queries, with the frozen state</span>
+bi-components<span class="w"> </span>render<span class="w"> </span>plan<span class="w"> </span>page.html<span class="w"> </span>--today<span class="w"> </span><span class="m">2026</span>-12-14<span class="w"> </span><span class="o">[</span>--timezone<span class="w"> </span>Europe/Paris<span class="o">]</span><span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>teams<span class="w"> </span>--output<span class="w"> </span><span class="c1">#data] &gt; plan.json</span>
+<span class="c1"># 2. The host runs plan.queries with its own credentials and writes answers.json</span>
+<span class="c1"># 3. The outputs</span>
+bi-components<span class="w"> </span>render<span class="w"> </span>page.html<span class="w"> </span>--answers<span class="w"> </span>answers.json<span class="w"> </span><span class="o">[</span>--output<span class="w"> </span>email<span class="o">]</span><span class="w"> </span><span class="o">[</span>--link<span class="w"> </span>https://…<span class="o">]</span><span class="w"> </span><span class="o">[</span>--out<span class="w"> </span>dir/<span class="o">]</span><span class="w"> </span><span class="o">[</span>--json<span class="o">]</span>
+</code></pre></div>
+<ul>
+<li><code>plan.json</code>: <code>{ version, as_of, state, queries: [{ key, spec, components: ["#countries"] }], outputs: [{ id, kind, queries: [key] }] }</code>. The union over the asked outputs: one query once.</li>
+<li>The same commands read one JSON request on stdin and write one JSON result on stdout with <code>--json</code> (files base64-encoded): the protocol the Python package uses (§8).</li>
+<li><code>render</code> writes into <code>--out</code>: <code>email.eml</code> and <code>email.html</code> (+ <code>email/*.png</code>), <code>teams.json</code> (the Adaptive Card, and <code>teams.message.json</code> wrapped as a Workflows webhook expects: <code>{ type: "message", attachments: [{ contentType: "application/vnd.microsoft.card.adaptive", content }] }</code>), <code>slack.json</code> (<code>{ text, blocks }</code>, no channel), <code>chat.json</code> (<code>{ text, cardsV2 }</code>), <code>&lt;file-name&gt;.xlsx</code>, <code>&lt;file-name&gt;.png</code>, and <code>report.json</code> (verdicts per output, sizes). Exit 0, 1 when an asked output has an error, 2 for a wrong usage.</li>
+<li>Also as a module, <code>bi-components/render</code>: <code>planOutputs(html, options)</code>, <code>renderOutputs(html, answers, options)</code> returning <code>{ files: [{ name, type, bytes }], report }</code>. Not in <code>dist/bi-components.js</code>.</li>
+<li>Dependencies: <code>echarts</code> and <code>@resvg/resvg-wasm</code> loaded on demand, only for email and PNG (<a href="#16-open-decisions">§16</a>, decision 3); cards and XLSX need nothing. The WebAssembly build of resvg is used everywhere (npm and the Python executable): one code path, no native addon.</li>
+<li>The renderer disposes every ECharts instance and exits explicitly when done (a quick spike on 12 December 2026 showed a compiled renderer that wrote its PNG and then kept running).</li>
+</ul>
+<h3 id="74-the-email-message">7.4 The email message<a class="headerlink" href="#74-the-email-message" title="Permanent link">¶</a></h3>
+<ul>
+<li><code>multipart/mixed</code> ⊃ <code>multipart/related</code> (<code>text/html</code> + PNG parts with <code>Content-ID</code>, <code>Content-Disposition: inline</code>) + a <code>text/plain</code> alternative (the text of the cards: titles, key figures, <code>describeChart</code> sentences), then the attachments.</li>
+<li>Written as <code>.eml</code> (RFC 5322 headers: <code>Subject</code>, <code>MIME-Version</code>, <code>Date</code>; no <code>From</code>/<code>To</code>: the host sets them).</li>
+<li><strong>Sent by the host.</strong> Microsoft Graph <code>sendMail</code> takes either JSON (<code>fileAttachment</code> with <code>contentBytes</code>; for inline images <code>isInline</code> and <code>contentId</code>) or the MIME message itself, base64-encoded, with <code>Content-Type: text/plain</code> (checked 12 Dec 2026; permission <code>Mail.Send</code>). So the <code>.eml</code> is enough for Graph and for SMTP.</li>
+</ul>
+<h2 id="8-python-the-renderer-inside-the-wheel">8. Python: the renderer inside the wheel<a class="headerlink" href="#8-python-the-renderer-inside-the-wheel" title="Permanent link">¶</a></h2>
+<p>Decided: a Python user never installs Node. The package carries the renderer as one executable and wraps it in typed functions. The npm package keeps the JavaScript entry (<code>bi-components render</code>) for Node hosts; both are built from the same <code>src/outputs/</code> at the same version.</p>
+<h3 id="81-the-executable">8.1 The executable<a class="headerlink" href="#81-the-executable" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>One file</strong>, <code>bi_components/_bin/bic-render</code> (<code>bic-render.exe</code> on Windows): the render entry (<code>plan</code>, <code>render</code>) bundled with ECharts, resvg-wasm (its <code>.wasm</code> and the font as embedded assets) and no native addon.</li>
+<li><strong>Built as a Node single executable application (SEA)</strong>, on the Node LTS the tests run on. Why Node rather than <code>bun build --compile</code>: the renderer then runs on the same engine as the npm package and the test suite (V8, the same <code>Intl</code> and ICU data for formats and dates), so a Python render and a Node render cannot differ.<ul>
+<li>Node SEA (docs of Node 26.15): "Active development" (stability 1.1); one bundled script (CommonJS, or ES modules with <code>mainFormat: "module"</code> on recent versions), assets read with <code>node:sea</code> <code>getAsset</code>; since 25.5 one step, <code>node --build-sea sea-config.json</code>; before, a blob injected with <code>postject</code>. Built on each platform's own runner (code cache and snapshot do not cross platforms); macOS binaries signed (<code>codesign</code>). CI tests SEA on Windows, macOS arm64 and Linux; <strong>macOS x64 is skipped in Node's own CI</strong> (unverified there: our CI runs it).</li>
+<li>Bun (<code>bun build --compile</code>, 1.4): cross-compiles every target from one machine (<code>bun-linux-x64</code>, <code>bun-linux-arm64</code>, <code>-musl</code> variants, <code>bun-darwin-x64</code>, <code>bun-darwin-arm64</code>, <code>bun-windows-x64</code>, <code>bun-windows-arm64</code>) and embeds files with <code>import … with { type: "file" }</code>. Kept as the <strong>fallback</strong> if SEA blocks on a platform. The spike above was built with Bun 1.4.4: <strong>113.5 MB</strong> executable, <strong>53 MB</strong> zipped.</li>
+<li>Size: the Node 22 binary is 124 MB, 43 MB gzipped; the bundle adds about 5 MB (ECharts minified, resvg-wasm, a font). Expected wheel: <strong>45 to 55 MB</strong>.</li>
+</ul>
+</li>
+<li><strong>Protocol</strong>: one process per call, a JSON request on stdin, a JSON result on stdout (files base64-encoded), exit codes as the CLI. Start-up is measured in the tests (target under 300 ms); a long-running <code>--serve</code> mode is later, if a host renders thousands of outputs.</li>
+</ul>
+<h3 id="82-wheels">8.2 Wheels<a class="headerlink" href="#82-wheels" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>Wheel</th>
+<th>Contains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manylinux_2_28_x86_64</code>, <code>manylinux_2_28_aarch64</code></td>
+<td>the executable for Linux (glibc)</td>
+</tr>
+<tr>
+<td><code>macosx_11_0_arm64</code>, <code>macosx_11_0_x86_64</code></td>
+<td>the executable for macOS, signed</td>
+</tr>
+<tr>
+<td><code>win_amd64</code></td>
+<td><code>bic-render.exe</code></td>
+</tr>
+<tr>
+<td><code>py3-none-any</code> (fallback)</td>
+<td>no executable: the bundled render script (<code>render.mjs</code>, about 5 MB), run by a system <code>node</code> (18 or later) when one is on the <code>PATH</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Order of search: <code>BIC_RENDER_BIN</code> (a path, for hosts that bring their own), then the bundled executable, then <code>node</code> with the bundled script, else a clear error naming the three ways. Alpine (musl) uses the fallback.</li>
+<li><strong>PyPI limits</strong> (docs.pypi.org, checked 12 December 2026): <strong>100 MB per file</strong> by default (a wheel of 45 to 55 MB fits), <strong>10 GB per project</strong>. Five platform wheels make about 250 MB per release: about 40 releases before the project limit, and yanking frees nothing. So: no development releases on PyPI (TestPyPI for checks), and a limit request filed before the 20th release with wheels.</li>
+<li><strong>CI</strong>: a <code>wheels</code> job in <code>release.yml</code> and, on every PR touching <code>src/outputs/</code>, in <code>tests.yml</code>: a matrix of runners (ubuntu x64, ubuntu arm64, macOS arm64, macOS x64, Windows x64) that builds the bundle, the executable and the wheel, installs it in a clean virtualenv <strong>without Node on the PATH</strong>, and runs the Python render tests (§14) plus one golden render compared byte for byte with the npm render. <code>cibuildwheel</code> is not needed (no compiled Python code): the wheel is tagged by <code>hatch</code>/<code>setuptools</code> with the platform tag.</li>
+</ul>
+<h3 id="83-python-api">8.3 Python API<a class="headerlink" href="#83-python-api" title="Permanent link">¶</a></h3>
+<p>In <code>bi_components.outputs</code>, typed (dataclasses), also exported from <code>bi_components</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="n">html</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">today</span><span class="p">:</span> <span class="n">date</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+         <span class="n">timezone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"UTC"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Plan</span>
+<span class="c1">#   Plan(as_of: date, state: dict, queries: list[Query], outputs: list[OutputPlan])</span>
+<span class="c1">#   Query(key: str, spec: dict, components: list[str])</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="n">html</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">answers</span><span class="p">:</span> <span class="n">Answers</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+           <span class="n">link</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">today</span><span class="p">:</span> <span class="n">date</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">timezone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"UTC"</span><span class="p">,</span>
+           <span class="n">allow_errors</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span>
+<span class="c1">#   RenderResult(ok: bool, outputs: dict[str, OutputResult], messages: list[Message])</span>
+<span class="c1">#   Message(output, level: "error" | "warning", code, tag, line, message)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">render_with_engine</span><span class="p">(</span><span class="n">html</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">engine</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="nb">dict</span><span class="p">],</span> <span class="n">output</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                       <span class="n">rights</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderResult</span>
+<span class="c1">#   plan → each query through the package's own path (validate_spec, restrict_filters with `rights`, engine)</span>
+<span class="c1">#   → Answers with computed_at → render. `engine` is the callable answer_batch takes: a Model from</span>
+<span class="c1">#   load_measures, cube_engine(...), metricflow_engine(...), dbt_semantic_layer_engine(...), your own.</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">answers</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">Plan</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">computed_at</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">errors</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Answers</span>   <span class="c1"># the file of §7.2, from your own runs</span>
+</code></pre></div>
+<p>Per output:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Fields</th>
+<th>Helpers (none of them sends)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CardOutput</code> (<code>teams</code>, <code>slack</code>, <code>chat</code>)</td>
+<td><code>kind</code>, <code>card: dict</code> (Adaptive Card, <code>{text, blocks}</code>, <code>{text, cardsV2}</code>), <code>payload: dict</code> (as posted: Workflows message, <code>chat.postMessage</code> body without <code>channel</code>, Chat webhook body), <code>size: int</code></td>
+<td><code>to_json() -&gt; str</code></td>
+</tr>
+<tr>
+<td><code>EmailOutput</code></td>
+<td><code>subject</code>, <code>html</code>, <code>text</code>, <code>images: list[InlineImage(content_id, filename, data: bytes)]</code>, <code>attachments: list[Attachment(filename, content_type, data: bytes)]</code></td>
+<td><code>to_mime() -&gt; email.message.EmailMessage</code> (no From/To: set them), <code>to_eml() -&gt; bytes</code>, <code>to_graph_message(to=..., cc=..., save_to_sent_items=True) -&gt; dict</code> (the <code>sendMail</code> body: <code>fileAttachment</code>s with <code>isInline</code> and <code>contentId</code> for images; refuses an attachment over 3 MB and says to use an upload session)</td>
+</tr>
+<tr>
+<td><code>XlsxOutput</code></td>
+<td><code>filename</code>, <code>data: bytes</code>, <code>sheets: list[str]</code></td>
+<td><code>save(path)</code></td>
+</tr>
+<tr>
+<td><code>PngOutput</code></td>
+<td><code>files: list[PngFile(filename, data: bytes, alt: str, width, height)]</code></td>
+<td><code>save(dir)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>CLI</strong>, the same functions: <code>python -m bi_components render plan page.html [--output …] [--today …]</code>, <code>python -m bi_components render page.html --answers answers.json [--out dir]</code>, and <code>python -m bi_components render page.html --measures measures.json --data orders.csv</code> (with an engine of the package). Same options, files and exit codes as the Node command.</p>
+<p>The example server's <code>answer_queries</code> answers a plan as it answers a batch; its optional send (§11) uses <code>render_with_engine</code> and <code>to_graph_message</code>/<code>to_mime</code>.</p>
+<h2 id="9-safety-and-accessibility">9. Safety and accessibility<a class="headerlink" href="#9-safety-and-accessibility" title="Permanent link">¶</a></h2>
+<h3 id="91-values-from-the-data-are-text-escaped-per-channel">9.1 Values from the data are text, escaped per channel<a class="headerlink" href="#91-values-from-the-data-are-text-escaped-per-channel" title="Permanent link">¶</a></h3>
+<p>The renderer never writes a value of the data, a label or a title into a channel's markup without escaping it for that channel:</p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Escaping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td>HTML escaping of every text and attribute (<code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code>); <code>sanitizeSnapshot</code> (allow-list) as the last pass; no <code>style</code> from data.</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>Markdown of <code>TextBlock</code> neutralised: <code>\</code> before <code>*</code>, <code>_</code>, <code>`</code>, <code>[</code>, <code>]</code>, <code>#</code>, <code>&gt;</code>, <code>-</code> and digits followed by <code>.</code> at the start of a line; values in <code>Table</code> cells and chart labels as plain strings (no Markdown there). HTML is ignored by Teams (docs).</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td><code>mrkdwn</code>: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code> written as <code>&amp;amp;</code>, <code>&amp;lt;</code>, <code>&amp;gt;</code>, so <code>&lt;!channel&gt;</code>, <code>&lt;!here&gt;</code>, <code>&lt;@U…&gt;</code>, <code>&lt;#C…&gt;</code> and <code>&lt;url|text&gt;</code> from the data can neither notify nor link; <code>*</code>, <code>_</code>, <code>~</code>, <code>`</code> neutralised (zero-width joiner); <code>table</code> and <code>data_visualization</code> take <code>raw_text</code>/labels, not <code>mrkdwn</code>.</td>
+</tr>
+<tr>
+<td>Google Chat</td>
+<td><code>textParagraph</code> and <code>decoratedText</code> formatting: <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code> escaped, <code>*</code>, <code>_</code>, <code>~</code> neutralised; no <code>&lt;users/…&gt;</code> mention can be formed.</td>
+</tr>
+<tr>
+<td>Excel</td>
+<td>Values only, never a formula (<code>xlsx.js</code> writes no <code>&lt;f&gt;</code>): <code>=1+1</code> stays a text. CSV-style injection does not apply (no CSV output here).</td>
+</tr>
+<tr>
+<td>PNG</td>
+<td>Text drawn as glyphs: nothing runs.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Links</strong>: only the <code>link</code> of an output, the <code>link</code> template of a <code>&lt;data-table&gt;</code> and links written by the author become links, and only when <code>isSafeLink</code> accepts them (https, no credentials; an allow-list of hosts given at render time, <code>--link-host</code>, when the host wants one). A URL in the data is shown as text.</p>
+<h3 id="92-accessibility">9.2 Accessibility<a class="headerlink" href="#92-accessibility" title="Permanent link">¶</a></h3>
+<ul>
+<li>Every PNG has an <code>alt</code> (and a <code>.alt.txt</code> beside a PNG file): the chart's <code>describeChart</code> sentence, which names the lowest, highest and total values, plus the title.</li>
+<li>Every Teams chart has a <code>fallback</code> <code>TextBlock</code> with that sentence; Slack messages have a <code>text</code> (notifications, screen readers); Chat text charts carry the sentence under them.</li>
+<li>Email: real text for key figures and tables (<code>&lt;th scope&gt;</code>), <code>role="presentation"</code> on layout tables, a <code>lang</code> attribute, the plain-text alternative part, contrast of the light print theme.</li>
+<li>Key figure deltas are never colour only: an arrow and a sign (<code>▲ 4.2 %</code>).</li>
+</ul>
+<h3 id="93-identity-and-figures">9.3 Identity and figures<a class="headerlink" href="#93-identity-and-figures" title="Permanent link">¶</a></h3>
+<p><code>render</code> sees answers only. Who ran the queries, with which rights, decides what an output shows: the guide tells hosts to run a delivery with a service identity scoped to its recipients (frozen-dashboards §3.8), and <code>render_with_engine(rights=...)</code> applies <code>restrict_filters</code> as the example server does.</p>
+<h2 id="10-downloads">10. Downloads<a class="headerlink" href="#10-downloads" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Download</th>
+<th>In a sandboxed frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td><code>.eml</code> (opens in Outlook, Apple Mail, Thunderbird), <code>.html</code></td>
+<td>The frame sends <code>{ subject, html, images }</code>; the Host cleans the HTML (<code>sanitizeSnapshot</code>, with <code>cid:</code> allowed for its own parts) and builds the <code>.eml</code> itself, as it builds the <code>.xlsx</code> from JSON today.</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td><code>teams.json</code> (card), copy button, link to the Adaptive Cards Designer</td>
+<td>JSON, parsed and size-checked by the Host</td>
+</tr>
+<tr>
+<td>Slack</td>
+<td><code>slack.json</code>, copy button, link to Block Kit Builder</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td><code>chat.json</code>, copy button, link to the Card Builder</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Excel</td>
+<td><code>.xlsx</code></td>
+<td>as today: the frame sends tables as JSON, the Host writes the file</td>
+</tr>
+<tr>
+<td>PNG</td>
+<td><code>.png</code> per chart</td>
+<td>as today (<code>pngBytes</code>, checked by the Host)</td>
+</tr>
+</tbody>
+</table>
+<p>New download types for the Host bridge (<code>host-bridge.js</code>): <code>application/json</code> (a card) and the email parts. The Host never takes a ZIP or a MIME message from the frame.</p>
+<h2 id="11-browser-and-playground">11. Browser and playground<a class="headerlink" href="#11-browser-and-playground" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>0 or 1 output</strong>: the page is the dashboard, unchanged; output tags are invisible.</li>
+<li><strong>2 outputs or more</strong>: a tab bar at the very top (<code>role="tablist"</code>, keyboard as <code>&lt;tab-group&gt;</code>, scrolls sideways on a phone): <strong>Dashboard · Email · Teams · Slack · Chat · Excel · PNG</strong>, only those declared, in that order; two of a kind are named by their id. The open tab is the viewer's (not in the URL state).</li>
+<li><strong>Queries run once</strong>, at load, for the dashboard. Each output tab renders from the recorded answers through the same translators as <code>render</code>; a tab is rendered when first opened.</li>
+<li>Each tab shows:<ul>
+<li>the <strong>preview</strong>: email in a 600 px frame (a sandboxed <code>srcdoc</code>, the same HTML as sent, PNG from the page's charts); Teams, Slack and Chat as an <strong>approximate mock-up</strong> of the card drawn by BI Components (native charts drawn with ECharts in the page), labelled "Approximate preview: check in Teams" with a link to the official designer; Excel as a list of sheets with their first rows; PNG as the images;</li>
+<li>the <strong>messages</strong>: counts of passes, simplified, refused, then each message with its component (a click scrolls to it in the Dashboard tab); the size against the limit ("Teams card 14.2 KB of 28 KB");</li>
+<li>the <strong>downloads</strong> of §10.</li>
+</ul>
+</li>
+<li>The tab bar, previews and translators load on demand (<code>dist/bi-components-outputs.js</code>) only when a page has two outputs: the core does not grow (<a href="../#9-un-coeur-plus-leger">todo item 9</a>).</li>
+<li><strong>Playground</strong> (example server): an artifact with outputs shows the same tabs in its panel (<code>embedDashboard</code>). The validator's output messages come back to the model in <code>show_dashboard</code> and <code>save_artifact</code>, as other errors do. Optional <strong>send</strong> (example code, not library): <code>POST api/outputs/send</code> with an output id, enabled only when the server has the secrets (<code>OUTPUTS_SLACK_TOKEN</code> + channel, <code>OUTPUTS_TEAMS_WEBHOOK</code>, <code>OUTPUTS_CHAT_WEBHOOK</code>, <code>OUTPUTS_SMTP_URL</code> + recipients); the button is not shown otherwise, and the public demo has none of them. Secrets are never sent to the page or the model.</li>
+<li><strong>Open Data Analytics gallery</strong>: output tags are <strong>ignored</strong> there: the gallery shows the dashboard only (no tab bar, <code>outputs: false</code> in the gallery's <code>embedDashboard</code>), its rules neither require nor refuse them, and it sends nothing. A page proposed with outputs keeps them in its source, for whoever reuses it.</li>
+</ul>
+<h2 id="12-examples-to-add">12. Examples to add<a class="headerlink" href="#12-examples-to-add" title="Permanent link">¶</a></h2>
+<p>A new section of the examples, <strong>"One dashboard, every output"</strong>, in <code>docs/examples/outputs/</code>, on the shop data, rendered in the browser (static page with <code>&lt;source-table&gt;</code>), each with its README and the <code>render</code> command that gives the same files on a server:</p>
+<ol>
+<li><code>email/</code>: weekly sales mail, two attachments.</li>
+<li><code>teams/</code>: key figures, a bar chart, a tab group as toggles.</li>
+<li><code>slack/</code>: key figures, two native charts, a table.</li>
+<li><code>chat/</code>: key figures, text bars, collapsible sections.</li>
+<li><code>xlsx/</code>: a detailed table for Excel only (<code>for="xlsx"</code>).</li>
+<li><code>png/</code>: one chart as an image.</li>
+<li><code>complete/</code>: the document of §2.1, every output, the tab bar.</li>
+</ol>
+<p>Plus <code>docs/examples/outputs/render.py</code>: a 40-line host that plans, answers with the example engine (DuckDB on <code>orders.csv</code>) and renders, to show the server path in Python. Cards in <code>docs/examples/_cards/</code>, entries in <code>mkdocs.yml</code> and the examples README.</p>
+<h2 id="13-docs-and-tag-surfaces-to-change">13. Docs and tag surfaces to change<a class="headerlink" href="#13-docs-and-tag-surfaces-to-change" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>New guide</strong> <code>docs/guides/outputs.md</code> ("One dashboard, every output"), under <em>In your apps</em>: the tags, selection, the frozen selection, the per-output table (short), render on a server (Node, Python), what the host does (delivery, secrets, identity), security.</li>
+<li><strong>New reference</strong> <code>docs/reference/outputs.md</code>: every attribute, every validator code, the full mapping table, limits with their sources, the CLI and module API, the answers schema.</li>
+<li><code>docs/compare/index.md</code>: a section "One dashboard, every output" (what BI tools call subscriptions, from the same tags); a line in <code>reports-as-code.md</code> and <code>bi-tools.md</code> where they discuss scheduled reports. The title line stays.</li>
+<li><strong>Every surface that defines the tags, changed together</strong> in step 2a, so none lags: <code>src/manifest.js</code> (the source), the validator (<code>src/validate.js</code>, and Python <code>validate.py</code> through the shared fixtures), <code>src/json-schema.js</code> (the JSON form of a dashboard), <code>src/dashboard_json.js</code> (output tags are part of the tree), <code>packages/attributes.d.ts</code> (types for React, Vue, Svelte), <code>packages/markdoc</code> (<code>bi-components.markdoc.json</code>), the A2UI and json-render catalogs (<code>packages/a2ui</code>, <code>packages/json-render</code>: frozen, so the output tags are left out of them and the catalog tests say so), <code>src/conformance.js</code> (nothing to add for engines: outputs send ordinary queries; a test asserts it), and <code>docs/components.md</code>.</li>
+<li><strong>The model's reference teaches the output tags</strong>: a short "Outputs" group in <code>componentsReference</code> (JavaScript) and <code>components_reference</code> (Python), so <code>bi_components_reference</code> of the MCP server and the system prompts of the examples carry it, within <code>REFERENCE_BUDGET</code> (measured; a host may leave it out with <code>outputs=False</code>). It says: content first with ids, one output tag per channel after it, <code>include</code> and <code>for</code>, no figure in a subject, filters frozen at their default. <code>docs/reference/generative-ai.md</code> and <code>docs/reference/claude-artifacts.md</code> get one paragraph.</li>
+<li><strong>Evaluations</strong>: four cases in <code>evals/public</code> ("send this every Monday to Teams and by email with the Excel file", "a Slack summary of this dashboard", "a mail without the detailed table", "a Google Chat card"), scored on validity, on the outputs declared and on the verdicts of the validator (no refused component); the reference run updated.</li>
+<li><code>docs/guides/security.md</code>: rendered content, the identity of a delivery, attachments (aggregates only, no formulas: <code>xlsx.js</code> writes values only).</li>
+<li><code>docs/reference/mcp-server.md</code>: output messages in <code>show_dashboard</code> and <code>save_artifact</code>; the example server's optional send.</li>
+<li><code>README.md</code>: one line. <code>CHANGELOG.md</code>: Unreleased. <code>mkdocs.yml</code>: nav. <code>docs/todo/index.md</code>: this page, then "done".</li>
+<li><code>mkdocs build --strict</code> passes.</li>
+</ul>
+<h2 id="14-tests">14. Tests<a class="headerlink" href="#14-tests" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Unit, Node</strong> (<code>node --test</code>): selector matcher (each supported form, refusals, document order, ancestors); <code>for</code>/<code>include</code>; plan (frozen state per filter kind, <code>--today</code>, timezone at midnight, deduplication); canonical key (shared fixture, also run in Python); each translator on golden files (<code>tests/fixtures/outputs/*.json|html</code>), with the §5 verdicts as a table-driven test so the docs table and the code cannot differ; limits (a card at 28 KB + 1 byte fails); email HTML (no <code>&lt;script&gt;</code>, no <code>&lt;svg&gt;</code>, no <code>data:</code>, every <code>cid:</code> has its part, under 100 KB); <code>.eml</code> structure (parsed back, parts and Content-IDs); multi-sheet XLSX (opened back, as <code>xlsx.js</code> tests do); PNG (signature, width, resvg with the bundled font); Slack and Chat payloads checked against the documented limits; Teams card against the Adaptive Cards 1.5 JSON schema for its standard elements (the <code>Chart.*</code> elements are not in the public schema: checked by our own shapes).</li>
+<li><strong>Validator</strong>: new cases in <code>tests/fixtures/validate_dashboard.json</code>, run in JavaScript and Python.</li>
+<li><strong>Python</strong>: <code>plan</code>, <code>render</code>, <code>render_with_engine</code> (with the DuckDB engine of the examples and <code>rights</code>), <code>to_mime</code>, <code>to_eml</code>, <code>to_graph_message</code> (shape checked against the Graph <code>sendMail</code> examples), the CLI; run against the bundled executable, then against the fallback with a system <code>node</code>.</li>
+<li><strong>Wheels</strong> (§8.2): built and installed on five runners without Node on the PATH; a golden render identical to the npm render; start-up time recorded.</li>
+<li><strong>Injection</strong> (§9.1): a fixture of hostile values (<code>&lt;!channel&gt;</code>, <code>&lt;@U123&gt;</code>, <code>&lt;https://x|y&gt;</code>, <code>*bold*</code>, <code>[a](b)</code>, <code>&lt;script&gt;</code>, <code>=HYPERLINK(...)</code>, a <code>javascript:</code> URL) rendered in every output; each channel's payload contains them as inert text only.</li>
+<li><strong>Evaluations</strong>: the four new cases run in the <code>eval</code> job.</li>
+<li><strong>End to end</strong> (Playwright, Chromium, as the others): the complete example: tab bar, each tab renders, messages shown, each download is a valid file; a page with one output shows no tab bar; the sandbox path (Host builds <code>.eml</code> and <code>.xlsx</code>).</li>
+<li><strong>Live, by hand and recorded</strong> (step 6): the complete example sent to a test Teams channel (desktop, web, iOS, Android), a test Slack workspace (desktop, mobile, notification text), a Google Chat space, and mailboxes (classic and new Outlook, Gmail web and mobile, Apple Mail on iPhone). Screenshots in the PR. Until then, Slack <code>data_visualization</code> and Teams charts on mobile ship as <strong>experimental</strong> (warning <code>output-experimental</code>).</li>
+</ul>
+<h2 id="15-risks">15. Risks<a class="headerlink" href="#15-risks" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The chart option lives inside the components: extracting a pure builder touches every chart</td>
+<td>Extract one chart type at a time behind the existing tests and screenshots; the builder is called by the component first, then by the renderer. The largest step of the plan.</td>
+</tr>
+<tr>
+<td>resvg renders text with its own fonts: labels can differ from the browser</td>
+<td>A bundled font, the same in the browser print theme; a test on label widths; no emoji in charts.</td>
+</tr>
+<tr>
+<td>Teams charts on mobile (reports of lines on iPhone, date axes on macOS) <strong>(unverified)</strong></td>
+<td>Dates written as text categories; a <code>fallback</code> <code>TextBlock</code> per chart; live check in step 6.</td>
+</tr>
+<tr>
+<td>Slack <code>data_visualization</code> is recent (June 2026) <strong>(rendering unverified)</strong>; no orientation, 20 points</td>
+<td>Experimental flag; the validator says what is cut; "Open the dashboard".</td>
+</tr>
+<tr>
+<td>Google Chat has no chart and no private image</td>
+<td>Text bars and the button, by design.</td>
+</tr>
+<tr>
+<td>Email clients</td>
+<td>Tables, inline styles, 600 px, PNG; tests in step 6; the plain-text alternative.</td>
+</tr>
+<tr>
+<td>Grammar growth (the grammar is frozen, the reference has a budget)</td>
+<td>Six tags in one group; a short section of the reference, measured against <code>REFERENCE_BUDGET</code>; this spec is the named request that lifts the freeze for them.</td>
+</tr>
+<tr>
+<td>Data leaving by attachment</td>
+<td>XLSX: the rows of the components, never raw tables; <code>limit</code> caps them; values only; the host's delivery decides recipients.</td>
+</tr>
+<tr>
+<td>A static output sent with figures from the wrong identity</td>
+<td>Not the library's: <code>render</code> sees answers only. The guide says to run a delivery with a service identity scoped to its recipients (frozen-dashboards §3.8).</td>
+</tr>
+<tr>
+<td>Node SEA with an embedded WebAssembly module and assets is not spiked yet (the spike used Bun)</td>
+<td>First task of step 2f; Bun as the fallback build.</td>
+</tr>
+<tr>
+<td>Wheel size (45 to 55 MB) against PyPI's 10 GB per project</td>
+<td>No development releases on PyPI; limit request filed early (§8.2).</td>
+</tr>
+<tr>
+<td>Two runtimes for one render (npm and the executable)</td>
+<td>The same bundle; a golden render compared byte for byte in CI.</td>
+</tr>
+<tr>
+<td>Scope of one PR</td>
+<td>Steps that each leave main green on their own commits; the PR merges when all are done and checked.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="16-open-decisions">16. Open decisions<a class="headerlink" href="#16-open-decisions" title="Permanent link">¶</a></h2>
+<p>Each with a recommendation; the rest of this spec follows the recommendation.</p>
+<ol>
+<li><strong><code>&lt;output-png&gt;</code>: one file per chart, or one image of the whole selection?</strong> Recommendation: <strong>one file per chart</strong> (no browser: ECharts SSR + resvg). A picture of a whole page (key figures, tables) needs a browser; the email and Excel already carry those.</li>
+<li><strong>Slack table: <code>table</code> or <code>data_table</code>?</strong> <code>table</code> (August 2025): 100 rows, 10,000 characters, no sorting. <code>data_table</code> (May 2026): sorting, pages of 1 to 100, 200 rows, 20,000 characters, newer. Recommendation: <strong><code>table</code></strong> for this PR (older, read-only is enough), <code>data_table</code> later behind the experimental flag.</li>
+<li><strong>Node dependencies of the npm package</strong>: <code>echarts</code> and <code>@resvg/resvg-wasm</code> as <code>optionalDependencies</code> loaded on demand (as Playwright is in <code>eval</code>), or required? Recommendation: <strong>optional</strong>, with a clear error naming the command to install them; cards and XLSX work without. (The Python executable embeds them either way.)</li>
+<li><strong>Default row caps</strong> (email 25, Teams 10, Slack 20, Chat 10): keep, or one number for all? Recommendation: keep per output, overridable by <code>max-rows</code>.</li>
+</ol>
+<h2 id="17-step-plan-one-pr">17. Step plan (one PR)<a class="headerlink" href="#17-step-plan-one-pr" title="Permanent link">¶</a></h2>
+<p>Sizes as in the roadmap: S about a day of agent work with a review, M two to three days, L a week or more.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Content</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 · Spec</td>
+<td>This page, linked from the roadmap</td>
+<td>S (done)</td>
+</tr>
+<tr>
+<td>2a · Core: grammar</td>
+<td>Six tags in <code>src/manifest.js</code> (group "output") and every tag surface of §13, static validator rules and codes (JS, Python through fixtures), selector matcher, <code>for</code>/<code>include</code></td>
+<td>M</td>
+</tr>
+<tr>
+<td>2b · Core: plan and answers</td>
+<td>Frozen state, canonical key (JS + Python), <code>render plan</code>, <code>schema/answers.schema.json</code>, recording answers in the browser</td>
+<td>M</td>
+</tr>
+<tr>
+<td>2c · Core: cards</td>
+<td>Teams, Slack, Chat translators, their limits and report</td>
+<td>M</td>
+</tr>
+<tr>
+<td>2d · Core: charts as images</td>
+<td>Pure option builders out of the components, ECharts SSR, resvg, <code>&lt;output-png&gt;</code></td>
+<td>M to L</td>
+</tr>
+<tr>
+<td>2e · Core: email and Excel</td>
+<td>Email HTML, plain text, <code>.eml</code>, multi-sheet <code>xlsx.js</code>, <code>attach</code>, <code>render</code>, escaping per channel, accessibility texts</td>
+<td>M</td>
+</tr>
+<tr>
+<td>2f · Python renderer</td>
+<td>SEA spike then build, wheels for five platforms and the fallback, <code>bi_components.outputs</code> (typed API, MIME and Graph helpers, <code>render_with_engine</code>), CLI, <code>wheels</code> CI job</td>
+<td>M to L</td>
+</tr>
+<tr>
+<td>3 · Browser and playground</td>
+<td>Tab bar, previews, messages, downloads, Host bridge types, playground panel, model messages, optional send in the example server</td>
+<td>M</td>
+</tr>
+<tr>
+<td>4 · Examples</td>
+<td>Seven examples, <code>render.py</code>, cards and nav</td>
+<td>M</td>
+</tr>
+<tr>
+<td>5 · Docs and model</td>
+<td>Guide, reference, compare section, security, MCP reference, README, CHANGELOG; model reference and four evaluation cases</td>
+<td>S to M</td>
+</tr>
+<tr>
+<td>6 · Live verification</td>
+<td>Teams, Slack, Chat, four mailboxes; screenshots; flags lifted where verified</td>
+<td>S, maintainer and agent</td>
+</tr>
+</tbody>
+</table>
+<p>Then the PR merges on green.</p>
+<p><strong>Version</strong>: an additive change (new tags, new commands, new functions; nothing removed or renamed), so a <strong>minor release, 1.15.0</strong>, on npm and PyPI at the same time, with the platform wheels. Published only after the maintainer approves.</p>
+<h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">¶</a></h2>
+<p>Checked on 12 December 2026 unless marked.</p>
+<ul>
+<li>Teams: <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/task-modules-and-cards/cards/charts-in-adaptive-cards">Charts in Adaptive Cards</a> (updated 20 July 2026: <code>Chart.Donut</code>, <code>Chart.Gauge</code>, <code>Chart.VerticalBar</code>, <code>Chart.VerticalBar.Grouped</code> grouped or stacked, <code>Chart.HorizontalBar</code>, <code>Chart.HorizontalBar.Stacked</code>, <code>Chart.Line</code>, <code>Chart.Pie</code>; samples at version 1.5; <code>colorSet</code>, <code>fallback</code>); <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook">Incoming webhooks with Workflows</a> (Office 365 connectors retired May 2026; 28 KB; 4 requests per second). <code>Table</code> (1.5), <code>ColumnSet</code>, <code>Action.ToggleVisibility</code>, <code>Action.OpenUrl</code>: Adaptive Cards schema (not re-read today).</li>
+<li>Slack: <a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">data_visualization</a>, <a href="https://docs.slack.dev/reference/block-kit/blocks/table-block">table</a>, <a href="https://docs.slack.dev/reference/block-kit/blocks/data-table-block">data_table</a>, <a href="https://docs.slack.dev/reference/block-kit/blocks">blocks</a> (50 per message).</li>
+<li>Google Chat: <a href="https://developers.google.com/workspace/chat/api/reference/rest/v1/cards">Cards v2 reference</a> (<code>collapsible</code>, <code>uncollapsibleWidgetsCount</code>, <code>columns</code> 2 at most, <code>grid</code> text or images, <code>decoratedText</code> labels, 100 widgets per card, image by HTTPS URL); <a href="https://developers.google.com/workspace/chat/create-messages">create messages</a> (32,000 bytes, from the research note); card messages through an incoming webhook <strong>(not re-checked today)</strong>.</li>
+<li>Email: <a href="https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0">Graph sendMail</a> (JSON or base64 MIME, <code>Mail.Send</code>); <a href="https://learn.microsoft.com/en-us/graph/outlook-large-attachments">Graph large attachments</a> (under 3 MB in one request, upload session to 150 MB, from the research note); <a href="https://www.caniemail.com/features/image-svg/">caniemail SVG</a>.</li>
+<li>ECharts: <a href="https://echarts.apache.org/handbook/en/how-to/cross-platform/server/">server-side rendering</a> (<code>ssr: true</code>, <code>renderToSVGString</code>, no DOM, since 5.3.0; PNG needs node-canvas or a converter). resvg: <a href="https://github.com/thx/resvg-js">resvg-js repository</a> (<code>new Resvg(svg, opts).render().asPng()</code>; <code>@resvg/resvg-wasm</code> with <code>initWasm</code> and <code>font.fontBuffers</code>; MPL-2.0; version 2.6.2 on npm).</li>
+<li>Executables and wheels: <a href="https://nodejs.org/api/single-executable-applications.html">Node single executable applications</a> (Node 26.15 docs: stability 1.1, <code>--build-sea</code> since 25.5, <code>node:sea</code> assets, cross-platform limits, signing, CI coverage); <a href="https://bun.com/docs/compiler/executables">Bun single-file executables</a> (targets, embedded files, <code>.wasm</code>); <a href="https://docs.pypi.org/project-management/storage-limits/">PyPI storage limits</a> (100 MB per file, 10 GB per project). Spike: Bun 1.4.4, ECharts 6.1.0, resvg-wasm 2.6.2, 12 December 2026.</li>
+<li>PDF, later: <a href="https://github.com/gotenberg/gotenberg">Gotenberg</a> (MIT, Chromium and LibreOffice behind a Docker API, v9); <a href="https://doc.courtbouillon.org/weasyprint/stable/api_reference.html">WeasyPrint 70.0 documentation</a> (flexbox and grid partial, SVG as vectors).</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 <a href="https://unytics.io" target="_blank" rel="noopener">Unytics</a>
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://unytics.io" target="_blank" rel="noopener" title="Unytics" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/unytics/bi-components" target="_blank" rel="noopener" title="BI Components on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://www.linkedin.com/in/paul-marcombes" target="_blank" rel="noopener" title="Paul Marcombes on LinkedIn" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["tabs", "content.tabs.link", "content.code.copy", "navigation.instant", "navigation.instant.progress", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    (function () {
+      function library() {
+        var script = document.querySelector('script[src*="/assets/bi-components/"], script[src^="assets/bi-components/"]');
+        return script ? new URL('.', script.src).href : null;
+      }
+      var loaded = library();
+      document$.subscribe(function () {
+        var wanted = library();
+        if (wanted && loaded && wanted !== loaded) {
+          location.reload();
+        }
+        loaded = loaded || wanted;
+      });
+    })();
+  </script>
+
+  </body>
+</html>
