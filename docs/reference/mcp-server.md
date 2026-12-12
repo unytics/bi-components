@@ -38,6 +38,8 @@ These figures are frozen: nothing in them is clickable. A click on a bar, a lege
 
 **Kept by the client.** Claude or ChatGPT keeps the result of the tool with the conversation, and draws it again with the `ui://` resource, which it reads from the server each time. The interface comes from the connector: when the person removes the connector, the visuals of the server are no longer shown; when they add it again, they come back.
 
+**Outputs.** A dashboard can carry [output tags](outputs.md) (`<output-email>`, `<output-teams>`...). The errors of an output (a component a channel refuses, an `include` that matches nothing) come back to the model as every other error, from `show_dashboard` and `save_artifact`. `save_artifact` also answers, after the address, what each channel simplifies (`Outputs:` then one line each), so that the model can tell the person or choose another component. The server renders and sends nothing: a scheduler of yours renders a saved page with `render_with_engine` and sends it.
+
 A live dashboard, when the person asks for one, is a [Claude artifact](claude-artifacts.md): named measures, filters, periods and comparisons, asked of `run_queries` with the rights of whoever opens it.
 
 ### Size and version of a result
@@ -190,7 +192,7 @@ What the library and the example are tested for:
 1. **Frames in the frame of the client.** The dashboard is two sandboxed frames below the interface, written with `srcdoc`. Browsers do not apply `frame-src` to a `srcdoc` frame (the browser test runs with `frame-src 'none'`), so no `frameDomains` should be needed, but a client may block frames in another way, and ChatGPT says it blocks nested frames by default. A `srcdoc` frame has no origin to declare in `frameDomains`: if a client blocks it, the dashboard cannot be shown there as it is.
 2. **`resourceDomains`.** The interface loads `bi-components-host.js` and the frames load `bi-components.js`, and `echarts.js`, `layout.css` and `inter.woff2` next to it, from the server itself (`https://unytics.io` for the online one). A frame written with `srcdoc` inherits the policy of the interface, so this origin must be allowed by the client, for stylesheets and fonts too (`style-src`, `font-src`), as the specification says. The font is a file, not a `data:` address, which the policy of the specification does not allow for fonts.
 3. **Calls of `run_queries`.** A Claude artifact makes one call per render and one per click; a visual of the conversation, none.
-4. **The length of the reference.** It is about 14,000 characters for an engine of named measures, 16,500 with everything, returned by a tool rather than written in a description.
+4. **The length of the reference.** It is about 18,000 characters for an engine of named measures, 21,000 with everything, of which 2,600 for the [output tags](outputs.md) (`outputs=False` leaves them out), returned by a tool rather than written in a description.
 
 [CONTRIBUTING](https://github.com/unytics/bi-components/blob/main/CONTRIBUTING.md#check-an-mcp-client) lists the steps to check each of them in a client. This page will name the clients and their dates once they are checked.
 

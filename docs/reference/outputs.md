@@ -121,6 +121,14 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 | PNG | 300 to 2000 pixels wide | error | |
 | Microsoft Graph | 3 MB per attachment in JSON | `to_graph_message` refuses; send the `.eml` instead | [sendMail](https://learn.microsoft.com/en-us/graph/api/user-sendmail) |
 
+## In the browser
+
+- **0 or 1 output**: the page is the dashboard, unchanged; the output tags draw nothing.
+- **2 outputs or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: a preview (the email in a 600 px frame, an approximate mock-up of each card, the sheets, the images), the messages of the validator, the size against the limit, and the downloads. Its code, `bi-components-outputs.js`, loads only then.
+- `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
+- An element whose `for` does not name `dashboard` is hidden in the dashboard.
+- The [Open Data Analytics](https://opendata.unytics.io) gallery shows the dashboard only (`outputs: false`): its rules neither require nor refuse output tags, it sends nothing, and a page keeps them in its source for whoever reuses it.
+
 ## Command line
 
 `bi-components render` (npm), and `python -m bi_components render` with the same arguments (the Python package runs its own renderer).

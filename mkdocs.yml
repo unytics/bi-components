@@ -81,6 +81,12 @@ nav:
       - In your app: guides/in-your-app.md
       - Theme, layout, formats, language: guides/customization.md
       - Custom charts and scripts: guides/custom-charts.md
+      - One dashboard, every output:
+        - One dashboard, every output: guides/outputs.md
+        - Slack: guides/outputs-slack.md
+        - Microsoft Teams: guides/outputs-teams.md
+        - Google Chat: guides/outputs-google-chat.md
+        - Email: guides/outputs-email.md
     - Run it:
       - Security model: guides/security.md
       - Many apps, one engine: guides/platform.md
@@ -88,6 +94,7 @@ nav:
     - Components: components.md
     - JavaScript API: guides/api.md
     - embedDashboard options: reference/embed-dashboard.md
+    - Outputs: reference/outputs.md
     - Query contract: reference/query-contract.md
     - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
     - Supabase: reference/supabase.md

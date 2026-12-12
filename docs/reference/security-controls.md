@@ -144,17 +144,32 @@ embedDashboard(container, { html, resolveQuery, downloads: true });
 The dashboard only holds data the viewer may see, since the Host answered each of its queries: a download leaks nothing new to the viewer. The threats are a dashboard that drops files on the viewer's disk without being asked, files that are not what they claim, and very large messages. So with `downloads`, the Host:
 
 - accepts three types, `text/csv`, `image/png` and Excel, and makes the content match. An image must be a `data:image/png;base64,` address whose decoded bytes are those of a PNG. A CSV is saved as text, with the type `text/csv`, whatever it contains. For Excel the frame never sends a file: it sends the table as JSON (columns, then rows of numbers, texts, booleans and empty cells, within the limits of a sheet), the Host reads it again into a new table and writes the `.xlsx` itself. Every text is a text cell, never a formula;
+- with [outputs](outputs.md), two more: a card as JSON (`application/json`), parsed and written again by the Host, an object of 1 MB at most; and an email, sent as the JSON of its parts, never as a MIME message. The Host cleans its HTML as a [snapshot](#print) (with only its own `cid:` images), checks each image is a PNG and each attachment a PNG or an Excel table, and writes the `.eml` itself;
 - rebuilds the name (letters, digits, `-` and `_`, 80 characters at most) and takes the extension from the type. The frame never chooses an extension: `invoice.pdf.exe` sent as a CSV is saved as `invoice-pdf.csv`;
 - refuses a content above 20 MB;
 - accepts at most one download per second and five per minute for a dashboard. A refused request counts too. The rest is dropped, and reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv`, an `.xlsx` written by the Host or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
+**A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the button. The rate limit is the answer to that, and the reason `downloads` is off unless you ask: a hostile dashboard can save at most five small files a minute, each a `.csv`, an `.xlsx`, a `.json` or an `.eml` written by the Host, or a real `.png`, in the downloads folder of the viewer, who sees them arrive in the browser.
 
 What remains yours:
 
 - **The content of a CSV is written by the dashboard.** A script of the dashboard can send a file of its own, not the one the components write. The Host reads each cell again and puts a leading apostrophe before a cell a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, unless it is a number), as the components do. The rest of the file is what the dashboard wrote: rows it made up, for instance. To refuse or rewrite them, give a function.
 - **A function sees every checked file before it is saved**: `downloads: (file) => { ... }` gets `{ name, type, content }`, to log it, to ask the viewer, or to send it to your own export service. Returning `false` stops there. What it receives was written by the dashboard: keep it private to the viewer, as the rest of what a frame sends.
+
+## Outputs
+
+The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat>`, `<output-xlsx>`, `<output-png>`: [reference](outputs.md)) turn the answers of an engine into messages and files. BI Components renders them and never sends them.
+
+| Risk | What the render does |
+|---|---|
+| A value of the data written as markup (`<script>`, `**bold**`, `<!channel>`, `[link](...)`) | Escaped for each channel: HTML entities in the email and Google Chat, the Markdown characters of Teams, `&`, `<` and `>` in Slack (no mention, no link from data) |
+| A link to anywhere | `link` and the links of a `<data-table>` are kept only when `isSafeLink` accepts them (`https`, the hosts you give with `--link-host` or `link_hosts`); else the text alone |
+| A figure the engine did not answer, in a subject or a card | Placeholders only (`{period}`, `{as_of}`, `{title}`); digits next to a measure in `subject`, `title` or `text` are refused (`output-literal-figure`) |
+| A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
+| A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
+| Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`render_with_engine(rights=...)` applies `restrict_filters`, as for a viewer) |
+| Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt |
 
 ## Links
 

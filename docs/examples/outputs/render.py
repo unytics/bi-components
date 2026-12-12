@@ -30,7 +30,7 @@ connection.execute("create table orders as select * from read_csv_auto(?)", [str
 measures = json.loads((DATA / "measures.json").read_text(encoding="utf-8"))
 engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
 
-# The page as it is: the renderer reads its output tags; its <source-table> is the browser's, not used here
+# The page as it is: the renderer reads its output tags; its source-table tag is for the browser, not used here
 html = (HERE / args.example / "index.html").read_text(encoding="utf-8")
 # rights: what the recipients of the delivery may see, as for a viewer of the page ({} : everything)
 result = render_with_engine(html, engine, rights={}, today=args.today, frozen_by="examples/outputs/render.py")

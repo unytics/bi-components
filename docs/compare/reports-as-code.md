@@ -84,4 +84,5 @@ Written in December 2026, from the source of Mosaic 0.35.1 and [its documentatio
 - **Charts inside your product, for customers who must each see their own rows.** Use BI Components: each query reaches your API with the session of your user.
 - **A model writes the dashboard at run time.** Use BI Components: the dashboard holds no SQL, runs in a [sandbox](../guides/security.md), and can only ask for what your server allows.
 - **A CSV or Parquet file and no server.** BI Components or Mosaic, both on DuckDB-WASM: Mosaic to brush a large file, BI Components for key figures and filters in a few lines of HTML.
+- **The same report every Monday by email, in Teams or in Slack.** Evidence Studio schedules it. BI Components adds [output tags](../guides/outputs.md) to the dashboard and renders the email, the cards and the Excel file on your server; your scheduler sends them.
 - **Both.** The internal reports of the data team in one of these tools, what customers see in the product with BI Components, on the same models.

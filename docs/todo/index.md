@@ -29,6 +29,8 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée (
 
 **Hors des trois coups, par choix** : [les sorties](outputs.md) (une page de balises rendue en courriel, carte Teams, message Slack, carte Google Chat, Excel et PNG ; l'envoi reste chez l'hôte). Ce n'est aucun des trois prochains coups de l'[analyse du 12 décembre](analyse-strategique-2026-12-12.md) : c'est un choix délibéré, utile au premier client. Spécification du 12 décembre 2026, une PR en étapes.
 
+**Fait** (Unreleased, 1.15.0, non publiée) : les sorties sont livrées dans une PR, voir le [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md) ; restent à vérifier à la main le rendu réel dans Slack et Teams.
+
 **Plus tard, sur demande seulement** : [vues sur l'entrepôt](#plus-tard-vues-sur-lentrepot), [pages figées pour la documentation](#plus-tard-pages-figees-pour-la-documentation), [`<metrics-explorer>` et Rill](#plus-tard-metrics-explorer-et-rill).
 
 ## Le détail
