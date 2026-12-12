@@ -57,7 +57,7 @@ MAX_HTML = 100_000
 
 # The files of the library the page loads: those the Python package carries (its Streamlit component uses them),
 # or dist/ in a clone of the repository. No CDN.
-STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.js", "layout.css")
+STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css")
 
 # The data of the examples: 3,836 orders, and the measures that answer on them
 _connection = duckdb.connect(":memory:")
