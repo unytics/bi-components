@@ -1,5 +1,5 @@
 site_name: BI Components
-site_description: "Dashboards on your metrics engine. Open-source HTML tags that your apps, your developers and your LLM write, answered by your own engine."
+site_description: "Dashboards as code. Any client writes them, any engine answers them: open-source HTML tags read in a page, an app, Claude, an email, Teams or Slack, answered by your own engine."
 site_url: 'https://unytics.io/bi-components/'
 repo_name: 'unytics/bi-components'
 repo_url: 'https://github.com/unytics/bi-components'
