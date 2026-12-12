@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monthly sales in Slack: one output, its preview first (the dashboard of the conversation outputs-slack of the playground)</title>
+  <!-- The tab bar of the outputs as a preview: for one output too, the messages first and open -->
+  <meta name="bi-components-outputs" content="preview">
+  <link rel="stylesheet" href="../../../src/layout.css">
+</head>
+<body>
+  <!-- Data: the sample orders and their measures, in DuckDB-WASM -->
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+
+  <!-- The dashboard of the conversation outputs-slack (docs/examples/server/conversations.py), with the max of its
+       period filter: the sample orders end on 2026-12-01 (test_playground.py checks they are the same) -->
+  <!-- [start:dashboard] -->
+<period-filter max="2026-12-01" default="last_month"></period-filter>
+<bi-row id="kpis">
+  <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
+  <score-card title="Orders" measure="orders" compare="previous"></score-card>
+</bi-row>
+<bi-row id="charts">
+  <bar-chart id="channels" title="Revenue by channel" measure="revenue" by="channel" sort-by="revenue"></bar-chart>
+  <line-chart id="daily" title="Revenue by day" measure="revenue" time="day"></line-chart>
+</bi-row>
+<data-table id="countries" title="Detail by country" by="country" measure="revenue, orders" sort-by="revenue"></data-table>
+
+<output-slack title="Monthly sales" include="#kpis, #charts, #countries"></output-slack>
+  <!-- [end:dashboard] -->
+
+  <script src="../../../dist/bi-components.js" defer></script>
+</body>
+</html>
