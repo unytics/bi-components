@@ -429,3 +429,45 @@ test('every component in every output: tests/fixtures/outputs/every.html, with t
   assert.match(email, /<td valign="top" width="50%"/);
   assert.ok(out['email.html'].bytes.length < LIMITS.emailHtml);
 });
+
+test('the tabs of a preview: the messages first in the order of the page, then the dashboard, then the files', async () => {
+  const { tabOrder } = await import('../src/outputs/ui.js');
+  const outputs = readOutputs(parseTree('<output-xlsx id="data"></output-xlsx><output-slack></output-slack><output-png id="chart"></output-png><output-email></output-email><output-teams></output-teams>'));
+  const names = (order) => order.map((one) => (one ? one.name : 'dashboard'));
+  assert.deepEqual(names(tabOrder(outputs, { preview: true })), ['slack', 'email', 'teams', 'dashboard', 'data', 'chart']);
+  // A published dashboard: the dashboard first, then each kind in the usual order
+  assert.deepEqual(names(tabOrder(outputs)), ['dashboard', 'email', 'teams', 'slack', 'data', 'chart']);
+  // Files only: the dashboard first in a preview too
+  assert.deepEqual(names(tabOrder(readOutputs(parseTree('<output-png></output-png>')), { preview: true })), ['dashboard', 'png']);
+});
+
+test('Copy JSON and the official tools: what each tool takes, Block Kit Builder prefilled by its fragment', async () => {
+  const { cardJson, officialToolUrl } = await import('../src/outputs/ui.js');
+  const teams = { card: { type: 'AdaptiveCard', body: [] }, payload: { type: 'message' } };
+  const slack = { payload: { text: 'fallback', blocks: [{ type: 'section', text: { type: 'mrkdwn', text: '&lt;img src=x onerror=alert(1)&gt;' } }] } };
+  const chat = { payload: { text: 'x', cardsV2: [{ cardId: 'bi-components', card: { header: { title: 'T' }, sections: [] } }] } };
+  assert.equal(cardJson('teams', teams), teams.card);
+  assert.deepEqual(cardJson('slack', slack), { blocks: slack.payload.blocks });
+  assert.equal(cardJson('chat', chat), chat.payload.cardsV2[0].card);
+  assert.equal(officialToolUrl('teams', teams.card), 'https://adaptivecards.microsoft.com/designer');
+  assert.equal(officialToolUrl('chat', cardJson('chat', chat)), 'https://addons.gsuite.google.com/uikit/builder');
+  const url = officialToolUrl('slack', cardJson('slack', slack));
+  assert.match(url, /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/);
+  assert.deepEqual(JSON.parse(decodeURIComponent(new URL(url).hash.slice(1))), { blocks: slack.payload.blocks });
+  // Too long for an address, or for a Host that checks it: the builder, empty
+  assert.equal(officialToolUrl('slack', cardJson('slack', slack), { prefill: false }), 'https://app.slack.com/block-kit-builder');
+  assert.equal(officialToolUrl('slack', { blocks: [{ type: 'section', text: { type: 'mrkdwn', text: 'x'.repeat(40000) } }] }), 'https://app.slack.com/block-kit-builder');
+});
+
+test('the mock-ups write the data as text: innerHTML only for the cleaned email, every message of their UI in each language', async () => {
+  const source = read('src/outputs/ui.js');
+  assert.deepEqual(source.match(/\.innerHTML\b|insertAdjacentHTML|outerHTML|document\.write/g), ['.innerHTML']);
+  assert.match(source, /attachShadow\(\{ mode: 'open' \}\)\.innerHTML = sanitizeSnapshot\(html\)/);
+  const { MESSAGES } = await import('../src/i18n.js');
+  for (const key of ['output.copy_json', 'output.copied', 'output.copy_manual', 'output.official_tool', 'output.bot_name', 'output.show_more', 'output.show_less', 'output.approximate']) {
+    for (const lang of Object.keys(MESSAGES)) {
+      assert.ok(MESSAGES[lang][key], `${lang}: ${key}`);
+    }
+    assert.match(source, new RegExp(`'${key.replace('.', '\\.')}'`));
+  }
+});
