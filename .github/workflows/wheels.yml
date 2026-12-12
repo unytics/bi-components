@@ -60,7 +60,9 @@ jobs:
           python -m venv wheel-venv
           if [ -d wheel-venv/Scripts ]; then python="$root/wheel-venv/Scripts/python"; else python="$root/wheel-venv/bin/python"; fi
           "$python" -m pip install -q wheelhouse/*.whl
-          export PATH="$(echo "$PATH" | tr ':' '\n' | grep -vi node | paste -sd: -)"
+          # every folder that holds a node leaves the PATH (on macOS, node is in /opt/homebrew/bin)
+          kept=""; IFS=':'; for dir in $PATH; do [ -e "$dir/node" ] || [ -e "$dir/node.exe" ] || kept="$kept${kept:+:}$dir"; done; unset IFS
+          export PATH="$kept"
           if command -v node; then echo "node is still on the PATH"; exit 1; fi
           mkdir -p "$root/../elsewhere" && cd "$root/../elsewhere" && "$python" -I "$root/python/tests/wheel_smoke.py" "$root" bin
       - name: The pure wheel, with the system's node

@@ -240,7 +240,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   // requests nothing else: here bi-components.js and echarts.js, for the charts
   const DIST = `${url}/docs/dist`;  // the example imports docs/dist/bi-components-host.js
   const COMPONENTS = `${DIST}/bi-components.js`;
-  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${[COMPONENTS, `${DIST}/echarts.js`, `${DIST}/ssf.js`].join(' ').replace(/[.]/g, '\\.')};`));
+  assert.match(await frame.evaluate(() => document.querySelector('meta[http-equiv]').content), new RegExp(`script-src 'unsafe-inline' ${[COMPONENTS, `${DIST}/echarts.js`, `${DIST}/ssf.js`, `${DIST}/bi-components-outputs.js`].join(' ').replace(/[.]/g, '\\.')};`));
   assert.equal(await frame.evaluate(() => document.querySelector('meta[name="bi-components"]').content), 'embedded');
   assert.deepEqual([...new Set(iframeRequests)].sort(), [COMPONENTS, `${DIST}/echarts.js`]);
 
@@ -517,7 +517,7 @@ await check('resources: daisyUI and the Tailwind runtime work in the sandboxed f
   // The custom script uses window.echarts: the Host gives it echarts.js, next to bi-components.js
   const ALLOWED = [`${CDN}/@tailwindcss/browser@4.3.5/dist/index.global.js`, `${CDN}/daisyui@5.8.3/daisyui.css`, `${url}/dist/bi-components.js`, `${url}/dist/echarts.js`];
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js ${url}/dist/echarts\\.js ${url}/dist/ssf\\.js;`));
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${CDN}/@tailwindcss/browser@4\\.3\\.5/dist/index\\.global\\.js ${url}/dist/bi-components\\.js ${url}/dist/echarts\\.js ${url}/dist/ssf\\.js ${url}/dist/bi-components-outputs\\.js;`));
   assert.match(csp, new RegExp(`style-src 'unsafe-inline' ${CDN}/daisyui@5\\.8\\.3/daisyui\\.css;`));
   const requests = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
   assert.deepEqual(await requests(), [...ALLOWED].sort());  // the two resources, bi-components.js and echarts.js
@@ -791,7 +791,7 @@ await check('libraries on demand in a sandboxed frame: echarts.js and ssf.js nex
   assert.ok((await states(frame)).every((state) => state.endsWith(':ready')), (await states(frame)).join(' '));
   const DIST = `${url}/dist`;
   const csp = await frame.evaluate(() => document.querySelector('meta[http-equiv]').content);
-  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js;`));
+  assert.match(csp, new RegExp(`script-src 'unsafe-inline' ${DIST}/bi-components\\.js ${DIST}/echarts\\.js ${DIST}/ssf\\.js ${DIST}/bi-components-outputs\\.js;`));
   const loaded = () => frame.evaluate(() => [...new Set(performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /^https?:/.test(name)))].sort());
   assert.deepEqual(await loaded(), [`${DIST}/bi-components.js`, `${DIST}/echarts.js`, `${DIST}/inter.woff2`, `${DIST}/layout.css`, `${DIST}/ssf.js`]);  // Inter: the font of layout.css
   // Any other file of that folder is refused
