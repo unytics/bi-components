@@ -88,14 +88,14 @@ class BiMarkdown extends HTMLElement {
           Promise.resolve(window.dashboard.open(link.href)).catch((error) => console.error(error));
         }
       });
-      this.on_messages = () => this.render();
+      this.on_messages = () => this.draw();
     }
     this.observer.observe(this, { childList: true, characterData: true, subtree: true });
     document.addEventListener(MESSAGES_EVENT, this.on_messages);
     // A dashboard installed later may take links (a Host that accepts them): drawn again
     this.stop_following?.();
-    this.stop_following = followDashboard(() => this.render());
-    this.render();
+    this.stop_following = followDashboard(() => this.draw());
+    this.draw();
   }
 
   disconnectedCallback() {
@@ -112,14 +112,14 @@ class BiMarkdown extends HTMLElement {
     }
     this.frame = requestAnimationFrame(() => {
       this.frame = null;
-      this.render();
+      this.draw();
     });
     // (a hidden frame may draw no frame: a timer as well)
     setTimeout(() => {
       if (this.frame) {
         cancelAnimationFrame(this.frame);
         this.frame = null;
-        this.render();
+        this.draw();
       }
     }, 100);
   }
@@ -135,7 +135,7 @@ class BiMarkdown extends HTMLElement {
     return typeof dashboard?.open === 'function' ? 'host' : 'text';
   }
 
-  render() {
+  draw() {
     const { source, values } = markdownSource(this);
     const tree = readMarkdown(source);
     const mode = this.link_mode;
