@@ -76,8 +76,8 @@ class ConversationTest(unittest.TestCase):
         source = (REPOSITORY / "src" / "conversation.js").read_text(encoding="utf-8")
         javascript = source.split("export const DEFAULT_INSTRUCTIONS = `", 1)[1].split("`;", 1)[0].replace("\\`", "`")
         self.assertEqual(module.DEFAULT_INSTRUCTIONS, javascript)
-        self.assertIn("export const MODEL_WARNINGS = ['unknown-tag', 'unknown-attribute'];", source)
-        self.assertEqual(module.MODEL_WARNINGS, ("unknown-tag", "unknown-attribute"))
+        self.assertIn("export const MODEL_WARNINGS = ['unknown-tag', 'unknown-attribute', 'markdown-figure'];", source)
+        self.assertEqual(module.MODEL_WARNINGS, ("unknown-tag", "unknown-attribute", "markdown-figure"))
 
     @needs_built
     def test_the_default_system_prompt(self):

@@ -35,7 +35,7 @@ This page was written in December 2026 with `@a2ui/web_core` and `@a2ui/lit` 0.1
 ## What the catalogs hold
 
 - **A `Dashboard`**, the container. It holds the connection to your engine, which your application gives and the agent never sees. Its children are the components; filters in it filter all of them, a click on a bar filters the others. `columns` lays them out in a grid, `span` on a child takes several columns.
-- **The components that ask the engine**: `ScoreCard`, `InlineValue`, `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `DoughnutChart`, `ScatterChart`, `HistogramChart`, `HeatmapChart`, `FunnelChart`, `WaterfallChart`, `DataTable`, `PeriodFilter`, `ValueFilter`, `OptionFilter`.
+- **The components that ask the engine**: `ScoreCard`, `BiValue`, `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `DoughnutChart`, `ScatterChart`, `HistogramChart`, `HeatmapChart`, `FunnelChart`, `WaterfallChart`, `DataTable`, `PeriodFilter`, `ValueFilter`, `OptionFilter`.
 - **Named measures only.** The attributes that take SQL (`table`, `where`, `date-column`) are left out, and so are the sources, `<url-state>` and the tags that explore a table. They belong to the application.
 - **`params`**: an object for the `param-*` attributes. `{ "scope": "like_for_like" }` is `param-scope="like_for_like"`.
 
@@ -200,7 +200,7 @@ When the viewer filters, the `Dashboard` writes `{ filters, dateRange, options }
 
 {% period-filter default="365d" /%}
 
-Revenue over the period: {% inline-value measure="revenue" format="eur" /%}.
+Revenue over the period: {% bi-value measure="revenue" format="eur" /%}.
 
 {% score-card measure="revenue" compare=true /%}
 {% bar-chart measure=["revenue", "orders"] by="country" horizontal=true /%}

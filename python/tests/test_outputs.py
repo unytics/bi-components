@@ -203,6 +203,35 @@ class RenderTest(unittest.TestCase):
         self.assertFalse(denied.ok)
         self.assertIn("Access denied", json.dumps(denied.messages))
 
+    def test_commentary_with_an_engine(self):
+        # A <bi-markdown> and its <bi-value>s through the same API: one query per distinct value, the text in each
+        # message with its values formatted
+        try:
+            import duckdb
+        except ImportError:
+            self.skipTest("DuckDB is not installed")
+        from bi_components import load_measures
+
+        data = ROOT / "docs" / "examples" / "data"
+        connection = duckdb.connect()
+        connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
+        measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
+        engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
+        page = (
+            '<h1>Sales</h1>\n<score-card measure="revenue"></score-card>\n'
+            '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue"></bi-value>** '
+            'from <bi-value measure="orders"></bi-value> orders.\n\n- Web <bi-value measure="revenue"></bi-value>\n</bi-markdown>\n'
+            '<output-slack></output-slack><output-email></output-email>'
+        )
+        self.assertEqual(len(plan(page, today="2026-12-01").queries), 2)
+        result = render_with_engine(page, engine, today="2026-12-01", computed_at=NOW, now=NOW)
+        self.assertTrue(result.ok, result.messages)
+        texts = [block["text"]["text"] for block in result.slack.payload["blocks"] if block.get("text", {}).get("type") == "mrkdwn"]
+        self.assertIn("*What happened*", texts)
+        self.assertTrue(any(text.startswith("Revenue reached *") and text.endswith(" orders.") for text in texts), texts)
+        self.assertIn("<h2", result.email.html)
+        self.assertNotIn("bi-value", result.email.html)
+
     def test_the_command(self):
         with tempfile.TemporaryDirectory() as folder:
             answers = Path(folder) / "answers.json"

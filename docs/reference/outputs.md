@@ -61,7 +61,8 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 | `<funnel-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<waterfall-chart>` | yes | simplified | simplified | simplified | yes | yes |
 | `<score-card>` | yes | yes | yes | yes | yes | no |
-| `<inline-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-value>` | yes | yes | yes | yes | yes | no |
+| `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
 | `<metrics-explorer>` | no | no | no | no | no | no |
@@ -75,6 +76,8 @@ Simplified, and how:
 - **Slack**: **charts are experimental** (their blocks follow Slack's documentation; their rendering is not verified yet). Bars are vertical, a doughnut is a pie, a histogram and a funnel are bars; two charts per message, the others as tables; a waterfall is a table of its steps; 20 points per chart (the last 20 of a time series); tabs are stacked sections.
 - **Google Chat**: bars, pies, histograms and funnels are text bars (10 at most, with their shares for pies and funnels); a line or an area is a sparkline of text with its first and last values; a waterfall and a table are grids of 10 rows and 3 columns at most; tabs are collapsible sections.
 - **Email**: tabs are stacked sections; a sparkline of a key figure is left out.
+- **Excel**: a `<bi-markdown>` leaves its text out of the file; its values are in the sheet "Key figures".
+- **Text** (`<bi-markdown>`): each channel writes it with its own format, the values formatted as in the dashboard and coloured by their change where the channel can: the email in HTML, Teams in TextBlocks, Slack in `mrkdwn`, Google Chat in its HTML subset. A quote is a quote in the email and Slack, a container in Teams, italics in Google Chat; a list inside an item is indented. Every character of the text and of the data is escaped for the channel, and a link keeps `https:`, `http:` or `mailto:` only.
 - **Every card**: a `<data-table>` with `breakdown-by` is flattened (the breakdown becomes a column), subtotals are left out; a key figure loses its sparkline.
 
 Not drawn anywhere but the dashboard: filters (frozen at their default, and written in the selection line), `<url-state>`, the sources, scripts.

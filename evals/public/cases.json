@@ -943,6 +943,103 @@
     }
   },
   {
+    "id": "en-42",
+    "lang": "en",
+    "level": "medium",
+    "question": "A weekly summary with a short commentary on revenue and orders",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [],
+          "period": "2026-11-23..2026-11-29"
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": [],
+          "period": "2026-11-23..2026-11-29"
+        }
+      ],
+      "markdown": {
+        "values": [
+          {
+            "measure": "revenue"
+          },
+          {
+            "measure": "orders"
+          }
+        ],
+        "typedFigures": 0
+      }
+    }
+  },
+  {
+    "id": "en-43",
+    "lang": "en",
+    "level": "hard",
+    "question": "Explain in two bullet points what drove last month's revenue, by channel",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": [
+            "channel"
+          ],
+          "period": "2026-11-01..2026-11-30"
+        }
+      ],
+      "markdown": {
+        "values": [
+          {
+            "measure": "revenue"
+          }
+        ],
+        "typedFigures": 0
+      }
+    }
+  },
+  {
+    "id": "en-44",
+    "lang": "en",
+    "level": "medium",
+    "question": "A Slack message with key figures and one paragraph of comment",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "revenue"
+          ],
+          "dimensions": []
+        },
+        {
+          "measures": [
+            "orders"
+          ],
+          "dimensions": []
+        }
+      ],
+      "outputs": [
+        {
+          "kind": "slack"
+        }
+      ],
+      "markdown": {
+        "values": [
+          {
+            "measure": "revenue"
+          }
+        ],
+        "typedFigures": 0
+      }
+    }
+  },
+  {
     "id": "fr-01",
     "lang": "fr",
     "level": "simple",
@@ -1287,6 +1384,32 @@
           }
         }
       ]
+    }
+  },
+  {
+    "id": "fr-16",
+    "lang": "fr",
+    "level": "medium",
+    "question": "Commentaire en français sur le panier moyen et son évolution sur un an",
+    "expect": {
+      "queries": [
+        {
+          "measures": [
+            "avg_order_value"
+          ],
+          "dimensions": [],
+          "comparison": "year"
+        }
+      ],
+      "markdown": {
+        "values": [
+          {
+            "measure": "avg_order_value",
+            "compare": "year"
+          }
+        ],
+        "typedFigures": 0
+      }
     }
   }
 ]

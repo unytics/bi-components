@@ -1,0 +1,9 @@
+<h1>Sales</h1>
+<bi-row>
+  <score-card measure="revenue"></score-card>
+  <score-card measure="orders"></score-card>
+</bi-row>
+<bi-markdown>
+Revenue stands at **<bi-value measure="revenue"></bi-value>** for <bi-value measure="orders"></bi-value> orders, an average order of <bi-value measure="avg_order_value"></bi-value>.
+</bi-markdown>
+<output-slack></output-slack>

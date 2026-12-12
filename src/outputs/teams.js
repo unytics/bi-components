@@ -3,7 +3,7 @@
 // webhook ({ type: 'message', attachments: [...] }), 28 KB at most. Pure module.
 import { msg } from '../i18n.js';
 import { escapeTeams, plainText, safeUrl } from './escape.js';
-import { cellText, flatBlocks, tidy } from './content.js';
+import { cellText, flatBlocks, listLines, mergeParts, tidy } from './content.js';
 import { LIMITS } from './kinds.js';
 
 const CARD_TYPE = 'application/vnd.microsoft.card.adaptive';
@@ -12,7 +12,7 @@ const textBlock = (text, extra = {}) => ({ type: 'TextBlock', text, wrap: true, 
 
 // The parts of a text in the Markdown of Teams, each value escaped
 function markdown(parts) {
-  return parts.map((part) => {
+  return mergeParts(parts).map((part) => {
     if (part.text === '\n') {
       return '\n\n';
     }
@@ -22,6 +22,10 @@ function markdown(parts) {
     }
     if (part.em) {
       text = `_${text}_`;
+    }
+    // (Teams links no mail address: its text, then the address)
+    if (part.mailto) {
+      return `${text} (${escapeTeams(part.mailto)})`;
     }
     const href = safeUrl(part.href);
     return href ? `[${text}](${href})` : text;
@@ -126,7 +130,18 @@ export function teamsCard(content) {
         out.push(textBlock(markdown(block.parts)));
       }
       else if (block.type === 'list') {
-        out.push(textBlock(block.items.map((item, index) => `${block.ordered ? `${index + 1}.` : '-'} ${markdown(item)}`).join('\n')));
+        const lines = listLines(block, markdown, { indent: '\u00a0\u00a0\u00a0' });
+        if (block.sub?.some(Boolean)) {
+          // A second level as lines of their own, with ◦: nested Markdown lists are not drawn alike by every client,
+          // and a line under an item of a Markdown list would join it
+          lines.forEach((line, index) => out.push(textBlock(line, index ? { spacing: 'None' } : {})));
+        }
+        else {
+          out.push(textBlock(lines.join('\n')));
+        }
+      }
+      else if (block.type === 'quote') {
+        out.push({ type: 'Container', style: 'emphasis', items: elements(block.blocks) });
       }
       else if (block.type === 'kpis') {
         out.push(...kpiColumns(block.items));

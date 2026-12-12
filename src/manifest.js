@@ -29,7 +29,8 @@
 // - kind: chart | value | table | filter | layout | source | explore | output
 // - requires: groups of attributes; one attribute of each group must be present
 // - content: what goes between the opening and the closing tag, when it means something: 'sql' (a text),
-//   'sections' (HTML: <section>s, each named by its first heading)
+//   'sections' (HTML: <section>s, each named by its first heading), 'markdown' (Markdown text, with <bi-value> the only
+//   element inside: src/markdown.js reads it)
 // - semanticExample: the example for an engine that takes named measures only, when `example` has table
 // - sandbox (a tag or an attribute): 'refused' when a sandboxed dashboard refuses it (the validator reports an error),
 //   'ignored' when it does nothing there (a warning). Neither is in the reference of a sandboxed dashboard.
@@ -109,8 +110,14 @@ const maxHeight = { type: 'css-length', description: 'The height from which the 
 
 // A table draws the columns it declares: a time series has none
 const { time: _time, ...TABLE_QUERY } = QUERY;
-// A value alone has no title, no variation and no time series
+// A key figure has no time series; its title, its comparison and its format are its own
 const { title: _title, compare: _compare, time: _valueTime, ...VALUE_QUERY } = QUERY;
+// A value in a sentence: one row, no download
+const { by: _valueBy, 'sort-by': _valueSort, limit: _valueLimit, download: _valueDownload, ...SENTENCE_QUERY } = VALUE_QUERY;
+// Shared by <score-card> and <bi-value>
+const valueCompare = { type: 'enum', values: COMPARISONS, open: true, description: 'The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.' };
+const compareLabel = { type: 'text', description: 'A short text after the change: compare-label="vs last year".' };
+const good = { type: 'enum', values: ['up', 'down', 'none'], description: 'Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.' };
 
 const DATA_TABLE = {
   ...TABLE_QUERY,
@@ -261,19 +268,26 @@ export const MANIFEST = {
         ...VALUE_QUERY,
         title,
         format: valueFormat,
-        compare: { type: 'enum', values: COMPARISONS, open: true, description: 'A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column.' },
-        'compare-label': { type: 'text', description: 'A short text after the badge: compare-label="vs last year".' },
-        good: { type: 'enum', values: ['up', 'down', 'none'], description: 'Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.' },
+        compare: valueCompare,
+        'compare-label': compareLabel,
+        good,
         sparkline: { type: 'enum', values: GRANULARITIES, description: 'A small line under the value, per grain as time (without a value: the date_granularity option, else month).' },
         target: { type: 'text', description: 'A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.' },
       },
     },
-    'inline-value': {
+    'bi-value': {
       kind: 'value',
-      summary: 'A value alone, to put in a sentence.',
-      example: '<inline-value measure="revenue" format="eur"></inline-value>',
+      summary: 'A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.',
+      example: '<bi-value measure="revenue" format="eur" compare="year" compare-label="vs last year"></bi-value>',
       requires: MEASURE_REQUIRED,
-      attributes: { ...VALUE_QUERY, format: valueFormat },
+      attributes: {
+        ...SENTENCE_QUERY,
+        format: valueFormat,
+        compare: valueCompare,
+        show: { type: 'enum', values: ['value', 'change', 'both', 'previous'], description: 'What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared.' },
+        'compare-label': compareLabel,
+        good,
+      },
     },
     'data-table': {
       kind: 'table',
@@ -330,6 +344,13 @@ export const MANIFEST = {
       summary: 'Tabs: one <section> at a time, named by its first heading.',
       example: '<tab-group><section><h2>Sales</h2><bar-chart measure="revenue" by="region"></bar-chart></section><section><h2>Trend</h2>...</section></tab-group>',
       content: 'sections',
+      attributes: {},
+    },
+    'bi-markdown': {
+      kind: 'layout',
+      summary: 'Commentary in Markdown, where a block goes: ## headings, paragraphs, **bold**, *italic*, [links](https://...), - and 1. lists, > quotes. Every figure is a <bi-value>, never typed. Write &lt; before a letter. No HTML, tables or images inside.',
+      example: '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue" format="eur"></bi-value>**, <bi-value measure="revenue" compare="year" show="change" compare-label="vs last year"></bi-value>.\n\n- Orders: <bi-value measure="orders" compare="year"></bi-value>\n</bi-markdown>',
+      content: 'markdown',
       attributes: {},
     },
     'bi-row': {
@@ -636,6 +657,8 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
   ];
   // A list of shared attributes already printed for another tag is named after that tag: "as <bar-chart>"
   const printed = new Map();
+  // The line of each attribute printed, and the tag it was printed for
+  const described = new Map();
   for (const [kind, heading] of KINDS) {
     const group = tags.filter(([, tag]) => tag.kind === kind);
     if (!group.length) {
@@ -666,7 +689,19 @@ export function componentsReference(manifest = MANIFEST, { version, capabilities
           printed.set(list, name);
         }
       }
-      lines.push(...own.map(([attribute, definition]) => describe(attribute, definition, engine)));
+      // An attribute described the same way on a tag printed before: named after that tag, not printed twice
+      const same = new Map();
+      for (const [attribute, definition] of own) {
+        const line = describe(attribute, definition, engine);
+        if (described.has(line)) {
+          same.set(described.get(line), [...(same.get(described.get(line)) || []), attribute]);
+        }
+        else {
+          described.set(line, name);
+          lines.push(line);
+        }
+      }
+      lines.push(...Array.from(same, ([other, attributes]) => `- ${attributes.join(', ')}: as <${other}>.`));
     }
   }
   return `${lines.join('\n')}\n`;

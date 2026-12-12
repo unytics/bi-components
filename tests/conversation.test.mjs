@@ -122,7 +122,7 @@ test('the validator: the names of a file of measures and their synonyms, or the 
 });
 
 test('warnings: an unknown tag or attribute is a problem for a model, the others are kept apart', async () => {
-  assert.deepEqual(MODEL_WARNINGS, ['unknown-tag', 'unknown-attribute']);
+  assert.deepEqual(MODEL_WARNINGS, ['unknown-tag', 'unknown-attribute', 'markdown-figure']);
   const validate = () => ({ errors: [], warnings: [{ code: 'unknown-attribute', line: 1, message: 'A' }, { code: 'other', line: 2, message: 'B' }] });
   const strict = await createConversation({ model: async () => block('<p></p>'), validate, maxCorrections: 0 }).ask('?');
   assert.deepEqual(strict.problems.map((problem) => problem.code), ['unknown-attribute']);

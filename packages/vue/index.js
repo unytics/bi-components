@@ -132,9 +132,9 @@ const COMPONENTS = Object.fromEntries(TAGS.map((tag) => [componentName(tag), SPE
 export const {
   BarChart, LineChart, AreaChart, PieChart, DoughnutChart,
   ScatterChart, HistogramChart, HeatmapChart, FunnelChart, WaterfallChart,
-  ScoreCard, InlineValue, DataTable,
+  ScoreCard, BiValue, DataTable,
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
-  TabGroup, BiRow, BiDashboard,
+  TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
   OutputEmail, OutputTeams, OutputSlack, OutputChat, OutputXlsx, OutputPng,

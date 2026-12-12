@@ -13,6 +13,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-chat.md) |
 | [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
+| [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../components.md#text) |
 
 ## How it works
 
@@ -27,6 +28,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 ```bash
 pip install bi-components duckdb
 python docs/examples/outputs/render.py complete      # out/complete/: email.eml, teams.json, slack.json...
+python docs/examples/outputs/render.py commentary    # out/commentary/: the text and its figures in each message
 ```
 
 In Node: `npx bi-components render plan page.html`, run the queries, then `npx bi-components render page.html --answers answers.json`. The [guide](../../guides/outputs.md) says what a delivery does around it, and the [reference](../../reference/outputs.md) lists every attribute and limit.

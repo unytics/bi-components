@@ -54,6 +54,6 @@ export function showDashboard({ dashboard, title } = {}) {
   if (!ok || problems.length) {
     return { shown: false, errors: problems.map((problem) => `${problem.path}: ${problem.message}`) };
   }
-  const components = JSON.stringify(dashboard).match(/"tag":"(score-card|[a-z]+-chart|data-table|value-filter|option-filter|period-filter|inline-value)"/g)?.length || 0;
+  const components = JSON.stringify(dashboard).match(/"tag":"(score-card|[a-z]+-chart|data-table|value-filter|option-filter|period-filter|bi-value)"/g)?.length || 0;
   return { shown: true, title: typeof title === 'string' ? title.slice(0, 200) : undefined, components };
 }

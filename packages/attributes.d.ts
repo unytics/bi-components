@@ -388,11 +388,11 @@ export interface ScoreCardAttributes {
   download?: string | true;
   /** A title above the component. */
   title?: string;
-  /** A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column. */
+  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
-  /** A short text after the badge: compare-label="vs last year". */
+  /** A short text after the change: compare-label="vs last year". */
   compareLabel?: string;
-  /** Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge. */
+  /** Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour. */
   good?: 'up' | 'down' | 'none' | (string & {});
   /** A small line under the value, per grain as time (without a value: the date_granularity option, else month). */
   sparkline?: 'day' | 'week' | 'month' | 'quarter' | 'year' | true | (string & {});
@@ -400,26 +400,26 @@ export interface ScoreCardAttributes {
   target?: string;
 }
 
-/** <inline-value>: A value alone, to put in a sentence. */
-export interface InlineValueAttributes {
+/** <bi-value>: A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both. */
+export interface BiValueAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
   table?: string;
   /** What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). "sum(revenue) as Revenue" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure="revenue, margin_rate". */
   measure?: string;
-  /** The dimension to split by. Clicking one of its values filters the other components. */
-  by?: string;
-  /** A measure or a dimension, with an optional direction: sort-by="revenue desc". */
-  sortBy?: string;
-  /** The number of rows. */
-  limit?: number | string;
   /** eur, pct, int, dec or a currency (usd, gbp: any ISO 4217 code) for every measure, or one per measure or column, then how it is drawn: format="revenue:eur, margin_rate:pct:line:right". Charts: line (over bars), right (a second axis). Tables: bar, heatmap, delta (cells), sparkline (a line over time in the next column), a width (store:14em). Tables and key figures take rules; the first that matches colors the value: margin_rate:pct:bad<0.1:good>=0.3 (good, bad, warn; <, <=, >, >=, =). Key figures take one format, or a spreadsheet pattern such as #,##0. */
   format?: string;
   /** An SQL condition for this component only. Refused in a sandboxed dashboard. */
   where?: string;
   /** The column the period of the page and time apply to, when it is not the one of the table. */
   dateColumn?: string;
-  /** A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download="csv" that one only. */
-  download?: string | true;
+  /** The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column. */
+  compare?: 'year' | 'month' | 'previous' | true | (string & {});
+  /** What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared. */
+  show?: 'value' | 'change' | 'both' | 'previous' | (string & {});
+  /** A short text after the change: compare-label="vs last year". */
+  compareLabel?: string;
+  /** Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour. */
+  good?: 'up' | 'down' | 'none' | (string & {});
 }
 
 /** <data-table>: A table: dimensions, attributes, then measures. A click on a header sorts, a click on a row filters. */
@@ -530,6 +530,10 @@ export interface OptionFilterAttributes {
 
 /** <tab-group>: Tabs: one <section> at a time, named by its first heading. */
 export interface TabGroupAttributes {
+}
+
+/** <bi-markdown>: Commentary in Markdown, where a block goes: ## headings, paragraphs, **bold**, *italic*, [links](https://...), - and 1. lists, > quotes. Every figure is a <bi-value>, never typed. Write &lt; before a letter. No HTML, tables or images inside. */
+export interface BiMarkdownAttributes {
 }
 
 /** <bi-row>: Side by side, stacked on a narrow screen. Elsewhere, the page lays the tags out in order: no CSS. */
@@ -807,12 +811,13 @@ export interface TagAttributes {
   'funnel-chart': FunnelChartAttributes;
   'waterfall-chart': WaterfallChartAttributes;
   'score-card': ScoreCardAttributes;
-  'inline-value': InlineValueAttributes;
+  'bi-value': BiValueAttributes;
   'data-table': DataTableAttributes;
   'period-filter': PeriodFilterAttributes;
   'value-filter': ValueFilterAttributes;
   'option-filter': OptionFilterAttributes;
   'tab-group': TabGroupAttributes;
+  'bi-markdown': BiMarkdownAttributes;
   'bi-row': BiRowAttributes;
   'bi-dashboard': BiDashboardAttributes;
   'url-state': UrlStateAttributes;

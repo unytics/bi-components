@@ -202,6 +202,19 @@ The prefixes bound where a viewer can be sent, not what the address carries: bel
 
 **A frame cannot prove that the viewer clicked.** A script of the dashboard can send the same message as the link. Browsers block a new tab that no click started. The activation of a click in the frame is shared with the pages around it, so the link a viewer clicks opens; a script that sends the message on its own may see its tab blocked by the browser, and the rate limit bounds the rest.
 
+## Markdown text
+
+A [`<bi-markdown>`](../components.md#text) holds text written by someone else, often a model, and its `<bi-value>` hold data. Neither is ever read as HTML:
+
+- the reader of the library parses the Markdown itself, in linear time, and builds the blocks with `createElement` and text nodes: no `innerHTML`, no Markdown library, no sanitizer to trust. Raw HTML in the text is not read: `<img src=x onerror=...>` written as text stays text (a `<` before a letter must be written `&lt;`, or the browser reads a tag, and the validator says so);
+- an element other than `<bi-value>` inside it is not drawn: its text is shown as text, and the text of a `<script>`, `<style>` or `<template>` not at all (`markdown-tag`). The block is not a sandbox: a classic `<script>` there runs under the page's own rules, as anywhere in the page;
+- a link keeps `https:`, `http:` or `mailto:` only: `[x](javascript:...)` is shown as text. It opens in a new tab with `noopener noreferrer`; in a sandboxed frame, it asks the Host, as [above](#links);
+- an image is shown as its text: nothing is loaded;
+- each value goes in a text node, formatted;
+- 20,000 characters at most are read: the rest is not shown.
+
+In the outputs, each channel escapes the text and the values for its format, as for the rest of the data: a value cannot mention `@channel`, form a link or a format.
+
 ## Print
 
 A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](../reference/embed-dashboard.md#print)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.

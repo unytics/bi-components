@@ -65,8 +65,8 @@ test('scanHtml sees a self-closed tag, a tag on several lines and resources', ()
 });
 
 test('scanHtml skips the content of the tags named in rawText', () => {
-  const html = '<source-view name="v">select * from t where a<b-c and d > 1</source-view><inline-value measure="x"></inline-value>';
-  assert.deepEqual(scanHtml(html, { rawText: ['source-view'] }).map((tag) => `${tag.type} ${tag.name}`), ['open source-view', 'close source-view', 'open inline-value', 'close inline-value']);
+  const html = '<source-view name="v">select * from t where a<b-c and d > 1</source-view><bi-value measure="x"></bi-value>';
+  assert.deepEqual(scanHtml(html, { rawText: ['source-view'] }).map((tag) => `${tag.type} ${tag.name}`), ['open source-view', 'close source-view', 'open bi-value', 'close bi-value']);
 });
 
 
@@ -320,7 +320,7 @@ test('invalid-value: rules, widths and sparkline in format', () => {
     assert.deepEqual(codes(`<score-card measure="revenue" format="${format}"></score-card>`), [], format);
   }
   assert.match(only('<score-card measure="revenue" format="pct:bad<ten"></score-card>').message, /"bad<ten" in format: a rule compares with a number/);
-  assert.match(only('<inline-value measure="revenue" format="pct:fine>1"></inline-value>').message, /"fine" is not a level/);
+  assert.match(only('<bi-value measure="revenue" format="pct:fine>1"></bi-value>').message, /"fine" is not a level/);
 });
 
 test('invalid-value: link, an http or https address with columns of the table', () => {
@@ -375,7 +375,7 @@ test('renamed: the names 1.6.0 changed are errors, with the name to write', () =
   assert.match(renamed('<line-chart measure="revenue" granularity="month"></line-chart>')[0], /write time="month"/);
   assert.match(renamed('<score-card measure="revenue" sparkline-granularity="month" target="1" target-label="Budget"></score-card>').join(' '), /write sparkline="month".*write target="1200000:Budget"/);
   assert.match(renamed('<ui-filter dimension="region"></ui-filter>')[0], /<ui-filter> was renamed in 1\.6\.0: write <value-filter dimension="\.\.\."> for a dimension, <option-filter option="\.\.\."> for an option of the page\./);
-  for (const [old, current] of [['date-range-filter', 'period-filter'], ['simple-value', 'inline-value'], ['tables-list-chart', 'tables-list'], ['table-description-chart', 'table-columns']]) {
+  for (const [old, current] of [['date-range-filter', 'period-filter'], ['simple-value', 'bi-value'], ['tables-list-chart', 'tables-list'], ['table-description-chart', 'table-columns']]) {
     assert.deepEqual(renamed(`<${old}></${old}>`), [`<${old}> was renamed in 1.6.0: write <${current}>.`]);
   }
   assert.match(renamed('<value-filter dimension="region" options="North, South"></value-filter>')[0], /write choices=/);

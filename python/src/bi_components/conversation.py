@@ -35,10 +35,12 @@ Answer with one or two plain sentences, then ONE block of HTML in ```html fences
 - The HTML is a fragment: no <html>, <head> or <body>. It runs in a sandboxed frame that loads nothing: no external script, style, image or font.
 - Use only the names of the data dictionary below. Any other measure or dimension is refused.
 - Keep each chart to one or two measures.
-- When asked to change the dashboard, answer with the whole dashboard again."""
+- When asked to change the dashboard, answer with the whole dashboard again.
+- When you comment on figures, write a <bi-markdown> after the components it comments on, with a <bi-value> for every figure: never type a number you read in the text."""
 
 # The warnings that are mistakes when a model writes the page: it has no elements or attributes of its own
-MODEL_WARNINGS = ("unknown-tag", "unknown-attribute")
+# (markdown-figure: a figure typed in the text of a <bi-markdown>, which a <bi-value> would compute)
+MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "markdown-figure")
 MAX_PROBLEMS = 20
 NO_HTML = {"code": "no-html", "line": None, "message": "The answer has no HTML block."}
 _BLOCK = re.compile(r"```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|\Z)")
@@ -179,6 +181,8 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
         *(f"- {name}: {description}" for name, description in (manifest.get("patterns") or {}).items()),
     ]
     printed: dict[str, str] = {}
+    # The line of each attribute printed, and the tag it was printed for
+    described: dict[str, str] = {}
     for kind, heading in _KINDS:
         group = [(name, tag) for name, tag in tags if tag.get("kind") == kind]
         if not group:
@@ -209,7 +213,16 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
                     listed = f"all except {', '.join(missing)}"
                 lines.append(f"Shared attributes: {f'as <{printed[listed]}>' if listed in printed else listed}.")
                 printed.setdefault(listed, name)
-            lines += [key_of(attribute, definition) for attribute, definition in own]
+            # An attribute described the same way on a tag printed before: named after that tag, not printed twice
+            same: dict[str, list[str]] = {}
+            for attribute, definition in own:
+                line = key_of(attribute, definition)
+                if line in described:
+                    same.setdefault(described[line], []).append(attribute)
+                else:
+                    described[line] = name
+                    lines.append(line)
+            lines += [f"- {', '.join(attributes)}: as <{other}>." for other, attributes in same.items()]
     return "\n".join(lines) + "\n"
 
 

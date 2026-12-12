@@ -28,10 +28,12 @@ Answer with one or two plain sentences, then ONE block of HTML in \`\`\`html fen
 - The HTML is a fragment: no <html>, <head> or <body>. It runs in a sandboxed frame that loads nothing: no external script, style, image or font.
 - Use only the names of the data dictionary below. Any other measure or dimension is refused.
 - Keep each chart to one or two measures.
-- When asked to change the dashboard, answer with the whole dashboard again.`;
+- When asked to change the dashboard, answer with the whole dashboard again.
+- When you comment on figures, write a <bi-markdown> after the components it comments on, with a <bi-value> for every figure: never type a number you read in the text.`;
 
 // The warnings that are mistakes when a model writes the page: it has no elements or attributes of its own
-export const MODEL_WARNINGS = ['unknown-tag', 'unknown-attribute'];
+// (markdown-figure: a figure typed in the text of a <bi-markdown>, which a <bi-value> would compute)
+export const MODEL_WARNINGS = ['unknown-tag', 'unknown-attribute', 'markdown-figure'];
 
 const MAX_PROBLEMS = 20;  // in one correction message: the first ones are enough to fix the page
 
@@ -148,6 +150,7 @@ export function createConversation(options = {}) {
   });
   const check = validate ?? ((html) => validateDashboard(html, {
     setup,
+    figures: true,
     ...(measures ? { dictionary: measuresDictionary(measures) } : dictionary ? { dictionary } : {}),
     ...(capabilities ? { capabilities } : {}),
   }));

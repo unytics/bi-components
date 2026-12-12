@@ -20,7 +20,8 @@ const measures = JSON.parse(read('docs/examples/data/measures.json'));
 test('the schema in the package is the one the manifest gives (npm run build writes it)', () => {
   assert.deepEqual(JSON.parse(read('packages/markdoc/bi-components.markdoc.json')), markdocSchema());
   const { tags } = markdocSchema();
-  assert.deepEqual(Object.keys(tags), Object.keys(MANIFEST.tags).filter((tag) => !MANIFEST.tags[tag].internal));
+  // Every tag but <bi-markdown>: a Markdoc page is already Markdown
+  assert.deepEqual(Object.keys(tags), Object.keys(MANIFEST.tags).filter((tag) => !MANIFEST.tags[tag].internal && tag !== 'bi-markdown'));
   for (const [tag, schema] of Object.entries(tags)) {
     assert.equal(schema.render, tag);
     for (const attribute of Object.keys(schema.attributes)) {
@@ -40,7 +41,7 @@ const PAGE = `# Sales
 
 {% period-filter default="365d" /%}
 
-Revenue: {% inline-value measure="revenue" format="eur" /%}.
+Revenue: {% bi-value measure="revenue" format="eur" /%}.
 
 {% score-card measure="revenue" compare=true params={scope: "like_for_like"} .wide /%}
 
@@ -63,7 +64,7 @@ select * from orders where revenue > 100
 test('a page: each tag becomes its element, with its attributes as HTML has them', () => {
   const html = renderMarkdoc(PAGE);
   assert.match(html, /<h1>Sales<\/h1>/);
-  assert.match(html, /<p>Revenue: <inline-value measure="revenue" format="eur"><\/inline-value>.<\/p>/);
+  assert.match(html, /<p>Revenue: <bi-value measure="revenue" format="eur"><\/bi-value>.<\/p>/);
   // true: the attribute alone; false: left out; a list: joined with commas; params: param-*
   assert.match(html, /<score-card class="wide" measure="revenue" compare="" param-scope="like_for_like"><\/score-card>/);
   assert.match(html, /<bar-chart measure="revenue, orders" by="country" limit="10" horizontal=""><\/bar-chart>/);
@@ -74,9 +75,21 @@ test('a page: each tag becomes its element, with its attributes as HTML has them
   const tags = [];
   const walk = (nodes) => nodes.forEach((node) => { if (typeof node === 'object') { tags.push(node.tag); walk(node.children || []); } });
   walk(dashboardFromHtml(html));
-  for (const tag of ['period-filter', 'inline-value', 'score-card', 'bar-chart', 'tab-group', 'line-chart', 'data-table', 'source-view']) {
+  for (const tag of ['period-filter', 'bi-value', 'score-card', 'bar-chart', 'tab-group', 'line-chart', 'data-table', 'source-view']) {
     assert.ok(tags.includes(tag), tag);
   }
+});
+
+test('commentary: {% bi-value /%} stays in its paragraph, {% bi-markdown %} is refused (the page is the Markdown)', () => {
+  const { tags } = markdocSchema();
+  assert.equal(tags['bi-value'].inline, true);
+  assert.equal(tags['bi-markdown'], undefined);
+  const html = renderMarkdoc('Revenue reached **{% bi-value measure="revenue" format="eur" compare="year" /%}**, up from last year.\n\n- Orders: {% bi-value measure="orders" /%}\n');
+  assert.match(html, /<p>Revenue reached <strong><bi-value measure="revenue" format="eur" compare="year"><\/bi-value><\/strong>, up from last year.<\/p>/);
+  assert.match(html, /<li>Orders: <bi-value measure="orders"><\/bi-value><\/li>/);
+  const { ok, errors } = validateMarkdoc('{% bi-markdown %}\nRevenue: {% bi-value measure="revenue" /%}\n{% /bi-markdown %}', { measures });
+  assert.equal(ok, false);
+  assert.match(errors[0].message, /write the Markdown directly in the page/);
 });
 
 test('the config goes with the tags of an application, and the React renderer of Markdoc', () => {
@@ -125,7 +138,7 @@ test('an unknown attribute, a wrong type, a value that is not a choice, a missin
 });
 
 test('the validator of the library: a measure not in the dictionary, what a sandbox refuses, with the line in the text', () => {
-  const text = '# Sales\n\n{% source-table name="orders" url="orders.csv" /%}\n\nRevenue: {% inline-value measure="revenue" /%}\n\n{% score-card measure="gross_margin" /%}\n';
+  const text = '# Sales\n\n{% source-table name="orders" url="orders.csv" /%}\n\nRevenue: {% bi-value measure="revenue" /%}\n\n{% score-card measure="gross_margin" /%}\n';
   const page = validateMarkdoc(text, { measures, setup: 'page' });
   assert.deepEqual(page.errors.map((error) => [error.line, error.code, error.tag]), [[7, 'unknown-measure', 'score-card']]);
   const sandbox = validateMarkdoc(text, { measures, setup: 'sandbox' });

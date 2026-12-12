@@ -66,7 +66,7 @@ def is_content(node: Node) -> bool:
 
 FILTER_TAGS = ["period-filter", "value-filter", "option-filter"]
 CHART_TAGS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "scatter-chart", "histogram-chart", "heatmap-chart", "funnel-chart", "waterfall-chart"]
-DATA_TAGS = [*CHART_TAGS, "bar-chart-grid", "score-card", "inline-value", "data-table"]
+DATA_TAGS = [*CHART_TAGS, "bar-chart-grid", "score-card", "bi-value", "data-table"]
 SLACK_CHARTS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "histogram-chart", "funnel-chart"]
 TEAMS_CHARTS = ["bar-chart", "line-chart", "area-chart", "pie-chart", "doughnut-chart", "histogram-chart", "funnel-chart"]
 
@@ -179,7 +179,13 @@ _TABLE: dict[str, Callable[[dict], dict]] = {
         "xlsx": PASS,
         "png": _NOT_A_CHART,
     },
-    "inline-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
+    "bi-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
+    # Commentary: its text in every message, its values only in the file
+    "bi-markdown": lambda attrs: {
+        "email": PASS, "teams": PASS, "slack": PASS, "chat": PASS,
+        "xlsx": _simplified('leaves its text out of the file: its values are in "Key figures"'),
+        "png": _NOT_A_CHART,
+    },
     "data-table": _data_table,
     "bar-chart-grid": lambda attrs: {
         "email": PASS, "xlsx": PASS, "png": PASS,

@@ -29,7 +29,7 @@ Règles : aucune intégration, aucun exemple, aucune page sans demande nommée (
 
 **Hors des trois coups, par choix** : [les sorties](outputs.md) (une page de balises rendue en courriel, carte Teams, message Slack, carte Google Chat, Excel et PNG ; l'envoi reste chez l'hôte). Ce n'est aucun des trois prochains coups de l'[analyse du 12 décembre](analyse-strategique-2026-12-12.md) : c'est un choix délibéré, utile au premier client. Spécification du 12 décembre 2026, une PR en étapes.
 
-**Hors des trois coups aussi** : [le texte en Markdown et les valeurs dans le texte](markdown.md) (`<bi-markdown>` pour le commentaire, `<bi-value>` pour chaque chiffre, demandé au moteur ; dans le navigateur et dans chaque sortie). Il sert le pari 1 : le modèle qui lit les chiffres écrit son commentaire sans taper un seul chiffre. Spécification du 12 décembre 2026, une PR en étapes.
+**Hors des trois coups aussi** : [le texte en Markdown et les valeurs dans le texte](markdown.md) (`<bi-markdown>` pour le commentaire, `<bi-value>` pour chaque chiffre, demandé au moteur ; dans le navigateur et dans chaque sortie). Il sert le pari 1 : le modèle qui lit les chiffres écrit son commentaire sans taper un seul chiffre. Spécification du 12 décembre 2026, une PR en étapes. **Fait** (Unreleased, 1.15.0) : `<inline-value>` est retiré sans alias, selon la réponse du mainteneur ; ni signal de texte écrit pour une autre sélection, ni tableaux Markdown en v1.
 
 **Fait** (Unreleased, 1.15.0, non publiée) : les sorties sont livrées dans une PR, voir le [CHANGELOG](https://github.com/unytics/bi-components/blob/main/CHANGELOG.md) ; restent à vérifier à la main le rendu réel dans Slack et Teams.
 

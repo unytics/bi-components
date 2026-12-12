@@ -68,7 +68,7 @@ The measures and dimensions are those of the examples (`docs/examples/data/measu
     <score-card measure="orders" compare="previous"></score-card>
     <score-card measure="avg_order_value" compare="previous"></score-card>
   </bi-row>
-  <p>Web orders made <inline-value measure="web_share"></inline-value> of revenue.</p>
+  <p>Web orders made <bi-value measure="web_share"></bi-value> of revenue.</p>
 </section>
 
 <tab-group id="detail">
@@ -235,7 +235,7 @@ From the components of `src/manifest.js`. **✓** rendered as said · **≈** si
 | `funnel-chart` | ✓ PNG | ≈ `Chart.HorizontalBar` of the steps | ≈ `bar` of the steps | ≈ text bars with shares | ✓ | ✓ |
 | `waterfall-chart` | ✓ PNG | ≈ `Table` of the steps and total | ≈ `table` of the steps | ≈ `grid` of the steps | ✓ | ✓ |
 | `score-card` | ✓ text in a table cell; delta coloured by `good`; ≈ `sparkline` as a small PNG; `target` as text | ✓ `Container` of `TextBlock`s (title, value, delta in `good`/`attention` colour) in a `ColumnSet`; ≈ `sparkline` dropped | ✓ one `field` of a `section` (`*Revenue*\n€851k ▲ 4.2%`), 10 per section; ≈ `sparkline` dropped | ✓ `decoratedText` (`topLabel` title, `text` value, `bottomLabel` delta), two per `columns` | ✓ "Key figures" sheet: one row per card, value and comparison | ✗ |
-| `inline-value` | ✓ text | ✓ text | ✓ text | ✓ text | ✓ in "Key figures" | ✗ |
+| `bi-value` | ✓ text | ✓ text | ✓ text | ✓ text | ✓ in "Key figures" | ✗ |
 | `data-table` | ✓ HTML table, `max-rows` 25 by default; totals row ✓; ≈ subtotals, `breakdown-by` pivot flattened; ≈ sparkline column dropped | ✓ `Table` (AC 1.5), 10 rows by default; ≈ more columns than fit (6) dropped | ✓ `table` block (100 rows, 20 columns, 10,000 characters), 20 rows by default | ≈ `grid`, 10 rows × 3 columns | ✓ every row the engine returned (up to `limit`), formats as Excel number formats | ✗ |
 | `period-filter`, `value-filter`, `option-filter` | frozen, selection line (§3.3) | same | same | same | "About" sheet | alt text |
 | `tab-group` | ≈ stacked sections, each with its heading | ✓ one `Container` per section, `Action.ToggleVisibility` buttons; the button rows are duplicated per tab so the open tab is shown | ≈ stacked sections, `divider` between | ✓ one collapsible section per tab, the first open | ✓ sheet names prefixed by the tab name | its charts |

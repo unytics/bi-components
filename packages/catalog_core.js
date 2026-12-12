@@ -20,7 +20,9 @@ import { componentName } from './core.js';
 
 // The kinds of tags an agent places, and the tags left to the page (the state in the address is the page's)
 const KINDS = ['value', 'chart', 'table', 'filter'];
-const PAGE_TAGS = new Set(['url-state']);
+// <bi-value> lives in the text of <bi-markdown> (docs/todo/markdown.md): the catalogs are frozen, and commentary in
+// those protocols is their own text component, so neither is offered (<inline-value>, which it replaced, is gone)
+const PAGE_TAGS = new Set(['url-state', 'bi-value']);
 // Attributes that take SQL, or that select SQL expressions: the application's, never the agent's
 const SQL_TYPES = new Set(['table', 'sql']);
 // Several names in one attribute: a list is accepted too, and joined with commas

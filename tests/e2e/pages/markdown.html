@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>bi-markdown and bi-value: commentary in Markdown, figures from the engine</title>
+  <link rel="stylesheet" href="../../../src/layout.css">
+</head>
+<body>
+  <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
+  <period-filter max="2026-12-01" default="last_month"></period-filter>
+
+  <bi-row id="kpis">
+    <score-card measure="revenue" compare="previous"></score-card>
+    <score-card measure="orders" compare="previous"></score-card>
+  </bi-row>
+
+  <bi-markdown id="comment">
+    ## What happened
+
+    Revenue reached **<bi-value id="revenue" measure="revenue" format="eur"></bi-value>**,
+    <bi-value id="change" measure="revenue" compare="previous" show="change" compare-label="vs the month before"></bi-value>.
+    Orders: <bi-value id="orders" measure="orders" compare="previous"></bi-value>.
+
+    - Average basket: <bi-value id="basket" measure="avg_order_value" format="eur" compare="previous" good="down"></bi-value>
+    - Units sold: <bi-value id="units" table="orders" measure="sum(quantity)" format="#,##0"></bi-value>
+      - Web share: <bi-value id="web" measure="web_share" format="pct:bad<0.3:good>=0.3"></bi-value>
+
+    > A quote, *in italic*, with a [link](https://example.com/report) and a [bad one](javascript:alert(1)).
+
+    3. three
+    4. four
+
+    Escapes: \*not italic\*, R&D, &lt;b&gt; is text, a value of the previous period: <bi-value id="previous" measure="revenue" compare="previous" show="previous"></bi-value>.
+  </bi-markdown>
+
+  <bi-markdown id="empty">
+  </bi-markdown>
+
+  <p id="sentence">In a paragraph too: <bi-value id="inline" table="orders" measure="count(case when channel in ('Web', 'Store') then 1 end) / count(*)" format="pct"></bi-value> of the orders.</p>
+
+  <bi-markdown id="fr" lang="fr">
+    Le chiffre d'affaires atteint <bi-value id="fr-revenue" measure="revenue" format="eur" compare="previous"></bi-value>.
+  </bi-markdown>
+
+  <bi-markdown id="hostile">
+    <bi-value id="hostile-value" table="orders" measure="'<img src=x onerror=alert(1)>'"></bi-value> and [x](javascript:alert(1)) and &lt;img src=x onerror=alert(2)&gt;
+  </bi-markdown>
+
+  <script src="../../../dist/bi-components.js" defer></script>
+</body>
+</html>

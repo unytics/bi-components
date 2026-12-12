@@ -1,0 +1,9 @@
+<h1>Last month by channel</h1>
+<period-filter default="last_month"></period-filter>
+<bar-chart measure="revenue" by="channel" title="Revenue by channel"></bar-chart>
+<bi-markdown>
+## What drove revenue
+
+- Revenue: <bi-value measure="revenue" compare="previous"></bi-value> over the month, all channels together.
+- The web made <bi-value measure="web_share"></bi-value> of it: the chart above shows each channel.
+</bi-markdown>

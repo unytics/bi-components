@@ -136,6 +136,39 @@ test('query fills the global filters and date range for custom scripts', async (
   assert.equal(queries[2].spec, 'top_days');
 });
 
+test('identical queries of two components are sent once; a shared query dropped for its sender is sent again for the other', async () => {
+  const sent = [];
+  const pending = [];
+  const { dashboard } = createDashboard({
+    query: (spec, options) => {
+      sent.push(options.key);
+      return new Promise((resolve, reject) => pending.push({ resolve, reject }));
+    },
+  });
+  const spec = { measure: 'revenue', metrics: ['revenue'] };
+  const card = dashboard.query(spec, { key: 'card' });
+  const value = dashboard.query(spec, { key: 'value' });
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.deepEqual(sent, ['card']);
+  pending[0].resolve({ rows: [{ revenue: 1 }], meta: {} });
+  const [a, b] = await Promise.all([card, value]);
+  assert.deepEqual(a.rows, b.rows);
+  assert.notEqual(a.rows, b.rows, 'each its own copy');
+  // The same component asks again: its own query, not the one in flight
+  dashboard.query(spec, { key: 'card' }).catch(() => {});
+  dashboard.query(spec, { key: 'card' }).catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.deepEqual(sent, ['card', 'card', 'card']);
+  // Dropped for its sender (a newer query of that key): the other component gets its answer anyway
+  const shared = dashboard.query(spec, { key: 'value' });
+  await new Promise((resolve) => setTimeout(resolve));
+  pending[2].reject(Object.assign(new Error('replaced'), { name: 'AbortError' }));
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.deepEqual(sent, ['card', 'card', 'card', 'value']);
+  pending[3].resolve({ rows: [{ revenue: 2 }], meta: {} });
+  assert.deepEqual((await shared).rows, [{ revenue: 2 }]);
+});
+
 test('formats', () => {
   const nbsp = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
   // English by default

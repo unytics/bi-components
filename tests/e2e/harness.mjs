@@ -142,7 +142,7 @@ export const HELPERS = () => {
       const box = element.contentElement.getBoundingClientRect();
       return { x: box.x + x, y: box.y + y };
     },
-    text: (selector, index = 0) => window.bic.find(selector, index).shadowRoot.querySelector('.bic-body').textContent.replace(/\s+/g, ' ').trim(),
+    text: (selector, index = 0) => { const root = window.bic.find(selector, index).shadowRoot; return (root.querySelector('.bic-body') || root.querySelector('.bic-content')).textContent.replace(/\s+/g, ' ').trim(); },
   };
 };
 

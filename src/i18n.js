@@ -137,6 +137,10 @@ export const MESSAGES = {
     'scorecard.target': '{share} of target',
     'scorecard.target_named': '{share} of {label}',
     'scorecard.change': 'compared with the previous period',
+    // <bi-value> and <bi-markdown>
+    'value.empty': 'No value',
+    'value.error': 'Value unavailable: {message}',
+    'markdown.cut': 'Text cut: {length} characters of {max}',
     // The text alternative of a chart, read by screen readers
     'describe.bar-chart': 'Bar chart',
     'describe.line-chart': 'Line chart',
@@ -378,6 +382,9 @@ export const MESSAGES = {
     'scorecard.target': '{share} de l\'objectif',
     'scorecard.target_named': '{share} de {label}',
     'scorecard.change': 'par rapport à la période précédente',
+    'value.empty': 'Aucune valeur',
+    'value.error': 'Valeur indisponible : {message}',
+    'markdown.cut': 'Texte coupé : {length} caractères sur {max}',
     'describe.bar-chart': 'Graphique en barres',
     'describe.line-chart': 'Graphique en courbes',
     'describe.area-chart': 'Graphique en aires',

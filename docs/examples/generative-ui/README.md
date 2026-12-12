@@ -16,7 +16,7 @@ No model and no key: the replies are recorded. Everything after the model is rea
 
 ## What each turn shows
 
-1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% inline-value %}`).
+1. **How are sales doing this year?** Key figures with a comparison to last year, and a line chart against last year, in a card with a text. In Markdoc, the figures are also inside the sentences (`{% bi-value %}`).
 2. **Where does the revenue come from?** A horizontal bar chart with a breakdown, a doughnut, a stacked area over time, and a button that sends an action to the agent.
 3. **Do the countries with a bigger basket sell more?** A scatter chart and a histogram. The first reply names a measure that does not exist: the validator refuses it, the problem goes back to the agent (with the id of its component, or its line in the Markdoc text), and the corrected reply is drawn.
 4. **I want to look at one channel and one period.** A period filter, a value filter and a table. The page has one connection: the filters drive every answer above.

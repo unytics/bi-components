@@ -8,7 +8,7 @@ Two APIs here, both on `unytics.io`: conference proposals, then GitHub stars.
 
 ## Conference proposals
 
-Proposals sent to the conference <strong><inline-value table="proposals" measure="conference_name"></inline-value></strong>, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
+Proposals sent to the conference <strong><bi-value table="proposals" measure="conference_name"></bi-value></strong>, read from an API that answers nested JSON. A `<source-view>` makes it flat with SQL, and a `<bar-chart-grid>` shows one chart per dimension: click a bar to filter the others.
 
 
 <style>

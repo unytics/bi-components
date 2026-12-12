@@ -1213,21 +1213,21 @@
             "String",
             "Boolean"
           ],
-          "description": "A badge with the variation, as compare above, without a value too; with table, it needs a selected period and a date column."
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
         },
         "compare-label": {
           "type": [
             "String",
             "Number"
           ],
-          "description": "A short text after the badge: compare-label=\"vs last year\"."
+          "description": "A short text after the change: compare-label=\"vs last year\"."
         },
         "good": {
           "type": [
             "String",
             "Boolean"
           ],
-          "description": "Which variation is green: up (default), down for a cost or a churn rate, none for a neutral badge.",
+          "description": "Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.",
           "matches": [
             "up",
             "down",
@@ -1265,10 +1265,11 @@
         }
       }
     },
-    "inline-value": {
-      "render": "inline-value",
+    "bi-value": {
+      "render": "bi-value",
       "selfClosing": true,
-      "description": "A value alone, to put in a sentence.",
+      "inline": true,
+      "description": "A figure in a sentence: in <bi-markdown>, a <p>, a <li>, a heading or a cell. The value, its change, or both.",
       "attributes": {
         "table": {
           "type": "String",
@@ -1278,21 +1279,6 @@
           "type": "String",
           "description": "What to compute: the name of a measure, or with table an SQL aggregate such as sum(revenue). \"sum(revenue) as Revenue\" names it. Bar, line, area, scatter, funnel and waterfall charts and tables take several, separated by commas: measure=\"revenue, margin_rate\".",
           "required": true
-        },
-        "by": {
-          "type": "String",
-          "description": "The dimension to split by. Clicking one of its values filters the other components."
-        },
-        "sort-by": {
-          "type": [
-            "String",
-            "Number"
-          ],
-          "description": "A measure or a dimension, with an optional direction: sort-by=\"revenue desc\"."
-        },
-        "limit": {
-          "type": "Number",
-          "description": "The number of rows."
         },
         "format": {
           "type": "String",
@@ -1306,12 +1292,48 @@
           "type": "String",
           "description": "The column the period of the page and time apply to, when it is not the one of the table."
         },
-        "download": {
+        "compare": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column."
+        },
+        "show": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: \"€851,204 (+4.2% vs last year)\"), or the value of the period compared.",
+          "matches": [
+            "value",
+            "change",
+            "both",
+            "previous",
+            true,
+            false
+          ]
+        },
+        "compare-label": {
           "type": [
             "String",
             "Number"
           ],
-          "description": "A download button: download alone offers every format of the component (csv, xlsx, png for a chart), download=\"csv\" that one only."
+          "description": "A short text after the change: compare-label=\"vs last year\"."
+        },
+        "good": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.",
+          "matches": [
+            "up",
+            "down",
+            "none",
+            true,
+            false
+          ]
         },
         "params": {
           "type": "Object",

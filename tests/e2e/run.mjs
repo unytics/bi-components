@@ -189,7 +189,7 @@ await check('the markup of the docs pages: one script per file, source views, da
   const all = await states(page);
   assert.equal(all.length, 23);
   assert.ok(all.every((state) => state.endsWith(':ready')), all.join(' '));
-  assert.equal(await text(page, 'inline-value'), '5');
+  assert.equal(await text(page, 'bi-value'), '5');
   assert.match(await text(page, '#formatted'), /Revenue 1,121,103/);  // spreadsheet format '#,##0'
   assert.match(await text(page, '#top-query'), /Top Company France/);
   assert.match(await text(page, '#top-value'), /Top Category Glasses/);
@@ -4670,6 +4670,10 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     assert.equal(await frame.evaluate(() => typeof window.dashboard.open), 'undefined');
     const stores = await tableCells(frame, 'data-table', 0);
     assert.deepEqual(stores.body.map((cell) => [cell.text, cell.html.includes('<a')]), [['M 001', false], ['M002', false], ['M003/../admin', false], ['javascript:alert(1)', false]]);
+    // The links of a text: text too
+    const noteLinks = (f) => f.evaluate(() => [...document.querySelector('#note').shadowRoot.querySelectorAll('a')].map((a) => [a.textContent, a.href, a.hasAttribute('data-host-link'), a.target]));
+    assert.deepEqual(await noteLinks(frame), []);
+    assert.equal(await frame.evaluate(() => document.querySelector('#note').shadowRoot.querySelector('p').textContent), 'See the shop and x).');
     await post(frame, 'https://shop.example.com/stores/M001');
     await page.waitForTimeout(800);
     assert.deepEqual(opened, []);
@@ -4706,6 +4710,9 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     await settle(frame);
     await frame.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('a.bic-link').length === 4);
     opened.length = 0;
+    // A link of a text goes through the Host too; any other address stays text
+    await frame.waitForFunction(() => document.querySelector('#note').shadowRoot.querySelectorAll('a').length === 1);
+    assert.deepEqual(await frame.evaluate(() => [...document.querySelector('#note').shadowRoot.querySelectorAll('a')].map((a) => [a.textContent, a.href, a.hasAttribute('data-host-link'), a.target])), [['the shop', 'https://shop.example.com/about', true, '_blank']]);
     // Nothing for 6 s: the activation of the evaluations above has expired, only the click gives one
     await page.waitForTimeout(6000);
     await frame.locator('data-table a.bic-link').first().click();
@@ -5286,18 +5293,18 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.turn')].map((turn) => turn.querySelectorAll('.entry--agent').length)), [1, 1, 2, 1, 0]);
   const counts = await page.evaluate((selector) => {
     const found = {};
-    document.querySelectorAll(`${selector}, period-filter, value-filter, inline-value`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
+    document.querySelectorAll(`${selector}, period-filter, value-filter, bi-value`).forEach((element) => { found[element.localName] = (found[element.localName] || 0) + 1; });
     return found;
   }, CONVERSATION_TAGS);
   assert.deepEqual(counts, {
-    'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1, 'inline-value': 3,
+    'score-card': 3, 'line-chart': 1, 'bar-chart': 1, 'doughnut-chart': 1, 'area-chart': 1, 'scatter-chart': 1, 'histogram-chart': 1, 'data-table': 1, 'period-filter': 1, 'value-filter': 1, 'bi-value': 3,
   });
 
   step('prose around the figures: the values in the sentences are computed too');
-  // The text of a paragraph, with what each <inline-value> shows (in its shadow root)
+  // The text of a paragraph, with what each <bi-value> shows (in its shadow root)
   const prose = (selector) => page.evaluate((s) => [...document.querySelector(s).childNodes]
-    .map((node) => (node.localName === 'inline-value' ? node.shadowRoot.querySelector('.bic-body').textContent.trim() : node.textContent)).join('').replace(/[\u00a0\u202f]/g, ' '), selector);
-  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+    .map((node) => (node.localName === 'bi-value' ? node.shadowRoot.querySelector('.bic-content').textContent.trim() : node.textContent)).join('').replace(/[\u00a0\u202f]/g, ' '), selector);
+  await page.waitForFunction(() => [...document.querySelectorAll('bi-value')].every((element) => element.dataset.state === 'ready'));
   assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €1,121,103, from 3,836 orders\./);
   assert.match(await text(page, 'score-card'), /^Revenue €1,121,103/);
   assert.equal(await page.locator('bar-chart').getAttribute('horizontal'), '');
@@ -5309,7 +5316,7 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   step('what the agent sent: the Markdoc text, under each answer');
   assert.equal(await page.locator('.entry--agent details.sent').count(), 5);
   assert.match(await page.locator('.entry--agent details.sent summary').first().textContent(), /Markdoc/);
-  assert.match(await page.locator('.entry--agent details.sent pre').first().textContent(), /^Revenue is \{% inline-value measure="revenue" format="eur" \/%\}/);
+  assert.match(await page.locator('.entry--agent details.sent pre').first().textContent(), /^Revenue is \{% bi-value measure="revenue" format="eur" \/%\}/);
 
   step('the check refuses the first answer of the third turn, the problem goes back to the agent with its line');
   assert.deepEqual(await page.evaluate(() => window.example.problems.map((problem) => [problem.line, problem.code])), [[3, 'unknown-measure']]);
@@ -5325,7 +5332,7 @@ await check('conversation · Markdoc: prose and tags, each answer checked by val
   assert.deepEqual(payload.params.filters, { channel: 'Web' });
   assert.equal(await page.locator('.turn[data-turn="5"] .entry--agent').getAttribute('data-state'), 'rendered');
   assert.match(await text(page, 'score-card', 3), /^Revenue of the selection €346,136/);
-  await page.waitForFunction(() => [...document.querySelectorAll('inline-value')].every((element) => element.dataset.state === 'ready'));
+  await page.waitForFunction(() => [...document.querySelectorAll('bi-value')].every((element) => element.dataset.state === 'ready'));
   assert.match(await prose('.turn[data-turn="5"] .surface p'), /€346,136 of revenue/);
   assert.match(await prose('.turn[data-turn="1"] .surface p'), /^Revenue is €346,136/, 'the sentences of the first answer follow the filter');
 
@@ -5951,6 +5958,71 @@ const copiedJson = async (frame, panel) => {
   const label = await button.textContent();
   return { label, manual: /^Select/.test(label) ? JSON.parse(await panel.locator('textarea.bic-outputs-manual').inputValue()) : null };
 };
+
+await check('bi-markdown · commentary in Markdown with bi-value: blocks from text nodes, slots kept, links, parts, fallback, data as text', async () => {
+  const shadow = (selector, inner) => (frame) => frame.evaluate(([s, i]) => [...document.querySelector(s).shadowRoot.querySelectorAll(i)].map((node) => node.textContent.replace(/[  ]/g, ' ')), [selector, inner]);
+  for (const fallback of [false, true]) {
+    step(fallback ? 'a browser without manual slot assignment: named slots' : 'the page');
+    const page = await context.newPage();
+    if (fallback) {
+      // (shadow roots made without manual slot assignment, as a browser that lacks it)
+      await page.addInitScript(() => {
+        const attach = Element.prototype.attachShadow;
+        Element.prototype.attachShadow = function attachShadow({ slotAssignment, ...init }) {
+          return attach.call(this, init);
+        };
+      });
+    }
+    page.problems = [];
+    page.on('console', (message) => message.type() === 'error' && page.problems.push(`console.error: ${message.text()}`));
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    await page.goto(`${url}/tests/e2e/pages/markdown.html`);
+    await settle(page);
+    // The blocks of the shadow root, made of elements of the list only
+    const tags = await page.evaluate(() => [...document.querySelector('#comment').shadowRoot.querySelectorAll('.bic-markdown *')].map((node) => node.localName));
+    assert.ok(tags.every((tag) => ['h2', 'p', 'ul', 'ol', 'li', 'blockquote', 'a', 'strong', 'em', 'slot', 'br', 'span'].includes(tag)), tags.join(' '));
+    assert.deepEqual(await shadow('#comment', '.bic-markdown > h2')(page), ['What happened']);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelector('#comment').shadowRoot.querySelectorAll('ol')].map((list) => list.start)), [3]);
+    assert.deepEqual(await shadow('#comment', 'li > ul > li')(page), ['Web share: ']);
+    assert.match((await shadow('#comment', '.bic-markdown > p')(page)).at(-1), /^Escapes: \*not italic\*, R&D, <b> is text, a value of the previous period: \.$/);
+    // Each value is slotted where it stands: its text is in the light DOM, drawn in place
+    const value = (id) => page.evaluate((i) => document.getElementById(i).shadowRoot.querySelector('.bic-content').textContent.replace(/[  ]/g, ' '), id);
+    assert.match(await value('revenue'), /^€\d{2,3},\d{3}$/);
+    assert.match(await value('change'), /^[+-]\d+\.\d% vs the month before$/);
+    assert.match(await value('orders'), /^\d{1,3}(,\d{3})? \([+-]?\d+(\.\d)?%\)$/);
+    assert.match(await value('previous'), /^€\d{2,3},\d{3}$/);
+    assert.match(await value('inline'), /^\d{1,2}(\.\d)?%$/);
+    assert.match(await value('fr-revenue'), /^\d{2,3} \d{3} € \([+-]\d+,\d %\)$/);
+    assert.equal(await page.evaluate(() => document.getElementById('revenue').assignedSlot?.parentElement?.localName), 'strong');
+    // (named slots only where manual assignment is missing)
+    assert.equal(await page.evaluate(() => Boolean(document.getElementById('revenue').slot)), fallback);
+    // A link: http(s) opens in a new tab; any other address stays text
+    const links = await page.evaluate(() => [...document.querySelector('#comment').shadowRoot.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel]));
+    assert.deepEqual(links, [['link', 'https://example.com/report', '_blank', 'noopener noreferrer']]);
+    // Styled from the page with ::part
+    await page.addStyleTag({ content: 'bi-markdown::part(h2) { color: rgb(1, 2, 3); }' });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#comment').shadowRoot.querySelector('h2')).color), 'rgb(1, 2, 3)');
+    // An empty block takes no room
+    assert.equal(await page.evaluate(() => document.getElementById('empty').getBoundingClientRect().height), 0);
+    // The data as text: a value and a Markdown that look like HTML or a script address stay inert
+    assert.match(await value('hostile-value'), /^<img src=x onerror=alert\(1\)>$/);
+    assert.deepEqual(await shadow('#hostile', 'p')(page), [' and x) and <img src=x onerror=alert(2)>']);
+    assert.equal(await page.evaluate(() => [document, ...[...document.querySelectorAll('bi-markdown, bi-value')].map((node) => node.shadowRoot)].reduce((count, root) => count + root.querySelectorAll('img, [onerror], a[href^="javascript"]').length, 0)), 0);
+    // A text changed by a script (as a framework does): drawn again, with the same <bi-value> elements, no new query
+    const before = await page.evaluate(() => { window.kept = document.getElementById('orders'); return window.kept.dataset.state; });
+    assert.equal(before, 'ready');
+    await page.evaluate(() => { document.querySelector('#comment').firstChild.data = '\n    ## What changed\n\n'; });
+    await page.waitForFunction(() => document.querySelector('#comment').shadowRoot.querySelector('h2')?.textContent === 'What changed');
+    assert.equal(await page.evaluate(() => document.getElementById('orders') === window.kept && window.kept.assignedSlot !== null), true);
+    // The print copy: the text and the values, as text
+    const printed = await page.evaluate(() => document.querySelector('#comment').print_html());
+    assert.match(printed, /<h2[^>]*>What changed<\/h2>/);
+    assert.doesNotMatch(printed, /<slot|javascript:|<bi-value/);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+
+});
 
 await check('outputs · the complete dashboard of the playground: a tab per output, each rendered with its messages, each file valid', async () => {
   if (CHROMIUM) {
