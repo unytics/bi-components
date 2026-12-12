@@ -5921,11 +5921,17 @@ await check('source-table · DuckDB-WASM blocked by the security policy of the p
 // The tabs of the outputs (src/outputs/ui.js, dist/bi-components-outputs.js): the complete example of the site, then a
 // sandboxed dashboard whose files the Host saves
 const outputTab = async (frame, name) => {
-  await frame.locator('.bic-outputs [role="tab"]', { hasText: new RegExp(`^${name}$`) }).click();
+  await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: new RegExp(`^${name}$`) }).click();
   const panel = frame.locator('.bic-outputs-panel:not([hidden])');
-  await panel.locator('.bic-outputs-row').waitFor({ state: 'attached', timeout: 60000 });
+  await panel.locator('.bic-outputs-status').waitFor({ state: 'attached', timeout: 60000 });
   return panel;
 };
+// The parts of a tab, top to bottom: the preview first, then one line under it, the actions, the status, the details
+const layoutOf = (panel) => panel.evaluate((node) => [...node.children].map((child) => {
+  const name = [...child.classList].find((one) => /^bic-outputs-(mock|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
+  return name ? name.replace('bic-outputs-', '') : child.localName;
+}));
+const PREVIEW_FIRST = /^(mock|subject,frame|subject,preview|xlsx|images),caption,(row,)?status(,errors)?(,details)?$/;
 const savedFile = async (page, panel, label) => {
   const waiting = page.waitForEvent('download', { timeout: 20000 });
   await panel.locator('button', { hasText: label }).click();
@@ -5951,18 +5957,26 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   }
   const page = await open(context, `${url}/docs/examples/outputs/complete/index.html`);
   await settle(page);
-  await page.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  await page.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
   // A preview (content="preview"): the messages in the order of the page, the dashboard, the files; the first opens
-  assert.deepEqual(await page.locator('.bic-outputs [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel', 'PNG']);
-  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Email');
+  assert.deepEqual(await page.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel', 'PNG']);
+  assert.equal(await page.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Email');
   // for="xlsx": in the Excel file, not in the dashboard
   assert.equal(await page.locator('#annex').isVisible(), false);
 
   step('email');
   let panel = page.locator('.bic-outputs-panel:not([hidden])');
-  await panel.locator('.bic-outputs-row').waitFor({ state: 'attached', timeout: 60000 });
+  await panel.locator('.bic-outputs-status').waitFor({ state: 'attached', timeout: 60000 });
   assert.match(await panel.textContent(), /Monthly sales · November 2026 · monthly-sales\.xlsx, countries\.png/);
-  assert.match(await panel.locator('.bic-outputs-messages').textContent(), /tab-group id="detail"> is drawn as stacked sections/);
+  assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
+  assert.equal(await panel.locator('.bic-outputs-caption').textContent(), 'Preview as sent · November 2026 (default selection)');
+  assert.match(await panel.locator('.bic-outputs-status').textContent(), /^⚠ \d+ checks · \d+ simplified · \d+ warnings? · [\d.]+ KB/);
+  // The warnings in Details, folded: nothing is refused
+  const details = panel.locator('details.bic-outputs-details');
+  assert.equal(await details.evaluate((node) => node.open), false);
+  await details.locator('summary').click();
+  assert.match(await details.locator('.bic-outputs-messages').textContent(), /tab-group id="detail"> is drawn as stacked sections/);
+  assert.ok(await details.locator('.bic-outputs-checks li').count() > 0);
   assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
   assert.equal(await panel.locator('iframe.bic-outputs-frame[sandbox=""]').count(), 1);
   const eml = await savedFile(page, panel, 'email.eml');
@@ -5983,9 +5997,15 @@ await check('outputs · the complete example: a tab per output, each rendered wi
     step(name);
     await page.waitForTimeout(1100);
     panel = await outputTab(page, name);
-    assert.match(await panel.textContent(), new RegExp(`Approximate preview of ${name === 'Chat' ? 'Google Chat' : name}`));
+    assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
+    assert.equal(await panel.locator('.bic-outputs-caption').textContent(), 'Approximate preview · November 2026 (default selection)');
+    // Copy JSON, the official tool and the files: one row
+    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).slice(0, 2), ['Copy JSON', 'Open the official tool']);
+    assert.ok((await panel.locator('.bic-outputs-row > button').allTextContents()).includes(`Download ${card.file}`));
     if (name !== 'Chat') {
-      assert.match(await panel.locator('.bic-outputs-messages').textContent(), /experimental/);
+      // The experimental charts: a warning, in Details
+      assert.match(await panel.locator('.bic-outputs-status').textContent(), /^⚠ /);
+      assert.match(await panel.locator('details.bic-outputs-details .bic-outputs-messages').textContent(), /experimental/);
     }
     const mock = panel.locator(`.bic-outputs-mock[data-kind="${name.toLowerCase()}"]`);
     assert.match(await mock.locator('.bic-outputs-meta').textContent(), name === 'Slack' ? /^BI reportsAPP\d/ : name === 'Chat' ? /^BI reportsApp\d/ : /^BI reports\d/);
@@ -6019,9 +6039,33 @@ await check('outputs · the complete example: a tab per output, each rendered wi
     }
   }
 
-  step('Excel');
+  step('Excel: a spreadsheet, its sheet tabs at the bottom, a cell chosen shows its value');
   panel = await outputTab(page, 'Excel');
-  assert.match(await panel.textContent(), /Detail Table \(\d+\)/);
+  assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
+  assert.match(await panel.locator('.bic-outputs-caption').textContent(), /^Preview · monthly-sales\.xlsx · 4 sheets · \d+ rows · November 2026 \(default selection\)$/);
+  const sheetTabs = panel.locator('.bic-outputs-xlsx-tabs [role="tab"]');
+  assert.deepEqual(await sheetTabs.allTextContents(), ['Revenue by country', 'Revenue and orders by day', 'Detail Table', 'About']);
+  // The tabs come after the grid, as in a spreadsheet
+  assert.ok((await panel.locator('.bic-outputs-xlsx-tabs').boundingBox()).y > (await panel.locator('.bic-outputs-xlsx-grid:not([hidden])').boundingBox()).y);
+  let sheet = panel.locator('.bic-outputs-xlsx-grid:not([hidden])');
+  assert.deepEqual((await sheet.locator('thead th').allTextContents()).slice(0, 4), ['', 'A', 'B', 'C']);
+  assert.deepEqual(await sheet.locator('tbody tr').first().locator('td.bic-outputs-xlsx-label').allTextContents(), ['Country', 'Revenue']);
+  const amount = sheet.locator('tbody tr').nth(1).locator('td').nth(1);
+  assert.match(await amount.textContent(), /^€[\d,]+$/);
+  assert.equal(await amount.evaluate((node) => getComputedStyle(node).textAlign), 'right');
+  await amount.click();
+  assert.equal(await panel.locator('.bic-outputs-xlsx-name').textContent(), 'B2');
+  assert.equal(await panel.locator('.bic-outputs-xlsx-value').textContent(), await amount.textContent());
+  assert.equal(await amount.getAttribute('aria-selected'), 'true');
+  // The keyboard goes through the sheets
+  await sheetTabs.first().focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await sheetTabs.nth(1).getAttribute('aria-selected'), 'true');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Revenue and orders by day');
+  await page.keyboard.press('End');
+  sheet = panel.locator('.bic-outputs-xlsx-grid:not([hidden])');
+  assert.equal(await sheet.locator('table').getAttribute('aria-label'), 'About');
+  assert.equal(await panel.locator('.bic-outputs-xlsx-grid:not([hidden])').count(), 1);
   const workbook = await savedFile(page, panel, 'monthly-sales.xlsx');
   const parts = unzip(workbook.bytes);
   assert.ok(parts['xl/workbook.xml'].includes('name="About"'), Object.keys(parts).join(', '));
@@ -6033,11 +6077,11 @@ await check('outputs · the complete example: a tab per output, each rendered wi
   assert.equal(image.bytes.readUInt32BE(16), 1200);
 
   step('back to the dashboard, with the keyboard');
-  await page.locator('.bic-outputs [role="tab"]', { hasText: /^PNG$/ }).focus();
+  await page.locator('.bic-outputs-bar [role="tab"]', { hasText: /^PNG$/ }).focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Dashboard');
-  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
+  assert.equal(await page.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
   assert.equal(await page.locator('#kpis').isVisible(), true);
   assert.equal(await page.locator('#annex').isVisible(), false);
   assert.deepEqual(page.problems, []);
@@ -6047,10 +6091,10 @@ await check('outputs · the complete example: a tab per output, each rendered wi
 await check('outputs · a message first (preview), then the Dashboard tab: « Last month » of default, the figure of the output', async () => {
   const page = await open(context, `${url}/docs/examples/outputs/slack/index.html`);
   await settle(page);
-  const tabs = page.locator('.bic-outputs [role="tab"]');
+  const tabs = page.locator('.bic-outputs-bar [role="tab"]');
   await tabs.first().waitFor({ timeout: 30000 });
   assert.deepEqual(await tabs.allTextContents(), ['Slack', 'Dashboard']);
-  assert.equal(await page.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Slack');
+  assert.equal(await page.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Slack');
   const card = page.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-mock');
   await card.waitFor({ timeout: 60000 });
   const sent = await card.textContent();
@@ -6086,8 +6130,8 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   let page = await open(context, `${url}/tests/e2e/pages/outputs_host.html`);
   let frame = await dashboardFrame(page);
   await settle(frame);
-  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Excel']);
+  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Excel']);
   let panel = await outputTab(frame, 'Email');
   assert.equal(await panel.locator('button', { hasText: 'email.html' }).count(), 0);  // the Host takes no HTML file
   // The preview: no nested frame (the frame's first script removes them), the cleaned email in a shadow root
@@ -6128,7 +6172,7 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?downloads=off`);
   frame = await dashboardFrame(page);
   await settle(frame);
-  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
   panel = await outputTab(frame, 'Excel');
   assert.equal(await panel.locator('button', { hasText: 'Download' }).count(), 0);
   assert.deepEqual(page.problems, []);
@@ -6138,13 +6182,13 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1`);
   frame = await dashboardFrame(page);
   await settle(frame);
-  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel']);
-  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Email');
+  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel']);
+  assert.equal(await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Email');
   await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-preview').waitFor({ timeout: 60000 });
-  await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').focus();
+  await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').focus();
   await page.keyboard.press('End');
-  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Excel');
+  assert.equal(await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Excel');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await frame.evaluate(() => document.activeElement.textContent), 'Dashboard');
   // A dashboard cannot write the clipboard of the viewer by itself: without a click, the Host copies nothing
@@ -6181,6 +6225,12 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
     }
   }
   assert.equal(await page.evaluate(() => window.copied.length), 3);
+  step('Excel: the sheets as a spreadsheet, the data as text');
+  panel = await outputTab(frame, 'Excel');
+  const grid = panel.locator('.bic-outputs-xlsx-grid:not([hidden])');
+  assert.match(await grid.textContent(), /<img src=x onerror=window\.pwned=1>/);
+  assert.equal(await panel.locator('.bic-outputs-xlsx img, .bic-outputs-xlsx [onerror], .bic-outputs-xlsx b').count(), 0);
+  assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
   assert.equal(await frame.evaluate(() => window.pwned), undefined);
   assert.deepEqual(await page.evaluate(() => window.errors), []);
   assert.deepEqual(page.problems, []);
@@ -6190,7 +6240,7 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&clipboard=off`);
   frame = await dashboardFrame(page);
   await settle(frame);
-  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
+  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
   for (const name of ['Teams', 'Slack']) {
     panel = await outputTab(frame, name);
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
@@ -6216,9 +6266,9 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?cards=1&links=1`);
   frame = await dashboardFrame(page);
   await settle(frame);
-  await frame.locator('.bic-outputs [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await frame.locator('.bic-outputs [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel']);
-  assert.equal(await frame.locator('.bic-outputs [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
+  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
+  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel']);
+  assert.equal(await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
   panel = await outputTab(frame, 'Slack');
   await panel.locator('button[data-action="official-tool"]').click();
   await page.waitForFunction(() => window.opened.length === 1);

@@ -16,7 +16,8 @@ import { renderOutputs } from './render.js';
 import { readOutputs } from './select.js';
 import { chartPng, browserPlatform } from './png.js';
 import { KIND_LABELS } from './kinds.js';
-import { todayIn } from './text.js';
+import { shortPeriod, todayIn } from './text.js';
+import { cellText } from './content.js';
 import { base64 } from './mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 
@@ -44,6 +45,38 @@ const CSS = `
 .${UI}-note { font-size: .875em; color: var(--bic-muted, #73726c); margin: 0; }
 .${UI}-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .${UI}-row button, .${UI}-row a { font: inherit; font-size: .875em; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
+.${UI}-caption { font-size: .875em; color: var(--bic-muted, #73726c); margin: -.25rem 0 0; }
+.${UI}-subject { font-weight: 600; margin: 0; }
+.${UI}-status { font-size: .875em; color: var(--bic-muted, #73726c); margin: 0; }
+.${UI}-status[data-level="error"], .${UI}-error { color: #b42318; font-weight: 600; margin: 0; }
+.${UI}-details { font-size: .875em; color: var(--bic-muted, #73726c); }
+.${UI}-details summary { cursor: pointer; width: max-content; }
+.${UI}-details summary:focus-visible { outline: 2px solid var(--bic-primary, Highlight); outline-offset: 2px; }
+.${UI}-details > * + * { margin-top: .5rem; }
+.${UI}-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: .2rem; }
+.${UI}-xlsx { --grid: #e1e1e1; max-width: 100%; border: 1px solid #c8c8c8; border-radius: 4px; background: #fff; color: #1f1f1f; font: 13px/1.3 Aptos, Calibri, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+.${UI}-xlsx-bar { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-bottom: 1px solid #c8c8c8; background: #f3f3f3; min-width: 0; }
+.${UI}-xlsx-name { flex: none; width: 5em; padding: 2px 6px; border: 1px solid #c8c8c8; background: #fff; font-variant-numeric: tabular-nums; }
+.${UI}-xlsx-fx { flex: none; font-style: italic; color: #616161; }
+.${UI}-xlsx-value { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid #c8c8c8; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.${UI}-xlsx-grid { max-height: 420px; overflow: auto; }
+.${UI}-xlsx-grid:focus-visible { outline: 2px solid #107c41; outline-offset: -2px; }
+.${UI}-xlsx table { width: max-content; min-width: 0; margin: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.${UI}-xlsx td { min-width: 7em; }
+.${UI}-xlsx td.${UI}-xlsx-empty { min-width: 5em; }
+.${UI}-xlsx th, .${UI}-xlsx td { border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 2px 8px; white-space: nowrap; max-width: 28em; overflow: hidden; text-overflow: ellipsis; text-align: left; height: 20px; box-sizing: border-box; }
+.${UI}-xlsx thead th { position: sticky; top: 0; z-index: 2; background: #f3f3f3; color: #616161; font-weight: 400; text-align: center; min-width: 4em; }
+.${UI}-xlsx tbody th { position: sticky; left: 0; z-index: 1; background: #f3f3f3; color: #616161; font-weight: 400; text-align: right; width: 3em; min-width: 3em; }
+.${UI}-xlsx thead th.${UI}-xlsx-corner { left: 0; z-index: 3; width: 3em; min-width: 3em; }
+.${UI}-xlsx td { cursor: cell; }
+.${UI}-xlsx td.${UI}-xlsx-label { font-weight: 700; }
+.${UI}-xlsx td.${UI}-xlsx-num { text-align: right; }
+.${UI}-xlsx td.${UI}-xlsx-more { color: #616161; font-style: italic; }
+.${UI}-xlsx td[aria-selected="true"] { outline: 2px solid #107c41; outline-offset: -2px; }
+.${UI}-xlsx-tabs { display: flex; overflow-x: auto; gap: 2px; padding: 0 6px 4px; border-top: 1px solid #c8c8c8; background: #f3f3f3; }
+.${UI}-xlsx-tabs button { flex: none; font: inherit; padding: 4px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #616161; cursor: pointer; margin-top: -1px; }
+.${UI}-xlsx-tabs button[aria-selected="true"] { background: #fff; color: #107c41; font-weight: 600; border-bottom-color: #107c41; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.${UI}-xlsx-tabs button:focus-visible { outline: 2px solid #107c41; outline-offset: -2px; }
 .${UI}-messages { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .875em; }
 .${UI}-messages li { padding: .4em .6em; border-radius: 6px; background: color-mix(in srgb, currentColor 5%, transparent); cursor: pointer; }
 .${UI}-messages li[data-level="error"] { border-left: 3px solid #b42318; }
@@ -209,6 +242,103 @@ const el = (doc, tag, props = {}, ...children) => {
 };
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+
+// ---- the Excel file as a spreadsheet: a grid per sheet (column letters, row numbers, the header row of the data in
+// bold, numbers on the right), the sheet tabs at the bottom, a name box and the value of the cell chosen. Values only:
+// the file holds no formula. Every value is written with textContent.
+
+const SHEET_ROWS = 200;  // the rows of a sheet drawn here; the file holds every one
+const EMPTY = { columns: 8, rows: 12 };  // a small sheet is drawn with empty cells around it, as a spreadsheet shows it
+const letters = (index) => {
+  let name = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  }
+  return name;
+};
+
+export function spreadsheet(doc, tables, { locale, lang } = {}) {
+  const box = el(doc, 'div', { class: `${UI}-xlsx` });
+  const nameBox = el(doc, 'span', { class: `${UI}-xlsx-name`, 'aria-label': msg('output.cell', {}, lang), text: 'A1' });
+  const value = el(doc, 'output', { class: `${UI}-xlsx-value` });
+  box.append(el(doc, 'div', { class: `${UI}-xlsx-bar` }, nameBox, el(doc, 'span', { class: `${UI}-xlsx-fx`, 'aria-hidden': 'true', text: 'fx' }), value));
+  const grids = el(doc, 'div', { class: `${UI}-xlsx-grids` });
+  const tabs = el(doc, 'div', { class: `${UI}-xlsx-tabs`, role: 'tablist', 'aria-label': msg('output.sheets', {}, lang) });
+  box.append(grids, tabs);
+  let chosen = null;
+  const choose = (cell) => {
+    chosen?.removeAttribute('aria-selected');
+    chosen = cell;
+    if (cell) {
+      cell.setAttribute('aria-selected', 'true');
+      nameBox.textContent = cell.dataset.ref;
+      value.textContent = cell.textContent;
+    }
+    else {
+      nameBox.textContent = 'A1';
+      value.textContent = '';
+    }
+  };
+  const panels = tables.map((sheet, index) => {
+    const id = `${UI}-sheet-${Math.random().toString(36).slice(2)}-${index}`;
+    const table = el(doc, 'table', { role: 'grid', 'aria-label': sheet.name });
+    const cell = (text, ref, extra = {}) => el(doc, 'td', { 'data-ref': ref, text, ...extra });
+    const width = Math.max(sheet.columns.length, EMPTY.columns);
+    const pad = (cells, number) => [...cells, ...Array.from({ length: width - cells.length }, (_, at) => cell('', `${letters(cells.length + at)}${number}`, { class: `${UI}-xlsx-empty` }))];
+    const head = el(doc, 'tr', {}, el(doc, 'th', { class: `${UI}-xlsx-corner` }), ...Array.from({ length: width }, (_, at) => el(doc, 'th', { scope: 'col', text: letters(at) })));
+    table.append(el(doc, 'thead', {}, head));
+    const body = el(doc, 'tbody');
+    const line = (number, cells) => body.append(el(doc, 'tr', {}, el(doc, 'th', { scope: 'row', text: String(number) }), ...cells));
+    line(1, pad(sheet.columns.map((column, at) => cell(column.label, `${letters(at)}1`, { class: `${UI}-xlsx-label` })), 1));
+    sheet.rows.slice(0, SHEET_ROWS).forEach((row, number) => {
+      line(number + 2, pad(sheet.columns.map((column, at) => {
+        const raw = row[column.key];
+        const numeric = typeof raw === 'number';
+        return cell(raw === null || raw === undefined ? '' : cellText(raw, column.format, locale), `${letters(at)}${number + 2}`, numeric ? { class: `${UI}-xlsx-num` } : {});
+      }), number + 2));
+    });
+    if (sheet.rows.length > SHEET_ROWS) {
+      line(SHEET_ROWS + 2, [cell(msg('output.more_rows', { n: sheet.rows.length - SHEET_ROWS }, lang), `A${SHEET_ROWS + 2}`, { class: `${UI}-xlsx-more`, colspan: Math.max(1, sheet.columns.length) })]);
+    }
+    for (let number = Math.min(sheet.rows.length, SHEET_ROWS) + (sheet.rows.length > SHEET_ROWS ? 3 : 2); number <= EMPTY.rows; number += 1) {
+      line(number, pad([], number));
+    }
+    table.append(body);
+    table.addEventListener('click', (event) => {
+      const target = event.target.closest('td[data-ref]');
+      if (target) {
+        choose(target);
+      }
+    });
+    const panel = el(doc, 'div', { class: `${UI}-xlsx-grid`, role: 'tabpanel', id, tabindex: '0', hidden: index > 0 }, table);
+    grids.append(panel);
+    const tab = el(doc, 'button', { type: 'button', role: 'tab', 'aria-controls': id, 'aria-selected': String(index === 0), tabindex: index === 0 ? '0' : '-1', text: sheet.name });
+    tabs.append(tab);
+    return { panel, tab };
+  });
+  const show = (index, focus = false) => {
+    panels.forEach(({ panel, tab }, at) => {
+      panel.hidden = at !== index;
+      tab.setAttribute('aria-selected', String(at === index));
+      tab.tabIndex = at === index ? 0 : -1;
+    });
+    choose(null);
+    if (focus) {
+      panels[index].tab.focus();
+    }
+  };
+  panels.forEach(({ tab }, index) => {
+    tab.addEventListener('click', () => show(index));
+    tab.addEventListener('keydown', (event) => {
+      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: panels.length - 1 }[event.key];
+      if (next !== undefined) {
+        event.preventDefault();
+        show((next + panels.length) % panels.length, true);
+      }
+    });
+  });
+  return box;
+}
 const dataUrl = (bytes) => `data:image/png;base64,${base64(bytes)}`;
 const textBytes = (text) => new TextEncoder().encode(text);
 
@@ -650,7 +780,9 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     }));
     const file = { version: 1, computed_at: new Date().toISOString(), as_of: today, answers, errors };
     const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw });
-    state = { root, nodes, result, timezone };
+    // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
+    const range = plan.selection.find((item) => item.kind === 'period')?.range;
+    state = { root, nodes, result, timezone, period: range ? shortPeriod(range, lang) : '' };
     return state;
   }
 
@@ -674,8 +806,8 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       filled = true;
       panel.append(el(doc, 'p', { class: `${UI}-note`, text: `${msg('output.rendering', {}, lang)}…` }));
       try {
-        const { result, nodes } = await answer();
-        panel.replaceChildren(...await panelContent(output, result, nodes));
+        const { result, nodes, period } = await answer();
+        panel.replaceChildren(...await panelContent(output, result, nodes, period));
       }
       catch (error) {
         panel.replaceChildren(el(doc, 'p', { class: `${UI}-note`, text: error.message }));
@@ -686,10 +818,10 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
 
   // Under a card: Copy JSON, and the official tool of the channel, where the exact rendering is. In a sandboxed frame
   // the frame opens nothing itself: the Host opens the address if its `links` allow it, else the address is shown
-  function toolsFor(kind, card) {
+  function toolsFor(row, kind, card) {
     const text = `${JSON.stringify(card, null, 2)}\n`;
     const channel = CHANNELS[kind];
-    const row = el(doc, 'div', { class: `${UI}-tools`, 'data-kind': kind });
+    row.classList.add(`${UI}-tools`);
     const copy = el(doc, 'button', { type: 'button', 'data-action': 'copy-json', text: msg('output.copy_json', {}, lang) });
     let reset = null;
     copy.addEventListener('click', async () => {
@@ -729,37 +861,18 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     else {
       row.append(el(doc, 'span', { class: `${UI}-url`, 'data-action': 'official-tool', text: `${msg('output.official_tool', {}, lang)}: ${DESIGNERS[kind]}` }));
     }
-    return row;
   }
 
-  async function panelContent(output, result, nodes) {
+  // A tab of an output, the same for each: the preview first; under it, one line that says what it shows (approximate
+  // or as sent, the period, the default selection); one row of actions (Copy JSON, the official tool, the files); a
+  // status line (the checks, the size), the errors under it, and the details (warnings, each check) folded
+  async function panelContent(output, result, nodes, period) {
     const report = result.report.outputs.find((one) => one.name === output.name);
     const data = result.results[output.name];
     const files = result.files.filter((file) => report?.files.includes(file.name));
-    const out = [el(doc, 'p', { class: `${UI}-note`, text: msg('output.default_selection', {}, lang) })];
-    if (!report?.ok) {
-      out.push(el(doc, 'p', { class: `${UI}-note`, text: msg('output.not_rendered', {}, lang) }));
-    }
-    // Messages: counts, then each one; a click shows the component in the dashboard
-    const counts = (level) => report.verdicts.filter((verdict) => verdict.level === level).length;
-    const sizes = report.size && report.limit ? ` · ${msg('output.size', { size: kb(report.size), limit: kb(report.limit) }, lang)}` : report.size ? ` · ${kb(report.size)}` : '';
-    out.push(el(doc, 'p', { class: `${UI}-note`, text: `${msg('output.messages', { passes: counts('pass'), simplified: counts('simplified'), refused: counts('refused') }, lang)}${sizes}` }));
-    const list = el(doc, 'ul', { class: `${UI}-messages` });
-    for (const one of report.messages) {
-      const item = el(doc, 'li', { 'data-level': one.level, text: `${one.level === 'error' ? '✖' : '⚠'} ${one.message}` });
-      item.addEventListener('click', () => {
-        const target = one.offset !== undefined ? nodes[one.offset] : null;
-        if (target) {
-          select(home);
-          target.scrollIntoView({ block: 'center' });
-        }
-      });
-      list.append(item);
-    }
-    if (report.messages.length) {
-      out.push(list);
-    }
-    const row = el(doc, 'div', { class: `${UI}-row` });
+    const previews = [];
+    let what = '';  // the file of the preview, said in the line under it
+    const row = el(doc, 'div', { class: `${UI}-row`, 'data-kind': output.kind });
     const downloads = { append: (...items) => row.append(...items.filter(Boolean)) };
     const button = (label, action) => {
       const one = el(doc, 'button', { type: 'button', text: label });
@@ -771,16 +884,15 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     const saveButton = (label, action) => (canSave ? button(label, action) : null);
     if (report.ok && data) {
       if (['teams', 'slack', 'chat'].includes(output.kind)) {
+        const card = output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload, lang);
+        previews.push(messageChrome(doc, output.kind, card, lang));
+        toolsFor(row, output.kind, cardJson(output.kind, data));
         const json = `${JSON.stringify(output.kind === 'teams' ? data.card : data.payload, null, 2)}\n`;
         downloads.append(saveButton(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)));
         if (output.kind === 'teams') {
           const message = `${JSON.stringify(data.payload, null, 2)}\n`;
           downloads.append(saveButton(`${msg('output.download', {}, lang)} teams.message.json`, () => save('teams.message.json', JSON_TYPE, textBytes(message), () => message)));
         }
-        out.push(el(doc, 'p', { class: `${UI}-note`, text: msg('output.approximate', { channel: CHANNELS[output.kind] }, lang) }));
-        const card = output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload, lang);
-        out.push(messageChrome(doc, output.kind, card, lang));
-        out.push(toolsFor(output.kind, cardJson(output.kind, data)));
       }
       else if (output.kind === 'email') {
         const eml = files.find((file) => file.name === 'email.eml');
@@ -801,27 +913,21 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         for (const image of data.images) {
           html = html.split(`cid:${image.contentId}`).join(dataUrl(image.bytes));
         }
-        out.push(el(doc, 'div', { class: `${UI}-note`, text: `${data.subject}${data.attachments.length ? ` · ${data.attachments.map((file) => file.filename).join(', ')}` : ''}` }));
+        previews.push(el(doc, 'p', { class: `${UI}-subject`, text: `${data.subject}${data.attachments.length ? ` · ${data.attachments.map((file) => file.filename).join(', ')}` : ''}` }));
         if (embedded) {
           const preview = el(doc, 'div', { class: `${UI}-frame ${UI}-preview`, role: 'document', 'aria-label': data.subject });
           preview.attachShadow({ mode: 'open' }).innerHTML = sanitizeSnapshot(html);
-          out.push(preview);
+          previews.push(preview);
         }
         else {
-          out.push(el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }));
+          previews.push(el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }));
         }
       }
       else if (output.kind === 'xlsx') {
         const file = files.find((one) => one.type === XLSX);
         downloads.append(saveButton(`${msg('output.download', {}, lang)} ${file.name}`, () => save(file.name, XLSX, file.bytes, () => JSON.stringify({ sheets: data.tables }))));
-        for (const sheet of data.tables) {
-          const table = el(doc, 'table');
-          table.append(el(doc, 'tr', {}, ...sheet.columns.map((column) => el(doc, 'th', { text: column.label }))));
-          for (const row of sheet.rows.slice(0, 5)) {
-            table.append(el(doc, 'tr', {}, ...sheet.columns.map((column) => el(doc, 'td', { text: row[column.key] === null || row[column.key] === undefined ? '' : String(row[column.key]) }))));
-          }
-          out.push(el(doc, 'div', { class: `${UI}-sheet` }, el(doc, 'p', { class: `${UI}-note`, text: `${msg('output.sheet', {}, lang)}: ${sheet.name} (${sheet.rows.length})` }), table));
-        }
+        previews.push(spreadsheet(doc, data.tables, { locale: doc.documentElement.lang || lang, lang }));
+        what = `${file.name} · ${msg(data.tables.length === 1 ? 'output.sheets_count_one' : 'output.sheets_count', { n: data.tables.length }, lang)} · ${msg('output.rows_count', { n: data.tables.reduce((sum, sheet) => sum + sheet.rows.length, 0) }, lang)}`;
       }
       else if (output.kind === 'png') {
         const images = el(doc, 'div', { class: `${UI}-images` });
@@ -829,10 +935,81 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           downloads.append(saveButton(`${msg('output.download', {}, lang)} ${image.filename}`, () => save(image.filename, PNG, image.bytes, () => dataUrl(image.bytes))));
           images.append(el(doc, 'figure', { style: 'margin:0' }, el(doc, 'img', { src: dataUrl(image.bytes), alt: image.alt, width: image.width / 2 }), el(doc, 'figcaption', { class: `${UI}-note`, text: image.alt })));
         }
-        out.push(images);
+        previews.push(images);
       }
     }
-    out.splice(1, 0, row);
+    const out = [...previews];
+    if (!report.ok || !data) {
+      out.push(el(doc, 'p', { class: `${UI}-error`, role: 'alert', text: msg('output.not_rendered', {}, lang) }));
+    }
+    // What the preview is: approximate (a card drawn here), as sent (the email), or the file; for which period
+    const shows = ['teams', 'slack', 'chat'].includes(output.kind) ? 'output.approximate_short' : output.kind === 'email' ? 'output.as_sent' : 'output.preview';
+    const selection = period ? msg('output.period_default', { period }, lang) : msg('output.default_only', {}, lang);
+    out.push(el(doc, 'p', { class: `${UI}-caption`, text: [msg(shows, {}, lang), what, selection].filter(Boolean).join(' · ') }));
+    if (row.childNodes.length) {
+      out.push(row);
+    }
+    out.push(...statusOf(report, nodes));
+    return out;
+  }
+
+  // "✓ 6 checks · 3.0 KB of 28.0 KB", "⚠ 2 warnings", "✕ 1 refused"; the errors under it, always shown; the
+  // warnings and each check in "Details", open when something is refused
+  function statusOf(report, nodes) {
+    const count = (key, n) => msg(n === 1 ? `${key}_one` : key, { n }, lang);
+    const verdicts = (level) => report.verdicts.filter((verdict) => verdict.level === level).length;
+    const errors = report.messages.filter((one) => one.level === 'error');
+    const warnings = report.messages.filter((one) => one.level !== 'error');
+    const refused = verdicts('refused');
+    const simplified = verdicts('simplified');
+    const failed = refused > 0 || errors.length > 0;
+    const parts = [count('output.checks', report.verdicts.length)];
+    if (simplified) {
+      parts.push(count('output.simplified', simplified));
+    }
+    if (refused) {
+      parts.push(count('output.refused', refused));
+    }
+    if (warnings.length) {
+      parts.push(count('output.warnings', warnings.length));
+    }
+    if (errors.length) {
+      parts.push(count('output.errors', errors.length));
+    }
+    if (report.size) {
+      parts.push(report.limit ? msg('output.size', { size: kb(report.size), limit: kb(report.limit) }, lang) : kb(report.size));
+    }
+    const icon = failed ? '✕' : warnings.length || simplified ? '⚠' : '✓';
+    const status = el(doc, 'p', { class: `${UI}-status`, 'data-level': failed ? 'error' : warnings.length || simplified ? 'warning' : 'pass', text: `${icon} ${parts.join(' · ')}` });
+    const item = (one) => {
+      const line = el(doc, 'li', { 'data-level': one.level, text: `${one.level === 'error' ? '✕' : '⚠'} ${one.message}` });
+      // A click shows the component in the dashboard
+      line.addEventListener('click', () => {
+        const target = one.offset !== undefined ? nodes[one.offset] : null;
+        if (target) {
+          select(home);
+          target.scrollIntoView({ block: 'center' });
+        }
+      });
+      return line;
+    };
+    const out = [status];
+    if (errors.length) {
+      out.push(el(doc, 'ul', { class: `${UI}-messages ${UI}-errors` }, ...errors.map(item)));
+    }
+    if (warnings.length || report.verdicts.length) {
+      const details = el(doc, 'details', { class: `${UI}-details` }, el(doc, 'summary', { text: msg('output.details', {}, lang) }));
+      details.open = failed;
+      if (warnings.length) {
+        details.append(el(doc, 'ul', { class: `${UI}-messages` }, ...warnings.map(item)));
+      }
+      const mark = { pass: '✓', simplified: '⚠', refused: '✕' };
+      details.append(el(doc, 'ul', { class: `${UI}-checks` }, ...report.verdicts.map((verdict) => el(doc, 'li', {
+        'data-level': verdict.level,
+        text: `${mark[verdict.level] || '·'} ${verdict.component || `<${verdict.tag}>`}: ${msg(`output.verdict_${verdict.level}`, {}, lang)}${verdict.reason ? ` (${verdict.reason})` : ''}`,
+      }))));
+      out.push(details);
+    }
     return out;
   }
 
