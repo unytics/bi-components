@@ -59,7 +59,7 @@ The Teams, Slack and Chat tabs draw an **approximate preview**: the message of a
 | Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder), opened with the blocks already in |
 | Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
 
-In a sandboxed dashboard, the frame may not write the clipboard: Copy JSON selects the JSON for Ctrl+C. It opens no tool either: the Host opens it if its [`links`](../reference/embed-dashboard.md) allow the address, otherwise the address is shown.
+The button says what it copied (« Copied: Slack JSON »): what you paste is that card, not one copied before. In a sandboxed dashboard (the playground, `embedDashboard`), the frame may not write the clipboard: the Host copies the JSON for your click, unless its [`clipboard`](../reference/embed-dashboard.md) option is `false`. When the Host cannot copy, the JSON is shown selected, under the name of its channel, for Ctrl+C. The frame opens no tool either: the Host opens it if its [`links`](../reference/embed-dashboard.md) allow the address, otherwise the address is shown.
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 

@@ -448,6 +448,7 @@ test('Copy JSON and the official tools: what each tool takes, Block Kit Builder 
   const chat = { payload: { text: 'x', cardsV2: [{ cardId: 'bi-components', card: { header: { title: 'T' }, sections: [] } }] } };
   assert.equal(cardJson('teams', teams), teams.card);
   assert.deepEqual(cardJson('slack', slack), { blocks: slack.payload.blocks });
+  assert.deepEqual(Object.keys(cardJson('slack', slack)), ['blocks']);  // what the Block Kit Builder takes, nothing else
   assert.equal(cardJson('chat', chat), chat.payload.cardsV2[0].card);
   assert.equal(officialToolUrl('teams', teams.card), 'https://adaptivecards.microsoft.com/designer');
   assert.equal(officialToolUrl('chat', cardJson('chat', chat)), 'https://addons.gsuite.google.com/uikit/builder');
@@ -469,5 +470,11 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
       assert.ok(MESSAGES[lang][key], `${lang}: ${key}`);
     }
     assert.match(source, new RegExp(`'${key.replace('.', '\\.')}'`));
+  }
+  // The confirmation and the JSON to copy by hand name their channel: a stale paste of another card is obvious
+  for (const lang of Object.keys(MESSAGES)) {
+    for (const key of ['output.copied', 'output.copy_manual']) {
+      assert.match(MESSAGES[lang][key], /\{channel\}/, `${lang}: ${key}`);
+    }
   }
 });

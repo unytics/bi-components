@@ -171,6 +171,15 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat
 | Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`render_with_engine(rights=...)` applies `restrict_filters`, as for a viewer) |
 | Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt |
 
+### Copy JSON
+
+A sandboxed frame may not write the clipboard. **Copy JSON** under a card asks the Host with a `COPY_REQ` message holding the text, and the Host writes it from its own page. On by default: what is copied is a card the viewer sees and asked for, and a dashboard could as well show any text to copy by hand. `clipboard: false` turns it off; the message is then ignored like any unknown one. The threat is a dashboard that replaces what the viewer copied with a text of its choice, to be pasted in a terminal or a form. So the Host:
+
+- copies only while its page has the activation of a click: the click of the viewer in the frame activates every frame above it, up to your page (`navigator.userActivation.isActive`); a script that sends the message on its own copies nothing;
+- copies only a string of 1 MB at most that is a JSON object or list, never a line of text;
+- answers `COPY_RES` with whether it copied, so the frame shows the JSON to copy by hand otherwise; what it refuses is reported to `onRuntimeError`;
+- listens to its own frame only, as for every message.
+
 ## Links
 
 A sandboxed frame cannot open a page: its sandbox has no `allow-popups` and no `allow-top-navigation`, on purpose. A link of a [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, with an `OPEN_REQ` message holding the address, and the Host opens it in a new tab from its own page.
