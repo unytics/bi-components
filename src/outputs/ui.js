@@ -53,7 +53,8 @@ const CSS = `
 .${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .${UI}-tools button, .${UI}-tools a { font: inherit; font-size: .875em; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
 .${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
-.${UI}-manual { width: 100%; max-width: 760px; height: 8em; font: 12px ui-monospace, monospace; box-sizing: border-box; }
+.${UI}-manual-label { display: block; font-size: 12px; color: #555; }
+.${UI}-manual { display: block; margin-top: 4px; width: 100%; max-width: 760px; height: 8em; font: 12px ui-monospace, monospace; box-sizing: border-box; }
 
 /* ---- the mock-ups: a message as each tool draws it, approximately (hand-written, light theme) ---- */
 .${UI}-mock { box-sizing: border-box; width: 100%; max-width: 760px; padding: 20px 16px; border-radius: 8px; border: 1px solid var(--bic-border, #e3e0d5); overflow: hidden; }
@@ -687,22 +688,30 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
   // the frame opens nothing itself: the Host opens the address if its `links` allow it, else the address is shown
   function toolsFor(kind, card) {
     const text = `${JSON.stringify(card, null, 2)}\n`;
+    const channel = CHANNELS[kind];
     const row = el(doc, 'div', { class: `${UI}-tools`, 'data-kind': kind });
     const copy = el(doc, 'button', { type: 'button', 'data-action': 'copy-json', text: msg('output.copy_json', {}, lang) });
+    let reset = null;
     copy.addEventListener('click', async () => {
-      if (await copyText(doc, text)) {
-        copy.textContent = msg('output.copied', {}, lang);
-        setTimeout(() => { copy.textContent = msg('output.copy_json', {}, lang); }, 2000);
+      // In a sandboxed frame, the Host copies when it can (the frame itself may not write the clipboard); then the
+      // frame tries, then the JSON is shown selected, under its channel, for the keyboard
+      const engine = dashboard();
+      const copied = (embedded && typeof engine?.copy === 'function' && await engine.copy(text)) || await copyText(doc, text);
+      clearTimeout(reset);
+      if (copied) {
+        copy.textContent = msg('output.copied', { channel }, lang);
+        reset = setTimeout(() => { copy.textContent = msg('output.copy_json', {}, lang); }, 2500);
         return;
       }
-      // Nothing may write the clipboard here: the JSON, selected, for the keyboard
       let area = row.parentNode?.querySelector(`.${UI}-manual`);
       if (!area) {
-        area = el(doc, 'textarea', { class: `${UI}-manual`, readonly: true, 'aria-label': msg('output.copy_manual', {}, lang) });
+        const label = el(doc, 'label', { class: `${UI}-manual-label`, text: msg('output.copy_manual', { channel }, lang) });
+        area = el(doc, 'textarea', { class: `${UI}-manual`, readonly: true, 'data-kind': kind, 'aria-label': msg('output.copy_manual', { channel }, lang) });
         area.value = text;
-        row.after(area);
+        label.append(area);
+        row.after(label);
       }
-      copy.textContent = msg('output.copy_manual', {}, lang);
+      copy.textContent = msg('output.copy_manual', { channel }, lang);
       area.focus();
       area.select();
     });

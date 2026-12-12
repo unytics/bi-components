@@ -4188,6 +4188,10 @@
 <td><code>false</code> by default: a dashboard cannot save a file, and its components show no <a href="../../components/#download">download</a> button. <code>true</code>: the Host saves the files the dashboard asks for, after <a href="../security-controls/#downloads">its checks</a> (CSV, Excel and PNG; with <a href="../outputs/">outputs</a>, card JSON and <code>.eml</code> too; a name it rebuilds, 20 MB, one per second and five per minute). A function <code>downloads({ name, type, content })</code> is called with each checked file before it is saved, to log it or send it to your own export service; return <code>false</code> to refuse it, or when you handled it yourself.</td>
 </tr>
 <tr>
+<td><code>clipboard</code></td>
+<td><code>true</code> by default: <strong>Copy JSON</strong> under a card of the <a href="../outputs/">outputs</a> asks the Host to copy the JSON, as the frame may not write the clipboard. The Host copies only a JSON object or list of 1 MB at most, only right after a click of the viewer, and tells the frame, which shows the JSON to copy by hand otherwise. <code>false</code>: the request is ignored. See <a href="../security-controls/#copy-json">its checks</a>.</td>
+</tr>
+<tr>
 <td><code>outputs</code></td>
 <td><code>true</code> (the default): a page with two outputs or more shows a tab bar, the dashboard then each <a href="../outputs/">output</a> as it will be sent. <code>'always'</code>: the tab bar for one output too. <code>'preview'</code>: the tab bar for one output too, the messages first and open (a playground). <code>false</code>: the dashboard only.</td>
 </tr>

@@ -180,6 +180,23 @@ export function createIframeBridge(win = window) {
     post({ type: 'OPEN_REQ', url: String(url) });
     return Promise.resolve();
   };
+  // A sandboxed frame may not write the clipboard: the Host copies, for the click of the viewer (which activated the
+  // Host page too), and answers whether it did. Sent from the click; false after 3 s without an answer.
+  const copies = new Map();  // reqId -> resolve
+  let copySequence = 0;
+  const copy = (text) => new Promise((resolve) => {
+    const reqId = `c${++copySequence}`;
+    const timer = win.setTimeout(() => {
+      copies.delete(reqId);
+      resolve(false);
+    }, 3000);
+    copies.set(reqId, (ok) => {
+      win.clearTimeout(timer);
+      copies.delete(reqId);
+      resolve(ok === true);
+    });
+    post({ type: 'COPY_REQ', reqId, text: String(text) });
+  });
   // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
   // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
   let printing = false;
@@ -201,6 +218,9 @@ export function createIframeBridge(win = window) {
     }
     if (event.data.type === 'QUERY_RES') {
       settle(event.data.reqId, event.data);
+    }
+    else if (event.data.type === 'COPY_RES') {
+      copies.get(event.data.reqId)?.(event.data.ok);
     }
     else if (event.data.type === 'PRINT_REQ') {
       if (printing && typeof event.data.reqId === 'string') {
@@ -225,6 +245,13 @@ export function createIframeBridge(win = window) {
       }
       else {
         delete dashboard.open;
+      }
+      // `dashboard.copy` for a Host that copies texts (Copy JSON of the outputs): the JSON shown to copy by hand otherwise
+      if (event.data.payload?.capabilities?.copy === true) {
+        dashboard.copy = copy;
+      }
+      else {
+        delete dashboard.copy;
       }
       sync(event.data.payload);
       if (changed) {

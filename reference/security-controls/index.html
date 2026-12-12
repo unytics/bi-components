@@ -4424,6 +4424,14 @@
 </tr>
 </tbody>
 </table>
+<h3 id="copy-json">Copy JSON<a class="headerlink" href="#copy-json" title="Permanent link">¶</a></h3>
+<p>A sandboxed frame may not write the clipboard. <strong>Copy JSON</strong> under a card asks the Host with a <code>COPY_REQ</code> message holding the text, and the Host writes it from its own page. On by default: what is copied is a card the viewer sees and asked for, and a dashboard could as well show any text to copy by hand. <code>clipboard: false</code> turns it off; the message is then ignored like any unknown one. The threat is a dashboard that replaces what the viewer copied with a text of its choice, to be pasted in a terminal or a form. So the Host:</p>
+<ul>
+<li>copies only while its page has the activation of a click: the click of the viewer in the frame activates every frame above it, up to your page (<code>navigator.userActivation.isActive</code>); a script that sends the message on its own copies nothing;</li>
+<li>copies only a string of 1 MB at most that is a JSON object or list, never a line of text;</li>
+<li>answers <code>COPY_RES</code> with whether it copied, so the frame shows the JSON to copy by hand otherwise; what it refuses is reported to <code>onRuntimeError</code>;</li>
+<li>listens to its own frame only, as for every message.</li>
+</ul>
 <h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">¶</a></h2>
 <p>A sandboxed frame cannot open a page: its sandbox has no <code>allow-popups</code> and no <code>allow-top-navigation</code>, on purpose. A link of a <a href="../../components/#data-table"><code>&lt;data-table link="..."&gt;</code></a> therefore asks the Host, with an <code>OPEN_REQ</code> message holding the address, and the Host opens it in a new tab from its own page.</p>
 <p>This is <strong>off by default</strong>: without the <code>links</code> option of <code>embedDashboard</code>, the message is ignored like any unknown one, the frame is told nothing, and the tables write their values as text.</p>

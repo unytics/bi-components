@@ -323,6 +323,39 @@ function checkDownloadsOption(options) {
   }
 }
 
+// Texts a dashboard asks the Host to copy (COPY_REQ, Copy JSON under a card of the outputs). A sandboxed frame may not
+// write the clipboard; the Host may, for the click of the viewer in the frame: that click activates the frame and every
+// frame above it (user activation), up to the Host page. A frame cannot prove that the viewer clicked: the Host copies
+// only while its page has that activation (navigator.userActivation.isActive), only a JSON text of 1 MB at most, and
+// answers COPY_RES { ok } so that the frame shows the JSON to copy by hand otherwise. On unless `clipboard: false`:
+// what is copied is a card the viewer sees and asked for, and a dashboard could show the same text to copy by hand.
+const MAX_COPY_CHARS = 1024 * 1024;
+
+// `clipboard`: true (the default) or false.
+function checkClipboardOption(options) {
+  if (options?.clipboard !== undefined && typeof options.clipboard !== 'boolean') {
+    fail('clipboard must be true or false');
+  }
+}
+
+// The text a frame asks to copy, or throws: a string of 1 MB at most that is a JSON object or list
+export function sanitizeCopy(text) {
+  if (typeof text !== 'string' || text.length > MAX_COPY_CHARS) {
+    fail('The text to copy is not a string of 1 MB at most');
+  }
+  let value;
+  try {
+    value = JSON.parse(text);
+  }
+  catch {
+    fail('The text to copy is not JSON');
+  }
+  if (!value || typeof value !== 'object') {
+    fail('The text to copy is not a JSON object or list');
+  }
+  return text;
+}
+
 // The height of the frame, asked by the dashboard (SIZE). A dashboard that grows without end would push the
 // page of the Host around: the height is bounded, and the option is off unless the Host asks.
 const MAX_AUTO_HEIGHT = 5000;
@@ -708,6 +741,8 @@ export class HostBridge {
   //   function called with each checked file { name, type, content } before it is saved; returning false stops there
   // - links: the address prefixes the links of the dashboard may open in a new tab, or a function called with each
   //   address, which returns true to open it. Without it, the links of the dashboard are drawn as text.
+  // - clipboard: false to ignore the texts the dashboard asks to copy (COPY_REQ: Copy JSON under a card of the outputs,
+  //   a JSON text of 1 MB at most, copied only right after a click of the viewer); true by default
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
@@ -719,6 +754,7 @@ export class HostBridge {
     checkDownloadsOption(options);
     checkLinksOption(options);
     checkAutoHeightOption(options);
+    checkClipboardOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -770,8 +806,15 @@ export class HostBridge {
       ...(this.acceptsDownloads() ? { downloads: true } : {}),
       ...(this.print === true ? { print: true } : {}),
       ...(this.acceptsLinks() ? { links: true } : {}),
+      ...(this.acceptsCopies() ? { copy: true } : {}),
     };
     this.post({ type: 'STATE_SYNC', payload: Object.keys(capabilities).length ? { ...this.state, capabilities } : this.state });
+  }
+
+  // A Host page that can write the clipboard and tell whether the viewer just clicked
+  acceptsCopies() {
+    const navigator = this.target?.navigator;
+    return this.clipboard !== false && typeof navigator?.clipboard?.writeText === 'function' && typeof navigator?.userActivation?.isActive === 'boolean';
   }
 
   acceptsLinks() {
@@ -851,6 +894,13 @@ export class HostBridge {
           return false;
         }
         await this.handleOpen(message);
+        break;
+      case 'COPY_REQ':
+        // With `clipboard: false`, or a page that cannot copy, the message does not exist, as for any unknown type
+        if (!this.acceptsCopies() || typeof message.reqId !== 'string' || message.reqId.length > 50) {
+          return false;
+        }
+        await this.handleCopy(message);
         break;
       case 'PRINT_RES':
         // Only the answer to a request of the Host: the frame cannot start a print
@@ -940,6 +990,23 @@ export class HostBridge {
       this.emit('download', { saved: false, error: clip(error?.message || error, 300) });
       this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected DOWNLOAD_REQ: ${clip(error?.message || error, 300)}` });
     }
+  }
+
+  async handleCopy({ reqId, text }) {
+    let ok = false;
+    try {
+      const clean = sanitizeCopy(text);
+      // The click of the viewer in the frame activated this page too; without it, nothing is copied
+      if (!this.target.navigator.userActivation.isActive) {
+        fail('no click of the viewer just before');
+      }
+      await this.target.navigator.clipboard.writeText(clean);
+      ok = true;
+    }
+    catch (error) {
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected COPY_REQ: ${clip(error?.message || error, 300)}` });
+    }
+    this.post({ type: 'COPY_RES', reqId, ok });
   }
 
   async handleOpen({ url }) {
@@ -1177,7 +1244,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads', 'print', 'autoHeight', 'links',
+  'downloads', 'print', 'autoHeight', 'links', 'clipboard',
   'onEvent', 'dashboardId',
 ];
 
@@ -1260,9 +1327,10 @@ export function embedDashboard(container, options = {}) {
       checkDownloadsOption(rules);
       checkAutoHeightOption(rules);
       checkLinksOption(rules);
+      checkClipboardOption(rules);
       Object.assign(bridge, rules);
-      if ('downloads' in rules || 'print' in rules || 'links' in rules) {
-        bridge.setState();  // the frame learns whether its components may show their download button, its links, or print
+      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules) {
+        bridge.setState();  // the frame learns whether its components may show their download button, its links, print or copy
       }
     },
     // A copy of the dashboard as it is shown (each chart as a drawing, each table with every row it loaded),
