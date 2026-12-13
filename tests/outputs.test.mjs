@@ -489,7 +489,7 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
   }
 });
 
-// Commentary (docs/todo/markdown.md §5): the text of a <bi-markdown> in every message, its values formatted, one query
+// Commentary (<bi-markdown>, docs/reference/outputs.md): the text of a <bi-markdown> in every message, its values formatted, one query
 // per distinct value, and what the author or the data writes as Markdown reaches no channel as markup
 const COMMENTARY = `<h1>Weekly sales</h1>
 <score-card id="card" measure="revenue" compare="previous"></score-card>

@@ -218,7 +218,7 @@ V1_ATTRIBUTES = {
     "date_column": 'date-column="..."',
     "style_value": None,
 }
-# What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md), as REMOVED_VALUES and
+# What 1.8.0 removed to shorten the grammar (CHANGELOG, 1.8.0), as REMOVED_VALUES and
 # REMOVED_ATTRIBUTES of src/validate.js. A value of an attribute: attribute -> value -> what to write instead.
 REMOVED_VALUES = {
     "time": {"auto": "time alone, which follows the date_granularity option of the page"},

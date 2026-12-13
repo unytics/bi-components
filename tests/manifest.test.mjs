@@ -158,9 +158,9 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
 // <source-supabase> (Supabase from the browser): 700 more. <bi-row>, a tag with its example, instead of a class
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> came (18,807) and went:
-// a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/todo/outputs.md: one
+// a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/reference/outputs.md: one
 // page, every output): a group "Outputs" of six tags, their six shared attributes once, 2,650 more (21,082); a host
-// that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/todo/markdown.md):
+// that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/components.md):
 // commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
 // an earlier tag is printed "as <tag>".
 const REFERENCE_BUDGET = 21850;

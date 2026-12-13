@@ -63,6 +63,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 
 - Vanilla ES modules, no build step, no new runtime dependency without discussion.
 - A change in behaviour comes with a test, and a line in `CHANGELOG.md`.
+- A spec is written in the description of its pull request, during the implementation; what remains true once it is merged goes into the reference docs.
 - `python/src/bi_components/spec.py` and `sql.py` are ports of `sanitizeSpec`, `restrictFilters` and `src/connectors/sql_compiler.js`. A change to one goes to the other, with a case in `tests/fixtures/`, which both test suites read.
 - `python/src/bi_components/validate.py` gives the verdicts of `src/validate.js`, with the rules of the manifest. After a change of the validator, of the manifest or of a recorded answer, run `node scripts/validate-fixture.mjs`: it writes what the JavaScript says in `tests/fixtures/validate_dashboard.json`, and the Python must say the same. A new rule gets a case there.
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
@@ -154,7 +155,7 @@ The tags and attributes are what a model reads before it writes a dashboard: eve
 
 - A name that is renamed or removed stays known to the validator (`src/validate.js`), which reports it with what to write instead, as in 1.6.0 and 1.8.0.
 - `REFERENCE_BUDGET` in `tests/manifest.test.mjs` measures the size of the reference for a model (`componentsReference()`, `dist/components-reference.txt`). A change that makes it longer raises the budget in the same pull request, and says why.
-- `node scripts/grammar_usage.mjs` shows what each tag and attribute costs in the reference, and who writes it: the docs, the recorded answers of the evaluations and the playground. [The analysis of 1.8.0](docs/todo/grammar-reduction.md) used it.
+- `node scripts/grammar_usage.mjs` shows what each tag and attribute costs in the reference, and who writes it: the docs, the recorded answers of the evaluations and the playground. The grammar reduction of 1.8.0 used it (see the CHANGELOG).
 
 ## Releases
 

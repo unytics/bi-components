@@ -1,6 +1,6 @@
 // What the grammar costs and who writes it: for each tag and attribute, its size in the reference of a model
 // (componentsReference), how often the docs, the recorded evaluation answers and the recorded dashboards of the
-// playground write it, and the validator errors on those dashboards. The figures of docs/todo/grammar-reduction.md.
+// playground write it, and the validator errors on those dashboards. The figures behind the grammar reduction of 1.8.0 (CHANGELOG).
 //
 //   node scripts/grammar_usage.mjs            # a Markdown report
 //   node scripts/grammar_usage.mjs --json     # the same figures as JSON
@@ -38,7 +38,7 @@ function walk(dir, keep, skip = []) {
 // ------------------------------------------------------------------ corpora
 // Each corpus: dashboards { name, html, validate } (validate: the options of validateDashboard, or null when the
 // text is not a whole dashboard), counted the same way.
-const SKIPPED_DOCS = ['docs/todo', 'docs/dist', 'docs/src', 'docs/schema', 'docs/examples/server/conversations.py'];
+const SKIPPED_DOCS = ['docs/dist', 'docs/src', 'docs/schema', 'docs/examples/server/conversations.py'];
 const docFiles = walk('docs', (file) => /\.(md|html|js|mjs|py)$/.test(file), SKIPPED_DOCS);
 const docs = [];
 for (const file of docFiles) {

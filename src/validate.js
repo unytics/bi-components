@@ -105,7 +105,7 @@ const V1_ATTRIBUTES = {
   date_column: 'date-column="..."',
   style_value: null,
 };
-// What 1.8.0 removed to shorten the grammar (docs/todo/grammar-reduction.md). No component reads them either.
+// What 1.8.0 removed to shorten the grammar (CHANGELOG, 1.8.0). No component reads them either.
 // A value of an attribute: attribute -> value -> what to write instead.
 const REMOVED_VALUES = {
   time: { auto: 'time alone, which follows the date_granularity option of the page' },

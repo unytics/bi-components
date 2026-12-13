@@ -1,4 +1,4 @@
-// The examples with two sources, static and sandbox (docs/todo/simplification.md, §3.0). The site runs one version
+// The examples with two sources, static and sandbox. The site runs one version
 // of each; its page links both folders, and a reader copies one of them. So:
 // - each folder is an app of its own: a package.json, a lock file, a README, and no import from another example;
 //   or, for a page of plain HTML, an index.html on the library of the repository (src/, dist/) and the sample data;

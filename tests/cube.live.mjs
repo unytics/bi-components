@@ -1,7 +1,7 @@
 // The Cube example in a real browser, against a real Cube:
 // - the page that queries Cube from the browser (docs/examples/cube/static.html), served by the FastAPI app of the
 //   example, which signs its tokens;
-// - its two sources (docs/todo/simplification.md, §3.0): the page of the site (cube.md, from the site built by mkdocs,
+// - its two sources, static and sandbox: the page of the site (cube.md, from the site built by mkdocs,
 //   SITE=site) and its sandbox (docs/examples/cube-sandbox, served from the repository here), both pointed at this
 //   Cube with ?cube=.
 //
