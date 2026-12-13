@@ -53,7 +53,7 @@ from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine  # noqa:
 from identity import PROFILES, DemoIdentity  # noqa: E402
 from origin_auth import allowed  # noqa: E402
 from playground import opening_range  # noqa: E402
-from stores import MemoryArtifactStore  # noqa: E402
+from stores import artifact_store  # noqa: E402
 from toy_model import toy_model  # noqa: E402
 
 EXAMPLES = HERE.parent
@@ -111,7 +111,7 @@ def server():
                "the last 26 weeks of the data).")
     model, name = model_from_env()
     agent = Agent(model or toy_model, name or "a toy model (no key needed)", engines=Engines().add("duckdb", "DuckDB", "The sample orders", engine),
-                  identity=DemoIdentity(), artifacts=MemoryArtifactStore(), context=context)
+                  identity=DemoIdentity(), artifacts=artifact_store("streamlit-artifacts"), context=context)
     return engine, agent, opening_range(last_day)
 
 
@@ -256,26 +256,26 @@ def show_panel(opened: dict) -> None:
         chat["open"] = None
         return
     header, close = st.columns([5, 1], vertical_alignment="center")
-    header.markdown(f"#### {saved['title']}  \nVersion {saved['version']} of {len(agent.artifacts.versions(saved['id']))}")
+    header.markdown(f"#### {saved.title}  \nVersion {saved.version} of {len(agent.artifacts.versions(saved.id))}")
     if close.button("Close", key="close-panel"):
         chat["open"] = None
         st.rerun()
     # Its views (source-view elements) stay in Python: the frame gets the dashboard without them, and its queries name them
     views = {view["name"]: {"sql": view["sql"], **({"date_column": view["date_column"]} if view.get("date_column") else {})}
-             for view in extract_views(saved["html"])[1]}
+             for view in extract_views(saved.html)[1]}
     preview, code = st.tabs(["Preview", "Code"])
     with preview:
         dashboard(
-            saved["html"],
+            saved.html,
             resolve_query=lambda spec: resolve_query(spec, views),
             height=760,
             theme=theme,
             state={"date_range": date_range, "variables": {"profile": profile}},
-            key=f"artifact-{saved['id']}-{saved['version']}-{profile}",
+            key=f"artifact-{saved.id}-{saved.version}-{profile}",
             on_event=lambda event: log_event({**event, "session": session}),
         )
     with code:
-        st.code(saved["html"].strip(), language="html", wrap_lines=True)
+        st.code(saved.html.strip(), language="html", wrap_lines=True)
 
 
 with ask_tab:
