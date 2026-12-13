@@ -49,7 +49,7 @@ from bi_components.streamlit import dashboard
 dashboard(html, resolve_query=resolve, height=600, key="sales")
 ```
 
-`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above. The JavaScript of the components is in the package and served by Streamlit: the browser downloads nothing from a CDN.
+`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above.
 
 | Argument | |
 |---|---|
@@ -60,6 +60,23 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
 | `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
 | `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](../reference/evals.md#observability). |
+| `library_url` | The address of `bi-components-host.js`. By default `bi_components.streamlit.LIBRARY_URL`, else jsDelivr at the exact version of the package. |
+
+#### Where the library comes from { #library-url }
+
+The package carries the Streamlit component, not the JavaScript of the library: the browser imports `bi-components-host.js` from `library_url`, by default `https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/bi-components-host.js`, the version of the package. The frames load `bi-components.js`, `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css` and `inter.woff2` from the same folder, and the component links `conversation.css` from there.
+
+Offline or on an intranet, serve the files of `dist/` of the npm package yourself, from the same version, and point at them once:
+
+``` python
+import bi_components.streamlit
+
+bi_components.streamlit.LIBRARY_URL = "https://intranet.example.com/bi-components/1.16.0/bi-components-host.js"
+```
+
+From another origin than the Streamlit app, the server must allow it (`Access-Control-Allow-Origin`), as jsDelivr does: the page imports a module from it. When the library cannot be loaded, the frame shows a message that names `library_url`.
+
+Every integration takes the address of the library the same way: `embedDashboard` the `bi-components.js` next to `bi-components-host.js`, [`mcp_app_page(script=...)`](mcp-server.md) the address of `bi-components-host.js`, a page its `<script src>`.
 
 !!! warning "Say what the answers depend on"
     Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
@@ -81,7 +98,7 @@ In a conversation, a model reads figures with a tool (`query_data` of an [MCP se
 | `html` | What `show_dashboard` returned (`structuredContent.html`). |
 | `title` | Shown above the frame. |
 | `height` | In pixels; by default, the height of its content. |
-| `theme`, `key` | As for `dashboard`. |
+| `theme`, `key`, `library_url` | As for `dashboard`. |
 
 A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](../reference/generative-ai.md#in-streamlit).
 

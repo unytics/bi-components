@@ -72,7 +72,7 @@ jobs:
       # this workflow (pypi.org > the project > Settings > Publishing: GitHub Actions, unytics/bi-components,
       # release.yml, no environment). `id-token: write`, above, is what it needs.
       # uv is the frontend; the backend stays setuptools, because setup.py takes the version of package.json and
-      # copies the built files of dist/, built above, into the package.
+      # copies the manifest and the reference of dist/, built above, into the package.
       - uses: astral-sh/setup-uv@v6
       # The pure wheel carries the renderer of bi_components.outputs as one script, run by the system's node
       # (scripts/build_renderer.mjs, BIC_RENDERER=js); the wheels of each platform, built and tested by the job

@@ -116,7 +116,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 From a clone of the repository, at its root:
 
 ```bash
-npm ci && npm run build                               # dist/: the package carries it, the server serves it
+npm ci && npm run build                               # dist/: the server serves it, the package takes its manifest
 pip install -r docs/examples/server/requirements.txt
 uvicorn server:app --app-dir docs/examples/server --port 8080     # http://localhost:8080/mcp (and the playground at /)
 pytest docs/examples/server                           # the tests of the server, with the client of FastMCP

@@ -20,8 +20,14 @@ Streamlit page (trusted)                         Sandboxed iframe (untrusted das
         v                                                   |  settled_queries
   Python: resolve_query(spec) for each query  --------------+
 
-The component (`frontend/dashboard_component.js`) gathers the queries of the dashboard and gives them to
-Python as one value. `dashboard` answers them with `resolve_query`, then reruns the script once: that
+The component (`frontend/dashboard_component.js`, the Streamlit glue: the package carries it) imports the library
+from `library_url`, the address of bi-components-host.js: jsDelivr, at the exact version of this package, by default.
+Its frames load bi-components.js, echarts.js, ssf.js, bi-components-outputs.js, layout.css and inter.woff2 from the
+same folder, and the component links conversation.css from there. Offline or on an intranet: serve the files of
+dist/ yourself, then `library_url="https://intranet.example/bi-components/dist/bi-components-host.js"` (or set
+`LIBRARY_URL` once). Every integration takes the address of the library the same way (`mcp_app_page(script=...)`).
+
+The component gathers the queries of the dashboard and gives them to Python as one value. `dashboard` answers them with `resolve_query`, then reruns the script once: that
 rerun hands the answers to the component, and the loop stops there.
 """
 
@@ -33,18 +39,18 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urljoin, urlsplit
 
 from .batch import answer_batch
 
-__all__ = ["dashboard", "visual"]
+__all__ = ["dashboard", "visual", "LIBRARY_URL"]
 
 log = logging.getLogger("bi_components")
 
 FRONTEND = Path(__file__).resolve().parent / "frontend"
-# What the wheel holds besides the component: copied from dist/ of the repository when it is built. The frame loads
-# bi-components.js, which loads echarts.js and ssf.js from the same folder (src/libraries.js of the repository), and
-# gets layout.css and Inter (inter.woff2, its licence next to it) from the component; the component links conversation.css.
-BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css")
+# The address of bi-components-host.js every `dashboard` and `visual` imports, unless it gives its own `library_url`.
+# None: jsDelivr, at the exact version of this package (`_library`). The rest of the library is read from its folder.
+LIBRARY_URL: str | None = None
 # "<name of the project>.<name of the component>", as declared in the pyproject.toml next to this file:
 # Streamlit finds the folder of the component with it, and serves its files.
 COMPONENT = "bi-components.dashboard"
@@ -59,18 +65,27 @@ def _component():
     """Registered once per server process."""
     import streamlit as st
 
-    missing = [name for name in BUILT_FILES if not (FRONTEND / name).is_file()]
-    if missing:
-        raise RuntimeError(
-            f"bi_components was not installed from a built package: {', '.join(missing)} missing in {FRONTEND}. "
-            "From the repository: `npm ci && npm run build`, then `pip install ./python`."
-        )
     return st.components.v2.component(
         COMPONENT,
         html='<div class="bic-host-root"></div>\n',
         css="dashboard_component.css",
         js="dashboard_component.js",
     )
+
+
+def _library(url: str | None = None) -> str:
+    """The address of bi-components-host.js the component imports: `url`, else `LIBRARY_URL`, else jsDelivr at the
+    exact version of this package (the folder of `artifact_script()`). A full http(s) address, or one relative to the
+    Streamlit page."""
+    url = url if url is not None else LIBRARY_URL
+    if url is None:
+        from .mcp_app import artifact_script
+
+        return urljoin(artifact_script(), "bi-components-host.js")
+    parts = urlsplit(url) if isinstance(url, str) else None
+    if parts is None or not parts.path.endswith(".js") or (parts.scheme and parts.scheme not in ("http", "https")):
+        raise ValueError(f"library_url is the address of bi-components-host.js, got {str(url)[:100]!r}")
+    return url
 
 
 def _host_state(state: dict[str, Any] | None, theme: str | None) -> dict[str, Any]:
@@ -97,6 +112,7 @@ def dashboard(
     state: dict[str, Any] | None = None,
     key: str | None = None,
     on_event: Callable[[dict[str, Any]], Any] | None = None,
+    library_url: str | None = None,
 ) -> None:
     """Shows a dashboard written by someone else (a user, a model) and answers its queries.
 
@@ -128,6 +144,7 @@ def dashboard(
     if on_event is not None and not callable(on_event):
         raise TypeError("on_event is a function, called with each event")
     host_state = _host_state(state, theme)
+    library = _library(library_url)
     # rpc id -> {"spec", "answer"}: the answers of the batch being served. "pending": the batch seen during the previous run.
     memory = st.session_state.setdefault(f"bi_components.dashboard.{key}", {"answers": {}, "pending": {}, "given": None, "event": 0})
     given = json.dumps([html, host_state], sort_keys=True, default=str)
@@ -141,7 +158,7 @@ def dashboard(
         for rpc_id, spec in memory["pending"].items()
         if memory["answers"].get(rpc_id, {}).get("spec") == spec
     }
-    data = {"html": str(html), "height": int(height), "state": host_state, "settled_queries": settled}
+    data = {"html": str(html), "height": int(height), "state": host_state, "settled_queries": settled, "library": library}
     if on_event is not None:
         data["events"] = True  # the component forwards the events of the browser
     result = _component()(
@@ -198,6 +215,7 @@ def visual(
     height: int | None = None,
     theme: str | None = None,
     key: str | None = None,
+    library_url: str | None = None,
 ) -> None:
     """Shows frozen figures in a sandboxed frame of their own: a visual of a conversation, as Claude and the
     playground show the result of `show_dashboard`.
@@ -209,12 +227,13 @@ def visual(
     - `height`: in pixels; by default, the height of its content (at most 5,000 px).
     - `theme`: `"light"` or `"dark"`.
     - `key`: as for any Streamlit element; give one per visual.
+    - `library_url`: the address of bi-components-host.js, as for `dashboard`.
 
     The frame asks nothing: a query, from a tag that cites no result, is refused in the browser and shown where the
     chart would be. Python answers no query, and the script is never run again for it."""
     if height is not None and (type(height) is not int or height <= 0):
         raise ValueError("height is a number of pixels, or None for the height of the content")
-    data = {"html": str(html), "height": height, "state": _host_state(None, theme), "frozen": True}
+    data = {"html": str(html), "height": height, "state": _host_state(None, theme), "frozen": True, "library": _library(library_url)}
     if title:
         data["title"] = str(title)[:200]
     _component()(key=key, data=data, on_pending_queries_change=lambda: None, on_events_change=lambda: None)

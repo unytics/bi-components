@@ -1,6 +1,5 @@
-/* The look of the component of bi_components.streamlit: conversation.css of the library (copied next to this file
-   from dist/ when the package is built), for <bi-visual>, the frozen visual of a conversation, as in the playground;
-   and a frame around a live dashboard. */
-@import url("conversation.css");
-
+/* The look of the component of bi_components.streamlit: a frame around a live dashboard, and the message shown when
+   the library cannot be loaded. conversation.css of the library, for <bi-visual> (the frozen visual of a conversation,
+   as in the playground), is linked by dashboard_component.js from the folder of library_url. */
 .bic-host-root:not([data-frozen]) { border: 1px solid rgba(128, 128, 128, .25); border-radius: .6rem; overflow: hidden; }
+.bic-host-error { padding: .75rem 1rem; border: 1px solid #d9534f; border-radius: .6rem; color: #a12622; background: #fdf3f2; font: 14px/1.4 system-ui, sans-serif; }

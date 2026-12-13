@@ -101,6 +101,8 @@ class StreamlitExampleTest(unittest.TestCase):
         self.assertIn('table="q_', visual["html"])
         self.assertIn('data-bi-state="q_', visual["html"])
         self.assertNotIn("settled_queries", visual)   # it asks nothing: Python answers no query for it
+        # Both import the build of the main branch, published with the documentation, as the playground does
+        self.assertEqual({data["library"] for data in frames}, {os.environ.get("BI_COMPONENTS_URL", "https://unytics.io/bi-components/dist/bi-components.js").replace("bi-components.js", "bi-components-host.js")})
 
     def test_a_saved_dashboard_opens_live_in_the_panel(self):
         app = self.ask(self.ask(self.start(), QUESTION), "Make it a dashboard I can explore")

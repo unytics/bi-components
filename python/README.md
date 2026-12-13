@@ -51,7 +51,7 @@ from bi_components.streamlit import dashboard
 dashboard(html, resolve_query=resolve, height=600, key="sales")
 ```
 
-`html` is a dashboard written by someone else, a user or a model. It runs in a sandboxed frame, with no network: all it can do is ask queries, which `resolve` answers. The JavaScript of the components is in the package: no CDN.
+`html` is a dashboard written by someone else, a user or a model. It runs in a sandboxed frame, with no network: all it can do is ask queries, which `resolve` answers. The component loads the library from jsDelivr, at the version of the package. Offline or on an intranet, serve the files of `dist/` yourself and give `library_url=".../dist/bi-components-host.js"`.
 
 ## What each function does
 
@@ -83,7 +83,7 @@ Three things differ, on purpose:
 
 ## Develop
 
-From the root of the repository. The package carries `dist/bi-components.js` and `dist/bi-components-host.js`: build them first, the installation fails without them.
+From the root of the repository. The package carries `dist/bi-components.manifest.json` and `dist/components-reference.txt` (not the JavaScript bundles): build them first, the installation fails without them.
 
 ```bash
 npm ci && npm run build

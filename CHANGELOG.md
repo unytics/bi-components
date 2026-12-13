@@ -2,6 +2,14 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Changed
+
+- `bi_components.streamlit` loads the library from jsDelivr, at the exact version of the package (`https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/bi-components-host.js`), as every other integration takes the address of the library. `dashboard` and `visual` take `library_url`, the address of `bi-components-host.js`, and `bi_components.streamlit.LIBRARY_URL` sets it for the whole app. When the library cannot be loaded, the frame says so and names `library_url`.
+- The wheels no longer carry the JavaScript bundles, the stylesheets and the font (about 2 MB smaller): only the Streamlit component, `bi-components.manifest.json` and `components-reference.txt` (`validate_dashboard`, `components_reference`).
+- **Offline Streamlit apps**: serve the files of `dist/` of the npm package of the same version, with `Access-Control-Allow-Origin` when they are on another origin, and set `library_url` to their `bi-components-host.js`. See [Where the library comes from](https://unytics.io/bi-components/reference/python/#library-url).
+
 ## 1.16.0 (2026-12-13)
 
 Artifacts and conversations kept in Python, and Send a test of a card. One change a viewer sees: the Teams, Slack and Google Chat tabs no longer download JSON files nor have **Copy JSON** in their row of actions; the JSON is in their new Code view (see **Changed** below).

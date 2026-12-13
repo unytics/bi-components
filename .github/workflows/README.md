@@ -13,7 +13,7 @@ Releases are made on purpose, not on every push to `main`. Set the version in `p
 The workflow runs the unit tests and builds `dist/` (`bi-components.js`, `bi-components-host.js`, and `echarts.js` and `ssf.js`, which `bi-components.js` loads from its folder), then:
 
 - publishes the package `bi-components` on npm, served by jsDelivr at `https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components.js`. No token: npm trusts this workflow (Trusted Publishing, set on npmjs.com in the settings of the package), and attaches provenance to the version;
-- publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.js`, `dist/bi-components-host.js`, `dist/echarts.js` and `dist/ssf.js`, built just before;
+- publishes the Python package `bi-components` on PyPI (`pip install bi-components`), built and published with [uv](https://docs.astral.sh/uv/): `uv build python`, then `uv publish`. No token either: PyPI trusts this workflow (Trusted Publishing, set on pypi.org in the settings of the project). The package takes its version from `package.json` (one number for npm and PyPI) and carries `dist/bi-components.manifest.json` and `dist/components-reference.txt`, built just before (not the JavaScript bundles: its Streamlit component loads them from jsDelivr, at that version);
 - creates the tag `v1.16.0` and the GitHub release, with the section of the changelog as notes. The tag also serves the modules of `src/`: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.16.0/src/...`.
 
 Each step skips what is already published (a version on npm, files on PyPI, a release), so a run that failed half way, or a version published before PyPI was set up, can be run again with the same version.
@@ -36,7 +36,7 @@ Builds two images and deploys each as its own Cloud Run service, on every push t
 
 | Service | Image | Address on `unytics.io` |
 |---|---|---|
-| `bi-components-streamlit-example` | [`docs/examples/streamlit/Dockerfile`](../../docs/examples/streamlit/Dockerfile) (BI Components from the build the Python package carries) | `/bi-components/examples/streamlit/` |
+| `bi-components-streamlit-example` | [`docs/examples/streamlit/Dockerfile`](../../docs/examples/streamlit/Dockerfile) (BI Components from the build of `main` on the site, `/bi-components/dist/`) | `/bi-components/examples/streamlit/` |
 | `bi-components-cube` | [`docs/examples/cube/Dockerfile`](../../docs/examples/cube/Dockerfile) | `/bi-components/examples/cube-api` (the REST API the page `examples/cube/` calls) |
 
 The Streamlit service keeps the name it was created with, so that no orphan service is left behind (the example was `streamlit-basic`: its former address, `/bi-components/examples/streamlit-basic/`, redirects to `/bi-components/examples/streamlit/`); it keeps each visitor's session in memory, over a WebSocket: one instance, with session affinity. The playground is served by the example server of `deploy-example-apps.yml`. The playground once served by Streamlit is gone; its former address, `/bi-components/examples/playground-streamlit/`, redirects to the playground.
