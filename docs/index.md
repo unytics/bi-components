@@ -25,7 +25,7 @@ In Claude? [Add one connector](guides/claude-chatgpt.md). On public data: [Open 
 
 ## One document, every output
 
-<span class="home-badge">New · next release (1.15)</span>
+<span class="home-badge">New in 1.15</span>
 
 Write the dashboard once, then one output tag per channel. Your server renders them, in Node or in Python, and sends them with its own scheduler and secrets: BI Components never sends.
 

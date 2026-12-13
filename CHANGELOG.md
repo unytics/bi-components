@@ -2,9 +2,9 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.15.0 (2026-12-13)
 
-To be released as 1.15.0. New tags, and one breaking change: `<inline-value>` is removed, replaced by `<bi-value>` (see **Breaking** below).
+New tags, and one breaking change: `<inline-value>` is removed, replaced by `<bi-value>` (see **Breaking** below).
 
 ### Added: text and figures
 
