@@ -99,6 +99,16 @@ class ArtifactVersion:
                    metadata=dict(data.get("metadata") or {}))
 
 
+def with_library_version(metadata: dict) -> dict:
+    """The metadata of a new version, with the version of the library it was written for (the one this package
+    carries), unless it has one: a later version of the library can tell what an artifact expects."""
+    if "library_version" in metadata:
+        return metadata
+    from .mcp_app import library_version  # imported late: mcp_app imports much of the package
+
+    return {**metadata, "library_version": library_version()}
+
+
 class ArtifactStore(ABC):
     """The artifacts of an application and their versions. Subclass it for another storage."""
 
@@ -106,7 +116,8 @@ class ArtifactStore(ABC):
     def save(self, html: str, *, title: str, artifact_id: str | None = None, author: str | None = None,
              metadata: dict | None = None) -> ArtifactVersion:
         """Saves a new version of `artifact_id` (its first when the store has none), or a new artifact under a new id
-        when `artifact_id` is None. Returns what was saved."""
+        when `artifact_id` is None. Returns what was saved. Its metadata records the version of the library it was
+        written for, `library_version` (`library_version()`), unless the caller gives one."""
 
     @abstractmethod
     def get(self, artifact_id: str, version: int | None = None) -> ArtifactVersion | None:
@@ -164,7 +175,7 @@ class FileSystemArtifactStore(ArtifactStore):
              metadata: dict | None = None) -> ArtifactVersion:
         if not isinstance(html, str) or not isinstance(title, str):
             raise TypeError("html and title are texts")
-        metadata = _json_object(metadata, "metadata")
+        metadata = with_library_version(_json_object(metadata, "metadata"))
         new = artifact_id is None
         if new:
             artifact_id = new_id()

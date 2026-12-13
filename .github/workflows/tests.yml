@@ -197,10 +197,9 @@ jobs:
           docker build -f docs/examples/ai-sdk/Dockerfile -t bi-components-ai-sdk .
           docker run -d --name ai-sdk -p 8081:8080 bi-components-ai-sdk
           docker build -f docs/examples/server/Dockerfile -t bi-components-server .
-          # The MCP server writes its own address in the page of its interface; the playground keeps its path, and
-          # loads the library of this commit, which the MCP server serves (not the one published on the site)
-          docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp \
-            -e BI_COMPONENTS_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp/static/bi-components.js bi-components-server
+          # The MCP server writes its own address in the page of its interface; the playground keeps its path. Both load
+          # the library of this commit, the copy of the Python package, which the server serves (static_dir())
+          docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp bi-components-server
           # The Streamlit example, on its own image (deploy-streamlit-and-cube.yml). Its WebSocket is opened from this
           # address here, from unytics.io online
           docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .

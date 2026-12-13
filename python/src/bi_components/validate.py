@@ -48,7 +48,7 @@ from .sql import _table_expressions, check_table_spec, validate_expression, vali
 from .state import is_state_result
 from .views import ViewError, check_view, extract_views, view_problems
 
-__all__ = ["validate_dashboard", "scan_html", "built_file", "load_manifest", "SETUPS", "CHECKS"]
+__all__ = ["validate_dashboard", "scan_html", "built_file", "static_dir", "load_manifest", "SETUPS", "CHECKS"]
 
 SETUPS = ("page", "backend", "sandbox")
 CHECKS = ("engine", "browser")
@@ -66,6 +66,24 @@ def built_file(name: str) -> Path:
         f"{name} is missing: bi_components was not installed from a built package. "
         "From the repository: `npm ci && npm run build`, then `pip install ./python`."
     )
+
+
+def static_dir() -> Path:
+    """The folder of the library the package carries, at exactly its version: bi-components.js, bi-components-host.js,
+    the libraries bi-components.js loads from its folder (echarts.js, ssf.js, bi-components-outputs.js), layout.css,
+    Inter and conversation.css. dist/ of the repository when the package is used from it, not built. Serve it, and
+    every page loads the library from your own origin:
+
+        from fastapi.staticfiles import StaticFiles
+        from bi_components import static_dir
+
+        app.mount("/bi", StaticFiles(directory=static_dir()), name="bi")
+        page = mcp_app_page("https://example.com/bi/bi-components-host.js")    # or <script src="/bi/bi-components.js">
+
+    The sandboxed frames of embedDashboard have no origin: they read layout.css and Inter with CORS, so answer the
+    files of /bi/ with `Access-Control-Allow-Origin: *` (a middleware; docs/examples/server/server.py does it).
+    """
+    return built_file("bi-components-host.js").parent
 
 
 @lru_cache(maxsize=1)

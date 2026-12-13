@@ -116,7 +116,7 @@ The parts that come from the package: `bi_components.mcp_app` (the page of the i
 From a clone of the repository, at its root:
 
 ```bash
-npm ci && npm run build                               # dist/: the server serves it, the package takes its manifest
+npm ci && npm run build                               # dist/: the package carries it, the server serves it
 pip install -r docs/examples/server/requirements.txt
 uvicorn server:app --app-dir docs/examples/server --port 8080     # http://localhost:8080/mcp (and the playground at /)
 pytest docs/examples/server                           # the tests of the server, with the client of FastMCP
@@ -125,7 +125,7 @@ pytest docs/examples/server                           # the tests of the server,
 | Variable | |
 |---|---|
 | `PUBLIC_URL` | The public address of the MCP endpoint, `http://localhost:8080/mcp` by default. The endpoint is served at its path, and the interface loads `PUBLIC_URL/static/bi-components-host.js`: the client lets it load from that origin only. Behind a tunnel, give the address of the tunnel. |
-| `STATIC_DIR`, `DATA_DIR` | Where `dist/` and `orders.csv` are: those of the repository by default. |
+| `DATA_DIR` | Where `orders.csv` is: that of the repository by default. The library comes from the Python package (`static_dir()`). |
 
 ### The online server
 

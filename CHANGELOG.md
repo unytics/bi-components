@@ -4,11 +4,14 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Added
+
+- `bi_components.static_dir()`: the folder of the JavaScript library the Python package carries, at exactly its version (`dist/` when the package is used from a clone, not built). Mount it in FastAPI, `app.mount("/bi", StaticFiles(directory=static_dir()))`, and pages load `/bi/bi-components.js` from your own origin. See [Serve the library from your server](https://unytics.io/bi-components/reference/python/#static-dir).
+- `ArtifactStore.save` records `library_version`, the version of the library of the package, in the metadata of each version, unless the caller gives one.
+
 ### Changed
 
-- `bi_components.streamlit` loads the library from jsDelivr, at the exact version of the package (`https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/bi-components-host.js`), as every other integration takes the address of the library. `dashboard` and `visual` take `library_url`, the address of `bi-components-host.js`, and `bi_components.streamlit.LIBRARY_URL` sets it for the whole app. When the library cannot be loaded, the frame says so and names `library_url`.
-- The wheels no longer carry the JavaScript bundles, the stylesheets and the font (about 2 MB smaller): only the Streamlit component, `bi-components.manifest.json` and `components-reference.txt` (`validate_dashboard`, `components_reference`).
-- **Offline Streamlit apps**: serve the files of `dist/` of the npm package of the same version, with `Access-Control-Allow-Origin` when they are on another origin, and set `library_url` to their `bi-components-host.js`. See [Where the library comes from](https://unytics.io/bi-components/reference/python/#library-url).
+- The example server (the MCP App, the page of a saved artifact, the playground) and the Open WebUI example serve the library from the Python package (`static_dir()`), from their own origin: the playground no longer loads the build of the main branch from the site, and `BI_COMPONENTS_URL` and `STATIC_DIR` are gone. Two cases still load jsDelivr: a result of `show_dashboard` written with another version (`mcp_app_page(..., version=...)`), and an artifact saved in Claude (`artifact_script()`).
 
 ## 1.16.0 (2026-12-13)
 

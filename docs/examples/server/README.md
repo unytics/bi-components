@@ -26,7 +26,7 @@ pip install -r docs/examples/server/requirements.txt
 uvicorn server:app --app-dir docs/examples/server --port 8080
 ```
 
-The playground is at <http://localhost:8080/>, the MCP endpoint at `http://localhost:8080/mcp` (try it with `npx @modelcontextprotocol/inspector`). The page imports the published build of the library. The server also answers the sandbox apps of React, Vue and Svelte, and the FastAPI example, at `api/queries` (`CORS_ORIGINS` for another origin).
+The playground is at <http://localhost:8080/>, the MCP endpoint at `http://localhost:8080/mcp` (try it with `npx @modelcontextprotocol/inspector`). Every page loads the library from this server: the copy the Python package carries, at its version (`static_dir()`). The server also answers the sandbox apps of React, Vue and Svelte, and the FastAPI example, at `api/queries` (`CORS_ORIGINS` for another origin).
 
 <details><summary>Environment variables</summary>
 
@@ -39,7 +39,6 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `DBT_SL_TOKEN`, `DBT_SL_ENVIRONMENT_ID`, `DBT_SL_HOST` | The dbt Semantic Layer of the playground (`DBT_SL_HOST` outside the US); shown disabled without them. |
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
 | `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
-| `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
 | `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
 | `STORE_DIR` | The folder of the stores (temporary). |
 | `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the orders end the day before (`2026-12-01` leaves the dates of the file). The date of the server by default. |

@@ -12,6 +12,8 @@
   validator, and its queries as the engine would check them;
 - `components_reference` tells a model the tags of BI Components (`bi_components.conversation`, with the other
   helpers of a conversation loop; `bi_components.mcp_app` for the tools of an MCP server);
+- `static_dir()` is the folder of the JavaScript library the package carries, at its version: mount it in FastAPI
+  (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin;
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and
   `bi_components.streamlit.visual` the frozen figures of a conversation, each in a frame of its own;
 - `bi_components.metricflow.metricflow_engine` answers the queries with MetricFlow, the semantic layer of dbt
@@ -47,7 +49,7 @@ from .sql import (
     validate_table_spec,
 )
 from .syntax_tree import validate_expression_tree  # imports sqlglot only when it is called
-from .validate import validate_dashboard
+from .validate import static_dir, validate_dashboard
 from .store import (
     ArtifactStore,
     ArtifactVersion,
@@ -73,6 +75,7 @@ __all__ = [
     "compile_sql", "check_table_spec", "validate_table_spec", "validate_expression", "check_expression", "applicable_filters",
     "validate_expression_tree",
     "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
+    "static_dir",
     "outputs", "render_with_engine",
     "ArtifactStore", "ArtifactVersion", "FileSystemArtifactStore",
     "Conversation", "ConversationStore", "FileSystemConversationStore",

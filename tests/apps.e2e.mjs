@@ -194,22 +194,14 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
   });
 }
 
-// The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), on dist/ of this repository (the page
-// loads the build of the site: answered here): "Send a test" under the Slack and Teams previews, the webhooks answered
+// The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), with the library of the Python
+// package, which the server serves (static_dir()): "Send a test" under the Slack and Teams previews, the webhooks answered
 // here (no real one). The page posts the card, for the click; the frame sends nothing.
 if (API_URL && !SITE) {
   await check('playground: Send a test posts the card of Slack and of Teams from the page, to their hosts only', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-    await page.route('https://unytics.io/bi-components/dist/**', async (route) => {
-      const file = path.join(ROOT, 'dist', new URL(route.request().url()).pathname.replace('/bi-components/dist/', ''));
-      try {
-        return route.fulfill({ status: 200, body: await readFile(file), headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' } });
-      } catch {
-        return route.fulfill({ status: 404, body: 'Not found' });
-      }
-    });
     const posted = [];
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
     await page.route(/^https:\/\/(hooks\.slack\.com|[^/]+\.environment\.api\.powerplatform\.com|chat\.googleapis\.com)\//, (route) => {

@@ -51,7 +51,7 @@ from bi_components.streamlit import dashboard
 dashboard(html, resolve_query=resolve, height=600, key="sales")
 ```
 
-`html` is a dashboard written by someone else, a user or a model. It runs in a sandboxed frame, with no network: all it can do is ask queries, which `resolve` answers. The component loads the library from jsDelivr, at the version of the package. Offline or on an intranet, serve the files of `dist/` yourself and give `library_url=".../dist/bi-components-host.js"`.
+`html` is a dashboard written by someone else, a user or a model. It runs in a sandboxed frame, with no network: all it can do is ask queries, which `resolve` answers. The JavaScript of the components is in the package: no CDN.
 
 ## What each function does
 
@@ -62,6 +62,7 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | The DuckDB SQL of a table-mode query. With `tables`, the table and every word of every expression must be known. `check="ast"` also checks each expression on its syntax tree; `dialect="snowflake"` writes the SQL for another database. Both need `pip install "bi-components[sqlglot]"`. |
 | `answer_batch(body, resolve)` | Answers a request of `<source-api>`: calls `resolve` for each query, and turns what it raises into the error of that query alone. |
 | `bi_components.streamlit.dashboard(html, resolve_query=...)` | Shows a sandboxed dashboard in a Streamlit app. |
+| `static_dir()` | The folder of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
 | `load_measures("measures.yaml")` | Reads a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures). `.duckdb(connection).query(spec, rights)` answers the named measures on DuckDB; `.dictionary` is for the validator; `.prompt_text()` is for a model. YAML needs `pip install "bi-components[yaml]"`. |
 | `bi_components.metricflow.metricflow_engine(dbt_project, connection)` | The same engine, on the metrics of a dbt project: [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
 | `bi_components.cube.cube_engine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
@@ -83,7 +84,7 @@ Three things differ, on purpose:
 
 ## Develop
 
-From the root of the repository. The package carries `dist/bi-components.manifest.json` and `dist/components-reference.txt` (not the JavaScript bundles): build them first, the installation fails without them.
+From the root of the repository. The package carries `dist/bi-components.js` and `dist/bi-components-host.js`: build them first, the installation fails without them.
 
 ```bash
 npm ci && npm run build

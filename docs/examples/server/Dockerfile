@@ -11,8 +11,9 @@
 #   docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-server
 #   # http://localhost:8080/ (the playground), http://localhost:8080/mcp
 
-# dist/ of the repository: bi-components-host.js, conversation.css, and the bi-components.js, layout.css, echarts.js and
-# inter.woff2 (Inter, SIL Open Font License) its frames load
+# dist/ of the repository, which the Python package copies when it is installed below (python/setup.py): the server
+# serves the package's copy (bi_components.static_dir()), bi-components-host.js, conversation.css, and the
+# bi-components.js, layout.css, echarts.js and inter.woff2 (Inter, SIL Open Font License) its frames load
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
@@ -28,16 +29,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080 \
     PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp \
     PLAYGROUND_PATH=bi-components/examples/playground \
-    STATIC_DIR=/app/dist \
     # Where the "set this up at my company" button of the playground leads (empty: the issues of the repository)
     CONTACT_URL="" \
     CONTACT_LABEL="Get in touch"
 WORKDIR /app
-# The package of the repository carries dist/ and the schemas (python/setup.py reads them from the repository)
+# The package of the repository carries dist/ and the schemas (python/setup.py reads them from the repository):
+# dist/ is there before the package is installed
 COPY package.json ./
 COPY schema/ schema/
 COPY python/ python/
 COPY --from=build /repo/dist/ dist/
+# The modules the playground imports to ask Cube itself (src/connectors/cube.js), served under its page
+COPY src/ src/
 COPY docs/examples/server/requirements.txt docs/examples/server/
 RUN pip install --no-cache-dir -r docs/examples/server/requirements.txt
 # Same layout as the repository: the code reads the example data relative to itself. The semantic manifest is what

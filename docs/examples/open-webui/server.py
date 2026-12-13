@@ -42,7 +42,7 @@ from pathlib import Path
 import duckdb
 from bi_components import QueryError, answer_batch, components_reference, load_measures, validate_dashboard
 from bi_components.conversation import MODEL_WARNINGS
-from bi_components.validate import built_file
+from bi_components import static_dir
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
@@ -55,8 +55,8 @@ SECRET = os.environ.get("SECRET") or secrets.token_hex(32)
 TOKEN_TTL = int(os.environ.get("TOKEN_TTL", 8 * 3600))
 MAX_HTML = 100_000
 
-# The files of the library the page loads: those the Python package carries (its Streamlit component uses them),
-# or dist/ in a clone of the repository. No CDN.
+# The files of the library the page loads: those the Python package carries, at its version (static_dir()), or dist/
+# in a clone of the repository. No CDN.
 STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css")
 
 # The data of the examples: 3,836 orders, and the measures that answer on them
@@ -232,7 +232,7 @@ async def queries(request: Request):
 def static(name: str):
     if name not in STATIC_FILES:
         raise HTTPException(404)
-    path = built_file(name)
+    path = static_dir() / name
     media = "text/css" if name.endswith(".css") else "text/javascript"
     # A module script from a frame with an opaque origin is a CORS request
     return Response(path.read_bytes(), media_type=media, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600"})

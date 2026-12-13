@@ -7,8 +7,7 @@
 #   docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .
 #   docker run --rm -p 8080:8080 -e BASE_URL_PATH= bi-components-streamlit       # http://localhost:8080
 
-# dist/: the Python package carries its manifest and the reference of the tags (python/setup.py). Node.js builds it;
-# the image has none. The frames load the library from https://unytics.io/bi-components/dist/ (app.py), not from here.
+# dist/: the Python package carries it (python/setup.py), and Streamlit serves it. Node.js builds it; the image has none.
 FROM node:22-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./

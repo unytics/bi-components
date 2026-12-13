@@ -23,6 +23,7 @@ from bi_components import (  # noqa: E402
     FileSystemArtifactStore,
     FileSystemConversationStore,
 )
+from bi_components.mcp_app import library_version  # noqa: E402
 from bi_components.store import check_id  # noqa: E402
 
 
@@ -41,7 +42,7 @@ class ArtifactStoreTest(Folder):
         self.assertIsInstance(store, ArtifactStore)
         first = store.save("<h1>A</h1>", title="Sales", author="hq")
         self.assertRegex(first.id, r"^[0-9a-f]{16}$")
-        self.assertEqual((first.version, first.title, first.html, first.author, first.metadata), (1, "Sales", "<h1>A</h1>", "hq", {}))
+        self.assertEqual((first.version, first.title, first.html, first.author, first.metadata), (1, "Sales", "<h1>A</h1>", "hq", {"library_version": library_version()}))
         second = store.save("<h1>B</h1>", title="Sales 2", artifact_id=first.id, metadata={"status": "draft"})
         self.assertEqual(second.version, 2)
         self.assertEqual(store.get(first.id), second)
@@ -56,6 +57,15 @@ class ArtifactStoreTest(Folder):
         self.assertEqual(saved, second.to_dict())
         # A fresh store on the same folder reads the same
         self.assertEqual(FileSystemArtifactStore(self.root / "artifacts").versions(first.id), [first, second])
+
+    def test_each_version_records_the_version_of_the_library(self):
+        store = FileSystemArtifactStore(self.root / "artifacts")
+        saved = store.save("<p>x</p>", title="X")
+        self.assertEqual(saved.metadata["library_version"], bi_components.mcp_app.library_version())
+        self.assertRegex(saved.metadata["library_version"], r"^\d+\.\d+\.\d+")
+        # What the caller gives is kept: an artifact imported from elsewhere, written for another version
+        kept = store.save("<p>y</p>", title="Y", artifact_id=saved.id, metadata={"library_version": "1.9.0", "status": "draft"})
+        self.assertEqual(kept.metadata, {"library_version": "1.9.0", "status": "draft"})
 
     def test_a_given_id_starts_an_artifact(self):
         store = FileSystemArtifactStore(self.root)
@@ -83,7 +93,7 @@ class ArtifactStoreTest(Folder):
         store = FileSystemArtifactStore(self.root)
         saved = store.save("<p>x</p>", title="X", metadata={"status": "draft", "branch": "b"})
         updated = store.update_metadata(saved.id, 1, {"status": "proposed", "branch": None, "pr": "https://example.com/1"})
-        self.assertEqual(updated.metadata, {"status": "proposed", "pr": "https://example.com/1"})
+        self.assertEqual(updated.metadata, {"status": "proposed", "library_version": library_version(), "pr": "https://example.com/1"})
         self.assertEqual(updated.html, saved.html)
         self.assertEqual(store.get(saved.id, 1), updated)
         with self.assertRaises(KeyError):

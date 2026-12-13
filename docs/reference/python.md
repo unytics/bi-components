@@ -36,6 +36,26 @@ def queries(body: dict, user = Depends(current_user)):
 
 This endpoint answers the components written with `table="sales"` (SQL expressions). For named measures (`measure="revenue"`), `resolve` looks the names up in your own dictionary instead of calling `compile_sql`: see [Your server](../guides/your-server.md).
 
+### Serve the library from your server { #static-dir }
+
+The package carries the JavaScript library at exactly its own version. `static_dir()` is its folder: mount it, and your pages load the library from your own origin, at the version that checks their queries.
+
+``` python
+from fastapi.staticfiles import StaticFiles
+from bi_components import static_dir
+
+app.mount("/bi", StaticFiles(directory=static_dir()), name="bi")
+
+@app.middleware("http")
+async def library_cors(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/bi/"):
+        response.headers["Access-Control-Allow-Origin"] = "*"  # sandboxed frames have no origin
+    return response
+```
+
+A page then loads `<script src="/bi/bi-components.js" defer></script>`, or imports `embedDashboard` from `/bi/bi-components-host.js`; an MCP App gets the full address, `mcp_app_page("https://example.com/bi/bi-components-host.js")`. Run from a clone of the repository without building the package, it is `dist/`. Two cases load another copy: a result of `show_dashboard` written with another version is shown with that version, from jsDelivr (`mcp_app_page(..., version=...)`), and an artifact saved in Claude loads `artifact_script()`, pinned on jsDelivr, since Claude serves no file of yours.
+
 ## Streamlit in five lines { #streamlit }
 
 ``` bash
@@ -49,7 +69,7 @@ from bi_components.streamlit import dashboard
 dashboard(html, resolve_query=resolve, height=600, key="sales")
 ```
 
-`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above.
+`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above. The JavaScript of the components is in the package and served by Streamlit: the browser downloads nothing from a CDN.
 
 | Argument | |
 |---|---|
@@ -60,23 +80,6 @@ dashboard(html, resolve_query=resolve, height=600, key="sales")
 | `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
 | `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
 | `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](../reference/evals.md#observability). |
-| `library_url` | The address of `bi-components-host.js`. By default `bi_components.streamlit.LIBRARY_URL`, else jsDelivr at the exact version of the package. |
-
-#### Where the library comes from { #library-url }
-
-The package carries the Streamlit component, not the JavaScript of the library: the browser imports `bi-components-host.js` from `library_url`, by default `https://cdn.jsdelivr.net/npm/bi-components@<version>/dist/bi-components-host.js`, the version of the package. The frames load `bi-components.js`, `echarts.js`, `ssf.js`, `bi-components-outputs.js`, `layout.css` and `inter.woff2` from the same folder, and the component links `conversation.css` from there.
-
-Offline or on an intranet, serve the files of `dist/` of the npm package yourself, from the same version, and point at them once:
-
-``` python
-import bi_components.streamlit
-
-bi_components.streamlit.LIBRARY_URL = "https://intranet.example.com/bi-components/1.16.0/bi-components-host.js"
-```
-
-From another origin than the Streamlit app, the server must allow it (`Access-Control-Allow-Origin`), as jsDelivr does: the page imports a module from it. When the library cannot be loaded, the frame shows a message that names `library_url`.
-
-Every integration takes the address of the library the same way: `embedDashboard` the `bi-components.js` next to `bi-components-host.js`, [`mcp_app_page(script=...)`](mcp-server.md) the address of `bi-components-host.js`, a page its `<script src>`.
 
 !!! warning "Say what the answers depend on"
     Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
@@ -98,7 +101,7 @@ In a conversation, a model reads figures with a tool (`query_data` of an [MCP se
 | `html` | What `show_dashboard` returned (`structuredContent.html`). |
 | `title` | Shown above the frame. |
 | `height` | In pixels; by default, the height of its content. |
-| `theme`, `key`, `library_url` | As for `dashboard`. |
+| `theme`, `key` | As for `dashboard`. |
 
 A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](../reference/generative-ai.md#in-streamlit).
 
@@ -248,7 +251,7 @@ conversations.save(conversation)
 | | |
 |---|---|
 | `ArtifactVersion` | `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`: a version never changes, but for its `metadata`. |
-| `save(html, *, title, artifact_id=None, author=None, metadata=None)` | A new version of `artifact_id` (its first if it has none), or a new artifact under a random id. |
+| `save(html, *, title, artifact_id=None, author=None, metadata=None)` | A new version of `artifact_id` (its first if it has none), or a new artifact under a random id. Its `metadata` records `library_version`, the version of the library of the package, unless you give one. |
 | `get(id, version=None)`, `versions(id)`, `list()`, `delete(id)` | The latest or one version, every version, the latest of each artifact, and deletion. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
 | `Conversation` | `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. |

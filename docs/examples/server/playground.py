@@ -7,10 +7,10 @@ its own, under the text, with its figures frozen. A live dashboard (save_artifac
 page of a saved artifact, and asks its figures with the rights of the viewer, by the engine they chose.
 
 The interface is static/playground_ui.js and static/playground_ui.css. It imports `embedDashboard` from
-`bi-components-host.js`, by its address: the build of the main branch, published with the documentation, or
-BI_COMPONENTS_URL (the address of another bi-components.js: a released version on jsDelivr, or your own build
-served locally). Its frames load the bi-components.js, layout.css and Inter next to it, and the page links the
-conversation.css of the same build: the look of the page of a saved artifact, and of the MCP App.
+`bi-components-host.js` of the Python package, which server.py serves under the page (`bi/`, the folder of
+`bi_components.static_dir()`): the library of the page is always the one of the package, from this origin. Its
+frames load the bi-components.js, layout.css and Inter next to it, and the page links the conversation.css of the
+same folder: the look of the page of a saved artifact, and of the MCP App.
 
 Delete this file, conversations.py, static/playground_ui.* and the playground lines of server.py if you only want
 the MCP server.
@@ -29,7 +29,6 @@ import re
 from functools import cached_property
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
 
 from bi_components import Conversation, ConversationStore
 
@@ -42,9 +41,10 @@ STATIC = HERE / "static"
 REPO_ROOT = HERE.parents[2]
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
-# The build of the main branch, published with the documentation. A released version is on npm, so also at
-# https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components.js
-COMPONENTS_URL = "https://unytics.io/bi-components/dist/bi-components.js"
+# Where server.py serves the library of the package (bi_components.static_dir()) and the modules of src/ (Cube), under
+# the page: the page and its interface name them relatively, so the playground works at any path
+LIBRARY_FOLDER = "bi"
+SOURCE_FOLDER = "src"
 # What every dashboard gets besides the components, their layout.css and Inter (embedDashboard gives them to each
 # frame): nothing more. A model writes the tags in reading order and no CSS, and the colours are the default theme
 # of the library. Stylesheets (.css) or classic scripts (.js) listed here would be downloaded by the frame, and by no
@@ -59,33 +59,23 @@ DESCRIPTION = "A chat whose model reads the figures, then draws them: frozen vis
 
 # --- where the page imports BI Components from ---
 
-def components_url() -> str:
-    """The address of `bi-components.js` the frames load: `BI_COMPONENTS_URL`, or the build of the main branch.
-
-    To try a change made to `src/`: `npm run build`, serve the repository (`python3 -m http.server 8000`), then
-    `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`."""
-    return os.environ.get("BI_COMPONENTS_URL") or COMPONENTS_URL
+def host_address() -> str:
+    """The address of `bi-components-host.js`, relative to the interface (playground.js, next to the page): the
+    page imports `embedDashboard` from it, and its frames load the `bi-components.js` next to it."""
+    return f"./{LIBRARY_FOLDER}/bi-components-host.js"
 
 
-def host_address(url: str = COMPONENTS_URL) -> str:
-    """The address of `bi-components-host.js`, published next to `bi-components.js`: the page imports
-    `embedDashboard` from it, and its frames load the `bi-components.js` next to it."""
-    if not re.fullmatch(r"https?://[^/?#]+/(?:[^?#]*/)?bi-components\.js", url):
-        raise ValueError(f"Give the full address of bi-components.js, got {url!r}")
-    return url[: -len("bi-components.js")] + "bi-components-host.js"
+def stylesheet_address() -> str:
+    """The address of `conversation.css` of the same folder, relative to the page: the look of the thread, of the
+    visuals, of the cards of the dashboards and of the panel that shows one, and Inter. The page links to it, as the
+    page of a saved artifact does."""
+    return f"{LIBRARY_FOLDER}/conversation.css"
 
 
-def stylesheet_address(url: str = COMPONENTS_URL) -> str:
-    """The address of `conversation.css` of the same build: the look of the thread, of the visuals, of the cards of
-    the dashboards and of the panel that shows one, and Inter. The page links to it, as the page of a saved
-    artifact does."""
-    return host_address(url)[: -len("bi-components-host.js")] + "conversation.css"
-
-
-def cube_address(url: str = COMPONENTS_URL) -> str:
-    """The address of the Cube engine (`createCubeEngine`), published with the same build: `src/connectors/cube.js`,
-    next to the folder `dist/` of `bi-components.js`. The page imports it to ask Cube itself, never the frame."""
-    return urljoin(host_address(url), "../src/connectors/cube.js")
+def cube_address() -> str:
+    """The address of the Cube engine (`createCubeEngine`): `src/connectors/cube.js` of the repository, which
+    server.py serves under the page. The page imports it to ask Cube itself, never the frame."""
+    return f"./{SOURCE_FOLDER}/connectors/cube.js"
 
 
 def frame_resources(resources) -> list[str]:
@@ -97,12 +87,12 @@ def frame_resources(resources) -> list[str]:
     return resources
 
 
-def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=(), url: str = COMPONENTS_URL) -> str:
+def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=()) -> str:
     """The interface as one ES module, served as a file: the template, filled in."""
     return (
         template.read_text(encoding="utf-8")
-        .replace("__BI_COMPONENTS_HOST__", host_address(url))
-        .replace("__BI_COMPONENTS_CUBE__", cube_address(url))
+        .replace("__BI_COMPONENTS_HOST__", host_address())
+        .replace("__BI_COMPONENTS_CUBE__", cube_address())
         .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
     )
 
@@ -141,7 +131,7 @@ class Playground:
 
     @cached_property
     def interface_js(self) -> str:
-        return build_interface_js(resources=DASHBOARD_RESOURCES, url=components_url())
+        return build_interface_js(resources=DASHBOARD_RESOURCES)
 
     @property
     def interface_css(self) -> str:
@@ -150,8 +140,8 @@ class Playground:
         return (STATIC / "playground_ui.css").read_text(encoding="utf-8")
 
     def stylesheets(self) -> list[str]:
-        """The stylesheets of the library the page links to: `conversation.css` of the same build as the components."""
-        return [stylesheet_address(components_url())]
+        """The stylesheets of the library the page links to: `conversation.css` of the same folder as the components."""
+        return [stylesheet_address()]
 
     @cached_property
     def page_html(self) -> str:

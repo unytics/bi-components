@@ -40,7 +40,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import streamlit as st
-import bi_components.streamlit
 from bi_components.streamlit import dashboard, visual
 from bi_components.views import extract_views
 
@@ -53,16 +52,11 @@ from engines import Engines  # noqa: E402
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine  # noqa: E402
 from identity import PROFILES, DemoIdentity  # noqa: E402
 from origin_auth import allowed  # noqa: E402
-from playground import components_url, host_address, opening_range  # noqa: E402
+from playground import opening_range  # noqa: E402
 from stores import artifact_store  # noqa: E402
 from toy_model import toy_model  # noqa: E402
 
 EXAMPLES = HERE.parent
-# The library every dashboard and visual of the page imports. An application of your own needs nothing here: jsDelivr,
-# at the version of the package. This example runs the build of the main branch, published with the documentation
-# (https://unytics.io/bi-components/dist/), as the playground does; BI_COMPONENTS_URL gives another bi-components.js
-# (your own build: `http://localhost:8000/dist/bi-components.js`), whose bi-components-host.js is next to it.
-bi_components.streamlit.LIBRARY_URL = host_address(components_url())
 st.set_page_config(page_title="BI Components in Streamlit", layout="wide")
 
 # Optional (server/origin_auth.py): with ORIGIN_AUTH, only sessions opened through the proxy that sends it in

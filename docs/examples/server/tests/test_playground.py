@@ -22,6 +22,7 @@ SERVER = HERE.parent
 os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
+import bi_components  # noqa: E402
 from bi_components import FileSystemConversationStore, QueryError, restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from fastmcp import Client  # noqa: E402
@@ -43,8 +44,7 @@ from stores import artifact_store  # noqa: E402
 ORDERS = playground.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
 TAILWIND = "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"
-COMPONENTS = playground.COMPONENTS_URL
-HOST = "https://unytics.io/bi-components/dist/bi-components-host.js"
+HOST = "./bi/bi-components-host.js"   # the library of the package, served by this server under the page
 PAGE = server.playground          # the playground of the server
 CLIENT = TestClient(server.app)   # the playground is at the root (PLAYGROUND_PATH unset)
 
@@ -80,14 +80,17 @@ class InterfaceTest(unittest.TestCase):
     def build(self, **options) -> str:
         return playground.build_interface_js(**options)
 
-    def test_the_page_imports_the_host_file_next_to_bi_components(self):
-        pinned = "https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components.js"
+    def test_the_page_imports_the_library_of_the_package_from_this_server(self):
         self.assertIn(f'import {{ embedDashboard, extractViews }} from "{HOST}";', self.build())
-        self.assertIn('import { embedDashboard, extractViews } from "https://cdn.jsdelivr.net/npm/bi-components@1.3.0/dist/bi-components-host.js";', self.build(url=pinned))
-        self.assertIn('from "http://localhost:8000/dist/bi-components-host.js";', self.build(url="http://localhost:8000/dist/bi-components.js"))
-        for wrong in ("inline", "https://unytics.io/bi-components/dist/", "dist/bi-components.js", HOST, COMPONENTS + "?v=1"):
-            with self.subTest(url=wrong), self.assertRaisesRegex(ValueError, "full address of bi-components.js"):
-                self.build(url=wrong)
+        # Served under the page: the files of bi_components.static_dir(), at the version of the package
+        for path in ("bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/conversation.css", "src/connectors/cube.js"):
+            response = CLIENT.get(f"/{path}")
+            self.assertEqual(response.status_code, 200, path)
+        self.assertEqual(CLIENT.get("/bi/bi-components-host.js").content, (bi_components.static_dir() / "bi-components-host.js").read_bytes())
+        self.assertIn("javascript", CLIENT.get("/bi/bi-components-host.js").headers["content-type"])
+        # The sandboxed frames (no origin) read layout.css and Inter with CORS
+        self.assertEqual(CLIENT.get("/bi/layout.css").headers.get("access-control-allow-origin"), "*")
+        self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
 
     def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
         js = self.build(resources=[DAISY, TAILWIND])
@@ -98,15 +101,10 @@ class InterfaceTest(unittest.TestCase):
 
     def test_the_playground_names_exact_files(self):
         self.assertEqual(playground.DASHBOARD_RESOURCES, [])  # layout.css comes with embedDashboard
-        local = "http://localhost:9000/dist/bi-components.js"
-        for env, expected in (({}, COMPONENTS), ({"BI_COMPONENTS_URL": local}, local)):
-            with mock.patch.object(playground, "build_interface_js", return_value="js") as build, mock.patch.dict(os.environ, env):
-                if not env:
-                    os.environ.pop("BI_COMPONENTS_URL", None)
-                self.assertEqual(playground.components_url(), expected)
-                page = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, last_day=PAGE.last_day)
-                self.assertEqual(page.interface_js, "js")
-            build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES, url=expected)
+        with mock.patch.object(playground, "build_interface_js", return_value="js") as build:
+            page = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, last_day=PAGE.last_day)
+            self.assertEqual(page.interface_js, "js")
+        build.assert_called_once_with(resources=playground.DASHBOARD_RESOURCES)
 
     def test_the_interface_is_one_module(self):
         js = self.build()
@@ -131,13 +129,11 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn("resolveQuery: () => Promise.reject(new Error(FROZEN)),", js)
         # With Cube, the page asks Cube (the engine of the same build), with the token of the viewer; the frame gets
         # nothing but the dashboard, and no network access
-        self.assertIn('const CUBE_MODULE = "https://unytics.io/bi-components/src/connectors/cube.js";', js)
+        self.assertIn('const CUBE_MODULE = "./src/connectors/cube.js";', js)
         self.assertIn("if (viaCube()) { return askCube(spec); }", js)
         self.assertIn("createCubeEngine({ url: cube().url, token })", js)
         self.assertNotIn("source-cube", js)
         self.assertNotIn("connect:", js)
-        self.assertEqual(playground.cube_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/src/connectors/cube.js")
-        self.assertEqual(playground.cube_address("https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components.js"), "https://cdn.jsdelivr.net/npm/bi-components@1.16.0/src/connectors/cube.js")
         self.assertNotIn("srcdoc", js)
         self.assertIn('slot("code").innerHTML = artifact ? highlight(artifact.html.trim()) : ""', js)
         self.assertIn("return escapeHtml(source)", js)
@@ -156,11 +152,10 @@ class InterfaceTest(unittest.TestCase):
                 self.assertNotIn(own, file.read_text(encoding="utf-8"), file.name)
 
     def test_the_page_links_the_conversation_css_of_the_library(self):
-        # conversation.css of the same build as the components, by its address: the thread, the cards and the panel
-        # look as in any page with BI Components, and the playground's own file copies nothing of it
-        self.assertEqual(playground.stylesheet_address(), "https://unytics.io/bi-components/dist/conversation.css")
-        self.assertEqual(playground.stylesheet_address("http://localhost:8000/dist/bi-components.js"), "http://localhost:8000/dist/conversation.css")
-        self.assertEqual(PAGE.stylesheets(), [playground.stylesheet_address(playground.components_url())])
+        # conversation.css of the same folder as the components, served under the page: the thread, the cards and the
+        # panel look as in any page with BI Components, and the playground's own file copies nothing of it
+        self.assertEqual(PAGE.stylesheets(), ["bi/conversation.css"])
+        self.assertIn('<link rel="stylesheet" href="bi/conversation.css">', PAGE.page_html)
         css = PAGE.interface_css
         for library in ("bi-artifact-panel", "bi-panel-header", "bi-code-view", "bi-segmented", "bi-message"):
             self.assertNotRegex(css, rf"(?m)^{library}\b")  # no rule of its own starts with a tag of the library

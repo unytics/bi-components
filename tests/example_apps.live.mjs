@@ -20,7 +20,7 @@
 // - the playground: its page, its configuration, and its queries answered with the rights of the viewer it names;
 // - the playground in Chromium: a recorded conversation shows its frozen visuals in the thread, one sandboxed frame
 //   each, which ask nothing of the server, and its artifact in the panel, whose queries go to api/queries;
-// - one style (with SAME_STYLE=1: the playground must load the library of this server, BI_COMPONENTS_URL): the same
+// - one style (with SAME_STYLE=1: the playground loads the library of this server, as every page of it): the same
 //   visual in the playground, on the page of a saved artifact and on a static page, at deviceScaleFactor 1, with the
 //   same font (Inter, loaded), colors and card; the panel of the playground and the page of an artifact, the same
 //   Host style (conversation.css);

@@ -1,8 +1,7 @@
 # The Python package of BI Components: `pip install bi-components`, `import bi_components`.
 #
 # setup.py does the two things this file cannot say: it takes the version from the package.json of the
-# repository, and copies the manifest and the reference of the tags from dist/ into the package (not the JavaScript
-# bundles: bi_components.streamlit loads the library from its address, jsDelivr by default).
+# repository, and copies the built files of dist/ into the package.
 # So, from the root of the repository: `npm ci && npm run build`, then `pip install ./python`.
 [build-system]
 requires = ["setuptools>=68"]
@@ -48,9 +47,8 @@ Changelog = "https://github.com/unytics/bi-components/blob/main/CHANGELOG.md"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# frontend/: the Streamlit component (its glue, not the library), components-reference.txt and bi-components.manifest.json
-# (setup.py), named one by one: a bundle left there by an older build is never packed.
+# frontend/: the Streamlit component, the built files (setup.py), components-reference.txt and bi-components.manifest.json.
 # pyproject.toml: read by Streamlit (see that file).
 # schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
 # _bin/: the renderer of bi_components.outputs, when the build carries one (setup.py, BIC_RENDERER).
-bi_components = ["frontend/dashboard_component.js", "frontend/dashboard_component.css", "frontend/components-reference.txt", "frontend/bi-components.manifest.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"]
+bi_components = ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"]

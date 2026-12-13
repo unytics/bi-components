@@ -48,8 +48,8 @@ jobs:
         with:
           node-version: 22
 
-      # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the examples and the
-      # playground load the build of the main branch from there
+      # The site serves /dist/bi-components.js (docs/dist is a link to dist/): the static examples load the
+      # build of the main branch from there (the playground serves the copy of the Python package)
       # and the conversations in A2UI, json-render and Markdoc, bundled with their packages (docs/examples/generative-ui/build)
       # and the React, Vue and SvelteKit apps the site runs, one of the two sources of each, built with Vite
       # (docs/examples/react-sandbox, vue-static, svelte-static), published at examples/<app>/

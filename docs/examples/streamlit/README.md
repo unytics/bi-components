@@ -14,7 +14,7 @@ Dashboards in a Python app, with Python answering every query: `dashboard` and `
 
 1. **Ask a question**: the model calls the tools of the MCP server of the example server (`tools.py`) through the loop of the playground (`agent.py`), both imported, never copied. A `visual` is a frozen figure in a sandboxed frame; a saved dashboard opens beside the conversation, live.
 2. **Dashboard**: one call, `dashboard(html, resolve_query=resolve_query, state={"variables": {"profile": profile}}, key="sales")`. Each query of the frame reaches `resolve_query` in Python, which asks the engine of the example server with the rights of the viewer.
-3. When a variable changes (the viewer), the dashboard asks again. The frames load the library from its address: in an app of your own, jsDelivr at the version of the package; here, the build of the main branch published with the documentation (`LIBRARY_URL`, set from `BI_COMPONENTS_URL` as in the playground).
+3. When a variable changes (the viewer), the dashboard asks again. Streamlit serves the built library from the package: the browser downloads nothing from a CDN.
 
 ```python
 answer = agent.ask(question, history, profile=profile)
@@ -27,7 +27,7 @@ for part in answer["parts"]:
 
 ## Run it locally
 
-From the root of the repository (`npm run build` first: the package carries the manifest of the components):
+From the root of the repository (`npm run build` first: the package carries the built library):
 
 ```bash
 npm ci && npm run build
@@ -35,7 +35,7 @@ pip install -r docs/examples/streamlit/requirements.txt
 cd docs/examples/streamlit && streamlit run app.py
 ```
 
-From its folder, Streamlit reads `.streamlit/config.toml`: the colours of the playground. To try a change made to `src/`, serve the repository (`python3 -m http.server 8000`) and start the app with `BI_COMPONENTS_URL=http://localhost:8000/dist/bi-components.js`. Or the image, as online: `docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .`.
+From its folder, Streamlit reads `.streamlit/config.toml`: the colours of the playground. Or the image, as online: `docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .`.
 
 ## Key files
 

@@ -28,6 +28,8 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from bi_components import static_dir
+
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
 from artifact_page import artifact_page
@@ -39,7 +41,7 @@ from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measure
 from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
 from origin_auth import OriginAuth
-from playground import Playground
+from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
 from stores import MemoryResultStore, artifact_json, find_artifact, artifact_store, conversation_store
 from tools import answer_queries, mcp_server
 
@@ -49,8 +51,13 @@ HERE = Path(__file__).resolve().parent
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8080/mcp").rstrip("/")
 # The path of the playground page ("" at the root), e.g. bi-components/examples/playground
 PLAYGROUND_PATH = os.environ.get("PLAYGROUND_PATH", "").strip("/")
-# The files of the library the interface of the MCP App loads: dist/ of the repository, or of the image
-STATIC = Path(os.environ.get("STATIC_DIR", HERE.parents[2] / "dist"))
+# The files of the library the pages load, from this origin: the copy the Python package carries, at its version
+# (dist/ of the repository when the package is used from it, not built). The MCP App, the page of a saved artifact
+# and the playground load them from here; only a result of show_dashboard written with another version is shown with
+# that version, from jsDelivr (mcp_app_page `version`), and an artifact saved in Claude loads artifact_script().
+STATIC = static_dir()
+# The modules of src/ the playground imports to ask Cube itself (src/connectors/cube.js): in the repository and the image
+SOURCE = HERE.parents[2] / "src"
 
 
 # ==================================================================================================== Configuration
@@ -150,11 +157,15 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             request.scope["path"] = mcp_path
         return await call_next(request)
 
+    library_prefix = f"/{playground_path}/{LIBRARY_FOLDER}" if playground_path else f"/{LIBRARY_FOLDER}"
+
     @app.middleware("http")
     async def library_headers(request, call_next):
         response = await call_next(request)
-        # The interface imports bi-components-host.js as a module, from a frame of the client: it needs CORS
-        if request.url.path.startswith(f"{mcp_path}/static/"):
+        # The interface imports bi-components-host.js as a module, from a frame of the client, and the sandboxed frames
+        # of every page (their origin is null) load layout.css and Inter with CORS: the files of the library allow it
+        path = request.url.path
+        if path.startswith(f"{mcp_path}/static/") or (playground is not None and path.startswith(f"{library_prefix}/")):
             response.headers["Access-Control-Allow-Origin"] = "*"
         return response
 
@@ -261,6 +272,9 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 raise HTTPException(status_code=422, detail=str(error)) from error
 
         app.include_router(router)
+        # The library of the package and the modules of src/, under the page (playground.py names them relatively)
+        app.mount(f"{base}/{LIBRARY_FOLDER}", StaticFiles(directory=STATIC), name="playground-library")
+        app.mount(f"{base}/{SOURCE_FOLDER}", StaticFiles(directory=SOURCE, check_dir=False), name="playground-src")
         if base:
             @app.get(base, include_in_schema=False)
             def with_trailing_slash() -> RedirectResponse:
