@@ -28,7 +28,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from bi_components import static_dir
+from bi_components import MemoryResultStore, answer_queries, static_dir
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -42,8 +42,8 @@ from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
-from stores import MemoryResultStore, artifact_json, find_artifact, artifact_store, conversation_store
-from tools import answer_queries, mcp_server
+from stores import artifact_json, find_artifact, artifact_store, conversation_store
+from tools import mcp_server
 
 HERE = Path(__file__).resolve().parent
 # The public address of the MCP endpoint: its path is where the endpoint is served, and the interface of the MCP App

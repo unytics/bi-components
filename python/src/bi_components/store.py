@@ -1,5 +1,6 @@
 """Where an application keeps its artifacts and its conversations: `ArtifactStore` and `ConversationStore`, two base
-classes, and their implementation on the file system.
+classes, and their implementation on the file system; and the results of `query_data` (`bi_components.mcp`):
+`ResultStore`, and `MemoryResultStore`.
 
     from bi_components import Conversation, FileSystemArtifactStore, FileSystemConversationStore
 
@@ -34,6 +35,7 @@ import shutil
 import tempfile
 import threading
 from abc import ABC, abstractmethod
+from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -41,6 +43,7 @@ from typing import Any
 __all__ = [
     "ArtifactVersion", "ArtifactStore", "FileSystemArtifactStore",
     "Conversation", "ConversationStore", "FileSystemConversationStore",
+    "ResultStore", "MemoryResultStore",
     "check_id", "new_id",
 ]
 
@@ -339,6 +342,60 @@ class FileSystemConversationStore(ConversationStore):
             return True
         except FileNotFoundError:
             return False
+
+
+# ==================================================================================================== Results
+
+class ResultStore(ABC):
+    """The results of `query_data` (`bi_components.mcp`), by name (`q_` and 8 hexadecimal digits): the whole result
+    `{columns, rows, meta}`, and its query, to compute it again when the result is forgotten. Subclass it to share
+    them between the instances of a server (Redis, a database)."""
+
+    @abstractmethod
+    def save(self, name: str, spec: dict, result: dict) -> None:
+        """Keeps the result `name`, and its query `spec`."""
+
+    @abstractmethod
+    def get(self, name: str) -> dict | None:
+        """The result, or None when it is not kept (any more)."""
+
+    @abstractmethod
+    def spec(self, name: str) -> dict | None:
+        """The query of the result, or None when it is not kept."""
+
+
+class MemoryResultStore(ResultStore):
+    """The results in memory, the oldest forgotten first: `size` results, and the queries of ten times more, to
+    compute them again. Lost at a restart, and not shared between the instances of a server."""
+
+    def __init__(self, size: int = 200):
+        self.size = size
+        self.results: OrderedDict[str, dict] = OrderedDict()   # name -> { columns, rows, meta }
+        self.specs: OrderedDict[str, dict] = OrderedDict()     # name -> the normalized query
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _remember(store: OrderedDict, key: str, value: Any, size: int) -> None:
+        store[key] = value
+        store.move_to_end(key)
+        while len(store) > size:
+            store.popitem(last=False)
+
+    def save(self, name: str, spec: dict, result: dict) -> None:
+        with self._lock:
+            self._remember(self.specs, name, spec, self.size * 10)
+            self._remember(self.results, name, result, self.size)
+
+    def get(self, name: str) -> dict | None:
+        return self.results.get(name)
+
+    def spec(self, name: str) -> dict | None:
+        return self.specs.get(name)
+
+    def forget(self, name: str) -> dict | None:
+        """Drops the result (not its query), as a restart would: for the tests."""
+        with self._lock:
+            return self.results.pop(name, None)
 
 
 # ==================================================================================================== Files

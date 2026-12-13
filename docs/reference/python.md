@@ -126,6 +126,7 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 | `restrict_filters(filters, {"region": [...]})` | Row-level security. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"). | Who the user is, and what they may see. |
 | `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](../guides/measures-and-sql.md#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](../reference/query-contract.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
 | `answer_batch(body, resolve, max_queries=100, on_event=None)` | The body is a batch, of at most `max_queries` queries. A `QueryError` or a `ValueError` raised by `resolve` becomes the error of that query alone. Any other exception is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. Dates and `Decimal` values are made plain for JSON. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](../reference/evals.md#observability). | The HTTP layer: `answer_batch` takes a `dict` and returns one. Answer a `QueryError` it raises itself with a 400. |
+| `answer_queries(queries, resolve, limits=Limits())` | `answer_batch`, then the limits of a page: an answer of more than `max_rows` rows (2,000) or `max_bytes` (256 KB) is refused, and so is each answer past `max_batch_bytes` (1 MB) for the batch. Each answer gets `meta.computed_at`. | The same as `answer_batch`; it raises a `ValueError` for a batch that is not one, or of more than `max_queries`. |
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](../reference/query-contract.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
@@ -230,6 +231,50 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 
 The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. Every argument, every class: [Outputs, Python](outputs.md#python). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
+## An MCP server { #mcp }
+
+`bi_components.mcp` is an [MCP server](mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the five tools and the `ui://` resource of the example server, by the same names, with the same answers.
+
+``` bash
+pip install "bi-components[mcp,yaml]"
+```
+
+```python
+import duckdb
+from bi_components import FileSystemArtifactStore, load_measures
+from bi_components.mcp import create_mcp_server
+
+engine = load_measures("measures.yaml").duckdb(duckdb.connect("sales.duckdb"))
+mcp = create_mcp_server(
+    engine,
+    rights=lambda: None,                                   # every row; read the token of the session instead
+    artifacts=FileSystemArtifactStore("artifacts"),
+    artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}",
+    context="The orders of the shop, one row per order.",
+)
+
+@mcp.tool
+def search_sources(text: str) -> str:                      # a tool of your application, next to them
+    return "..."
+
+app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvicorn app:app
+```
+
+| `create_mcp_server(engine, *, ...)` | |
+|---|---|
+| `engine` | `query(spec, rights)` and `capabilities`: an engine of the package, or yours. With `check_select(sql)` and `select(sql)`, `query_data` also takes one `SELECT`. |
+| `rights()` | The rights of whoever calls a tool, read at each call (`{dimension: [values]}`; `None`: every row). |
+| `author()` | Who saves an artifact: the email or subject of the OAuth token by default (`token_author`). |
+| `results` | Where the results of `query_data` are kept, a `ResultStore`: a `MemoryResultStore()` by default. Another storage (shared by the instances of a server) is a subclass with `save`, `get` and `spec`. |
+| `artifacts`, `artifact_url` | Where `save_artifact` saves: an `ArtifactStore`, or a function `save(html, *, title, artifact_id, author)` that returns what it saved (`id`, `version`) and raises `ValueError` to refuse (a review, a pull request); `artifact_url(saved)`, the address the tool gives. Without `artifacts`, no `save_artifact`. |
+| `script` | The address of `bi-components-host.js` the interface loads: jsDelivr at the version of the package by default, or your server's ([`static_dir()`](#static-dir)). |
+| `context` | What the model is told of the data, at the end of the reference. |
+| `limits` | `ToolLimits`: the `Limits` of `answer_queries` (`max_rows` also bounds a result of `query_data`), `max_html` (200,000), `max_shown` (120,000), `max_state_bytes` (100,000), `extract_rows` (20). |
+| `tools` | The tools to register, among `TOOLS`: all by default. Leave one out to write your own under its name. |
+| `name`, `version`, `instructions`, and the rest | Given to `FastMCP` (`website_url`, `icons`, `auth`...). |
+
+The server is a `FastMCP`: mount `http_app` in FastAPI, or open it with the in-memory `fastmcp.Client`, as the playground does. `MODEL_TOOLS` names the tools a model calls (`run_queries` is for the dashboards). The [example server](https://github.com/unytics/bi-components/blob/main/docs/examples/server/tools.py) wires it on its engine, stores and identity. `import bi_components` needs no FastMCP; `import bi_components.mcp` without it says what to install.
+
 ## Keep artifacts and conversations { #store }
 
 An application that saves the dashboards of a model, and the conversations that wrote them, keeps both with `bi_components.store`: a base class each, `ArtifactStore` and `ConversationStore`, and their implementation in a folder.
@@ -257,7 +302,7 @@ conversations.save(conversation)
 | `Conversation` | `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. |
 | `ConversationStore` | `save(conversation)`, `get(id)`, `list()` (the most recent first), `delete(id)`. |
 
-In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`). A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods. The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`). A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
 
 ## Three examples, one engine
 

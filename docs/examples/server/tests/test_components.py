@@ -19,7 +19,8 @@ os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server  # noqa: E402
 from identity import DemoIdentity  # noqa: E402
-from stores import MemoryResultStore, artifact_store  # noqa: E402
+from bi_components import MemoryResultStore  # noqa: E402
+from stores import artifact_store  # noqa: E402
 
 
 class FakeEngine:

@@ -23,14 +23,13 @@ os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
 import bi_components  # noqa: E402
-from bi_components import FileSystemConversationStore, QueryError, restrict_filters  # noqa: E402
+from bi_components import FileSystemConversationStore, Limits, QueryError, answer_queries, restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from fastmcp import Client  # noqa: E402
 
 import agent as agent_module  # noqa: E402
 import playground  # noqa: E402
 import server  # noqa: E402
-import tools  # noqa: E402
 from conversations import CONVERSATIONS, CUBE_V2  # noqa: E402
 from demo_data import data_dates, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
@@ -500,12 +499,12 @@ class ApiTest(unittest.TestCase):
             with self.subTest(profile=nobody):
                 refused, _ = answer_batch(self.BATCH, nobody)
                 self.assertTrue(all("error" in answer for answer in refused.values()), refused)
-        too_many = {str(index): {} for index in range(tools.MAX_QUERIES + 1)}
+        too_many = {str(index): {} for index in range(Limits().max_queries + 1)}
         self.assertEqual(CLIENT.post("/api/queries", json={"profile": "global_hq", "queries": too_many}).status_code, 422)
         self.assertEqual(CLIENT.post("/api/queries", json={"queries": "select 1"}).status_code, 422)
 
     def test_the_page_and_run_queries_share_one_function(self):
-        with mock.patch.object(server, "answer_queries", wraps=tools.answer_queries) as shared:
+        with mock.patch.object(server, "answer_queries", wraps=answer_queries) as shared:
             answers, _ = answer_batch(self.BATCH, "global_hq")
         shared.assert_called_once()
         self.assertEqual(set(answers), set(self.BATCH))

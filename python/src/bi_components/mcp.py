@@ -1,0 +1,444 @@
+"""An MCP server whose answers are dashboards, with FastMCP: `pip install "bi-components[mcp]"`.
+
+    from bi_components.mcp import create_mcp_server
+
+    mcp = create_mcp_server(engine, artifacts=FileSystemArtifactStore("artifacts"),
+                            artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}")
+    app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # an ASGI app
+
+The tools, which `bi_components_reference` teaches to the model by these names:
+
+- `bi_components_reference` (the model): the tags, the measures and dimensions of the engine, the rules;
+- `query_data` (the model): a query of named measures, or one SELECT the engine checks; the model reads an extract
+  (`ToolLimits.extract_rows` rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The whole
+  result stays on the server, in a `ResultStore`;
+- `show_dashboard` (the model, and the interface of the MCP App): checks the HTML (`validate_dashboard`, frozen
+  figures only), then writes in it one entry of state per result it cites: the visual shows those figures, with no
+  query, now and when the conversation is reopened;
+- `run_queries` (the dashboards of Claude artifacts, not the model): the queries of a live dashboard, answered by
+  `answer_queries` with the `limits`;
+- `save_artifact` (the model, only when the person asks), with `artifacts`: keeps the HTML of a Claude artifact, a
+  new version of an artifact, and gives its address (`artifact_url`);
+
+and the `ui://` resource of the interface (`mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
+calls it. The engine is any object with `query(spec, rights)` and `capabilities` (an engine of this package; see
+`docs/examples/server/engines/`); with `check_select(sql)` and `select(sql)`, `query_data` also takes a SELECT.
+
+The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
+(`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
+"""
+
+from __future__ import annotations
+
+import datetime
+import hashlib
+import json
+import re
+from dataclasses import asdict, dataclass
+from typing import Annotated, Any, Callable, Iterable
+
+try:
+    from fastmcp import FastMCP
+    from fastmcp.apps import AppConfig, ResourceCSP
+    from fastmcp.tools.base import ToolResult
+    from mcp.types import TextContent, ToolAnnotations
+    from pydantic import Field
+except ImportError as error:  # pragma: no cover - the extra is not installed
+    raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
+
+from .batch import Limits, answer_queries
+from .mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
+from .state import cited_results, with_state, without_state
+from .store import ArtifactStore, MemoryResultStore, ResultStore, now
+from .validate import validate_dashboard
+
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS", "token_author", "result_id"]
+
+TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
+# The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
+MODEL_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "save_artifact")
+INSTRUCTIONS = (
+    "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
+    "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
+    "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
+)
+MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
+
+
+@dataclass(frozen=True)
+class ToolLimits(Limits):
+    """The `Limits` of `answer_queries` (`max_rows` also bounds a result of `query_data`), and those of the tools:
+
+    - `max_html`: the characters of the HTML given to show_dashboard and save_artifact;
+    - `max_shown`: the characters of a result of show_dashboard (its text and structuredContent, as JSON). Claude
+      shows no widget whose tool result is more than about 150,000;
+    - `max_state_bytes`: the characters of one result of query_data, which show_dashboard writes in the dashboard;
+    - `extract_rows`: the rows of a result the model reads."""
+
+    max_html: int = 200_000
+    max_shown: int = 120_000
+    max_state_bytes: int = 100_000
+    extract_rows: int = 20
+
+
+def token_author() -> str | None:
+    """Who calls the tool, from the OAuth token of the MCP session when the server checks one: its email, its
+    subject or its client; None without one."""
+    from fastmcp.server.dependencies import get_access_token
+
+    try:
+        token = get_access_token()
+    except Exception:  # noqa: BLE001 - no request, no authentication
+        return None
+    if token is None:
+        return None
+    claims = getattr(token, "claims", None) or {}
+    return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
+
+
+# --- the results of query_data ---
+#
+# The name of a result is a hash of its query, normalized: the same question gives the same name. The store keeps the
+# whole result, and the query. When the result is no longer kept (another instance, a restart), show_dashboard
+# computes it again from its query, with the rights of the caller: right for data that do not change while the server
+# runs. With live data, give a ResultStore that keeps the results as long as a conversation, shared by the instances.
+
+
+def _normalized(engine: Any, request: dict) -> dict:
+    """The query of query_data as the server runs it: a SELECT checked by the engine, or a query of named measures."""
+    if request.get("sql"):
+        if not hasattr(engine, "check_select"):
+            raise ValueError("This server answers named measures only: give measures, not sql.")
+        return {"sql": engine.check_select(request["sql"])}
+    spec = {"mode": "semantic", "metrics": list(request.get("measures") or [])}
+    for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
+        if request.get(name):
+            spec[key] = request[name]
+    sort = (request.get("sort") or "").split()
+    if sort:
+        spec["sort_by"] = sort[0]
+        spec["sort_ascending"] = len(sort) < 2 or sort[1].lower() != "desc"
+    return spec
+
+
+def result_id(spec: dict) -> str:
+    """The name of the result of a normalized query: `q_` and 8 hexadecimal digits of its hash."""
+    return "q_" + hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:8]
+
+
+def _column_type(value: Any) -> str:
+    if isinstance(value, bool) or value is None:
+        return "text"
+    if isinstance(value, (int, float)):
+        return "number"
+    return "date" if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else "text"
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, datetime.datetime) and value.time() == datetime.time():
+        return value.date().isoformat()
+    if isinstance(value, (datetime.date, datetime.datetime)):
+        return value.isoformat()
+    if hasattr(value, "__float__") and not isinstance(value, (int, float, bool)):
+        return float(value)
+    return value
+
+
+def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
+    """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
+    if "sql" in spec:
+        names, found = engine.select(spec["sql"])
+        rows = [dict(zip(names, (_plain(value) for value in row))) for row in found]
+        columns = [{"name": name, "type": _column_type(next((row[name] for row in rows if row[name] is not None), None))} for name in names]
+        meta: dict[str, Any] = {"certified": False}
+    else:
+        answer = engine.query(spec, rights)
+        rows, given = answer["rows"], answer["meta"]
+        keys = [*([given["time_col"]] if given.get("time_col") else []), *spec.get("dimensions", [])]
+        labels, formats = given.get("labels", {}), given.get("formats", {})
+        columns = [
+            *({"name": name, "type": "date" if name == given.get("time_col") else "text", **({"label": labels[name]} if name in labels else {})} for name in keys),
+            *({"name": name, "type": "number", **({"label": labels[name]} if name in labels else {}), **({"format": formats[name]} if name in formats else {})} for name in spec["metrics"]),
+        ]
+        meta = {"certified": True}
+    if len(rows) > limits.max_rows:
+        raise ValueError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
+    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": now(), "row_count": len(rows)}}
+    if len(json.dumps(entry, ensure_ascii=False)) > limits.max_state_bytes:
+        raise ValueError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
+    return entry
+
+
+def _totals(engine: Any, spec: dict, rights: Any) -> dict | None:
+    """The measures over the whole selection, as the engine computes them (an average basket is not a sum)."""
+    if "sql" in spec or not (spec.get("dimensions") or spec.get("date_granularity")):
+        return None
+    whole = {key: value for key, value in spec.items() if key not in ("dimensions", "date_granularity", "sort_by", "sort_ascending", "limit")}
+    rows = engine.query(whole, rights)["rows"]
+    return rows[0] if rows else None
+
+
+def _text(value: str) -> list[TextContent]:
+    return [TextContent(type="text", text=value)]
+
+
+def _refused(message: str) -> ToolResult:
+    return ToolResult(content=_text(message), is_error=True)
+
+
+def _problem_lines(problems: list[dict]) -> list[str]:
+    return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
+
+
+def _capabilities(engine: Any) -> dict:
+    value = engine.capabilities
+    value = value() if callable(value) else value
+    return value if isinstance(value, dict) else {}
+
+
+def create_mcp_server(
+    engine: Any,
+    *,
+    rights: Callable[[], Any] | None = None,
+    author: Callable[[], str | None] | None = token_author,
+    results: ResultStore | None = None,
+    artifacts: ArtifactStore | Callable[..., Any] | None = None,
+    artifact_url: Callable[[Any], str] | None = None,
+    script: str | None = None,
+    context: str = "",
+    limits: Limits | None = None,
+    tools: Iterable[str] | None = None,
+    name: str = "bi-components-dashboards",
+    version: str = "1.0.0",
+    instructions: str | None = INSTRUCTIONS,
+    **server_options: Any,
+) -> FastMCP:
+    """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
+
+    - `rights()`: the rights of whoever calls a tool (`{dimension: [allowed values]}`; None: every row), read at each
+      call: from the token of the session (`fastmcp.server.dependencies.get_access_token()`). None: every row.
+    - `author()`: who saves an artifact; the email or subject of the OAuth token by default (`token_author`).
+    - `results`: where the results of query_data are kept (a `ResultStore`); a `MemoryResultStore` by default.
+    - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function
+      `save(html, *, title, artifact_id, author)` that returns what was saved (its `id` and `version`) and raises
+      `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
+      None: no save_artifact.
+    - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
+      by default; your server's (`static_dir()`) to load it from your origin.
+    - `context`: what the model is told of the data, at the end of the reference.
+    - `limits`: `ToolLimits` (or the `Limits` of `answer_queries`), the defaults otherwise.
+    - `tools`: the tools to register, among `TOOLS` (all by default; save_artifact only with `artifacts`). The
+      resource comes with show_dashboard.
+    - `name`, `version`, `instructions` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
+    """
+    limits = limits if isinstance(limits, ToolLimits) else ToolLimits(**asdict(limits)) if limits else ToolLimits()
+    chosen = set(TOOLS if tools is None else tools)
+    unknown = chosen - set(TOOLS)
+    if unknown:
+        raise ValueError(f"Unknown tools: {', '.join(sorted(unknown))}. The tools are {', '.join(TOOLS)}.")
+    if artifacts is None:
+        if tools is not None and "save_artifact" in chosen:
+            raise ValueError("save_artifact needs artifacts: an ArtifactStore, or a function that saves one")
+        chosen.discard("save_artifact")
+    elif "save_artifact" in chosen and artifact_url is None:
+        raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
+    session_rights = rights or (lambda: None)
+    results = results if results is not None else MemoryResultStore()
+    script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
+    current = library_version()   # the version of the library of this package: script, unless given another
+    capabilities = _capabilities(engine)
+    measures = getattr(engine, "measures", None) or getattr(engine, "model", None)   # the file of measures, to check names
+    views = getattr(engine, "registry", None)
+    # What a refusal of query_data says of the data: the names the engine declares, and the tables its SQL may read
+    dictionary = capabilities.get("dictionary") or {}
+    measure_names = ", ".join(item["name"] for item in dictionary.get("measures", [])[:12])
+    tables = ", ".join((capabilities.get("views") or {}).get("tables", {})) or "no table"
+    save_tool = "save_artifact" if "save_artifact" in chosen else None
+
+    def stored(result: str) -> dict | None:
+        """The entry of a result: kept, or computed again from its query (see above)."""
+        entry = results.get(result)
+        if entry is None and results.spec(result) is not None:
+            entry = _compute(engine, results.spec(result), session_rights(), limits)
+            results.save(result, results.spec(result), entry)
+        return entry
+
+    mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
+    read_only = ToolAnnotations(readOnlyHint=True)
+
+    if "show_dashboard" in chosen:
+        @mcp.resource(
+            RESOURCE_URI, name="dashboard", title="Dashboard",
+            app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, versions=True)), prefers_border=False),
+        )
+        def dashboard_page() -> str:
+            """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
+            their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
+            return mcp_app_page(script, host_styles=False, version=current)
+
+    if "bi_components_reference" in chosen:
+        @mcp.tool(title="How to write a dashboard", annotations=read_only)
+        def bi_components_reference() -> str:
+            """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
+            dimensions of the data, what query_data may read, and the rules of the frame and of an artifact."""
+            return reference_text(_capabilities(engine), context=context, artifact=True, save_tool=save_tool)
+
+    if "query_data" in chosen:
+        @mcp.tool(title="Read figures", annotations=read_only)
+        def query_data(
+            measures: Annotated[list[str], Field(description="Named measures, as bi_components_reference lists them")] = [],  # noqa: B006
+            by: Annotated[list[str], Field(description="Dimensions, as bi_components_reference lists them")] = [],  # noqa: B006
+            time: Annotated[str | None, Field(description="day, week, month, quarter or year: one row per period (a column date)")] = None,
+            period: Annotated[list[str] | None, Field(description="[first day, last day], as YYYY-MM-DD")] = None,
+            filters: Annotated[dict[str, Any] | None, Field(description="{dimension: value or [values]}")] = None,
+            sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
+            limit: Annotated[int | None, Field(description="The number of rows")] = None,
+            sql: Annotated[str | None, Field(description="Instead of measures: one SELECT (DuckDB) on the tables bi_components_reference lists, for what the measures cannot say")] = None,
+        ) -> ToolResult:
+            """Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals,
+            the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
+            draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
+            request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
+            caller = session_rights()
+            try:
+                if sql and (measures or by or time or period or filters):
+                    raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
+                if not sql and not measures:
+                    raise ValueError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
+                spec = _normalized(engine, request)
+                entry = _compute(engine, spec, caller, limits)
+                whole = _totals(engine, spec, caller)
+            except ValueError as error:
+                return _refused(f"query_data refused: {str(error)[:500]}")
+            result = result_id(spec)
+            results.save(result, spec, entry)
+            extract = {
+                "id": result,
+                "columns": entry["columns"],
+                "row_count": len(entry["rows"]),
+                "rows": entry["rows"][:limits.extract_rows],
+                **({"totals": whole} if whole else {}),
+                "computed_at": entry["meta"]["computed_at"],
+            }
+            more = f" The extract holds the first {limits.extract_rows} of {len(entry['rows'])} rows." if len(entry["rows"]) > limits.extract_rows else ""
+            note = f'To draw it: show_dashboard with table="{result}", by and measure naming its columns.{more}'
+            return ToolResult(content=_text(f"{json.dumps(extract, ensure_ascii=False)}\n{note}"))
+
+    if "show_dashboard" in chosen:
+        @mcp.tool(
+            title="Show a dashboard", annotations=read_only,
+            app=AppConfig(resource_uri=RESOURCE_URI, visibility=["model", "app"]),
+        )
+        def show_dashboard(
+            html: Annotated[str, Field(description="The HTML of the dashboard: BI Components tags (call bi_components_reference first)")],
+            title: Annotated[str | None, Field(description="A short title")] = None,
+        ) -> ToolResult:
+            """Shows frozen figures in the conversation: every tag cites a result of query_data (table="q_..."), whose rows
+            the server keeps in the dashboard; no filter. A live dashboard (named measures, filters) is a Claude artifact,
+            not this tool. When it answers with errors, fix them and call it again."""
+            if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
+                return _refused(f"html must be the HTML of a dashboard, of at most {limits.max_html} characters.")
+            # Only the server writes the entries of state: any written in the HTML is removed, and said
+            written = without_state(html)
+            removed = written != html
+            checked = validate_dashboard(written, setup="sandbox", capabilities=_capabilities(engine), measures=measures, views=views, frozen_only=True, figures=True)
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
+            cited = cited_results(written)
+            entries: dict[str, dict] = {}
+            for result in cited:
+                try:
+                    entry = stored(result)
+                except ValueError as error:
+                    problems.append({"line": None, "message": f"{result}: {error}"})
+                    continue
+                if entry is None:
+                    problems.append({"line": None, "message": f'table="{result}" is not a result of query_data on this server: call query_data, then cite the name it gives.'})
+                else:
+                    entries[result] = entry
+            if not problems:
+                problems = result_problems(written, entries)
+            if problems:
+                live = any(problem.get("code") in ("not-frozen", "frozen-filter") for problem in problems)
+                hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
+                        "For a live dashboard (named measures, filters), write a Claude artifact instead.") if live else ""
+                return _refused("The dashboard was not shown. Fix these errors and call show_dashboard again:\n" + "\n".join(_problem_lines(problems)) + hint)
+            components = len(re.findall(r"<(score-card|[a-z]+-chart|data-table|bi-value)\b", written))
+            summary = f"Dashboard{f' {json.dumps(str(title)[:200])}' if title else ''} shown: {components} component{'' if components == 1 else 's'}, its figures are those of {', '.join(cited)}, kept in it."
+            if removed:
+                summary += " The entries of state written in the HTML were removed: only the server writes them."
+            # For the interface only: the model does not read the HTML again. The version of the library that checked
+            # it: the interface shows it with that version, even once the library has changed
+            shown = {"html": with_state(written, entries), "version": current}
+            size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
+            if size > limits.max_shown:
+                return _refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {limits.max_shown:,}, which a client does not show. "
+                                "Cite fewer results, or smaller ones: ask query_data for more aggregated figures (fewer dimensions, a coarser time, a limit).")
+            return ToolResult(content=_text(summary), structured_content=shown)
+
+    if "run_queries" in chosen:
+        @mcp.tool(title="Run the queries of a dashboard", annotations=read_only)
+        def run_queries(
+            queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
+        ) -> ToolResult:
+            """Called by the dashboards themselves (a Claude artifact), not by the model: to read figures, call
+            query_data. Answers each query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."""
+            caller = session_rights()
+            try:
+                answers = answer_queries(queries, lambda spec: engine.query(spec, caller), limits=limits)
+            except ValueError as error:
+                return _refused(str(error))
+            refused_count = sum(1 for answer in answers.values() if "error" in answer)
+            return ToolResult(
+                content=_text(f"{len(answers) - refused_count} queries answered, {refused_count} refused."),
+                structured_content={"answers": answers},
+            )
+
+    if "save_artifact" in chosen:
+        store = artifacts if isinstance(artifacts, ArtifactStore) or hasattr(artifacts, "save") else None
+        save = store.save if store is not None else artifacts
+
+        @mcp.tool(
+            title="Save an artifact in the application",
+            annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False),
+            app=AppConfig(visibility=["model"]),
+        )
+        def save_artifact(
+            title: Annotated[str, Field(description="The title of the artifact")],
+            html: Annotated[str, Field(description="The same HTML as the Claude artifact: its script line and its tags")],
+            artifact: Annotated[str | None, Field(description="The id of an artifact saved before, to save a new version of it")] = None,
+        ) -> ToolResult:
+            """Call only when the person asks to save the artifact in the application, with the same HTML as the Claude
+            artifact: a live dashboard (named measures, source-view, filters), no table="q_...". Saves a new artifact, or a
+            new version of `artifact`, and gives its address in the application: structuredContent { id, version, url }."""
+            title = str(title or "").strip()[:200]
+            if not title:
+                return _refused("save_artifact needs a title.")
+            if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
+                return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
+            written = without_state(html)
+            checked = validate_dashboard(written, setup="sandbox", capabilities=_capabilities(engine), measures=measures, views=views, figures=True)
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
+            if problems:
+                return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))
+            if store is not None:
+                try:
+                    known = artifact is None or store.get(artifact) is not None
+                except ValueError:  # not an id
+                    known = False
+                if not known:
+                    return _refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
+            try:
+                saved = save(written, title=title, author=author() if author else None, artifact_id=artifact)
+            except ValueError as error:
+                return _refused(f"The artifact was not saved: {str(error)[:1000]}")
+            url = artifact_url(saved)
+            # What each output of the dashboard simplifies (a chart drawn as text bars in Google Chat...): saved all
+            # the same, told to the model so that it can say so or choose another component
+            notes = _problem_lines([warning for warning in checked["warnings"] if warning.get("output")])
+            return ToolResult(
+                content=_text(f"Artifact {json.dumps(title)} saved, version {saved.version}: {url}"
+                              + ("\nOutputs:\n" + "\n".join(notes) if notes else "")),
+                structured_content={"id": saved.id, "version": saved.version, "url": url},
+            )
+
+    return mcp

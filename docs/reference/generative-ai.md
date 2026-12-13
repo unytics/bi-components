@@ -158,7 +158,7 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`tools.py`, on [FastMCP](mcp-server.md)) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp), wired in `tools.py`) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
 
 ``` python
 from agent import Agent   # docs/examples/server/agent.py

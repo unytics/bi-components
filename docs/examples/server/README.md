@@ -13,8 +13,8 @@ A model that answers with figures and dashboards, with every query checked by yo
 ![The playground: a model calls the tools of an MCP server; frozen figures in the thread, live dashboards in a panel, every query answered by the server with the rights of the viewer](https://unytics.io/bi-components/assets/diagrams/playground.svg)
 
 1. The model of the playground calls the **same tools as a model in Claude**: `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the conversations are recorded (`conversations.py`) and replayed through the same tools when the server starts.
-2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query, gathers them for 10 ms, and sends them to `POST api/queries` with the profile and the engine.
-3. The MCP tools and the API are two doors to one function, `answer_queries` in `tools.py`: the same caps (2,000 rows and 256 KB per answer, 100 queries per batch), the same errors. Every query is rebuilt from known names and read with the rights of the viewer; an empty list of allowed values means "access denied".
+2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
+3. The MCP tools and the API are two doors to one function, `answer_queries` of the package: the same caps (2,000 rows and 256 KB per answer, 100 queries per batch), the same errors. Every query is rebuilt from known names and read with the rights of the viewer; an empty list of allowed values means "access denied".
 
 ## Run it locally
 
@@ -50,9 +50,9 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | File | Role |
 |---|---|
 | `server.py` | The wiring: the block "Configuration", one line per part; `create_app()`; the routes |
-| `tools.py` | The MCP server: five tools, the `ui://` resource, `answer_queries()` |
+| `tools.py` | The MCP server: `create_mcp_server` of `bi_components.mcp`, wired |
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
-| `stores.py` | Results, dashboards, conversations |
+| `stores.py` | Dashboards, conversations |
 | `identity.py` | The viewer profiles, the rights of an MCP session |
 | `agent.py`, `system_prompt.md`, `conversations.py` | The loop of the model (at most 12 calls per question), its prompt, the recordings |
 | `playground.py`, `static/playground_ui.*` | The page of the playground and its interface |
@@ -70,7 +70,7 @@ Write a class with the same methods, instantiate it in the block "Configuration"
 | Piece | File | Methods to write |
 |---|---|---|
 | Engine | `engines/` | `query(spec, rights) -> {"rows", "meta"}` (a `ValueError` refuses), `capabilities`; `select(sql, rights)` to take SQL too |
-| Stores | `stores.py` | `save`, `get`, `spec`, `forget` (results); subclasses of `ArtifactStore`, `ConversationStore` |
+| Stores | `stores.py` | subclasses of `ResultStore` (`save`, `get`, `spec`), `ArtifactStore`, `ConversationStore` |
 | Identity | `identity.py` | `rights(profile)`, `session_rights()`, `author()`, from your session or token |
 | Model | `BIC_MODEL=module:function` | `ask(*, system, messages, tools) -> {"text", "tool_calls"}` |
 

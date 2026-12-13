@@ -1,7 +1,8 @@
 """The model of the playground (POST /api/ask): a question in, an answer out, written with the tools of the MCP server.
 
 The model of the playground calls the same tools as a model in Claude or ChatGPT, with the same descriptions and the
-same reference: bi_components_reference, query_data, show_dashboard and save_artifact (tools.py). There is no second
+same reference: bi_components_reference, query_data, show_dashboard and save_artifact (bi_components.mcp, wired in
+tools.py). There is no second
 set of tools. Each engine of the page gets its own server of tools (`mcp_server`, on that engine, with the rights of
 the viewer the page names), called through the in-memory client of FastMCP:
 
@@ -37,14 +38,13 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from bi_components import MemoryResultStore
+from bi_components.mcp import MODEL_TOOLS  # run_queries is for the dashboards themselves (a Claude artifact)
 from fastmcp import Client
 
 from engines.cube import CubeForTheTools
-from stores import MemoryResultStore
 from tools import mcp_server
 
-# The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact), not for the model
-MODEL_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "save_artifact")
 MAX_STEPS = 12            # calls to the model for one question
 MAX_QUESTION = 2_000
 MAX_HISTORY = 200         # messages: a question, the calls of the model and their results

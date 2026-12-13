@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastmcp.server.dependencies import get_access_token
+from bi_components.mcp import token_author
 
 NO_ACCESS = {"country": []}  # an empty list of allowed values means "access denied", never "no restriction"
 
@@ -57,14 +57,7 @@ class DemoIdentity:
 
     def author(self) -> str | None:
         """Who calls the tool, from the token of the session when the server checks one (OAuth); none here."""
-        try:
-            token = get_access_token()
-        except Exception:  # noqa: BLE001 - no request, no authentication
-            return None
-        if token is None:
-            return None
-        claims = getattr(token, "claims", None) or {}
-        return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
+        return token_author()
 
     def public_profiles(self) -> list[dict]:
         """What the page shows of each viewer: never their rules (they stay on the server). The Cube token of each is

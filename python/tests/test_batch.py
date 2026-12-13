@@ -1,4 +1,4 @@
-"""`answer_batch`, and the example of python/README.md run as it is written.
+"""`answer_batch`, `answer_queries` (its limits), and the example of python/README.md run as it is written.
 
     python3 -m unittest discover python/tests
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, answer_batch, compile_sql, restrict_filters, validate_spec  # noqa: E402
+from bi_components import Limits, QueryError, answer_batch, answer_queries, compile_sql, restrict_filters, validate_spec  # noqa: E402
 from bi_components.batch import plain  # noqa: E402
 
 TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"], "dimensions": ["region"]}
@@ -128,6 +128,50 @@ class AnswerBatchTest(unittest.TestCase):
         self.assertEqual(answer["meta"], {"until": "2026-01-31"})
         json.dumps(answer, allow_nan=False)  # what a browser accepts
         self.assertEqual(plain(Decimal("3")), 3.0)
+
+
+class AnswerQueriesTest(unittest.TestCase):
+    """The limits of a page: the rows and the size of each answer, the size of the batch, the number of queries."""
+
+    @staticmethod
+    def rows(count, width=1):
+        return lambda spec: {"rows": [{"label": "x" * width, "value": index} for index in range(count)], "meta": {"certified": True}}
+
+    def test_the_defaults(self):
+        self.assertEqual(Limits(), Limits(max_rows=2000, max_bytes=256 * 1024, max_batch_bytes=1024 * 1024, max_queries=100))
+
+    def test_each_answer_has_the_time_of_the_batch_to_the_second(self):
+        answers = answer_queries({"a": {}, "b": {}}, self.rows(2))
+        self.assertRegex(answers["a"]["meta"]["computed_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(answers["a"]["meta"]["computed_at"], answers["b"]["meta"]["computed_at"])
+        self.assertTrue(answers["a"]["meta"]["certified"])
+
+    def test_an_answer_of_too_many_rows_or_bytes_is_refused_and_not_the_others(self):
+        limits = Limits(max_rows=3, max_bytes=300)
+        self.assertIn("more than 3 rows", answer_queries({"a": {}}, self.rows(4), limits=limits)["a"]["error"])
+        self.assertEqual(len(answer_queries({"a": {}}, self.rows(3), limits=limits)["a"]["rows"]), 3)
+        self.assertIn("more than 0 KB", answer_queries({"a": {}}, self.rows(3, width=200), limits=limits)["a"]["error"])
+
+    def test_the_batch_past_its_size_is_refused_answer_by_answer(self):
+        one = len(json.dumps(answer_queries({"a": {}}, self.rows(10))["a"], ensure_ascii=False))
+        answers = answer_queries({"a": {}, "b": {}, "c": {}}, self.rows(10), limits=Limits(max_batch_bytes=2 * one + 10))
+        self.assertIn("rows", answers["a"])
+        self.assertIn("rows", answers["b"])
+        self.assertIn("answers of this batch are more than", answers["c"]["error"])
+
+    def test_a_batch_that_is_not_one_is_a_value_error(self):
+        for queries in ([], "no", {str(index): {} for index in range(4)}):
+            with self.subTest(queries=queries), self.assertRaises(ValueError):
+                answer_queries(queries, self.rows(1), limits=Limits(max_queries=3))
+
+    def test_a_refusal_stays_the_answer_of_its_query(self):
+        def resolve(spec):
+            if spec.get("metrics") == ["salary"]:
+                raise QueryError("Unknown metrics: salary")
+            return {"rows": [], "meta": {}}
+        answers = answer_queries({"a": {"metrics": ["salary"]}, "b": {}}, resolve)
+        self.assertEqual(answers["a"], {"error": "Unknown metrics: salary"})
+        self.assertEqual(answers["b"]["rows"], [])
 
 
 class GoalTest(unittest.TestCase):

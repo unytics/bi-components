@@ -1,4 +1,4 @@
-"""ArtifactStore and ConversationStore on the file system (`bi_components.store`): no network.
+"""ArtifactStore and ConversationStore on the file system, and MemoryResultStore (`bi_components.store`): no network.
 
     python3 -m unittest discover python/tests
 """
@@ -22,6 +22,8 @@ from bi_components import (  # noqa: E402
     ConversationStore,
     FileSystemArtifactStore,
     FileSystemConversationStore,
+    MemoryResultStore,
+    ResultStore,
 )
 from bi_components.mcp_app import library_version  # noqa: E402
 from bi_components.store import check_id  # noqa: E402
@@ -165,6 +167,26 @@ class ConversationStoreTest(Folder):
         self.assertEqual(check_id("outputs-commentary"), "outputs-commentary")
         with self.assertRaises(ValueError):
             check_id("Outputs")
+
+
+class MemoryResultStoreTest(unittest.TestCase):
+    def test_a_result_and_its_query_the_oldest_forgotten_first(self):
+        store = MemoryResultStore(size=2)
+        self.assertIsInstance(store, ResultStore)
+        for index in range(25):
+            store.save(f"q_{index:08x}", {"metrics": [str(index)]}, {"rows": [index]})
+        self.assertIsNone(store.get("q_00000000"))
+        self.assertEqual(store.get(f"q_{24:08x}"), {"rows": [24]})
+        # The queries are kept ten times longer, to compute a result again
+        self.assertEqual(store.spec(f"q_{5:08x}"), {"metrics": ["5"]})
+        self.assertIsNone(store.spec("q_00000000"))
+        self.assertEqual(store.forget(f"q_{24:08x}"), {"rows": [24]})
+        self.assertIsNone(store.get(f"q_{24:08x}"))
+        self.assertEqual(store.spec(f"q_{24:08x}"), {"metrics": ["24"]})
+
+    def test_another_storage_is_a_subclass(self):
+        with self.assertRaises(TypeError):
+            ResultStore()
 
 
 if __name__ == "__main__":

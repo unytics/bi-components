@@ -1,0 +1,218 @@
+"""bi_components.mcp: the MCP server of dashboards, through the in-memory client of FastMCP, on the engine of the
+package (a file of measures on DuckDB): its options (tools, limits, stores, rights, a save of one's own, tools of an
+application). The server of the example, wired with it: docs/examples/server/tests/test_mcp.py.
+
+    python3 -m unittest discover python/tests      # skipped without fastmcp and duckdb: pip install "bi-components[mcp]"
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent / "src"))
+
+from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, load_measures  # noqa: E402
+from bi_components.mcp_app import library_version  # noqa: E402
+
+try:
+    import duckdb
+    from fastmcp import Client
+
+    from bi_components.mcp import MODEL_TOOLS, TOOLS, ToolLimits, create_mcp_server, result_id
+except ImportError:  # pragma: no cover - the tests are skipped
+    duckdb = None
+
+DATA = ROOT / "docs" / "examples" / "data"
+CDN_HOST = f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
+ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components.js" defer></script>\n'
+            '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
+
+
+class Engine:
+    """The engine of the package, with the rights it was given recorded."""
+
+    def __init__(self):
+        connection = duckdb.connect(":memory:")
+        connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
+        self.engine = load_measures({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}).duckdb(connection)
+        self.model = self.engine.model
+        self.capabilities = self.engine.capabilities
+        self.rights = []
+
+    def query(self, spec, rights=None):
+        self.rights.append(rights)
+        return self.engine.query(spec, rights)
+
+
+def run(mcp, steps):
+    async def main():
+        async with Client(mcp) as client:
+            return await steps(client)
+    return asyncio.run(main())
+
+
+def call(mcp, name, arguments):
+    return run(mcp, lambda client: client.call_tool_mcp(name, arguments))
+
+
+@unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.engine = Engine()
+        self.artifacts = FileSystemArtifactStore(self.folder.name)
+
+    def server(self, **options):
+        options.setdefault("artifacts", self.artifacts)
+        options.setdefault("artifact_url", lambda saved: f"https://example.com/artifacts/{saved.id}")
+        return create_mcp_server(self.engine, **options)
+
+    def query(self, mcp, **arguments):
+        result = call(mcp, "query_data", arguments)
+        self.assertFalse(result.is_error, result.content[0].text)
+        return json.loads(result.content[0].text.split("\n")[0])
+
+    def test_the_tools_their_audience_and_the_resource(self):
+        mcp = self.server()
+        tools = {tool.name: tool.model_dump(by_alias=True, exclude_none=True) for tool in run(mcp, lambda client: client.list_tools())}
+        self.assertEqual(list(tools), list(TOOLS))
+        self.assertEqual(set(MODEL_TOOLS), set(TOOLS) - {"run_queries"})
+        self.assertEqual(tools["show_dashboard"]["_meta"]["ui"], {"resourceUri": "ui://bi-components/dashboard.html", "visibility": ["model", "app"]})
+        self.assertFalse(tools["save_artifact"]["annotations"]["readOnlyHint"])
+        self.assertEqual(mcp.name, "bi-components-dashboards")
+        # The interface loads the library of this version from jsDelivr, unless the server serves it (script=)
+        resource = run(mcp, lambda client: client.read_resource("ui://bi-components/dashboard.html"))[0]
+        self.assertIn(json.dumps(CDN_HOST), resource.text)
+        self.assertEqual(resource.meta["ui"]["csp"], {"resourceDomains": ["https://cdn.jsdelivr.net"]})
+
+    def test_tools_left_out_and_tools_of_the_application(self):
+        mcp = create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
+
+        @mcp.tool
+        def search_sources(text: str = "") -> str:
+            """A tool of the application."""
+            return f"found {text}"
+
+        names = [tool.name for tool in run(mcp, lambda client: client.list_tools())]
+        self.assertEqual(names, ["bi_components_reference", "run_queries", "search_sources"])
+        self.assertEqual(run(mcp, lambda client: client.list_resources()), [])
+        self.assertEqual(call(mcp, "search_sources", {"text": "co2"}).content[0].text, "found co2")
+        # Without save_artifact, the reference does not tell the model of it
+        self.assertNotIn("save_artifact", call(mcp, "bi_components_reference", {}).content[0].text)
+        # No artifacts: no save_artifact; asked for without them, or without their address, or unknown: refused
+        self.assertNotIn("save_artifact", [tool.name for tool in run(create_mcp_server(self.engine), lambda client: client.list_tools())])
+        with self.assertRaisesRegex(ValueError, "needs artifacts"):
+            create_mcp_server(self.engine, tools=["save_artifact"])
+        with self.assertRaisesRegex(ValueError, "artifact_url"):
+            create_mcp_server(self.engine, artifacts=self.artifacts)
+        with self.assertRaisesRegex(ValueError, "Unknown tools: query"):
+            create_mcp_server(self.engine, tools=["query"])
+
+    def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
+        caller = {"rights": {"country": ["France"]}}
+        mcp = self.server(rights=lambda: caller["rights"])
+        extract = self.query(mcp, measures=["revenue"], by=["country"])
+        self.assertEqual([row["country"] for row in extract["rows"]], ["France"])
+        caller["rights"] = {"country": ["Spain"]}
+        answers = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
+        self.assertEqual([row["country"] for row in answers["a"]["rows"]], ["Spain"])
+        self.assertEqual(self.engine.rights[-1], {"country": ["Spain"]})
+
+    def test_the_results_of_query_data_in_the_store_given_and_computed_again_when_forgotten(self):
+        results = MemoryResultStore()
+        mcp = self.server(results=results)
+        extract = self.query(mcp, measures=["revenue", "orders"], by=["country"], sort="revenue desc")
+        spec = {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
+        self.assertEqual(extract["id"], result_id(spec))
+        self.assertEqual(results.spec(extract["id"]), spec)
+        self.assertEqual(extract["totals"]["orders"], sum(row["orders"] for row in results.get(extract["id"])["rows"]))
+        kept = results.forget(extract["id"])
+        shown = call(mcp, "show_dashboard", {"html": f'<bar-chart table="{extract["id"]}" by="country" measure="revenue"></bar-chart>'})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        self.assertEqual(results.get(extract["id"])["rows"], kept["rows"])
+        self.assertEqual(shown.structured_content["version"], library_version())
+        # An engine with no select answers named measures only
+        refused = call(mcp, "query_data", {"sql": "select 1"})
+        self.assertTrue(refused.is_error)
+        self.assertIn("named measures only", refused.content[0].text)
+
+    def test_the_limits(self):
+        self.assertEqual(ToolLimits(), ToolLimits(**{**vars(Limits()), "max_html": 200_000, "max_shown": 120_000, "max_state_bytes": 100_000, "extract_rows": 20}))
+        mcp = self.server(limits=ToolLimits(max_rows=4, extract_rows=2, max_shown=500, max_html=100, max_queries=2))
+        refused = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})
+        self.assertTrue(refused.is_error)
+        self.assertIn("more than 4 rows", refused.content[0].text)
+        extract = self.query(mcp, measures=["revenue"], by=["channel"])
+        self.assertEqual(len(extract["rows"]), 2)
+        shown = call(mcp, "show_dashboard", {"html": f'<data-table table="{extract["id"]}" by="channel" measure="revenue"></data-table>'})
+        self.assertTrue(shown.is_error)
+        self.assertIn("more than 500, which a client does not show", shown.content[0].text)
+        self.assertIn("at most 100 characters", call(mcp, "save_artifact", {"title": "A", "html": ARTIFACT}).content[0].text)
+        batch = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}})
+        self.assertIn("more than 4 rows", batch.structured_content["answers"]["a"]["error"])
+        too_many = call(mcp, "run_queries", {"queries": {str(index): {"mode": "semantic", "metrics": ["revenue"]} for index in range(3)}})
+        self.assertTrue(too_many.is_error)
+        self.assertIn("at most 2 queries", too_many.content[0].text)
+        # The Limits of answer_queries are enough
+        small = self.server(limits=Limits(max_bytes=100))
+        answer = call(small, "run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]["a"]
+        self.assertIn("more than 0 KB", answer["error"])
+
+    def test_save_artifact_in_an_artifact_store_with_its_author(self):
+        mcp = self.server(author=lambda: "ada@example.com")
+        saved = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT})
+        self.assertFalse(saved.is_error, saved.content[0].text)
+        content = saved.structured_content
+        self.assertEqual(content, {"id": content["id"], "version": 1, "url": f"https://example.com/artifacts/{content['id']}"})
+        self.assertEqual(saved.content[0].text, f'Artifact "Countries" saved, version 1: {content["url"]}')
+        self.assertEqual(self.artifacts.get(content["id"]).author, "ada@example.com")
+        again = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": content["id"]}).structured_content
+        self.assertEqual(again["version"], 2)
+        unknown = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "../outside"})
+        self.assertIn("leave artifact out", unknown.content[0].text)
+
+    def test_save_artifact_with_a_save_of_the_application(self):
+        class Proposed:
+            id, version = "countries", 3
+
+        proposals = []
+
+        def propose(html, *, title, artifact_id, author):
+            if "Draft" in title:
+                raise ValueError("A draft is not proposed: give the final title.")
+            proposals.append((title, artifact_id, author))
+            return Proposed()
+
+        mcp = self.server(artifacts=propose, artifact_url=lambda saved: f"https://github.com/example/pulls/{saved.version}", author=None)
+        saved = call(mcp, "save_artifact", {"title": "Countries", "html": ARTIFACT, "artifact": "countries"})
+        self.assertEqual(saved.structured_content, {"id": "countries", "version": 3, "url": "https://github.com/example/pulls/3"})
+        self.assertEqual(proposals, [("Countries", "countries", None)])
+        refused = call(mcp, "save_artifact", {"title": "Draft", "html": ARTIFACT})
+        self.assertTrue(refused.is_error)
+        self.assertEqual(refused.content[0].text, "The artifact was not saved: A draft is not proposed: give the final title.")
+        # The checks of the dashboard come first
+        wrong = call(mcp, "save_artifact", {"title": "Countries", "html": '<bar-chart measure="profit" by="country"></bar-chart>'})
+        self.assertIn("was not saved. Fix these errors", wrong.content[0].text)
+        self.assertEqual(len(proposals), 1)
+
+
+class OptionalTest(unittest.TestCase):
+    def test_the_package_imports_without_fastmcp_and_says_how_to_install_it(self):
+        script = ("import sys; sys.modules['fastmcp'] = None\n"
+                  "import bi_components\n"
+                  "try:\n    import bi_components.mcp\nexcept ImportError as error:\n    print(error)\n")
+        result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, cwd=HERE.parent / "src", check=True)
+        self.assertIn('pip install "bi-components[mcp]"', result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

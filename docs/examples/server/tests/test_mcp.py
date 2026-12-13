@@ -1,6 +1,7 @@
-"""The MCP server of the example, through the in-memory client of FastMCP: the tools and their _meta.ui, the resource
-and its policy, query_data, show_dashboard with the entries of state (frozen figures only), run_queries,
-save_artifact and the page of a saved artifact (a Host), the data moved to end yesterday.
+"""The MCP server of the example (bi_components.mcp, wired by tools.py), through the in-memory client of FastMCP: the
+tools and their _meta.ui, the resource and its policy, query_data, show_dashboard with the entries of state (frozen
+figures only), run_queries, save_artifact and the page of a saved artifact (a Host), the data moved to end yesterday.
+The options of bi_components.mcp (tools, limits, stores, a save of one's own): python/tests/test_mcp.py.
 
     pytest docs/examples/server          # from the root of the repository, with requirements.txt installed
 """
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from bi_components.mcp import ToolLimits
 from bi_components.mcp_app import library_version
 from fastmcp import Client
 
@@ -24,7 +26,6 @@ os.environ["DEMO_TODAY"] = "2026-12-01"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import demo_data  # noqa: E402
 import server  # noqa: E402
-import tools  # noqa: E402
 
 URI = "ui://bi-components/dashboard.html"
 
@@ -295,20 +296,11 @@ def test_run_queries_answers_as_structured_content_with_a_short_text():
     assert result.content[0].text == "1 queries answered, 0 refused."
 
 
-def test_run_queries_refuses_an_answer_too_large_and_a_batch_too_large(monkeypatch):
+def test_run_queries_refuses_an_answer_too_large():
+    # The limits of bi_components.mcp, with their defaults (python/tests/test_mcp.py tests the others)
     by_day = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"], "date_granularity": "day", "limit": 2001}
     result = call("run_queries", {"queries": {"days": by_day}})
     assert "more than 2000 rows" in result.structured_content["answers"]["days"]["error"]
-    monkeypatch.setattr(tools, "MAX_BYTES", 600)
-    result = call("run_queries", {"queries": {"pairs": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"]}}})
-    assert "more than 0 KB" in result.structured_content["answers"]["pairs"]["error"]
-    monkeypatch.setattr(tools, "MAX_BYTES", 256 * 1024)
-    queries = {name: {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "category"]} for name in ("a", "b")}
-    weight = len(json.dumps(call("run_queries", {"queries": {"a": queries["a"]}}).structured_content["answers"]["a"], ensure_ascii=False))
-    monkeypatch.setattr(tools, "MAX_BATCH_BYTES", weight + 100)  # room for one answer, not two
-    answers = call("run_queries", {"queries": queries}).structured_content["answers"]
-    assert "rows" in answers["a"]
-    assert f"answers of this batch are more than {(weight + 100) // 1024} KB" in answers["b"]["error"]
 
 
 def test_the_reference_says_how_to_write_a_live_dashboard_in_a_claude_artifact():
@@ -482,21 +474,8 @@ def test_the_data_end_yesterday_whatever_the_day():
     assert server.last_day == "2026-11-30"
 
 
-def test_show_dashboard_refuses_a_result_a_client_would_not_show(monkeypatch):
-    name, _ = query(measures=["revenue", "orders"], by=["country", "channel"], time="day", period=["2026-09-01", "2026-11-30"])
-    html = f'<data-table table="{name}" by="country, channel, date" measure="revenue, orders"></data-table>'
-    shown = call("show_dashboard", {"html": html})
-    assert not shown.is_error, shown.content[0].text
-    size = len(json.dumps({"content": [{"type": "text", "text": shown.content[0].text}], "structuredContent": shown.structured_content}, ensure_ascii=False))
-    assert 30_000 < size <= tools.MAX_SHOWN
-    monkeypatch.setattr(tools, "MAX_SHOWN", size - 1)
-    refused = call("show_dashboard", {"html": html})
-    assert refused.is_error and refused.structured_content is None
-    assert f"more than {size - 1:,}" in refused.content[0].text and "Cite fewer results" in refused.content[0].text
-
-
 def test_a_result_of_query_data_fits_in_a_result_of_show_dashboard():
     # Any one result fits under the cap, with room for its HTML
-    assert tools.MAX_STATE_BYTES < tools.MAX_SHOWN
+    assert ToolLimits().max_state_bytes < ToolLimits().max_shown
     refused = call("query_data", {"sql": "select * from orders where date >= '2026-03-01'"})
     assert refused.is_error and "more than 100,000 characters" in refused.content[0].text

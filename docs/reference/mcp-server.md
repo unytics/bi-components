@@ -4,11 +4,11 @@ The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds th
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a [Claude artifact](claude-artifacts.md) that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
-This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of [A model in your app](../guides/model-in-your-app.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com), on the modules of the [Python package](../guides/in-your-app.md); the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`). A dashboard is the same HTML wherever it is shown; what changes is who loads the library and who answers the queries: [Who loads what](../components.md#who-loads-what-who-runs-the-queries).
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of [A model in your app](../guides/model-in-your-app.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com): the [Python package](python.md#mcp) has it, `create_mcp_server(engine, ...)` of `bi_components.mcp`, and the tools of your application go next to them; the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`). A dashboard is the same HTML wherever it is shown; what changes is who loads the library and who answers the queries: [Who loads what](../components.md#who-loads-what-who-runs-the-queries).
 
 ## How it works
 
-The server has five tools, one resource, and two routes of its own:
+The server has five tools, one resource, and two routes of its own. The limits below are the defaults of `ToolLimits`, an option of `create_mcp_server`:
 
 | | For | Does |
 |---|---|---|
@@ -78,7 +78,7 @@ Another chat can follow the same model: one frame per visual, its figures writte
 
 ## Run the example
 
-[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `tools.py` (the five tools and the resource), wired in `server.py`, where the engine, the stores and the identity are each one line to change. It runs on the sample orders of the documentation, the same data as the playground: 3,836 orders in five countries, with a table `countries` for joins. The file (`docs/examples/data/orders.csv`) ends on 30 November 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`demo_data.py`): a relative period, `this_month` or `30d`, always has data. Named measures: `revenue`, `net_revenue`, `orders`, `units`, `avg_order_value`, `discount_rate`, on `country`, `channel` and `category`. No key is needed to run it.
+[`docs/examples/server/`](https://github.com/unytics/bi-components/tree/main/docs/examples/server) is the server, with FastMCP, FastAPI and DuckDB; the same app serves the [playground](https://unytics.io/bi-components/examples/playground/). The MCP part is `create_mcp_server` of the package, wired by `tools.py` on the engine, the stores and the identity of `server.py`, where the engine, the stores and the identity are each one line to change. It runs on the sample orders of the documentation, the same data as the playground: 3,836 orders in five countries, with a table `countries` for joins. The file (`docs/examples/data/orders.csv`) ends on 30 November 2026; when it starts, the server moves every date by the same number of whole days so that the last one is yesterday (`demo_data.py`): a relative period, `this_month` or `30d`, always has data. Named measures: `revenue`, `net_revenue`, `orders`, `units`, `avg_order_value`, `discount_rate`, on `country`, `channel` and `category`. No key is needed to run it.
 
 **Try it online.** The server runs at this address, over streamable HTTP, read-only, with no authentication:
 
@@ -97,9 +97,9 @@ app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
 ```
 
-The parts that come from the package: `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `validate_spec`, `check_view`, `answer_batch` and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
+The parts that come from the package: `bi_components.mcp` (the tools, the resource, their limits: [An MCP server](python.md#mcp)), on `bi_components.mcp_app` (the page of the interface, its origins, the reference), `bi_components.state` (the entries of state), `validate_dashboard`, `answer_queries`, `MemoryResultStore`, and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
 
-??? example "`tools.py`: the MCP server"
+??? example "`tools.py`: the MCP server, wired"
 
     ```python title="tools.py"
     --8<-- "docs/examples/server/tools.py"
