@@ -28,6 +28,9 @@ export function embedDashboard(container, options = {}) {
 // no unsafe function). `validateTableSpec(spec, { sales: ['date', 'revenue'] })` also refuses any other table
 // or column, for an engine that runs the expressions as they are.
 export { restrictFilters, validateTableSpec };
+// resolveQuery on an endpoint of yours, one request per query (each component draws when its answer arrives):
+// embedDashboard(container, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) })
+export { httpResolver } from './connectors/http-resolver.js';
 // The selection in the address of the Host page, so a view can be shared as a link:
 // embedDashboard(container, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState }).
 export { readUrlState, writeUrlState } from './url_state.js';

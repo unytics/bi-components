@@ -424,6 +424,7 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     script = client.get("/mcp/artifact.js")
     assert script.status_code == 200 and "javascript" in script.headers["content-type"]
     assert "from './static/bi-components-host.js'" in script.text and "embedDashboard(" in script.text
+    assert "httpResolver(data.queries)" in script.text and "setTimeout" not in script.text   # one request per query
     assert client.get("/mcp/static/bi-components-host.js").status_code == 200
     # Versions
     call("save_artifact", {"title": "Countries, v2", "html": ARTIFACT, "artifact": saved["id"]})

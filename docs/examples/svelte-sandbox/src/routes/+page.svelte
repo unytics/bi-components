@@ -10,7 +10,7 @@
   const QUERIES_URL = `${resolve('/')}../playground/api/queries`;
 
   let profile = $state('global_hq');
-  // The function reads the viewer when a batch leaves: the frame is never created again for a new viewer
+  // The function reads the viewer when a query leaves: the frame is never created again for a new viewer
   const resolveQuery = createResolveQuery(QUERIES_URL, () => ({ profile }));
 
   // The dashboard embedDashboard returns: setState, load, print...

@@ -46,7 +46,7 @@
   <div id="sandbox"></div>  <!-- embedDashboard creates <iframe sandbox="allow-scripts"> in it -->
 
   <script type="module">
-    import { embedDashboard } from '../../dist/bi-components-host.js';  // built by `npm run build`
+    import { embedDashboard, httpResolver } from '../../dist/bi-components-host.js';  // built by `npm run build`
 
     // The FastAPI server of the playground, which on unytics.io shares this page's address. Locally, the page and
     // the server run on two ports: ?api=http://127.0.0.1:8001/api/queries (and CORS_ORIGINS=http://127.0.0.1:8000
@@ -55,41 +55,11 @@
     const QUERIES_URL = local || '../playground/api/queries';
     const profile = document.getElementById('profile');
 
-    // The queries of one render leave together, in one POST, with who is looking:
-    //   POST { profile, queries: { id: query } }  ->  { answers: { id: { rows, meta } | { error } } }
-    // A real application identifies the viewer from its session instead (its cookies go with each request).
-    let pending = [];
-    async function send() {
-      const batch = pending;
-      pending = [];
-      try {
-        const response = await fetch(QUERIES_URL, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ profile: profile.value, queries: Object.fromEntries(batch.map((item, index) => [index, item.spec])) }),
-        });
-        const { answers, detail } = await response.json();
-        batch.forEach((item, index) => {
-          const answer = answers?.[index];
-          if (answer && !answer.error) {
-            item.resolve(answer);
-          } else {
-            item.reject(new Error(answer?.error || detail || `The server answered ${response.status}`));
-          }
-        });
-      } catch (error) {
-        batch.forEach((item) => item.reject(error));
-      }
-    }
     // --8<-- [start:resolve] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md)
-    function resolveQuery(spec) {
-      return new Promise((resolve, reject) => {
-        pending.push({ spec, resolve, reject });
-        if (pending.length === 1) {
-          setTimeout(send, 10);
-        }
-      });
-    }
+    // One request per query, with who is looking: each component draws as soon as its own answer arrives.
+    //   POST { profile, queries: { q: query } }  ->  { answers: { q: { rows, meta } | { error } } }
+    // A real application identifies the viewer from its session instead (its cookies go with each request).
+    const resolveQuery = httpResolver(QUERIES_URL, { body: () => ({ profile: profile.value }) });
     // --8<-- [end:resolve]
 
     // The frame loads the bi-components.js next to the file imported above

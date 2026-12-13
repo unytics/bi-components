@@ -50,7 +50,7 @@ if (!API_URL) {
   }
 }
 
-// The batches the server received: { profile, queries }
+// The requests the server received: { profile, queries }
 const batches = [];
 const server = http.createServer(async (request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');
@@ -182,8 +182,8 @@ if (APPS.includes('svelte-sandbox') && API_URL) {
     assert.match(await text(frame, 'score-card[measure="revenue"]'), /€/);
     assert.deepEqual([...await labels(frame, 'bar-chart')].sort(), COUNTRIES);
     assert.ok(batches.length > 0 && batches.every((batch) => batch.profile === 'global_hq'), 'the queries reached the server, for Global HQ');
-    // A render is a few batches, not one request per query
-    assert.ok(batches.length < batches.reduce((sum, batch) => sum + Object.keys(batch.queries).length, 0));
+    // One request per query (httpResolver): each component draws as soon as its own answer arrives
+    assert.ok(batches.every((batch) => Object.keys(batch.queries).length === 1));
 
     // Another viewer: the server applies their countries
     batches.length = 0;

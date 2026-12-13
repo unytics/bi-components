@@ -7,11 +7,13 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Added
 
 - `bi_components.static_dir()`: the folder of the JavaScript library the Python package carries, at exactly its version (`dist/` when the package is used from a clone, not built). Mount it in FastAPI, `app.mount("/bi", StaticFiles(directory=static_dir()))`, and pages load `/bi/bi-components.js` from your own origin. See [Serve the library from your server](https://unytics.io/bi-components/reference/python/#static-dir).
+- `httpResolver(url, { headers, body })` of `bi-components-host.js`: a `resolveQuery` for `embedDashboard` that posts each query to your endpoint, alone, in the format `answer_batch` answers, and throws its error. See [httpResolver](https://unytics.io/bi-components/reference/embed-dashboard/#httpresolver).
 - `ArtifactStore.save` records `library_version`, the version of the library of the package, in the metadata of each version, unless the caller gives one.
 
 ### Changed
 
 - The example server (the MCP App, the page of a saved artifact, the playground) and the Open WebUI example serve the library from the Python package (`static_dir()`), from their own origin: the playground no longer loads the build of the main branch from the site, and `BI_COMPONENTS_URL` and `STATIC_DIR` are gone. Two cases still load jsDelivr: a result of `show_dashboard` written with another version (`mcp_app_page(..., version=...)`), and an artifact saved in Claude (`artifact_script()`).
+- The playground, the page of a saved artifact, the FastAPI, React, Vue and Svelte sandboxes and the Open WebUI example send one request per query (`httpResolver`), no longer a batch every 10 ms: each component draws as soon as its answer arrives. The servers are unchanged (`answer_batch` answers a list of one). `<source-api>` and Streamlit still batch.
 
 ## 1.16.0 (2026-12-13)
 

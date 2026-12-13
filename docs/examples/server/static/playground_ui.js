@@ -13,9 +13,10 @@
 // links too, and layout.css and Inter in every frame.
 //
 // Served by docs/examples/server (playground.py). It talks to the server through two functions:
-//   - `send(batch)`: the queries of the panel still waiting for an answer, `{ seq, profile, engine, queries: { id: query } }`
-//   - `settle(inst, answers)`: their answers, `{ id: { rows, meta } | { error } }`
-// `startHttp` plugs them on plain HTTP: GET api/config once, POST api/queries for each batch, POST api/ask for a
+//   - `send(request)`: one query of the panel, as soon as its component asks it, `{ profile, engine, queries: { id: query } }`
+//   - `settle(inst, answers)`: its answer, `{ id: { rows, meta } | { error } }`
+// `startHttp` plugs them on plain HTTP: GET api/config once, POST api/queries for each query (each component draws
+// as soon as its own answer arrives: a fast score card never waits for a slow table), POST api/ask for a
 // question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...).
 //
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
@@ -28,7 +29,6 @@ const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
 
 // What every dashboard gets besides BI Components, layout.css and Inter (`resources` of embedDashboard)
 const RESOURCES = __RESOURCES__;
-const COALESCING_WINDOW_MS = 10;
 // What a tag of a visual of the conversation that cites no result shows: a visual asks nothing (as src/mcp_app.js)
 const FROZEN = 'A visual of the conversation shows the results of query_data only (table="q_..."): ask for a live dashboard.';
 
@@ -212,13 +212,13 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
   const openingRange = (html, engine) => (hasDefaultPeriod(html) ? null : rangeOf(engine));
 
   const inst = {
-    root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), timer: null, toast: null,
-    batchSeq: 0, rpcSeq: 0, liveSeq: 0, asking: false, loaded: null, visuals: [], views: {},
+    root, data, send, ask, unsettledSpecs: new Map(), inFlight: new Map(), toast: null,
+    rpcSeq: 0, liveSeq: 0, asking: false, loaded: null, visuals: [], views: {},
     ui: {
       conversation: opened,
       shown: {},                      // conversation id -> { id, version } of the dashboard in the panel (the last one by default)
       view: "preview",
-      profile: data.profiles[0].id,   // who is looking: sent with every batch, applied by Python
+      profile: data.profiles[0].id,   // who is looking: sent with every query, applied by Python
       engine: engineOf(opened) || data.engines?.[0]?.id,  // which engine answers: the file of measures, MetricFlow, Cube...
       theme: "light",
     },
@@ -260,7 +260,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: rangeOf(inst.ui.engine), theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },
-    // One round trip answers many queries: they are gathered, then sent together.
+    // One request per query: each component draws as soon as its own answer arrives
     resolveQuery(spec) {
       // Checked by embedDashboard (sanitizeSpec) like any other, then asked to Cube from this page
       if (viaCube()) { return askCube(spec); }
@@ -272,17 +272,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       const rpcId = `r${++inst.rpcSeq}`;
       const answer = new Promise((resolve, reject) => inst.inFlight.set(rpcId, { resolve, reject }));
       inst.unsettledSpecs.set(rpcId, payload);
-      // Fixed window, never restarted by a new query: charts (t = 0) and batched score cards (t = 4 ms)
-      // leave in the same batch. The batch holds every query still waiting, not only the new ones,
-      // so nothing is lost when a server drops a request to serve a newer one.
-      if (!inst.timer) {
-        inst.timer = setTimeout(() => {
-          inst.timer = null;
-          if (inst.unsettledSpecs.size > 0) {
-            inst.send({ seq: ++inst.batchSeq, profile: inst.ui.profile, engine: inst.ui.engine, queries: Object.fromEntries(inst.unsettledSpecs) });
-          }
-        }, COALESCING_WINDOW_MS);
-      }
+      inst.send({ profile: inst.ui.profile, engine: inst.ui.engine, queries: { [rpcId]: payload } });
       return answer;
     },
   });
@@ -319,7 +309,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       <span class="pg-account-text"><b>${escapeHtml(profile().name)}</b><small>${escapeHtml(profile().description)}</small></span>${icon("chevrons")}`;
   }
 
-  // What answered the last batch, in the note at the bottom of the menu
+  // What answered the last query, in the note at the bottom of the menu
   const BATCH_ENGINES = { "MetricFlow": "MetricFlow and DuckDB", "dbt Semantic Layer": "the dbt Semantic Layer" };
 
   function renderMenu() {
@@ -340,7 +330,7 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
       <div class="pg-menu-note">${viaCube()
         ? "Each query of the dashboard is checked by this page, then sent to Cube with the token of the viewer: the dashboard never sees it."
         : batch
-        ? `Last batch: ${batch.total} ${batch.total === 1 ? "query" : "queries"} answered in one round trip, ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}.`
+        ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}. Each query is its own request: every component draws as soon as its answer arrives.`
         : "No query yet."}</div>`;
   }
 
@@ -692,18 +682,16 @@ function settle(inst, answers) {
 function destroy(inst) {
   inst.dashboard.destroy();
   inst.visuals.forEach((visual) => visual.destroy());
-  clearTimeout(inst.timer);
   inst.root.removeEventListener("click", inst.onClick);
   document.removeEventListener("keydown", inst.onKey);
   inst.root.replaceChildren();
 }
 
 // ---------------------------------------------------------------- plain HTTP
-// GET <api>/config once, then POST <api>/queries for each batch of the panel, POST <api>/ask for each question.
+// GET <api>/config once, then POST <api>/queries for each query of the panel, POST <api>/ask for each question.
 export async function startHttp(root, { api = "api" } = {}) {
   const config = await fetch(`${api}/config`);
   if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
-  const asked = new Set();  // queries already on their way: a batch repeats every query still waiting
   // A question to the connected model: the server runs the loop of agent.py, the model calling the MCP tools
   const ask = async (body) => {
     const response = await fetch(`${api}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -720,18 +708,15 @@ export async function startHttp(root, { api = "api" } = {}) {
     if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
     return response.json();
   };
-  const inst = create(root, { ...await config.json(), last_batch: null }, async (batch) => {
-    const queries = Object.fromEntries(Object.entries(batch.queries).filter(([rpcId]) => !asked.has(rpcId)));
-    const ids = Object.keys(queries);
-    if (ids.length === 0) { return; }
-    ids.forEach((rpcId) => asked.add(rpcId));
+  const inst = create(root, { ...await config.json(), last_batch: null }, async (request) => {
+    const ids = Object.keys(request.queries);
     try {
       const response = await fetch(`${api}/queries`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ profile: batch.profile, engine: batch.engine, queries }),
+        body: JSON.stringify(request),
       });
-      if (!response.ok) { throw new Error(`The server refused the queries (HTTP ${response.status})`); }
+      if (!response.ok) { throw new Error(`The server refused the query (HTTP ${response.status})`); }
       const body = await response.json();
       settle(inst, body.answers);
       inst.data = { ...inst.data, last_batch: body.last_batch };
@@ -739,9 +724,6 @@ export async function startHttp(root, { api = "api" } = {}) {
     }
     catch (error) {
       settle(inst, Object.fromEntries(ids.map((rpcId) => [rpcId, { error: error.message }])));
-    }
-    finally {
-      ids.forEach((rpcId) => asked.delete(rpcId));
     }
   }, ask, loadArtifact, loadReference);
   return () => destroy(inst);

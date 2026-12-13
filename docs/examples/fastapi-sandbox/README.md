@@ -13,7 +13,7 @@ A model writes the dashboard, your backend decides what each viewer sees. The gu
 ![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
 
 1. The page fetches `../data/dashboard.html` and gives it to `embedDashboard`, in a frame with no network.
-2. The frame asks for measures by name. `resolveQuery` sends the queries of one render in one `POST`, with the profile.
+2. The frame asks for measures by name. `resolveQuery` (`httpResolver` of the library) sends each query in its own `POST`, with the profile: each component draws as soon as its answer arrives.
 3. The server of the playground answers `api/queries` on DuckDB, after the row-level security of the profile. In a real app it reads the viewer from the session.
 
 ## Run it locally

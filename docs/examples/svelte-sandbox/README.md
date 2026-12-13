@@ -13,7 +13,7 @@ A model or another user writes the dashboard; your app shows it without trusting
 ![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
 
 1. An [attachment](https://svelte.dev/docs/svelte/@attach) (`{@attach sandbox}`) creates the frame when its `<div>` enters the page and destroys it when it leaves. The module of the Host is imported there, in the browser.
-2. `resolveQuery` (`src/lib/queries.js`) sends the queries of one render in one `POST`, with the viewer it reads when the batch leaves: another viewer never creates the frame again.
+2. `resolveQuery` (`src/lib/queries.js`, `httpResolver` of the library) sends each query in its own `POST`, with the viewer it reads when the query leaves: each component draws as soon as its answer arrives, and another viewer never creates the frame again.
 3. `$effect` calls `dashboard.setState`, and the dashboard asks again. The server applies the row-level security of the viewer; in a real app it reads the viewer from the session.
 
 ## Run it locally

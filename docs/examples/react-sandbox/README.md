@@ -13,7 +13,7 @@ A model or another user writes the dashboard; your app shows it without trusting
 ![The sandbox setup: the dashboard runs in a frame without network, the Host checks each query and your server answers](https://unytics.io/bi-components/assets/diagrams/sandbox.svg)
 
 1. `SandboxedDashboard` puts `data/dashboard.html` in a frame with no network and no access to the app.
-2. The frame asks for measures by name. The Host checks each query, then `resolveQuery` (`src/queries.js`) sends the queries of one render in one `POST`, with the viewer.
+2. The frame asks for measures by name. The Host checks each query, then `resolveQuery` (`src/queries.js`, `httpResolver` of the library) sends each query in its own `POST`, with the viewer: each component draws as soon as its answer arrives.
 3. The server of the playground answers `POST api/queries` on DuckDB, after the row-level security of the viewer. In a real app it reads the viewer from the session.
 
 ## Run it locally

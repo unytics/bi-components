@@ -112,7 +112,7 @@ One endpoint of yours, one `POST` per render. Behind it, any engine: a file of m
 
 === "Sandbox"
 
-    The queries of one render leave together, in one `POST` (`send`, in the same file).
+    One `POST` per query (`httpResolver`): each component draws as soon as its own answer arrives.
 
     ``` js title="fastapi-sandbox/index.html"
     --8<-- "docs/examples/fastapi-sandbox/index.html:resolve"

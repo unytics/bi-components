@@ -118,8 +118,10 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn('embedDashboard(root.querySelector(".bic-host-root"), {', js)  # the library creates the sandboxed frame
         self.assertNotIn("createElement(\"iframe\")", js)
         self.assertNotIn("allowTableMode", js)  # table mode is refused by the server (semantic queries only)
-        self.assertIn("COALESCING_WINDOW_MS = 10", js)
-        self.assertNotIn("clearTimeout(inst.timer);\n      inst.timer = setTimeout", js)  # the window is never restarted
+        # One request per query, as soon as its component asks it: each component draws when its own answer arrives
+        self.assertIn("inst.send({ profile: inst.ui.profile, engine: inst.ui.engine, queries: { [rpcId]: payload } });", js)
+        self.assertNotIn("COALESCING", js)
+        self.assertNotIn("setTimeout(send", js)
         for legacy in ("window.Streamlit", "setComponentValue", "setFrameHeight", "declare_component", "setStateValue"):
             self.assertNotIn(legacy, js)
         # The interface: dashboard HTML only goes to a sandboxed frame, or is shown as escaped text. The dashboard of

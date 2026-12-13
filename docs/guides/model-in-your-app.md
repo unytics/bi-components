@@ -21,11 +21,11 @@ A model or one of your users writes the dashboard, so its code may be hostile. I
 ``` html
 <div id="dashboard" style="height: 600px"></div>
 <script type="module">
-  import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+  import { embedDashboard, httpResolver } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
 
   embedDashboard(document.getElementById('dashboard'), {
     html: dashboardHtml,   // untrusted: it only ever lives in the frame
-    resolveQuery: (query) => fetch('/api/query', { method: 'POST', body: JSON.stringify(query) }).then((r) => r.json()),
+    resolveQuery: httpResolver('/api/queries'),   // one POST per query
   });
 </script>
 ```
@@ -34,7 +34,7 @@ A model or one of your users writes the dashboard, so its code may be hostile. I
 
 ## 2. Answer the queries
 
-`resolveQuery` receives a description of a chart, never SQL. Return `{ rows, meta }`, most often from [your server](your-server.md#2-answer-the-queries), which says which names exist, or from a [file](on-a-file.md#3-in-a-sealed-frame). Throw an `Error` to refuse: its message shows in the chart, and goes back to the model.
+`resolveQuery` receives a description of a chart, never SQL. Return `{ rows, meta }`, most often from [your server](your-server.md#2-answer-the-queries), which says which names exist, or from a [file](on-a-file.md#3-in-a-sealed-frame). Throw an `Error` to refuse: its message shows in the chart, and goes back to the model. With a server like FastAPI, [`httpResolver`](../reference/embed-dashboard.md#httpresolver) sends one request per query, not a batch: each chart draws as soon as its own answer arrives, and a fast score card never waits for a slow table.
 
 ``` json
 { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "filters": { "channel": "Web" } }
