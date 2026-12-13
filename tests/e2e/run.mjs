@@ -5936,10 +5936,11 @@ const outputTab = async (frame, name) => {
 };
 // The parts of a tab, top to bottom: the preview first, then one line under it, the actions, the status, the details
 const layoutOf = (panel) => panel.evaluate((node) => [...node.children].map((child) => {
-  const name = [...child.classList].find((one) => /^bic-outputs-(mock|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
+  const name = [...child.classList].find((one) => /^bic-outputs-(views|mock|code|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
   return name ? name.replace('bic-outputs-', '') : child.localName;
 }));
-const PREVIEW_FIRST = /^(mock|subject,frame|subject,preview|xlsx|images),caption,(row,)?status(,errors)?(,details)?$/;
+// A card: Preview | Code first, then the card (the Code view hidden after it)
+const PREVIEW_FIRST = /^(views,mock,code|subject,frame|subject,preview|xlsx|images),caption,(row,)?status(,errors)?(,details)?$/;
 const savedFile = async (page, panel, label) => {
   const waiting = page.waitForEvent('download', { timeout: 20000 });
   await panel.locator('button', { hasText: label }).click();
@@ -5951,12 +5952,17 @@ const savedFile = async (page, panel, label) => {
 // that a sandboxed frame may not write it: there, the Host copies (COPY_REQ)
 const CHANNEL = { Teams: 'Teams', Slack: 'Slack', Chat: 'Google Chat' };
 const CHROMIUM = (process.env.BROWSER || 'chromium') === 'chromium';
-const copiedJson = async (frame, panel) => {
-  const button = panel.locator('[data-action="copy-json"]');
+// The Code view of a card, in the form asked (card | message): Copy, then what it said and the JSON shown
+const copiedJson = async (frame, panel, form = 'card') => {
+  await panel.locator('.bic-outputs-views [data-view="code"]').click();
+  await panel.locator(`.bic-outputs-code [data-view="${form}"]`).click();
+  const button = panel.locator('[data-action="copy-code"]');
   await button.click();
-  await frame.waitForFunction((node) => /^(Copied|Select and copy)/.test(node.textContent), await button.elementHandle());
+  await frame.waitForFunction((node) => /^(Copied|Selected)/.test(node.textContent), await button.elementHandle());
   const label = await button.textContent();
-  return { label, manual: /^Select/.test(label) ? JSON.parse(await panel.locator('textarea.bic-outputs-manual').inputValue()) : null };
+  const shown = JSON.parse(await panel.locator('.bic-outputs-code pre').textContent());
+  await panel.locator('.bic-outputs-views [data-view="preview"]').click();
+  return { label, shown, manual: /^Selected/.test(label) ? shown : null };
 };
 
 await check('bi-markdown · commentary in Markdown with bi-value: blocks from text nodes, slots kept, links, parts, fallback, data as text', async () => {
@@ -6052,6 +6058,9 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   assert.ok(await details.locator('.bic-outputs-checks li').count() > 0);
   assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
   assert.equal(await panel.locator('iframe.bic-outputs-frame[sandbox=""]').count(), 1);
+  // The files keep their buttons, as high as every button of the tabs (30 px)
+  assert.deepEqual(await panel.locator('.bic-outputs-row > button').allTextContents(), ['Download email.eml', 'Download email.html']);
+  assert.deepEqual([...new Set(await panel.locator('.bic-outputs-row > button').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().height))))], [30]);
   const eml = await savedFile(page, panel, 'email.eml');
   const text = eml.bytes.toString('utf8');
   assert.match(text, /^MIME-Version: 1\.0\r\n/m);
@@ -6060,11 +6069,12 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   assert.match(text, /filename="countries\.png"/);
   assert.match(text, /Content-ID: <[^>]+>/);
 
-  // Each card: the message of the bot around the mock-up, Copy JSON copies what the official tool takes
+  // Each card: Preview | Code at the top, the message of the bot around the mock-up; Code shows and copies what the
+  // official tool takes (Card, Blocks) and the whole message a webhook takes (Message). No file to download
   const cards = {
-    Teams: { file: 'teams.json', valid: (json) => json.type === 'AdaptiveCard' && json.version === '1.5', copied: (json) => json, tool: /^https:\/\/adaptivecards\.microsoft\.com\/designer$/ },
-    Slack: { file: 'slack.json', valid: (json) => Array.isArray(json.blocks), copied: (json) => ({ blocks: json.blocks }), tool: /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/ },
-    Chat: { file: 'chat.json', valid: (json) => Array.isArray(json.cardsV2), copied: (json) => json.cardsV2[0].card, tool: /^https:\/\/addons\.gsuite\.google\.com\/uikit\/builder$/ },
+    Teams: { tool: 'Adaptive Cards Designer', valid: (json) => json.type === 'message' && json.attachments[0].content.type === 'AdaptiveCard' && json.attachments[0].content.version === '1.5', copied: (json) => json.attachments[0].content, url: /^https:\/\/adaptivecards\.microsoft\.com\/designer$/ },
+    Slack: { tool: 'Block Kit Builder', valid: (json) => Array.isArray(json.blocks) && typeof json.text === 'string', copied: (json) => ({ blocks: json.blocks }), url: /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/ },
+    Chat: { tool: 'Card Builder', valid: (json) => Array.isArray(json.cardsV2), copied: (json) => json.cardsV2[0].card, url: /^https:\/\/addons\.gsuite\.google\.com\/uikit\/builder$/ },
   };
   for (const [name, card] of Object.entries(cards)) {
     step(name);
@@ -6072,9 +6082,13 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
     panel = await outputTab(page, name);
     assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
     assert.equal(await panel.locator('.bic-outputs-caption').textContent(), 'Approximate preview · November 2026 (default selection)');
-    // Copy JSON, the official tool and the files: one row
-    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).slice(0, 2), ['Copy JSON', 'Open the official tool']);
-    assert.ok((await panel.locator('.bic-outputs-row > button').allTextContents()).includes(`Download ${card.file}`));
+    // The row: the official tool only here (no Host, so no Send a test); no Copy JSON, no download
+    assert.deepEqual(await panel.locator('.bic-outputs-row > *').allTextContents(), [`Open in ${card.tool} ↗`]);
+    assert.equal(await panel.locator('.bic-outputs-views [aria-pressed="true"]').textContent(), 'Preview');
+    assert.equal(await panel.locator('.bic-outputs-code').isVisible(), false);
+    // Every button as high as the Preview | Code control
+    const heights = await panel.evaluate((node) => [node.querySelector('.bic-outputs-views'), ...node.querySelectorAll('.bic-outputs-row > *')].map((one) => Math.round(one.getBoundingClientRect().height)));
+    assert.deepEqual([...new Set(heights)], [30], String(heights));
     if (name !== 'Chat') {
       // The experimental charts: a warning, in Details
       assert.match(await panel.locator('.bic-outputs-status').textContent(), /^⚠ /);
@@ -6083,21 +6097,25 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
     const mock = panel.locator(`.bic-outputs-mock[data-kind="${name.toLowerCase()}"]`);
     assert.match(await mock.locator('.bic-outputs-meta').textContent(), name === 'Slack' ? /^BI reportsAPP\d/ : name === 'Chat' ? /^BI reportsApp\d/ : /^BI reports\d/);
     assert.match(await mock.locator('.bic-outputs-card').textContent(), /Monthly sales/);
-    const json = await savedFile(page, panel, card.file);
-    const sent = JSON.parse(json.bytes.toString('utf8'));
-    assert.ok(card.valid(sent), `${card.file}: ${json.bytes.toString('utf8').slice(0, 200)}`);
-    const copy = await copiedJson(page, panel);
+    // Code, Message: the whole message; Card (Blocks): what the tool takes, the default form
+    const message = await copiedJson(page, panel, 'message');
+    const sent = message.shown;
+    assert.ok(card.valid(sent), JSON.stringify(sent).slice(0, 200));
     if (CHROMIUM) {
-      assert.equal(copy.label, `Copied: ${CHANNEL[name]} JSON`);
+      assert.equal(message.label, 'Copied');
+      assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), sent);
+    }
+    const copy = await copiedJson(page, panel, 'card');
+    assert.deepEqual(copy.shown, card.copied(sent));
+    if (CHROMIUM) {
+      assert.equal(copy.label, 'Copied');
       assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), card.copied(sent));
     }
-    else if (copy.manual) {
-      assert.deepEqual(copy.manual, card.copied(sent));
-    }
+    assert.match(await panel.locator('.bic-outputs-code-note').textContent(), name === 'Teams' ? /^The Adaptive Card alone, for the Adaptive Cards Designer\.$/ : /^The (blocks|card), for the/);
     const tool = panel.locator('a[data-action="official-tool"]');
-    assert.equal(await tool.textContent(), 'Open the official tool');
+    assert.equal(await tool.textContent(), `Open in ${card.tool} ↗`);
     assert.equal(await tool.getAttribute('target'), '_blank');
-    assert.match(await tool.getAttribute('href'), card.tool);
+    assert.match(await tool.getAttribute('href'), card.url);
     if (name === 'Slack') {
       assert.deepEqual(JSON.parse(decodeURIComponent(new URL(await tool.getAttribute('href')).hash.slice(1))), card.copied(sent));
     }
@@ -6282,14 +6300,14 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
     assert.match(await mock.textContent(), /<img src=x onerror=window\.pwned=1>/);
     assert.equal(await mock.locator('img[src="x"], [onerror]').count(), 0);
     // No `links` in this Host: the address of the official tool, as text
-    assert.match(await panel.locator('[data-action="official-tool"]').textContent(), /^Open the official tool: https:\/\//);
+    assert.match(await panel.locator('[data-action="official-tool"]').textContent(), /^Open in [\w ]+: https:\/\//);
+    assert.equal(await panel.locator('.bic-outputs-row button', { hasText: /Download|Copy JSON/ }).count(), 0);
     assert.equal(await panel.locator('a[data-action="official-tool"]').count(), 0);
     if (CHROMIUM) {
       assert.equal(await frame.evaluate(() => (document.permissionsPolicy || document.featurePolicy).allowsFeature('clipboard-write')), false);
     }
     const copy = await copiedJson(frame, panel);
-    assert.equal(copy.label, `Copied: ${CHANNEL[name]} JSON`);
-    assert.equal(await panel.locator('textarea.bic-outputs-manual').count(), 0);
+    assert.equal(copy.label, 'Copied');
     const copied = JSON.parse(await page.evaluate(() => window.copied.at(-1)));
     assert.ok(kinds[name](copied), JSON.stringify(copied).slice(0, 200));
     assert.match(JSON.stringify(copied), /img src=x onerror=window\.pwned=1/);
@@ -6309,7 +6327,7 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   assert.deepEqual(page.problems, []);
   await page.close();
 
-  step('a Host that does not copy (clipboard: false): the JSON selected for Ctrl+C, under the name of its channel');
+  step('a Host that does not copy (clipboard: false): the JSON selected in the Code view, for Ctrl+C');
   page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&clipboard=off`);
   frame = await dashboardFrame(page);
   await settle(frame);
@@ -6319,11 +6337,11 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
     const copy = await copiedJson(frame, panel);
     if (CHROMIUM) {
-      assert.equal(copy.label, `Select and copy the ${name} JSON (Ctrl+C)`);
-      const area = panel.locator('textarea.bic-outputs-manual');
-      assert.equal(await area.evaluate((node) => node.selectionEnd - node.selectionStart), (await area.inputValue()).length);
-      assert.equal(await area.getAttribute('aria-label'), `Select and copy the ${name} JSON (Ctrl+C)`);
-      assert.match(await panel.locator('label.bic-outputs-manual-label').textContent(), new RegExp(`^Select and copy the ${name} JSON`));
+      assert.equal(copy.label, 'Selected: press Ctrl+C');
+      // The whole JSON selected in the Code view, for the keyboard
+      await panel.locator('.bic-outputs-views [data-view="code"]').click();
+      assert.equal(await frame.evaluate(() => getSelection().toString().trim()), (await panel.locator('.bic-outputs-code pre').textContent()).trim());
+      await panel.locator('.bic-outputs-views [data-view="preview"]').click();
     }
     if (copy.manual) {
       assert.ok(kinds[name](copy.manual), JSON.stringify(copy.manual).slice(0, 200));
@@ -6387,7 +6405,9 @@ await check('outputs · send a test to a webhook: the Host posts the card of eac
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
     // Discreet: one button in the row, the card first; the dialog is closed, drawn nowhere
     const toggle = panel.locator('[data-action="send-test"]');
-    assert.match(String(await layoutOf(panel)), /^mock,caption,row,status(,details)?$/);
+    assert.match(String(await layoutOf(panel)), /^views,mock,code,caption,row,status(,details)?$/);
+    // The row: Send a test, then the official tool; nothing else
+    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).map((label) => label.replace(/ ↗$/, '')), ['Send a test', `Open in ${{ Teams: 'Adaptive Cards Designer', Slack: 'Block Kit Builder', Chat: 'Card Builder' }[name]}`]);
     await toggle.click();
     const dialog = panel.locator('dialog.bic-outputs-dialog');
     assert.equal(await dialog.evaluate((node) => node.open && node.matches(':modal')), true);
@@ -6451,7 +6471,7 @@ await check('outputs · send a test to a webhook: the Host posts the card of eac
   await page.waitForTimeout(2100);
   await dialog.locator('[data-action="send"]').click();
   await dialog.locator('.bic-outputs-result[data-level="error"]').waitFor({ timeout: 15000 });
-  assert.match(await dialog.locator('.bic-outputs-result').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block .*Copy JSON/);
+  assert.match(await dialog.locator('.bic-outputs-result').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block .*copy the blocks from Code/);
   await dialog.locator('[data-action="cancel"]').click();
   assert.equal(await dialog.evaluate((node) => node.open), false);
   await panel.locator('.bic-outputs-status .bic-outputs-sent[data-level="error"]', { hasText: 'Slack refused the message: invalid_blocks' }).waitFor({ timeout: 5000 });

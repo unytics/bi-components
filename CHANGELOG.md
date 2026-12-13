@@ -4,6 +4,8 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## 1.16.0 (2026-12-13)
 
+Artifacts and conversations kept in Python, and Send a test of a card. One change a viewer sees: the Teams, Slack and Google Chat tabs no longer download JSON files nor have **Copy JSON** in their row of actions; the JSON is in their new Code view (see **Changed** below).
+
 ### Added: keep artifacts and conversations, in Python
 
 - `bi_components.store`: `ArtifactStore` and `ConversationStore`, two base classes, and their implementation in a folder, `FileSystemArtifactStore` and `FileSystemConversationStore`, exported by the package with `ArtifactVersion` and `Conversation`. An artifact has immutable versions numbered from 1 (`save`, `get`, `versions`, `list`, `delete`), each with a `metadata` the application may update (`update_metadata`: a status, a pull request); a conversation keeps its messages, in the format of your model, and the artifacts saved in it (`add_artifact`). Each version is one JSON file, written in a temporary file then linked to its number only if no other writer took it; an id is never a path (lowercase letters, digits, `-`, `_`). Another storage is a subclass. See [Keep artifacts and conversations](https://unytics.io/bi-components/reference/python/#store).
@@ -12,6 +14,13 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Added: send a test of a card to a webhook
 
 - **Send a test** under a Teams, Slack or Google Chat preview of the outputs: a dialog takes the webhook of your channel (Send stays disabled until it is one), says how to get one, and the card is posted there: « ✓ Sent to Slack » or the channel's own error, in the dialog and then on the status line. The library never sends: a Host turns it on with the new option `webhooks` of `embedDashboard` (`true`, or a list of channels; off by default), and posts the card itself, right after a click of the viewer, to `hooks.slack.com`, a Power Automate or Logic Apps workflow, or `chat.googleapis.com` only, the address kept nowhere. The playground has it. See [Send a test](https://unytics.io/bi-components/reference/security-controls/#send-a-test).
+
+### Changed: the Teams, Slack and Google Chat tabs
+
+- **Preview | Code** at the top of each tab, Preview first: the card stays on top. **Code** shows the JSON, pretty-printed, with **Copy** in its corner (through the Host in a sandboxed frame), in two forms: **Card** (the Adaptive Card for the Designer, the blocks for the Block Kit Builder, the card for the Card Builder) and **Message** (what a webhook or an API takes).
+- The row under the card is short: **Send a test** (with `webhooks`) and **Open in** the official tool.
+- Removed, visible to the viewer: **Copy JSON** is no longer in the row of actions (it is **Copy** in Code), and these tabs no longer download `teams.json`, `teams.message.json`, `slack.json` or `chat.json`: copy the JSON from Code. `downloads` now saves only files: CSV, Excel, PNG and, from the outputs, the `.eml`, `.xlsx` and `.png`.
+- Every button of the tabs is 30 px high, as the Preview | Code control, in the Email, Excel and PNG tabs too.
 
 ## 1.15.0 (2026-12-13)
 

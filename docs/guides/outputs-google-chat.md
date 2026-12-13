@@ -30,7 +30,7 @@ From Node, post `chat.json` the same way. Add `&messageReplyOption=REPLY_MESSAGE
 - 32,000 bytes and 100 widgets at most: the render refuses a larger card.
 - Texts of the data are escaped for the HTML subset of Google Chat; a link is a button when it is an `https` address.
 
-Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; under it, **Copy JSON** copies the `card` of `cardsV2`, what the Builder takes, and **Open the official tool** opens it. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
+Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `chat.json`), and **Open in Card Builder** opens it. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
 
 ## Send a test from the preview
 
