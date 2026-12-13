@@ -226,3 +226,18 @@ test('webhooks: embedDashboard takes the option, configure turns it on and off',
   dashboard.configure({ webhooks: true });
   assert.throws(() => embedDashboard(container, { components: 'https://cdn.example/dist/bi-components.js', resolveQuery: async () => ({ rows: [] }), webhooks: 1 }), /webhooks must be/);
 });
+
+test('the dialog of Send a test: its texts in English and French, 2 to 4 steps per channel, no address of a real webhook', async () => {
+  const { MESSAGES: TEXTS } = await import('../src/i18n.js');
+  const keys = ['output.send_test', 'output.send_test_to', 'output.send', 'output.cancel', 'output.sending', 'output.webhook_label', 'output.webhook_secret', 'output.webhook_invalid', 'output.webhook_how', 'output.webhook_sent', 'output.webhook_accepted', 'output.webhook_unconfirmed', 'output.webhook_refused', 'output.webhook_not_sent', 'output.webhook_slack_blocks'];
+  for (const lang of ['en', 'fr']) {
+    for (const key of keys) {
+      assert.equal(typeof TEXTS[lang][key], 'string', `${lang} ${key}`);
+    }
+    for (const kind of WEBHOOK_KINDS) {
+      const steps = TEXTS[lang][`output.webhook_steps_${kind}`].split('\n');
+      assert.ok(steps.length >= 2 && steps.length <= 4, `${lang} ${kind}`);
+      assert.ok(steps.every((step) => step.trim() && !/T[A-Z0-9]{8,}\/B|sig=|token=/.test(step)));
+    }
+  }
+});

@@ -34,4 +34,4 @@ Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builde
 
 ## Send a test from the preview
 
-In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Chat preview posts `chat.json` to the webhook you paste: add one to a space as in step 1 and copy its URL (`https://chat.googleapis.com/v1/spaces/…`). The page keeps the address nowhere.
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Chat preview opens a dialog: paste the webhook of a space, Send, and it posts `chat.json`. To get one, add a webhook to a space as in step 1 and copy its URL (`https://chat.googleapis.com/v1/spaces/…`). The page keeps the address nowhere.

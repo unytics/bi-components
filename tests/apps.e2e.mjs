@@ -232,10 +232,14 @@ if (API_URL && !SITE) {
       const panel = frame.locator('.bic-outputs-panel:not([hidden])');
       await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
       await panel.locator('[data-action="send-test"]').click();
-      await panel.locator('.bic-outputs-send input').fill(addresses[kind]);
-      await panel.locator('[data-action="send"]').click();
-      await panel.locator('.bic-outputs-send-status[data-level="ok"]').waitFor({ timeout: 15000 });
-      assert.equal(await panel.locator('.bic-outputs-send-status').textContent(), said);
+      const dialog = panel.locator('dialog.bic-outputs-dialog');
+      await dialog.locator('input').fill(addresses[kind]);
+      await dialog.locator('[data-action="send"]').click();
+      await dialog.locator('.bic-outputs-result[data-level="ok"]').waitFor({ timeout: 15000 });
+      assert.equal(await dialog.locator('.bic-outputs-result').textContent(), said);
+      await page.keyboard.press('Escape');
+      // The status line says it once the dialog closed (the close event comes a moment after)
+      await panel.locator('.bic-outputs-status .bic-outputs-sent', { hasText: said }).waitFor({ timeout: 5000 });
       assert.ok(!page.url().includes('TFAKE') && !page.url().includes('sig='));
     }
     assert.deepEqual(posted.map((one) => [one.host.split('.').slice(-3).join('.'), one.fromPage]), [['hooks.slack.com', true], ['api.powerplatform.com', true]]);

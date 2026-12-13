@@ -6380,28 +6380,35 @@ await check('outputs · send a test to a webhook: the Host posts the card of eac
   const frame = await dashboardFrame(page);
   await settle(frame);
   assert.deepEqual(await frame.evaluate(() => window.dashboard.webhooks), ['teams', 'slack', 'chat']);
+  const SAID = { Teams: '✓ Accepted by the Teams workflow: the card arrives in a moment', Slack: '✓ Sent to Slack', Chat: '✓ Sent to Google Chat' };
   for (const name of ['Teams', 'Slack', 'Chat']) {
-    step(`${name}: the field opens under the row of actions, an address of another host is refused, the card is sent`);
+    step(`${name}: a dialog opens from the row of actions, Send waits for an address of the channel, the card is sent`);
     const panel = await outputTab(frame, name);
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
-    // Discreet: one button in the row, the card first
-    assert.equal(await panel.locator('.bic-outputs-send').count(), 0);
-    await panel.locator('[data-action="send-test"]').click();
-    assert.equal(await panel.locator('[data-action="send-test"]').getAttribute('aria-expanded'), 'true');
-    // The card stays first: the field goes between the row of actions and the status line
-    assert.match(String(await layoutOf(panel)), /^mock,caption,row,div,status(,details)?$/);
-    const input = panel.locator('.bic-outputs-send input');
-    const status = panel.locator('.bic-outputs-send-status');
+    // Discreet: one button in the row, the card first; the dialog is closed, drawn nowhere
+    const toggle = panel.locator('[data-action="send-test"]');
+    assert.match(String(await layoutOf(panel)), /^mock,caption,row,status(,details)?$/);
+    await toggle.click();
+    const dialog = panel.locator('dialog.bic-outputs-dialog');
+    assert.equal(await dialog.evaluate((node) => node.open && node.matches(':modal')), true);
+    assert.equal(await dialog.locator('h2').textContent(), `Send a test to ${CHANNEL[name]}`);
+    assert.ok((await dialog.locator('.bic-outputs-steps li').count()) >= 2);
+    assert.match(await dialog.locator('.bic-outputs-secret').textContent(), /not stored, not logged/);
+    const input = dialog.locator('input');
+    assert.equal(await input.evaluate((node) => node === document.activeElement), true);
+    const send = dialog.locator('[data-action="send"]');
+    assert.equal(await send.isDisabled(), true);
     await input.fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
-    await panel.locator('[data-action="send"]').click();
-    assert.match(await status.textContent(), new RegExp(`^✕ Not a ${name === 'Chat' ? 'Google Chat' : name} webhook address`));
+    assert.equal(await send.isDisabled(), true);
     assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    assert.match(await dialog.locator('.bic-outputs-hint').textContent(), new RegExp(`^Not a ${CHANNEL[name]} webhook address`));
     const before = posted.length;
     await page.waitForTimeout(2100);  // the Host sends one test every 2 seconds
     await input.fill(ADDRESSES[name]);
-    await panel.locator('[data-action="send"]').click();
-    await panel.locator('.bic-outputs-send-status[data-level="ok"]').waitFor({ timeout: 15000 });
-    assert.equal(await status.textContent(), { Teams: '✓ Accepted by the Teams workflow: the card arrives in a moment', Slack: '✓ Sent to Slack', Chat: '✓ Sent to Google Chat' }[name]);
+    assert.equal(await send.isDisabled(), false);
+    await send.click();
+    await dialog.locator('.bic-outputs-result[data-level="ok"]').waitFor({ timeout: 15000 });
+    assert.equal(await dialog.locator('.bic-outputs-result').textContent(), SAID[name]);
     assert.equal(posted.length, before + 1);
     const sent = posted.at(-1);
     assert.ok(sent.host_page, 'sent by the Host page, never by the frame');
@@ -6422,18 +6429,32 @@ await check('outputs · send a test to a webhook: the Host posts the card of eac
     // The data stays text in what is sent too: the markup of the data travels as escaped text, nothing more
     assert.match(JSON.stringify(message), /img src=x onerror/);
     // The help: through the Host, to the guide of the channel
-    await panel.locator('[data-action="webhook-help"]').click();
+    await dialog.locator('[data-action="webhook-help"]').click();
     await page.waitForFunction((count) => window.opened.length === count, ['Teams', 'Slack', 'Chat'].indexOf(name) + 1);
+    // Escape closes it; the focus goes back to the button, and the status line says the result
+    await input.focus();
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.evaluate((node) => node.open), false);
+    assert.equal(await toggle.evaluate((node) => node === document.activeElement), true);
+    await panel.locator('.bic-outputs-status .bic-outputs-sent', { hasText: SAID[name] }).waitFor({ timeout: 5000 });
+    assert.match(await panel.locator('.bic-outputs-status').textContent(), / · ✓ /);
   }
   assert.deepEqual(await page.evaluate(() => window.opened.map((href) => href.replace(/#.*/, ''))), ['outputs-teams', 'outputs-slack', 'outputs-google-chat'].map((guide) => `https://unytics.io/bi-components/guides/${guide}/`));
 
-  step('Slack refuses the blocks: its own words, and what to do');
+  step('Slack refuses the blocks: its own words and what to do, in the dialog, prefilled; Cancel closes it');
   slackAnswer = { status: 400, body: 'invalid_blocks' };
   const panel = await outputTab(frame, 'Slack');
+  await panel.locator('[data-action="send-test"]').click();
+  const dialog = panel.locator('dialog.bic-outputs-dialog');
+  assert.equal(await dialog.locator('input').inputValue(), ADDRESSES.Slack);  // kept while the page is open
+  assert.equal(await dialog.locator('.bic-outputs-result').textContent(), '');
   await page.waitForTimeout(2100);
-  await panel.locator('[data-action="send"]').click();
-  await panel.locator('.bic-outputs-send-status[data-level="error"]').waitFor({ timeout: 15000 });
-  assert.match(await panel.locator('.bic-outputs-send-status').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block/);
+  await dialog.locator('[data-action="send"]').click();
+  await dialog.locator('.bic-outputs-result[data-level="error"]').waitFor({ timeout: 15000 });
+  assert.match(await dialog.locator('.bic-outputs-result').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block .*Copy JSON/);
+  await dialog.locator('[data-action="cancel"]').click();
+  assert.equal(await dialog.evaluate((node) => node.open), false);
+  await panel.locator('.bic-outputs-status .bic-outputs-sent[data-level="error"]', { hasText: 'Slack refused the message: invalid_blocks' }).waitFor({ timeout: 5000 });
 
   step('without a click, the Host sends nothing; the address is in no address of a page');
   const count = posted.length;

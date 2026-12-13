@@ -63,6 +63,6 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send a test from the preview
 
-In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Slack preview posts the message to an incoming webhook you paste. To get one: at [api.slack.com/apps](https://api.slack.com/apps), an app (the one above, or **Create New App**, **From scratch**), **Incoming Webhooks**, turn it on, **Add New Webhook**, choose the channel, copy the URL (`https://hooks.slack.com/services/…`). The address is a secret: the page keeps it nowhere.
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Slack preview opens a dialog: paste an incoming webhook, Send. To get one: at [api.slack.com/apps](https://api.slack.com/apps), an app (the one above, or **Create New App**, **From scratch**), **Incoming Webhooks**, turn it on, **Add New Webhook**, choose the channel, copy the URL (`https://hooks.slack.com/services/…`). The address is a secret: the page keeps it nowhere.
 
-A webhook may refuse a block a bot can post (the charts, the tables): the line under the field then gives Slack's own error (`invalid_blocks`). Copy JSON and check it in the Block Kit Builder.
+A webhook may refuse a block a bot can post (the charts, the tables): the dialog then gives Slack's own error (`invalid_blocks`). Copy JSON and check it in the Block Kit Builder.

@@ -11,7 +11,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Added: send a test of a card to a webhook
 
-- **Send a test** under a Teams, Slack or Google Chat preview of the outputs: paste the webhook of your channel, and the card is posted there, « ✓ Sent to Slack » or the channel's own error under it. The library never sends: a Host turns it on with the new option `webhooks` of `embedDashboard` (`true`, or a list of channels; off by default), and posts the card itself, right after a click of the viewer, to `hooks.slack.com`, a Power Automate or Logic Apps workflow, or `chat.googleapis.com` only, the address kept nowhere. The playground has it. See [Send a test](https://unytics.io/bi-components/reference/security-controls/#send-a-test).
+- **Send a test** under a Teams, Slack or Google Chat preview of the outputs: a dialog takes the webhook of your channel (Send stays disabled until it is one), says how to get one, and the card is posted there: « ✓ Sent to Slack » or the channel's own error, in the dialog and then on the status line. The library never sends: a Host turns it on with the new option `webhooks` of `embedDashboard` (`true`, or a list of channels; off by default), and posts the card itself, right after a click of the viewer, to `hooks.slack.com`, a Power Automate or Logic Apps workflow, or `chat.googleapis.com` only, the address kept nowhere. The playground has it. See [Send a test](https://unytics.io/bi-components/reference/security-controls/#send-a-test).
 
 ## 1.15.0 (2026-12-13)
 

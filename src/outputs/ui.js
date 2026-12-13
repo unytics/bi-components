@@ -93,19 +93,34 @@ const CSS = `
 .${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .${UI}-tools button, .${UI}-tools a { font: inherit; font-size: .875em; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
 .${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
-.${UI}-send { display: grid; gap: .35rem; max-width: 760px; font-size: .875em; }
-.${UI}-send label { color: var(--bic-muted, #73726c); }
-.${UI}-send-line { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.${UI}-send input { flex: 1 1 22em; min-width: 0; font: inherit; padding: .4em .6em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); }
-.${UI}-send input[aria-invalid="true"] { border-color: #b42318; }
-.${UI}-send button { font: inherit; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; }
-.${UI}-send button[data-action="send"] { background: var(--bic-primary, #0e7490); border-color: var(--bic-primary, #0e7490); color: #fff; }
-.${UI}-send button[disabled] { opacity: .6; cursor: progress; }
-.${UI}-send .${UI}-help { color: var(--bic-muted, #73726c); margin: 0; }
-.${UI}-send .${UI}-help button { padding: 0; border: 0; background: none; color: var(--bic-primary, #0e7490); text-decoration: underline; cursor: pointer; }
-.${UI}-send-status:empty { display: none; }
-.${UI}-send-status[data-level="ok"] { color: #107c10; font-weight: 600; }
-.${UI}-send-status[data-level="error"] { color: #b42318; font-weight: 600; }
+.${UI}-dialog { box-sizing: border-box; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.25rem; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 12px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); font: 1rem/1.45 var(--bic-font, system-ui, sans-serif); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.${UI}-dialog::backdrop { background: rgba(20,20,19,.45); }
+.${UI}-dialog h2 { font-size: 1.125rem; margin: 0 0 .75rem; }
+.${UI}-dialog label { display: block; font-size: .875em; font-weight: 600; margin: 0 0 .25rem; }
+.${UI}-dialog input { box-sizing: border-box; width: 100%; font: inherit; font-size: .875em; padding: .5em .6em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); }
+.${UI}-dialog input:focus-visible { outline: 2px solid var(--bic-primary, #0e7490); outline-offset: 1px; }
+.${UI}-dialog input[aria-invalid="true"] { border-color: #b42318; }
+.${UI}-dialog .${UI}-hint:empty { display: none; }
+.${UI}-dialog .${UI}-hint { font-size: .8em; color: var(--bic-muted, #73726c); margin: .3rem 0 0; overflow-wrap: anywhere; }
+.${UI}-dialog .${UI}-hint[data-level="error"] { color: #b42318; }
+.${UI}-dialog .${UI}-steps { font-size: .875em; color: var(--bic-muted, #73726c); margin: .9rem 0 0; padding-left: 1.25rem; display: grid; gap: .15rem; }
+.${UI}-dialog .${UI}-help { font-size: .875em; margin: .35rem 0 0; }
+.${UI}-dialog .${UI}-help button { font: inherit; padding: 0; border: 0; background: none; color: var(--bic-primary, #0e7490); text-decoration: underline; cursor: pointer; }
+.${UI}-dialog .${UI}-secret { font-size: .8em; color: var(--bic-muted, #73726c); margin: .6rem 0 0; }
+.${UI}-dialog .${UI}-result { font-size: .875em; margin: .9rem 0 0; padding: .5em .7em; border-radius: 6px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.${UI}-dialog .${UI}-result:empty { display: none; }
+.${UI}-dialog .${UI}-result[data-level="ok"] { color: #107c10; font-weight: 600; }
+.${UI}-dialog .${UI}-result[data-level="error"] { color: #b42318; }
+.${UI}-dialog .${UI}-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin: 1rem 0 0; }
+.${UI}-dialog .${UI}-buttons button { font: inherit; font-size: .875em; min-height: 2.5em; padding: .4em 1em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; display: inline-flex; align-items: center; gap: .4em; }
+.${UI}-dialog .${UI}-buttons button[data-action="send"] { background: var(--bic-primary, #0e7490); border-color: var(--bic-primary, #0e7490); color: #fff; }
+.${UI}-dialog .${UI}-buttons button[disabled] { opacity: .55; cursor: not-allowed; }
+.${UI}-dialog .${UI}-buttons button[aria-busy="true"] { cursor: progress; }
+.${UI}-dialog .${UI}-buttons button[aria-busy="true"]::before { content: ""; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ${UI}-spin .8s linear infinite; }
+@keyframes ${UI}-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .${UI}-dialog .${UI}-buttons button[aria-busy="true"]::before { animation-duration: 2.4s; } }
+.${UI}-status .${UI}-sent[data-level="ok"] { color: #107c10; }
+.${UI}-status .${UI}-sent[data-level="error"] { color: #b42318; font-weight: 600; }
 .${UI}-manual-label { display: block; font-size: 12px; color: #555; }
 .${UI}-manual { display: block; margin-top: 4px; width: 100%; max-width: 760px; height: 8em; font: 12px ui-monospace, monospace; box-sizing: border-box; }
 
@@ -839,52 +854,71 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
   // The addresses of webhooks the viewer pasted, per channel, while the page is open: never stored (a secret)
   const webhookAddresses = {};
 
-  // "Send a test", for a Host that sends (embedDashboard's `webhooks`): a field under the row of actions, where the
-  // viewer pastes the address of a webhook of their channel; the Host posts the message there, for the click
+  // "Send a test", for a Host that sends (embedDashboard's `webhooks`): a button in the row of actions opens a dialog,
+  // where the viewer pastes the address of a webhook of their channel; the Host posts the message there, for the click
+  // on Send. The result is said in the dialog, then on the status line of the tab once it closes.
   function sendTest(row, kind, payload) {
     const engine = dashboard();
     const channel = CHANNELS[kind];
-    const toggle = el(doc, 'button', { type: 'button', 'data-action': 'send-test', 'aria-expanded': 'false', text: msg('output.send_test', {}, lang) });
+    const toggle = el(doc, 'button', { type: 'button', 'data-action': 'send-test', 'aria-haspopup': 'dialog', text: msg('output.send_test', {}, lang) });
     row.append(toggle);
-    let box = null;
-    toggle.addEventListener('click', () => {
-      if (box) {
-        box.hidden = !box.hidden;
-        toggle.setAttribute('aria-expanded', String(!box.hidden));
-        if (!box.hidden) {
-          box.querySelector('input').focus({ preventScroll: true });
-        }
-        return;
-      }
+    let dialog = null;
+    let last = null;  // { text, level } of the last send, for the status line
+    const build = () => {
       const id = `${UI}-webhook-${kind}-${Math.random().toString(36).slice(2, 8)}`;
-      const input = el(doc, 'input', { id, type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: WEBHOOK_EXAMPLES[kind], 'data-kind': kind });
-      input.value = webhookAddresses[kind] || '';
-      const send = el(doc, 'button', { type: 'button', 'data-action': 'send', text: msg('output.send', {}, lang) });
-      const status = el(doc, 'p', { class: `${UI}-send-status`, role: 'status', 'aria-live': 'polite' });
-      const help = el(doc, 'p', { class: `${UI}-help`, text: `${msg(`output.webhook_help_${kind}`, {}, lang)} ` });
-      if (typeof engine?.open === 'function') {
-        const how = el(doc, 'button', { type: 'button', 'data-action': 'webhook-help', text: msg('output.webhook_how', {}, lang) });
+      const input = el(doc, 'input', { id, type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: WEBHOOK_EXAMPLES[kind], 'data-kind': kind, 'aria-describedby': `${id}-hint` });
+      // Said only for an address that is not one of the channel (the placeholder shows how one starts)
+      const hint = el(doc, 'p', { id: `${id}-hint`, class: `${UI}-hint`, 'aria-live': 'polite' });
+      const steps = el(doc, 'ol', { class: `${UI}-steps`, 'aria-label': msg('output.webhook_how', {}, lang) },
+        ...msg(`output.webhook_steps_${kind}`, {}, lang).split('\n').map((line) => el(doc, 'li', { text: line })));
+      const help = typeof engine?.open === 'function' ? el(doc, 'p', { class: `${UI}-help` }) : null;
+      if (help) {
+        const how = el(doc, 'button', { type: 'button', 'data-action': 'webhook-help', text: `${msg('output.webhook_how', {}, lang)} ↗` });
         how.addEventListener('click', () => engine.open(WEBHOOK_HELP[kind]));
         help.append(how);
       }
+      const result = el(doc, 'p', { class: `${UI}-result`, role: 'status', 'aria-live': 'polite' });
+      const cancel = el(doc, 'button', { type: 'button', 'data-action': 'cancel', text: msg('output.cancel', {}, lang) });
+      const send = el(doc, 'button', { type: 'button', 'data-action': 'send', disabled: true, text: msg('output.send', {}, lang) });
+      const box = el(doc, 'dialog', { class: `${UI}-dialog`, 'data-kind': kind, 'aria-labelledby': `${id}-title` },
+        el(doc, 'h2', { id: `${id}-title`, text: msg('output.send_test_to', { channel }, lang) }),
+        el(doc, 'label', { for: id, text: msg('output.webhook_label', { channel }, lang) }),
+        input, hint, steps, help,
+        el(doc, 'p', { class: `${UI}-secret`, text: msg('output.webhook_secret', {}, lang) }),
+        result,
+        el(doc, 'div', { class: `${UI}-buttons` }, cancel, send));
+      let sending = false;
+      const check = () => {
+        const value = input.value.trim();
+        const valid = Boolean(webhookUrl(kind, value));
+        send.disabled = sending || !valid;
+        input.setAttribute('aria-invalid', String(Boolean(value) && !valid));
+        hint.dataset.level = value && !valid ? 'error' : '';
+        hint.textContent = value && !valid ? msg('output.webhook_invalid', { channel, example: WEBHOOK_EXAMPLES[kind] }, lang) : '';
+        return valid;
+      };
       const say = (text, level) => {
-        status.textContent = text;
-        status.dataset.level = level;
+        result.textContent = text;
+        result.dataset.level = level;
+        if (level !== 'pending') {
+          last = { text, level };
+        }
       };
       const go = async () => {
         const address = webhookUrl(kind, input.value);
-        input.setAttribute('aria-invalid', String(!address));
-        if (!address) {
-          say(`✕ ${msg('output.webhook_invalid', { channel, example: WEBHOOK_EXAMPLES[kind] }, lang)}`, 'error');
-          input.focus();
+        if (!address || sending) {
           return;
         }
         webhookAddresses[kind] = input.value.trim();
+        sending = true;
         send.disabled = true;
+        send.setAttribute('aria-busy', 'true');
         say(`${msg('output.sending', {}, lang)}…`, 'pending');
         // Sent from the click: the Host sends only for it
         const answer = await engine.sendWebhook(kind, address.href, JSON.stringify(payload));
-        send.disabled = false;
+        sending = false;
+        send.removeAttribute('aria-busy');
+        check();
         if (answer.ok && answer.confirmed) {
           say(`✓ ${msg(answer.status === 202 ? 'output.webhook_accepted' : 'output.webhook_sent', { channel }, lang)}`, 'ok');
         }
@@ -892,30 +926,63 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           say(`✓ ${msg('output.webhook_unconfirmed', { channel }, lang)}`, 'ok');
         }
         else if (answer.status) {
-          const hint = kind === 'slack' && /invalid_blocks|invalid_payload/.test(answer.error || '') ? ` ${msg('output.webhook_slack_blocks', {}, lang)}` : '';
-          say(`✕ ${msg('output.webhook_refused', { channel, error: `${answer.error} (HTTP ${answer.status})` }, lang)}${hint}`, 'error');
+          const hint_ = kind === 'slack' && /invalid_blocks|invalid_payload/.test(answer.error || '') ? ` ${msg('output.webhook_slack_blocks', {}, lang)}` : '';
+          say(`✕ ${msg('output.webhook_refused', { channel, error: `${answer.error} (HTTP ${answer.status})` }, lang)}${hint_}`, 'error');
         }
         else {
           say(`✕ ${msg('output.webhook_not_sent', { error: answer.error || '' }, lang)}`, 'error');
         }
       };
-      send.addEventListener('click', go);
+      input.addEventListener('input', () => {
+        check();
+        result.textContent = '';
+      });
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
           go();
         }
       });
-      input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
-      box = el(doc, 'div', { class: `${UI}-send`, 'data-kind': kind },
-        el(doc, 'label', { for: id, text: msg('output.webhook_label', { channel }, lang) }),
-        el(doc, 'div', { class: `${UI}-send-line` }, input, send),
-        status,
-        help);
+      send.addEventListener('click', go);
+      cancel.addEventListener('click', () => box.close());
+      // A click on the backdrop (outside the box) closes it too
+      box.addEventListener('click', (event) => {
+        if (event.target === box) {
+          const rect = box.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+            box.close();
+          }
+        }
+      });
+      // Closed (Cancel, Escape, the backdrop): the status line says the last result, the focus goes back to the button
+      box.addEventListener('close', () => {
+        const status = row.parentNode?.querySelector(`.${UI}-status`);
+        if (status && last) {
+          let line = status.querySelector(`.${UI}-sent`);
+          if (!line) {
+            line = el(doc, 'span', { class: `${UI}-sent` });
+            status.append(line);
+          }
+          line.textContent = ` · ${last.text}`;
+          line.dataset.level = last.level;
+        }
+        toggle.focus({ preventScroll: true });
+      });
+      box.reset = () => {
+        input.value = webhookAddresses[kind] || '';
+        result.textContent = '';
+        check();
+      };
+      box.input = input;
+      // In the panel, so that it goes with the tab (a modal dialog is drawn in the top layer, over everything)
       row.after(box);
-      toggle.setAttribute('aria-expanded', 'true');
-      // The card stays where it is: the field opens under the button clicked
-      input.focus({ preventScroll: true });
+      return box;
+    };
+    toggle.addEventListener('click', () => {
+      dialog = dialog || build();
+      dialog.reset();
+      dialog.showModal();
+      dialog.input.focus();
     });
   }
 

@@ -40,4 +40,4 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send a test from the preview
 
-In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Teams preview posts `teams.message.json` to the URL of a workflow you paste: create one as in step 1 and copy its URL (`https://….environment.api.powerplatform.com/…`). The workflow answers « Accepted » at once and posts a moment later. The page keeps the address nowhere.
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Teams preview opens a dialog: paste the URL of a workflow, Send, and it posts `teams.message.json`. To get one, create a workflow as in step 1 and copy its URL (`https://….environment.api.powerplatform.com/…`). The workflow answers « Accepted » at once and posts a moment later. The page keeps the address nowhere.
