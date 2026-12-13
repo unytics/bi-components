@@ -19,7 +19,7 @@ os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server  # noqa: E402
 from identity import DemoIdentity  # noqa: E402
-from stores import MemoryArtifactStore, MemoryResultStore  # noqa: E402
+from stores import MemoryResultStore, artifact_store  # noqa: E402
 
 
 class FakeEngine:
@@ -58,7 +58,7 @@ class SignedIn(DemoIdentity):
 
 def test_another_engine_store_and_identity_are_other_instances():
     engine, results = FakeEngine(), AuditedResults()
-    app = server.create_app(engine=engine, results=results, artifacts=MemoryArtifactStore(), identity=SignedIn())
+    app = server.create_app(engine=engine, results=results, artifacts=artifact_store("test-artifacts"), identity=SignedIn())
 
     async def calls():
         async with Client(app.state.mcp) as client:

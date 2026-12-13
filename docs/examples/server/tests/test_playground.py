@@ -22,7 +22,7 @@ SERVER = HERE.parent
 os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
-from bi_components import QueryError, restrict_filters  # noqa: E402
+from bi_components import FileSystemConversationStore, QueryError, restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from fastmcp import Client  # noqa: E402
 
@@ -38,7 +38,7 @@ from engines.dbt_semantic_layer import dbt_semantic_layer_engine  # noqa: E402
 from engines.duckdb import NAMED_QUERIES, DuckDBEngine, measures_engine  # noqa: E402
 from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
 from identity import PROFILES  # noqa: E402
-from stores import MemoryArtifactStore  # noqa: E402
+from stores import artifact_store  # noqa: E402
 
 ORDERS = playground.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
 DAISY = "https://cdn.jsdelivr.net/npm/daisyui@5.8.3/daisyui.css"
@@ -71,7 +71,7 @@ def without_computed_at(answers: dict) -> dict:
 
 
 def fake_agent(model=None, name=None) -> agent_module.Agent:
-    return agent_module.Agent(model, name, engines=server.engines, identity=server.identity, artifacts=MemoryArtifactStore(),
+    return agent_module.Agent(model, name, engines=server.engines, identity=server.identity, artifacts=artifact_store("test-artifacts"),
                               cube=server.cube, context=server.PLAYGROUND_CONTEXT)
 
 
@@ -409,7 +409,7 @@ class ConversationsTest(unittest.TestCase):
                     self.assertRegex(visual["html"], r'<script type="application/json" data-bi-state="q_[0-9a-f]{8}">')
                     self.assertNotIn("$q", visual["html"])
                 for artifact in (part for part in parts if part["type"] == "artifact"):
-                    self.assertEqual(PAGE.artifacts.get(artifact["id"], artifact["version"])["html"], artifact["html"])
+                    self.assertEqual(PAGE.artifacts.get(artifact["id"], artifact["version"]).html, artifact["html"])
                 # The history a model reads to go on: the questions, the calls and their results
                 roles = {message["role"] for message in conversation["history"]}
                 self.assertEqual(roles, {"user", "assistant", "tool"})
@@ -425,7 +425,7 @@ class ConversationsTest(unittest.TestCase):
         orders = orders_connection(day=datetime.date(2027, 3, 17))
         engines = (Engines().add("measures", "File of measures", "", measures_engine(orders))
                    .add("explore", "Exploration (views)", "", DuckDBEngine(orders, MODEL, named_queries=NAMED_QUERIES, max_rows=10_000)))
-        moved = agent_module.Agent(engines=engines, identity=server.identity, artifacts=MemoryArtifactStore(), cube=server.cube, context="")
+        moved = agent_module.Agent(engines=engines, identity=server.identity, artifacts=artifact_store("test-artifacts"), cube=server.cube, context="")
         page = playground.Playground(engines=engines, identity=server.identity, agent=moved, cube=server.cube, last_day=data_dates(orders)[1])
         self.assertEqual(page.config()["date_range"], ["2026-09-14", "2027-03-14"])  # 26 weeks, up to the last Sunday
         self.assert_figures_of_the_texts(page)
@@ -852,7 +852,7 @@ class ModelTest(unittest.TestCase):
         answer = agent.ask("Save it", profile="global_hq")
         artifact = next(part for part in answer["parts"] if part["type"] == "artifact")
         self.assertEqual((artifact["version"], artifact["title"]), (1, "Revenue"))
-        self.assertEqual(agent.artifacts.get(artifact["id"])["html"], artifact["html"])
+        self.assertEqual(agent.artifacts.get(artifact["id"]).html, artifact["html"])
         self.assertIn(f"?artifact={artifact['id']}", self.calls[1]["messages"][-1]["content"])
 
     def test_the_outputs_of_a_saved_artifact_go_back_to_the_model(self):
@@ -955,6 +955,20 @@ class ModelTest(unittest.TestCase):
         first = CLIENT.get(f"/api/artifacts/{shown[0]['id']}", params={"version": 1}).json()
         self.assertEqual(first["html"], shown[0]["html"])
         self.assertEqual(CLIENT.get("/api/artifacts/0000000000000000").status_code, 404)
+        self.assertEqual(CLIENT.get("/api/artifacts/..%2Fx").status_code, 404)
+
+    def test_the_recorded_conversations_are_kept_in_a_conversation_store(self):
+        """Replayed once, each recorded conversation is a Conversation of bi_components in the store of the page: its
+        messages, the history in its metadata, and the artifacts save_artifact saved in it."""
+        self.assertIsInstance(PAGE.conversations, FileSystemConversationStore)
+        for shown in PAGE.recorded_conversations:
+            with self.subTest(conversation=shown["id"]):
+                kept = PAGE.conversations.get(shown["id"])
+                self.assertEqual(PAGE.shown(kept), shown)
+                saved = [{"id": part["id"], "version": part["version"]} for message in shown["messages"] for part in message.get("parts", []) if part["type"] == "artifact"]
+                self.assertEqual(kept.artifacts, saved)
+                for link in kept.artifacts:
+                    self.assertIsNotNone(PAGE.artifacts.get(link["id"], link["version"]))
 
 
 class CubeTest(unittest.TestCase):
@@ -1012,7 +1026,7 @@ class CubeTest(unittest.TestCase):
         orders, file = orders_connection(day=datetime.date(2027, 3, 17)), orders_connection(ORDERS)
         cube = CubeFromThePage(rows=measures_engine(file), dates=data_dates(file))
         moved = agent_module.Agent(engines=Engines().add("measures", "File of measures", "", measures_engine(orders)), identity=server.identity,
-                                   artifacts=MemoryArtifactStore(), cube=cube, context="")
+                                   artifacts=artifact_store("test-artifacts"), cube=cube, context="")
 
         async def last_day(engine_id):
             async with Client(moved.tools(engine_id, "global_hq")) as client:

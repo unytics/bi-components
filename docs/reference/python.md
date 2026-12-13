@@ -210,6 +210,35 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 
 The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. Every argument, every class: [Outputs, Python](outputs.md#python). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
+## Keep artifacts and conversations { #store }
+
+An application that saves the dashboards of a model, and the conversations that wrote them, keeps both with `bi_components.store`: a base class each, `ArtifactStore` and `ConversationStore`, and their implementation in a folder.
+
+```python
+from bi_components import Conversation, FileSystemArtifactStore, FileSystemConversationStore
+
+artifacts = FileSystemArtifactStore("data/artifacts")
+saved = artifacts.save(html, title="Sales", author="ana")            # a new artifact: version 1, a new id
+artifacts.save(html2, title="Sales", artifact_id=saved.id)           # version 2
+
+conversations = FileSystemConversationStore("data/conversations")
+conversation = Conversation(title="Sales")
+conversation.add_message({"role": "user", "content": "How are sales?"})
+conversation.add_artifact(saved)                                    # {"id", "version"}
+conversations.save(conversation)
+```
+
+| | |
+|---|---|
+| `ArtifactVersion` | `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`: a version never changes, but for its `metadata`. |
+| `save(html, *, title, artifact_id=None, author=None, metadata=None)` | A new version of `artifact_id` (its first if it has none), or a new artifact under a random id. |
+| `get(id, version=None)`, `versions(id)`, `list()`, `delete(id)` | The latest or one version, every version, the latest of each artifact, and deletion. |
+| `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
+| `Conversation` | `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. |
+| `ConversationStore` | `save(conversation)`, `get(id)`, `list()` (the most recent first), `delete(id)`. |
+
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`). A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods. The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+
 ## Three examples, one engine
 
 All three run on the same [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `load_measures(...).duckdb(connection)` calls `validate_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](../reference/semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu.

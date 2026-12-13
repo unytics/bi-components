@@ -177,9 +177,9 @@ def problem_lines(problems: list[dict]) -> list[str]:
 
 
 def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "",
-               artifact_url: Callable[[dict], str] | None = None) -> FastMCP:
+               artifact_url: Callable[[Any], str] | None = None) -> FastMCP:
     """The MCP server: its tools and the ui:// resource of its interface, on `engine`, keeping the results of
-    query_data in `results` and the saved artifacts in `artifacts` (stores.py). `public_url` is the public address of
+    query_data in `results` and the saved artifacts in `artifacts` (an ArtifactStore of bi_components, stores.py). `public_url` is the public address of
     the MCP endpoint: the interface loads the library from PUBLIC_URL/static/. `context` tells the model the data.
     `artifact_url(saved)`: the address save_artifact gives for a saved artifact, PUBLIC_URL/artifacts/{id} by default
     (the playground gives its own page: playground.py)."""
@@ -356,17 +356,20 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
         if problems:
             return refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(problem_lines(problems)))
         try:
-            saved = artifacts.save(title=title, html=written, author=identity.author(), artifact=artifact)
-        except KeyError:
+            known = artifact is None or artifacts.get(artifact) is not None
+        except ValueError:  # not an id
+            known = False
+        if not known:
             return refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
-        url = artifact_url(saved) if artifact_url else f"{public_url}/artifacts/{saved['id']}"
+        saved = artifacts.save(written, title=title, author=identity.author(), artifact_id=artifact)
+        url = artifact_url(saved) if artifact_url else f"{public_url}/artifacts/{saved.id}"
         # What each output of the dashboard simplifies (a chart drawn as text bars in Google Chat...): saved all the
         # same, told to the model so that it can say so or choose another component
         notes = problem_lines([warning for warning in checked["warnings"] if warning.get("output")])
         return ToolResult(
-            content=text(f"Artifact {json.dumps(title)} saved, version {saved['version']}: {url}"
+            content=text(f"Artifact {json.dumps(title)} saved, version {saved.version}: {url}"
                          + ("\nOutputs:\n" + "\n".join(notes) if notes else "")),
-            structured_content={"id": saved["id"], "version": saved["version"], "url": url},
+            structured_content={"id": saved.id, "version": saved.version, "url": url},
         )
 
     return mcp

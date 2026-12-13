@@ -41,6 +41,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
 | `STATIC_DIR` | Where `dist/` is: that of the repository by default. |
 | `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
+| `STORE_DIR` | The folder of the stores (temporary). |
 | `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the orders end the day before (`2026-12-01` leaves the dates of the file). The date of the server by default. |
 
 </details>
@@ -52,7 +53,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `server.py` | The wiring: the block "Configuration", one line per part; `create_app()`; the routes |
 | `tools.py` | The MCP server: five tools, the `ui://` resource, `answer_queries()` |
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
-| `stores.py` | The results of `query_data` and the saved dashboards, in memory |
+| `stores.py` | Results, dashboards, conversations |
 | `identity.py` | The viewer profiles, the rights of an MCP session |
 | `agent.py`, `system_prompt.md`, `conversations.py` | The loop of the model (at most 12 calls per question), its prompt, the recordings |
 | `playground.py`, `static/playground_ui.*` | The page of the playground and its interface |
@@ -70,8 +71,8 @@ Write a class with the same methods, instantiate it in the block "Configuration"
 | Piece | File | Methods to write |
 |---|---|---|
 | Engine | `engines/` | `query(spec, rights) -> {"rows", "meta"}` (a `ValueError` refuses), `capabilities`; `select(sql, rights)` to take SQL too |
-| Stores | `stores.py` | `save`, `get`, `spec`, `forget` (results); `save`, `get`, `versions` (dashboards) |
+| Stores | `stores.py` | `save`, `get`, `spec`, `forget` (results); subclasses of `ArtifactStore`, `ConversationStore` |
 | Identity | `identity.py` | `rights(profile)`, `session_rights()`, `author()`, from your session or token |
 | Model | `BIC_MODEL=module:function` | `ask(*, system, messages, tools) -> {"text", "tool_calls"}` |
 
-The stores are in memory, so the online service runs **one instance at most**. With stores that last (object storage, a database), it can run as many as you like: nothing else keeps state between two requests.
+The stores are in the instance, so the online service runs **one instance at most**. With stores that last (object storage, a database), it can run as many as you like: nothing else keeps state between two requests.

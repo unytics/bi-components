@@ -18,6 +18,9 @@
   (`pip install "bi-components[metricflow]"`), `bi_components.cube.cube_engine` with Cube, and
   `bi_components.dbt_semantic_layer.dbt_semantic_layer_engine` with the dbt Semantic Layer
   (`pip install "bi-components[dbt]"`);
+- `FileSystemArtifactStore` and `FileSystemConversationStore` keep the artifacts (versioned HTML) and the
+  conversations of an application in a folder (`bi_components.store`: `ArtifactStore`, `ConversationStore`, the
+  base classes of another storage);
 - `bi_components.outputs` plans, answers and renders the outputs a dashboard declares (an email with its images and
   attachments, cards for Teams, Slack and Google Chat, Excel, PNG): `render_with_engine(html, engine)`. It renders,
   the host sends.
@@ -45,6 +48,14 @@ from .sql import (
 )
 from .syntax_tree import validate_expression_tree  # imports sqlglot only when it is called
 from .validate import validate_dashboard
+from .store import (
+    ArtifactStore,
+    ArtifactVersion,
+    Conversation,
+    ConversationStore,
+    FileSystemArtifactStore,
+    FileSystemConversationStore,
+)
 from . import outputs  # noqa: E402 - plan, answers and render of the output tags (email, Teams, Slack, Chat, Excel, PNG)
 from .outputs import render_with_engine  # noqa: E402
 
@@ -63,4 +74,6 @@ __all__ = [
     "validate_expression_tree",
     "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
     "outputs", "render_with_engine",
+    "ArtifactStore", "ArtifactVersion", "FileSystemArtifactStore",
+    "Conversation", "ConversationStore", "FileSystemConversationStore",
 ]

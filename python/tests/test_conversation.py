@@ -118,9 +118,10 @@ class ConversationTest(unittest.TestCase):
     def test_exported_by_the_package(self):
         for name in ("system_prompt", "dictionary_text", "extract_html", "correction_message", "validate_dashboard"):
             self.assertIn(name, bi_components.__all__)
-        # The loop of a conversation is the one of an MCP server (docs/examples/server/agent.py): no class of its own
-        self.assertNotIn("Conversation", bi_components.__all__)
-        self.assertFalse(hasattr(bi_components, "Conversation"))
+        # The loop of a conversation is the one of an MCP server (docs/examples/server/agent.py): `Conversation` is
+        # what is kept of one (bi_components.store), it asks no model
+        self.assertIn("Conversation", bi_components.__all__)
+        self.assertFalse(any(hasattr(bi_components.Conversation, name) for name in ("ask", "turn", "run")))
 
 
 class ValidateDashboardTest(unittest.TestCase):

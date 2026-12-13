@@ -40,7 +40,7 @@ from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
 from origin_auth import OriginAuth
 from playground import Playground
-from stores import MemoryArtifactStore, MemoryResultStore
+from stores import MemoryResultStore, artifact_json, find_artifact, artifact_store, conversation_store
 from tools import answer_queries, mcp_server
 
 HERE = Path(__file__).resolve().parent
@@ -75,11 +75,14 @@ engines = (
 file_orders = orders_connection()
 cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
 
-# 2. Where results and saved artifacts are kept (stores.py). In memory: one instance at most. The dashboards the
-#    model of the playground saves are kept apart: their queries go to the engines of the playground.
+# 2. Where results, saved artifacts and conversations are kept (stores.py): the results in memory, the artifacts and
+#    the conversations in a folder (FileSystemArtifactStore, FileSystemConversationStore of bi_components), in the
+#    memory of the instance on Cloud Run: one instance at most. The dashboards the model of the playground saves are
+#    kept apart: their queries go to the engines of the playground.
 results = MemoryResultStore()
-artifacts = MemoryArtifactStore()
-playground_artifacts = MemoryArtifactStore()
+artifacts = artifact_store("artifacts")
+playground_artifacts = artifact_store("playground-artifacts")
+playground_conversations = conversation_store("playground-conversations")
 
 # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
 identity = DemoIdentity()
@@ -173,10 +176,10 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
     @app.get(f"{mcp_path}/artifacts/{{artifact}}")
     def artifact_route(artifact: str, version: int | None = None) -> HTMLResponse:
-        saved = artifacts.get(artifact, version)
+        saved = find_artifact(artifacts, artifact, version)
         if saved is None:
             raise HTTPException(status_code=404, detail="No such artifact")
-        return HTMLResponse(artifact_page(saved, len(artifacts.versions(artifact)), mcp_path), headers=ARTIFACT_HEADERS)
+        return HTMLResponse(artifact_page(artifact_json(saved), len(artifacts.versions(artifact)), mcp_path), headers=ARTIFACT_HEADERS)
 
     @app.get(f"{mcp_path}/artifact.js")
     def artifact_script() -> FileResponse:
@@ -241,10 +244,10 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         def saved_artifact(artifact: str, version: int | None = None) -> dict:
             """A dashboard the model of the playground saved (save_artifact gives its address, ?artifact=...): the page
             shows it in its panel. Its HTML is data, shown in a sandboxed frame only."""
-            saved = playground.artifacts.get(artifact, version)
+            saved = find_artifact(playground.artifacts, artifact, version)
             if saved is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
-            return {**saved, "versions": len(playground.artifacts.versions(artifact))}
+            return {**artifact_json(saved), "versions": len(playground.artifacts.versions(artifact))}
 
         @router.post("/api/ask")
         def ask(body: Question) -> dict:
@@ -271,5 +274,6 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
     return app
 
 
-playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube, last_day=data_dates(orders)[1])
+playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube, last_day=data_dates(orders)[1],
+                        conversations=playground_conversations)
 app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT)

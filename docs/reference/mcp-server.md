@@ -129,7 +129,7 @@ pytest docs/examples/server                           # the tests of the server,
 
 ### The online server
 
-`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` and the saved dashboards are kept in memory (`stores.py`; a store that lasts lifts the limit).
+`Dockerfile`, built from the root of the repository, is the online server: Node.js builds `dist/`, then the image runs Python only. Cloud Run runs it (`.github/workflows/deploy-example-apps.yml`) with `PUBLIC_URL=https://unytics.io/bi-components/examples/mcp-app/mcp`, behind unytics.io, and one instance at most: the results of `query_data` are kept in memory and the saved dashboards in a folder of the instance (`stores.py`; a store that lasts lifts the limit).
 
 ```bash
 docker build -f docs/examples/server/Dockerfile -t bi-components-example-server .

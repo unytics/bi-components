@@ -105,12 +105,13 @@ class Agent:
 
     `model`: the function that calls it (None: no model). `engines`: the engines of the page; `cube`: Cube, which the
     page asks itself (its tools check against what Cube declares, and read the rows of the default engine);
-    `identity`: the rights of each viewer; `artifacts`: where save_artifact keeps the dashboards of the panel;
+    `identity`: the rights of each viewer; `artifacts`: where save_artifact keeps the dashboards of the panel (an
+    ArtifactStore of bi_components);
     `context`: what the model is told of the data; `artifact_url(saved)`: the address of a saved dashboard."""
 
     def __init__(self, model: Callable[..., Any] | None = None, name: str | None = None, *, engines: Any, identity: Any,
                  artifacts: Any, cube: Any = None, context: str = "", public_url: str = "http://localhost:8080/mcp",
-                 artifact_url: Callable[[dict], str] | None = None, template: Path = PROMPT):
+                 artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT):
         self.model = model
         self.name = name if model else None   # shown in the page: the reply box then asks the model
         self.engines = engines
@@ -119,7 +120,7 @@ class Agent:
         self.cube = cube
         self.context = context
         self.public_url = public_url
-        self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved['id']}")
+        self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
         self.template = template.read_text(encoding="utf-8")
         self.results: dict[str, MemoryResultStore] = {}   # one store per engine and rights: the same query, other rows
         self._references: dict[str, str] = {}
@@ -216,7 +217,7 @@ class Agent:
             parts.append({"type": "visual", "title": str(arguments.get("title") or "").strip()[:200] or None, "html": structured["html"], "version": structured.get("version")})
         if not error and name == "save_artifact":
             saved = self.artifacts.get(structured["id"], structured["version"])
-            parts.append({"type": "artifact", "id": saved["id"], "version": saved["version"], "title": saved["title"], "html": saved["html"]})
+            parts.append({"type": "artifact", "id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html})
         return {"role": "tool", "tool_call_id": call["id"], "name": name, "content": text, "is_error": error}
 
 

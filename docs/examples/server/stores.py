@@ -1,19 +1,25 @@
 """Where the server keeps what it must find again: the results of query_data, and the artifacts saved by
-save_artifact.
+save_artifact and the conversations of the playground.
 
-IN MEMORY HERE: lost when the process restarts, and not shared between two instances. That is why the online
-server runs one instance at most (Cloud Run --max-instances 1). In production, keep them in a store that lasts:
-write another class with the same methods, e.g. the HTML of an artifact in object storage (S3, Cloud Storage) and
-its metadata (title, version, author, date) in a database (Firestore, DynamoDB, Postgres), then instantiate it in
-server.py. Nothing else changes.
+The results are kept in memory (`MemoryResultStore`). The artifacts and the conversations are kept by the classes of
+the Python package, `FileSystemArtifactStore` and `FileSystemConversationStore` (bi_components.store), in a folder:
+STORE_DIR, or a temporary folder. On Cloud Run that folder is in the memory of the instance: lost when it restarts,
+and not shared between two instances. That is why the online server runs one instance at most (Cloud Run
+--max-instances 1). In production, keep them in a store that lasts: a subclass of `ArtifactStore` or
+`ConversationStore` of bi_components, e.g. the HTML of an artifact in object storage (S3, Cloud Storage) and its
+metadata in a database (Firestore, DynamoDB, Postgres), then instantiate it in server.py. Nothing else changes.
 """
 
 from __future__ import annotations
 
 import datetime
-import secrets
+import os
+import tempfile
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any
+
+from bi_components import FileSystemArtifactStore, FileSystemConversationStore
 
 
 def now() -> str:
@@ -51,35 +57,30 @@ class MemoryResultStore:
         return self.results.pop(name, None)
 
 
-class MemoryArtifactStore:
-    """The versions of each artifact: { id, version, title, html, author, created_at }. Saving under the id of an
-    artifact adds a version; the latest is the one shown."""
+def store_folder(name: str) -> Path:
+    """The folder of a store: STORE_DIR/`name`, or a new temporary folder (lost at a restart)."""
+    root = os.environ.get("STORE_DIR")
+    return Path(root) / name if root else Path(tempfile.mkdtemp(prefix=f"bic-{name}-"))
 
-    def __init__(self, size: int = 500):
-        self.size = size
-        self.artifacts: OrderedDict[str, list[dict]] = OrderedDict()
 
-    def save(self, *, title: str, html: str, author: str | None, artifact: str | None = None) -> dict:
-        """Saves a new artifact, or a new version of `artifact`. Raises KeyError for an artifact it does not hold."""
-        if artifact is None:
-            artifact = secrets.token_hex(8)
-            while artifact in self.artifacts:
-                artifact = secrets.token_hex(8)
-            versions: list[dict] = []
-        elif artifact not in self.artifacts:
-            raise KeyError(artifact)
-        else:
-            versions = self.artifacts[artifact]
-        saved = {"id": artifact, "version": len(versions) + 1, "title": title, "html": html, "author": author, "created_at": now()}
-        _remember(self.artifacts, artifact, [*versions, saved], self.size)
-        return saved
+def artifact_store(name: str, limit: int = 500) -> FileSystemArtifactStore:
+    """The versions of each artifact, in a folder: saving under the id of an artifact adds a version, the latest is the
+    one shown. The `limit` artifacts saved last are kept."""
+    return FileSystemArtifactStore(store_folder(name), limit=limit)
 
-    def get(self, artifact: str, version: int | None = None) -> dict | None:
-        """The latest version, or `version` (from 1); None when there is none."""
-        versions = self.artifacts.get(artifact) or []
-        if version is None:
-            return versions[-1] if versions else None
-        return versions[version - 1] if 0 < version <= len(versions) else None
 
-    def versions(self, artifact: str) -> list[dict]:
-        return list(self.artifacts.get(artifact) or [])
+def conversation_store(name: str) -> FileSystemConversationStore:
+    return FileSystemConversationStore(store_folder(name))
+
+
+def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:
+    """A version of an artifact asked by a page: None when there is none, or when `artifact` is not an id."""
+    try:
+        return store.get(artifact, version)
+    except ValueError:
+        return None
+
+
+def artifact_json(saved: Any) -> dict:
+    """What the page of an artifact and the API give of a saved version: its id, version, title, HTML, author, date."""
+    return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "author": saved.author, "created_at": saved.created_at}

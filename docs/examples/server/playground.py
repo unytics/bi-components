@@ -31,8 +31,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 
+from bi_components import Conversation, ConversationStore
+
 from agent import MODEL_TOOLS, recorded_model
 from conversations import CONVERSATIONS
+from stores import conversation_store
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -123,10 +126,13 @@ def logo() -> str:
 class Playground:
     """The page, and what it is told. `engines`: the engines of its account menu (engines/__init__.py); `identity`:
     its viewer profiles; `agent`: the model and its prompts (agent.py); `cube`: Cube, which the page asks itself;
-    `last_day`: the last day of the data of the engines of the server (demo_data.py)."""
+    `last_day`: the last day of the data of the engines of the server (demo_data.py); `conversations`: where the
+    recorded conversations are kept once replayed (a ConversationStore of bi_components)."""
 
-    def __init__(self, *, engines: Any, identity: Any, agent: Any, last_day: datetime.date, cube: Any = None, server: str = "FastAPI"):
+    def __init__(self, *, engines: Any, identity: Any, agent: Any, last_day: datetime.date, cube: Any = None, server: str = "FastAPI",
+                 conversations: ConversationStore | None = None):
         self.engines = engines
+        self.conversations = conversations if conversations is not None else conversation_store("playground-conversations")
         self.last_day = last_day
         self.identity = identity
         self.agent = agent
@@ -191,25 +197,41 @@ class Playground:
         """Where the dashboards of the panel are kept: those save_artifact saved for this page (GET api/artifacts/{id})."""
         return self.agent.artifacts
 
-    def replay(self, conversation: dict) -> dict:
+    def replay(self, conversation: dict) -> Conversation:
         """A recorded conversation, through the loop and the tools of a connected model (agent.py): its steps are those
-        of a recorded model. What the page shows of each answer, and the history a model would read to go on."""
+        of a recorded model. Its messages are what the page shows of each answer; its metadata keeps the history a
+        model would read to go on (`history`), and the engine; its artifacts, those save_artifact saved."""
+        replayed = Conversation(id=conversation["id"], title=conversation["title"],
+                                metadata={key: value for key, value in conversation.items() if key not in ("id", "title", "messages")})
         history: list[dict] = []
-        messages = []
         for message in conversation["messages"]:
             if message["role"] == "user":
                 history.append({"role": "user", "content": message["text"]})
-                messages.append({"role": "user", "text": message["text"]})
+                replayed.add_message({"role": "user", "text": message["text"]})
                 continue
             answer = asyncio.run(self.agent.turn(recorded_model(message["steps"]), history, conversation.get("engine"), RECORDED_PROFILE))
-            messages.append({"role": "assistant", "parts": answer["parts"]})
-        return {**{key: value for key, value in conversation.items() if key != "messages"}, "messages": messages, "history": history}
+            replayed.add_message({"role": "assistant", "parts": answer["parts"]})
+            for part in answer["parts"]:
+                if part["type"] == "artifact":
+                    replayed.add_artifact(self.artifacts.get(part["id"], part["version"]))
+        replayed.metadata["history"] = history
+        return replayed
+
+    @staticmethod
+    def shown(conversation: Conversation) -> dict:
+        """A conversation as the page reads it: its id, title and engine, its messages, and the history."""
+        metadata = {key: value for key, value in conversation.metadata.items() if key != "history"}
+        return {"id": conversation.id, "title": conversation.title, **metadata, "messages": conversation.messages,
+                "history": conversation.metadata.get("history", [])}
 
     @cached_property
     def recorded_conversations(self) -> list[dict]:
-        """The recorded conversations, replayed once: their visuals hold the figures the tools gave, their artifacts
-        are saved (save_artifact), as for a conversation with a model."""
-        return [self.replay(conversation) for conversation in CONVERSATIONS]
+        """The recorded conversations, replayed once and kept in `conversations`: their visuals hold the figures the
+        tools gave, their artifacts are saved (save_artifact), as for a conversation with a model. In the order of
+        conversations.py."""
+        for conversation in CONVERSATIONS:
+            self.conversations.save(self.replay(conversation))
+        return [self.shown(self.conversations.get(conversation["id"])) for conversation in CONVERSATIONS]
 
     def config(self) -> dict:
         """What the interface shows and never changes during a visit (GET /api/config). Never the rules of a viewer."""

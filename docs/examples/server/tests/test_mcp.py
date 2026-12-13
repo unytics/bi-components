@@ -342,15 +342,19 @@ def test_save_artifact_saves_a_live_dashboard_and_its_versions():
     assert saved == {"id": saved["id"], "version": 1, "url": f"http://localhost:8080/mcp/artifacts/{saved['id']}"}
     assert saved["url"] in result.content[0].text
     kept = server.artifacts.get(saved["id"])
-    assert kept["title"] == "Countries" and kept["html"] == ARTIFACT and kept["author"] is None and kept["created_at"]
+    assert kept.title == "Countries" and kept.html == ARTIFACT and kept.author is None and kept.created_at
     # The same artifact again: a new version, the latest shown; another call without id: another artifact
     again = save(title="Countries, by channel", artifact=saved["id"]).structured_content
     assert (again["id"], again["version"]) == (saved["id"], 2)
-    assert server.artifacts.get(saved["id"])["title"] == "Countries, by channel"
-    assert server.artifacts.get(saved["id"], 1)["title"] == "Countries"
+    assert server.artifacts.get(saved["id"]).title == "Countries, by channel"
+    assert server.artifacts.get(saved["id"], 1).title == "Countries"
     assert save().structured_content["id"] != saved["id"]
     unknown = save(artifact="0" * 16)
     assert unknown.is_error and "leave artifact out" in unknown.content[0].text
+    # Not an id: refused the same way, nothing written outside the folder of the store
+    for bad in ("../outside", "UPPER", "a/b"):
+        refused = save(artifact=bad)
+        assert refused.is_error and "leave artifact out" in refused.content[0].text
 
 
 @pytest.mark.parametrize("html, message", [
@@ -372,7 +376,7 @@ def test_save_artifact_keeps_the_scripts_of_the_model():
     html = ARTIFACT + '\n<p id="note"></p>\n<script>document.getElementById("note").textContent = "Written by a script";</script>'
     result = call("save_artifact", {"title": "Countries", "html": html})
     assert not result.is_error, result.content[0].text
-    assert server.artifacts.get(result.structured_content["id"])["html"] == html
+    assert server.artifacts.get(result.structured_content["id"]).html == html
 
 
 def artifact_data(page: str) -> dict:
@@ -429,6 +433,9 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     assert artifact_data(client.get(f"/mcp/artifacts/{saved['id']}").text)["html"] == ARTIFACT
     assert client.get(f"/mcp/artifacts/{saved['id']}?version=9").status_code == 404
     assert client.get("/mcp/artifacts/nothing").status_code == 404
+    # An id is never a path: FileSystemArtifactStore refuses it, the page answers 404
+    assert client.get("/mcp/artifacts/..%2F..%2Fetc").status_code == 404
+    assert client.get("/mcp/artifacts/A.json").status_code == 404
 
 
 def test_the_api_of_the_artifacts_is_run_queries():

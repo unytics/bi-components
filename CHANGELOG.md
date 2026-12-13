@@ -2,6 +2,13 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Added: keep artifacts and conversations, in Python
+
+- `bi_components.store`: `ArtifactStore` and `ConversationStore`, two base classes, and their implementation in a folder, `FileSystemArtifactStore` and `FileSystemConversationStore`, exported by the package with `ArtifactVersion` and `Conversation`. An artifact has immutable versions numbered from 1 (`save`, `get`, `versions`, `list`, `delete`), each with a `metadata` the application may update (`update_metadata`: a status, a pull request); a conversation keeps its messages, in the format of your model, and the artifacts saved in it (`add_artifact`). Each version is one JSON file, written in a temporary file then linked to its number only if no other writer took it; an id is never a path (lowercase letters, digits, `-`, `_`). Another storage is a subclass. See [Keep artifacts and conversations](https://unytics.io/bi-components/reference/python/#store).
+- The example server keeps the dashboards of `save_artifact` and the replayed conversations of the playground with them (`STORE_DIR`, a temporary folder by default): `MemoryArtifactStore` of `stores.py` is gone. The playground shows the same conversations.
+
 ## 1.15.0 (2026-12-13)
 
 New tags, and one breaking change: `<inline-value>` is removed, replaced by `<bi-value>` (see **Breaking** below).
