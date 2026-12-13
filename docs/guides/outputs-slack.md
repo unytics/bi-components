@@ -60,3 +60,9 @@ From Node, post `slack.json` the same way, with the `channel` added. `rights_of_
 - Every text of the data is escaped (`&`, `<`, `>`), so a value never becomes a mention or a link. A link is a button, when it is an `https` address.
 
 Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-builder): the Slack tab of a page draws an approximate preview of the message; under it, **Copy JSON** copies its blocks and **Open the official tool** opens the Builder with them already in (in the fragment of its address, as the links of Slack's documentation do). The [reference](../reference/outputs.md#limits) lists every limit, with its source.
+
+## Send a test from the preview
+
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Slack preview posts the message to an incoming webhook you paste. To get one: at [api.slack.com/apps](https://api.slack.com/apps), an app (the one above, or **Create New App**, **From scratch**), **Incoming Webhooks**, turn it on, **Add New Webhook**, choose the channel, copy the URL (`https://hooks.slack.com/services/…`). The address is a secret: the page keeps it nowhere.
+
+A webhook may refuse a block a bot can post (the charts, the tables): the line under the field then gives Slack's own error (`invalid_blocks`). Copy JSON and check it in the Block Kit Builder.

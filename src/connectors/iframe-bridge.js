@@ -10,6 +10,8 @@
 //   iframe -> Host : OPEN_REQ, a link to open in a new tab, only for a Host that said it takes them
 //   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
+//   iframe -> Host : WEBHOOK_REQ { kind, url, text }, a test send of a card to a webhook the viewer pasted, answered
+//                    with WEBHOOK_RES { ok, confirmed, status, error }. Only for a Host that sends (`capabilities.webhooks`)
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 
 import { createDashboard, installDashboard } from '../dashboard.js';
@@ -197,6 +199,28 @@ export function createIframeBridge(win = window) {
     });
     post({ type: 'COPY_REQ', reqId, text: String(text) });
   });
+  // A frame has no network (connect-src 'none'): the Host sends a test of a card to the webhook the viewer pasted, for
+  // their click, and answers what the channel said. Sent from the click; an error after 20 s without an answer.
+  const sends = new Map();  // reqId -> resolve
+  let sendSequence = 0;
+  const sendWebhook = (kind, url, text) => new Promise((resolve) => {
+    const reqId = `w${++sendSequence}`;
+    const timer = win.setTimeout(() => {
+      sends.delete(reqId);
+      resolve({ ok: false, error: msg('output.webhook_no_answer') });
+    }, 20000);
+    sends.set(reqId, (answer) => {
+      win.clearTimeout(timer);
+      sends.delete(reqId);
+      resolve({
+        ok: answer?.ok === true,
+        confirmed: answer?.confirmed === true,
+        ...(Number.isInteger(answer?.status) ? { status: answer.status } : {}),
+        ...(typeof answer?.error === 'string' ? { error: answer.error.slice(0, 300) } : {}),
+      });
+    });
+    post({ type: 'WEBHOOK_REQ', reqId, kind: String(kind), url: String(url), text: String(text) });
+  });
   // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
   // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
   let printing = false;
@@ -221,6 +245,9 @@ export function createIframeBridge(win = window) {
     }
     else if (event.data.type === 'COPY_RES') {
       copies.get(event.data.reqId)?.(event.data.ok);
+    }
+    else if (event.data.type === 'WEBHOOK_RES') {
+      sends.get(event.data.reqId)?.(event.data);
     }
     else if (event.data.type === 'PRINT_REQ') {
       if (printing && typeof event.data.reqId === 'string') {
@@ -252,6 +279,16 @@ export function createIframeBridge(win = window) {
       }
       else {
         delete dashboard.copy;
+      }
+      // `dashboard.sendWebhook` and `dashboard.webhooks` (the channels) for a Host that sends a test of a card
+      const channels = event.data.payload?.capabilities?.webhooks;
+      if (Array.isArray(channels) && channels.length) {
+        dashboard.sendWebhook = sendWebhook;
+        dashboard.webhooks = channels.filter((kind) => typeof kind === 'string');
+      }
+      else {
+        delete dashboard.sendWebhook;
+        delete dashboard.webhooks;
       }
       sync(event.data.payload);
       if (changed) {

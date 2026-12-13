@@ -6349,6 +6349,105 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   await page.close();
 });
 
+// "Send a test" under a card (embedDashboard's `webhooks`, on in the playground): the viewer pastes the webhook of
+// their channel, the Host posts the card there for the click. No real webhook: the hosts of Slack, Power Automate and
+// Google Chat are answered here; the frame itself sends nothing, and the address goes in no address of a page
+await check('outputs · send a test to a webhook: the Host posts the card of each channel, for the click, to its host only', async () => {
+  const ADDRESSES = {
+    Slack: 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken',
+    Teams: 'https://default0123456789abcdef0123456789ab.cd.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/0123456789abcdef0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=AbCdEf123',
+    Chat: 'https://chat.googleapis.com/v1/spaces/AAAAexample/messages?key=AIzaExample&token=tok3n',
+  };
+  const posted = [];
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
+  let slackAnswer = { status: 200, body: 'ok' };
+  await page.route(/^https:\/\/(hooks\.slack\.com|[^/]+\.environment\.api\.powerplatform\.com|chat\.googleapis\.com)\//, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: cors });
+    }
+    posted.push({ host: new URL(request.url()).hostname, type: request.headers()['content-type'], body: request.postData(), host_page: request.frame() === page.mainFrame() });
+    const host = new URL(request.url()).hostname;
+    if (host === 'hooks.slack.com') {
+      return route.fulfill({ status: slackAnswer.status, headers: cors, body: slackAnswer.body });
+    }
+    return route.fulfill({ status: host === 'chat.googleapis.com' ? 200 : 202, headers: { ...cors, 'content-type': 'application/json' }, body: '{}' });
+  });
+  await page.goto(`${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&webhooks=1&links=1`);
+  const frame = await dashboardFrame(page);
+  await settle(frame);
+  assert.deepEqual(await frame.evaluate(() => window.dashboard.webhooks), ['teams', 'slack', 'chat']);
+  for (const name of ['Teams', 'Slack', 'Chat']) {
+    step(`${name}: the field opens under the row of actions, an address of another host is refused, the card is sent`);
+    const panel = await outputTab(frame, name);
+    await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
+    // Discreet: one button in the row, the card first
+    assert.equal(await panel.locator('.bic-outputs-send').count(), 0);
+    await panel.locator('[data-action="send-test"]').click();
+    assert.equal(await panel.locator('[data-action="send-test"]').getAttribute('aria-expanded'), 'true');
+    // The card stays first: the field goes between the row of actions and the status line
+    assert.match(String(await layoutOf(panel)), /^mock,caption,row,div,status(,details)?$/);
+    const input = panel.locator('.bic-outputs-send input');
+    const status = panel.locator('.bic-outputs-send-status');
+    await input.fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
+    await panel.locator('[data-action="send"]').click();
+    assert.match(await status.textContent(), new RegExp(`^✕ Not a ${name === 'Chat' ? 'Google Chat' : name} webhook address`));
+    assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    const before = posted.length;
+    await page.waitForTimeout(2100);  // the Host sends one test every 2 seconds
+    await input.fill(ADDRESSES[name]);
+    await panel.locator('[data-action="send"]').click();
+    await panel.locator('.bic-outputs-send-status[data-level="ok"]').waitFor({ timeout: 15000 });
+    assert.equal(await status.textContent(), { Teams: '✓ Accepted by the Teams workflow: the card arrives in a moment', Slack: '✓ Sent to Slack', Chat: '✓ Sent to Google Chat' }[name]);
+    assert.equal(posted.length, before + 1);
+    const sent = posted.at(-1);
+    assert.ok(sent.host_page, 'sent by the Host page, never by the frame');
+    const message = name === 'Slack' ? JSON.parse(new URLSearchParams(sent.body).get('payload')) : JSON.parse(sent.body);
+    if (name === 'Slack') {
+      assert.equal(sent.type, 'application/x-www-form-urlencoded');
+      assert.ok(Array.isArray(message.blocks) && typeof message.text === 'string');
+    }
+    else if (name === 'Teams') {
+      assert.equal(message.type, 'message');
+      assert.equal(message.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
+      assert.equal(message.attachments[0].content.type, 'AdaptiveCard');
+    }
+    else {
+      assert.match(sent.type, /^application\/json/);
+      assert.ok(Array.isArray(message.cardsV2));
+    }
+    // The data stays text in what is sent too: the markup of the data travels as escaped text, nothing more
+    assert.match(JSON.stringify(message), /img src=x onerror/);
+    // The help: through the Host, to the guide of the channel
+    await panel.locator('[data-action="webhook-help"]').click();
+    await page.waitForFunction((count) => window.opened.length === count, ['Teams', 'Slack', 'Chat'].indexOf(name) + 1);
+  }
+  assert.deepEqual(await page.evaluate(() => window.opened.map((href) => href.replace(/#.*/, ''))), ['outputs-teams', 'outputs-slack', 'outputs-google-chat'].map((guide) => `https://unytics.io/bi-components/guides/${guide}/`));
+
+  step('Slack refuses the blocks: its own words, and what to do');
+  slackAnswer = { status: 400, body: 'invalid_blocks' };
+  const panel = await outputTab(frame, 'Slack');
+  await page.waitForTimeout(2100);
+  await panel.locator('[data-action="send"]').click();
+  await panel.locator('.bic-outputs-send-status[data-level="error"]').waitFor({ timeout: 15000 });
+  assert.match(await panel.locator('.bic-outputs-send-status').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block/);
+
+  step('without a click, the Host sends nothing; the address is in no address of a page');
+  const count = posted.length;
+  await frame.evaluate((address) => setTimeout(() => window.dashboard.sendWebhook('slack', address, '{"blocks":[]}').then((answer) => { window.unasked = answer; }), 6000), ADDRESSES.Slack);
+  await frame.waitForFunction(() => window.unasked !== undefined, null, { timeout: 15000 });
+  assert.deepEqual(await frame.evaluate(() => window.unasked), { ok: false, confirmed: false, error: 'no click of the viewer just before' });
+  assert.equal(posted.length, count);
+  for (const address of [page.url(), await frame.evaluate(() => location.href)]) {
+    assert.ok(!address.includes('TFAKE') && !address.includes('sig=') && !address.includes('tok3n'), address);
+  }
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

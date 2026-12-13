@@ -252,7 +252,11 @@ function create(root, data, send, ask, loadArtifact, loadReference) {
     downloads: true,
     // The official tools of the cards ("Open the official tool" under a Teams, Slack or Chat preview): the frame
     // opens nothing itself, this page opens these addresses only
-    links: ["https://adaptivecards.microsoft.com/designer", "https://app.slack.com/block-kit-builder", "https://addons.gsuite.google.com/uikit/builder"],
+    // and the guides that say how to get the address of a webhook ("How to get one", under "Send a test")
+    links: ["https://adaptivecards.microsoft.com/designer", "https://app.slack.com/block-kit-builder", "https://addons.gsuite.google.com/uikit/builder", "https://unytics.io/bi-components/guides/"],
+    // "Send a test" under a Teams, Slack or Chat preview: the viewer pastes the webhook of their own channel, and this
+    // page posts the card there, for the click, to hooks.slack.com, Power Automate or chat.googleapis.com only
+    webhooks: true,
     valuesMetric: "orders",
     sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
     state: { dateRange: rangeOf(inst.ui.engine), theme: { mode: inst.ui.theme }, variables: { profile: inst.ui.profile, engine: inst.ui.engine, locale: "en-GB" } },

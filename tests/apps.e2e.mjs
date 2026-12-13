@@ -194,6 +194,58 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
   });
 }
 
+// The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), on dist/ of this repository (the page
+// loads the build of the site: answered here): "Send a test" under the Slack and Teams previews, the webhooks answered
+// here (no real one). The page posts the card, for the click; the frame sends nothing.
+if (API_URL && !SITE) {
+  await check('playground: Send a test posts the card of Slack and of Teams from the page, to their hosts only', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    await page.route('https://unytics.io/bi-components/dist/**', async (route) => {
+      const file = path.join(ROOT, 'dist', new URL(route.request().url()).pathname.replace('/bi-components/dist/', ''));
+      try {
+        return route.fulfill({ status: 200, body: await readFile(file), headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'access-control-allow-origin': '*' } });
+      } catch {
+        return route.fulfill({ status: 404, body: 'Not found' });
+      }
+    });
+    const posted = [];
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
+    await page.route(/^https:\/\/(hooks\.slack\.com|[^/]+\.environment\.api\.powerplatform\.com|chat\.googleapis\.com)\//, (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: cors });
+      }
+      posted.push({ host: new URL(request.url()).hostname, body: request.postData(), fromPage: request.frame() === page.mainFrame() });
+      return route.fulfill({ status: request.url().includes('slack') ? 200 : 202, headers: cors, body: request.url().includes('slack') ? 'ok' : '' });
+    });
+    const addresses = {
+      slack: 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken',
+      teams: 'https://default0123456789abcdef0123456789ab.cd.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/0123456789abcdef0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=AbCdEf123',
+    };
+    for (const [kind, tab, said] of [['slack', 'Slack', '✓ Sent to Slack'], ['teams', 'Teams', '✓ Accepted by the Teams workflow: the card arrives in a moment']]) {
+      await page.goto(`${API_URL}/?c=outputs-${kind}`);
+      const frame = await dashboardFrame(page, 60000);
+      await frame.waitForFunction(() => Array.isArray(window.dashboard.webhooks), null, { timeout: 30000 });
+      await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: tab }).first().click();
+      const panel = frame.locator('.bic-outputs-panel:not([hidden])');
+      await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
+      await panel.locator('[data-action="send-test"]').click();
+      await panel.locator('.bic-outputs-send input').fill(addresses[kind]);
+      await panel.locator('[data-action="send"]').click();
+      await panel.locator('.bic-outputs-send-status[data-level="ok"]').waitFor({ timeout: 15000 });
+      assert.equal(await panel.locator('.bic-outputs-send-status').textContent(), said);
+      assert.ok(!page.url().includes('TFAKE') && !page.url().includes('sig='));
+    }
+    assert.deepEqual(posted.map((one) => [one.host.split('.').slice(-3).join('.'), one.fromPage]), [['hooks.slack.com', true], ['api.powerplatform.com', true]]);
+    assert.equal(JSON.parse(posted[1].body).attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
+    assert.ok(Array.isArray(JSON.parse(new URLSearchParams(posted[0].body).get('payload')).blocks));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+}
+
 await browser.close();
 server.close();
 process.exit(failed ? 1 : 0);

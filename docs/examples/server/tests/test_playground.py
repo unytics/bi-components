@@ -170,6 +170,10 @@ class InterfaceTest(unittest.TestCase):
             self.assertIn(tag, ui)
         self.assertNotIn("dashboard_css", ui)
         self.assertIn('document.createElement("bi-message")', ui)
+        # "Send a test" under a card: this page posts it to the webhook the viewer pastes (embedDashboard checks the host),
+        # and opens the guides that say how to get one
+        self.assertIn("webhooks: true,", ui)
+        self.assertIn('"https://unytics.io/bi-components/guides/"', ui)
         # One font, Inter, declared by conversation.css (the page of a saved artifact links the same file): no font
         # of the playground's own
         self.assertIn('--sans: "Inter",', css)

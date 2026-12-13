@@ -20,6 +20,7 @@ import { shortPeriod, todayIn } from './text.js';
 import { cellText } from './content.js';
 import { base64 } from './mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
+import { WEBHOOK_EXAMPLES, webhookUrl } from './webhooks.js';
 
 const ORDER = ['email', 'teams', 'slack', 'chat', 'xlsx', 'png'];
 const CHANNELS = { teams: 'Teams', slack: 'Slack', chat: 'Google Chat' };
@@ -27,6 +28,12 @@ const DESIGNERS = {
   teams: 'https://adaptivecards.microsoft.com/designer',
   slack: 'https://app.slack.com/block-kit-builder',
   chat: 'https://addons.gsuite.google.com/uikit/builder',
+};
+// How to get the address of a webhook, for "Send a test" (opened through the Host, if its `links` allow it)
+const WEBHOOK_HELP = {
+  teams: 'https://unytics.io/bi-components/guides/outputs-teams/#send-a-test-from-the-preview',
+  slack: 'https://unytics.io/bi-components/guides/outputs-slack/#send-a-test-from-the-preview',
+  chat: 'https://unytics.io/bi-components/guides/outputs-google-chat/#send-a-test-from-the-preview',
 };
 const UI = 'bic-outputs';
 // The longest address of a prefilled Block Kit Builder (the card then goes by Copy JSON)
@@ -86,6 +93,19 @@ const CSS = `
 .${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .${UI}-tools button, .${UI}-tools a { font: inherit; font-size: .875em; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
 .${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
+.${UI}-send { display: grid; gap: .35rem; max-width: 760px; font-size: .875em; }
+.${UI}-send label { color: var(--bic-muted, #73726c); }
+.${UI}-send-line { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.${UI}-send input { flex: 1 1 22em; min-width: 0; font: inherit; padding: .4em .6em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); }
+.${UI}-send input[aria-invalid="true"] { border-color: #b42318; }
+.${UI}-send button { font: inherit; padding: .4em .8em; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 6px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; }
+.${UI}-send button[data-action="send"] { background: var(--bic-primary, #0e7490); border-color: var(--bic-primary, #0e7490); color: #fff; }
+.${UI}-send button[disabled] { opacity: .6; cursor: progress; }
+.${UI}-send .${UI}-help { color: var(--bic-muted, #73726c); margin: 0; }
+.${UI}-send .${UI}-help button { padding: 0; border: 0; background: none; color: var(--bic-primary, #0e7490); text-decoration: underline; cursor: pointer; }
+.${UI}-send-status:empty { display: none; }
+.${UI}-send-status[data-level="ok"] { color: #107c10; font-weight: 600; }
+.${UI}-send-status[data-level="error"] { color: #b42318; font-weight: 600; }
 .${UI}-manual-label { display: block; font-size: 12px; color: #555; }
 .${UI}-manual { display: block; margin-top: 4px; width: 100%; max-width: 760px; height: 8em; font: 12px ui-monospace, monospace; box-sizing: border-box; }
 
@@ -816,9 +836,93 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     return panel;
   }
 
+  // The addresses of webhooks the viewer pasted, per channel, while the page is open: never stored (a secret)
+  const webhookAddresses = {};
+
+  // "Send a test", for a Host that sends (embedDashboard's `webhooks`): a field under the row of actions, where the
+  // viewer pastes the address of a webhook of their channel; the Host posts the message there, for the click
+  function sendTest(row, kind, payload) {
+    const engine = dashboard();
+    const channel = CHANNELS[kind];
+    const toggle = el(doc, 'button', { type: 'button', 'data-action': 'send-test', 'aria-expanded': 'false', text: msg('output.send_test', {}, lang) });
+    row.append(toggle);
+    let box = null;
+    toggle.addEventListener('click', () => {
+      if (box) {
+        box.hidden = !box.hidden;
+        toggle.setAttribute('aria-expanded', String(!box.hidden));
+        if (!box.hidden) {
+          box.querySelector('input').focus({ preventScroll: true });
+        }
+        return;
+      }
+      const id = `${UI}-webhook-${kind}-${Math.random().toString(36).slice(2, 8)}`;
+      const input = el(doc, 'input', { id, type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: WEBHOOK_EXAMPLES[kind], 'data-kind': kind });
+      input.value = webhookAddresses[kind] || '';
+      const send = el(doc, 'button', { type: 'button', 'data-action': 'send', text: msg('output.send', {}, lang) });
+      const status = el(doc, 'p', { class: `${UI}-send-status`, role: 'status', 'aria-live': 'polite' });
+      const help = el(doc, 'p', { class: `${UI}-help`, text: `${msg(`output.webhook_help_${kind}`, {}, lang)} ` });
+      if (typeof engine?.open === 'function') {
+        const how = el(doc, 'button', { type: 'button', 'data-action': 'webhook-help', text: msg('output.webhook_how', {}, lang) });
+        how.addEventListener('click', () => engine.open(WEBHOOK_HELP[kind]));
+        help.append(how);
+      }
+      const say = (text, level) => {
+        status.textContent = text;
+        status.dataset.level = level;
+      };
+      const go = async () => {
+        const address = webhookUrl(kind, input.value);
+        input.setAttribute('aria-invalid', String(!address));
+        if (!address) {
+          say(`✕ ${msg('output.webhook_invalid', { channel, example: WEBHOOK_EXAMPLES[kind] }, lang)}`, 'error');
+          input.focus();
+          return;
+        }
+        webhookAddresses[kind] = input.value.trim();
+        send.disabled = true;
+        say(`${msg('output.sending', {}, lang)}…`, 'pending');
+        // Sent from the click: the Host sends only for it
+        const answer = await engine.sendWebhook(kind, address.href, JSON.stringify(payload));
+        send.disabled = false;
+        if (answer.ok && answer.confirmed) {
+          say(`✓ ${msg(answer.status === 202 ? 'output.webhook_accepted' : 'output.webhook_sent', { channel }, lang)}`, 'ok');
+        }
+        else if (answer.ok) {
+          say(`✓ ${msg('output.webhook_unconfirmed', { channel }, lang)}`, 'ok');
+        }
+        else if (answer.status) {
+          const hint = kind === 'slack' && /invalid_blocks|invalid_payload/.test(answer.error || '') ? ` ${msg('output.webhook_slack_blocks', {}, lang)}` : '';
+          say(`✕ ${msg('output.webhook_refused', { channel, error: `${answer.error} (HTTP ${answer.status})` }, lang)}${hint}`, 'error');
+        }
+        else {
+          say(`✕ ${msg('output.webhook_not_sent', { error: answer.error || '' }, lang)}`, 'error');
+        }
+      };
+      send.addEventListener('click', go);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          go();
+        }
+      });
+      input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+      box = el(doc, 'div', { class: `${UI}-send`, 'data-kind': kind },
+        el(doc, 'label', { for: id, text: msg('output.webhook_label', { channel }, lang) }),
+        el(doc, 'div', { class: `${UI}-send-line` }, input, send),
+        status,
+        help);
+      row.after(box);
+      toggle.setAttribute('aria-expanded', 'true');
+      // The card stays where it is: the field opens under the button clicked
+      input.focus({ preventScroll: true });
+    });
+  }
+
   // Under a card: Copy JSON, and the official tool of the channel, where the exact rendering is. In a sandboxed frame
-  // the frame opens nothing itself: the Host opens the address if its `links` allow it, else the address is shown
-  function toolsFor(row, kind, card) {
+  // the frame opens nothing itself: the Host opens the address if its `links` allow it, else the address is shown.
+  // Then "Send a test", for a Host that sends (`payload`: the message a webhook of the channel takes)
+  function toolsFor(row, kind, card, payload) {
     const text = `${JSON.stringify(card, null, 2)}\n`;
     const channel = CHANNELS[kind];
     row.classList.add(`${UI}-tools`);
@@ -861,6 +965,9 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     else {
       row.append(el(doc, 'span', { class: `${UI}-url`, 'data-action': 'official-tool', text: `${msg('output.official_tool', {}, lang)}: ${DESIGNERS[kind]}` }));
     }
+    if (embedded && typeof engine?.sendWebhook === 'function' && Array.isArray(engine.webhooks) && engine.webhooks.includes(kind)) {
+      sendTest(row, kind, payload);
+    }
   }
 
   // A tab of an output, the same for each: the preview first; under it, one line that says what it shows (approximate
@@ -886,7 +993,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       if (['teams', 'slack', 'chat'].includes(output.kind)) {
         const card = output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload, lang);
         previews.push(messageChrome(doc, output.kind, card, lang));
-        toolsFor(row, output.kind, cardJson(output.kind, data));
+        toolsFor(row, output.kind, cardJson(output.kind, data), data.payload);
         const json = `${JSON.stringify(output.kind === 'teams' ? data.card : data.payload, null, 2)}\n`;
         downloads.append(saveButton(`${msg('output.download', {}, lang)} ${output.kind}.json`, () => save(`${output.kind}.json`, JSON_TYPE, textBytes(json), () => json)));
         if (output.kind === 'teams') {

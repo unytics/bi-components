@@ -9,6 +9,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - `bi_components.store`: `ArtifactStore` and `ConversationStore`, two base classes, and their implementation in a folder, `FileSystemArtifactStore` and `FileSystemConversationStore`, exported by the package with `ArtifactVersion` and `Conversation`. An artifact has immutable versions numbered from 1 (`save`, `get`, `versions`, `list`, `delete`), each with a `metadata` the application may update (`update_metadata`: a status, a pull request); a conversation keeps its messages, in the format of your model, and the artifacts saved in it (`add_artifact`). Each version is one JSON file, written in a temporary file then linked to its number only if no other writer took it; an id is never a path (lowercase letters, digits, `-`, `_`). Another storage is a subclass. See [Keep artifacts and conversations](https://unytics.io/bi-components/reference/python/#store).
 - The example server keeps the dashboards of `save_artifact` and the replayed conversations of the playground with them (`STORE_DIR`, a temporary folder by default): `MemoryArtifactStore` of `stores.py` is gone. The playground shows the same conversations.
 
+### Added: send a test of a card to a webhook
+
+- **Send a test** under a Teams, Slack or Google Chat preview of the outputs: paste the webhook of your channel, and the card is posted there, « ✓ Sent to Slack » or the channel's own error under it. The library never sends: a Host turns it on with the new option `webhooks` of `embedDashboard` (`true`, or a list of channels; off by default), and posts the card itself, right after a click of the viewer, to `hooks.slack.com`, a Power Automate or Logic Apps workflow, or `chat.googleapis.com` only, the address kept nowhere. The playground has it. See [Send a test](https://unytics.io/bi-components/reference/security-controls/#send-a-test).
+
 ## 1.15.0 (2026-12-13)
 
 New tags, and one breaking change: `<inline-value>` is removed, replaced by `<bi-value>` (see **Breaking** below).

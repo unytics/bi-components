@@ -297,6 +297,30 @@ test('copy: offered only when the Host says it copies, sent as COPY_REQ, resolve
   assert.equal(dashboard.copy, undefined);
 });
 
+test('sendWebhook: offered only when the Host says it sends, sent as WEBHOOK_REQ, resolved with its answer', async () => {
+  const { dashboard, posted, receive } = setup();
+  assert.equal(dashboard.sendWebhook, undefined);
+  for (const capabilities of [undefined, {}, { webhooks: true }, { webhooks: [] }, { webhooks: 'slack' }]) {
+    receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities } });
+    assert.equal(dashboard.sendWebhook, undefined, JSON.stringify(capabilities));
+  }
+  receive({ type: 'STATE_SYNC', payload: { capabilities: { webhooks: ['slack'] } } }, { postMessage() {} });
+  assert.equal(dashboard.sendWebhook, undefined);
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { webhooks: ['slack', 'teams'] } } });
+  assert.equal(typeof dashboard.sendWebhook, 'function');
+  assert.deepEqual(dashboard.webhooks, ['slack', 'teams']);
+  const first = dashboard.sendWebhook('slack', 'https://hooks.slack.com/services/T0/B0/x', '{"blocks":[]}');
+  const request = posted.at(-1);
+  assert.deepEqual({ ...request, reqId: undefined }, { type: 'WEBHOOK_REQ', reqId: undefined, kind: 'slack', url: 'https://hooks.slack.com/services/T0/B0/x', text: '{"blocks":[]}', target: '*' });
+  // Another window cannot answer for the Host
+  receive({ type: 'WEBHOOK_RES', reqId: request.reqId, ok: true, confirmed: true }, { postMessage() {} });
+  receive({ type: 'WEBHOOK_RES', reqId: request.reqId, ok: false, status: 400, error: 'invalid_blocks', extra: 1 });
+  assert.deepEqual(await first, { ok: false, confirmed: false, status: 400, error: 'invalid_blocks' });
+  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: {} } });
+  assert.equal(dashboard.sendWebhook, undefined);
+  assert.equal(dashboard.webhooks, undefined);
+});
+
 test('open: offered only when the Host says it takes links, and sent as OPEN_REQ', async () => {
   const { dashboard, posted, receive } = setup();
   // Without it, a table draws its links as text

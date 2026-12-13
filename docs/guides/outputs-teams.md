@@ -37,3 +37,7 @@ urllib.request.urlopen(request)   # 202 Accepted: the workflow runs, then posts
 - Texts of the data are escaped for the Markdown of Teams; a link is an `Action.OpenUrl` button when it is an `https` address.
 
 Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.com/designer) (the host app: Teams): the Teams tab of a page draws an approximate preview of the message, and under it **Copy JSON** copies the card and **Open the official tool** opens the Designer. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
+
+## Send a test from the preview
+
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Teams preview posts `teams.message.json` to the URL of a workflow you paste: create one as in step 1 and copy its URL (`https://….environment.api.powerplatform.com/…`). The workflow answers « Accepted » at once and posts a moment later. The page keeps the address nowhere.

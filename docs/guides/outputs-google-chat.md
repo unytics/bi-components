@@ -31,3 +31,7 @@ From Node, post `chat.json` the same way. Add `&messageReplyOption=REPLY_MESSAGE
 - Texts of the data are escaped for the HTML subset of Google Chat; a link is a button when it is an `https` address.
 
 Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; under it, **Copy JSON** copies the `card` of `cardsV2`, what the Builder takes, and **Open the official tool** opens it. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
+
+## Send a test from the preview
+
+In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Chat preview posts `chat.json` to the webhook you paste: add one to a space as in step 1 and copy its URL (`https://chat.googleapis.com/v1/spaces/…`). The page keeps the address nowhere.
