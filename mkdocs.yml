@@ -76,6 +76,7 @@ nav:
       - Measures and SQL: guides/measures-and-sql.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
+      - A conversational app: guides/chat-kit.md
       - Evaluations and observability: guides/evals.md
     - In your apps:
       - In your app: guides/in-your-app.md

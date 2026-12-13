@@ -158,20 +158,22 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) has both: its tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp), wired in `tools.py`) and the loop of its playground (`agent.py`), which calls them for the model of your choice:
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp)) and the loop ([`run_turn`](python.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
 
 ``` python
-from agent import Agent   # docs/examples/server/agent.py
+from bi_components.agent import run_turn_sync
+from bi_components.mcp import create_mcp_server
 
 def ask(*, system, messages, tools):
     # messages: {"role": "user" | "assistant" | "tool", ...}; tools: name, description, input_schema, as tools/list gives them
     reply = my_client.complete(system=system, messages=messages, tools=tools)   # your provider
     return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
 
-agent = Agent(ask, "my model", engines=engines, identity=identity, artifacts=artifacts)
-answer = agent.ask("Revenue by country, compared with last year", history, profile="global_hq")
-# answer["parts"]: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); answer["history"]: for the next question
+turn = run_turn_sync(ask, [*history, {"role": "user", "content": "Revenue by country"}], create_mcp_server(engine))
+# turn.parts: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); turn.history: for the next question
 ```
+
+The playground of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) runs this loop (`agent.py` adds its viewer and its engine), and so does the [chat kit](../guides/chat-kit.md), served by `python -m bi_components chat`.
 
 The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
@@ -189,7 +191,7 @@ for part in answer["parts"]:
         dashboard(part["html"], resolve_query=resolve, key=f"artifact-{part['id']}")
 ```
 
-`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`conversation.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 

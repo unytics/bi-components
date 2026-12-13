@@ -275,6 +275,50 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 
 The server is a `FastMCP`: mount `http_app` in FastAPI, or open it with the in-memory `fastmcp.Client`, as the playground does. `MODEL_TOOLS` names the tools a model calls (`run_queries` is for the dashboards). The [example server](https://github.com/unytics/bi-components/blob/main/docs/examples/server/tools.py) wires it on its engine, stores and identity. `import bi_components` needs no FastMCP; `import bi_components.mcp` without it says what to install.
 
+## A conversation: the loop and its parts { #agent }
+
+`bi_components.agent` is the loop of a conversation whose model calls the tools of `create_mcp_server`: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the `mcp` extra; no provider SDK.
+
+```python
+from bi_components.agent import checked_history, run_turn
+
+server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+turn = await run_turn(ask, [*checked_history(history), {"role": "user", "content": question}], server)
+return turn.as_dict()            # {"parts", "history", "title"}
+```
+
+| `run_turn(model, messages, tools, *, ...)` | |
+|---|---|
+| `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). |
+| `messages` | The history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
+| `tools` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries`). |
+| `system` | What the model is told: the `instructions` of the server by default. `system_prompt(server, template="...{{instructions}}...")` puts them in a text of yours. |
+| `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
+
+It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `checked_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (the recorded conversations of the playground).
+
+**The parts** are the contract between the loop and any interface: the [chat kit](../guides/chat-kit.md), the playground, or your own chat.
+
+| `type` | Fields | Shown with |
+|---|---|---|
+| `text` | `text` | Your text, as paragraphs. |
+| `tool` | `name`, `input` and `output` (shortened to 600 characters, without the HTML), `error` | A line under the answer; `error` is a refusal the model read. |
+| `visual` | `title`, `html` (the figures written in it by `show_dashboard`), `version` (of the library that checked it) | [`mountVisual`](embed-dashboard.md#conversation-parts): a sealed frame that asks nothing. |
+| `artifact` | `id`, `version`, `title`, `html` (live: named measures, no figures), `url` | [`mountArtifactPanel`](embed-dashboard.md#conversation-parts): its queries go to your server, with the rights of who looks. |
+
+### The chat kit, served { #chat }
+
+`python -m bi_components chat` serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
+
+| Option | |
+|---|---|
+| `--model module:function` | The model, as above. Without it, the page says no model is connected. |
+| `--measures file.yaml`, `--data [table=]file.csv` | The measures engine on DuckDB, with the files as tables (CSV, Parquet, JSON). Without `--measures`, the measures are guessed from the columns (`guess_measures`). |
+| `--engine module:attribute` | An engine of yours, or a function that returns one, instead. |
+| `--context`, `--title`, `--host`, `--port` | What the model is told of the data, the title of the page, where it listens (127.0.0.1:8000). |
+
+`create_chat_app(engine, model, *, artifacts=None, rights=None, context="", system=None, title=..., name=None)` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`.
+
 ## Keep artifacts and conversations { #store }
 
 An application that saves the dashboards of a model, and the conversations that wrote them, keeps both with `bi_components.store`: a base class each, `ArtifactStore` and `ConversationStore`, and their implementation in a folder.

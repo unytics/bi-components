@@ -54,8 +54,8 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
 | `stores.py` | Dashboards, conversations |
 | `identity.py` | The viewer profiles, the rights of an MCP session |
-| `agent.py`, `system_prompt.md`, `conversations.py` | The loop of the model (at most 12 calls per question), its prompt, the recordings |
-| `playground.py`, `static/playground_ui.*` | The page of the playground and its interface |
+| `agent.py`, `system_prompt.md`, `conversations.py` | The model, its prompt, the recordings; the loop is `run_turn` of `bi_components.agent` |
+| `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
 | `demo_data.py` | The sample orders, their dates moved so that the last one is yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network, a fake model |

@@ -1,0 +1,238 @@
+"""The chat kit, served: a starting point for a conversational app, to copy and adapt. `pip install "bi-components[chat]"`.
+
+    python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
+    python -m bi_components chat --model my_models:ask --data orders.csv          # measures guessed from the columns
+    python -m bi_components chat --model my_models:ask --engine my_engines:engine  # an engine of yours
+
+Or in Python, an ASGI app (Starlette, which FastMCP brings):
+
+    from bi_components.chat import create_chat_app
+    app = create_chat_app(engine, ask)          # uvicorn my_app:app
+
+One page and three endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
+library at the version of this package (`static_dir()`, under static/), and
+
+- POST api/ask {question, history} -> {parts, history, title}: `run_turn` of `bi_components.agent`, the model calling
+  the tools of `create_mcp_server(engine)` (`bi_components.mcp`);
+- POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`answer_queries`);
+- GET api/artifacts/{id}: a saved dashboard, as JSON.
+
+What it leaves to you: who is looking (every query reads every row: give `rights`), where artifacts are kept (a
+folder; `artifacts=` an ArtifactStore of yours), the prompt (`system`), and a sign-in. The playground of the
+documentation is this kit with all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
+"""
+
+from __future__ import annotations
+
+import html
+import importlib
+import json
+import re
+import tempfile
+from pathlib import Path
+from typing import Any, Callable
+
+try:
+    from starlette.applications import Starlette
+    from starlette.requests import Request
+    from starlette.responses import HTMLResponse, JSONResponse
+    from starlette.routing import Mount, Route
+    from starlette.staticfiles import StaticFiles
+except ImportError as error:  # pragma: no cover - the extra is not installed
+    raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
+
+from .agent import checked_history, run_turn
+from .batch import answer_queries
+from .mcp import create_mcp_server
+from .store import FileSystemArtifactStore
+from .validate import static_dir
+
+__all__ = ["create_chat_app", "page_html", "guess_measures", "load_engine", "main"]
+
+MAX_QUESTION = 2_000
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
+    """The page of the kit: chat.css, and createChat on the endpoints next to it."""
+    settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected}).replace("<", "\\u003c")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(title)}</title>
+  <link rel="stylesheet" href="static/chat.css">
+  <style>html, body {{ height: 100%; margin: 0; }} #chat {{ position: fixed; inset: 0; }}</style>
+</head>
+<body>
+  <div id="chat"></div>
+  <script type="module">
+    import {{ createChat }} from "./static/bi-components-chat.js";
+    createChat(document.getElementById("chat"), {settings});
+  </script>
+</body>
+</html>
+"""
+
+
+def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts: Any = None, rights: Callable[[], Any] | None = None,
+                    context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
+                    **server_options: Any) -> Starlette:
+    """The app of the kit on `engine` (any engine of this package: `query(spec, rights)` and `capabilities`).
+
+    - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`); None: api/ask answers 404;
+    - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`); a temporary folder by default;
+    - `rights()`: the rights of whoever asks (`{dimension: [values]}`), for the tools and the queries; every row by default;
+    - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
+    - `name`: the name of the model the page shows; `title`: the title of the page;
+    - `server_options` go to `create_mcp_server` (limits, tools...)."""
+    if artifacts is None:
+        artifacts = FileSystemArtifactStore(tempfile.mkdtemp(prefix="bi-components-chat-"))
+    rights = rights or (lambda: None)
+    server = create_mcp_server(engine, rights=rights, artifacts=artifacts, artifact_url=lambda saved: f"api/artifacts/{saved.id}",
+                               context=context, **server_options)
+    status = f"<i></i>{html.escape(name or getattr(model, '__name__', 'model'))}" if model else "<i></i>No model connected"
+    page = page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
+
+    async def index(request: Request) -> HTMLResponse:
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+
+    async def ask(request: Request) -> JSONResponse:
+        if model is None:
+            return JSONResponse({"detail": "No model is connected"}, status_code=404)
+        body = await request.json()
+        question = body.get("question") if isinstance(body, dict) else None
+        try:
+            if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
+                raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
+            history = checked_history(body.get("history", []))
+        except ValueError as error:
+            return JSONResponse({"detail": str(error)}, status_code=422)
+        turn = await run_turn(model, [*history, {"role": "user", "content": question.strip()}], server, system=system, max_steps=max_steps)
+        return JSONResponse(turn.as_dict())
+
+    async def queries_endpoint(request: Request) -> JSONResponse:
+        body = await request.json()
+        caller = rights()
+        try:
+            answers = answer_queries(body.get("queries") if isinstance(body, dict) else None, lambda spec: engine.query(spec, caller))
+        except ValueError as error:
+            return JSONResponse({"detail": str(error)}, status_code=422)
+        return JSONResponse({"answers": answers})
+
+    async def artifact(request: Request) -> JSONResponse:
+        try:
+            saved = artifacts.get(request.path_params["artifact"])
+        except ValueError:
+            saved = None
+        if saved is None:
+            return JSONResponse({"detail": "No such artifact"}, status_code=404)
+        return JSONResponse({"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html})
+
+    class Library(StaticFiles):
+        """The library at the version of this package. The sandboxed frames have no origin: they read layout.css and
+        Inter with CORS."""
+
+        async def get_response(self, path: str, scope: Any):
+            response = await super().get_response(path, scope)
+            response.headers["Access-Control-Allow-Origin"] = "*"
+            return response
+
+    app = Starlette(routes=[
+        Route("/", index),
+        Route("/api/ask", ask, methods=["POST"]),
+        Route("/api/queries", queries_endpoint, methods=["POST"]),
+        Route("/api/artifacts/{artifact}", artifact),
+        Mount("/static", Library(directory=static_dir()), name="static"),
+    ])
+    app.state.mcp = server
+    return app
+
+
+# --- the command: python -m bi_components chat ---
+
+def _named(value: str) -> Any:
+    module, _, attribute = value.partition(":")
+    if not module or not attribute:
+        raise ValueError(f"{value!r} is not module:attribute")
+    return getattr(importlib.import_module(module), attribute)
+
+
+def guess_measures(connection: Any, table: str) -> dict:
+    """A file of measures for a table whose measures were not written: one measure per number column (its sum) and
+    the rows, one dimension per text column, the first date as the time column. A start: write yours."""
+    columns = connection.execute(f'describe "{table}"').fetchall()
+    dimensions, measures, time_column = [], [{"name": "rows", "sql": "count(*)", "label": "Rows", "format": "int"}], None
+    for name, kind, *_ in columns:
+        if not NAME.fullmatch(name) or name == "rows":
+            continue
+        kind = str(kind).upper()
+        if kind in ("DATE", "TIMESTAMP", "TIMESTAMP WITH TIME ZONE") and time_column is None:
+            time_column = name
+        elif kind in ("VARCHAR", "BOOLEAN"):
+            dimensions.append({"name": name, "label": name.replace("_", " ").capitalize()})
+        elif any(kind.startswith(number) for number in ("INT", "BIGINT", "SMALLINT", "TINYINT", "HUGEINT", "DOUBLE", "FLOAT", "DECIMAL", "REAL", "UBIGINT", "UINTEGER")):
+            measures.append({"name": name, "sql": f'sum("{name}")', "label": name.replace("_", " ").capitalize()})
+    return {"version": 1, "table": table, **({"time_column": time_column} if time_column else {}), "dimensions": dimensions, "measures": measures}
+
+
+def load_engine(*, engine: str = "measures", measures: str | None = None, data: list[str] = ()) -> Any:
+    """The engine of the command: `module:attribute` (an engine, or a function that returns one), or the measures
+    engine of this package on DuckDB, with the files of `data` as tables (`name=path`, or a path: the table is the
+    one the file of measures names, or the name of the file)."""
+    if engine != "measures":
+        found = _named(engine)
+        return found() if callable(found) and not hasattr(found, "query") else found
+    import duckdb  # the extra chat
+
+    from .measures import load_measures
+
+    model = load_measures(measures).data if measures else None
+    connection = duckdb.connect(":memory:")
+    tables = []
+    for item in data:
+        name, _, path = item.rpartition("=") if "=" in item and not Path(item).exists() else ("", "", item)
+        name = name or (model.get("table") if model and len(data) == 1 and model.get("table") else re.sub(r"\W", "_", Path(path).stem))
+        reader = {".parquet": "read_parquet", ".json": "read_json_auto"}.get(Path(path).suffix.lower(), "read_csv_auto")
+        connection.execute(f'create table "{name}" as select * from {reader}(?)', [str(path)])
+        tables.append(name)
+    if model is None:
+        if len(tables) != 1:
+            raise ValueError("Give --measures, or one --data file whose measures are guessed")
+        model = guess_measures(connection, tables[0])
+    return load_measures(model).duckdb(connection)
+
+
+USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]
+                                [--engine measures | module:attribute] [--context text] [--host 127.0.0.1] [--port 8000]
+
+Serves the chat kit: a thread, a composer, frozen visuals and a panel of live dashboards, the model calling the tools
+of the MCP server of dashboards. A starting point, to copy and adapt (bi_components/chat.py)."""
+
+
+def main(argv: list[str]) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="python -m bi_components chat", description=USAGE.split("\n\n", 1)[1])
+    parser.add_argument("--model", help="ask(*, system, messages, tools), as module:function")
+    parser.add_argument("--engine", default="measures", help='"measures" (default): a file of measures on DuckDB; or module:attribute')
+    parser.add_argument("--measures", help="a file of measures (YAML or JSON)")
+    parser.add_argument("--data", action="append", default=[], help="a CSV, Parquet or JSON file, as a table (name=path)")
+    parser.add_argument("--context", default="", help="what the model is told of the data")
+    parser.add_argument("--title", default="BI Components chat")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    options = parser.parse_args(argv)
+    try:
+        model = _named(options.model) if options.model else None
+        engine = load_engine(engine=options.engine, measures=options.measures, data=options.data)
+    except (ImportError, OSError, ValueError, AttributeError) as error:
+        print(error, file=__import__("sys").stderr)
+        return 1
+    import uvicorn
+
+    app = create_chat_app(engine, model, context=options.context, title=options.title, name=options.model)
+    print(f"The chat: http://{options.host}:{options.port}/")
+    uvicorn.run(app, host=options.host, port=options.port, log_level="warning")
+    return 0

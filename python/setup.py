@@ -4,7 +4,8 @@
 - `bi_components.streamlit` shows dashboards without a CDN: dist/bi-components.js, dist/bi-components-host.js
   and the libraries bi-components.js loads from its folder (dist/echarts.js, dist/ssf.js,
   dist/bi-components-outputs.js: src/libraries.js), with
-  layout.css, Inter (inter.woff2, its licence) and conversation.css, are copied into the package
+  layout.css, Inter (inter.woff2, its licence) and conversation.css, are copied into the package, with the chat kit
+  (bi-components-chat.js, chat.css)
   (src/bi_components/frontend/), where Streamlit serves them. `validate_dashboard` reads its rules from
   dist/bi-components.manifest.json, and `components_reference` gives dist/components-reference.txt for a prompt:
   both are copied there too. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
@@ -34,7 +35,8 @@ REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
 # The files of bi_components/streamlit.py; components-reference.txt, the reference of the tags for a prompt
 # (`components_reference`, bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `validate_dashboard` checks
-BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css", "components-reference.txt", "bi-components.manifest.json")
+# bi-components-chat.js and chat.css: the chat kit, which `python -m bi_components chat` serves (bi_components/chat.py)
+BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css", "bi-components-chat.js", "chat.css", "components-reference.txt", "bi-components.manifest.json")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"
 SCHEMA_FILES = ("query-spec.schema.json", "answer.schema.json", "answers.schema.json")
 

@@ -75,6 +75,11 @@ export function createDuckDBEngine(settings = {}) {
     },
   };
 }
+// A conversation whose model calls the tools of an MCP server of dashboards (the parts of bi_components.agent): a
+// frozen visual in a sandboxed frame of its own, and a live artifact in a panel with Preview | Code and its versions.
+//   mountVisual(element, part, { resources, lang, theme })
+//   mountArtifactPanel(element, { artifact, versions, resolveQuery, options })
+export { mountVisual, mountArtifactPanel, FROZEN_MESSAGE } from './conversation_host.js';
 // What the engine accepts, asked once ({ mode: 'capabilities' }), for validateDashboard(html, { capabilities }).
 // null for an engine that does not answer: it keeps working, nothing more is checked.
 export { fetchCapabilities } from './capabilities.js';

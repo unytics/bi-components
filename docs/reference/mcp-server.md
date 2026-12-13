@@ -66,11 +66,11 @@ client (Claude, ChatGPT...)
 
 ## In your own chat
 
-The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`agent.py` of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
+The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`run_turn` of [`bi_components.agent`](python.md#agent) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
 
 - **The thread** holds the messages. Each visual of `show_dashboard` is a sandboxed frame of its own (`embedDashboard`), under the text of its answer, with its frozen figures: it sends no query, and its `resolveQuery` refuses any.
 - **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
-- **One look.** The playground, the page `/artifacts/{id}` and your own Host link `conversation.css` (the thread, the visual cards, the panel), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
+- **One look.** The playground, the page `/artifacts/{id}` and your own Host link `chat.css` (the thread, the visual cards, the panel; `mountVisual` and `mountArtifactPanel` of the [host library](embed-dashboard.md#conversation-parts) draw them), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
 
 **In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python.md#visual).
 

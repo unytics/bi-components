@@ -421,8 +421,8 @@ function fakePage() {
 
 test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
-    'DashboardJsonError', 'correctionMessage', 'createConversation', 'createDuckDBEngine', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
-    'embedDashboard', 'extractHtml', 'extractSourceTables', 'extractViews', 'fetchCapabilities', 'httpResolver', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'DashboardJsonError', 'FROZEN_MESSAGE', 'correctionMessage', 'createConversation', 'createDuckDBEngine', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
+    'embedDashboard', 'extractHtml', 'extractSourceTables', 'extractViews', 'fetchCapabilities', 'httpResolver', 'mountArtifactPanel', 'mountVisual', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
     'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file
@@ -430,6 +430,21 @@ test('bi-components-host.js exports embedDashboard, restrictFilters and validate
   const { container } = fakePage();
   published.embedDashboard(container, { html: 'x', components: BIC, resolveQuery: async () => ({}) });
   assert.match(container.children[0].srcdoc, /cdn\.jsdelivr\.net\/npm\/bi-components@1\.3\.0/);
+});
+
+test('bi-components-host.js: mountVisual shows a visual part frozen, whatever resolveQuery it is given', async () => {
+  const { container, sent, receive } = fakePage();
+  let asked = 0;
+  const handle = published.mountVisual(container, { type: 'visual', title: 'By country', html: '<bar-chart table="q_1"></bar-chart>' },
+    { components: BIC, resolveQuery: async () => { asked += 1; return { rows: [] }; } });
+  assert.match(container.children[0].srcdoc, /bar-chart table=(&quot;|")q_1/);
+  assert.equal(container.children[0].title, 'By country');
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  assert.equal(asked, 0);
+  assert.equal(sent.at(-1).type, 'QUERY_RES');
+  assert.match(sent.at(-1).error, /results of query_data only/);
+  assert.equal(typeof handle.destroy, 'function');
+  assert.throws(() => published.mountVisual(container, { type: 'visual' }), /needs a visual part/);
 });
 
 test('bi-components-host.js: embedDashboard takes the dashboard in its JSON form', () => {

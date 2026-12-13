@@ -1,10 +1,10 @@
 /* Look of the playground: a chat assistant with a side panel. Applies inside the component only.
 
-   The thread, the visuals of the answers, the cards of the dashboards and the panel that shows one (its header,
-   its views, the Code view), and the font, Inter, are conversation.css of BI Components, which the page links before
-   this file, from the same build as the components (playground.py, stylesheets): the page of a saved artifact links
-   the same file, and every frame gets layout.css and Inter. Its colours are the default theme of the library. Below,
-   what is the playground's own: the sidebar, the composer, the account menu, the dialog, the narrow screens. */
+   The thread, the composer, the visuals of the answers, the cards of the dashboards and the panel that shows one,
+   and the font, Inter, are chat.css of BI Components (the chat kit, .bic-chat), which the page links before this
+   file, from the same build as the components (playground.py, stylesheets): the page of a saved artifact links the
+   same file, and every frame gets layout.css and Inter. Its colours are the default theme of the library. Below,
+   what is the playground's own: the sidebar, the account menu, the dialogs, the narrow screens of the sidebar. */
 .pg {
   --bg: #faf9f5; --nav: #f5f4ed; --bubble: #f0eee6; --white: #ffffff;
   --hover: rgba(20, 20, 19, .05); --active: rgba(20, 20, 19, .08);
@@ -14,7 +14,7 @@
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  /* The fonts of the playground, which conversation.css reads: Inter, which it declares, and a reading font for the
+  /* The fonts of the playground, which chat.css reads: Inter, which it declares, and a reading font for the
      text of the assistant (its colours are the defaults of the library) */
   --bic-font: var(--sans); --bic-message-font: var(--serif);
   position: fixed; inset: 0; z-index: 100; display: flex; overflow: hidden;
@@ -80,42 +80,11 @@
 .pg-menu-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; font-size: 13.5px; }
 .pg-menu-note { padding: 4px 8px 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
-/* ---------------------------------------------------------------- conversation */
-.pg-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+/* ---------------------------------------------------------------- the chat kit, with the playground's own header */
+.pg-chat { flex: 1 1 0; min-width: 0; }
 .pg-open-nav { display: none; }
 .pg[data-nav="closed"] .pg-open-nav { display: grid; }
-.pg-title { display: flex; align-items: center; gap: 8px; }  /* <bi-panel-title> with the badge after the title */
-.pg-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-badge { flex: none; font-style: normal; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: .01em; }
-.pg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scroll-behavior: smooth; }
-.pg-actions { display: flex; gap: 2px; margin: 8px 0 0 -6px; }
-.pg-actions .pg-icon-btn { color: var(--faint); }
-.pg-actions .pg-icon-btn:hover { color: var(--ink-2); }
-
-/* composer */
-.pg-composer-wrap { position: relative; flex: none; width: 100%; max-width: 46rem; margin: 0 auto; padding: 0 24px 10px; }
-.pg-composer-wrap::before { content: ""; position: absolute; left: 0; right: 12px; bottom: 100%; height: 28px; background: linear-gradient(to bottom, rgba(250, 249, 245, 0), var(--bg)); pointer-events: none; }
-.pg-composer { display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 10px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 24px rgba(20, 20, 19, .05), 0 1px 2px rgba(20, 20, 19, .03); transition: border-color .15s, box-shadow .15s; }
-.pg-composer:focus-within { border-color: var(--line-strong); box-shadow: 0 6px 28px rgba(20, 20, 19, .08), 0 1px 2px rgba(20, 20, 19, .04); }
-.pg-composer textarea { width: 100%; min-height: 24px; max-height: 160px; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 400 15.5px/1.5 var(--sans); }
-.pg-composer textarea::placeholder { color: var(--faint); }
-.pg-composer-bar { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
-.pg-composer-bar .pg-icon-btn { border: 1px solid var(--line); }
-.pg-model { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
-.pg-model i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
-.pg-model[data-connected] i { background: #3f9b5c; }
-.pg-pending p { color: var(--muted); font-style: italic; }
-.pg-send { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--clay); color: #fff; transition: background .12s, opacity .12s; }
-.pg-send:hover { background: var(--clay-hover); }
-.pg-send:disabled { opacity: .45; cursor: default; }
-.pg-note { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--muted); }
-
-/* ---------------------------------------------------------------- panel: <bi-artifact-panel> of conversation.css */
-.pg[data-panel="closed"] bi-artifact-panel { display: none; }
-.pg[data-wide="true"] .pg-main { display: none; }
-.pg[data-wide="true"] bi-artifact-panel { margin-left: 8px; }
-.pg[data-wide="true"] .pg-wide-on, .pg[data-wide="false"] .pg-wide-off { display: none; }
-.pg-back, .pg-short { display: none; }
 
 /* ---------------------------------------------------------------- dialog */
 .pg-modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(20, 20, 19, .38); backdrop-filter: blur(2px); animation: pg-fade .15s ease; }
@@ -130,34 +99,14 @@
 .pg a.pg-primary:hover { background: #2b2a27; }
 .pg-secondary { border: 1px solid var(--line-strong); }
 .pg-secondary:hover { background: var(--hover); }
-.pg-toast { position: absolute; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; box-shadow: 0 8px 24px rgba(20, 20, 19, .2); animation: pg-rise .18s ease; }
 @keyframes pg-fade { from { opacity: 0; } }
 @keyframes pg-rise { from { opacity: 0; transform: translateY(6px); } }
-.pg-toast { animation-name: pg-fade; }
 
-/* ---------------------------------------------------------------- narrow screens: one pane at a time */
+/* ---------------------------------------------------------------- narrow screens: the sidebar over the chat */
 @media (max-width: 920px) {
   .pg-nav { position: absolute; inset: 0 auto 0 0; z-index: 30; }
   .pg[data-nav="open"] .pg-nav { box-shadow: 0 0 0 100vmax rgba(20, 20, 19, .28); }
-  .pg bi-artifact-panel { position: absolute; inset: 0; z-index: 25; margin: 0; border: 0; border-radius: 0; }
-  .pg-thread, .pg-composer-wrap { padding-left: 16px; padding-right: 16px; }
   .pg-menu { width: min(300px, calc(100vw - 32px)); }
-  .pg .pg-wide-on, .pg .pg-wide-off { display: none; }  /* the dashboard already takes the whole screen */
-  /* The header must fit a phone: a way back to the conversation first, then the views and the version */
-  .pg bi-artifact-panel > bi-panel-header { gap: 4px; padding: 0 4px 0 2px; }
-  .pg bi-panel-actions button { padding: 0 7px; }
-  .pg bi-versions button { width: 24px; }
-  .pg .pg-back { display: inline-flex; flex: none; padding: 0 6px 0 2px; gap: 0; font-weight: 500; color: var(--ink); }
-  .pg bi-artifact-panel bi-panel-title, .pg-long, .pg [data-action="close-panel"].pg-icon-btn { display: none; }
-  .pg-short { display: inline; }
-  .pg bi-segmented button { padding: 0 7px; }
-  .pg[data-wide="true"] .pg-main { display: flex; }
-}
-@media (min-width: 921px) {
-  .pg[data-panel="open"] .pg-thread, .pg[data-panel="open"] .pg-composer-wrap { max-width: 42rem; }
-}
-@media (max-width: 370px) {
-  .pg-back-label { display: none; }  /* very small phones: the arrow alone */
 }
 
 /* The "How it works" dialog: its diagram, as wide as the dialog; a sheet on a phone */

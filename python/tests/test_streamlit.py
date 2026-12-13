@@ -327,9 +327,9 @@ class PackagingTest(unittest.TestCase):
             (root / "package.json").write_text(json.dumps({"name": "bi-components", "version": "9.8.7"}), encoding="utf-8")
             (root / "dist").mkdir()
             script = self.build_script(root)
-            # The files of the Streamlit component, the reference of the tags for a prompt, and the manifest the
-            # validator reads its rules from
-            self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "components-reference.txt", "bi-components.manifest.json"))
+            # The files of the Streamlit component, the chat kit (python -m bi_components chat), the reference of the
+            # tags for a prompt, and the manifest the validator reads its rules from
+            self.assertEqual(script.BUILT_FILES, (*module.BUILT_FILES, "bi-components-chat.js", "chat.css", "components-reference.txt", "bi-components.manifest.json"))
             for name in script.BUILT_FILES:
                 (root / "dist" / name).write_text(f"// {name}", encoding="utf-8")
             self.assertEqual(script.version(), "9.8.7")

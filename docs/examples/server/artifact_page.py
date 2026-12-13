@@ -29,7 +29,7 @@ def in_script(value: Any) -> str:
 
 
 def artifact_page(saved: dict, versions: int, base: str) -> str:
-    """The Host page of a saved artifact: the panel of the playground, alone (conversation.css of the library, the
+    """The Host page of a saved artifact: the panel of the playground, alone (chat.css of the library, the
     same header and the same frame), and artifact.js, which shows the HTML (given as JSON) in the sandboxed frame of
     embedDashboard, and sends its queries to `base`/api/queries."""
     title = html_text.escape(saved["title"])
@@ -44,7 +44,7 @@ def artifact_page(saved: dict, versions: int, base: str) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{title}</title>",
         # The look of the panel of the playground, and Inter next to it: the same file, from the same build
-        f'<link rel="stylesheet" href="{base}/static/conversation.css">',
+        f'<link rel="stylesheet" href="{base}/static/chat.css">',
         "<style>",
         "html, body { height: 100%; margin: 0; } body { display: flex; background: var(--bic-ground, light-dark(#faf9f5, #151a22)); color-scheme: light dark; }",
         "bi-artifact-panel { margin: 8px; } bi-panel-header small { font-size: 12.5px; color: var(--bic-muted, light-dark(#73726c, #a2aac0)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",

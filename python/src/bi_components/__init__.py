@@ -14,6 +14,9 @@
   helpers of a conversation loop; `bi_components.mcp_app` for the tools of an MCP server);
 - `bi_components.mcp.create_mcp_server(engine, ...)` is an MCP server whose answers are dashboards, with FastMCP
   (`pip install "bi-components[mcp]"`): its tools, their checks and their limits;
+- `bi_components.agent.run_turn(model, messages, server)` is the loop of a conversation over that server, for the
+  model of your choice, and answers typed parts (text, tool, visual, artifact); `python -m bi_components chat` serves
+  it with the chat kit (`pip install "bi-components[chat]"`);
 - `static_dir()` is the folder of the JavaScript library the package carries, at its version: mount it in FastAPI
   (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin;
 - `bi_components.streamlit.dashboard` shows a sandboxed dashboard in a Streamlit app, and

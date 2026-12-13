@@ -51,7 +51,7 @@ jobs:
           if [ "${{ matrix.tag }}" != pure ]; then python -m wheel tags --remove --platform-tag ${{ matrix.tag }} wheelhouse/*.whl; fi
           python -c "import glob, os; [print(f, os.path.getsize(f) // 1000000, 'MB') or exit(os.path.getsize(f) > 95_000_000) for f in glob.glob('wheelhouse/*.whl')]"
           # The library at the version of the package (static_dir(), the Streamlit component), its manifest and reference
-          python -c "import glob, zipfile; names = {n.split('/')[-1] for n in zipfile.ZipFile(glob.glob('wheelhouse/*.whl')[0]).namelist() if '/frontend/' in n}; need = {'bi-components.js', 'bi-components-host.js', 'echarts.js', 'ssf.js', 'bi-components-outputs.js', 'layout.css', 'inter.woff2', 'conversation.css', 'bi-components.manifest.json', 'components-reference.txt', 'dashboard_component.js'}; print(sorted(names)); exit(not need <= names)"
+          python -c "import glob, zipfile; names = {n.split('/')[-1] for n in zipfile.ZipFile(glob.glob('wheelhouse/*.whl')[0]).namelist() if '/frontend/' in n}; need = {'bi-components.js', 'bi-components-host.js', 'echarts.js', 'ssf.js', 'bi-components-outputs.js', 'layout.css', 'inter.woff2', 'conversation.css', 'chat.css', 'bi-components-chat.js', 'bi-components.manifest.json', 'components-reference.txt', 'dashboard_component.js'}; print(sorted(names)); exit(not need <= names)"
       - name: The platform wheel, in a container without Node (Linux)
         if: runner.os == 'Linux' && matrix.tag != 'pure'
         run: docker run --rm -v "$PWD:/w:ro" python:3.13-slim sh -c 'command -v node && exit 1; pip install -q /w/wheelhouse/*.whl && cd /tmp && python -I /w/python/tests/wheel_smoke.py /w bin'

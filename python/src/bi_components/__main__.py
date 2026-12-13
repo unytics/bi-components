@@ -4,8 +4,10 @@
     python -m bi_components measures measures.yaml --json    # checks the file, prints it as JSON
     python -m bi_components render plan page.html --today 2026-12-14 > plan.json
     python -m bi_components render page.html --answers answers.json --out outputs/
+    python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
 
 The JSON is what `npx bi-components validate --measures` and `src/measures.js` read: JavaScript reads no YAML.
+`chat` serves the chat kit on your data (bi_components/chat.py, `pip install "bi-components[chat]"`).
 `render` is `bi-components render` of the npm package, run by the renderer of this package (no Node needed with a
 wheel of your platform): the same arguments, the same files, the same exit codes.
 Exit code: 0 when the file is accepted, 1 when it is refused, 2 for a wrong usage.
@@ -21,9 +23,11 @@ from .measures import MeasuresError, load_measures
 USAGE = """Usage: python -m bi_components measures <file.yaml | file.json> [--json]
        python -m bi_components render plan <file.html> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
        python -m bi_components render <file.html> --answers answers.json [--out dir] [options]
+       python -m bi_components chat [--model module:function] [--measures file.yaml] [--data file.csv] [options]
 
 measures: checks a file of measures and prints the text a model reads, or with --json the file as JSON.
-render: the outputs of a dashboard (python -m bi_components render --help)."""
+render: the outputs of a dashboard (python -m bi_components render --help).
+chat: the chat kit on your data, served (python -m bi_components chat --help)."""
 
 
 def render_command(argv: list[str]) -> int:
@@ -43,6 +47,13 @@ def render_command(argv: list[str]) -> int:
 def main(argv: list[str]) -> int:
     if argv[:1] == ["render"]:
         return render_command(argv[1:])
+    if argv[:1] == ["chat"]:
+        try:
+            from .chat import main as chat_main
+        except ImportError as error:
+            print(error, file=sys.stderr)
+            return 1
+        return chat_main(argv[1:])
     if any(arg in ("-h", "--help") for arg in argv):
         print(USAGE)
         return 0

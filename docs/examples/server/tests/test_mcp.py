@@ -93,7 +93,7 @@ def test_the_resource_and_its_policy():
 def test_the_files_the_interface_loads_are_served_with_cors():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
-    for path, kind in [("bi-components-host.js", "javascript"), ("layout.css", "text/css"), ("inter.woff2", "font/woff2"), ("conversation.css", "text/css")]:
+    for path, kind in [("bi-components-host.js", "javascript"), ("layout.css", "text/css"), ("inter.woff2", "font/woff2"), ("conversation.css", "text/css"), ("chat.css", "text/css")]:
         response = client.get(f"/mcp/static/{path}")
         assert response.status_code == 200, path
         assert kind in response.headers["content-type"], path
@@ -401,8 +401,8 @@ def test_the_page_of_a_saved_artifact_is_a_host_that_embeds_it_in_a_sandboxed_fr
     data = page.split('id="artifact-data">', 1)[1].split("</script>", 1)[0]
     assert "<" not in data and ">" not in data and "&" not in data
     assert artifact_data(page) == {"title": "Countries </title><b>&</b>", "html": html, "queries": "/mcp/api/queries"}
-    # The look of the playground's panel: conversation.css of the library, its header and its body
-    assert '<link rel="stylesheet" href="/mcp/static/conversation.css">' in page
+    # The look of the playground's panel: chat.css of the library, its header and its body
+    assert '<link rel="stylesheet" href="/mcp/static/chat.css">' in page
     assert "<bi-artifact-panel" in page and "<bi-panel-header>" in page and "<bi-panel-body>" in page
     assert "<bar-chart" not in page and "<source-view" not in page and "<source-api" not in page
     assert "Version 1 of 1" in page

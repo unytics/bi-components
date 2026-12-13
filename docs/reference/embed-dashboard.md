@@ -230,6 +230,30 @@ const dashboard = embedDashboard(container, {
 
 The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame).
 
+## Conversation parts { #conversation-parts }
+
+The parts of a conversation tied to the sealed frame, for a Host whose model calls the tools of an MCP server: the `visual` and `artifact` parts of [`bi_components.agent`](python.md#agent). Their look is `chat.css` (also published as `conversation.css`); the [chat kit](../guides/chat-kit.md) puts them in a thread.
+
+### `mountVisual(element, part, options)`
+
+A `visual` part (`{ html, title }`), frozen: `embedDashboard` with `autoHeight: true` and a `resolveQuery` that refuses every query (its figures are in its HTML). `options` are those of `embedDashboard`: `resources`, `lang`, `theme`, `css`... It returns the handle of `embedDashboard`.
+
+### `mountArtifactPanel(element, settings)`
+
+An `artifact` part, live, in a `<bi-artifact-panel>` (`element`, or a new one in it): Preview and Code, the title, the versions, Copy.
+
+| Setting | |
+|---|---|
+| `artifact`, `versions` | The part shown, and every version of it, oldest first: the arrows go through them. |
+| `resolveQuery(spec, { artifact })` | The queries of the dashboard. A query on a `<source-view>` of the artifact carries its SQL (`view`), read here in the HTML (the frame never gets it), for your server to check and run. |
+| `options` | Those of `embedDashboard` for its frame (`resources`, `lang`, `state`, `outputs`...). |
+| `state(artifact, current)` | The state each artifact opens with (`dateRange`, `variables`), from `current`, the state of the frame: the selection is reset at each artifact, theme and variables kept. |
+| `views` | Views of yours after Code, `[{ id, label, render(element), copy() }]`: `render` fills a `<bi-code-view>`, `copy` gives the text Copy copies. |
+| `labels` | The words: `preview`, `code`, `copy`, `empty`, `emptyText`, `codeText`, `version`, `of`... |
+| `onVersion(artifact, index)`, `onView(id)`, `onCopy(text)` | Your hooks; without `onCopy`, Copy writes to the clipboard. |
+
+The handle: `show(artifact, versions)`, `setView(id)`, `render()`, `destroy()`, and `artifact`, `versions`, `view`, `dashboard` (the handle of `embedDashboard`: `setState`, `state`), `element`, `header`, `actions` (add your buttons) and `body`.
+
 ## `restrictFilters(filters, allowed)`
 
 Row-level security for `resolveQuery`: **intersects** what the frame asked with what the viewer may see, instead of overwriting it.
@@ -257,7 +281,7 @@ A Host uses these files, in one folder, and loads only the first two itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine` | 60 kB |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine`, `mountVisual`, `mountArtifactPanel` | 85 kB |
 | `bi-components-duckdb.js` | In your page, with the first `createDuckDBEngine()`: the engine of `<source-table>` (DuckDB-WASM itself comes from jsDelivr) | 24 kB |
 | `bi-components.js` | In each frame: the components | 118 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |

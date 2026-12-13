@@ -8,8 +8,10 @@
 //   your own; embedDashboard gives it to its frames unless `layout: false`.
 // - dist/inter.woff2 (and inter-LICENSE.txt): the font Inter, which bi-components.js adds to a page of its own,
 //   with layout.css, when its <script> is a classic one (src/page_style.js).
-// - dist/conversation.css: the look of a conversation with a model (thread, messages, cards of dashboards),
-//   src/conversation.css as it is. For the page or the frame that shows a thread.
+// - dist/chat.css (and dist/conversation.css, its former name, the same file): the look of a conversation with a model
+//   (thread, messages, visuals, cards of dashboards, the panel) and of the chat kit, src/chat.css as it is.
+// - dist/bi-components-chat.js: the chat kit (createChat, src/bi-components-chat.js), optional; it imports the
+//   bi-components-host.js next to it.
 // - dist/bi-components-host.js: embedDashboard and restrictFilters, a small module (src/bi-components-host.js). By default,
 //   its frames load the bi-components.js next to it, and may load the libraries next to that.
 //
@@ -116,6 +118,15 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   });
   const host = path.join(outdir, 'bi-components-host.js');
   writeFileSync(host, leaveImportsToTheBrowser(readFileSync(host, 'utf8')));
+  // The chat kit (createChat): optional, its own file. It imports bi-components-host.js next to it, not a copy
+  await build({
+    ...common,
+    entryPoints: ['src/bi-components-chat.js'],
+    outfile: path.join(outdir, 'bi-components-chat.js'),
+    format: 'esm',
+    external: ['./bi-components-host.js'],
+    banner: { js: banner('the chat kit: createChat, a thread, a composer and a panel; it imports bi-components-host.js from the same folder') },
+  });
   // The engine of a Host for <source-table> (createDuckDBEngine): imported by bi-components-host.js when first used
   await build({
     ...common,
@@ -153,8 +164,9 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
   await writeLibraries(outdir);
   // The layout of a dashboard page (src/layout.css): linked by a page of your own, given to every frame by embedDashboard
   copyFileSync(path.join(ROOT, 'src', 'layout.css'), path.join(outdir, 'layout.css'));
-  // The look of a conversation with a model (src/conversation.css): the playground uses it for its thread
-  copyFileSync(path.join(ROOT, 'src', 'conversation.css'), path.join(outdir, 'conversation.css'));
+  // The look of a conversation with a model and of the chat kit (src/chat.css), also under its former name
+  copyFileSync(path.join(ROOT, 'src', 'chat.css'), path.join(outdir, 'chat.css'));
+  copyFileSync(path.join(ROOT, 'src', 'chat.css'), path.join(outdir, 'conversation.css'));
   // The font of a page of its own (src/page_style.js): Inter, latin, every weight, with its license (SIL OFL)
   const inter = path.dirname(require.resolve('@fontsource-variable/inter/package.json'));
   copyFileSync(path.join(inter, 'files', 'inter-latin-wght-normal.woff2'), path.join(outdir, 'inter.woff2'));
@@ -170,7 +182,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');
 export const WATCHED = 'bi-components.js';
 export const TOLERANCE = 0.05;
-const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'bi-components-duckdb.js', 'layout.css', 'conversation.css'];
+const MEASURED = ['bi-components.js', ...Object.values(LIBRARIES).map((library) => library.file), 'bi-components-host.js', 'bi-components-duckdb.js', 'bi-components-chat.js', 'layout.css', 'chat.css'];
 
 export function measure(outdir) {
   return Object.fromEntries(MEASURED.map((name) => {

@@ -1,0 +1,88 @@
+---
+budget: guide
+---
+
+# A conversational app
+
+<span class="setup__tag setup__tag--accent">Who writes the tags? 2 · A model in your app</span>
+
+Your model answers with figures and dashboards, in a chat of your own. The library holds the hard parts: the loop that calls the tools of the [MCP server](../reference/mcp-server.md), and the sealed frames that show what the model wrote. The chat around them is a starter kit, or yours.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/chat-kit.svg"
+</figure>
+
+**Choose it when** your users ask questions in your app, with your model. In Claude or ChatGPT, the client is the chat: see [Claude and ChatGPT](claude-chatgpt.md). For a dashboard you show yourself, without a conversation: [A model in your app](model-in-your-app.md).
+
+--8<-- "docs/examples/_cards/playground.md"
+
+The playground is the kit, with a sidebar, viewer profiles and recorded conversations around it.
+
+## Start in 5 minutes
+
+### 1. Write the call to your model
+
+One function, any provider: the system prompt, the messages and the tools in; a text and tool calls out.
+
+``` python
+# my_models.py
+def ask(*, system, messages, tools):
+    reply = my_client.complete(system=system, messages=messages, tools=tools)   # your SDK
+    return {"text": reply.text, "tool_calls": [{"id": c.id, "name": c.name, "arguments": c.input} for c in reply.calls]}
+```
+
+The shapes of `messages` and `tools` are in the [reference](../reference/python.md#agent). Adapt them to your provider in this function: the package has no SDK of its own.
+
+### 2. Serve the kit
+
+``` bash
+pip install "bi-components[chat]"
+python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
+```
+
+Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns: one sum per number, a dimension per text. `--engine module:attribute` takes an engine of yours.
+
+### 3. Copy it, then adapt
+
+The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts.
+
+## Bring your own chat
+
+Open WebUI, the AI SDK or your React app keep their thread. They need three pieces of the library, not the kit.
+
+``` python
+from bi_components.agent import run_turn
+from bi_components.mcp import create_mcp_server
+
+server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+turn = await run_turn(ask, [*history, {"role": "user", "content": question}], server)
+# turn.parts: what to show; turn.history: what to send back with the next question
+```
+
+Each part is a `text`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
+
+``` js
+import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js
+
+mountVisual(element, part);   // frozen figures: the frame asks nothing
+const panel = mountArtifactPanel(side, { artifact: part, resolveQuery: httpResolver('/api/queries') });
+```
+
+A visual holds its figures, read by `query_data` with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.
+
+## Who checks what
+
+| Check | The frame | The tools | Your server |
+|---|---|---|---|
+| The dashboard cannot reach your page | yes | | |
+| The tags, names and figures of a visual | | yes | |
+| The queries of a live dashboard | | | yes, with the viewer's rights |
+
+## Go further
+
+| To | See |
+|---|---|
+| The loop and the parts | [`bi_components.agent`](../reference/python.md#agent) |
+| The options of `mountVisual` and `mountArtifactPanel` | [Conversation parts](../reference/embed-dashboard.md#conversation-parts) |
+| The tools the model calls | [MCP server](../reference/mcp-server.md) |
+| A complete app on the kit | [Playground](../examples/code/server.md) |

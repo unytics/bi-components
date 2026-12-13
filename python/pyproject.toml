@@ -40,6 +40,9 @@ dbt = ["dbt-sl-sdk[sync]>=0.13,<0.14"]
 # `bi_components.mcp`: an MCP server of dashboards (`create_mcp_server`). FastMCP follows the MCP SDK for Python, which
 # renames fields between its major versions: the server is tested with this one.
 mcp = ["fastmcp>=4.2.8,<5"]
+# `python -m bi_components chat` and `bi_components.chat`: the chat kit, served by Starlette (which FastMCP brings),
+# on DuckDB with a file of measures in YAML.
+chat = ["fastmcp>=4.2.8,<5", "duckdb>=1.1", "PyYAML>=6"]
 
 [project.urls]
 Documentation = "https://unytics.io/bi-components/reference/python/"

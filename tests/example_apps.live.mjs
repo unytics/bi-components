@@ -23,7 +23,7 @@
 // - one style (with SAME_STYLE=1: the playground loads the library of this server, as every page of it): the same
 //   visual in the playground, on the page of a saved artifact and on a static page, at deviceScaleFactor 1, with the
 //   same font (Inter, loaded), colors and card; the panel of the playground and the page of an artifact, the same
-//   Host style (conversation.css);
+//   Host style (chat.css);
 // - Cube: both pages draw every component, and a Western Europe viewer sees its three countries only;
 // - the Streamlit example: a question to its toy model draws a frozen visual in a frame of its own (its figures in
 //   its document, the font Inter loaded: the component gives the frame layout.css and Inter), then a dashboard saved
@@ -299,7 +299,7 @@ async function lookOf(frame) {
   });
 }
 
-// The Host style of a panel: the playground's and the page of an artifact link the same conversation.css
+// The Host style of a panel: the playground's and the page of an artifact link the same chat.css
 async function panelOf(page) {
   return page.evaluate(() => {
     const style = (selector, names) => {

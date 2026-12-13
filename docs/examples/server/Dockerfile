@@ -12,7 +12,7 @@
 #   # http://localhost:8080/ (the playground), http://localhost:8080/mcp
 
 # dist/ of the repository, which the Python package copies when it is installed below (python/setup.py): the server
-# serves the package's copy (bi_components.static_dir()), bi-components-host.js, conversation.css, and the
+# serves the package's copy (bi_components.static_dir()), bi-components-host.js, bi-components-chat.js, chat.css, and the
 # bi-components.js, layout.css, echarts.js and inter.woff2 (Inter, SIL Open Font License) its frames load
 FROM node:22-slim AS build
 WORKDIR /repo

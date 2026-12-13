@@ -6,11 +6,12 @@ As in Claude: the messages stay in the page, and each visual of an answer (show_
 its own, under the text, with its figures frozen. A live dashboard (save_artifact) is shown in the panel, as on the
 page of a saved artifact, and asks its figures with the rights of the viewer, by the engine they chose.
 
-The interface is static/playground_ui.js and static/playground_ui.css. It imports `embedDashboard` from
-`bi-components-host.js` of the Python package, which server.py serves under the page (`bi/`, the folder of
+The interface is static/playground_ui.js and static/playground_ui.css: the chat kit of the library (`createChat` of
+`bi-components-chat.js`, its thread, composer, visuals and panel) with the playground's own parts around it. The kit
+comes from the Python package, which server.py serves under the page (`bi/`, the folder of
 `bi_components.static_dir()`): the library of the page is always the one of the package, from this origin. Its
-frames load the bi-components.js, layout.css and Inter next to it, and the page links the conversation.css of the
-same folder: the look of the page of a saved artifact, and of the MCP App.
+frames load the bi-components.js, layout.css and Inter next to it, and the page links the chat.css of the same
+folder: the look of the page of a saved artifact too, and of the MCP App.
 
 Delete this file, conversations.py, static/playground_ui.* and the playground lines of server.py if you only want
 the MCP server.
@@ -32,7 +33,8 @@ from typing import Any
 
 from bi_components import Conversation, ConversationStore
 
-from agent import MODEL_TOOLS, recorded_model
+from bi_components.agent import recorded_model
+from bi_components.mcp import MODEL_TOOLS
 from conversations import CONVERSATIONS
 from stores import conversation_store
 
@@ -59,17 +61,18 @@ DESCRIPTION = "A chat whose model reads the figures, then draws them: frozen vis
 
 # --- where the page imports BI Components from ---
 
-def host_address() -> str:
-    """The address of `bi-components-host.js`, relative to the interface (playground.js, next to the page): the
-    page imports `embedDashboard` from it, and its frames load the `bi-components.js` next to it."""
-    return f"./{LIBRARY_FOLDER}/bi-components-host.js"
+def chat_address() -> str:
+    """The address of the chat kit, `bi-components-chat.js`, relative to the interface (playground.js, next to the
+    page): the page imports `createChat` from it; it imports the `bi-components-host.js` next to it, whose frames
+    load the `bi-components.js` next to that."""
+    return f"./{LIBRARY_FOLDER}/bi-components-chat.js"
 
 
 def stylesheet_address() -> str:
-    """The address of `conversation.css` of the same folder, relative to the page: the look of the thread, of the
-    visuals, of the cards of the dashboards and of the panel that shows one, and Inter. The page links to it, as the
-    page of a saved artifact does."""
-    return f"{LIBRARY_FOLDER}/conversation.css"
+    """The address of `chat.css` of the same folder, relative to the page: the look of the thread, of the visuals, of
+    the cards of the dashboards, of the panel that shows one and of the chat kit, and Inter. The page of a saved
+    artifact links the same file (conversation.css, its former name)."""
+    return f"{LIBRARY_FOLDER}/chat.css"
 
 
 def cube_address() -> str:
@@ -91,7 +94,7 @@ def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=(
     """The interface as one ES module, served as a file: the template, filled in."""
     return (
         template.read_text(encoding="utf-8")
-        .replace("__BI_COMPONENTS_HOST__", host_address())
+        .replace("__BI_COMPONENTS_CHAT__", chat_address())
         .replace("__BI_COMPONENTS_CUBE__", cube_address())
         .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
     )
@@ -140,7 +143,7 @@ class Playground:
         return (STATIC / "playground_ui.css").read_text(encoding="utf-8")
 
     def stylesheets(self) -> list[str]:
-        """The stylesheets of the library the page links to: `conversation.css` of the same folder as the components."""
+        """The stylesheets of the library the page links to: `chat.css` of the same folder as the components."""
         return [stylesheet_address()]
 
     @cached_property
@@ -200,6 +203,7 @@ class Playground:
                 replayed.add_message({"role": "user", "text": message["text"]})
                 continue
             answer = asyncio.run(self.agent.turn(recorded_model(message["steps"]), history, conversation.get("engine"), RECORDED_PROFILE))
+            history = answer["history"]
             replayed.add_message({"role": "assistant", "parts": answer["parts"]})
             for part in answer["parts"]:
                 if part["type"] == "artifact":

@@ -71,8 +71,8 @@ def built_file(name: str) -> Path:
 def static_dir() -> Path:
     """The folder of the library the package carries, at exactly its version: bi-components.js, bi-components-host.js,
     the libraries bi-components.js loads from its folder (echarts.js, ssf.js, bi-components-outputs.js), layout.css,
-    Inter and conversation.css. dist/ of the repository when the package is used from it, not built. Serve it, and
-    every page loads the library from your own origin:
+    Inter, chat.css (conversation.css, its former name) and the chat kit, bi-components-chat.js. dist/ of the
+    repository when the package is used from it, not built. Serve it, and every page loads the library from your own origin:
 
         from fastapi.staticfiles import StaticFiles
         from bi_components import static_dir
