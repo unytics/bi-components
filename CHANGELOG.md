@@ -10,6 +10,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - `import bi_components.agent` no longer imports the client of FastMCP (most of a second): `run_turn` imports it at the first question.
 - The playground starts sooner after a pause (no instance runs without visitors). Its server imports the client of FastMCP when a model or the Prompt view first needs it, builds the MetricFlow and dbt Semantic Layer engines at their first query (`LazyEngine`, `docs/examples/server/engines/`), and a new instance copies the indexes of the recorded conversations and artifacts, rebuilt when the image is built, instead of reading every file and writing them again. The image carries the bytecode of the server and the renderer of the outputs once, not three times (350 MB lighter), and Cloud Run gives the instance more CPU while it starts (`--cpu-boost`). On one CPU, the app answers its first request in about 2.1 s instead of 2.6 s.
 
+### Fixed
+
+- A component whose drawing throws, and whose renders the page asks again and again (new variables, reloads), now also stops after 10 failed renders in a row with nothing drawn in between, however far apart they come, besides 10 failures within 2 seconds. On a slow machine each render waits for its query, and the renders could come more than 200 ms apart: the component then drew and failed at each one. After the stop, a change still renders once a quiet moment has passed, as before. `RenderGuard` takes `consecutive` (10) and its clock (`now`).
+
 ## 1.17.0 (2026-12-14)
 
 The Python package serves its own library and carries the MCP server of dashboards, the loop of a conversation and an optional chat kit; pages send one request per query. Three changes to make (see **Removed** and **Changed** below): `list()` of `ArtifactStore` and `ConversationStore` returns summaries, so call `get(id)` for the HTML or the messages; the `webhooks` option of `embedDashboard` is removed, as the library never sends: sending and scheduling are the job of your server (see the playground's, `docs/examples/server/sending.py`); the Teams, Slack and Google Chat tabs no longer have their **Open in** buttons.

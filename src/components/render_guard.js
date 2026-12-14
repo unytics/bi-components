@@ -48,15 +48,21 @@ export function watchAttributes(element, onChange) {
 // Failed renders this close together mean a loop: the component stops until a quiet moment
 export const LOOP_FAILURES = 10;
 export const LOOP_WINDOW_MS = 2000;
+// So do this many failed renders in a row, with nothing drawn in between, however far apart: on a slow machine each
+// render waits for its query, and renders asked again and again may then never fit `LOOP_FAILURES` in `LOOP_WINDOW_MS`
+export const LOOP_CONSECUTIVE = 10;
 
 export class RenderGuard {
 
-  constructor({ limit = LOOP_FAILURES, windowMs = LOOP_WINDOW_MS, now = () => Date.now() } = {}) {
+  // `now`: the clock, in milliseconds (Date.now by default; a test gives its own)
+  constructor({ limit = LOOP_FAILURES, windowMs = LOOP_WINDOW_MS, consecutive = LOOP_CONSECUTIVE, now = () => Date.now() } = {}) {
     this.limit = limit;
     this.windowMs = windowMs;
+    this.consecutive = consecutive;
     this.now = now;
     this.failure = null;  // { inputs, message, stopped, asked: when a render was last asked }
     this.times = [];      // when the last renders failed
+    this.inRow = 0;       // failed renders since the last one that drew, or since the component last stopped
   }
 
   // Whether a render may run. `inputs`: a text of everything the render depends on. `force`: asked again by the data
@@ -82,8 +88,13 @@ export class RenderGuard {
     const at = this.now();
     this.times = this.times.filter((time) => at - time < this.windowMs);
     this.times.push(at);
+    this.inRow += 1;
     const previous = this.failure;
-    const stopped = this.times.length >= this.limit;
+    const stopped = this.times.length >= this.limit || this.inRow >= this.consecutive;
+    if (stopped) {
+      // Counted again from here: after a quiet moment, a change renders as it did before the loop
+      this.inRow = 0;
+    }
     this.failure = { inputs, message, stopped, asked: at };
     return { log: !previous || previous.message !== message, stopped: stopped && !previous?.stopped };
   }
@@ -92,6 +103,7 @@ export class RenderGuard {
   succeeded() {
     this.failure = null;
     this.times = [];
+    this.inRow = 0;
   }
 
 }

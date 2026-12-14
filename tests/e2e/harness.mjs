@@ -98,6 +98,34 @@ export async function launch() {
   return { browser, context, offline: Boolean(resolveVendor) };
 }
 
+// The third parties a page of the built site loads (docs/site_theme_overrides/main.html, the theme): the audience
+// measurement (Plausible) and the fonts (Google Fonts). Out of the test: answered here, empty, so that the answer of a
+// host outside (a 403 from a runner it refuses) is never a console error of the page.
+export const SITE_THIRD_PARTIES = /^https:\/\/(plausible\.io|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+
+export async function stubSiteThirdParties(context) {
+  await context.route(SITE_THIRD_PARTIES, (route) => {
+    const { hostname, pathname } = new URL(route.request().url());
+    if (hostname === 'fonts.googleapis.com') {
+      return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    }
+    if (hostname === 'plausible.io' && pathname.endsWith('.js')) {
+      return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
+    }
+    return route.fulfill({ status: 204, body: '' });
+  });
+}
+
+// Logs each answer with an HTTP error, with its address: the console error a page shows for it ("Failed to load
+// resource: the server responded with a status of 403") does not name it
+export function logFailedResponses(context) {
+  context.on('response', (response) => {
+    if (response.status() >= 400) {
+      console.log(`  HTTP ${response.status()}: ${response.url().slice(0, 200)}`);
+    }
+  });
+}
+
 // Opens a page and records everything that goes wrong in it (console errors, exceptions, failed requests).
 export async function open(context, url) {
   const page = await context.newPage();

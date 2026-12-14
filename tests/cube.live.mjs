@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, launch, open, settle, startServer, dashboardFrame } from './e2e/harness.mjs';
+import { ROOT, launch, open, settle, startServer, dashboardFrame, stubSiteThirdParties, logFailedResponses } from './e2e/harness.mjs';
 
 const CUBE_URL = process.env.CUBE_URL;
 const APP_URL = process.env.APP_URL === 'none' ? null : (process.env.APP_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
@@ -38,6 +38,11 @@ const cube = new URL(CUBE_URL).origin;
 const app = APP_URL && new URL(APP_URL).origin;
 const requests = [];
 session.context.on('request', (request) => requests.push(request.url()));
+// cube.md loads the third parties of the site (its theme): answered here; any HTTP error is named in the log
+if (SITE) {
+  await stubSiteThirdParties(session.context);
+}
+logFailedResponses(session.context);
 
 const countries = (frame) => frame.evaluate(() => window.bic.find('bar-chart').chart.getOption().xAxis[0].data);
 

@@ -733,7 +733,7 @@ class ChartElement extends HTMLElement {
         console.error(`<${this.localName}> could not render: ${message}`, error);
       }
       if (stopped) {
-        console.warn(`<${this.localName}> failed ${this.guard.limit} times in ${this.guard.windowMs / 1000} s: it stops rendering until its attributes or the filters change.`);
+        console.warn(`<${this.localName}> failed ${this.guard.limit} times in ${this.guard.windowMs / 1000} s, or ${this.guard.consecutive} times in a row: it stops rendering until its attributes or the filters change.`);
       }
       this.last_result = undefined;
       this.update_badge(undefined);

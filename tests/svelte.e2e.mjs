@@ -20,7 +20,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
-import { launch, open, settle, dashboardFrame, ROOT } from './e2e/harness.mjs';
+import { launch, open, settle, dashboardFrame, ROOT, stubSiteThirdParties, logFailedResponses } from './e2e/harness.mjs';
 
 // SITE=site: the app as the built site has it, pointed at the library of the site (versioned_library.py)
 const SITE = process.env.SITE && path.resolve(process.env.SITE);
@@ -91,6 +91,11 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 const { browser, context } = session;
+// The pages of the built site load third parties (its theme): answered here; any HTTP error is named in the log
+if (SITE) {
+  await stubSiteThirdParties(context);
+}
+logFailedResponses(context);
 const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i), [selector, index]);
 const labels = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.find(s, i).chart.getOption().xAxis[0].data, [selector, index]);
 const values = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.find(s, i).chart.getOption().series[0].data.map((point) => (typeof point === 'object' && point ? point.value : point)), [selector, index]);

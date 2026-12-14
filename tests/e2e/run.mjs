@@ -28,8 +28,14 @@ const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.b
 const states = (frame) => frame.evaluate(() => window.bic.states());
 
 // Clicks on a category of a chart (optionally with Ctrl), inside the page or inside its iframe.
+// The point is taken once the chart is drawn: no animation running (a bar growing from the axis may not reach the
+// middle of its final height yet), nothing left to paint.
 async function clickChart(page, frame, selector, label, { ctrl = false, index = 0 } = {}) {
   await frame.evaluate(([s, i]) => window.bic.find(s, i).scrollIntoView({ block: 'center' }), [selector, index]);
+  await frame.waitForFunction(([s, i]) => {
+    const zr = window.bic.find(s, i).chart?.getZr?.();
+    return zr && zr.animation.isFinished() && !zr._needsRefresh;
+  }, [selector, index], { polling: 20, timeout: 10000 });
   const point = await frame.evaluate(([s, l, i]) => window.bic.point(s, l, i), [selector, label, index]);
   const offset = frame === page.mainFrame() ? { x: 0, y: 0 } : await (await frame.frameElement()).boundingBox();
   if (ctrl) {
@@ -3088,6 +3094,9 @@ await check('frozen figures (table="q_...") are not interactive: a click on them
 
   step('a click on the live chart still filters, and the frozen figures neither change nor highlight the selection');
   await clickChart(page, frame, '#live', 'Italy');
+  // The filter is set by the handler of the click, which a slow browser may run after `settle` returned
+  await page.waitForFunction(() => window.dashboard.filters.get('country') === 'Italy', null, { timeout: 10000 });
+  await settle(frame);
   assert.deepEqual(await filters(), { country: 'Italy' });
   assert.notEqual(await text(frame, '#card'), card);
   const frozen = await page.evaluate(() => ({
@@ -5719,15 +5728,24 @@ await check('render loop · a component whose drawing throws shows its error onc
     page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
     await page.addInitScript(([unreadable, message]) => {
       // Renders and drawings of #broken, counted; its drawing throws
+      // (and `busy`: its renders not over yet)
       window.renders = 0;
       window.draws = 0;
+      window.busy = 0;
       const define = customElements.define.bind(customElements);
       customElements.define = (name, element, options) => {
         if (name === 'score-card') {
           const { render, generate_html } = element.prototype;
           element.prototype.render = function (...args) {
-            window.renders += this.id === 'broken' ? 1 : 0;
-            return render.apply(this, args);
+            if (this.id !== 'broken') {
+              return render.apply(this, args);
+            }
+            window.renders += 1;
+            window.busy += 1;
+            const over = () => { window.busy -= 1; };
+            const result = render.apply(this, args);
+            Promise.resolve(result).then(over, over);
+            return result;
           };
           element.prototype.generate_html = function (...args) {
             if (this.id === 'broken') {
@@ -5802,18 +5820,15 @@ await check('render loop · a component whose drawing throws shows its error onc
     await page.waitForTimeout(1000);
     assert.deepEqual(await counts(), titled);
     if (!unreadable) {
-      // Renders asked again and again by the page (new variables every 150 ms for 4.5 s, each a forced render that
-      // queries again): the component stops after 10 failures in 2 s (render_guard.js), and the others keep up
-      await ask(() => {
-        let n = 0;
-        const timer = setInterval(() => {
-          window.dashboard.sync({ variables: { n: n += 1 } });
-          if (n === 30) {
-            clearInterval(timer);
-          }
-        }, 150);
-      });
-      await page.waitForTimeout(5000);
+      // Renders asked again and again by the page (new variables, 30 times, each a forced render that queries again),
+      // each one as soon as the one before is over: spaced as the queries make them, which on a slow machine is more
+      // than 200 ms. The component stops after 10 failures in a row (render_guard.js), whatever the clock says, and
+      // the others keep up
+      for (let n = 1; n <= 30; n += 1) {
+        const asked = (await counts()).renders;
+        await ask((n) => window.dashboard.sync({ variables: { n } }), n);
+        await page.waitForFunction((asked) => window.renders > asked && window.busy === 0, asked, { timeout: 30000 });
+      }
       await quiet();
       const flooded = await counts();
       assert.ok(flooded.draws - titled.draws <= 10, JSON.stringify([titled, flooded]));
