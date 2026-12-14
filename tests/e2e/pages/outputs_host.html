@@ -52,6 +52,8 @@
         rows: query.dimensions ? rows : [{ revenue: 1333.5 }],
         meta: { formats: { revenue: 'eur' } },
       }),
+      // The clock of the rate limits: real time, until the test sets window.hostNow and moves it (tests/e2e/run.mjs)
+      now: () => window.hostNow ?? Date.now(),
       onRuntimeError: (error) => window.errors.push(error.message),
       ...(params.get('downloads') === 'off' ? {} : { downloads: true }),
       ...(params.get('preview') ? { outputs: 'preview' } : {}),

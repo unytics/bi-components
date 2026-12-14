@@ -894,6 +894,31 @@ test('downloads: one per second and five per minute at most, the rest is dropped
   assert.equal(files.length, 6);
 });
 
+test('downloads and links: the rate limits read the clock the Host gives (`now`), not Date.now', async () => {
+  let now = 0;
+  const files = [];
+  const errors = [];
+  const host = setup({
+    now: () => now,
+    downloads: (file) => { files.push(file); return false; },
+    links: ['https://shop.example.com/'],
+    target: { addEventListener() {}, removeEventListener() {}, document: { baseURI: 'https://host.example/' }, open: () => null },
+    onRuntimeError: (error) => errors.push(error.message),
+  });
+  await host.receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  await host.receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  assert.equal(files.length, 1);
+  now += 1000;
+  await host.receive({ type: 'DOWNLOAD_REQ', file: csvFile() });
+  assert.equal(files.length, 2);
+  await host.receive({ type: 'OPEN_REQ', url: 'https://shop.example.com/1' });
+  await host.receive({ type: 'OPEN_REQ', url: 'https://shop.example.com/2' });
+  now += 1000;
+  await host.receive({ type: 'OPEN_REQ', url: 'https://shop.example.com/3' });
+  assert.deepEqual(errors.filter((message) => /too many/.test(message)), ['Rejected DOWNLOAD_REQ: too many downloads (one per second and five per minute at most)', 'Rejected OPEN_REQ: too many links (one per second at most)']);
+  assert.throws(() => setup({ now: 12 }), /now must be a function/);
+});
+
 test('downloads: a refused request counts in the rate, so the Host never decodes files in a loop', async (t) => {
   const { files, errors, ask } = downloading(t);
   for (let k = 0; k < 20; k += 1) {

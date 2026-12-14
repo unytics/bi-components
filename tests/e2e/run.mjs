@@ -6,7 +6,9 @@
 // Skipped (exit code 0) when Playwright is not available.
 //
 //   ONLY="url-state" npm run test:e2e    the checks whose name contains this text
-//   SHARD=1/2 npm run test:e2e           one check in two (the 1st, 3rd...): CI runs each half in a job of its own
+//   SHARD=1/2 npm run test:e2e           one part of the checks, shared out by their durations (tests/e2e/timings.json,
+//                                        tests/e2e/shards.mjs): CI runs each part in a job of its own
+//   node scripts/e2e_timings.mjs ...     refreshes timings.json from the logs of runs (see the script)
 
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -14,6 +16,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch, startServer, open, settle, dashboardFrame, HELPERS, ROOT } from './harness.mjs';
+import { assignShards, readTimings } from './shards.mjs';
 
 const session = await launch();
 if (!session) {
@@ -48,6 +51,17 @@ async function clickChart(page, frame, selector, label, { ctrl = false, index = 
   await settle(frame);
 }
 
+// The Host pages of these checks (tests/e2e/pages/*_host.html) give embedDashboard a clock, `now`, that reads
+// window.hostNow once a check sets it: moving it stands for the time a rate limit of the Host asks (a download or a
+// link per second), which is then never waited for
+// Polls a condition of this process (the downloads Playwright saw), every 20 ms, for 10 s at most
+const waitUntil = async (condition, ms = 10000) => {
+  for (const end = Date.now() + ms; !condition() && Date.now() < end;) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+};
+const passHostTime = (page, ms) => page.evaluate((ms) => { window.hostNow = (window.hostNow ?? Date.now()) + ms; }, ms);
+
 const results = [];
 // A check that never ends would hold the whole run (and the CI job) forever: it fails after LIMIT_MS
 const LIMIT_MS = 120000;
@@ -60,13 +74,14 @@ const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 if (!(shards >= 1 && shard >= 1 && shard <= shards)) {
   throw new Error(`SHARD is "1/2" or "2/2", not "${process.env.SHARD}"`);
 }
-let position = 0;  // of the check in this file, for SHARD: the same for every value of ONLY
+// The checks of this file, in order: each `check` below adds one; they run at the end of the file, those of this part
+const checks = [];
 
-async function check(name, run) {
-  position += 1;
-  if ((position - 1) % shards !== shard - 1 || !name.includes(only)) {
-    return;
-  }
+function check(name, run) {
+  checks.push({ name, run });
+}
+
+async function runCheck(name, run) {
   const started = Date.now();
   lastStep = 'start';
   let timer;
@@ -84,6 +99,23 @@ async function check(name, run) {
   }
   finally {
     clearTimeout(timer);
+  }
+}
+
+// The checks of this part (SHARD), shared out by their durations whatever ONLY says, then those whose name has ONLY
+async function runChecks() {
+  const names = checks.map(({ name }) => name);
+  const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+  if (duplicates.length) {
+    throw new Error(`Two checks have the same name: ${duplicates.join(', ')}`);
+  }
+  const { parts, loads } = assignShards(names, readTimings(process.env.BROWSER || 'chromium'), shards);
+  const mine = checks.filter((item, index) => parts[index] === shard - 1);
+  if (shards > 1) {
+    console.log(`part ${shard} of ${shards}: ${mine.length} of ${checks.length} checks, ${Math.round(loads[shard - 1] / 1000)} s expected (${loads.map((load) => Math.round(load / 1000)).join(' s, ')} s for the parts)`);
+  }
+  for (const { name, run } of mine.filter(({ name }) => name.includes(only))) {
+    await runCheck(name, run);
   }
 }
 
@@ -4142,13 +4174,13 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   assert.equal(table.text, `${BOM}Magasin,Revenue,margin_rate\r\nCafé Zoë,1234.5,0.25\r\n'=1+1,-12,0.125\r\n`);
 
   step('the PNG of a sandboxed chart');
-  await page.waitForTimeout(1100);  // one download per second
+  await passHostTime(page, 1100);  // one download per second
   const image = await downloaded(page, frame, 'bar-chart', 'png');
   assert.equal(image.name, 'revenue-by-store.png');
   assert.deepEqual([...image.bytes.slice(0, 8)], PNG_SIGNATURE);
 
   step('the Excel file of a sandboxed table: the frame sends the table, the Host writes the file');
-  await page.waitForTimeout(1100);
+  await passHostTime(page, 1100);
   const workbook = await downloaded(page, frame, 'data-table', 'xlsx');
   assert.equal(workbook.name, 'stores.xlsx');
   const sheet = unzip(workbook.bytes)['xl/worksheets/sheet1.xml'];
@@ -4159,18 +4191,18 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   step('100 requests posted by a script: five files at most');
   saved = [];
   page.on('download', (download) => saved.push(download.suggestedFilename()));
-  await page.waitForTimeout(1100);
+  await passHostTime(page, 1100);
   await post(frame, { ...csv, name: '../../evil.exe' }, 100);
   await page.waitForFunction(() => window.errors.length >= 99, null, { timeout: 20000 });
-  await page.waitForTimeout(500);
+  await waitUntil(() => saved.length >= 1);  // the one accepted: all 100 are answered, 99 refused
   assert.deepEqual(saved, ['evil.csv'], 'one file, under a name and an extension the Host rebuilt');
   // Still refused after a few seconds: three downloads by the viewer, two by the script, five in the minute
   for (let k = 0; k < 4; k += 1) {
-    await page.waitForTimeout(1100);
+    await passHostTime(page, 1100);
     await post(frame, csv, 20);
   }
   await page.waitForFunction(() => window.errors.length >= 99 + 79, null, { timeout: 20000 });
-  await page.waitForTimeout(500);
+  await waitUntil(() => saved.length >= 2);  // the one accepted of these 80: the 79 others are refused
   assert.equal(saved.length, 2);
   const errors = await page.evaluate(() => window.errors);
   assert.ok(errors.every((message) => /^Rejected DOWNLOAD_REQ: too many downloads/.test(message)), errors.slice(0, 3).join('\n'));
@@ -4184,10 +4216,10 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   saved = [];
   page.on('download', (download) => saved.push(download.suggestedFilename()));
   await post(frame, { name: 'chart.png', type: 'image/png', content: `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script>').toString('base64')}` });
-  await page.waitForTimeout(1100);
+  await passHostTime(page, 1100);
   await post(frame, { name: 'page.html', type: 'text/html', content: '<script>alert(1)</script>' });
   await page.waitForFunction(() => window.errors.length >= 2, null, { timeout: 20000 });
-  await page.waitForTimeout(500);
+  // Both answered, both refused: nothing to wait for
   assert.deepEqual(saved, []);
   assert.deepEqual(await page.evaluate(() => window.errors), ['Rejected DOWNLOAD_REQ: Not a PNG image', 'Rejected DOWNLOAD_REQ: Unsupported type: text/html']);
   assert.deepEqual(page.problems, []);
@@ -4777,7 +4809,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     assert.equal(await frame.evaluate(() => window.dashboard.filters.get('store')), undefined);
 
     step('a value cannot leave the prefix: it is encoded');
-    await page.waitForTimeout(1100);  // one link per second
+    await passHostTime(page, 1100);  // one link per second
     await frame.locator('data-table a.bic-link').nth(2).click();
     for (let attempt = 0; attempt < 50 && opened.length < 2; attempt += 1) {
       await page.waitForTimeout(100);
@@ -4786,7 +4818,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
 
     step('requests a script of the dashboard writes itself: refused and reported');
     for (const hostile of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'https://shop.example.com.evil.com/stores/', 'https://shop.example.com@evil.com/stores/', 'https://evil.com/?https://shop.example.com/stores/']) {
-      await page.waitForTimeout(1100);
+      await passHostTime(page, 1100);
       await post(frame, hostile);
     }
     await page.waitForFunction(() => window.errors.length === 5);
@@ -6332,7 +6364,7 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   const html = Buffer.from(text.split(/Content-Type: text\/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n/)[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString('utf8');
   assert.match(html, /&lt;b&gt;Lyon&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>Lyon/);
-  await page.waitForTimeout(1100);
+  await passHostTime(page, 1100);
   panel = await outputTab(frame, 'Excel');
   const workbook = await savedFile(page, panel, 'stores.xlsx');
   assert.match(unzip(workbook.bytes)['xl/worksheets/sheet1.xml'], /Café Zoë/);
@@ -6464,6 +6496,7 @@ await check('outputs · never send: no Send… nor Open in in any tab, and the f
   await page.close();
 });
 
+await runChecks();
 await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 10000))]);
 server.close();
 const failed = results.filter((ok) => !ok).length;

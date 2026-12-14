@@ -79,6 +79,7 @@ export interface SandboxOptions {
   autoHeight?: boolean | number;
   links?: string[] | ((url: string) => boolean);
   dashboardId?: string;
+  now?: () => number;
   onReady?: (dashboard: EmbeddedDashboard) => void;
   onStateChange?: (state: DashboardState) => void;
   onRuntimeError?: (error: { type: string; message: string; line?: number; stack?: string }) => void;

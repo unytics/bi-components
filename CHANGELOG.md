@@ -4,6 +4,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Added
+
+- `now` option of `embedDashboard` and `HostBridge`: the clock of the rate limits of downloads (one per second, five per minute) and links (one per second), in milliseconds, `Date.now` by default. A test gives its own, to check these limits without waiting. See [embedDashboard](https://unytics.io/bi-components/reference/embed-dashboard/).
+
 ### Changed
 
 - The GitHub stars of [Data from any API](https://unytics.io/bi-components/examples/conference-proposals/#github-stars) come straight from `api.github.com`, read by the page without a server or a token: `docs/examples/github-stars.js` asks for the stars of the repository today, then for its stars per week (`/stargazers/history`, API version `2026-03-10`), only back to the first star, and counts back from today, so the last point is `stargazers_count`. The page says so when the 60 requests per hour of a browser without sign-in are used. The Worker it used before is no longer needed: GitHub restricts the list of stargazers to the admins and collaborators of a repository since July 2026.

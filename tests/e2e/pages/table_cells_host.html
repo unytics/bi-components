@@ -63,6 +63,8 @@
         }
         return { rows, meta: {} };
       },
+      // The clock of the rate limits: real time, until the test sets window.hostNow and moves it (tests/e2e/run.mjs)
+      now: () => window.hostNow ?? Date.now(),
       onRuntimeError: (error) => window.errors.push(error.message),
       // Without ?links=on the option is not given at all
       ...(params.get('links') === 'on' ? { links: ['https://shop.example.com/stores/'] } : {}),

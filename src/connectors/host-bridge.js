@@ -332,6 +332,13 @@ function checkDownloadsOption(options) {
 // what is copied is a card the viewer sees and asked for, and a dashboard could show the same text to copy by hand.
 const MAX_COPY_CHARS = 1024 * 1024;
 
+// `now`: the clock of the rate limits, a function that returns milliseconds; or nothing (Date.now)
+function checkNowOption(options) {
+  if (options?.now !== undefined && typeof options.now !== 'function') {
+    fail('now must be a function that returns the time in milliseconds, as Date.now');
+  }
+}
+
 // `clipboard`: true (the default) or false.
 function checkClipboardOption(options) {
   if (options?.clipboard !== undefined && typeof options.clipboard !== 'boolean') {
@@ -749,6 +756,8 @@ export class HostBridge {
   //   or that bound in pixels (false: SIZE is ignored)
   // - onEvent(event): what happens, to log it (src/events.js): 'ready', 'first_figure', 'query', 'query_refused',
   //   'runtime_error', 'download'. Plain objects, never a data row. `dashboardId` is copied into each event.
+  // - now(): the clock of the rate limits of downloads and links, in milliseconds (Date.now): a test gives its own,
+  //   to check them without waiting
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
@@ -756,7 +765,8 @@ export class HostBridge {
     checkLinksOption(options);
     checkAutoHeightOption(options);
     checkClipboardOption(options);
-    Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
+    checkNowOption(options);
+    Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200, now: () => Date.now() }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
     const sandbox = this.iframe?.getAttribute ? this.iframe.getAttribute('sandbox') : 'allow-scripts';
@@ -969,7 +979,7 @@ export class HostBridge {
   async handleDownload({ file }) {
     try {
       // First, and whatever the request is worth: a dashboard cannot make the Host decode files in a loop
-      const now = Date.now();
+      const now = this.now();
       this.downloadTimes = this.downloadTimes.filter((time) => now - time < 60000);
       if (this.downloadTimes.length >= DOWNLOADS_PER_MINUTE || now - this.downloadTimes.at(-1) < DOWNLOAD_INTERVAL_MS) {
         fail('too many downloads (one per second and five per minute at most)');
@@ -1013,7 +1023,7 @@ export class HostBridge {
   async handleOpen({ url }) {
     try {
       // First, and whatever the request is worth: one link per second
-      const now = Date.now();
+      const now = this.now();
       if (now - this.openedAt < OPEN_INTERVAL_MS) {
         fail('too many links (one per second at most)');
       }
@@ -1246,7 +1256,7 @@ const BRIDGE_OPTIONS = [
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
   'downloads', 'print', 'autoHeight', 'links', 'clipboard',
-  'onEvent', 'dashboardId',
+  'onEvent', 'dashboardId', 'now',
 ];
 
 // Shows an untrusted dashboard in `container`, inside a sandboxed iframe this function creates, and
@@ -1329,6 +1339,7 @@ export function embedDashboard(container, options = {}) {
       checkAutoHeightOption(rules);
       checkLinksOption(rules);
       checkClipboardOption(rules);
+      checkNowOption(rules);
       Object.assign(bridge, rules);
       if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules) {
         bridge.setState();  // the frame learns whether its components may show their download button, its links, print or copy

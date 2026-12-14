@@ -81,6 +81,7 @@ export async function launch() {
   // BROWSER=chromium (default) | firefox | webkit
   const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
   const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+  await context.addInitScript(COUNT_RENDERS);
   const resolveVendor = await vendorFiles();
   if (resolveVendor) {
     await context.route('https://cdn.jsdelivr.net/**', (route) => {
@@ -126,6 +127,43 @@ export function logFailedResponses(context) {
   });
 }
 
+// In every page and frame, before its scripts: the renders of the components still running (window.bicRendering),
+// for `settle`. A component is any custom element with a `render` method; its render may be async (a query, the
+// drawing of a chart, a library loaded on demand).
+const COUNT_RENDERS = () => {
+  if (!window.customElements || window.bicRendering !== undefined) {
+    return;
+  }
+  window.bicRendering = 0;
+  const define = customElements.define.bind(customElements);
+  const wrapped = new WeakSet();
+  customElements.define = (name, element, options) => {
+    for (let proto = element?.prototype; proto && proto !== HTMLElement.prototype; proto = Object.getPrototypeOf(proto)) {
+      const own = Object.getOwnPropertyDescriptor(proto, 'render');
+      if (own && typeof own.value === 'function' && !wrapped.has(own.value)) {
+        const render = own.value;
+        const counted = function (...args) {
+          window.bicRendering += 1;
+          let result;
+          try {
+            result = render.apply(this, args);
+          }
+          catch (error) {
+            window.bicRendering -= 1;
+            throw error;
+          }
+          const over = () => { window.bicRendering -= 1; };
+          Promise.resolve(result).then(over, over);
+          return result;
+        };
+        wrapped.add(counted);
+        Object.defineProperty(proto, 'render', { ...own, value: counted });
+      }
+    }
+    return define(name, element, options);
+  };
+};
+
 // Opens a page and records everything that goes wrong in it (console errors, exceptions, failed requests).
 export async function open(context, url) {
   const page = await context.newPage();
@@ -157,6 +195,8 @@ export const HELPERS = () => {
     components,
     states: () => components().map((element) => `${element.localName}:${element.dataset.state}`),
     settled: () => components().length > 0 && components().every((element) => ['ready', 'empty', 'error', 'waiting'].includes(element.dataset.state)),
+    // No render running (when the page counts them: COUNT_RENDERS), and no chart animating
+    drawn: () => (window.bicRendering ?? 0) === 0 && components().every((element) => !element.chart?.getZr?.()?.animation || element.chart.getZr().animation.isFinished()),
     find: (selector, index = 0) => all().filter((element) => element.matches(selector))[index],
     // Pixel position (in the viewport) of a category of a chart
     point(selector, label, index = 0) {
@@ -174,10 +214,34 @@ export const HELPERS = () => {
   };
 };
 
+// Every component is in a final state, its render over and its chart drawn, and still so 150 ms later: a change
+// may reach the frame a moment after the action that made it (a message of the Host). In a frame the init script of
+// the context did not reach (window.bicRendering undefined), a fixed wait for the animations of the charts instead.
 export async function settle(frame, timeout = 60000) {
   await frame.evaluate(HELPERS);
   await frame.waitForFunction(() => window.bic.settled(), null, { timeout });
-  await frame.waitForTimeout(350);  // chart animations
+  if (await frame.evaluate(() => window.bicRendering === undefined)) {
+    await frame.waitForTimeout(350);  // chart animations
+    return;
+  }
+  await frame.evaluate(() => { window.bicSettle = { since: null, rendered: null }; });
+  await frame.waitForFunction(() => {
+    const now = performance.now();
+    const quiet = window.bicSettle;
+    if (!window.bic.settled() || window.bicRendering !== 0) {
+      quiet.since = null;
+      quiet.rendered = null;
+      return false;
+    }
+    quiet.rendered ??= now;
+    // A chart out of sight may animate slowly (no frame painted): 3 s at most for the animations
+    if (!window.bic.drawn() && now - quiet.rendered < 3000) {
+      quiet.since = null;
+      return false;
+    }
+    quiet.since ??= now;
+    return now - quiet.since >= 150;
+  }, null, { timeout, polling: 20 });
 }
 
 // The frame holding the dashboard: it is nested in the frame given by the Host (see embedDashboard).

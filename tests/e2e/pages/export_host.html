@@ -42,6 +42,8 @@
       onRuntimeError: (error) => window.errors.push(error.message),
       // Observability: every event, as an application would log it (tests/e2e/run.mjs checks that no row is in them)
       onEvent: (event) => window.events.push(event),
+      // The clock of the rate limits: real time, until the test sets window.hostNow and moves it (tests/e2e/run.mjs)
+      now: () => window.hostNow ?? Date.now(),
       dashboardId: 'export-host',
       // Without ?downloads=on the option is not given at all: the Host of before this option
       ...(params.get('downloads') === 'on' ? { downloads: true } : {}),

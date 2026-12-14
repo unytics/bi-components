@@ -42,6 +42,7 @@ const dashboard = embedDashboard(container, options);
 | `onLog({ direction, message })` | Every message between the frame and the Host, for debugging. |
 | `onEvent(event)` | What happens, to log it: the dashboard loaded, the first figure, each query answered or refused (with its duration), a runtime error, a download, a print. Plain objects with `type`, `time` and `dashboard`, never a data row. An error it throws never reaches the dashboard. See [Observability](evals.md#observability). |
 | `dashboardId` | Copied into each event as `dashboard`. Change it with `configure` before `load`. |
+| `now()` | The clock of the rate limits of downloads and links, in milliseconds (`Date.now` by default). A test gives its own, to check these limits without waiting. |
 
 An unknown option is refused, with the list of those that exist.
 
