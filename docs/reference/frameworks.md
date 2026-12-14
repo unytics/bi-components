@@ -93,7 +93,7 @@ Import the components once, in the entry point of the application:
 import 'bi-components/components';
 ```
 
-The file holds the components: about 118 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
+The file holds the components: about 128 kB compressed. They load ECharts when the first chart renders, from jsDelivr: the console says so once. To serve it yourself, copy `echarts.js` and `ssf.js` from `node_modules/bi-components/dist/` to your public folder, and give that folder right after the import:
 
 ``` js
 import 'bi-components/components';
@@ -382,7 +382,7 @@ The figures below are read from `orders.parquet`, published every night.
 <score-card measure="revenue" compare="year"></score-card>
 <bar-chart measure="revenue" by="country"></bar-chart>
 
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.17.0/dist/bi-components.js" defer></script>
 ```
 
 - With `md_in_html` (Material for MkDocs), tags can sit inside grids and tabs, as on the home page of this site.

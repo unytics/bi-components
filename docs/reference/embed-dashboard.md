@@ -144,7 +144,7 @@ The frame never calls an engine itself, even one that runs in the browser. Your 
 ### `httpResolver(url, options)`: your endpoint { #httpresolver }
 
 ``` js
-import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.16.0/dist/bi-components-host.js';
+import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.17.0/dist/bi-components-host.js';
 
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
@@ -280,9 +280,9 @@ A Host uses these files, in one folder, and loads only the first two itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine`, `mountVisual`, `mountArtifactPanel` | 85 kB |
-| `bi-components-duckdb.js` | In your page, with the first `createDuckDBEngine()`: the engine of `<source-table>` (DuckDB-WASM itself comes from jsDelivr) | 24 kB |
-| `bi-components.js` | In each frame: the components | 118 kB, downloaded once for every frame |
+| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine`, `mountVisual`, `mountArtifactPanel` | 83 kB |
+| `bi-components-duckdb.js` | In your page, with the first `createDuckDBEngine()`: the engine of `<source-table>` (DuckDB-WASM itself comes from jsDelivr) | 27 kB |
+| `bi-components.js` | In each frame: the components | 128 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
 | `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
