@@ -5936,11 +5936,11 @@ const outputTab = async (frame, name) => {
 };
 // The parts of a tab, top to bottom: the preview first, then one line under it, the actions, the status, the details
 const layoutOf = (panel) => panel.evaluate((node) => [...node.children].map((child) => {
-  const name = [...child.classList].find((one) => /^bic-outputs-(head|views|mock|code|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
+  const name = [...child.classList].find((one) => /^bic-outputs-(head|views|mock|code|frame|probe|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
   return name ? name.replace('bic-outputs-', '') : child.localName;
 }));
 // A card: Preview | Code first, then the card (the Code view hidden after it)
-const PREVIEW_FIRST = /^(views,mock,code|subject,frame|subject,preview|xlsx|images),caption,(row,)?status(,errors)?(,details)?$/;
+const PREVIEW_FIRST = /^(views,mock,code|subject,frame,probe|subject,preview|xlsx|images),caption,(row,)?status(,errors)?(,details)?$/;
 const savedFile = async (page, panel, label) => {
   const waiting = page.waitForEvent('download', { timeout: 20000 });
   await panel.locator('button', { hasText: label }).click();
@@ -6058,6 +6058,22 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   assert.ok(await details.locator('.bic-outputs-checks li').count() > 0);
   assert.equal(await page.locator('#kpis').isVisible(), false);  // the dashboard is behind its tab
   assert.equal(await panel.locator('iframe.bic-outputs-frame[sandbox=""]').count(), 1);
+  // As high as the email: no scroll bar inside the frame, the page scrolls; again at another width
+  const emailFrame = panel.locator('iframe.bic-outputs-frame');
+  const fits = async () => {
+    const inner = await (await emailFrame.elementHandle()).contentFrame();
+    await page.waitForFunction((node) => node.style.height && node.style.height !== '900px', await emailFrame.elementHandle(), { timeout: 15000 });
+    await page.waitForTimeout(300);
+    const [content, box] = [await inner.evaluate(() => document.documentElement.scrollHeight), await emailFrame.evaluate((node) => node.clientHeight)];
+    assert.ok(content <= box && box - content <= 2, `the email is ${content} px high, its frame ${box} px`);
+    return box;
+  };
+  const wide = await fits();
+  await page.setViewportSize({ width: 420, height: 800 });
+  await page.waitForFunction(([node, before]) => node.clientHeight !== before, [await emailFrame.elementHandle(), wide], { timeout: 15000 });
+  assert.notEqual(await fits(), wide);
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.waitForFunction(([node, before]) => node.clientHeight === before, [await emailFrame.elementHandle(), wide], { timeout: 15000 });
   // The files keep their buttons, as high as every button of the tabs (30 px)
   assert.deepEqual(await panel.locator('.bic-outputs-row > button').allTextContents(), ['Download email.eml', 'Download email.html']);
   assert.deepEqual([...new Set(await panel.locator('.bic-outputs-row > button').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().height))))], [30]);
@@ -6175,6 +6191,29 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   assert.equal(await page.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
   assert.equal(await page.locator('#kpis').isVisible(), true);
   assert.equal(await page.locator('#annex').isVisible(), false);
+
+  step('the tab strips (the outputs, a <tab-group>) never scroll up and down; sideways when too narrow');
+  const strips = () => page.evaluate(() => [document.querySelector('.bic-outputs-bar'), ...[...document.querySelectorAll('tab-group')].map((group) => group.shadowRoot.querySelector('[role="tablist"]'))].map((strip) => {
+    const selected = strip.querySelector('[aria-selected="true"]').getBoundingClientRect();
+    return {
+      vertical: strip.scrollHeight - strip.clientHeight,
+      overflowY: getComputedStyle(strip).overflowY,
+      sideways: strip.scrollWidth > strip.clientWidth,
+      // The underline of the selected tab reaches the bottom of the strip, over its line
+      underline: Math.round(strip.getBoundingClientRect().bottom - selected.bottom),
+    };
+  }));
+  for (const strip of await strips()) {
+    assert.deepEqual(strip, { vertical: 0, overflowY: 'hidden', sideways: false, underline: 0 });
+  }
+  await page.setViewportSize({ width: 300, height: 800 });
+  await page.waitForTimeout(300);
+  const narrow = await strips();
+  assert.equal(narrow[0].sideways, true);  // seven tabs: the strip scrolls sideways
+  for (const strip of narrow) {
+    assert.deepEqual([strip.vertical, strip.overflowY, strip.underline], [0, 'hidden', 0]);
+  }
+  await page.setViewportSize({ width: 1400, height: 1000 });
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -6230,6 +6269,13 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   const preview = panel.locator('.bic-outputs-preview');
   assert.equal(await preview.count(), 1);
   assert.ok((await preview.boundingBox()).height > 200);
+  // As high as the email: no scroll bar inside the preview, the page scrolls
+  assert.deepEqual(await preview.evaluate((node) => [node.scrollHeight - node.clientHeight, getComputedStyle(node).overflowY, node.style.height]), [0, 'hidden', '']);
+  const [high, email] = await preview.evaluate((node) => {
+    const bottoms = [...node.shadowRoot.children].map((child) => child.getBoundingClientRect()).filter((rect) => rect.height).map((rect) => rect.bottom);
+    return [node.clientHeight, Math.max(...bottoms) - node.getBoundingClientRect().top - node.clientTop];
+  });
+  assert.ok(Math.abs(high - email) <= 2, `the email is ${email} px high, its preview ${high} px`);
   assert.match(await preview.evaluate((node) => node.shadowRoot.textContent), /Stores[\s\S]*Café Zoë[\s\S]*<b>Lyon<\/b>/);
   assert.equal(await preview.evaluate((node) => node.shadowRoot.querySelectorAll('script, b, [onerror], [onload]').length), 0);
   const eml = await savedFile(page, panel, 'email.eml');

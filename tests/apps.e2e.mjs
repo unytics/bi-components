@@ -253,6 +253,27 @@ if (API_URL && !SITE) {
     assert.deepEqual(page.problems, []);
     await page.close();
   });
+  // The Email tab of « Monthly sales by email »: as high as the email, no scroll bar inside it, only the frame scrolls
+  await check('playground: the email preview is as high as the email, with no scroll bar of its own', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    await page.goto(`${API_URL}/?c=outputs-email`);
+    const frame = await dashboardFrame(page, 60000);
+    const preview = frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-preview');
+    await preview.waitFor({ timeout: 60000 });
+    await frame.waitForFunction(() => document.querySelector('.bic-outputs-panel:not([hidden]) .bic-outputs-preview').shadowRoot.querySelector('img')?.complete);
+    const [high, email, scrolls, overflow] = await preview.evaluate((node) => {
+      const bottoms = [...node.shadowRoot.children].map((child) => child.getBoundingClientRect()).filter((rect) => rect.height).map((rect) => rect.bottom);
+      return [node.clientHeight, Math.max(...bottoms) - node.getBoundingClientRect().top - node.clientTop, node.scrollHeight - node.clientHeight, getComputedStyle(node).overflowY];
+    });
+    assert.deepEqual([scrolls, overflow], [0, 'hidden']);
+    assert.ok(Math.abs(high - email) <= 2, `the email is ${email} px high, its preview ${high} px`);
+    // The frame of the dashboard is the one that scrolls, down to the end of the email
+    assert.ok(await frame.evaluate(() => document.scrollingElement.scrollHeight > innerHeight));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
 }
 
 await browser.close();

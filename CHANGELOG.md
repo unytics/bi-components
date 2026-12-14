@@ -36,6 +36,8 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - The measures engine of the Python package (`load_measures(...).duckdb(connection)`) reads the first and last days of the data, for a comparison without a period (« All time » compared with last year), on a cursor of its own, as its other queries. On the connection itself, DuckDB refused the call while another thread of the server queried it ("connection is busy"), and the components showed « Query failed »: since the pages send one request per query, the components of a page ask side by side.
+- The Email tab of the outputs no longer shows the email in a box of 900 px that scrolls inside the page: the preview is as high as the email, and only the page (or the frame of the dashboard) scrolls. The sandboxed frame of the email keeps `sandbox=""`: its height is measured on a copy cleaned by `sanitizeSnapshot`, laid out out of sight at the width of the frame, again when that width changes and when an image loads. In a sandboxed dashboard (the playground), the cleaned email in its shadow root has no fixed height any more. The Teams, Slack, Chat and PNG tabs had no inner scroll; the Excel grid keeps its own (a sheet, its headers frozen), as does the Code view.
+- The tab strips of `<tab-group>` and of the outputs (Email · Teams · Slack…) no longer show a small vertical scroll bar at their right end: each tab went 1 px past the strip (to draw its underline over the line of the strip), and a strip that scrolls sideways then scrolled up and down by that pixel. The line is now drawn inside the strip, under the underline, and the strips scroll sideways only (`overflow-y: hidden`), as does the row of sheets of the Excel preview.
 
 ## 1.16.0 (2026-12-13)
 

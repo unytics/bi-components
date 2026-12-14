@@ -472,6 +472,11 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
   const source = read('src/outputs/ui.js');
   assert.deepEqual(source.match(/\.innerHTML\b|insertAdjacentHTML|outerHTML|document\.write/g), ['.innerHTML']);
   assert.match(source, /attachShadow\(\{ mode: 'open' \}\)\.innerHTML = sanitizeSnapshot\(html\)/);
+  // The email preview is as high as the email, never a box that scrolls inside the page: the frame keeps sandbox=""
+  // (its height measured on a cleaned copy), the cleaned email of a sandboxed dashboard has no fixed height
+  assert.match(source, /fitFrame\(doc, el\(doc, 'iframe', \{ class: `\$\{UI\}-frame`, sandbox: '', srcdoc: html/);
+  assert.doesNotMatch(source, /allow-same-origin|allow-scripts/);
+  assert.match(source, /\.\$\{UI\}-preview \{[^}]*height: auto;[^}]*overflow-y: hidden;/);
   const { MESSAGES } = await import('../src/i18n.js');
   for (const key of ['output.copy', 'output.copied_short', 'output.copy_keys', 'output.open_in', 'output.view_preview', 'output.view_code', 'output.code_message', 'output.bot_name', 'output.show_more', 'output.show_less', 'output.approximate']) {
     for (const lang of Object.keys(MESSAGES)) {

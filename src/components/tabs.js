@@ -44,13 +44,15 @@ const CSS = `
   /* Safari on iOS enlarges text in a shadow root even where the page turns that off: keep the sizes written here */
   :host, * { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   :host { display: block; min-width: 0; font-family: var(--bic-font, inherit); }
+  /* The line under the tabs is a shadow inside the strip, under the underline of the selected tab: no tab goes past
+     the strip, so the strip scrolls sideways when the tabs are too wide, never up and down */
   [role="tablist"] {
-    display: flex; overflow-x: auto; scrollbar-width: thin; margin-bottom: var(--bic-gap, 1rem);
-    border-bottom: 1px solid var(--bic-border, color-mix(in srgb, currentColor 20%, transparent));
+    display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: var(--bic-gap, 1rem);
+    box-shadow: inset 0 -1px 0 var(--bic-border, color-mix(in srgb, currentColor 20%, transparent));
   }
   [role="tablist"]:empty { display: none; }
   [role="tab"] {
-    flex: none; min-height: 2.5em; padding: 0 1em; margin: 0 0 -1px; cursor: pointer; white-space: nowrap;
+    flex: none; min-height: 2.5em; padding: 0 1em; margin: 0; cursor: pointer; white-space: nowrap;
     font: inherit; font-family: inherit; color: var(--bic-muted, inherit); background: none;
     border: 0; border-bottom: 2px solid transparent; border-radius: 0;
   }

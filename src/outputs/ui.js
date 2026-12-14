@@ -8,7 +8,8 @@
 //
 // Every text of the data is written with textContent, never as HTML; the email preview is a sandboxed frame, or,
 // inside a sandboxed dashboard (whose first script removes every nested frame), the email cleaned by
-// sanitizeSnapshot in a shadow root: no script, no event attribute, the styles of the page kept out.
+// sanitizeSnapshot in a shadow root: no script, no event attribute, the styles of the page kept out. Either is as
+// high as the email (fitFrame): no scroll bar inside the preview.
 import { msg } from '../i18n.js';
 import { saveFile, PNG, XLSX, EML } from '../export.js';
 import { planOutputs } from './plan.js';
@@ -38,8 +39,10 @@ const MESSAGES = ['email', 'teams', 'slack', 'chat'];
 
 const CSS = `
 .${UI} { font-family: var(--bic-font, system-ui, sans-serif); color: var(--bic-fg, #141413); margin: 0 0 var(--bic-gap, 1rem); }
-.${UI}-bar { display: flex; overflow-x: auto; scrollbar-width: thin; gap: 0; border-bottom: 1px solid var(--bic-border, #e3e0d5); }
-.${UI}-bar button { flex: none; min-height: 2.75em; padding: 0 1em; margin: 0 0 -1px; cursor: pointer; white-space: nowrap; font: inherit; color: var(--bic-muted, #73726c); background: none; border: 0; border-bottom: 2px solid transparent; }
+/* The line under the tabs is a shadow inside the bar, under the underline of the selected tab: no tab goes past the bar,
+   so the bar scrolls sideways when the tabs are too wide, never up and down (as <tab-group>) */
+.${UI}-bar { display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; gap: 0; box-shadow: inset 0 -1px 0 var(--bic-border, #e3e0d5); }
+.${UI}-bar button { flex: none; min-height: 2.75em; padding: 0 1em; margin: 0; cursor: pointer; white-space: nowrap; font: inherit; color: var(--bic-muted, #73726c); background: none; border: 0; border-bottom: 2px solid transparent; }
 .${UI}-bar button[aria-selected="true"] { color: var(--bic-fg, #141413); font-weight: 600; border-bottom-color: var(--bic-primary, #0e7490); }
 .${UI}-bar button:focus-visible { outline: 2px solid var(--bic-primary, Highlight); outline-offset: -2px; }
 .${UI}-panel { padding: 1rem 0; display: grid; gap: 1rem; }
@@ -91,7 +94,7 @@ const CSS = `
 .${UI}-xlsx td.${UI}-xlsx-num { text-align: right; }
 .${UI}-xlsx td.${UI}-xlsx-more { color: #616161; font-style: italic; }
 .${UI}-xlsx td[aria-selected="true"] { outline: 2px solid #107c41; outline-offset: -2px; }
-.${UI}-xlsx-tabs { display: flex; overflow-x: auto; gap: 2px; padding: 0 6px 4px; border-top: 1px solid #c8c8c8; background: #f3f3f3; }
+.${UI}-xlsx-tabs { display: flex; overflow-x: auto; overflow-y: hidden; gap: 2px; padding: 0 6px 4px; border-top: 1px solid #c8c8c8; background: #f3f3f3; }
 .${UI}-xlsx-tabs button { flex: none; font: inherit; padding: 4px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #616161; cursor: pointer; margin-top: -1px; }
 .${UI}-xlsx-tabs button[aria-selected="true"] { background: #fff; color: #107c41; font-weight: 600; border-bottom-color: #107c41; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .${UI}-xlsx-tabs button:focus-visible { outline: 2px solid #107c41; outline-offset: -2px; }
@@ -99,8 +102,9 @@ const CSS = `
 .${UI}-messages li { padding: .4em .6em; border-radius: 6px; background: color-mix(in srgb, currentColor 5%, transparent); cursor: pointer; }
 .${UI}-messages li[data-level="error"] { border-left: 3px solid #b42318; }
 .${UI}-messages li[data-level="warning"] { border-left: 3px solid #d99a00; }
-.${UI}-frame { width: 100%; max-width: 640px; height: 900px; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 8px; background: #f1f0ea; }
-.${UI}-preview { box-sizing: border-box; overflow: auto; }
+.${UI}-frame { display: block; width: 100%; max-width: 640px; height: 900px; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 8px; background: #f1f0ea; }
+.${UI}-preview { box-sizing: border-box; height: auto; overflow-x: auto; overflow-y: hidden; }
+.${UI}-probe { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
 /* Preview | Code and Send…, at the top of a tab; Send… for a Host that sends (embedDashboard's send) */
@@ -265,6 +269,50 @@ const el = (doc, tag, props = {}, ...children) => {
   element.append(...children.filter(Boolean));
   return element;
 };
+
+// The email cleaned by sanitizeSnapshot in a shadow root of `host`: no script, no event attribute, the styles of the
+// page kept out
+const cleanEmail = (host, html) => {
+  host.attachShadow({ mode: 'open' }).innerHTML = sanitizeSnapshot(html);
+  return host;
+};
+
+// The email in its sandboxed frame takes the height of its content: no scroll bar inside the email, the page scrolls.
+// The frame has no script and an opaque origin, so the page cannot read its height: a copy of the email cleaned by
+// sanitizeSnapshot, laid out out of sight at the width of the frame (with the initial styles a frame starts from),
+// gives it, measured again when the width of the frame changes (a panel shown, a window resized) and when an image
+// or a font of the copy loads. The frame keeps sandbox="": nothing is given to the email.
+function fitFrame(doc, frame, html) {
+  const copy = cleanEmail(el(doc, 'div', { style: 'all:initial;display:flow-root;visibility:hidden' }), html);
+  const probe = el(doc, 'div', { class: `${UI}-probe`, 'aria-hidden': 'true' }, copy);
+  const win = doc.defaultView;
+  const measure = () => {
+    const width = frame.clientWidth;
+    if (!width || !probe.isConnected) {
+      return;
+    }
+    copy.style.width = `${width}px`;
+    const height = Math.ceil(copy.getBoundingClientRect().height);
+    if (height > 0) {
+      frame.style.height = `${height}px`;
+    }
+  };
+  for (const image of copy.shadowRoot.querySelectorAll('img')) {
+    image.addEventListener('load', measure);
+  }
+  if (typeof win?.ResizeObserver === 'function') {
+    // After the notification, not in it: the height it sets would be one more resize in the same frame
+    let width = 0;
+    new win.ResizeObserver(() => {
+      if (frame.clientWidth !== width) {
+        width = frame.clientWidth;
+        win.requestAnimationFrame(measure);
+      }
+    }).observe(frame);
+  }
+  doc.fonts?.ready?.then(measure);
+  return [frame, probe];
+}
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 
@@ -1027,12 +1075,11 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         }
         previews.push(el(doc, 'p', { class: `${UI}-subject`, text: `${data.subject}${data.attachments.length ? ` · ${data.attachments.map((file) => file.filename).join(', ')}` : ''}` }));
         if (embedded) {
-          const preview = el(doc, 'div', { class: `${UI}-frame ${UI}-preview`, role: 'document', 'aria-label': data.subject });
-          preview.attachShadow({ mode: 'open' }).innerHTML = sanitizeSnapshot(html);
-          previews.push(preview);
+          // As high as the email: the page scrolls, not the preview
+          previews.push(cleanEmail(el(doc, 'div', { class: `${UI}-frame ${UI}-preview`, role: 'document', 'aria-label': data.subject }), html));
         }
         else {
-          previews.push(el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }));
+          previews.push(...fitFrame(doc, el(doc, 'iframe', { class: `${UI}-frame`, sandbox: '', srcdoc: html, title: data.subject }), html));
         }
       }
       else if (output.kind === 'xlsx') {
