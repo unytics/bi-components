@@ -204,6 +204,42 @@ await check('the markup of the docs pages: one script per file, source views, da
   await settle(page);
   assert.match(await text(page, '#stars'), /Nb Stars 99/);
 
+  // The same, from api.github.com (answered here): the stars today, then the weeks back to the first star only
+  const github = [];
+  const answer = (route, status, body, headers = {}) => route.fulfill({
+    status,
+    body: JSON.stringify(body),
+    headers: {
+      'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
+      'access-control-expose-headers': 'Link, X-RateLimit-Remaining, X-RateLimit-Reset', ...headers,
+    },
+  });
+  const WEEK = 7 * 24 * 3600;
+  const thisWeek = Math.floor(Date.now() / 1000 / WEEK) * WEEK;
+  // 31 weeks of 2 stars, newest first: 62 stars, on two pages
+  const weeks = Array.from({ length: 31 }, (_, index) => ({ week: thisWeek - index * WEEK, total: 2, days: [0, 2, 0, 0, 0, 0, 0] }));
+  await page.route('https://api.github.com/**', (route) => {
+    const address = new URL(route.request().url());
+    if (route.request().method() === 'OPTIONS') return answer(route, 204, '');
+    github.push(address.pathname + address.search);
+    if (address.pathname === '/repos/unytics/limited') return answer(route, 403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' });
+    if (address.pathname === '/repos/unytics/stars') return answer(route, 200, { stargazers_count: 62 });
+    const number = Number(address.searchParams.get('page'));
+    return answer(route, 200, weeks.slice((number - 1) * 30, number * 30), number === 1 ? { link: '<https://api.github.com/x?page=2>; rel="next"' } : {});
+  });
+  await page.evaluate(() => window.load_repo('unytics/stars'));
+  await settle(page);
+  assert.match(await text(page, '#stars'), /Nb Stars 62/);
+  assert.deepEqual(github, ['/repos/unytics/stars', '/repos/unytics/stars/stargazers/history?per_page=30&page=1', '/repos/unytics/stars/stargazers/history?per_page=30&page=2']);
+  const line = await page.evaluate(() => window.bic.find('#stars-line').chart.getOption().series[0].data.map((point) => (Array.isArray(point) ? point.at(-1) : point)));
+  assert.equal(line.at(-1), 62);   // today: the stargazers_count
+  assert.equal(line[0], 0);         // before the first star
+  // 60 requests per hour without sign-in: the page says so, and keeps its rows
+  await page.evaluate(() => window.load_repo('unytics/limited'));
+  assert.match(await page.textContent('#stars_message'), /60 requests per hour/);
+  assert.match(await text(page, '#stars'), /Nb Stars 62/);
+  page.problems = page.problems.filter((problem) => !/status of 403/.test(problem));
+
   // Cross-filtering between a grid chart and the other components
   await clickChart(page, page.mainFrame(), 'bar-chart[by="channel"]', 'Web');
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('channel')), 'Web');

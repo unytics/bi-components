@@ -24,6 +24,7 @@
   </source-view>
 
   <source-table name="stars_history"></source-table>
+  <p id="stars_message"></p>
 
   <h1><strong><bi-value table="stocks" measure="count(distinct company)"></bi-value></strong> companies</h1>
 
@@ -61,10 +62,20 @@
   <script type="module" src="../../../src/components/filters.js"></script>
   <script type="module">
     // docs/examples/conference-proposals.md, GitHub stars: data fetched by a script then given to the source table
+    import { starHistory } from '../../../docs/examples/github-stars.js';
     const source_table = document.querySelector('source-table[name="stars_history"]');
     window.load_stars = async (records) => {
       source_table.data = records;
       await source_table.load(true);
+    };
+    // As the page does: the rows from api.github.com, or the message of the error
+    window.load_repo = async (repo) => {
+      document.getElementById('stars_message').textContent = '';
+      try {
+        await window.load_stars(await starHistory(repo));
+      } catch (error) {
+        document.getElementById('stars_message').textContent = error.message;
+      }
     };
     window.load_stars([{ date: '2025-01-01', nb_stars: 10 }, { date: '2025-02-01', nb_stars: 25 }, { date: '2025-03-01', nb_stars: 42 }]);
   </script>

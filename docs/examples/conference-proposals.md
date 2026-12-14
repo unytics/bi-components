@@ -4,7 +4,7 @@
 
 Any API that answers JSON, read by the page itself: no engine, no backend. The rows go into DuckDB-WASM, in the browser, and the components query them there. Without an engine there are no certified measures and no rights per viewer: anyone who opens the page gets every row the API answers. So use this for public or demo data.
 
-Two APIs here, both on `unytics.io`: conference proposals, then GitHub stars.
+Two APIs here: conference proposals on `unytics.io`, then GitHub stars from `api.github.com`.
 
 ## Conference proposals
 
@@ -81,12 +81,13 @@ Proposals sent to the conference <strong><bi-value table="proposals" measure="co
 
 ## GitHub stars
 
-The stars history of any public GitHub repository. Here the page does not give a `url`: a script fetches the rows, gives them to the `<source-table>`, and calls `load(true)`. Every component of the table is refreshed.
+The stars history of any public GitHub repository, read from the API of GitHub by the page itself: no server, no token. Here the page does not give a `url`: a script fetches the rows, gives them to the `<source-table>`, and calls `load(true)`. Every component of the table is refreshed.
 
 <div style="display: flex">
     <input id="repo_input" placeholder="unytics/bigfunctions" value="unytics/bigfunctions" style="border: 1px #c2f0f0 solid; font-size: 0.8rem; padding: 0.5rem; line-height: 1.6;"></input>
     <button id="submit_button" class="md-button md-button--primary">Get Stars</button>
 </div>
+<p id="stars_message" role="status"></p>
 
 <source-table name="stars_history"></source-table>
 
@@ -103,14 +104,16 @@ The stars history of any public GitHub repository. Here the page does not give a
     sort-by="date">
 </line-chart>
 
+[`github-stars.js`](https://github.com/unytics/bi-components/blob/main/docs/examples/github-stars.js) asks GitHub for the number of stars today, then for the stars gained per week (`/stargazers/history`, 30 weeks a page), back to the first star only: a browser without sign-in has 60 requests per hour, and the page says so when they are used.
+
 ``` html
 <source-table name="stars_history"></source-table>
 
 <script type="module">
+  import { starHistory } from './github-stars.js';
   const table = document.querySelector('source-table[name="stars_history"]');
-  const response = await fetch('https://unytics.io/github_star_history/?repo=unytics/bigfunctions');
-  // [{"date": "2022-09-21", "nb_stars": 30}, ...]
-  table.data = await response.json();
+  // [{"date": "2022-09-21", "nb_stars": 30}, ...], the last one today
+  table.data = await starHistory('unytics/bigfunctions');
   await table.load(true);
 </script>
 ```
@@ -118,17 +121,25 @@ The stars history of any public GitHub repository. Here the page does not give a
 
 <script type="module">
 
+import { starHistory } from '../github-stars.js';
+
 const source_table = document.querySelector('source-table[name="stars_history"]');
 const repo_input = document.getElementById("repo_input");
 const submit_button = document.getElementById("submit_button");
+const message = document.getElementById("stars_message");
 
 const load_data = async () => {
-    const repo = repo_input.value;
+    const repo = repo_input.value.trim();
     if (!repo) {
         return;
     }
-    const response = await fetch(`https://unytics.io/github_star_history/?repo=${encodeURIComponent(repo)}`)
-    source_table.data = await response.json();
+    message.textContent = '';
+    try {
+        source_table.data = await starHistory(repo);
+    } catch (error) {
+        message.textContent = error.message;
+        return;
+    }
     await source_table.load(true);
 }
 
