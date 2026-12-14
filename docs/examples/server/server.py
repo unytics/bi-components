@@ -43,7 +43,7 @@ from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
-from sending import Destinations, RateLimit, SendError, card_renderer, check_message, post_webhook, run_schedules, set_schedule
+from sending import Destinations, RateLimit, SendError, dashboard_renderer, outputs_of, run_schedules, send_now, send_to, set_schedule
 from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store
 from tools import mcp_server
 
@@ -107,7 +107,8 @@ agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=p
 
 # 6. Where the outputs of the playground are sent (sending.py): the destinations named in BIC_DESTINATIONS, their
 #    webhook addresses kept here. The schedules of the artifacts run when POST /api/run-schedules is called with the
-#    header X-Schedule-Token set to SCHEDULE_TOKEN (off without it).
+#    header X-Schedule-Token set to SCHEDULE_TOKEN (off without it); "Send now" in the Schedule dialog runs the same
+#    render and send at once.
 destinations = Destinations()
 
 
@@ -127,19 +128,27 @@ class Batch(BaseModel):
     queries: dict[str, Any]      # a query on a view of the dashboard carries its SQL (view), checked at each run
 
 
-class SendRequest(BaseModel):
-    """A card the viewer sends from a tab of the outputs (the `send` of the playground page): to a destination of this
-    server, or to a webhook address they pasted (the public demo). The address is used for this send only."""
-    kind: str
-    message: dict[str, Any]
+class Delivery(BaseModel):
+    """One output of a dashboard (email, teams, slack, chat, xlsx, png) and where it goes: a destination of this server,
+    or, for "Send now" only, "@webhook" with the address the viewer pasted in `url` (the public demo)."""
+    output: str
     destination: str | None = None
     url: str | None = None
 
 
 class ScheduleRequest(BaseModel):
-    """The schedule of an artifact: how often (None: none), to which destination, for which viewer and engine."""
+    """The schedule of an artifact: how often (None: none), for which viewer and engine, each output to its
+    destination of this server."""
     frequency: str | None = None
-    destination: str | None = None
+    deliveries: list[Delivery] = []
+    profile: str | None = None
+    engine: str | None = None
+
+
+class SendNowRequest(BaseModel):
+    """"Send now" in the Schedule dialog: the artifact rendered once on this server and each output sent at once, as a
+    scheduled run. A pasted address is used for this send only."""
+    deliveries: list[Delivery] = []
     profile: str | None = None
     engine: str | None = None
 
@@ -153,7 +162,7 @@ class Question(BaseModel):
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
                public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "",
-               origin_auth: str | None = None, send: Any = post_webhook) -> FastAPI:
+               origin_auth: str | None = None, send: Any = send_to, render: Any = None) -> FastAPI:
     """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
     artifacts under it, and the playground page at `playground_path` (none without `playground`). With `origin_auth`
     (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered."""
@@ -281,29 +290,31 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             return {**artifact_json(saved), "versions": len(playground.artifacts.versions(artifact))}
 
         sends = RateLimit()
+        # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server
+        renderer = render or dashboard_renderer(playground.engines, identity)
 
-        @router.post("/api/send")
-        def send_output(body: SendRequest) -> dict:
-            """A card of the outputs, sent for the viewer: to a destination of this server, or to the webhook they
-            pasted (Slack, Teams workflows, Google Chat only). The address is never logged nor returned."""
+        @router.post("/api/artifacts/{artifact}/send")
+        def send_artifact_now(artifact: str, body: SendNowRequest) -> dict:
+            """"Send now": renders the artifact once on this server and sends each output chosen, through the same
+            function as a scheduled run (sending.deliver), to a destination of this server or to a webhook the viewer
+            pasted (Slack, Teams workflows, Google Chat only). An address is never stored, logged nor returned."""
+            if find_artifact(playground.artifacts, artifact) is None:
+                raise HTTPException(status_code=404, detail="No such artifact")
             try:
                 sends.take()
-                message = check_message(body.message)
-                if body.destination:
-                    target = playground.destinations.get(body.destination)
-                    if target.kind != body.kind:
-                        raise SendError(f"{target.name} takes the {target.kind} output, not {body.kind}")
-                    return send(target.kind, target.url, message)
-                return send(body.kind, body.url, message)
+                status = send_now(playground.artifacts, artifact, deliveries=[item.model_dump() for item in body.deliveries], profile=body.profile,
+                                  engine=body.engine, destinations=playground.destinations, render=renderer, send=send)
             except SendError as error:
-                return {"ok": False, "message": str(error)}
+                return {"ok": False, "message": str(error), "outputs": {}}
+            return {"ok": all(one.get("ok") for one in status.values()), "outputs": status}
 
         @router.get("/api/artifacts/{artifact}/schedule")
         def get_schedule(artifact: str) -> dict:
+            """The schedule of an artifact, and the outputs its dashboard declares (one row each in the dialog)."""
             saved = find_artifact(playground.artifacts, artifact)
             if saved is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
-            return {"schedule": saved.metadata.get("schedule")}
+            return {"schedule": saved.metadata.get("schedule"), "outputs": outputs_of(saved.html)}
 
         @router.post("/api/artifacts/{artifact}/schedule")
         def schedule(artifact: str, body: ScheduleRequest) -> dict:
@@ -311,7 +322,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             if find_artifact(playground.artifacts, artifact) is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
             try:
-                return {"schedule": set_schedule(playground.artifacts, artifact, frequency=body.frequency, destination=body.destination,
+                return {"schedule": set_schedule(playground.artifacts, artifact, frequency=body.frequency, deliveries=[item.model_dump() for item in body.deliveries],
                                                  destinations=playground.destinations, profile=body.profile, engine=body.engine)}
             except SendError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from None
@@ -325,8 +336,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 raise HTTPException(status_code=503, detail="Schedules are off: SCHEDULE_TOKEN is not set")
             if not x_schedule_token or not hmac.compare_digest(x_schedule_token.encode(), token.encode()):
                 raise HTTPException(status_code=401, detail="Wrong or missing X-Schedule-Token")
-            return {"runs": run_schedules(playground.artifacts, render=card_renderer(playground.engines, identity),
-                                          destinations=playground.destinations, send=send)}
+            return {"runs": run_schedules(playground.artifacts, render=renderer, destinations=playground.destinations, send=send)}
 
         @router.post("/api/ask")
         def ask(body: Question) -> dict:

@@ -292,7 +292,7 @@ const REMOVED = {
   allowTableMode: 'table-mode queries reach resolveQuery (spec.mode === "table"): throw there to refuse them',
   tables: 'check the table and columns in resolveQuery, for instance with validateTableSpec(spec, tables) of bi-components-host.js',
   namedQueries: 'named queries reach resolveQuery as { mode: "named", name, filters, date_range }: build the query there, and throw for a name you do not know',
-  webhooks: 'the library no longer sends: pass send(output), a function of your page that sends the output the viewer chose (your own dialog, your destinations, your server)',
+  webhooks: 'the library renders the outputs and never sends them: sending and scheduling are the job of your server, which renders them with the Python package (see https://unytics.io/bi-components/guides/outputs/ and the playground example, docs/examples/server)',
 };
 
 function refuseRemoved(options, where) {
@@ -355,82 +355,6 @@ export function sanitizeCopy(text) {
     fail('The text to copy is not a JSON object or list');
   }
   return text;
-}
-
-// Sending an output (SEND_REQ, "Send…" in a tab of the outputs). The library renders and never sends: a Host that
-// passes `send`, a function of its page, gets the output the viewer chose, rendered, and decides what to do with it
-// (a dialog of its own, its destinations, its server). A frame cannot prove that the viewer clicked: the Host calls
-// `send` only while its page has the activation of a click (as for copies), for an output of a known kind, checked as
-// a download is (a message: a JSON object of 100 KB at most; files: an email, an Excel file or PNG images, rebuilt by
-// the Host), one every 2 seconds and 10 a minute. Off unless the Host asks.
-const SEND_INTERVAL_MS = 2000;
-const SENDS_PER_MINUTE = 10;
-const MAX_SEND_MESSAGE = 100 * 1024;
-const MAX_SEND_FILES = 20;
-const SEND_MESSAGES = ['teams', 'slack', 'chat'];
-const SEND_FILES = { email: [EML], xlsx: [XLSX], png: [PNG] };
-const CHANNELS = { email: 'Email', teams: 'Teams', slack: 'Slack', chat: 'Google Chat', xlsx: 'Excel', png: 'PNG' };
-
-// A text on one line, without control characters, clipped
-const oneLine = (text, length) => text.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, length);
-
-// `send`: a function of the Host page, called with each output the viewer sends; or nothing.
-function checkSendOption(options) {
-  const value = options?.send;
-  if (value !== undefined && value !== null && value !== false && typeof value !== 'function') {
-    fail('send must be a function, called with the output the viewer sends: send({ kind, channel, name, message, files })');
-  }
-}
-
-// The output a frame asks to send, rebuilt by the Host, or throws: { kind, channel, name, message } for a card (the
-// JSON object a channel takes), { kind, channel, name, subject?, files: [{ name, type, content: Uint8Array }] } for
-// the files (the .eml of an email, an Excel file, PNG images), each checked and written by the Host
-export async function sanitizeSend(request) {
-  if (!isObject(request) || !Object.hasOwn(CHANNELS, request.kind)) {
-    fail(`An output to send is one of ${Object.keys(CHANNELS).join(', ')}`);
-  }
-  const { kind } = request;
-  const name = typeof request.name === 'string' ? oneLine(request.name, 100) || kind : kind;
-  if (SEND_MESSAGES.includes(kind)) {
-    if (typeof request.message !== 'string' || new TextEncoder().encode(request.message).length > MAX_SEND_MESSAGE) {
-      fail('A message to send is a JSON text of 100 KB at most');
-    }
-    let message;
-    try {
-      message = JSON.parse(request.message);
-    }
-    catch {
-      fail('A message to send is JSON');
-    }
-    if (!isObject(message)) {
-      fail('A message to send is a JSON object');
-    }
-    return { kind, channel: CHANNELS[kind], name, message };
-  }
-  if (!Array.isArray(request.files) || !request.files.length || request.files.length > MAX_SEND_FILES) {
-    fail(`An output to send has 1 to ${MAX_SEND_FILES} files`);
-  }
-  const files = [];
-  for (const file of request.files) {
-    const clean = sanitizeDownload(file);
-    if (!SEND_FILES[kind].includes(clean.type)) {
-      fail(`A file of the ${CHANNELS[kind]} output is ${SEND_FILES[kind].join(' or ')}`);
-    }
-    const content = clean.type === EML ? await emailBytes(clean.content) : clean.type === XLSX ? await toXlsx(JSON.parse(clean.content)) : pngBytes(clean.content);
-    files.push({ name: clean.name, type: clean.type, content });
-  }
-  const subject = kind === 'email' && typeof request.subject === 'string' ? oneLine(request.subject, 300) : undefined;
-  return { kind, channel: CHANNELS[kind], name, ...(subject !== undefined ? { subject } : {}), files };
-}
-
-// What the frame is told of a send: what `send` returned, { ok, message } (a short text, on one line), or nothing
-// (the Host showed its own answer, or the viewer cancelled)
-export function sendAnswer(value) {
-  if (!isObject(value) || typeof value.ok !== 'boolean') {
-    return {};
-  }
-  const message = typeof value.message === 'string' ? oneLine(value.message, 200) : '';
-  return { ok: value.ok, ...(message ? { message } : {}) };
 }
 
 // The height of the frame, asked by the dashboard (SIZE). A dashboard that grows without end would push the
@@ -821,15 +745,10 @@ export class HostBridge {
   // - clipboard: false to ignore the texts the dashboard asks to copy (COPY_REQ: Copy JSON under a card of the outputs,
   //   a JSON text of 1 MB at most, copied only right after a click of the viewer); true by default
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
-  // - send(output): a function of this page, to let the viewer send an output ("Send…" in the tabs of the outputs,
-  //   SEND_REQ): called right after a click of the viewer with the output rendered and checked, { kind, channel, name,
-  //   message } for a card (the JSON the channel takes), { kind, channel, name, subject, files } for an email, an
-  //   Excel file or PNG images (files: [{ name, type, content: Uint8Array }]). It sends as it likes (a dialog of its
-  //   own, its destinations, its server) and may return { ok, message }, which the button shows. The library never sends.
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
   // - onEvent(event): what happens, to log it (src/events.js): 'ready', 'first_figure', 'query', 'query_refused',
-  //   'runtime_error', 'download', 'send'. Plain objects, never a data row. `dashboardId` is copied into each event.
+  //   'runtime_error', 'download'. Plain objects, never a data row. `dashboardId` is copied into each event.
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
@@ -837,7 +756,6 @@ export class HostBridge {
     checkLinksOption(options);
     checkAutoHeightOption(options);
     checkClipboardOption(options);
-    checkSendOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -848,7 +766,6 @@ export class HostBridge {
     this.pendingQueries = 0;
     this.downloadTimes = [];  // when the last accepted downloads were, for the rate limit
     this.openedAt = -Infinity;  // when the last link was asked, for the rate limit
-    this.sendTimes = [];  // when the last sends were, for the rate limit
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.loadStarted();
@@ -891,7 +808,6 @@ export class HostBridge {
       ...(this.print === true ? { print: true } : {}),
       ...(this.acceptsLinks() ? { links: true } : {}),
       ...(this.acceptsCopies() ? { copy: true } : {}),
-      ...(this.acceptsSends() ? { send: true } : {}),
     };
     this.post({ type: 'STATE_SYNC', payload: Object.keys(capabilities).length ? { ...this.state, capabilities } : this.state });
   }
@@ -900,11 +816,6 @@ export class HostBridge {
   acceptsCopies() {
     const navigator = this.target?.navigator;
     return this.clipboard !== false && typeof navigator?.clipboard?.writeText === 'function' && typeof navigator?.userActivation?.isActive === 'boolean';
-  }
-
-  // A Host that sends: a function `send`, on a page that can tell whether the viewer just clicked
-  acceptsSends() {
-    return typeof this.send === 'function' && typeof this.target?.navigator?.userActivation?.isActive === 'boolean';
   }
 
   acceptsLinks() {
@@ -991,13 +902,6 @@ export class HostBridge {
           return false;
         }
         await this.handleCopy(message);
-        break;
-      case 'SEND_REQ':
-        // Without the `send` option the message does not exist, as for any unknown type
-        if (!this.acceptsSends() || typeof message.reqId !== 'string' || message.reqId.length > 50) {
-          return false;
-        }
-        await this.handleSend(message);
         break;
       case 'PRINT_RES':
         // Only the answer to a request of the Host: the frame cannot start a print
@@ -1104,34 +1008,6 @@ export class HostBridge {
       this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected COPY_REQ: ${clip(error?.message || error, 300)}` });
     }
     this.post({ type: 'COPY_RES', reqId, ok });
-  }
-
-  async handleSend({ reqId, output }) {
-    let answer = {};
-    let kind = null;
-    try {
-      // First, and whatever the request is worth: one every 2 seconds, ten a minute
-      const now = Date.now();
-      this.sendTimes = this.sendTimes.filter((time) => now - time < 60000);
-      if (this.sendTimes.length >= SENDS_PER_MINUTE || now - this.sendTimes.at(-1) < SEND_INTERVAL_MS) {
-        fail('too many sends (one every 2 seconds and ten a minute at most)');
-      }
-      this.sendTimes.push(now);
-      // The click of the viewer in the frame activated this page too; without it, `send` is not called
-      if (!this.target.navigator.userActivation.isActive) {
-        fail('no click of the viewer just before');
-      }
-      const clean = await sanitizeSend(output);
-      kind = clean.kind;
-      answer = sendAnswer(await this.send(clean));
-      this.emit('send', { output_kind: kind, ...(answer.ok !== undefined ? { sent: answer.ok } : {}) });
-    }
-    catch (error) {
-      answer = { ok: false, message: clip(error?.message || error, 200) };
-      this.emit('send', { output_kind: kind, sent: false, error: answer.message });
-      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected SEND_REQ: ${answer.message}` });
-    }
-    this.post({ type: 'SEND_RES', reqId, ...answer });
   }
 
   async handleOpen({ url }) {
@@ -1369,7 +1245,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads', 'print', 'autoHeight', 'links', 'clipboard', 'send',
+  'downloads', 'print', 'autoHeight', 'links', 'clipboard',
   'onEvent', 'dashboardId',
 ];
 
@@ -1453,10 +1329,9 @@ export function embedDashboard(container, options = {}) {
       checkAutoHeightOption(rules);
       checkLinksOption(rules);
       checkClipboardOption(rules);
-      checkSendOption(rules);
       Object.assign(bridge, rules);
-      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules || 'send' in rules) {
-        bridge.setState();  // the frame learns whether its components may show their download button, its links, print, copy or send
+      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules) {
+        bridge.setState();  // the frame learns whether its components may show their download button, its links, print or copy
       }
     },
     // A copy of the dashboard as it is shown (each chart as a drawing, each table with every row it loaded),

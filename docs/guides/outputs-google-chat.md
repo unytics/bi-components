@@ -30,8 +30,8 @@ From Node, post `chat.json` the same way. Add `&messageReplyOption=REPLY_MESSAGE
 - 32,000 bytes and 100 widgets at most: the render refuses a larger card.
 - Texts of the data are escaped for the HTML subset of Google Chat; a link is a button when it is an `https` address.
 
-Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `chat.json`), and **Open in Card Builder** opens it. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
+Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `chat.json`). Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
 
-## Send from the preview
+## Send it from your server
 
-BI Components renders and never sends. A Host that passes [`send`](../reference/embed-dashboard.md) to `embedDashboard` shows **Send…** next to Preview | Code: a click gives the Host the message as rendered, and the Host sends it its own way, to a destination it configured or one the viewer chooses. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), a dialog takes a destination of the server, or the webhook of a space (step 1), and the server posts the card; the address goes to the server for that send only. To send on a schedule, render on your server with [`render_with_engine`](../reference/python.md) and post the `payload` of the card.
+BI Components renders and never sends: your server renders with [`render_with_engine`](../reference/python.md) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.

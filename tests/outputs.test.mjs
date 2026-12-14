@@ -441,8 +441,9 @@ test('the tabs of a preview: the messages first in the order of the page, then t
   assert.deepEqual(names(tabOrder(readOutputs(parseTree('<output-png></output-png>')), { preview: true })), ['dashboard', 'png']);
 });
 
-test('the Code view and the official tools: what each tool takes, the whole message, Block Kit Builder prefilled by its fragment', async () => {
-  const { cardJson, codeForms, officialToolUrl } = await import('../src/outputs/ui.js');
+test('the Code view: what each official tool takes, then the whole message', async () => {
+  const ui = await import('../src/outputs/ui.js');
+  const { cardJson, codeForms } = ui;
   const teams = { card: { type: 'AdaptiveCard', body: [] }, payload: { type: 'message' } };
   const slack = { payload: { text: 'fallback', blocks: [{ type: 'section', text: { type: 'mrkdwn', text: '&lt;img src=x onerror=alert(1)&gt;' } }] } };
   const chat = { payload: { text: 'x', cardsV2: [{ cardId: 'bi-components', card: { header: { title: 'T' }, sections: [] } }] } };
@@ -458,14 +459,8 @@ test('the Code view and the official tools: what each tool takes, the whole mess
     assert.equal(forms[1].json, data.payload);
     assert.equal(forms[0].label, kind === 'slack' ? 'output.code_blocks' : 'output.code_card');
   }
-  assert.equal(officialToolUrl('teams', teams.card), 'https://adaptivecards.microsoft.com/designer');
-  assert.equal(officialToolUrl('chat', cardJson('chat', chat)), 'https://addons.gsuite.google.com/uikit/builder');
-  const url = officialToolUrl('slack', cardJson('slack', slack));
-  assert.match(url, /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/);
-  assert.deepEqual(JSON.parse(decodeURIComponent(new URL(url).hash.slice(1))), { blocks: slack.payload.blocks });
-  // Too long for an address, or for a Host that checks it: the builder, empty
-  assert.equal(officialToolUrl('slack', cardJson('slack', slack), { prefill: false }), 'https://app.slack.com/block-kit-builder');
-  assert.equal(officialToolUrl('slack', { blocks: [{ type: 'section', text: { type: 'mrkdwn', text: 'x'.repeat(40000) } }] }), 'https://app.slack.com/block-kit-builder');
+  // No button to open them: Copy, and the viewer pastes it
+  assert.equal(ui.officialToolUrl, undefined);
 });
 
 test('the mock-ups write the data as text: innerHTML only for the cleaned email, every message of their UI in each language', async () => {
@@ -478,7 +473,7 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
   assert.doesNotMatch(source, /allow-same-origin|allow-scripts/);
   assert.match(source, /\.\$\{UI\}-preview \{[^}]*height: auto;[^}]*overflow-y: hidden;/);
   const { MESSAGES } = await import('../src/i18n.js');
-  for (const key of ['output.copy', 'output.copied_short', 'output.copy_keys', 'output.open_in', 'output.view_preview', 'output.view_code', 'output.code_message', 'output.bot_name', 'output.show_more', 'output.show_less', 'output.approximate']) {
+  for (const key of ['output.copy', 'output.copied_short', 'output.copy_keys', 'output.view_preview', 'output.view_code', 'output.code_message', 'output.bot_name', 'output.show_more', 'output.show_less', 'output.approximate']) {
     for (const lang of Object.keys(MESSAGES)) {
       assert.ok(MESSAGES[lang][key], `${lang}: ${key}`);
     }

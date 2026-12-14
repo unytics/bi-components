@@ -24,16 +24,7 @@ import { sanitizeSnapshot } from '../snapshot.js';
 
 const ORDER = ['email', 'teams', 'slack', 'chat', 'xlsx', 'png'];
 const CHANNELS = { teams: 'Teams', slack: 'Slack', chat: 'Google Chat' };
-const DESIGNERS = {
-  teams: 'https://adaptivecards.microsoft.com/designer',
-  slack: 'https://app.slack.com/block-kit-builder',
-  chat: 'https://addons.gsuite.google.com/uikit/builder',
-};
-// The official tool of each channel, by its name ("Open in Block Kit Builder")
-const TOOLS = { teams: 'Adaptive Cards Designer', slack: 'Block Kit Builder', chat: 'Card Builder' };
 const UI = 'bic-outputs';
-// The longest address of a prefilled Block Kit Builder (the card then goes by Copy JSON)
-const MAX_PREFILL = 30000;
 // The outputs sent as a message, the others are files
 const MESSAGES = ['email', 'teams', 'slack', 'chat'];
 
@@ -49,9 +40,9 @@ const CSS = `
 .${UI}-panel[hidden] { display: none; }
 .${UI}-note { font-size: .875em; color: var(--bic-muted, #73726c); margin: 0; }
 .${UI}-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.${UI}-row button, .${UI}-row a, .${UI}-send, .${UI}-copy { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; margin: 0; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 8px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
-.${UI}-row button:hover, .${UI}-row a:hover, .${UI}-send:hover, .${UI}-copy:hover { background: color-mix(in srgb, var(--bic-fg, #141413) 4%, var(--bic-bg, #fff)); }
-.${UI}-row button:focus-visible, .${UI}-row a:focus-visible, .${UI}-send:focus-visible, .${UI}-copy:focus-visible, .${UI}-seg button:focus-visible { outline: 2px solid var(--bic-primary, Highlight); outline-offset: 1px; }
+.${UI}-row button, .${UI}-row a, .${UI}-copy { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; margin: 0; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; border: 1px solid var(--bic-border, #d6d3c8); border-radius: 8px; background: var(--bic-bg, #fff); color: var(--bic-fg, #141413); cursor: pointer; text-decoration: none; }
+.${UI}-row button:hover, .${UI}-row a:hover, .${UI}-copy:hover { background: color-mix(in srgb, var(--bic-fg, #141413) 4%, var(--bic-bg, #fff)); }
+.${UI}-row button:focus-visible, .${UI}-row a:focus-visible, .${UI}-copy:focus-visible, .${UI}-seg button:focus-visible { outline: 2px solid var(--bic-primary, Highlight); outline-offset: 1px; }
 /* A segmented control, as the Preview | Code switch of the playground: 30 px high, as every button here */
 .${UI}-seg { display: inline-flex; justify-self: start; width: max-content; max-width: 100%; padding: 2px; gap: 2px; border-radius: 9px; background: color-mix(in srgb, var(--bic-fg, #141413) 6%, var(--bic-bg, #fff)); }
 .${UI}-seg button { box-sizing: border-box; height: 26px; padding: 0 10px; margin: 0; display: inline-flex; align-items: center; border: 0; border-radius: 7px; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; color: var(--bic-muted, #73726c); background: none; cursor: pointer; }
@@ -105,18 +96,6 @@ const CSS = `
 .${UI}-frame { display: block; width: 100%; max-width: 640px; height: 900px; border: 1px solid var(--bic-border, #e3e0d5); border-radius: 8px; background: #f1f0ea; }
 .${UI}-preview { box-sizing: border-box; height: auto; overflow-x: auto; overflow-y: hidden; }
 .${UI}-probe { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
-.${UI}-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.${UI}-tools .${UI}-url { font-size: .8em; color: var(--bic-muted, #73726c); overflow-wrap: anywhere; user-select: all; }
-/* Preview | Code and Send…, at the top of a tab; Send… for a Host that sends (embedDashboard's send) */
-.${UI}-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
-.${UI}-send { max-width: min(100%, 32em); }
-.${UI}-send span { overflow: hidden; text-overflow: ellipsis; }
-.${UI}-send[data-level="ok"] { color: #107c10; border-color: currentColor; }
-.${UI}-send[data-level="error"] { color: #b42318; border-color: currentColor; }
-.${UI}-send[aria-busy="true"] { cursor: progress; }
-.${UI}-send[aria-busy="true"]::before { content: ""; flex: none; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ${UI}-spin .8s linear infinite; }
-@keyframes ${UI}-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .${UI}-send[aria-busy="true"]::before { animation-duration: 2.4s; } }
 
 /* ---- the mock-ups: a message as each tool draws it, approximately (hand-written, light theme) ---- */
 .${UI}-mock { box-sizing: border-box; width: 100%; max-width: 760px; padding: 20px 16px; border-radius: 8px; border: 1px solid var(--bic-border, #e3e0d5); overflow: hidden; }
@@ -749,16 +728,6 @@ export function cardJson(kind, data) {
   return data.payload.cardsV2[0].card;
 }
 
-// The official tool, opened with the card where the tool reads it from its address: Block Kit Builder reads the
-// message in the fragment of its address (#{"blocks":[...]}, as the links of Slack's own documentation do)
-export function officialToolUrl(kind, json, { prefill = true } = {}) {
-  if (kind === 'slack' && prefill) {
-    const url = `${DESIGNERS.slack}/#${encodeURIComponent(JSON.stringify(json))}`;
-    return url.length <= MAX_PREFILL ? url : DESIGNERS.slack;
-  }
-  return DESIGNERS[kind];
-}
-
 // What the Code view of a card shows, in two forms: what the official tool takes (cardJson: the Adaptive Card, the
 // blocks, the card of cardsV2), and the whole message a webhook or an API takes (teams.message.json, slack.json,
 // chat.json). The first is shown first.
@@ -899,46 +868,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     return panel;
   }
 
-  // "Send…", for a Host that sends (embedDashboard's `send`): the output as rendered goes to the Host, for the click,
-  // and the Host decides what to do with it (a dialog of its own, its destinations, its server). What it answers,
-  // { ok, message }, is shown on the button for a few seconds. `output()`: what is sent, { kind, name, message } for a
-  // card (the JSON the channel takes), { kind, name, subject, files } for the files.
-  function sendButton(kind, output) {
-    const label = msg('output.send_dots', {}, lang);
-    const text = el(doc, 'span', { text: label });
-    const button = el(doc, 'button', { type: 'button', class: `${UI}-send`, 'data-action': 'send', 'data-kind': kind }, text);
-    let reset = null;
-    const show = (said, level) => {
-      text.textContent = said;
-      button.title = level ? said : '';
-      if (level) {
-        button.dataset.level = level;
-      }
-      else {
-        delete button.dataset.level;
-      }
-    };
-    button.addEventListener('click', async () => {
-      if (button.getAttribute('aria-busy') === 'true') {
-        return;
-      }
-      clearTimeout(reset);
-      button.setAttribute('aria-busy', 'true');
-      show(`${msg('output.sending', {}, lang)}…`, '');
-      // Sent from the click: the Host calls its `send` only for it
-      const answer = await dashboard().sendOutput(output());
-      button.removeAttribute('aria-busy');
-      if (typeof answer?.ok !== 'boolean') {
-        show(label, '');  // the Host said nothing (it showed its own answer, or the viewer cancelled)
-        return;
-      }
-      const said = answer.message || msg(answer.ok ? 'output.sent' : 'output.not_sent', {}, lang);
-      show(`${answer.ok ? '✓' : '✕'} ${said}`, answer.ok ? 'ok' : 'error');
-      reset = setTimeout(() => show(label, ''), 5000);
-    });
-    return button;
-  }
-
   // A segmented control (Preview | Code, Card | Message): one button pressed, `choose(id)` on a click
   function segmented(choices, choose, label) {
     const box = el(doc, 'div', { class: `${UI}-seg`, role: 'group', 'aria-label': label });
@@ -996,28 +925,8 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     return el(doc, 'div', { class: `${UI}-code`, 'data-kind': kind, hidden: true }, head, el(doc, 'div', { class: `${UI}-code-block` }, pre, copy));
   }
 
-  // Under a card: the official tool of the channel, where the exact rendering is. In a sandboxed frame the frame opens
-  // nothing itself: the Host opens the address if its `links` allow it, else the address is shown.
-  function toolsFor(row, kind, card) {
-    row.classList.add(`${UI}-tools`);
-    const engine = dashboard();
-    const label = msg('output.open_in', { tool: TOOLS[kind] }, lang);
-    if (!embedded) {
-      row.append(el(doc, 'a', { href: officialToolUrl(kind, card), target: '_blank', rel: 'noopener', 'data-action': 'official-tool', text: `${label} ↗` }));
-    }
-    else if (typeof engine?.open === 'function') {
-      // The Host checks each address (embedDashboard's `links`); a long one would be refused: the tool, empty
-      const open = el(doc, 'button', { type: 'button', 'data-action': 'official-tool', text: `${label} ↗` });
-      open.addEventListener('click', () => engine.open(officialToolUrl(kind, card, { prefill: false })));
-      row.append(open);
-    }
-    else {
-      row.append(el(doc, 'span', { class: `${UI}-url`, 'data-action': 'official-tool', text: `${label}: ${DESIGNERS[kind]}` }));
-    }
-  }
-
   // A tab of an output, the same for each: the preview first; under it, one line that says what it shows (approximate
-  // or as sent, the period, the default selection); one row of actions (Copy JSON, the official tool, the files); a
+  // or as sent, the period, the default selection); one row of actions (the files to download); a
   // status line (the checks, the size), the errors under it, and the details (warnings, each check) folded
   async function panelContent(output, result, nodes, period) {
     const report = result.report.outputs.find((one) => one.name === output.name);
@@ -1034,9 +943,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     };
     // In a frame, a Host that takes no file (embedDashboard without `downloads`) gets no download button
     const canSave = !embedded || typeof dashboard()?.download === 'function';
-    // Send…, at the top of the tab, next to Preview | Code: only in a frame whose Host sends (embedDashboard's `send`)
-    const canSend = embedded && typeof dashboard()?.sendOutput === 'function';
-    let sending = null;  // () => the output to send
     const saveButton = (label, action) => (canSave ? button(label, action) : null);
     if (report.ok && data) {
       if (['teams', 'slack', 'chat'].includes(output.kind)) {
@@ -1050,8 +956,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
         }, msg('output.view', {}, lang));
         views.classList.add(`${UI}-views`);
         previews.push(views, mock, code);
-        sending = () => ({ kind: output.kind, name: output.name, message: JSON.stringify(data.payload) });
-        toolsFor(row, output.kind, cardJson(output.kind, data));
       }
       else if (output.kind === 'email') {
         const eml = files.find((file) => file.name === 'email.eml');
@@ -1063,7 +967,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           images: data.images.map((image) => ({ contentId: image.contentId, filename: image.filename, content: dataUrl(image.bytes) })),
           attachments: data.attachments.map((file) => (file.type === XLSX ? { filename: file.filename, type: XLSX, content: JSON.stringify({ sheets: file.tables }) } : { filename: file.filename, type: PNG, content: dataUrl(file.bytes) })),
         });
-        sending = () => ({ kind: 'email', name: output.name, subject: data.subject, files: [{ name: 'email.eml', type: EML, content: emailJson() }] });
         downloads.append(
           saveButton(`${msg('output.download', {}, lang)} email.eml`, () => save('email.eml', EML, eml.bytes, emailJson)),
           ...(!embedded ? [saveButton(`${msg('output.download', {}, lang)} email.html`, () => save('email.html', 'text/html', textBytes(data.html), () => data.html))] : []),
@@ -1085,7 +988,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       else if (output.kind === 'xlsx') {
         const file = files.find((one) => one.type === XLSX);
         downloads.append(saveButton(`${msg('output.download', {}, lang)} ${file.name}`, () => save(file.name, XLSX, file.bytes, () => JSON.stringify({ sheets: data.tables }))));
-        sending = () => ({ kind: 'xlsx', name: output.name, files: [{ name: file.name, type: XLSX, content: JSON.stringify({ sheets: data.tables }) }] });
         previews.push(spreadsheet(doc, data.tables, { locale: doc.documentElement.lang || lang, lang }));
         what = `${file.name} · ${msg(data.tables.length === 1 ? 'output.sheets_count_one' : 'output.sheets_count', { n: data.tables.length }, lang)} · ${msg('output.rows_count', { n: data.tables.reduce((sum, sheet) => sum + sheet.rows.length, 0) }, lang)}`;
       }
@@ -1096,12 +998,6 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
           images.append(el(doc, 'figure', { style: 'margin:0' }, el(doc, 'img', { src: dataUrl(image.bytes), alt: image.alt, width: image.width / 2 }), el(doc, 'figcaption', { class: `${UI}-note`, text: image.alt })));
         }
         previews.push(images);
-        sending = () => ({ kind: 'png', name: output.name, files: data.images.map((image) => ({ name: image.filename, type: PNG, content: dataUrl(image.bytes) })) });
-      }
-      if (canSend && sending) {
-        // A card: Send… next to Preview | Code; the files: Send… alone, at the top
-        const views = previews[0]?.classList?.contains(`${UI}-views`) ? previews.shift() : null;
-        previews.unshift(el(doc, 'div', { class: `${UI}-head` }, ...(views ? [views] : []), sendButton(output.kind, sending)));
       }
     }
     const out = [...previews];

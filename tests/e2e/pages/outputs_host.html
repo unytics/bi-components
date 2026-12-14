@@ -46,13 +46,6 @@
         window.copied.push(text);
       };
     }
-    // What the Host's `send` got, its files as their name, type and size; it answers what the test sets
-    window.sent = [];
-    window.sendAnswer = (output) => ({ ok: true, message: `Sent to ${output.channel}` });
-    const sendOutput = async (output) => {
-      window.sent.push({ ...output, files: output.files?.map((file) => ({ name: file.name, type: file.type, size: file.content.length, head: Array.from(file.content.slice(0, 4)) })) });
-      return window.sendAnswer(output);
-    };
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html,
       resolveQuery: (query) => ({
@@ -63,7 +56,6 @@
       ...(params.get('downloads') === 'off' ? {} : { downloads: true }),
       ...(params.get('preview') ? { outputs: 'preview' } : {}),
       ...(params.get('clipboard') === 'off' ? { clipboard: false } : {}),
-      ...(params.get('send') ? { send: sendOutput } : {}),
       ...(params.get('links') ? { links: (href) => { window.opened.push(href); return false; } } : {}),
     });
   </script>

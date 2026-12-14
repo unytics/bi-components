@@ -4,8 +4,8 @@
 #   https://unytics.io/bi-components/examples/playground/        the playground
 # (deployed by .github/workflows/deploy-example-apps.yml, behind the Cloudflare Worker).
 #
-# Build from the root of the repository: Node.js builds dist/ (the files the interface of the MCP App loads), then the
-# image runs Python only.
+# Build from the root of the repository: Node.js builds dist/ (the files the interface of the MCP App loads) and the
+# renderer of the outputs, then the image runs Python only.
 #
 #   docker build -f docs/examples/server/Dockerfile -t bi-components-server .
 #   docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080/mcp -e PLAYGROUND_PATH= bi-components-server
@@ -22,6 +22,11 @@ COPY scripts/ scripts/
 COPY packages/ packages/
 COPY src/ src/
 RUN npm run build
+# The renderer of the outputs, as the platform wheel of the package carries it (scripts/build_renderer.mjs --sea):
+# this Node with the bundle inside, one executable. The schedules and "Send now" of the playground render the
+# dashboards on the server with it (render_with_engine of sending.py); no Node in the image below.
+COPY bin/ bin/
+RUN node scripts/build_renderer.mjs --sea
 
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -42,7 +47,10 @@ COPY --from=build /repo/dist/ dist/
 # The modules the playground imports to ask Cube itself (src/connectors/cube.js), served under its page
 COPY src/ src/
 COPY docs/examples/server/requirements.txt docs/examples/server/
-RUN pip install --no-cache-dir -r docs/examples/server/requirements.txt
+# BIC_RENDERER=bin: the package carries the renderer built above, as a platform wheel does (python/setup.py). Mounted
+# for this step only: the executable is in the image once, inside the package
+RUN --mount=type=bind,from=build,source=/repo/build/renderer,target=/app/build/renderer \
+    BIC_RENDERER=bin pip install --no-cache-dir -r docs/examples/server/requirements.txt
 # Same layout as the repository: the code reads the example data relative to itself. The semantic manifest is what
 # `dbt parse` wrote for the dbt project of the examples: MetricFlow reads it, no dbt in the image
 COPY docs/examples/data/orders.csv docs/examples/data/
@@ -51,6 +59,8 @@ COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/server/ docs/examples/server/
 # The interface of the playground is prepared here, not at start-up
 RUN cd docs/examples/server && python -c "import playground; print(len(playground.build_interface_js()), 'bytes of interface code')"
+# The renderer answers, without Node
+RUN python -c "from bi_components.outputs._api import renderer_command; import subprocess; print(subprocess.run([*renderer_command(), '--version'], check=True, capture_output=True, text=True).stdout.strip(), 'renders')"
 USER nobody
 EXPOSE 8080
 CMD ["sh", "-c", "exec uvicorn server:app --app-dir docs/examples/server --host 0.0.0.0 --port \"$PORT\" --no-server-header"]

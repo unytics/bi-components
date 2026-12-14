@@ -195,59 +195,62 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 }
 
 // The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), with the library of the Python
-// package, which the server serves (static_dir()): "Send…" in the Slack tab gives the page the card, the page asks where
-// in a dialog of its own and the server sends (api/send); the frame sends nothing. "Schedule" in the panel keeps a
-// schedule on the server (none here: no destination configured).
+// package, which the server serves (static_dir()): the tabs of the outputs never send (no Send…, no Open in). Schedule,
+// in the header of the panel, lists the outputs of the dashboard, each with a destination; its Send now renders on the
+// server and sends each output chosen (api/artifacts/{id}/send), a pasted webhook address for that send only.
 if (API_URL && !SITE) {
-  await check('playground: Send… hands the card to the page, whose dialog sends it through the server; Schedule', async () => {
+  await check('playground: no Send… in the tabs; Schedule lists the outputs and Send now goes through the server', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-    await page.goto(`${API_URL}/?c=outputs-slack`);
+    page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    await page.goto(`${API_URL}/?c=outputs-commentary`);
     const frame = await dashboardFrame(page, 60000);
-    await frame.waitForFunction(() => typeof window.dashboard.sendOutput === 'function', null, { timeout: 30000 });
     await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: 'Slack' }).first().click();
     const panel = frame.locator('.bic-outputs-panel:not([hidden])');
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
-    const button = panel.locator('.bic-outputs-head [data-action="send"]');
-    assert.equal(await button.textContent(), 'Send…');
+    assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'undefined');
+    assert.equal(await panel.locator('[data-action="send"], [data-action="official-tool"]').count(), 0);
 
-    // An address of another host: the server refuses it, the dialog says so and stays open
-    await button.click();
+    // Schedule: one row per output of the dashboard; Email waits for an email destination (none here)
+    await page.locator('[data-pg="schedule"]').click();
     const dialog = page.locator('.pg-form');
     await dialog.waitFor({ timeout: 10000 });
-    assert.equal(await dialog.locator('h2').textContent(), 'Send the Slack card');
-    await dialog.locator('input[name="url"]').fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
-    await dialog.locator('[data-send]').click();
-    await dialog.locator('.pg-result[data-level="error"]').waitFor({ timeout: 15000 });
-    assert.match(await dialog.locator('.pg-result').textContent(), /^✕ Not the address of a Slack webhook/);
-    await page.keyboard.press('Escape');
-    await panel.locator('.bic-outputs-send[data-level="error"]').waitFor({ timeout: 5000 });
-
-    // A Slack address: the page posts the card to the server, which answers (here, the test answers for it)
-    const posted = [];
-    await page.route('**/api/send', (route) => {
-      posted.push(JSON.parse(route.request().postData()));
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, message: 'Sent to Slack' }) });
-    });
-    await page.waitForTimeout(2100);  // one send every 2 seconds
-    await button.click();
-    await dialog.locator('input[name="url"]').fill('https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken');
-    await dialog.locator('[data-send]').click();
-    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
-    assert.equal(await button.textContent(), '✓ Sent to Slack');
-    assert.equal(await dialog.count(), 0);
-    assert.deepEqual([posted.length, posted[0].kind, posted[0].url], [1, 'slack', 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken']);
-    assert.ok(Array.isArray(posted[0].message.blocks));
-    assert.ok(!page.url().includes('TFAKE'));
-
-    // Schedule, in the header of the panel: no destination on this server, so nothing to save but Off
-    await page.locator('[data-pg="schedule"]').click();
-    await dialog.waitFor({ timeout: 10000 });
     assert.match(await dialog.locator('h2').textContent(), /^Schedule “/);
-    assert.equal(await dialog.locator('select[name="destination"]').isDisabled(), true);
+    const rows = dialog.locator('.pg-delivery');
+    assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'chat']);
+    assert.equal(await rows.nth(0).locator('select').isDisabled(), true);
+    assert.match(await rows.nth(0).textContent(), /Needs an email destination/);
+    const now = dialog.locator('[data-send-now]');
+    assert.equal(await now.isDisabled(), true);
     await dialog.locator('select[name="frequency"]').selectOption('weekly');
-    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);
+    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // no destination of the server chosen
+
+    // An address of another host: the server refuses it before rendering anything, the dialog says so
+    const slack = rows.nth(2);
+    await slack.locator('select').selectOption('@webhook');
+    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // a pasted address is never kept
+    await slack.locator('input[name="url"]').fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
+    await now.click();
+    await dialog.locator('.pg-result[data-level="error"]').waitFor({ timeout: 30000 });
+    assert.match(await dialog.locator('.pg-result').textContent(), /^✕ Not the address of a Slack, Teams or Google Chat webhook/);
+
+    // A Slack address: the page asks the server to render and send (here, the test answers for it), per output
+    const posted = [];
+    await page.route('**/api/artifacts/*/send', (route) => {
+      posted.push(JSON.parse(route.request().postData()));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, outputs: { slack: { ok: true, message: 'Sent to Slack' }, teams: { ok: false, message: 'Teams refused the message: test (HTTP 400)' } } }) });
+    });
+    await slack.locator('input[name="url"]').fill('https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken');
+    await rows.nth(1).locator('select').selectOption('@webhook');
+    await rows.nth(1).locator('input[name="url"]').fill('https://prod-00.westeurope.logic.azure.com/workflows/fake/triggers/manual/paths/invoke?sig=notarealsig');
+    await now.click();
+    await dialog.locator('.pg-result', { hasText: '1 of 2 sent' }).waitFor({ timeout: 15000 });
+    assert.equal(await slack.locator('[data-status]').textContent(), '✓ Sent to Slack');
+    assert.equal(await rows.nth(1).locator('[data-status]').textContent(), '✕ Teams refused the message: test (HTTP 400)');
+    assert.deepEqual(posted.map((body) => body.deliveries.map((item) => [item.output, item.destination, item.url.slice(0, 26)])),
+      [[['teams', '@webhook', 'https://prod-00.westeurope'], ['slack', '@webhook', 'https://hooks.slack.com/se']]]);
+    assert.ok(!page.url().includes('TFAKE'));
     await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
     assert.equal(await dialog.count(), 0);
     assert.deepEqual(page.problems, []);

@@ -10,9 +10,6 @@
 //   iframe -> Host : OPEN_REQ, a link to open in a new tab, only for a Host that said it takes them
 //   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
-//   iframe -> Host : SEND_REQ { output }, an output the viewer sends ("Send…" in the tabs of the outputs), answered
-//                    with SEND_RES { ok, message } (or neither). Only for a Host that sends (`capabilities.send`): the
-//                    Host decides where and how, the frame sends nothing itself
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 
 import { createDashboard, installDashboard } from '../dashboard.js';
@@ -200,27 +197,6 @@ export function createIframeBridge(win = window) {
     });
     post({ type: 'COPY_REQ', reqId, text: String(text) });
   });
-  // A frame has no network (connect-src 'none'): the output the viewer sends goes to the Host, for their click, and
-  // the Host's own `send` decides where (it may show a dialog first: the answer may take minutes). Resolved with
-  // { ok, message } when the Host tells one, {} otherwise; an error after 10 minutes without an answer.
-  const sends = new Map();  // reqId -> resolve
-  let sendSequence = 0;
-  const sendOutput = (output) => new Promise((resolve) => {
-    const reqId = `s${++sendSequence}`;
-    const timer = win.setTimeout(() => {
-      sends.delete(reqId);
-      resolve({ ok: false, message: msg('output.send_no_answer') });
-    }, 600000);
-    sends.set(reqId, (answer) => {
-      win.clearTimeout(timer);
-      sends.delete(reqId);
-      resolve({
-        ...(typeof answer?.ok === 'boolean' ? { ok: answer.ok } : {}),
-        ...(typeof answer?.message === 'string' ? { message: answer.message.slice(0, 200) } : {}),
-      });
-    });
-    post({ type: 'SEND_REQ', reqId, output });
-  });
   // A frame cannot print (no `allow-modals`): it gives the Host a copy of itself, once its components have
   // their answers (5 s at most). The copy is taken in the frame, with the drawings of its charts.
   let printing = false;
@@ -245,9 +221,6 @@ export function createIframeBridge(win = window) {
     }
     else if (event.data.type === 'COPY_RES') {
       copies.get(event.data.reqId)?.(event.data.ok);
-    }
-    else if (event.data.type === 'SEND_RES') {
-      sends.get(event.data.reqId)?.(event.data);
     }
     else if (event.data.type === 'PRINT_REQ') {
       if (printing && typeof event.data.reqId === 'string') {
@@ -279,13 +252,6 @@ export function createIframeBridge(win = window) {
       }
       else {
         delete dashboard.copy;
-      }
-      // `dashboard.sendOutput` for a Host that sends the outputs (its option `send`): "Send…" in their tabs
-      if (event.data.payload?.capabilities?.send === true) {
-        dashboard.sendOutput = sendOutput;
-      }
-      else {
-        delete dashboard.sendOutput;
       }
       sync(event.data.payload);
       if (changed) {

@@ -5950,7 +5950,6 @@ const savedFile = async (page, panel, label) => {
 
 // Chromium only lets a test read the clipboard (clipboard-read), and only Chromium says, by its permissions policy,
 // that a sandboxed frame may not write it: there, the Host copies (COPY_REQ)
-const CHANNEL = { Teams: 'Teams', Slack: 'Slack', Chat: 'Google Chat' };
 const CHROMIUM = (process.env.BROWSER || 'chromium') === 'chromium';
 // The Code view of a card, in the form asked (card | message): Copy, then what it said and the JSON shown
 const copiedJson = async (frame, panel, form = 'card') => {
@@ -6098,8 +6097,9 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
     panel = await outputTab(page, name);
     assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
     assert.equal(await panel.locator('.bic-outputs-caption').textContent(), 'Approximate preview · November 2026 (default selection)');
-    // The row: the official tool only here (no Host, so no Send…); no Copy JSON, no download
-    assert.deepEqual(await panel.locator('.bic-outputs-row > *').allTextContents(), [`Open in ${card.tool} ↗`]);
+    // No row of actions: no Open in, no Send…, no Copy JSON, no download (Copy is in Code)
+    assert.equal(await panel.locator('.bic-outputs-row').count(), 0);
+    assert.equal(await panel.locator('[data-action="official-tool"], [data-action="send"]').count(), 0);
     assert.equal(await panel.locator('.bic-outputs-views [aria-pressed="true"]').textContent(), 'Preview');
     assert.equal(await panel.locator('.bic-outputs-code').isVisible(), false);
     // Every button as high as the Preview | Code control
@@ -6128,13 +6128,6 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
       assert.deepEqual(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())), card.copied(sent));
     }
     assert.match(await panel.locator('.bic-outputs-code-note').textContent(), name === 'Teams' ? /^The Adaptive Card alone, for the Adaptive Cards Designer\.$/ : /^The (blocks|card), for the/);
-    const tool = panel.locator('a[data-action="official-tool"]');
-    assert.equal(await tool.textContent(), `Open in ${card.tool} ↗`);
-    assert.equal(await tool.getAttribute('target'), '_blank');
-    assert.match(await tool.getAttribute('href'), card.url);
-    if (name === 'Slack') {
-      assert.deepEqual(JSON.parse(decodeURIComponent(new URL(await tool.getAttribute('href')).hash.slice(1))), card.copied(sent));
-    }
     if (name === 'Teams') {
       // The tab group of the card as buttons: one pressed, a click shows its section
       const toggles = mock.locator('.bic-outputs-actions button[aria-pressed]');
@@ -6345,10 +6338,8 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
     await mock.waitFor({ timeout: 60000 });
     assert.match(await mock.textContent(), /<img src=x onerror=window\.pwned=1>/);
     assert.equal(await mock.locator('img[src="x"], [onerror]').count(), 0);
-    // No `links` in this Host: the address of the official tool, as text
-    assert.match(await panel.locator('[data-action="official-tool"]').textContent(), /^Open in [\w ]+: https:\/\//);
-    assert.equal(await panel.locator('.bic-outputs-row button', { hasText: /Download|Copy JSON/ }).count(), 0);
-    assert.equal(await panel.locator('a[data-action="official-tool"]').count(), 0);
+    // No official tool to open, no Send…, no Copy JSON or download in a row: Copy is in Code
+    assert.equal(await panel.locator('[data-action="official-tool"], [data-action="send"], .bic-outputs-row').count(), 0);
     if (CHROMIUM) {
       assert.equal(await frame.evaluate(() => (document.permissionsPolicy || document.featurePolicy).allowsFeature('clipboard-write')), false);
     }
@@ -6399,104 +6390,25 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   assert.deepEqual(page.problems, []);
   await page.close();
 
-  step('a Host that opens links: the official tool through the Host, never prefilled (the Host checks a short address)');
-  page = await open(context, `${url}/tests/e2e/pages/outputs_host.html?cards=1&links=1`);
-  frame = await dashboardFrame(page);
-  await settle(frame);
-  await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Dashboard', 'Email', 'Teams', 'Slack', 'Chat', 'Excel']);
-  assert.equal(await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Dashboard');
-  panel = await outputTab(frame, 'Slack');
-  await panel.locator('button[data-action="official-tool"]').click();
-  await page.waitForFunction(() => window.opened.length === 1);
-  assert.deepEqual(await page.evaluate(() => window.opened), ['https://app.slack.com/block-kit-builder']);
-  await page.close();
 });
 
-// "Send…" in each tab of the outputs (embedDashboard's `send`, on in the playground): the frame gives the Host the output
-// as rendered, for the click, and the Host's own function decides what to do with it; the library sends nothing
-await check('outputs · send: Send… gives the Host each output as rendered, for the click; the Host answers on the button', async () => {
+// The library never sends: no Send… in any tab, no `sendOutput` in the frame, whatever the Host; sending is the job of
+// its server (the playground's Schedule and Send now)
+await check('outputs · never send: no Send… nor Open in in any tab, and the frame cannot ask the Host to send', async () => {
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-  const requests = [];
-  page.on('request', (request) => requests.push(request.url()));
-  await page.goto(`${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&send=1&links=1`);
+  await page.goto(`${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&links=1`);
   const frame = await dashboardFrame(page);
   await settle(frame);
-  assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'function');
-  const shape = {
-    Teams: (message) => message.type === 'message' && message.attachments[0].contentType === 'application/vnd.microsoft.card.adaptive' && message.attachments[0].content.type === 'AdaptiveCard',
-    Slack: (message) => Array.isArray(message.blocks) && typeof message.text === 'string',
-    Chat: (message) => Array.isArray(message.cardsV2),
-  };
-  for (const name of ['Teams', 'Slack', 'Chat']) {
-    step(`${name}: Send… next to Preview | Code, 30 px high; the Host gets the message of the channel`);
+  assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'undefined');
+  for (const name of ['Teams', 'Slack', 'Chat', 'Email', 'Excel']) {
+    step(name);
     const panel = await outputTab(frame, name);
-    await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
-    assert.match(String(await layoutOf(panel)), /^head,mock,code,caption,row,status(,details)?$/);
-    const button = panel.locator('.bic-outputs-head [data-action="send"]');
-    assert.deepEqual(await panel.locator('.bic-outputs-head > *').evaluateAll((nodes) => nodes.map((node) => node.textContent)), ['PreviewCode', 'Send…']);
-    assert.deepEqual(await panel.evaluate((node) => [node.querySelector('.bic-outputs-views'), node.querySelector('.bic-outputs-send')].map((one) => Math.round(one.getBoundingClientRect().height))), [30, 30]);
-    // The row: the official tool only
-    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).map((label) => label.replace(/ ↗$/, '')), [`Open in ${{ Teams: 'Adaptive Cards Designer', Slack: 'Block Kit Builder', Chat: 'Card Builder' }[name]}`]);
-    await page.waitForTimeout(2100);  // the Host takes one send every 2 seconds
-    await button.click();
-    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
-    assert.equal(await button.textContent(), `✓ Sent to ${CHANNEL[name]}`);
-    const sent = await page.evaluate(() => window.sent.at(-1));
-    assert.deepEqual([sent.kind, sent.channel], [name.toLowerCase(), CHANNEL[name]]);
-    assert.ok(shape[name](sent.message), JSON.stringify(sent.message).slice(0, 300));
-    // The data stays text in what is sent too: the markup of the data travels as escaped text, nothing more
-    assert.match(JSON.stringify(sent.message), /img src=x onerror/);
-    // A few seconds later, the button says Send… again
-    await panel.locator('.bic-outputs-send:not([data-level])', { hasText: 'Send…' }).waitFor({ timeout: 8000 });
+    await panel.locator('.bic-outputs-caption').waitFor({ timeout: 60000 });
+    assert.equal(await panel.locator('[data-action="send"], [data-action="official-tool"], .bic-outputs-send').count(), 0);
+    assert.equal(await panel.getByText(/^(Send…|Open in )/).count(), 0);
   }
-
-  step('Email and Excel: Send… alone at the top; the Host gets the files it wrote itself (.eml, .xlsx)');
-  for (const [name, kind, file, type, head] of [['Email', 'email', 'email.eml', 'message/rfc822', null], ['Excel', 'xlsx', 'stores.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', [0x50, 0x4b, 3, 4]]]) {
-    const panel = await outputTab(frame, name);
-    await panel.locator('.bic-outputs-head [data-action="send"]').waitFor({ timeout: 60000 });
-    assert.equal(String(await layoutOf(panel)).split(',')[0], 'head');
-    await page.waitForTimeout(2100);
-    await panel.locator('.bic-outputs-head [data-action="send"]').click();
-    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
-    const sent = await page.evaluate(() => window.sent.at(-1));
-    assert.equal(sent.kind, kind);
-    assert.equal(sent.files.length, 1);
-    assert.deepEqual([sent.files[0].name, sent.files[0].type], [file, type]);
-    assert.ok(sent.files[0].size > 500);
-    if (head) {
-      assert.deepEqual(sent.files[0].head, head);
-    }
-    if (kind === 'email') {
-      assert.match(sent.subject, /^Stores · /);
-    }
-  }
-
-  step('the Host refuses: its words on the button, in red; it says nothing: the button is Send… again');
-  await page.evaluate(() => { window.sendAnswer = () => ({ ok: false, message: 'Refused by the test' }); });
-  let panel = await outputTab(frame, 'Slack');
-  await page.waitForTimeout(2100);
-  await panel.locator('[data-action="send"]').click();
-  await panel.locator('.bic-outputs-send[data-level="error"]').waitFor({ timeout: 15000 });
-  assert.equal(await panel.locator('[data-action="send"]').textContent(), '✕ Refused by the test');
-  await page.evaluate(() => { window.sendAnswer = () => undefined; });
-  panel = await outputTab(frame, 'Teams');
-  await page.waitForTimeout(2100);
-  const count = await page.evaluate(() => window.sent.length);
-  await panel.locator('[data-action="send"]').click();
-  await page.waitForFunction((before) => window.sent.length === before + 1, count);
-  await panel.locator('.bic-outputs-send:not([aria-busy]):not([data-level])', { hasText: 'Send…' }).waitFor({ timeout: 5000 });
-
-  step('without a click, the Host does not call send; the page made no request of its own');
-  await page.waitForTimeout(2100);
-  const before = await page.evaluate(() => window.sent.length);
-  await frame.evaluate(() => setTimeout(() => window.dashboard.sendOutput({ kind: 'slack', name: 'slack', message: '{"blocks":[]}' }).then((answer) => { window.unasked = answer; }), 6000));
-  await frame.waitForFunction(() => window.unasked !== undefined, null, { timeout: 15000 });
-  assert.deepEqual(await frame.evaluate(() => window.unasked), { ok: false, message: 'no click of the viewer just before' });
-  assert.equal(await page.evaluate(() => window.sent.length), before);
-  assert.deepEqual(requests.filter((address) => !address.startsWith(url) && !address.startsWith('data:') && !address.startsWith('blob:') && !address.startsWith('about:')), []);
   assert.deepEqual(page.problems, []);
   await page.close();
 });

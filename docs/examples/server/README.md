@@ -41,7 +41,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `CORS_ORIGINS` | Other origins allowed to call the API, e.g. `http://localhost:8000`. |
 | `DATA_DIR` | The example data (`docs/examples/data`). |
 | `STORE_DIR` | The folder of the stores, where the recordings are copied at start. |
-| `BIC_DESTINATIONS`, `SCHEDULE_TOKEN` | Named webhooks (JSON); the token of `api/run-schedules` (`sending.py`). |
+| `BIC_DESTINATIONS`, `SCHEDULE_TOKEN` | Named destinations (JSON); the token of `api/run-schedules` (`sending.py`). |
 
 </details>
 
@@ -58,7 +58,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `sending.py` | **Send…** and **Schedule**: this server sends |
+| `sending.py` | **Schedule** and **Send now**: server-side |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |

@@ -53,15 +53,15 @@ A [`<bi-markdown>`](../components.md#text) goes into every message as text, its 
 
 A page with two outputs or more shows a tab bar: **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**. Each tab renders its output from the answers of the page, the same way for every output: the preview first; under it, one line, « Approximate preview · November 2026 (default selection) »; one row of actions (the official tool; the files: `.eml`, `.xlsx`, `.png`); then a status line, « ✓ 6 checks · 3.0 KB of 28.0 KB ». What the channel refuses stays in view; its warnings (the experimental charts of Slack and Teams) and each check are in **Details**. The Excel tab draws the file as a spreadsheet: a grid per sheet, the sheet tabs at the bottom, the value of the cell you click. In a sandboxed dashboard (`embedDashboard`), the Host checks and saves them. The [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-complete) shows each output: [the examples](../examples/outputs/README.md).
 
-The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of the message of a bot, « BI reports », drawn by BI Components (no library of Microsoft, Slack or Google). **Code** shows its JSON, with **Copy**: what the official tool takes, or the whole **Message** a webhook takes. **Open in** the tool, paste, and see the exact rendering.
+The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of the message of a bot, « BI reports », drawn by BI Components (no library of Microsoft, Slack or Google). **Code** shows its JSON, with **Copy**: what the official tool takes, or the whole **Message** a webhook takes. Paste it in the tool for the exact rendering.
 
 | Tab | Code (first form) | Official tool |
 |---|---|---|
 | Teams | the Adaptive Card | [Adaptive Cards Designer](https://adaptivecards.microsoft.com/designer) |
-| Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder), opened with the blocks already in |
+| Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder) |
 | Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
 
-In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The Host opens the tool if its [`links`](../reference/embed-dashboard.md) allow it. With the Host's [`send`](../reference/embed-dashboard.md), **Send…** gives the output to the Host, which sends it its own way; in the playground, to a webhook you paste ([Slack](outputs-slack.md#send-from-the-preview)).
+In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The tabs never send: in the playground, **Schedule** and its **Send now** render on the server and post each output ([Slack](outputs-slack.md#send-it-from-your-server)).
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 

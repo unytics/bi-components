@@ -169,7 +169,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
 | Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`render_with_engine(rights=...)` applies `restrict_filters`, as for a viewer) |
-| Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. **Send…** in the preview ([Send an output](#send-an-output)) hands the output to your page, which sends it its own way |
+| Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. Your server renders and sends ([Sending](#sending)) |
 
 ### Copy the code of a card
 
@@ -180,16 +180,9 @@ A sandboxed frame may not write the clipboard. **Copy**, in the Code view of a c
 - answers `COPY_RES` with whether it copied, so the frame shows the JSON to copy by hand otherwise; what it refuses is reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-### Send an output
+### Sending
 
-The library renders and never sends. With `send`, a function of your page, a Host lets the viewer send an output: **Send…** in a tab of the outputs makes the frame send a `SEND_REQ` message with the output as rendered, and the Host calls your function, then answers `SEND_RES` with what it returned (`{ ok, message }`). The frame has no network, and holds no address, token or recipient. Off by default; without the option the message is ignored like any unknown one, and no button shows. The threat is a dashboard that makes your page send what it wants, with your page's rights. So the Host:
-
-- calls `send` only while its page has the activation of a click, as for copies: a script that sends the message on its own gets `no click of the viewer just before`, and your function is not called;
-- calls it only for a known kind, with what it checked and rebuilt itself: a card is a JSON object of 100 KB at most; an email, an Excel file or PNG images are rebuilt as for a [download](#downloads) (the `.eml` and the `.xlsx` written by the Host, the bytes of a PNG checked), 20 files at most;
-- calls it at most once every 2 seconds and ten times a minute, and reports what it refuses to `onRuntimeError` and the `send` event;
-- clips what your function returns to one line of 200 characters before the frame sees it.
-
-Where the output goes is your function's decision: a dialog of your own, destinations your server keeps (their webhook addresses and tokens never reach the page), a check of who may send what. The playground's server posts a card to `hooks.slack.com`, `*.logic.azure.com` or `chat.googleapis.com` only, with a timeout, and never logs the address (`docs/examples/server/sending.py`).
+The library renders the outputs and never sends them: no option of `embedDashboard` sends, no message of the frame asks the Host to send, and the tabs show no button to send. A frame has no network, and holds no address, token or recipient. Sending is your server's job: it renders the outputs again with the [Python package](outputs.md) (`render_with_engine`, with the rights of whoever the output is for) and posts them with its own secrets, on a schedule or when a viewer asks. The playground's server does it from **Schedule** and its **Send now**: one render on the server, then each output to its destination; a pasted webhook address must be on `hooks.slack.com`, `*.logic.azure.com` or `chat.googleapis.com`, is used for that send only, and is never stored or logged (`docs/examples/server/sending.py`).
 
 ## Links
 

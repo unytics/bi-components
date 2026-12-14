@@ -10,12 +10,11 @@
 //
 // Served by docs/examples/server (playground.py): GET api/config once, POST api/queries for each query of the panel,
 // POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
-// GET api/reference for the Prompt view, POST api/send for "Send…" in a tab of the outputs, GET and POST
-// api/artifacts/{id}/schedule for "Schedule" (sending.py).
+// GET api/reference for the Prompt view, GET and POST api/artifacts/{id}/schedule for "Schedule", POST
+// api/artifacts/{id}/send for its "Send now" (sending.py).
 //
-// The library renders and never sends: this page passes `send` to embedDashboard. "Send…" gives it the output as
-// rendered, for the viewer's click; this page asks where (a destination of the server, or a webhook address pasted in
-// the public demo) and the server posts it.
+// The library renders and never sends: the tabs of the outputs show them. The server renders them again with the
+// Python package and sends them, on a schedule or at once ("Send now", which goes through the same code).
 //
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
@@ -225,12 +224,8 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
       // frame cannot download)
       outputs: "preview",
       downloads: true,
-      // The official tools of the cards ("Open the official tool" under a Teams, Slack or Chat preview): the frame
-      // opens nothing itself, this page opens these addresses only, and the guides
-      links: ["https://adaptivecards.microsoft.com/designer", "https://app.slack.com/block-kit-builder", "https://addons.gsuite.google.com/uikit/builder", "https://unytics.io/bi-components/guides/"],
-      // "Send…" in each tab of the outputs: the output as rendered, given to this page for the viewer's click
-      // (embedDashboard checks it); this page asks where, and the server sends (api/send)
-      send: (output) => sendOutput(output),
+      // The links of a dashboard: the frame opens nothing itself, this page opens the guides only
+      links: ["https://unytics.io/bi-components/guides/"],
       valuesMetric: "orders",
       sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
       state: { dateRange: rangeOf(ui.engine), theme: { mode: ui.theme }, variables: { profile: ui.profile, engine: ui.engine, locale: "en-GB" } },
@@ -262,7 +257,7 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
   chat.header.insertAdjacentHTML("afterbegin", `<button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>`);
   chat.title.insertAdjacentHTML("beforeend", '<i class="pg-badge" title="No model is running: this conversation was recorded">Recorded</i>');
 
-  // A dialog of this page (Send…, Schedule): `body` its HTML, `setup(dialog, close)` its behaviour. Resolves with what
+  // A dialog of this page (Schedule): `body` its HTML, `setup(dialog, close)` its behaviour. Resolves with what
   // close() was given; Escape, the cross and Cancel close it with `cancelled()`.
   function openDialog(body, setup, cancelled = () => undefined) {
     const modal = slot("form");
@@ -287,118 +282,129 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
     });
   }
 
-  const CARDS = { teams: "Teams", slack: "Slack", chat: "Google Chat" };
-  const WEBHOOK_EXAMPLES = {
-    slack: "https://hooks.slack.com/services/…",
-    teams: "https://….logic.azure.com/workflows/…",
-    chat: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…",
-  };
-
-  // `send` of embedDashboard: the output the viewer sends, checked and rebuilt by embedDashboard. A card goes to a
-  // destination of the server or to a webhook pasted here, through api/send; the files would need an email destination
-  async function sendOutput(output) {
-    if (!CARDS[output.kind]) {
-      return openDialog(`<h2 id="pg-form-title">Send the ${escapeHtml(output.channel)} output</h2>
-        <p>${output.kind === "email" ? "An email" : output.kind === "xlsx" ? "An Excel file" : "PNG images"} would go by email: that takes an email destination on the server (SMTP, Microsoft Graph), and this demo has none.</p>
-        <p>Download ${output.kind === "email" ? "it" : "them"} from the tab, or send a Teams, Slack or Google Chat card.</p>
-        <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Close</button></div>`,
-      null, () => ({ ok: false, message: "Needs an email destination (none in this demo)" }));
-    }
-    const mine = (data.destinations || []).filter((item) => item.kind === output.kind);
-    let last;  // the answer of the last try, given back when the dialog closes
-    return openDialog(`<h2 id="pg-form-title">Send the ${escapeHtml(output.channel)} card</h2>
-      <fieldset class="pg-choices"><legend>Where</legend>
-        ${mine.map((item, index) => `<label class="pg-choice"><input type="radio" name="where" value="${escapeHtml(item.name)}"${index === 0 ? " checked" : ""}><span><b>${escapeHtml(item.name)}</b><small>A destination of the server: its address stays there</small></span></label>`).join("")}
-        <label class="pg-choice"><input type="radio" name="where" value=""${mine.length ? "" : " checked"}><span><b>A webhook address</b><small>Of your own ${escapeHtml(output.channel)} channel</small></span></label>
-        <input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(WEBHOOK_EXAMPLES[output.kind])}" aria-label="Webhook address">
-      </fieldset>
-      <p class="pg-hint">The address goes to this server for this send only: never stored, never logged. The server posts to hooks.slack.com, *.logic.azure.com and chat.googleapis.com only.</p>
-      <p class="pg-result" role="status" aria-live="polite"></p>
-      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary" data-send>Send</button></div>`,
-    (dialog, close) => {
-      const url = dialog.querySelector("input[name=url]");
-      const result = dialog.querySelector(".pg-result");
-      const button = dialog.querySelector("[data-send]");
-      const where = () => dialog.querySelector("input[name=where]:checked").value;
-      const sync = () => { url.hidden = Boolean(where()); };
-      dialog.querySelectorAll("input[name=where]").forEach((radio) => radio.addEventListener("change", sync));
-      sync();
-      const go = async () => {
-        if (button.disabled) { return; }
-        button.disabled = true;
-        result.dataset.level = "";
-        result.textContent = "Sending…";
-        try {
-          const destination = where();
-          const response = await fetch(`${api}/send`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ kind: output.kind, message: output.message, ...(destination ? { destination } : { url: url.value.trim() }) }),
-          });
-          last = response.ok ? await response.json() : { ok: false, message: `The server refused the send (HTTP ${response.status})` };
-        }
-        catch {
-          last = { ok: false, message: "The server could not be reached" };
-        }
-        button.disabled = false;
-        if (last.ok) { close(last); return; }
-        result.dataset.level = "error";
-        result.textContent = `✕ ${last.message}`;
-      };
-      button.addEventListener("click", go);
-      url.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); go(); } });
-    }, () => last);
-  }
-
-  // "Schedule" in the header of the panel: how often the server renders this dashboard and sends its card, to which
-  // destination of the server. Kept in the metadata of the artifact; POST api/run-schedules runs those that are due.
+  // "Schedule" in the header of the panel: how often the server renders this dashboard and sends each of its outputs,
+  // each to a destination of the server. Kept in the metadata of the artifact; POST api/run-schedules runs those that
+  // are due. "Send now" runs the same render and sends at once (POST api/artifacts/{id}/send): to destinations of the
+  // server, or to a webhook address pasted here (the public demo), sent with this request only, never kept.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
+  const OUTPUTS = { email: "Email", teams: "Teams", slack: "Slack", chat: "Google Chat", xlsx: "Excel", png: "PNG" };
+  // The kind of destination of each output: a card to a webhook of its channel, the files to an email destination
+  const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", chat: "chat", xlsx: "email", png: "email" };
+  const PASTED = "@webhook";  // a webhook address pasted in the dialog: Send now only
+  const PLACEHOLDERS = { slack: "https://hooks.slack.com/services/…", teams: "https://….logic.azure.com/workflows/…", chat: "https://chat.googleapis.com/v1/spaces/…" };
   async function scheduleArtifact() {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }
     let current = null;
+    let outputs = [];
     try {
       const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/schedule`);
       if (!response.ok) { chat.toast("This dashboard is not saved on the server"); return; }
-      current = (await response.json()).schedule;
+      ({ schedule: current, outputs = [] } = await response.json());
     }
     catch { chat.toast("The server could not be reached"); return; }
+    if (!outputs.length) { chat.toast("This dashboard has no output to send (no output tag)"); return; }
     const destinations = data.destinations || [];
-    const status = current?.last_run ? `<p class="pg-hint">Last run ${escapeHtml(current.last_run)}: ${escapeHtml(current.last_status?.message || "")}</p>` : "";
+    const chosen = Object.fromEntries((current?.deliveries || []).map((item) => [item.output, item.destination]));
+    const row = (output) => {
+      const kind = DESTINATION_KIND[output];
+      const mine = destinations.filter((item) => item.kind === kind);
+      const card = kind !== "email";
+      // Email, Excel and PNG go to an email destination: none in this demo, the row is there, disabled
+      const disabled = !card && !mine.length;
+      const options = [`<option value="">Don't send</option>`,
+        ...mine.map((item) => `<option value="${escapeHtml(item.name)}"${chosen[output] === item.name ? " selected" : ""}>${escapeHtml(item.name)}</option>`),
+        ...(card ? [`<option value="${PASTED}">A webhook address (Send now only)</option>`] : [])];
+      return `<div class="pg-delivery" data-output="${output}">
+        <label class="pg-field">${OUTPUTS[output]}<select name="destination"${disabled ? " disabled" : ""}>${options.join("")}</select></label>
+        ${card ? `<input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${PLACEHOLDERS[output]}" aria-label="${OUTPUTS[output]} webhook address" hidden>` : ""}
+        ${disabled ? '<p class="pg-hint">Needs an email destination on the server (SMTP, Microsoft Graph): none in this demo.</p>' : ""}
+        <p class="pg-hint" data-status></p>
+      </div>`;
+    };
+    const last = current?.last_run ? `<p class="pg-hint">Last run ${escapeHtml(current.last_run)}: ${Object.entries(current.last_status || {}).map(([output, status]) => `${escapeHtml(OUTPUTS[output] || output)} ${status.ok ? "✓" : "✕"} ${escapeHtml(status.message || "")}`).join(" · ")}</p>` : "";
     await openDialog(`<h2 id="pg-form-title">Schedule “${escapeHtml(artifact.title || "this dashboard")}”</h2>
-      <p>At each run the server renders the dashboard with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends its card to a destination of the server.</p>
+      <p>At each run the server renders the dashboard once with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends each output to its destination.</p>
       <label class="pg-field">Frequency<select name="frequency">${Object.entries(FREQUENCIES).map(([value, label]) => `<option value="${value}"${(current?.frequency || "") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>
-      <label class="pg-field">Destination<select name="destination"${destinations.length ? "" : " disabled"}>${destinations.length
-        ? destinations.map((item) => `<option value="${escapeHtml(item.name)}"${current?.destination === item.name ? " selected" : ""}>${escapeHtml(item.name)} · ${escapeHtml(item.channel)}</option>`).join("")
-        : "<option>No destination on this server</option>"}</select></label>
-      ${destinations.length ? "" : '<p class="pg-hint">Destinations are named on the server (BIC_DESTINATIONS), their webhook addresses kept there: none in this demo.</p>'}
-      ${status}
-      <p class="pg-hint">A scheduler (Cloud Scheduler, cron) calls POST api/run-schedules with a shared token.</p>
+      ${outputs.map(row).join("")}
+      <p class="pg-hint">Destinations are named on the server (BIC_DESTINATIONS), their addresses kept there. A pasted webhook address goes to the server for Send now only: never stored, never logged.</p>
+      ${last}
+      <p class="pg-hint">A scheduler (Cloud Scheduler, cron) calls POST api/run-schedules with a shared token. Send now goes through the same render and send, at once.</p>
       <p class="pg-result" role="status" aria-live="polite"></p>
-      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
+      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-secondary" data-send-now>Send now</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
     (dialog, close) => {
       const frequency = dialog.querySelector("select[name=frequency]");
-      const destination = dialog.querySelector("select[name=destination]");
+      const rows = [...dialog.querySelectorAll(".pg-delivery")];
       const save = dialog.querySelector("[data-save]");
+      const now = dialog.querySelector("[data-send-now]");
       const result = dialog.querySelector(".pg-result");
-      const sync = () => { save.disabled = Boolean(frequency.value) && !destinations.length; };
-      frequency.addEventListener("change", sync);
+      let busy = false;
+      const deliveries = ({ pasted }) => rows.flatMap((one) => {
+        const destination = one.querySelector("select").value;
+        if (!destination || (destination === PASTED && !pasted)) { return []; }
+        const url = one.querySelector("input[name=url]");
+        return [{ output: one.dataset.output, destination, ...(destination === PASTED ? { url: url.value.trim() } : {}) }];
+      });
+      const sync = () => {
+        const pastedRows = rows.filter((one) => one.querySelector("select").value === PASTED);
+        rows.forEach((one) => { const url = one.querySelector("input[name=url]"); if (url) { url.hidden = !pastedRows.includes(one); } });
+        // A schedule keeps destinations of the server only: a pasted address is never kept
+        save.disabled = busy || (Boolean(frequency.value) && (pastedRows.length > 0 || !deliveries({ pasted: false }).length));
+        now.disabled = busy || !deliveries({ pasted: true }).length || pastedRows.some((one) => !one.querySelector("input[name=url]").value.trim());
+      };
+      dialog.addEventListener("change", sync);
+      dialog.addEventListener("input", sync);
       sync();
+      const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
+      // What each output became, on its row: "✓ Sent to Slack", "✕ Slack refused the message: ..."
+      const report = (outputs = {}) => rows.forEach((one) => {
+        const status = outputs[one.dataset.output];
+        const line = one.querySelector("[data-status]");
+        line.dataset.level = status ? (status.ok ? "ok" : "error") : "";
+        line.textContent = status ? `${status.ok ? "✓" : "✕"} ${status.message || (status.ok ? "Sent" : "Not sent")}` : "";
+      });
+      const sendNow = async () => {
+        if (now.disabled) { return; }
+        busy = true;
+        sync();
+        report();
+        say("Rendering on the server, then sending…");
+        let answer;
+        try {
+          const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/send`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ deliveries: deliveries({ pasted: true }), profile: ui.profile, engine: ui.engine }),
+          });
+          answer = response.ok ? await response.json() : { ok: false, message: `The server refused the send (HTTP ${response.status})` };
+        }
+        catch {
+          answer = { ok: false, message: "The server could not be reached" };
+        }
+        busy = false;
+        sync();
+        report(answer.outputs);
+        const counts = Object.values(answer.outputs || {});
+        say(answer.message ? `✕ ${answer.message}` : `${answer.ok ? "✓" : "✕"} ${counts.filter((one) => one.ok).length} of ${counts.length} sent`, answer.ok ? "ok" : "error");
+      };
+      now.addEventListener("click", sendNow);
+      dialog.querySelectorAll("input[name=url]").forEach((url) => url.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendNow(); } }));
       save.addEventListener("click", async () => {
-        save.disabled = true;
+        busy = true;
+        sync();
         const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/schedule`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ frequency: frequency.value || null, destination: destination.value, profile: ui.profile, engine: ui.engine }),
+          body: JSON.stringify({ frequency: frequency.value || null, deliveries: deliveries({ pasted: false }), profile: ui.profile, engine: ui.engine }),
         }).catch(() => null);
+        busy = false;
         sync();
         if (!response?.ok) {
-          result.dataset.level = "error";
-          result.textContent = `✕ ${response ? (await response.json().catch(() => ({}))).detail || `HTTP ${response.status}` : "The server could not be reached"}`;
+          say(`✕ ${response ? (await response.json().catch(() => ({}))).detail || `HTTP ${response.status}` : "The server could not be reached"}`, "error");
           return;
         }
         const { schedule } = await response.json();
-        chat.toast(schedule ? `Scheduled: ${FREQUENCIES[schedule.frequency].toLowerCase()} to ${schedule.destination}` : "No schedule");
+        chat.toast(schedule ? `Scheduled: ${FREQUENCIES[schedule.frequency].toLowerCase()}, ${schedule.deliveries.map((item) => `${OUTPUTS[item.output]} to ${item.destination}`).join(", ")}` : "No schedule");
         close(schedule);
       });
     });

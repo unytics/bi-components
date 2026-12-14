@@ -297,31 +297,13 @@ test('copy: offered only when the Host says it copies, sent as COPY_REQ, resolve
   assert.equal(dashboard.copy, undefined);
 });
 
-test('sendOutput: offered only when the Host says it sends, sent as SEND_REQ, resolved with its answer', async () => {
-  const { dashboard, posted, receive } = setup();
-  assert.equal(dashboard.sendOutput, undefined);
-  for (const capabilities of [undefined, {}, { send: 'yes' }, { send: 1 }, { webhooks: ['slack'] }]) {
+test('no sendOutput: the frame never asks the Host to send, whatever the Host says it does', () => {
+  const { dashboard, receive } = setup();
+  for (const capabilities of [undefined, {}, { send: true }, { webhooks: ['slack'] }]) {
     receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities } });
     assert.equal(dashboard.sendOutput, undefined, JSON.stringify(capabilities));
+    assert.equal(dashboard.sendWebhook, undefined, JSON.stringify(capabilities));
   }
-  receive({ type: 'STATE_SYNC', payload: { capabilities: { send: true } } }, { postMessage() {} });
-  assert.equal(dashboard.sendOutput, undefined);
-  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { send: true } } });
-  assert.equal(typeof dashboard.sendOutput, 'function');
-  const output = { kind: 'slack', name: 'slack', message: '{"blocks":[]}' };
-  const first = dashboard.sendOutput(output);
-  const request = posted.at(-1);
-  assert.deepEqual({ ...request, reqId: undefined }, { type: 'SEND_REQ', reqId: undefined, output, target: '*' });
-  // Another window cannot answer for the Host
-  receive({ type: 'SEND_RES', reqId: request.reqId, ok: true, message: 'Sent' }, { postMessage() {} });
-  receive({ type: 'SEND_RES', reqId: request.reqId, ok: false, message: 'Refused by Slack', extra: 1 });
-  assert.deepEqual(await first, { ok: false, message: 'Refused by Slack' });
-  // The Host may say nothing (its own dialog said it, or the viewer cancelled)
-  const second = dashboard.sendOutput(output);
-  receive({ type: 'SEND_RES', reqId: posted.at(-1).reqId });
-  assert.deepEqual(await second, {});
-  receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: {} } });
-  assert.equal(dashboard.sendOutput, undefined);
 });
 
 test('open: offered only when the Host says it takes links, and sent as OPEN_REQ', async () => {

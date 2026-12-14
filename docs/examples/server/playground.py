@@ -226,6 +226,6 @@ class Playground:
             "engines": self.engines.choices(cube),
             # The period a live dashboard opens on: the last 26 whole weeks of the data, which end yesterday
             "date_range": opening_range(self.last_day),
-            # Where "Send…" and the schedules may send: the names of the destinations of this server, never their address
+            # Where the schedules and their "Send now" may send: the names of the destinations of this server, never their address
             "destinations": self.destinations.public(),
         }
