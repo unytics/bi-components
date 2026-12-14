@@ -38,7 +38,7 @@ function walk(dir, keep, skip = []) {
 // ------------------------------------------------------------------ corpora
 // Each corpus: dashboards { name, html, validate } (validate: the options of validateDashboard, or null when the
 // text is not a whole dashboard), counted the same way.
-const SKIPPED_DOCS = ['docs/dist', 'docs/src', 'docs/schema', 'docs/examples/server/conversations.py'];
+const SKIPPED_DOCS = ['docs/dist', 'docs/src', 'docs/schema', 'docs/examples/server/record.py', 'docs/examples/server/data'];
 const docFiles = walk('docs', (file) => /\.(md|html|js|mjs|py)$/.test(file), SKIPPED_DOCS);
 const docs = [];
 for (const file of docFiles) {
@@ -61,8 +61,18 @@ const answers = (run) => walk(`evals/answers/${run}`, (file) => file.endsWith('.
 const reference = answers('reference-run');
 const blind = answers('blind-run');
 
-const playground = [...read('docs/examples/server/conversations.py').matchAll(/^([A-Z0-9_]+) = """\\\n([\s\S]*?)^"""/gm)]
-  .map(([, name, html]) => ({ name, html, validate: { setup: 'sandbox' } }));
+// The recorded conversations of the playground (docs/examples/server/data, written by record.py): each version of
+// each artifact, and each frozen visual, without the rows the server wrote in it
+const RECORDED = 'docs/examples/server/data';
+const playground = [
+  ...walk(`${RECORDED}/artifacts`, (file) => /\/\d+\.json$/.test(file)).map((file) => {
+    const saved = JSON.parse(read(file));
+    return { name: `${saved.title} v${saved.version}`, html: saved.html, validate: { setup: 'sandbox' } };
+  }),
+  ...walk(`${RECORDED}/conversations`, (file) => /\/[a-z0-9][a-z0-9_-]*\.json$/.test(file)).flatMap((file) => JSON.parse(read(file)).messages
+    .flatMap((message) => message.parts || []).filter((part) => part.type === 'visual')
+    .map((part) => ({ name: part.title, html: part.html.replace(/<script type="application\/json" data-bi-state[\s\S]*?<\/script>/g, ''), validate: { setup: 'sandbox' } }))),
+];
 
 const CORPORA = { docs, 'reference-run': reference, 'blind-run': blind, playground };
 

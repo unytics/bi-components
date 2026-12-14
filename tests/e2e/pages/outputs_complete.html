@@ -12,7 +12,7 @@
   <!-- Data: the sample orders and their measures, in DuckDB-WASM -->
   <source-table name="orders" url="../../../docs/examples/data/orders.csv" date-column="date" measures-file="../../../docs/examples/data/measures.json"></source-table>
 
-  <!-- The dashboard of the conversation outputs-complete (docs/examples/server/conversations.py), with the max of its
+  <!-- The dashboard of the conversation outputs-complete (docs/examples/server/record.py, saved in data/artifacts), with the max of its
        period filter: the sample orders end on 2026-12-01 (test_playground.py checks they are the same) -->
   <!-- [start:dashboard] -->
 <period-filter max="2026-12-01" default="last_month"></period-filter>

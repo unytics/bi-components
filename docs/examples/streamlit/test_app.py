@@ -16,12 +16,13 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-os.environ.setdefault("DEMO_TODAY", "2026-12-01")   # the dates of the file: the figures below hold
 
 import streamlit as st  # noqa: E402
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "server"))
+from demo_data import orders_connection  # noqa: E402
 from events_to_cases import cases, read_events  # noqa: E402
 
 APP = str(HERE / "app.py")
@@ -92,7 +93,9 @@ class StreamlitExampleTest(unittest.TestCase):
         text = markdown(app)
         for name in ("**bi_components_reference**", "**query_data** · refused", "**show_dashboard**"):
             self.assertIn(name, text)
-        self.assertIn("revenue €1,121,103", text)   # the figures of the extract of query_data
+        # The figures of the extract of query_data: the orders of the example server, generated up to yesterday
+        total = orders_connection().execute("select sum(revenue) from orders").fetchone()[0]
+        self.assertIn(f"revenue €{total:,.0f}", text)
         # The visual: a frame of its own, its figures frozen in its HTML; the fixed dashboard is the other frame
         frames = [json.loads(frame.proto.json) for frame in components(app)]
         self.assertEqual(len(frames), 2)

@@ -1,7 +1,7 @@
 """The server side of the examples of the outputs: render the files of a page, as a delivery would, then stop.
 
-The page is the dashboard of a conversation of the playground (outputs-complete, outputs-email...: OUTPUTS_* in
-docs/examples/server/conversations.py), or an HTML file of yours (--page). DuckDB answers its queries on the sample
+The page is the dashboard of a conversation of the playground (outputs-complete, outputs-email...: the files of
+docs/examples/server/data/, which record.py writes), or an HTML file of yours (--page). DuckDB answers its queries on the sample
 orders, with the measures of the examples. Nothing is sent: a delivery (your scheduler) sends the files, with its own
 secrets.
 
@@ -13,16 +13,14 @@ secrets.
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 import duckdb
-from bi_components import load_measures, render_with_engine
+from bi_components import FileSystemArtifactStore, FileSystemConversationStore, load_measures, render_with_engine
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
-sys.path.insert(0, str(HERE.parent / "server"))
-import conversations  # noqa: E402  (the recorded conversations of the playground: plain strings, no dependency)
+RECORDED = HERE.parent / "server" / "data"   # the recorded conversations of the playground and their artifacts
 
 EXAMPLES = ("complete", "commentary", "email", "teams", "slack", "chat", "xlsx", "png")
 
@@ -41,7 +39,14 @@ engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
 
 # The dashboard as the playground saved it: the renderer reads its output tags (a source-table tag, in a page of
 # yours, is for the browser: not used here)
-html = Path(args.page).read_text(encoding="utf-8") if args.page else getattr(conversations, f"OUTPUTS_{args.example.upper()}")
+def saved_dashboard(example: str) -> str:
+    """The HTML of the last artifact of the conversation outputs-<example>."""
+    conversation = FileSystemConversationStore(RECORDED / "conversations").get(f"outputs-{example}")
+    link = conversation.artifacts[-1]
+    return FileSystemArtifactStore(RECORDED / "artifacts").get(link["id"], link["version"]).html
+
+
+html = Path(args.page).read_text(encoding="utf-8") if args.page else saved_dashboard(args.example)
 # rights: what the recipients of the delivery may see, as for a viewer of the page ({} : everything)
 result = render_with_engine(html, engine, rights={}, today=args.today, frozen_by="examples/outputs/render.py")
 for message in result.messages:

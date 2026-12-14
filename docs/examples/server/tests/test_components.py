@@ -8,14 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 from fastmcp import Client
 
-os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server  # noqa: E402
 from identity import DemoIdentity  # noqa: E402

@@ -47,7 +47,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "server"))  # the tools, the engine and the data are those of the example server
 
 from agent import Agent, model_from_env  # noqa: E402
-from demo_data import data_dates, orders_connection, today  # noqa: E402
+from demo_data import contexts, data_dates, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine  # noqa: E402
 from identity import PROFILES, DemoIdentity  # noqa: E402
@@ -100,15 +100,13 @@ QUESTION = "How are revenue, orders and basket doing this half-year compared wit
 
 @st.cache_resource
 def server():
-    """What the example server gives its playground: the engine on the sample orders, whose dates end yesterday,
+    """What the example server gives its playground: the engine on the sample orders, generated up to yesterday,
     the rights of each viewer, the store of the saved dashboards, and the loop of the model on the tools."""
-    orders = orders_connection(day=today())
+    orders = orders_connection()
     engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
     first_day, last_day = data_dates(orders)
-    context = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_day.isoformat()} to "
-               f"{last_day.isoformat()}, in five countries. Today is {today().isoformat()}: the data end yesterday, "
-               f"{last_day.isoformat()}. A period-filter of a live dashboard: presets and no default (the page opens on "
-               "the last 26 weeks of the data).")
+    context = (f"{contexts(first_day, last_day, (first_day, last_day))[0]} A period-filter of a live dashboard: presets and no "
+               "default (the page opens on the last 26 weeks of the data).")
     model, name = model_from_env()
     agent = Agent(model or toy_model, name or "a toy model (no key needed)", engines=Engines().add("duckdb", "DuckDB", "The sample orders", engine),
                   identity=DemoIdentity(), artifacts=artifact_store("streamlit-artifacts"), context=context)

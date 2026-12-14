@@ -9,11 +9,16 @@ and not shared between two instances. That is why the online server runs one ins
 `ConversationStore` of bi_components, e.g. the HTML of an artifact in object storage (S3, Cloud Storage) and its
 metadata in a database (Firestore, DynamoDB, Postgres), then instantiate it in server.py. Nothing else changes; the
 same for the results, with a subclass of `ResultStore`.
+
+The stores of the playground start with the recorded conversations and their artifacts: the files of data/, in the
+layout of the same classes (record.py writes them). They are copied into the folder of the store when the server
+starts, and replace the files of the same name; what is saved while it runs goes to that folder only.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -35,6 +40,29 @@ def artifact_store(name: str, limit: int = 500) -> FileSystemArtifactStore:
 
 def conversation_store(name: str) -> FileSystemConversationStore:
     return FileSystemConversationStore(store_folder(name))
+
+
+SEED = Path(__file__).resolve().parent / "data"
+
+
+def _seeded(folder: Path, seed: Path) -> Path:
+    """`folder`, with the files of `seed` copied in (those of the same name replaced), but its index."""
+    shutil.copytree(seed, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".index.json"))
+    return folder
+
+
+def seeded_artifact_store(name: str, seed: Path = SEED / "artifacts", limit: int = 500) -> FileSystemArtifactStore:
+    """The store of `name`, with the artifacts of `seed` in it: the recorded ones, then those saved while the server runs."""
+    store = FileSystemArtifactStore(_seeded(store_folder(name), seed), limit=limit)
+    store.rebuild_index()
+    return store
+
+
+def seeded_conversation_store(name: str, seed: Path = SEED / "conversations") -> FileSystemConversationStore:
+    """The store of `name`, with the conversations of `seed` in it."""
+    store = FileSystemConversationStore(_seeded(store_folder(name), seed))
+    store.rebuild_index()
+    return store
 
 
 def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:

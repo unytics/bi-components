@@ -12,7 +12,8 @@ with the rights of the viewer the page names), its prompt (system_prompt.md), an
   /api/queries, with the rights of whoever looks at it, by the engine they chose.
 
 BIC_MODEL names a function that calls the model of your choice, as `module:function`. Without it, the playground
-shows its recorded conversations only (conversations.py, replayed through the same loop), and /api/ask answers 404.
+shows its recorded conversations only (data/conversations, which record.py wrote through the same loop), and
+/api/ask answers 404.
 
     # my_models.py, on PYTHONPATH
     def ask(*, system, messages, tools):
@@ -33,7 +34,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from bi_components import MemoryResultStore
-from bi_components.agent import MAX_STEPS, checked_history, recorded_model, reply_of, run_turn, system_prompt  # noqa: F401 - recorded_model, reply_of: for playground.py and the tests
+from bi_components.agent import MAX_STEPS, checked_history, reply_of, run_turn, system_prompt  # noqa: F401 - reply_of: for the tests
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 from fastmcp import Client
 

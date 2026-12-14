@@ -33,7 +33,7 @@ from bi_components import MemoryResultStore, answer_queries, static_dir
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
 from artifact_page import artifact_page
-from demo_data import data_dates, orders_connection, today
+from demo_data import contexts, data_dates, file_orders_connection, orders_connection
 from engines import Engines
 from engines.cube import CubeFromThePage
 from engines.dbt_semantic_layer import dbt_semantic_layer_engine
@@ -42,7 +42,7 @@ from engines.metricflow import metricflow_engine
 from identity import DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
-from stores import artifact_json, find_artifact, artifact_store, conversation_store
+from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store
 from tools import mcp_server
 
 HERE = Path(__file__).resolve().parent
@@ -62,10 +62,10 @@ SOURCE = HERE.parents[2] / "src"
 
 # ==================================================================================================== Configuration
 
-# 1. What answers the queries (engines/), on one dataset: the sample orders, ending yesterday (demo_data.py). The MCP
-#    tools and the artifacts read them with the file of measures and the views of the model; the playground page
-#    offers a choice of engines on the same orders (the first is its default).
-orders = orders_connection(day=today())
+# 1. What answers the queries (engines/), on one dataset: the sample orders, generated up to yesterday (demo_data.py).
+#    The MCP tools and the artifacts read them with the file of measures and the views of the model; the playground
+#    page offers a choice of engines on the same orders (the first is its default).
+orders = orders_connection()
 engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
 
 engines = (
@@ -77,30 +77,26 @@ engines = (
     .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
          DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
 )
-# Asked by the playground page itself, from the browser. Cube keeps its own copy of the orders, with the dates of the
-# file: the tools of its model read the same rows (measures_engine on the file), not those moved to end yesterday.
-file_orders = orders_connection()
+# Asked by the playground page itself, from the browser. Cube keeps its own copy of the orders, docs/examples/data/
+# orders.csv with its dates: the tools of its model read the same rows (measures_engine on the file), not the generated ones.
+file_orders = file_orders_connection()
 cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
 
 # 2. Where results, saved artifacts and conversations are kept (stores.py): the results in memory, the artifacts and
 #    the conversations in a folder (FileSystemArtifactStore, FileSystemConversationStore of bi_components), in the
 #    memory of the instance on Cloud Run: one instance at most. The dashboards the model of the playground saves are
-#    kept apart: their queries go to the engines of the playground.
+#    kept apart: their queries go to the engines of the playground. Its stores start with the recorded conversations
+#    and their artifacts, the files of data/ (record.py writes them).
 results = MemoryResultStore()
 artifacts = artifact_store("artifacts")
-playground_artifacts = artifact_store("playground-artifacts")
-playground_conversations = conversation_store("playground-conversations")
+playground_artifacts = seeded_artifact_store("playground-artifacts")
+playground_conversations = seeded_conversation_store("playground-conversations")
 
 # 3. Who is looking, and their rights (identity.py). The demo has no sign-in.
 identity = DemoIdentity()
 
 # 4. What the model is told of the data: the same for the MCP tools and the playground
-first_day, last_day = (day.isoformat() for day in data_dates(orders))
-CONTEXT = (f"## The data\n\nThe sample orders of an online optician, one row per order, from {first_day} to {last_day}, in five "
-           f"countries. Today is {today().isoformat()}: the data end yesterday, {last_day}.")
-PLAYGROUND_CONTEXT = (f"{CONTEXT}\n\nWith Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates "
-                      f"are those of the file: from {cube.dates[0].isoformat()} to {cube.dates[1].isoformat()}. A <period-filter> of a live dashboard: "
-                      "presets and no default (the page opens on the last 26 weeks of the data).")
+CONTEXT, PLAYGROUND_CONTEXT = contexts(*data_dates(orders), cube.dates)
 
 # 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
 #    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.

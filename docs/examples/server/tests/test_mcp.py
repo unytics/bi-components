@@ -21,8 +21,8 @@ from bi_components.mcp import ToolLimits
 from bi_components.mcp_app import library_version
 from fastmcp import Client
 
-# Today, for the server: the orders end on 30 November 2026, so their dates are not moved and the figures below hold
-os.environ["DEMO_TODAY"] = "2026-12-01"
+# The server reads the orders generated up to yesterday (demo_data.py): the figures below are those of closed periods
+# of the past, which hold whatever the day
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import demo_data  # noqa: E402
 import server  # noqa: E402
@@ -108,21 +108,22 @@ def test_the_reference():
     assert 'table="q_...", with by and measure naming its columns' in text
     assert "- avg_order_value: Average order value, eur." in text
     assert "- orders: date, country, category, channel, customer_type, quantity, revenue, discount" in text
-    assert "Today is 2026-12-01: the data end yesterday, 2026-11-30." in text
+    yesterday = demo_data.yesterday()
+    assert f"Today is {yesterday + datetime.timedelta(days=1)}: the data end yesterday, {yesterday}." in text
     assert f"bi-components@{library_version()}/dist/bi-components.js" in text
     assert "save_artifact, with the same HTML" in text
 
 
-NOVEMBER = 58246.98   # the revenue of November 2026
+NOVEMBER = 83622.51   # the revenue of November 2026
 
 
 def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
     name, extract = query(measures=["revenue", "orders"], by=["country"], period=["2026-11-01", "2026-11-30"], sort="revenue desc")
     assert re.fullmatch(r"q_[0-9a-f]{8}", name)
     assert extract["row_count"] == 5
-    assert extract["rows"][0] == {"country": "France", "revenue": pytest.approx(19113.91), "orders": 74}
+    assert extract["rows"][0] == {"country": "France", "revenue": pytest.approx(29613.01), "orders": 110}
     # The totals of the selection, as the engine computes them: November 2026
-    assert extract["totals"]["revenue"] == pytest.approx(NOVEMBER) and extract["totals"]["orders"] == 210
+    assert extract["totals"]["revenue"] == pytest.approx(NOVEMBER) and extract["totals"]["orders"] == 301
     assert [column["name"] for column in extract["columns"]] == ["country", "revenue", "orders"]
     # The same question, the same name
     assert query(measures=["revenue", "orders"], period=["2026-11-01", "2026-11-30"], sort="revenue desc", by=["country"])[0] == name
@@ -167,7 +168,7 @@ def test_show_dashboard_writes_the_entries_of_the_results_it_cites_only():
     # The model reads a summary, not the data
     text = result.content[0].text
     assert "2 components" in text and countries in text and "removed" in text
-    assert "19113" not in text
+    assert "29613" not in text
 
 
 # The year before and the year after, by country: a result whose columns the model names with labels of its own
@@ -456,26 +457,18 @@ def test_the_api_of_the_artifacts_is_run_queries():
     assert client.post("/mcp/api/queries", json={"queries": "no"}).status_code == 400
 
 
-# --- the data, moved so that they end yesterday ---
+# --- the data, generated up to yesterday ---
 
-def test_the_data_end_yesterday_whatever_the_day():
-    file = demo_data.orders_connection()
-    for today, shift in [(datetime.date(2026, 12, 1), 0), (datetime.date(2027, 3, 1), 90), (datetime.date(2026, 11, 20), -11)]:
-        connection = demo_data.orders_connection(day=today)
-        first, last = demo_data.data_dates(connection)
-        assert last == today - datetime.timedelta(days=1)
-        assert first == datetime.date(2025, 6, 1) + datetime.timedelta(days=shift)
-        # The same rows, each a whole number of days later: the same figures by country, by channel, in total
-        for sql in ("select count(*), sum(revenue), sum(discount) from orders", "select country, channel, sum(revenue) from orders group by all order by all"):
-            assert connection.execute(sql).fetchall() == file.execute(sql).fetchall()
-        assert connection.execute("select count(*) from countries").fetchone()[0] == 5
-    # Without a day, the dates of the file (Cube's copy has them); the server of these tests did not move them
-    assert demo_data.data_dates(file) == (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30))
-    assert server.last_day == "2026-11-30"
+def test_the_data_end_yesterday():
+    first, last = demo_data.data_dates(server.orders)
+    assert (first, last) == (demo_data.START, demo_data.yesterday())
+    assert server.orders.execute("select count(*) from countries").fetchone()[0] == 5
+    # Cube's copy of the orders keeps the dates of the file
+    assert demo_data.data_dates(demo_data.file_orders_connection()) == (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30))
 
 
 def test_a_result_of_query_data_fits_in_a_result_of_show_dashboard():
     # Any one result fits under the cap, with room for its HTML
     assert ToolLimits().max_state_bytes < ToolLimits().max_shown
-    refused = call("query_data", {"sql": "select * from orders where date >= '2026-03-01'"})
+    refused = call("query_data", {"sql": "select * from orders where date between '2026-03-01' and '2026-10-31'"})
     assert refused.is_error and "more than 100,000 characters" in refused.content[0].text

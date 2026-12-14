@@ -1,20 +1,45 @@
-"""Recorded conversations shown by the playground.
+"""Records the conversations of the playground: writes data/conversations/ and data/artifacts/, which the playground
+reads when it starts (stores.py). Run it again after changing a conversation below, then commit what it writes:
 
-No language model runs behind the online playground: these exchanges are examples, recorded as a model writes them
+    python docs/examples/server/record.py      # at the root of the repository, after npm run build
+
+No language model runs behind the online playground: these exchanges are examples, written as a model writes them
 when it is given the system prompt (system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
-a text, and the calls of the tools it makes. The playground replays them through the same loop and the same tools as
-a connected model (agent.py): query_data reads the figures, show_dashboard writes them in each visual of the
-conversation, frozen, and save_artifact keeps the live dashboards of the panel. In the arguments, "$q1" is the name
-of the first result of query_data of the conversation and "$a1" the id of its first saved artifact, as the model reads
-them in the results of the tools.
+a text, and the calls of the tools it makes. This script runs them through the same loop and the same tools as a
+connected model (agent.py, `run_turn` and `recorded_model` of bi_components.agent), on the generated orders up to
+UNTIL (demo_data.py): query_data reads the figures, show_dashboard writes them in each visual of the conversation,
+frozen, and save_artifact keeps the live dashboards of the panel. In the arguments, "$q1" is the name of the first
+result of query_data of the conversation and "$a1" the id of its first saved artifact, as the model reads them in
+the results of the tools.
 
-The dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
-The figures in the texts are those the tools give on the sample orders (test_playground.py checks them), whatever
-the day: the server moves the dates of the orders so that they end yesterday (demo_data.py), so a text names no
-date and no figure of a period, only figures of the whole data.
+Every frozen figure is read on a closed period of the past (`period`, or dates in the SQL), never a preset nor the
+whole data: the rows of a past day never change (demo_data.py), so the same query gives the same answer on any later
+day (tests/test_recorded.py checks it, on the orders up to yesterday). The texts name their period. The live
+dashboards (save_artifact) keep their presets: they show the data of the day they are opened.
+
+The ids of the artifacts and the times are fixed (`recorded()`): run twice, the script writes the same files. The
+dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
 """
 
 from __future__ import annotations
+
+import asyncio
+import datetime
+import hashlib
+import shutil
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+# The last day of the orders the recordings read: their figures are those of closed periods before it
+UNTIL = datetime.date(2026, 12, 13)
+DATA = HERE / "data"
+# Who the recorded conversations were held by: their frozen figures are those this viewer read
+PROFILE = "global_hq"
 
 
 def user(text: str) -> dict:
@@ -43,7 +68,7 @@ OVERVIEW_FROZEN = """\
 <score-card table="$q1" measure="revenue"></score-card>
 <score-card table="$q1" measure="orders"></score-card>
 <score-card table="$q1" measure="avg_order_value"></score-card>
-<line-chart table="$q2" by="date" measure="revenue" title="Revenue by month" height="260px"></line-chart>
+<line-chart table="$q2" by="date" measure="revenue" title="Revenue by month, April 2025 to November 2026" height="260px"></line-chart>
 """
 
 DISCOUNTS_FROZEN = """\
@@ -463,12 +488,14 @@ select region, category, revenue from (
   select c.region, o.category, sum(o.revenue) as revenue,
     rank() over (partition by c.region order by sum(o.revenue) desc) as rank_in_region
   from orders o join countries c using (country)
+  where o.date between date '2026-01-01' and date '2026-11-30'
   group by 1, 2
 ) where rank_in_region = 1 order by revenue desc"""
 
 EXPLORE_PER_PERSON_SQL = """\
 select o.country, round(sum(o.revenue) / max(c.population_m)) as revenue_per_million
 from orders o join countries c using (country)
+where o.date between date '2026-01-01' and date '2026-11-30'
 group by 1 order by 2 desc"""
 EXPLORE_V2 = EXPLORE_HEAD + EXPLORE_WEEKLY + EXPLORE_RANKS
 
@@ -658,13 +685,15 @@ CONVERSATIONS = [
         "id": "sales-overview",
         "title": "Sales overview",
         "messages": [
-            user("How are our sales doing? Revenue, orders and average order value, with the monthly trend."),
+            user("How are our sales doing this year? Revenue, orders and average order value, with the monthly trend."),
             assistant(
                 step("", REFERENCE,
-                     call("query_data", measures=["revenue", "orders", "avg_order_value"]),
-                     call("query_data", measures=["revenue"], time="month")),
-                step("Over the eighteen months of data, revenue is €1,121,103 on 3,836 orders: an average order of €292. "
-                     "Month to month, revenue shows no clear trend.", call("show_dashboard", title="Sales overview", html=OVERVIEW_FROZEN)),
+                     call("query_data", measures=["revenue", "orders", "avg_order_value"], period=["2026-01-01", "2026-11-30"]),
+                     call("query_data", measures=["revenue"], time="month", period=["2025-04-01", "2026-11-30"])),
+                step("From January to November 2026, revenue is €655,396 on 2,259 orders: an average order of €290. "
+                     "Each year revenue climbs to its peak in November and December, with the Black Friday promotion, and "
+                     "falls back in January; August is quiet. September 2026 (€50,135) is below September 2025 (€51,678).",
+                     call("show_dashboard", title="Sales, January to November 2026", html=OVERVIEW_FROZEN)),
                 step(),
             ),
             user("Make it a dashboard I can explore: compared with last year, by channel and category."),
@@ -685,14 +714,15 @@ CONVERSATIONS = [
         "id": "discounts",
         "title": "Where do discounts go?",
         "messages": [
-            user("Where are we giving discounts? I want the discount rate by channel and by category."),
+            user("Where are we giving discounts this year? I want the discount rate by channel and by category."),
             assistant(
                 step("", REFERENCE,
-                     call("query_data", measures=["discount_rate", "revenue", "net_revenue"], by=["channel"], sort="discount_rate desc"),
-                     call("query_data", measures=["discount_rate"], by=["category"], sort="discount_rate desc")),
-                step("Discounts go to the Web (6.4% of its revenue, €22,199 granted) and the Marketplace (5.0%); the stores "
-                     "give none. By category the rate barely moves, from 2.4% (Accessories) to 2.6% (Glasses): the channel "
-                     "decides, not the product.", call("show_dashboard", title="Discounts", html=DISCOUNTS_FROZEN)),
+                     call("query_data", measures=["discount_rate", "revenue", "net_revenue"], by=["channel"], sort="discount_rate desc",
+                          period=["2026-01-01", "2026-11-30"]),
+                     call("query_data", measures=["discount_rate"], by=["category"], sort="discount_rate desc", period=["2026-01-01", "2026-11-30"])),
+                step("From January to November 2026, discounts go to the Web (5.8% of its revenue, €13,067 granted) and the "
+                     "Marketplace (5.0%); the stores give none. By category the rate barely moves, from 2.5% (Glasses) to 2.8% "
+                     "(Lenses): the channel decides, not the product.", call("show_dashboard", title="Discounts, January to November 2026", html=DISCOUNTS_FROZEN)),
                 step(),
             ),
             user("Make it a dashboard, with a switch to leave the discounted orders out."),
@@ -707,14 +737,16 @@ CONVERSATIONS = [
         "id": "unknown-measure",
         "title": "When the model invents a measure",
         "messages": [
-            user("Show me the profit margin by country next to revenue."),
+            user("Show me the profit margin by country next to revenue, for the third quarter of 2026."),
             assistant(
-                step("", REFERENCE, call("query_data", measures=["revenue", "profit_margin"], by=["country"])),
+                step("", REFERENCE, call("query_data", measures=["revenue", "profit_margin"], by=["country"], period=["2026-07-01", "2026-09-30"])),
                 step("There is no profit margin in your data: query_data refused the name rather than guess. The closest "
                      "measures are net revenue (after discounts) and the discount rate.",
-                     call("query_data", measures=["revenue", "net_revenue", "discount_rate"], by=["country"], sort="revenue desc")),
-                step("France leads with €417,943 of revenue, €407,004 after discounts; Belgium is last with €93,249. Discounts "
-                     "take between 2.3% (Spain) and 2.7% (Italy) of revenue in every country.", call("show_dashboard", title="Revenue and discounts by country", html=MARGIN_FROZEN)),
+                     call("query_data", measures=["revenue", "net_revenue", "discount_rate"], by=["country"], sort="revenue desc",
+                          period=["2026-07-01", "2026-09-30"])),
+                step("In the third quarter of 2026, France leads with €61,649 of revenue, €60,251 after discounts; Belgium is "
+                     "last with €16,205. Discounts take between 2.3% (France) and 3.2% (Germany) of revenue.",
+                     call("show_dashboard", title="Revenue and discounts by country, Q3 2026", html=MARGIN_FROZEN)),
                 step(),
             ),
         ],
@@ -779,13 +811,14 @@ CONVERSATIONS = [
         "title": "Exploration: SQL the model writes",
         "engine": "explore",  # the tools read the tables, and the page runs the views of the dashboard
         "messages": [
-            user("Which category leads in each region, and how much do we sell per person in each country?"),
+            user("Which category leads in each region this year, and how much do we sell per person in each country?"),
             assistant(
                 step("Regions and population are not measures: I read them with SQL on the orders and the countries.", REFERENCE,
                      call("query_data", sql=EXPLORE_LEADERS_SQL),
                      call("query_data", sql=EXPLORE_PER_PERSON_SQL)),
-                step("Glasses lead in all three regions: €292,023 in the North-West, €197,270 in the South and €149,647 in "
-                     "Central Europe. Per person, Belgium sells the most, €7,902 per million people, and Italy the least, €2,772.", call("show_dashboard", title="Regions and categories", html=EXPLORE_FROZEN)),
+                step("From January to November 2026, Glasses lead in all three regions: €167,975 in the North-West, €121,074 "
+                     "in the South and €84,505 in Central Europe. Per person, Belgium sells the most, €5,258 per million "
+                     "people, and Germany the least, €1,703.", call("show_dashboard", title="Regions and categories, January to November 2026", html=EXPLORE_FROZEN)),
                 step(),
             ),
             user("Make it a dashboard I can explore, with the weekly trend of each region smoothed over four weeks."),
@@ -901,3 +934,90 @@ CONVERSATIONS = [
         ],
     },
 ]
+
+
+# ==================================================================================================== Recording
+
+# The address of the MCP endpoint the recordings name (in what bi_components_reference answered): the online one
+PUBLIC_URL = "https://unytics.io/bi-components/examples/mcp-app/mcp"
+
+
+@contextmanager
+def recorded(start: str):
+    """Fixed times and ids while recording: the store and the tools read the time from a clock that starts at
+    `start` and moves one second each time it is read, and the id of the n-th artifact saved in a conversation is a
+    hash of the conversation and n. Returns the function that names the conversation being recorded."""
+    clock = {"time": datetime.datetime.fromisoformat(start.replace("Z", "+00:00")), "conversation": "", "artifacts": 0}
+
+    def now() -> str:
+        clock["time"] += datetime.timedelta(seconds=1)
+        return clock["time"].isoformat().replace("+00:00", "Z")
+
+    def new_id() -> str:
+        clock["artifacts"] += 1
+        return hashlib.sha256(f"{clock['conversation']}:{clock['artifacts']}".encode()).hexdigest()[:16]
+
+    def name(conversation_id: str) -> None:
+        clock.update(conversation=conversation_id, artifacts=0)
+
+    with mock.patch("bi_components.store.now", now), mock.patch("bi_components.mcp.now", now), mock.patch("bi_components.store.new_id", new_id):
+        yield name, now
+
+
+def record(agent, conversation: dict, now) -> "Conversation":
+    """A conversation, through the loop and the tools of a connected model (agent.py): its steps are those of a
+    recorded model. Its messages are what the page shows of each answer; its metadata keeps the history a model reads
+    to go on (`history`), and the engine; its artifacts, those save_artifact saved."""
+    from bi_components import Conversation
+    from bi_components.agent import recorded_model
+
+    written = Conversation(id=conversation["id"], title=conversation["title"], created_at=now(),
+                           metadata={key: value for key, value in conversation.items() if key not in ("id", "title", "messages")})
+    history: list[dict] = []
+    for message in conversation["messages"]:
+        if message["role"] == "user":
+            history.append({"role": "user", "content": message["text"]})
+            written.add_message({"role": "user", "text": message["text"]})
+            continue
+        answer = asyncio.run(agent.turn(recorded_model(message["steps"]), history, conversation.get("engine"), PROFILE))
+        history = answer["history"]
+        written.add_message({"role": "assistant", "parts": answer["parts"]})
+        for part in answer["parts"]:
+            if part["type"] == "artifact":
+                written.add_artifact(agent.artifacts.get(part["id"], part["version"]))
+    written.metadata["history"] = history
+    return written
+
+
+def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
+    """Writes the conversations and their artifacts in `out`/conversations and `out`/artifacts, with the layout of
+    FileSystemConversationStore and FileSystemArtifactStore, replacing what was there."""
+    from bi_components import FileSystemArtifactStore, FileSystemConversationStore
+
+    from agent import Agent
+    from demo_data import contexts, data_dates, file_orders_connection, orders_connection
+    from engines import Engines
+    from engines.cube import CubeFromThePage
+    from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
+    from identity import DemoIdentity
+
+    orders, file_orders = orders_connection(until), file_orders_connection()
+    engines = (Engines()
+               .add("measures", "File of measures", "", measures_engine(orders))
+               .add("explore", "Exploration (views)", "", DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
+    cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
+    for folder in ("conversations", "artifacts"):
+        shutil.rmtree(out / folder, ignore_errors=True)
+    artifacts, conversations = FileSystemArtifactStore(out / "artifacts"), FileSystemConversationStore(out / "conversations")
+    agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifacts, cube=cube, public_url=PUBLIC_URL,
+                  context=contexts(*data_dates(orders), cube.dates)[1])
+    with recorded(f"{until + datetime.timedelta(days=1)}T08:00:00Z") as (name, now):
+        # The first conversation of the list is the most recent: list() gives it first
+        for conversation in reversed(CONVERSATIONS):
+            name(conversation["id"])
+            conversations.save(record(agent, conversation, now))
+    print(f"{len(CONVERSATIONS)} conversations and {len(artifacts.list())} artifacts in {out}, on the orders up to {until}")
+
+
+if __name__ == "__main__":
+    main()

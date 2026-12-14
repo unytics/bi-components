@@ -5,12 +5,10 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
 SERVER = Path(__file__).resolve().parents[1]
-os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
 from fastapi.testclient import TestClient  # noqa: E402

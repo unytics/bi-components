@@ -19,7 +19,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent
-os.environ.setdefault("DEMO_TODAY", "2026-12-01")
 sys.path.insert(0, str(SERVER))
 
 import bi_components  # noqa: E402
@@ -31,13 +30,14 @@ from fastmcp import Client  # noqa: E402
 import agent as agent_module  # noqa: E402
 import playground  # noqa: E402
 import server  # noqa: E402
-from conversations import CONVERSATIONS, CUBE_V2  # noqa: E402
-from demo_data import data_dates, orders_connection  # noqa: E402
+import record  # noqa: E402
+from demo_data import data_dates, file_orders_connection, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
 from engines.cube import CubeFromThePage  # noqa: E402
 from engines.dbt_semantic_layer import dbt_semantic_layer_engine  # noqa: E402
 from engines.duckdb import NAMED_QUERIES, DuckDBEngine, measures_engine  # noqa: E402
 from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
+from record import CONVERSATIONS, CUBE_V2  # noqa: E402
 from identity import PROFILES  # noqa: E402
 from stores import artifact_store  # noqa: E402
 
@@ -239,7 +239,7 @@ class EngineTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.engine = measures_engine(orders_connection(ORDERS))
+        cls.engine = measures_engine(file_orders_connection(ORDERS))
 
     def test_dataset_and_dictionary(self):
         self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
@@ -363,8 +363,9 @@ class EngineTest(unittest.TestCase):
 
 
 class ConversationsTest(unittest.TestCase):
-    """The recorded conversations are what a model given system_prompt.md and the tools of the MCP server writes, and
-    the playground replays them through the same loop and the same tools (agent.py)."""
+    """The recorded conversations are what a model given system_prompt.md and the tools of the MCP server writes:
+    record.py ran them through the same loop and the same tools (agent.py), and the playground reads the files it
+    wrote (data/)."""
 
     NAMES = re.compile(r'\b(measure|measures|by|breakdown-by|dimension|sort-by|option)="([^"]*)"')
     INVENTED = {"profit_margin"}  # the conversation about a measure that does not exist
@@ -393,7 +394,7 @@ class ConversationsTest(unittest.TestCase):
                         self.assertEqual(message["steps"][-1]["calls"], [])  # the model answers, then stops
                         self.assertTrue(all(step["calls"] for step in message["steps"][:-1]))
 
-    def test_the_replay_calls_the_tools_and_shows_what_they_give(self):
+    def test_the_files_hold_what_the_tools_gave(self):
         for conversation in PAGE.recorded_conversations:
             with self.subTest(conversation=conversation["id"]):
                 parts = [part for message in conversation["messages"] if message["role"] == "assistant" for part in message["parts"]]
@@ -419,16 +420,49 @@ class ConversationsTest(unittest.TestCase):
         """Each figure the recorded model writes is one query_data gave it, rounded as written."""
         self.assert_figures_of_the_texts(PAGE)
 
-    def test_the_figures_of_the_texts_hold_whatever_the_day(self):
-        """The server moves the dates of the orders so that they end yesterday: a text names figures of the whole data,
-        which a day later are the same."""
-        orders = orders_connection(day=datetime.date(2027, 3, 17))
-        engines = (Engines().add("measures", "File of measures", "", measures_engine(orders))
-                   .add("explore", "Exploration (views)", "", DuckDBEngine(orders, MODEL, named_queries=NAMED_QUERIES, max_rows=10_000)))
-        moved = agent_module.Agent(engines=engines, identity=server.identity, artifacts=artifact_store("test-artifacts"), cube=server.cube, context="")
-        page = playground.Playground(engines=engines, identity=server.identity, agent=moved, cube=server.cube, last_day=data_dates(orders)[1])
+    def test_a_live_dashboard_opens_on_the_last_weeks_of_the_data(self):
+        orders = orders_connection(until=datetime.date(2027, 3, 16))
+        engines = Engines().add("measures", "File of measures", "", measures_engine(orders))
+        later = agent_module.Agent(engines=engines, identity=server.identity, artifacts=artifact_store("test-artifacts"), cube=server.cube, context="")
+        page = playground.Playground(engines=engines, identity=server.identity, agent=later, cube=server.cube, last_day=data_dates(orders)[1],
+                                     conversations=PAGE.conversations)
         self.assertEqual(page.config()["date_range"], ["2026-09-14", "2027-03-14"])  # 26 weeks, up to the last Sunday
-        self.assert_figures_of_the_texts(page)
+        # The recorded conversations do not change: their figures are those of closed periods (tests/test_recorded.py)
+        self.assertEqual(page.recorded_conversations, PAGE.recorded_conversations)
+
+    def test_every_frozen_figure_is_read_on_a_closed_period(self):
+        """A query of query_data names its period, [first day, last day] before record.UNTIL, or its SQL its dates:
+        never a preset, nor the whole data, whose figures would change with the days."""
+        dates = re.compile(r"between date '(\d{4}-\d{2}-\d{2})' and date '(\d{4}-\d{2}-\d{2})'")
+        for conversation_id, arguments in self.calls("query_data"):
+            with self.subTest(conversation=conversation_id, query=str(arguments)[:80]):
+                if "sql" in arguments:
+                    periods = dates.findall(arguments["sql"])
+                    self.assertTrue(periods)
+                else:
+                    periods = [tuple(arguments["period"])]
+                for first, last in periods:
+                    self.assertLessEqual(datetime.date.fromisoformat(first), datetime.date.fromisoformat(last))
+                    self.assertLess(datetime.date.fromisoformat(last), record.UNTIL)
+
+    def test_the_files_are_those_of_the_script(self):
+        """data/conversations holds the conversations of record.py, in its order (the most recent first), with its
+        questions, texts and calls: run record.py again after changing one."""
+        self.assertEqual([conversation["id"] for conversation in PAGE.recorded_conversations], [conversation["id"] for conversation in CONVERSATIONS])
+        for written, conversation in zip(PAGE.recorded_conversations, CONVERSATIONS):
+            with self.subTest(conversation=conversation["id"]):
+                self.assertEqual((written["title"], written.get("engine")), (conversation["title"], conversation.get("engine")))
+                expected, found = [], []
+                for message, shown in zip(conversation["messages"], written["messages"], strict=True):
+                    if message["role"] == "user":
+                        expected.append(message["text"])
+                        found.append(shown["text"])
+                        continue
+                    for step in message["steps"]:
+                        expected.extend([step["text"]] if step["text"] else [])
+                        expected.extend(call["name"] for call in step["calls"])
+                    found.extend(part["text"] if part["type"] == "text" else part["name"] for part in shown["parts"] if part["type"] in ("text", "tool"))
+                self.assertEqual(found, expected, "run python docs/examples/server/record.py")
 
     def assert_figures_of_the_texts(self, page):
         figures = re.compile(r"€([\d,]+)|(\d+\.\d)%")
@@ -584,7 +618,7 @@ class ApiTest(unittest.TestCase):
             self.skipTest('dbt-sl-sdk or MetricFlow is not installed: pip install "./python[metricflow,dbt]"')
 
         with mock.patch.dict(os.environ, {"DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}):
-            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(orders_connection(ORDERS))))
+            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(server.orders)))
         self.assertIsNone(why_not)
         with mock.patch.dict(server.engines.running, {"dbt_sl": dbt}):
             self.assert_same_answers("dbt_sl")
@@ -753,7 +787,7 @@ class ModelTest(unittest.TestCase):
 
     def connect(self, *steps) -> agent_module.Agent:
         self.calls = []
-        replay = agent_module.recorded_model(list(steps))
+        replay = bi_components.agent.recorded_model(list(steps))
 
         def fake(*, system, messages, tools):
             self.calls.append({"system": system, "messages": messages, "tools": tools})
@@ -958,9 +992,15 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(CLIENT.get("/api/artifacts/..%2Fx").status_code, 404)
 
     def test_the_recorded_conversations_are_kept_in_a_conversation_store(self):
-        """Replayed once, each recorded conversation is a Conversation of bi_components in the store of the page: its
-        messages, the history in its metadata, and the artifacts save_artifact saved in it."""
+        """Each recorded conversation is a Conversation of bi_components in the store of the page, copied from data/:
+        its messages, the history in its metadata, and the artifacts save_artifact saved in it, in the store of the
+        dashboards. What the server saves while it runs goes to its own folder, never to data/."""
         self.assertIsInstance(PAGE.conversations, FileSystemConversationStore)
+        self.assertNotEqual(PAGE.conversations.root.resolve(), (SERVER / "data" / "conversations").resolve())
+        self.assertNotEqual(PAGE.artifacts.root.resolve(), (SERVER / "data" / "artifacts").resolve())
+        summaries = PAGE.conversations.list()
+        self.assertEqual([summary.id for summary in summaries], [conversation["id"] for conversation in PAGE.recorded_conversations])
+        self.assertLessEqual({link["id"] for summary in summaries for link in summary.artifacts}, {summary.id for summary in PAGE.artifacts.list()})
         for shown in PAGE.recorded_conversations:
             with self.subTest(conversation=shown["id"]):
                 kept = PAGE.conversations.get(shown["id"])
@@ -1012,8 +1052,8 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(browser["date_range"], next(item for item in PAGE.config()["engines"] if item["id"] == "cube")["date_range"])
 
     def test_cube_keeps_the_dates_of_the_file(self):
-        """Cube serves its own copy of orders.csv, whose dates the server does not move: with Cube, the page opens on
-        the last weeks of the file, and query_data reads the rows of the file, as Cube would answer them."""
+        """Cube serves its own copy of orders.csv, with its dates: with Cube, the page opens on the last weeks of the
+        file, and query_data reads the rows of the file, as Cube would answer them, never the generated ones."""
         moved = playground.Playground(engines=server.engines, identity=server.identity, agent=server.agent, cube=server.cube,
                                       last_day=datetime.date(2027, 3, 16)).config()
         self.assertEqual(moved["date_range"], ["2026-09-14", "2027-03-14"])
@@ -1022,8 +1062,8 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(server.cube.dates, (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30)))
         self.assertIn("With Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates are those of the file: "
                       "from 2025-06-01 to 2026-11-30.", server.agent.reference("cube"))
-        # The tools of the model: the moved orders with the file of measures, the orders of the file with Cube
-        orders, file = orders_connection(day=datetime.date(2027, 3, 17)), orders_connection(ORDERS)
+        # The tools of the model: the generated orders with the file of measures, the orders of the file with Cube
+        orders, file = orders_connection(until=datetime.date(2027, 3, 16)), file_orders_connection(ORDERS)
         cube = CubeFromThePage(rows=measures_engine(file), dates=data_dates(file))
         moved = agent_module.Agent(engines=Engines().add("measures", "File of measures", "", measures_engine(orders)), identity=server.identity,
                                    artifacts=artifact_store("test-artifacts"), cube=cube, context="")
@@ -1039,7 +1079,7 @@ class CubeTest(unittest.TestCase):
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_an_artifact_with_cube_is_checked_against_cube(self):
         def save(engine_id, html):
-            agent = fake_agent(agent_module.recorded_model([{"calls": [{"name": "save_artifact", "arguments": {"title": "Weekdays", "html": html}}]}, {"text": ""}]), "Fake model")
+            agent = fake_agent(bi_components.agent.recorded_model([{"calls": [{"name": "save_artifact", "arguments": {"title": "Weekdays", "html": html}}]}, {"text": ""}]), "Fake model")
             answer = agent.ask("The same weekdays last year", engine_id=engine_id, profile="global_hq")
             return next(part for part in answer["parts"] if part["type"] == "tool")
 

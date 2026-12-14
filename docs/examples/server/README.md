@@ -12,7 +12,7 @@ A model that answers with figures and dashboards, with every query checked by yo
 
 ![The playground: a model calls the tools of an MCP server; frozen figures in the thread, live dashboards in a panel, every query answered by the server with the rights of the viewer](https://unytics.io/bi-components/assets/diagrams/playground.svg)
 
-1. The model of the playground calls the **same tools as a model in Claude**: `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the conversations are recorded (`conversations.py`) and replayed through the same tools when the server starts.
+1. The model of the playground calls the **same tools as a model in Claude**: `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer_queries` of the package: the same caps (2,000 rows and 256 KB per answer, 100 queries per batch), the same errors. Every query is rebuilt from known names and read with the rights of the viewer; an empty list of allowed values means "access denied".
 
@@ -40,8 +40,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
 | `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
 | `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
-| `STORE_DIR` | The folder of the stores (temporary). |
-| `DEMO_TODAY` | Today, `YYYY-MM-DD`, for the tests: the orders end the day before (`2026-12-01` leaves the dates of the file). The date of the server by default. |
+| `STORE_DIR` | The folder of the stores (temporary), where the recordings are copied at start. |
 
 </details>
 
@@ -54,14 +53,19 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
 | `stores.py` | Dashboards, conversations |
 | `identity.py` | The viewer profiles, the rights of an MCP session |
-| `agent.py`, `system_prompt.md`, `conversations.py` | The model, its prompt, the recordings; the loop is `run_turn` of `bi_components.agent` |
+| `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `run_turn` of `bi_components.agent` |
+| `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `demo_data.py` | The sample orders, their dates moved so that the last one is yesterday |
-| `tests/` | `pytest docs/examples/server`: no browser, no network, a fake model |
+| `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
+| `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |
 
-To keep only the MCP server, drop `playground.py`, `agent.py`, `conversations.py`, `system_prompt.md`, `static/playground_ui.*` and their lines in `server.py`.
+To keep only the MCP server, drop `playground.py`, `agent.py`, `record.py`, `data/`, `system_prompt.md`, `static/playground_ui.*` and their lines in `server.py`.
+
+## The data and the recordings
+
+`demo_data.py` generates the orders up to yesterday; past days never change. `record.py` writes the recordings (`data/`) with the real tools, each frozen figure on a closed period, checked by `tests/test_recorded.py` on today's data. Cube keeps `orders.csv`.
 
 ## Swap a piece
 
@@ -74,4 +78,4 @@ Write a class with the same methods, instantiate it in the block "Configuration"
 | Identity | `identity.py` | `rights(profile)`, `session_rights()`, `author()`, from your session or token |
 | Model | `BIC_MODEL=module:function` | `ask(*, system, messages, tools) -> {"text", "tool_calls"}` |
 
-The stores are in the instance, so the online service runs **one instance at most**. With stores that last (object storage, a database), it can run as many as you like: nothing else keeps state between two requests.
+The stores are in the instance, so the online service runs **one instance at most**. With stores that last (object storage, a database), it can run as many as you like.

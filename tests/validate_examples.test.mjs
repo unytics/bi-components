@@ -16,14 +16,16 @@ const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
 const NOT_DASHBOARDS = {
   // A server: it names <source-api> in a comment
   'docs/examples/server/server.py': true,
+  // The data of the server, and what the model is told of them: a sentence names <period-filter>
+  'docs/examples/server/demo_data.py': true,
   // Applications on A2UI, json-render and Markdoc: they name the tags in comments, and write them from the props or the text
   'docs/examples/generative-ui/a2ui.js': true,
   'docs/examples/generative-ui/json-render.js': true,
   'docs/examples/generative-ui/markdoc.js': true,
-  // The recorded conversations of the playground: their frozen visuals cite the results of query_data by their
-  // order ("$q1"), which the replay replaces with the names the tool gave. Their artifacts are checked by
+  // The script of the recorded conversations of the playground: their frozen visuals cite the results of query_data
+  // by their order ("$q1"), which record.py replaces with the names the tool gave. Their artifacts are checked by
   // docs/examples/server/tests/test_playground.py, and are cases of tests/fixtures/validate_dashboard.json.
-  'docs/examples/server/conversations.py': true,
+  'docs/examples/server/record.py': true,
   // The tests of the playground: they name tags in strings, to find them in its prompt and its interface
   'docs/examples/server/tests/test_playground.py': true,
   // The tests of the MCP server: they write dashboards that cite the results the server names (table="{name}"),

@@ -2,13 +2,13 @@
 
 One PNG file per chart, drawn by ECharts at twice the pixels: for a slide, a wiki or a message.
 
-[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
+[Open live](https://unytics.io/bi-components/examples/playground/?c=outputs-png) · [Server side: render.py](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) · [The dashboard](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) · [Every output](https://unytics.io/bi-components/examples/outputs/) · [Guide](https://unytics.io/bi-components/guides/outputs/)
 
 ## How it works
 
 `<output-png include="#countries">` writes `countries.png`, 1200 pixels wide, and its alternative text. Add a chart to `include`: one more file.
 
-The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-png`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_PNG` in `conversations.py`). Nothing is sent.
+The dashboard is a recorded conversation of the [playground](https://unytics.io/bi-components/examples/code/server/), `outputs-png`: the example server answers its queries on the sample orders, and the panel shows a tab per output, rendered from those answers with the code of `bi-components render`. Its **Code** tab shows the tags (`OUTPUTS_PNG` in `record.py`, recorded in `data/`). Nothing is sent.
 
 ## Render it on a server
 
@@ -32,5 +32,5 @@ npx bi-components render page.html --answers answers.json --out out/
 | File | Role |
 |---|---|
 | [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py) | The server side, in Python: plan, answer with DuckDB, render, write |
-| [`conversations.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/conversations.py) | The dashboard, `OUTPUTS_PNG`, as the playground saves it |
+| [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) | The dashboard, `OUTPUTS_PNG`, as the playground saves it |
 | [`server/`](https://unytics.io/bi-components/examples/code/server/) | The example server of the playground: its Host shows the tabs of the outputs |
