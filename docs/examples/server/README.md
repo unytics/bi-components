@@ -38,11 +38,10 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `CONTACT_URL`, `CONTACT_LABEL` | The contact button of that dialog (the issues of the repository by default). |
 | `DBT_SL_TOKEN`, `DBT_SL_ENVIRONMENT_ID`, `DBT_SL_HOST` | The dbt Semantic Layer of the playground (`DBT_SL_HOST` outside the US); shown disabled without them. |
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
-| `CORS_ORIGINS` | Pages of other origins allowed to call the API, e.g. `http://localhost:8000`. None by default. |
-| `DATA_DIR` | Where the example data is: `docs/examples/data` by default. |
-| `STORE_DIR` | The folder of the stores (temporary), where the recordings are copied at start. |
-| `BIC_DESTINATIONS` | Where **Send…** and the schedules may send, by name: `{"sales": {"kind": "slack", "url": "https://hooks.slack.com/services/…"}}`. The page gets the names only. None by default. |
-| `SCHEDULE_TOKEN` | The shared token of `POST api/run-schedules` (header `X-Schedule-Token`), for a scheduler such as Cloud Scheduler. Unset: the route refuses. |
+| `CORS_ORIGINS` | Other origins allowed to call the API, e.g. `http://localhost:8000`. |
+| `DATA_DIR` | The example data (`docs/examples/data`). |
+| `STORE_DIR` | The folder of the stores, where the recordings are copied at start. |
+| `BIC_DESTINATIONS`, `SCHEDULE_TOKEN` | Named webhooks (JSON); the token of `api/run-schedules` (`sending.py`). |
 
 </details>
 
@@ -59,24 +58,12 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
-| `sending.py` | **Send…** and **Schedule** of the playground: the library renders, this server sends (`api/send`, `api/run-schedules`) |
+| `sending.py` | **Send…** and **Schedule**: this server sends |
 | `demo_data.py` | The sample orders, generated from 2025-01-01 to yesterday |
 | `tests/` | `pytest docs/examples/server`: no browser, no network |
 | `Dockerfile` | The online server, deployed by `deploy-example-apps.yml` |
 
 To keep only the MCP server, drop `playground.py`, `agent.py`, `record.py`, `data/`, `system_prompt.md`, `static/playground_ui.*` and their lines in `server.py`.
-
-## Send and schedule
-
-BI Components renders and never sends: the page passes `send` to `embedDashboard`. **Send…** in a tab of the outputs gives the page the card as rendered; its dialog picks a destination of the server (`BIC_DESTINATIONS`) or takes a webhook address (the public demo), and `POST api/send` posts it (`sending.py`: `hooks.slack.com`, `*.logic.azure.com`, `chat.googleapis.com` only, a timeout of 10 s, the address never logged nor stored). Emails and files would need an email destination: none here.
-
-**Schedule**, in the header of the panel, keeps `{frequency, destination, profile, engine}` in the metadata of the artifact (`update_metadata`). A scheduler calls the server:
-
-```bash
-curl -X POST -H "X-Schedule-Token: $SCHEDULE_TOKEN" https://<server>/api/run-schedules
-```
-
-It renders each artifact that is due with `render_with_engine` (with the rights of the viewer who scheduled it; the renderer needs Node.js or a platform wheel of the package), posts its card to the destination, and writes `last_run` and `last_status` back. This example creates no scheduler.
 
 ## The data and the recordings
 

@@ -66,6 +66,16 @@ class FakeOpener:
         return FakeResponse(status, body)
 
 
+def has_renderer() -> bool:
+    from bi_components.outputs._api import RenderError, renderer_command
+
+    try:
+        renderer_command()
+        return True
+    except RenderError:
+        return False
+
+
 class WebhookTest(unittest.TestCase):
     def test_the_hosts_of_each_channel_and_nothing_else(self):
         self.assertEqual(check_webhook("slack", f"  {SLACK} "), SLACK)
@@ -257,7 +267,7 @@ class RunSchedulesRouteTest(unittest.TestCase):
             self.assertEqual(self.client.post("/api/run-schedules", headers={"X-Schedule-Token": "test-token"}).json(), {"runs": []})
         self.assertEqual(self.sent, [])
 
-    @unittest.skipUnless(os.environ.get("BIC_SKIP_RENDER") != "1", "renders with Node")
+    @unittest.skipUnless(has_renderer(), "needs the renderer of the package (Node.js and a build, or a platform wheel)")
     def test_run_schedules_renders_with_the_package_and_sends(self):
         self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", json={"frequency": "daily", "destination": "sales", "profile": "western_europe", "engine": "measures"})
         with mock.patch.dict(os.environ, {"SCHEDULE_TOKEN": "test-token"}):
