@@ -61,8 +61,6 @@ From Node, post `slack.json` the same way, with the `channel` added. `rights_of_
 
 Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-builder): the Slack tab of a page draws an approximate preview of the message; its **Code** view copies the blocks (or the whole message), and **Open in Block Kit Builder** opens the Builder with them already in (in the fragment of its address, as the links of Slack's documentation do). The [reference](../reference/outputs.md#limits) lists every limit, with its source.
 
-## Send a test from the preview
+## Send from the preview
 
-In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Slack preview opens a dialog: paste an incoming webhook, Send. To get one: at [api.slack.com/apps](https://api.slack.com/apps), an app (the one above, or **Create New App**, **From scratch**), **Incoming Webhooks**, turn it on, **Add New Webhook**, choose the channel, copy the URL (`https://hooks.slack.com/services/…`). The address is a secret: the page keeps it nowhere.
-
-A webhook may refuse a block a bot can post (the charts, the tables): the dialog then gives Slack's own error (`invalid_blocks`). Copy the blocks from Code and check them in the Block Kit Builder.
+BI Components renders and never sends. A Host that passes [`send`](../reference/embed-dashboard.md) to `embedDashboard` shows **Send…** next to Preview | Code: a click gives the Host the message as rendered, and the Host sends it its own way, to a destination it configured or one the viewer chooses. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), a dialog takes a destination of the server, or an incoming webhook (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), and the server posts the card; the address goes to the server for that send only. To send on a schedule, render on your server with [`render_with_engine`](../reference/python.md) and post the `payload` of the card.

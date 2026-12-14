@@ -18,7 +18,6 @@ import { isCondition, satisfies } from '../query_spec.js';
 import { CSV, PNG, XLSX, JSON_TYPE, EML, EXTENSIONS, fileName, pngBytes, sanitizeCsv, saveFile } from '../export.js';
 import { MAX_CELL_TEXT, MAX_COLUMNS, MAX_ROWS, toXlsx } from '../xlsx.js';
 import { toEml } from '../outputs/mime.js';
-import { WEBHOOK_KINDS, webhookAnswer, webhookMessage, webhookRequest, webhookUrl } from '../outputs/webhooks.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 import { LIBRARIES, LIBRARY_FILES } from '../libraries.js';
 import { msg } from '../i18n.js';
@@ -293,6 +292,7 @@ const REMOVED = {
   allowTableMode: 'table-mode queries reach resolveQuery (spec.mode === "table"): throw there to refuse them',
   tables: 'check the table and columns in resolveQuery, for instance with validateTableSpec(spec, tables) of bi-components-host.js',
   namedQueries: 'named queries reach resolveQuery as { mode: "named", name, filters, date_range }: build the query there, and throw for a name you do not know',
+  webhooks: 'the library no longer sends: pass send(output), a function of your page that sends the output the viewer chose (your own dialog, your destinations, your server)',
 };
 
 function refuseRemoved(options, where) {
@@ -357,27 +357,80 @@ export function sanitizeCopy(text) {
   return text;
 }
 
-// A test send of a card to a webhook (WEBHOOK_REQ, "Send a test" under a Teams, Slack or Google Chat preview of the
-// outputs). The library renders and never sends; a Host may, with `webhooks: true`: the viewer pastes the address of
-// a webhook of their own channel in the frame, and the Host posts the card there. A frame cannot prove that the viewer
-// clicked, and a dashboard could send what it wants where it wants: the Host sends only while its page has the
-// activation of a click (as for copies), to an address of the host of its channel only (src/outputs/webhooks.js:
-// hooks.slack.com, Power Automate or Logic Apps, chat.googleapis.com), a message of that channel's shape of 100 KB at
-// most, one every 2 seconds and 10 a minute. The address is a secret: never logged (onLog sees it hidden), never in an
-// event or an error, never kept. Off unless the Host asks.
-const WEBHOOK_INTERVAL_MS = 2000;
-const WEBHOOKS_PER_MINUTE = 10;
-const WEBHOOK_HIDDEN = '(the address of the webhook, hidden)';
+// Sending an output (SEND_REQ, "Send…" in a tab of the outputs). The library renders and never sends: a Host that
+// passes `send`, a function of its page, gets the output the viewer chose, rendered, and decides what to do with it
+// (a dialog of its own, its destinations, its server). A frame cannot prove that the viewer clicked: the Host calls
+// `send` only while its page has the activation of a click (as for copies), for an output of a known kind, checked as
+// a download is (a message: a JSON object of 100 KB at most; files: an email, an Excel file or PNG images, rebuilt by
+// the Host), one every 2 seconds and 10 a minute. Off unless the Host asks.
+const SEND_INTERVAL_MS = 2000;
+const SENDS_PER_MINUTE = 10;
+const MAX_SEND_MESSAGE = 100 * 1024;
+const MAX_SEND_FILES = 20;
+const SEND_MESSAGES = ['teams', 'slack', 'chat'];
+const SEND_FILES = { email: [EML], xlsx: [XLSX], png: [PNG] };
+const CHANNELS = { email: 'Email', teams: 'Teams', slack: 'Slack', chat: 'Google Chat', xlsx: 'Excel', png: 'PNG' };
 
-// `webhooks`: true (the three channels), false (the default), or a list of channels ['slack', 'teams', 'chat'].
-function checkWebhooksOption(options) {
-  const value = options?.webhooks;
-  if (value === undefined || typeof value === 'boolean') {
-    return;
+// A text on one line, without control characters, clipped
+const oneLine = (text, length) => text.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, length);
+
+// `send`: a function of the Host page, called with each output the viewer sends; or nothing.
+function checkSendOption(options) {
+  const value = options?.send;
+  if (value !== undefined && value !== null && value !== false && typeof value !== 'function') {
+    fail('send must be a function, called with the output the viewer sends: send({ kind, channel, name, message, files })');
   }
-  if (!Array.isArray(value) || !value.every((kind) => WEBHOOK_KINDS.includes(kind))) {
-    fail(`webhooks must be true, false or a list of channels among ${WEBHOOK_KINDS.join(', ')}`);
+}
+
+// The output a frame asks to send, rebuilt by the Host, or throws: { kind, channel, name, message } for a card (the
+// JSON object a channel takes), { kind, channel, name, subject?, files: [{ name, type, content: Uint8Array }] } for
+// the files (the .eml of an email, an Excel file, PNG images), each checked and written by the Host
+export async function sanitizeSend(request) {
+  if (!isObject(request) || !Object.hasOwn(CHANNELS, request.kind)) {
+    fail(`An output to send is one of ${Object.keys(CHANNELS).join(', ')}`);
   }
+  const { kind } = request;
+  const name = typeof request.name === 'string' ? oneLine(request.name, 100) || kind : kind;
+  if (SEND_MESSAGES.includes(kind)) {
+    if (typeof request.message !== 'string' || new TextEncoder().encode(request.message).length > MAX_SEND_MESSAGE) {
+      fail('A message to send is a JSON text of 100 KB at most');
+    }
+    let message;
+    try {
+      message = JSON.parse(request.message);
+    }
+    catch {
+      fail('A message to send is JSON');
+    }
+    if (!isObject(message)) {
+      fail('A message to send is a JSON object');
+    }
+    return { kind, channel: CHANNELS[kind], name, message };
+  }
+  if (!Array.isArray(request.files) || !request.files.length || request.files.length > MAX_SEND_FILES) {
+    fail(`An output to send has 1 to ${MAX_SEND_FILES} files`);
+  }
+  const files = [];
+  for (const file of request.files) {
+    const clean = sanitizeDownload(file);
+    if (!SEND_FILES[kind].includes(clean.type)) {
+      fail(`A file of the ${CHANNELS[kind]} output is ${SEND_FILES[kind].join(' or ')}`);
+    }
+    const content = clean.type === EML ? await emailBytes(clean.content) : clean.type === XLSX ? await toXlsx(JSON.parse(clean.content)) : pngBytes(clean.content);
+    files.push({ name: clean.name, type: clean.type, content });
+  }
+  const subject = kind === 'email' && typeof request.subject === 'string' ? oneLine(request.subject, 300) : undefined;
+  return { kind, channel: CHANNELS[kind], name, ...(subject !== undefined ? { subject } : {}), files };
+}
+
+// What the frame is told of a send: what `send` returned, { ok, message } (a short text, on one line), or nothing
+// (the Host showed its own answer, or the viewer cancelled)
+export function sendAnswer(value) {
+  if (!isObject(value) || typeof value.ok !== 'boolean') {
+    return {};
+  }
+  const message = typeof value.message === 'string' ? oneLine(value.message, 200) : '';
+  return { ok: value.ok, ...(message ? { message } : {}) };
 }
 
 // The height of the frame, asked by the dashboard (SIZE). A dashboard that grows without end would push the
@@ -768,13 +821,15 @@ export class HostBridge {
   // - clipboard: false to ignore the texts the dashboard asks to copy (COPY_REQ: Copy JSON under a card of the outputs,
   //   a JSON text of 1 MB at most, copied only right after a click of the viewer); true by default
   // - print: true to let `requestPrint()` ask the frame for a copy of itself (PRINT_REQ); false by default
-  // - webhooks: true to let the viewer send a test of a Teams, Slack or Google Chat card to the webhook of their channel
-  //   (WEBHOOK_REQ: "Send a test" under the preview), or a list of these channels; false by default. Sent by this page,
-  //   right after a click of the viewer, to the host of the channel only (src/outputs/webhooks.js)
+  // - send(output): a function of this page, to let the viewer send an output ("Send…" in the tabs of the outputs,
+  //   SEND_REQ): called right after a click of the viewer with the output rendered and checked, { kind, channel, name,
+  //   message } for a card (the JSON the channel takes), { kind, channel, name, subject, files } for an email, an
+  //   Excel file or PNG images (files: [{ name, type, content: Uint8Array }]). It sends as it likes (a dialog of its
+  //   own, its destinations, its server) and may return { ok, message }, which the button shows. The library never sends.
   // - autoHeight: true to set the height of the iframe to the height of the dashboard (SIZE), at most 5,000 px,
   //   or that bound in pixels (false: SIZE is ignored)
   // - onEvent(event): what happens, to log it (src/events.js): 'ready', 'first_figure', 'query', 'query_refused',
-  //   'runtime_error', 'download'. Plain objects, never a data row. `dashboardId` is copied into each event.
+  //   'runtime_error', 'download', 'send'. Plain objects, never a data row. `dashboardId` is copied into each event.
   // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
@@ -782,7 +837,7 @@ export class HostBridge {
     checkLinksOption(options);
     checkAutoHeightOption(options);
     checkClipboardOption(options);
-    checkWebhooksOption(options);
+    checkSendOption(options);
     Object.assign(this, { state: {}, target: globalThis.window, maxPendingQueries: 200 }, options);
     // The whole design relies on this attribute: scripts only. With allow-same-origin the dashboard
     // would run as the Host itself (cookies, storage, DOM); the other flags open ways out of the frame.
@@ -793,7 +848,7 @@ export class HostBridge {
     this.pendingQueries = 0;
     this.downloadTimes = [];  // when the last accepted downloads were, for the rate limit
     this.openedAt = -Infinity;  // when the last link was asked, for the rate limit
-    this.webhookTimes = [];  // when the last test sends were, for the rate limit
+    this.sendTimes = [];  // when the last sends were, for the rate limit
     this.printRequests = new Map();  // reqId -> { resolve, reject, timer }
     this.printSequence = 0;
     this.loadStarted();
@@ -836,7 +891,7 @@ export class HostBridge {
       ...(this.print === true ? { print: true } : {}),
       ...(this.acceptsLinks() ? { links: true } : {}),
       ...(this.acceptsCopies() ? { copy: true } : {}),
-      ...(this.webhookKinds().length ? { webhooks: this.webhookKinds() } : {}),
+      ...(this.acceptsSends() ? { send: true } : {}),
     };
     this.post({ type: 'STATE_SYNC', payload: Object.keys(capabilities).length ? { ...this.state, capabilities } : this.state });
   }
@@ -847,13 +902,9 @@ export class HostBridge {
     return this.clipboard !== false && typeof navigator?.clipboard?.writeText === 'function' && typeof navigator?.userActivation?.isActive === 'boolean';
   }
 
-  // The channels this Host sends a test to: a page that can fetch and tell whether the viewer just clicked
-  webhookKinds() {
-    const page = this.target;
-    if (!this.webhooks || typeof page?.fetch !== 'function' || typeof page?.navigator?.userActivation?.isActive !== 'boolean') {
-      return [];
-    }
-    return this.webhooks === true ? [...WEBHOOK_KINDS] : WEBHOOK_KINDS.filter((kind) => this.webhooks.includes(kind));
+  // A Host that sends: a function `send`, on a page that can tell whether the viewer just clicked
+  acceptsSends() {
+    return typeof this.send === 'function' && typeof this.target?.navigator?.userActivation?.isActive === 'boolean';
   }
 
   acceptsLinks() {
@@ -906,8 +957,7 @@ export class HostBridge {
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') {
       return false;
     }
-    // The address of a webhook is a secret: the log sees it hidden
-    this.onLog?.({ direction: 'in', message: message.type === 'WEBHOOK_REQ' ? { ...message, url: WEBHOOK_HIDDEN } : message });
+    this.onLog?.({ direction: 'in', message });
     switch (message.type) {
       case 'BRIDGE_READY':
         // A new dashboard document has loaded in the iframe. Answers to the queries of the previous
@@ -942,12 +992,12 @@ export class HostBridge {
         }
         await this.handleCopy(message);
         break;
-      case 'WEBHOOK_REQ':
-        // Without the `webhooks` option the message does not exist, as for any unknown type
-        if (!this.webhookKinds().length || typeof message.reqId !== 'string' || message.reqId.length > 50) {
+      case 'SEND_REQ':
+        // Without the `send` option the message does not exist, as for any unknown type
+        if (!this.acceptsSends() || typeof message.reqId !== 'string' || message.reqId.length > 50) {
           return false;
         }
-        await this.handleWebhook(message);
+        await this.handleSend(message);
         break;
       case 'PRINT_RES':
         // Only the answer to a request of the Host: the frame cannot start a print
@@ -1056,48 +1106,32 @@ export class HostBridge {
     this.post({ type: 'COPY_RES', reqId, ok });
   }
 
-  async handleWebhook({ reqId, kind, url, text }) {
-    let answer;
+  async handleSend({ reqId, output }) {
+    let answer = {};
+    let kind = null;
     try {
       // First, and whatever the request is worth: one every 2 seconds, ten a minute
       const now = Date.now();
-      this.webhookTimes = this.webhookTimes.filter((time) => now - time < 60000);
-      if (this.webhookTimes.length >= WEBHOOKS_PER_MINUTE || now - this.webhookTimes.at(-1) < WEBHOOK_INTERVAL_MS) {
-        fail('too many test sends (one every 2 seconds and ten a minute at most)');
+      this.sendTimes = this.sendTimes.filter((time) => now - time < 60000);
+      if (this.sendTimes.length >= SENDS_PER_MINUTE || now - this.sendTimes.at(-1) < SEND_INTERVAL_MS) {
+        fail('too many sends (one every 2 seconds and ten a minute at most)');
       }
-      this.webhookTimes.push(now);
-      if (!this.webhookKinds().includes(kind)) {
-        fail('not a channel this Host sends to');
-      }
-      // Never the address itself in an error: it is a secret
-      const address = webhookUrl(kind, url);
-      if (!address) {
-        fail(`not the address of a webhook of ${kind}`);
-      }
-      const message = webhookMessage(kind, text);
-      // The click of the viewer in the frame activated this page too; without it, nothing is sent
+      this.sendTimes.push(now);
+      // The click of the viewer in the frame activated this page too; without it, `send` is not called
       if (!this.target.navigator.userActivation.isActive) {
         fail('no click of the viewer just before');
       }
-      let response;
-      try {
-        response = await this.target.fetch(address.href, webhookRequest(kind, message));
-      }
-      catch {
-        // Sent, but no readable answer (the network, or an answer without CORS): the viewer checks the channel
-        answer = { ok: true, confirmed: false };
-      }
-      if (response) {
-        answer = await webhookAnswer(kind, response);
-      }
-      this.emit('webhook', { channel: kind, sent: answer.ok, confirmed: answer.confirmed === true, ...(answer.status ? { status: answer.status } : {}) });
+      const clean = await sanitizeSend(output);
+      kind = clean.kind;
+      answer = sendAnswer(await this.send(clean));
+      this.emit('send', { output_kind: kind, ...(answer.ok !== undefined ? { sent: answer.ok } : {}) });
     }
     catch (error) {
-      answer = { ok: false, error: clip(error?.message || error, 300) };
-      this.emit('webhook', { channel: WEBHOOK_KINDS.includes(kind) ? kind : null, sent: false, error: answer.error });
-      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected WEBHOOK_REQ: ${answer.error}` });
+      answer = { ok: false, message: clip(error?.message || error, 200) };
+      this.emit('send', { output_kind: kind, sent: false, error: answer.message });
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: `Rejected SEND_REQ: ${answer.message}` });
     }
-    this.post({ type: 'WEBHOOK_RES', reqId, ...answer });
+    this.post({ type: 'SEND_RES', reqId, ...answer });
   }
 
   async handleOpen({ url }) {
@@ -1335,7 +1369,7 @@ const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMetric',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
-  'downloads', 'print', 'autoHeight', 'links', 'clipboard', 'webhooks',
+  'downloads', 'print', 'autoHeight', 'links', 'clipboard', 'send',
   'onEvent', 'dashboardId',
 ];
 
@@ -1419,9 +1453,9 @@ export function embedDashboard(container, options = {}) {
       checkAutoHeightOption(rules);
       checkLinksOption(rules);
       checkClipboardOption(rules);
-      checkWebhooksOption(rules);
+      checkSendOption(rules);
       Object.assign(bridge, rules);
-      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules || 'webhooks' in rules) {
+      if ('downloads' in rules || 'print' in rules || 'links' in rules || 'clipboard' in rules || 'send' in rules) {
         bridge.setState();  // the frame learns whether its components may show their download button, its links, print, copy or send
       }
     },

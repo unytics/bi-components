@@ -166,9 +166,9 @@ class InterfaceTest(unittest.TestCase):
         for own in (".bic-chat-", ".pg-composer", "bi-artifact-panel {"):
             self.assertNotIn(own, css)  # the kit's
         self.assertNotIn("dashboard_css", ui)
-        # "Send a test" under a card: this page posts it to the webhook the viewer pastes (embedDashboard checks the host),
-        # and opens the guides that say how to get one
-        self.assertIn("webhooks: true,", ui)
+        # "Send…" in a tab of the outputs: the library gives this page the output, the page asks where, the server sends
+        self.assertIn("send: (output) => sendOutput(output),", ui)
+        self.assertNotIn("webhooks:", ui)
         self.assertIn('"https://unytics.io/bi-components/guides/"', ui)
         # One font, Inter, declared by chat.css (the page of a saved artifact links the same file): no font
         # of the playground's own

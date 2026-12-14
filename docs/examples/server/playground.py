@@ -33,6 +33,7 @@ from typing import Any
 from bi_components import Conversation, ConversationStore
 
 from bi_components.mcp import MODEL_TOOLS
+from sending import Destinations
 from stores import seeded_conversation_store
 
 HERE = Path(__file__).resolve().parent
@@ -118,7 +119,7 @@ class Playground:
     conversations (a ConversationStore of bi_components, which starts with the files of data/conversations)."""
 
     def __init__(self, *, engines: Any, identity: Any, agent: Any, last_day: datetime.date, cube: Any = None, server: str = "FastAPI",
-                 conversations: ConversationStore | None = None):
+                 conversations: ConversationStore | None = None, destinations: Any = None):
         self.engines = engines
         self.conversations = conversations if conversations is not None else seeded_conversation_store("playground-conversations")
         self.last_day = last_day
@@ -126,6 +127,7 @@ class Playground:
         self.agent = agent
         self.cube = cube
         self.server = server
+        self.destinations = destinations if destinations is not None else Destinations({})
 
     @cached_property
     def interface_js(self) -> str:
@@ -224,4 +226,6 @@ class Playground:
             "engines": self.engines.choices(cube),
             # The period a live dashboard opens on: the last 26 whole weeks of the data, which end yesterday
             "date_range": opening_range(self.last_day),
+            # Where "Send…" and the schedules may send: the names of the destinations of this server, never their address
+            "destinations": self.destinations.public(),
         }

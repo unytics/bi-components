@@ -195,48 +195,61 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 }
 
 // The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), with the library of the Python
-// package, which the server serves (static_dir()): "Send a test" under the Slack and Teams previews, the webhooks answered
-// here (no real one). The page posts the card, for the click; the frame sends nothing.
+// package, which the server serves (static_dir()): "Send…" in the Slack tab gives the page the card, the page asks where
+// in a dialog of its own and the server sends (api/send); the frame sends nothing. "Schedule" in the panel keeps a
+// schedule on the server (none here: no destination configured).
 if (API_URL && !SITE) {
-  await check('playground: Send a test posts the card of Slack and of Teams from the page, to their hosts only', async () => {
+  await check('playground: Send… hands the card to the page, whose dialog sends it through the server; Schedule', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    await page.goto(`${API_URL}/?c=outputs-slack`);
+    const frame = await dashboardFrame(page, 60000);
+    await frame.waitForFunction(() => typeof window.dashboard.sendOutput === 'function', null, { timeout: 30000 });
+    await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: 'Slack' }).first().click();
+    const panel = frame.locator('.bic-outputs-panel:not([hidden])');
+    await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
+    const button = panel.locator('.bic-outputs-head [data-action="send"]');
+    assert.equal(await button.textContent(), 'Send…');
+
+    // An address of another host: the server refuses it, the dialog says so and stays open
+    await button.click();
+    const dialog = page.locator('.pg-form');
+    await dialog.waitFor({ timeout: 10000 });
+    assert.equal(await dialog.locator('h2').textContent(), 'Send the Slack card');
+    await dialog.locator('input[name="url"]').fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
+    await dialog.locator('[data-send]').click();
+    await dialog.locator('.pg-result[data-level="error"]').waitFor({ timeout: 15000 });
+    assert.match(await dialog.locator('.pg-result').textContent(), /^✕ Not the address of a Slack webhook/);
+    await page.keyboard.press('Escape');
+    await panel.locator('.bic-outputs-send[data-level="error"]').waitFor({ timeout: 5000 });
+
+    // A Slack address: the page posts the card to the server, which answers (here, the test answers for it)
     const posted = [];
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
-    await page.route(/^https:\/\/(hooks\.slack\.com|[^/]+\.environment\.api\.powerplatform\.com|chat\.googleapis\.com)\//, (route) => {
-      const request = route.request();
-      if (request.method() === 'OPTIONS') {
-        return route.fulfill({ status: 204, headers: cors });
-      }
-      posted.push({ host: new URL(request.url()).hostname, body: request.postData(), fromPage: request.frame() === page.mainFrame() });
-      return route.fulfill({ status: request.url().includes('slack') ? 200 : 202, headers: cors, body: request.url().includes('slack') ? 'ok' : '' });
+    await page.route('**/api/send', (route) => {
+      posted.push(JSON.parse(route.request().postData()));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, message: 'Sent to Slack' }) });
     });
-    const addresses = {
-      slack: 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken',
-      teams: 'https://default0123456789abcdef0123456789ab.cd.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/0123456789abcdef0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=AbCdEf123',
-    };
-    for (const [kind, tab, said] of [['slack', 'Slack', '✓ Sent to Slack'], ['teams', 'Teams', '✓ Accepted by the Teams workflow: the card arrives in a moment']]) {
-      await page.goto(`${API_URL}/?c=outputs-${kind}`);
-      const frame = await dashboardFrame(page, 60000);
-      await frame.waitForFunction(() => Array.isArray(window.dashboard.webhooks), null, { timeout: 30000 });
-      await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: tab }).first().click();
-      const panel = frame.locator('.bic-outputs-panel:not([hidden])');
-      await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
-      await panel.locator('[data-action="send-test"]').click();
-      const dialog = panel.locator('dialog.bic-outputs-dialog');
-      await dialog.locator('input').fill(addresses[kind]);
-      await dialog.locator('[data-action="send"]').click();
-      await dialog.locator('.bic-outputs-result[data-level="ok"]').waitFor({ timeout: 15000 });
-      assert.equal(await dialog.locator('.bic-outputs-result').textContent(), said);
-      await page.keyboard.press('Escape');
-      // The status line says it once the dialog closed (the close event comes a moment after)
-      await panel.locator('.bic-outputs-status .bic-outputs-sent', { hasText: said }).waitFor({ timeout: 5000 });
-      assert.ok(!page.url().includes('TFAKE') && !page.url().includes('sig='));
-    }
-    assert.deepEqual(posted.map((one) => [one.host.split('.').slice(-3).join('.'), one.fromPage]), [['hooks.slack.com', true], ['api.powerplatform.com', true]]);
-    assert.equal(JSON.parse(posted[1].body).attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
-    assert.ok(Array.isArray(JSON.parse(new URLSearchParams(posted[0].body).get('payload')).blocks));
+    await page.waitForTimeout(2100);  // one send every 2 seconds
+    await button.click();
+    await dialog.locator('input[name="url"]').fill('https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken');
+    await dialog.locator('[data-send]').click();
+    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
+    assert.equal(await button.textContent(), '✓ Sent to Slack');
+    assert.equal(await dialog.count(), 0);
+    assert.deepEqual([posted.length, posted[0].kind, posted[0].url], [1, 'slack', 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken']);
+    assert.ok(Array.isArray(posted[0].message.blocks));
+    assert.ok(!page.url().includes('TFAKE'));
+
+    // Schedule, in the header of the panel: no destination on this server, so nothing to save but Off
+    await page.locator('[data-pg="schedule"]').click();
+    await dialog.waitFor({ timeout: 10000 });
+    assert.match(await dialog.locator('h2').textContent(), /^Schedule “/);
+    assert.equal(await dialog.locator('select[name="destination"]').isDisabled(), true);
+    await dialog.locator('select[name="frequency"]').selectOption('weekly');
+    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);
+    await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
+    assert.equal(await dialog.count(), 0);
     assert.deepEqual(page.problems, []);
     await page.close();
   });

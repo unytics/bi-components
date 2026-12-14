@@ -61,7 +61,7 @@ The Teams, Slack and Chat tabs open on **Preview**: an approximate mock-up of th
 | Slack | `{ "blocks": [...] }` | [Block Kit Builder](https://app.slack.com/block-kit-builder), opened with the blocks already in |
 | Chat | the `card` of `cardsV2` | [Card Builder](https://addons.gsuite.google.com/uikit/builder) |
 
-In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The Host opens the tool if its [`links`](../reference/embed-dashboard.md) allow it. In the playground, **Send a test** posts the card to a webhook you paste ([Slack](outputs-slack.md#send-a-test-from-the-preview)).
+In a sandboxed dashboard (the playground, `embedDashboard`), the Host copies for your click unless its [`clipboard`](../reference/embed-dashboard.md) is `false`; otherwise the JSON is selected, for Ctrl+C. The Host opens the tool if its [`links`](../reference/embed-dashboard.md) allow it. With the Host's [`send`](../reference/embed-dashboard.md), **Send…** gives the output to the Host, which sends it its own way; in the playground, to a webhook you paste ([Slack](outputs-slack.md#send-from-the-preview)).
 
 The order of the tabs: in a published dashboard, **Dashboard** comes first and opens. In a preview, `<meta name="bi-components-outputs" content="preview">` (or `embedDashboard({ outputs: 'preview' })`, as the playground does), the messages (email, Teams, Slack, Chat) come first in the order of the page, then Dashboard, then the files (Excel, PNG); the first tab opens.
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>The tabs of the outputs in a sandboxed dashboard: the Host saves the files (outputs_host.html?one=1, ?downloads=off, ?preview=1, ?cards=1, ?links=1, ?clipboard=off, ?webhooks=1)</title>
+  <title>The tabs of the outputs in a sandboxed dashboard: the Host saves the files (outputs_host.html?one=1, ?downloads=off, ?preview=1, ?cards=1, ?links=1, ?clipboard=off, ?send=1)</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; }
     #sandbox { height: 100vh; }
@@ -13,8 +13,8 @@
 
   <!-- The dashboard given to the frame: an email that attaches the Excel file, or one output only (?one=1); ?cards=1
        adds a card per channel and a store whose name is markup, ?preview=1 shows the tabs as a playground does, ?links=1
-       lets the Host open the official tools of the cards, ?clipboard=off keeps the Host from copying, ?webhooks=1 lets
-       the Host send a test of a card to a webhook (the test answers it: no real webhook) -->
+       lets the Host open the official tools of the cards, ?clipboard=off keeps the Host from copying, ?send=1 gives
+       the Host a function `send` that keeps what it gets (window.sent) and answers window.sendAnswer -->
   <template id="dashboard-template">
     <period-filter max="2026-12-01" default="last_month"></period-filter>
     <score-card id="revenue" title="Revenue" measure="revenue"></score-card>
@@ -46,6 +46,13 @@
         window.copied.push(text);
       };
     }
+    // What the Host's `send` got, its files as their name, type and size; it answers what the test sets
+    window.sent = [];
+    window.sendAnswer = (output) => ({ ok: true, message: `Sent to ${output.channel}` });
+    const sendOutput = async (output) => {
+      window.sent.push({ ...output, files: output.files?.map((file) => ({ name: file.name, type: file.type, size: file.content.length, head: Array.from(file.content.slice(0, 4)) })) });
+      return window.sendAnswer(output);
+    };
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html,
       resolveQuery: (query) => ({
@@ -56,7 +63,7 @@
       ...(params.get('downloads') === 'off' ? {} : { downloads: true }),
       ...(params.get('preview') ? { outputs: 'preview' } : {}),
       ...(params.get('clipboard') === 'off' ? { clipboard: false } : {}),
-      ...(params.get('webhooks') ? { webhooks: true } : {}),
+      ...(params.get('send') ? { send: sendOutput } : {}),
       ...(params.get('links') ? { links: (href) => { window.opened.push(href); return false; } } : {}),
     });
   </script>

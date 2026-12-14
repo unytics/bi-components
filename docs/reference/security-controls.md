@@ -169,7 +169,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-chat
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
 | Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`render_with_engine(rights=...)` applies `restrict_filters`, as for a viewer) |
-| Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. A test from the preview ([Send a test](#send-a-test)) takes an address the viewer pastes, for that send only |
+| Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. **Send…** in the preview ([Send an output](#send-an-output)) hands the output to your page, which sends it its own way |
 
 ### Copy the code of a card
 
@@ -180,17 +180,16 @@ A sandboxed frame may not write the clipboard. **Copy**, in the Code view of a c
 - answers `COPY_RES` with whether it copied, so the frame shows the JSON to copy by hand otherwise; what it refuses is reported to `onRuntimeError`;
 - listens to its own frame only, as for every message.
 
-### Send a test
+### Send an output
 
-The library renders and never sends. With `webhooks: true`, a Host lets the viewer test a card in their own channel: **Send a test** under a Teams, Slack or Google Chat preview opens a dialog, the viewer pastes the address of a webhook, and the frame sends a `WEBHOOK_REQ` message with the channel, the address and the message. The frame has no network: the Host posts it, and answers `WEBHOOK_RES`. Off by default; without the option the message is ignored like any unknown one, and no button shows. The threats are a dashboard that sends what it wants where it wants, with the network of your page, and the address leaking: whoever has it posts in the channel. So the Host:
+The library renders and never sends. With `send`, a function of your page, a Host lets the viewer send an output: **Send…** in a tab of the outputs makes the frame send a `SEND_REQ` message with the output as rendered, and the Host calls your function, then answers `SEND_RES` with what it returned (`{ ok, message }`). The frame has no network, and holds no address, token or recipient. Off by default; without the option the message is ignored like any unknown one, and no button shows. The threat is a dashboard that makes your page send what it wants, with your page's rights. So the Host:
 
-- sends only while its page has the activation of a click, as for copies: a script that sends the message on its own sends nothing;
-- sends only to the host of the channel, the address read as a URL: `https://hooks.slack.com/services/T…/B…/…`; a Power Automate workflow, `https://….environment.api.powerplatform.com/powerautomate/automations/direct/workflows/…/invoke?…&sig=…`, or `https://prod-….logic.azure.com/workflows/…`; `https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…`. No other host, port, user or fragment; the frame checks it too: its Send button stays disabled until the address is one of the channel;
-- sends only a message of the shape of the channel, 100 KB at most: a Workflows message holding an Adaptive Card, Slack `blocks`, Google Chat `cardsV2`;
-- sends without cookies, referrer or redirect, at most one every 2 seconds and ten a minute;
-- never puts the address in a log (`onLog` sees it hidden), an event (`webhook`: channel, sent, status), an error, the address of a page or any storage.
+- calls `send` only while its page has the activation of a click, as for copies: a script that sends the message on its own gets `no click of the viewer just before`, and your function is not called;
+- calls it only for a known kind, with what it checked and rebuilt itself: a card is a JSON object of 100 KB at most; an email, an Excel file or PNG images are rebuilt as for a [download](#downloads) (the `.eml` and the `.xlsx` written by the Host, the bytes of a PNG checked), 20 files at most;
+- calls it at most once every 2 seconds and ten times a minute, and reports what it refuses to `onRuntimeError` and the `send` event;
+- clips what your function returns to one line of 200 characters before the frame sees it.
 
-The three answer a browser: Slack's answer allows any origin, the message going as a form (`payload=`, no preflight); Power Automate and Google Chat answer the preflight of JSON. When an answer cannot be read, the frame says « Sent, check the channel ».
+Where the output goes is your function's decision: a dialog of your own, destinations your server keeps (their webhook addresses and tokens never reach the page), a check of who may send what. The playground's server posts a card to `hooks.slack.com`, `*.logic.azure.com` or `chat.googleapis.com` only, with a timeout, and never logs the address (`docs/examples/server/sending.py`).
 
 ## Links
 

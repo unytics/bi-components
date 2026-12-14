@@ -116,3 +116,25 @@
   .pg-modal[data-slot="how"] { align-items: flex-end; }
   .pg-modal[data-slot="how"] .pg-dialog { width: 100%; max-height: 85vh; overflow: auto; border-radius: 14px 14px 0 0; }
 }
+
+/* The dialogs of Send… (a tab of the outputs) and Schedule (the header of the panel): a few fields, the answer of the
+   server under them */
+.pg button.pg-primary { border: 0; background: var(--ink); color: var(--bg); cursor: pointer; }
+.pg button.pg-primary:hover { background: #2b2a27; }
+.pg button.pg-primary:disabled { opacity: .45; cursor: not-allowed; }
+.pg button.pg-secondary { background: none; color: var(--ink); cursor: pointer; }
+.pg-form .pg-choices { margin: 0 0 10px; padding: 0; border: 0; display: grid; gap: 8px; }
+.pg-form .pg-choices legend { padding: 0; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.pg-form .pg-choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pg-form .pg-choice:has(input:checked) { border-color: var(--ink); }
+.pg-form .pg-choice input { margin: 3px 0 0; accent-color: var(--ink); }
+.pg-form .pg-choice span { display: grid; gap: 2px; font-size: 14px; }
+.pg-form .pg-choice small { color: var(--muted); font-size: 12.5px; }
+.pg-form input[type="url"], .pg-form select { box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; }
+.pg-form input[type="url"][hidden] { display: none; }
+.pg-form input:focus-visible, .pg-form select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.pg-form .pg-field { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.pg-form .pg-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0 0 8px; }
+.pg-form .pg-result { font-size: 13.5px; margin: 8px 0 0; }
+.pg-form .pg-result:empty { display: none; }
+.pg-form .pg-result[data-level="error"] { color: #b42318; }

@@ -32,6 +32,6 @@ From Node, post `chat.json` the same way. Add `&messageReplyOption=REPLY_MESSAGE
 
 Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `chat.json`), and **Open in Card Builder** opens it. Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
 
-## Send a test from the preview
+## Send from the preview
 
-In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), or a Host with [`webhooks`](../reference/embed-dashboard.md), **Send a test** under the Chat preview opens a dialog: paste the webhook of a space, Send, and it posts `chat.json`. To get one, add a webhook to a space as in step 1 and copy its URL (`https://chat.googleapis.com/v1/spaces/…`). The page keeps the address nowhere.
+BI Components renders and never sends. A Host that passes [`send`](../reference/embed-dashboard.md) to `embedDashboard` shows **Send…** next to Preview | Code: a click gives the Host the message as rendered, and the Host sends it its own way, to a destination it configured or one the viewer chooses. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), a dialog takes a destination of the server, or the webhook of a space (step 1), and the server posts the card; the address goes to the server for that send only. To send on a schedule, render on your server with [`render_with_engine`](../reference/python.md) and post the `payload` of the card.

@@ -4,6 +4,12 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Removed: the library no longer sends (`webhooks` is now `send`)
+
+- **Breaking:** the `webhooks` option of `embedDashboard` and `HostBridge` (1.16.0) is removed, with **Send a test**, its webhook dialog, its list of hosts (`hooks.slack.com`, Power Automate and Logic Apps, `chat.googleapis.com`), the `WEBHOOK_REQ` message and `src/outputs/webhooks.js`: nothing in the library posts to a webhook any more. `embedDashboard({ webhooks: true })` now throws, and says to use `send`.
+  **From 1.16.0:** pass `send: (output) => …`, a function of your page. Each tab of the outputs shows **Send…** (next to Preview | Code for a card); a click gives your function the output as rendered and checked: `{ kind, channel, name, message }` for a Teams, Slack or Google Chat card (the JSON its webhook takes), `{ kind, channel, name, subject, files }` for an email, an Excel file or PNG images (the `.eml`, `.xlsx`, `.png` the Host writes, as bytes). Post it yourself, from your server with your destinations, and return `{ ok, message }` for the button to show. Called only right after a click, once every 2 seconds and ten a minute (`SEND_REQ` / `SEND_RES`, the `send` event). See [send](https://unytics.io/bi-components/reference/embed-dashboard/) and [its checks](https://unytics.io/bi-components/reference/security-controls/#send-an-output).
+- The playground implements `send`: a dialog of the page picks a destination of the server or takes a webhook address (the public demo), and its server posts the card (`POST api/send`: `hooks.slack.com`, `*.logic.azure.com` and `chat.googleapis.com` only, a timeout, the address never logged). **Schedule**, in the header of the panel, keeps a schedule in the metadata of an artifact (`update_metadata`), and `POST api/run-schedules`, for a scheduler, with a shared token (`SCHEDULE_TOKEN`), renders the artifacts that are due with `render_with_engine` and sends their card to destinations named on the server (`BIC_DESTINATIONS`). See `docs/examples/server/sending.py`.
+
 ### Added
 
 - `bi_components.static_dir()`: the folder of the JavaScript library the Python package carries, at exactly its version (`dist/` when the package is used from a clone, not built). Mount it in FastAPI, `app.mount("/bi", StaticFiles(directory=static_dir()))`, and pages load `/bi/bi-components.js` from your own origin. See [Serve the library from your server](https://unytics.io/bi-components/reference/python/#static-dir).

@@ -240,6 +240,7 @@ const dashboard = embedDashboard(element, {
 | `runtime_error` | A script of the dashboard failed | `message`, `line` |
 | `download` | The dashboard asked to save a file | `file_type`, `saved`, `error` when refused |
 | `print` | `print()` of the handle | `printed`, `error` when it failed |
+| `send` | **Send…** in a tab of the outputs (the `send` option) | `output_kind`, `sent` (what your function said, when it said it), `error` when refused |
 
 `first_figure` is measured on the Host, when the first answer is sent to the frame: drawing it takes a few milliseconds more. `dashboardId` changes with `dashboard.configure({ dashboardId })`, before `load`.
 

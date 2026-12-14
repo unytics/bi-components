@@ -5936,7 +5936,7 @@ const outputTab = async (frame, name) => {
 };
 // The parts of a tab, top to bottom: the preview first, then one line under it, the actions, the status, the details
 const layoutOf = (panel) => panel.evaluate((node) => [...node.children].map((child) => {
-  const name = [...child.classList].find((one) => /^bic-outputs-(views|mock|code|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
+  const name = [...child.classList].find((one) => /^bic-outputs-(head|views|mock|code|frame|preview|subject|xlsx|images|caption|row|status|errors|details|error)$/.test(one));
   return name ? name.replace('bic-outputs-', '') : child.localName;
 }));
 // A card: Preview | Code first, then the card (the Code view hidden after it)
@@ -6082,7 +6082,7 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
     panel = await outputTab(page, name);
     assert.match(String(await layoutOf(panel)), PREVIEW_FIRST);
     assert.equal(await panel.locator('.bic-outputs-caption').textContent(), 'Approximate preview · November 2026 (default selection)');
-    // The row: the official tool only here (no Host, so no Send a test); no Copy JSON, no download
+    // The row: the official tool only here (no Host, so no Send…); no Copy JSON, no download
     assert.deepEqual(await panel.locator('.bic-outputs-row > *').allTextContents(), [`Open in ${card.tool} ↗`]);
     assert.equal(await panel.locator('.bic-outputs-views [aria-pressed="true"]').textContent(), 'Preview');
     assert.equal(await panel.locator('.bic-outputs-code').isVisible(), false);
@@ -6367,124 +6367,90 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   await page.close();
 });
 
-// "Send a test" under a card (embedDashboard's `webhooks`, on in the playground): the viewer pastes the webhook of
-// their channel, the Host posts the card there for the click. No real webhook: the hosts of Slack, Power Automate and
-// Google Chat are answered here; the frame itself sends nothing, and the address goes in no address of a page
-await check('outputs · send a test to a webhook: the Host posts the card of each channel, for the click, to its host only', async () => {
-  const ADDRESSES = {
-    Slack: 'https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken',
-    Teams: 'https://default0123456789abcdef0123456789ab.cd.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/0123456789abcdef0123456789abcdef/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=AbCdEf123',
-    Chat: 'https://chat.googleapis.com/v1/spaces/AAAAexample/messages?key=AIzaExample&token=tok3n',
-  };
-  const posted = [];
+// "Send…" in each tab of the outputs (embedDashboard's `send`, on in the playground): the frame gives the Host the output
+// as rendered, for the click, and the Host's own function decides what to do with it; the library sends nothing
+await check('outputs · send: Send… gives the Host each output as rendered, for the click; the Host answers on the button', async () => {
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
-  let slackAnswer = { status: 200, body: 'ok' };
-  await page.route(/^https:\/\/(hooks\.slack\.com|[^/]+\.environment\.api\.powerplatform\.com|chat\.googleapis\.com)\//, (route) => {
-    const request = route.request();
-    if (request.method() === 'OPTIONS') {
-      return route.fulfill({ status: 204, headers: cors });
-    }
-    posted.push({ host: new URL(request.url()).hostname, type: request.headers()['content-type'], body: request.postData(), host_page: request.frame() === page.mainFrame() });
-    const host = new URL(request.url()).hostname;
-    if (host === 'hooks.slack.com') {
-      return route.fulfill({ status: slackAnswer.status, headers: cors, body: slackAnswer.body });
-    }
-    return route.fulfill({ status: host === 'chat.googleapis.com' ? 200 : 202, headers: { ...cors, 'content-type': 'application/json' }, body: '{}' });
-  });
-  await page.goto(`${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&webhooks=1&links=1`);
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.goto(`${url}/tests/e2e/pages/outputs_host.html?preview=1&cards=1&send=1&links=1`);
   const frame = await dashboardFrame(page);
   await settle(frame);
-  assert.deepEqual(await frame.evaluate(() => window.dashboard.webhooks), ['teams', 'slack', 'chat']);
-  const SAID = { Teams: '✓ Accepted by the Teams workflow: the card arrives in a moment', Slack: '✓ Sent to Slack', Chat: '✓ Sent to Google Chat' };
+  assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'function');
+  const shape = {
+    Teams: (message) => message.type === 'message' && message.attachments[0].contentType === 'application/vnd.microsoft.card.adaptive' && message.attachments[0].content.type === 'AdaptiveCard',
+    Slack: (message) => Array.isArray(message.blocks) && typeof message.text === 'string',
+    Chat: (message) => Array.isArray(message.cardsV2),
+  };
   for (const name of ['Teams', 'Slack', 'Chat']) {
-    step(`${name}: a dialog opens from the row of actions, Send waits for an address of the channel, the card is sent`);
+    step(`${name}: Send… next to Preview | Code, 30 px high; the Host gets the message of the channel`);
     const panel = await outputTab(frame, name);
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });
-    // Discreet: one button in the row, the card first; the dialog is closed, drawn nowhere
-    const toggle = panel.locator('[data-action="send-test"]');
-    assert.match(String(await layoutOf(panel)), /^views,mock,code,caption,row,status(,details)?$/);
-    // The row: Send a test, then the official tool; nothing else
-    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).map((label) => label.replace(/ ↗$/, '')), ['Send a test', `Open in ${{ Teams: 'Adaptive Cards Designer', Slack: 'Block Kit Builder', Chat: 'Card Builder' }[name]}`]);
-    await toggle.click();
-    const dialog = panel.locator('dialog.bic-outputs-dialog');
-    assert.equal(await dialog.evaluate((node) => node.open && node.matches(':modal')), true);
-    assert.equal(await dialog.locator('h2').textContent(), `Send a test to ${CHANNEL[name]}`);
-    assert.ok((await dialog.locator('.bic-outputs-steps li').count()) >= 2);
-    assert.match(await dialog.locator('.bic-outputs-secret').textContent(), /not stored, not logged/);
-    const input = dialog.locator('input');
-    assert.equal(await input.evaluate((node) => node === document.activeElement), true);
-    const send = dialog.locator('[data-action="send"]');
-    assert.equal(await send.isDisabled(), true);
-    await input.fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
-    assert.equal(await send.isDisabled(), true);
-    assert.equal(await input.getAttribute('aria-invalid'), 'true');
-    assert.match(await dialog.locator('.bic-outputs-hint').textContent(), new RegExp(`^Not a ${CHANNEL[name]} webhook address`));
-    const before = posted.length;
-    await page.waitForTimeout(2100);  // the Host sends one test every 2 seconds
-    await input.fill(ADDRESSES[name]);
-    assert.equal(await send.isDisabled(), false);
-    await send.click();
-    await dialog.locator('.bic-outputs-result[data-level="ok"]').waitFor({ timeout: 15000 });
-    assert.equal(await dialog.locator('.bic-outputs-result').textContent(), SAID[name]);
-    assert.equal(posted.length, before + 1);
-    const sent = posted.at(-1);
-    assert.ok(sent.host_page, 'sent by the Host page, never by the frame');
-    const message = name === 'Slack' ? JSON.parse(new URLSearchParams(sent.body).get('payload')) : JSON.parse(sent.body);
-    if (name === 'Slack') {
-      assert.equal(sent.type, 'application/x-www-form-urlencoded');
-      assert.ok(Array.isArray(message.blocks) && typeof message.text === 'string');
-    }
-    else if (name === 'Teams') {
-      assert.equal(message.type, 'message');
-      assert.equal(message.attachments[0].contentType, 'application/vnd.microsoft.card.adaptive');
-      assert.equal(message.attachments[0].content.type, 'AdaptiveCard');
-    }
-    else {
-      assert.match(sent.type, /^application\/json/);
-      assert.ok(Array.isArray(message.cardsV2));
-    }
+    assert.match(String(await layoutOf(panel)), /^head,mock,code,caption,row,status(,details)?$/);
+    const button = panel.locator('.bic-outputs-head [data-action="send"]');
+    assert.deepEqual(await panel.locator('.bic-outputs-head > *').evaluateAll((nodes) => nodes.map((node) => node.textContent)), ['PreviewCode', 'Send…']);
+    assert.deepEqual(await panel.evaluate((node) => [node.querySelector('.bic-outputs-views'), node.querySelector('.bic-outputs-send')].map((one) => Math.round(one.getBoundingClientRect().height))), [30, 30]);
+    // The row: the official tool only
+    assert.deepEqual((await panel.locator('.bic-outputs-row > *').allTextContents()).map((label) => label.replace(/ ↗$/, '')), [`Open in ${{ Teams: 'Adaptive Cards Designer', Slack: 'Block Kit Builder', Chat: 'Card Builder' }[name]}`]);
+    await page.waitForTimeout(2100);  // the Host takes one send every 2 seconds
+    await button.click();
+    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
+    assert.equal(await button.textContent(), `✓ Sent to ${CHANNEL[name]}`);
+    const sent = await page.evaluate(() => window.sent.at(-1));
+    assert.deepEqual([sent.kind, sent.channel], [name.toLowerCase(), CHANNEL[name]]);
+    assert.ok(shape[name](sent.message), JSON.stringify(sent.message).slice(0, 300));
     // The data stays text in what is sent too: the markup of the data travels as escaped text, nothing more
-    assert.match(JSON.stringify(message), /img src=x onerror/);
-    // The help: through the Host, to the guide of the channel
-    await dialog.locator('[data-action="webhook-help"]').click();
-    await page.waitForFunction((count) => window.opened.length === count, ['Teams', 'Slack', 'Chat'].indexOf(name) + 1);
-    // Escape closes it; the focus goes back to the button, and the status line says the result
-    await input.focus();
-    await page.keyboard.press('Escape');
-    assert.equal(await dialog.evaluate((node) => node.open), false);
-    assert.equal(await toggle.evaluate((node) => node === document.activeElement), true);
-    await panel.locator('.bic-outputs-status .bic-outputs-sent', { hasText: SAID[name] }).waitFor({ timeout: 5000 });
-    assert.match(await panel.locator('.bic-outputs-status').textContent(), / · ✓ /);
+    assert.match(JSON.stringify(sent.message), /img src=x onerror/);
+    // A few seconds later, the button says Send… again
+    await panel.locator('.bic-outputs-send:not([data-level])', { hasText: 'Send…' }).waitFor({ timeout: 8000 });
   }
-  assert.deepEqual(await page.evaluate(() => window.opened.map((href) => href.replace(/#.*/, ''))), ['outputs-teams', 'outputs-slack', 'outputs-google-chat'].map((guide) => `https://unytics.io/bi-components/guides/${guide}/`));
 
-  step('Slack refuses the blocks: its own words and what to do, in the dialog, prefilled; Cancel closes it');
-  slackAnswer = { status: 400, body: 'invalid_blocks' };
-  const panel = await outputTab(frame, 'Slack');
-  await panel.locator('[data-action="send-test"]').click();
-  const dialog = panel.locator('dialog.bic-outputs-dialog');
-  assert.equal(await dialog.locator('input').inputValue(), ADDRESSES.Slack);  // kept while the page is open
-  assert.equal(await dialog.locator('.bic-outputs-result').textContent(), '');
+  step('Email and Excel: Send… alone at the top; the Host gets the files it wrote itself (.eml, .xlsx)');
+  for (const [name, kind, file, type, head] of [['Email', 'email', 'email.eml', 'message/rfc822', null], ['Excel', 'xlsx', 'stores.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', [0x50, 0x4b, 3, 4]]]) {
+    const panel = await outputTab(frame, name);
+    await panel.locator('.bic-outputs-head [data-action="send"]').waitFor({ timeout: 60000 });
+    assert.equal(String(await layoutOf(panel)).split(',')[0], 'head');
+    await page.waitForTimeout(2100);
+    await panel.locator('.bic-outputs-head [data-action="send"]').click();
+    await panel.locator('.bic-outputs-send[data-level="ok"]').waitFor({ timeout: 15000 });
+    const sent = await page.evaluate(() => window.sent.at(-1));
+    assert.equal(sent.kind, kind);
+    assert.equal(sent.files.length, 1);
+    assert.deepEqual([sent.files[0].name, sent.files[0].type], [file, type]);
+    assert.ok(sent.files[0].size > 500);
+    if (head) {
+      assert.deepEqual(sent.files[0].head, head);
+    }
+    if (kind === 'email') {
+      assert.match(sent.subject, /^Stores · /);
+    }
+  }
+
+  step('the Host refuses: its words on the button, in red; it says nothing: the button is Send… again');
+  await page.evaluate(() => { window.sendAnswer = () => ({ ok: false, message: 'Refused by the test' }); });
+  let panel = await outputTab(frame, 'Slack');
   await page.waitForTimeout(2100);
-  await dialog.locator('[data-action="send"]').click();
-  await dialog.locator('.bic-outputs-result[data-level="error"]').waitFor({ timeout: 15000 });
-  assert.match(await dialog.locator('.bic-outputs-result').textContent(), /^✕ Slack refused the message: invalid_blocks \(HTTP 400\) An incoming webhook may not take every block .*copy the blocks from Code/);
-  await dialog.locator('[data-action="cancel"]').click();
-  assert.equal(await dialog.evaluate((node) => node.open), false);
-  await panel.locator('.bic-outputs-status .bic-outputs-sent[data-level="error"]', { hasText: 'Slack refused the message: invalid_blocks' }).waitFor({ timeout: 5000 });
+  await panel.locator('[data-action="send"]').click();
+  await panel.locator('.bic-outputs-send[data-level="error"]').waitFor({ timeout: 15000 });
+  assert.equal(await panel.locator('[data-action="send"]').textContent(), '✕ Refused by the test');
+  await page.evaluate(() => { window.sendAnswer = () => undefined; });
+  panel = await outputTab(frame, 'Teams');
+  await page.waitForTimeout(2100);
+  const count = await page.evaluate(() => window.sent.length);
+  await panel.locator('[data-action="send"]').click();
+  await page.waitForFunction((before) => window.sent.length === before + 1, count);
+  await panel.locator('.bic-outputs-send:not([aria-busy]):not([data-level])', { hasText: 'Send…' }).waitFor({ timeout: 5000 });
 
-  step('without a click, the Host sends nothing; the address is in no address of a page');
-  const count = posted.length;
-  await frame.evaluate((address) => setTimeout(() => window.dashboard.sendWebhook('slack', address, '{"blocks":[]}').then((answer) => { window.unasked = answer; }), 6000), ADDRESSES.Slack);
+  step('without a click, the Host does not call send; the page made no request of its own');
+  await page.waitForTimeout(2100);
+  const before = await page.evaluate(() => window.sent.length);
+  await frame.evaluate(() => setTimeout(() => window.dashboard.sendOutput({ kind: 'slack', name: 'slack', message: '{"blocks":[]}' }).then((answer) => { window.unasked = answer; }), 6000));
   await frame.waitForFunction(() => window.unasked !== undefined, null, { timeout: 15000 });
-  assert.deepEqual(await frame.evaluate(() => window.unasked), { ok: false, confirmed: false, error: 'no click of the viewer just before' });
-  assert.equal(posted.length, count);
-  for (const address of [page.url(), await frame.evaluate(() => location.href)]) {
-    assert.ok(!address.includes('TFAKE') && !address.includes('sig=') && !address.includes('tok3n'), address);
-  }
+  assert.deepEqual(await frame.evaluate(() => window.unasked), { ok: false, message: 'no click of the viewer just before' });
+  assert.equal(await page.evaluate(() => window.sent.length), before);
+  assert.deepEqual(requests.filter((address) => !address.startsWith(url) && !address.startsWith('data:') && !address.startsWith('blob:') && !address.startsWith('about:')), []);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
