@@ -36,7 +36,6 @@ from typing import Any, Callable
 from bi_components import MemoryResultStore
 from bi_components.agent import MAX_STEPS, checked_history, reply_of, run_turn, system_prompt  # noqa: F401 - reply_of: for the tests
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
-from fastmcp import Client
 
 from engines.cube import CubeForTheTools
 from tools import mcp_server
@@ -131,6 +130,9 @@ class Agent:
         """What bi_components_reference answers with the engine chosen: the tags, the names, the rules."""
         engine_id = self.engine_id(engine_id)
         if engine_id not in self._references:
+            # The client of FastMCP: imported when the Prompt view first asks, not when the server starts (most of a second)
+            from fastmcp import Client
+
             async def read() -> str:
                 async with Client(self.tools(engine_id)) as client:
                     result = await client.call_tool("bi_components_reference", {})

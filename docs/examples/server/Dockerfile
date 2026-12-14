@@ -48,17 +48,24 @@ COPY --from=build /repo/dist/ dist/
 COPY src/ src/
 COPY docs/examples/server/requirements.txt docs/examples/server/
 # BIC_RENDERER=bin: the package carries the renderer built above, as a platform wheel does (python/setup.py). Mounted
-# for this step only: the executable is in the image once, inside the package
+# for this step only. Building the package leaves two more copies of it (130 MB each) in python/: the one setup.py
+# puts in src/bi_components/_bin and the one of setuptools in build/. Removed in the same step, so no layer keeps them:
+# the executable is in the image once, in site-packages
 RUN --mount=type=bind,from=build,source=/repo/build/renderer,target=/app/build/renderer \
-    BIC_RENDERER=bin pip install --no-cache-dir -r docs/examples/server/requirements.txt
+    BIC_RENDERER=bin pip install --no-cache-dir -r docs/examples/server/requirements.txt \
+    && rm -rf python/build python/src/bi_components/_bin python/src/*.egg-info python/*.egg-info
 # Same layout as the repository: the code reads the example data relative to itself. The semantic manifest is what
 # `dbt parse` wrote for the dbt project of the examples: MetricFlow reads it, no dbt in the image
 COPY docs/examples/data/orders.csv docs/examples/data/
 COPY docs/examples/metricflow/semantic_manifest.json docs/examples/metricflow/semantic_manifest.json
 COPY docs/assets/bi_components_logo.svg docs/assets/bi_components_logo.svg
 COPY docs/examples/server/ docs/examples/server/
-# The interface of the playground is prepared here, not at start-up
-RUN cd docs/examples/server && python -c "import playground; print(len(playground.build_interface_js()), 'bytes of interface code')"
+# The interface of the playground is prepared here, not at start-up; so are the indexes of the recorded conversations
+# and artifacts, which a new instance copies instead of reading every file (stores.py), and the bytecode of the server
+# (PYTHONDONTWRITEBYTECODE: an instance would compile it again at each start)
+RUN cd docs/examples/server && python -c "import playground; print(len(playground.build_interface_js()), 'bytes of interface code')" \
+    && python -c "import stores; stores.rebuild_seed_indexes()" && chmod a+r data/*/.index.json \
+    && python -m compileall -q -x '/tests/' .
 # The renderer answers, without Node
 RUN python -c "from bi_components.outputs._api import renderer_command; import subprocess; print(subprocess.run([*renderer_command(), '--version'], check=True, capture_output=True, text=True).stdout.strip(), 'renders')"
 USER nobody

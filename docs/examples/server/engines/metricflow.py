@@ -6,10 +6,12 @@ semantic_manifest.json is what `dbt parse` writes: no dbt at run time. Delete th
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 from pathlib import Path
 from typing import Any
 
+from . import LazyEngine
 from .duckdb import NAMED_QUERIES
 
 SEMANTIC_MANIFEST = Path(__file__).resolve().parents[2] / "metricflow" / "semantic_manifest.json"
@@ -21,15 +23,17 @@ PARAMS = {
 
 
 def metricflow_engine(connection: Any, manifest: Path = SEMANTIC_MANIFEST) -> tuple[Any, str | None]:
-    """(the engine, None), or (None, None) when MetricFlow or the manifest is missing: then it is not offered."""
-    try:
+    """(the engine, None), or (None, None) when MetricFlow or the manifest is missing: then it is not offered.
+    MetricFlow takes about a second to import: the engine is built at its first query (LazyEngine)."""
+    if importlib.util.find_spec("metricflow") is None or not manifest.is_file():
+        return None, None
+
+    def build() -> Any:
         from bi_components.metricflow import metricflow_engine as engine
-    except ImportError:
-        return None, None
-    if not manifest.is_file():
-        return None, None
-    try:
-        return engine(manifest, connection, params=PARAMS, named_queries=NAMED_QUERIES), None
-    except Exception:  # noqa: BLE001 - another version of MetricFlow: the server runs without it
-        logging.getLogger("bi_components").exception("MetricFlow could not load the semantic manifest")
-        return None, None
+        try:
+            return engine(manifest, connection, params=PARAMS, named_queries=NAMED_QUERIES)
+        except Exception:  # another version of MetricFlow: the other engines answer
+            logging.getLogger("bi_components").exception("MetricFlow could not load the semantic manifest")
+            raise
+
+    return LazyEngine(build, "MetricFlow could not load the semantic manifest on this server"), None

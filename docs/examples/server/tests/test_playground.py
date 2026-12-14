@@ -11,6 +11,8 @@ import datetime
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -39,6 +41,7 @@ from engines.duckdb import NAMED_QUERIES, DuckDBEngine, measures_engine  # noqa:
 from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
 from record import CONVERSATIONS, CUBE_V2  # noqa: E402
 from identity import PROFILES  # noqa: E402
+import stores  # noqa: E402
 from stores import artifact_store  # noqa: E402
 
 ORDERS = playground.REPO_ROOT / "docs" / "examples" / "data" / "orders.csv"
@@ -828,6 +831,15 @@ class ModelTest(unittest.TestCase):
             self.assertEqual(agent_module.model_from_env(), (json.dumps, "json:dumps"))
             self.assertEqual(config(fake_agent(*agent_module.model_from_env()))["model"], "json:dumps")
 
+    def test_the_server_starts_without_what_it_may_never_use(self):
+        """A new instance answers sooner: the client of FastMCP (a model, the Prompt view), MetricFlow and the SDK of
+        dbt are imported at their first use, not when the server starts."""
+        environment = {key: value for key, value in os.environ.items() if key not in ("BIC_MODEL", "STORE_DIR")}
+        script = ("import sys, server; server.app; heavy = ['fastmcp.client', 'metricflow', 'dbtsl'];"
+                  "print([name for name in heavy if name in sys.modules])")
+        done = subprocess.run([sys.executable, "-c", script], cwd=SERVER, env=environment, capture_output=True, text=True, check=True)
+        self.assertEqual(done.stdout.strip().splitlines()[-1], "[]")
+
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_the_model_gets_the_tools_of_the_mcp_server(self):
         agent = self.connect({"text": "Hello."})
@@ -1029,6 +1041,27 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(kept.artifacts, saved)
                 for link in kept.artifacts:
                     self.assertIsNotNone(PAGE.artifacts.get(link["id"], link["version"]))
+
+    def test_a_new_instance_copies_the_index_of_the_recorded_files(self):
+        """A server starting on an empty folder copies the index of data/ and reads none of the files: that index lists
+        what the files hold, in the order the store would rebuild. A folder that already holds files is read again."""
+        for name, seeded, kind in (("artifacts", stores.seeded_artifact_store, bi_components.FileSystemArtifactStore),
+                                   ("conversations", stores.seeded_conversation_store, FileSystemConversationStore)):
+            with self.subTest(store=name), tempfile.TemporaryDirectory() as root, mock.patch.dict(os.environ, {"STORE_DIR": root}):
+                copied = seeded(f"fresh-{name}")
+                with mock.patch.object(kind, "rebuild_index") as rebuild:
+                    seeded(f"fresh-{name}-2")
+                rebuild.assert_not_called()
+                rebuilt = kind(Path(root) / "rebuilt")
+                for path in (SERVER / "data" / name).iterdir():
+                    if path.name != stores.INDEX:
+                        (shutil.copytree if path.is_dir() else shutil.copyfile)(path, rebuilt.root / path.name)
+                rebuilt.rebuild_index()
+                self.assertEqual([item.to_dict() for item in copied.list()], [item.to_dict() for item in rebuilt.list()])
+                # Files already in the folder (STORE_DIR that lasts): the index is read again from every file
+                (Path(root) / f"fresh-{name}" / stores.INDEX).write_text("{}", encoding="utf-8")
+                again = seeded(f"fresh-{name}")
+                self.assertEqual([item.to_dict() for item in again.list()], [item.to_dict() for item in rebuilt.list()])
 
 
 class CubeTest(unittest.TestCase):

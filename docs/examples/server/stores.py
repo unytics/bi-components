@@ -12,7 +12,8 @@ same for the results, with a subclass of `ResultStore`.
 
 The stores of the playground start with the recorded conversations and their artifacts: the files of data/, in the
 layout of the same classes (record.py writes them). They are copied into the folder of the store when the server
-starts, and replace the files of the same name; what is saved while it runs goes to that folder only.
+starts, and replace the files of the same name; what is saved while it runs goes to that folder only. Into an empty
+folder (a new instance), their index is copied too: the server reads none of the files to start.
 """
 
 from __future__ import annotations
@@ -43,26 +44,39 @@ def conversation_store(name: str) -> FileSystemConversationStore:
 
 
 SEED = Path(__file__).resolve().parent / "data"
+INDEX = ".index.json"   # the index of a folder of FileSystemArtifactStore or FileSystemConversationStore
 
 
-def _seeded(folder: Path, seed: Path) -> Path:
-    """`folder`, with the files of `seed` copied in (those of the same name replaced), but its index."""
-    shutil.copytree(seed, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".index.json"))
-    return folder
+def _seeded(folder: Path, seed: Path) -> bool:
+    """Copies the files of `seed` into `folder` (those of the same name replaced). True when the folder was empty: its
+    index is then the one of `seed`, up to date (record.py writes it, the image rebuilds it: Dockerfile), and nothing
+    is read again. Otherwise the index of `seed` is left out, and the store must read every file again."""
+    fresh = not any(folder.iterdir())
+    shutil.copytree(seed, folder, dirs_exist_ok=True, ignore=None if fresh else shutil.ignore_patterns(INDEX))
+    return fresh
 
 
 def seeded_artifact_store(name: str, seed: Path = SEED / "artifacts", limit: int = 500) -> FileSystemArtifactStore:
     """The store of `name`, with the artifacts of `seed` in it: the recorded ones, then those saved while the server runs."""
-    store = FileSystemArtifactStore(_seeded(store_folder(name), seed), limit=limit)
-    store.rebuild_index()
+    store = FileSystemArtifactStore(store_folder(name), limit=limit)
+    if not _seeded(store.root, seed):
+        store.rebuild_index()
     return store
 
 
 def seeded_conversation_store(name: str, seed: Path = SEED / "conversations") -> FileSystemConversationStore:
     """The store of `name`, with the conversations of `seed` in it."""
-    store = FileSystemConversationStore(_seeded(store_folder(name), seed))
-    store.rebuild_index()
+    store = FileSystemConversationStore(store_folder(name))
+    if not _seeded(store.root, seed):
+        store.rebuild_index()
     return store
+
+
+def rebuild_seed_indexes(seed: Path = SEED) -> None:
+    """Writes the index of each folder of `seed` again from its files: the Dockerfile runs it, so that a server
+    starting on an empty folder copies an index that matches the files, and reads none of them."""
+    FileSystemArtifactStore(seed / "artifacts").rebuild_index()
+    FileSystemConversationStore(seed / "conversations").rebuild_index()
 
 
 def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:

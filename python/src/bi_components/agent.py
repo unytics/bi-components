@@ -39,12 +39,15 @@ import inspect
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Literal, TypedDict, Union
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal, TypedDict, Union
 
 try:
-    from fastmcp import Client, FastMCP
+    from fastmcp import FastMCP
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.agent needs FastMCP: pip install "bi-components[mcp]"') from error
+
+if TYPE_CHECKING:
+    from fastmcp import Client
 
 from .state import without_state
 
@@ -192,6 +195,10 @@ async def run_turn(model: Model, messages: list[dict], tools: Any, *, system: st
     - `system`: what the model is told; the instructions of the server by default, when `tools` is the server
       (`system_prompt`);
     - `max_steps`: the calls of the model, at most, for this question."""
+    # The client of FastMCP (and of the MCP SDK) takes most of a second to import: here, at the first question, not
+    # when a server that may never ask a model imports this module
+    from fastmcp import Client
+
     if isinstance(tools, Client):
         return await _turn(model, list(messages), tools, system, max_steps, hidden)
     if not isinstance(tools, FastMCP):

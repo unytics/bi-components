@@ -153,7 +153,8 @@ jobs:
           # The secrets of each service, from Secret Manager, in one --update-secrets (none: no flag)
           server_secrets=$(printf '%s,%s' "$origin_auth" "$dbt_secret" | sed 's/^,//; s/,$//')
           deploy "$AI_SDK_SERVICE" ai-sdk 2 ${origin_auth:+--update-secrets "$origin_auth"}
-          deploy "$SERVER_SERVICE" server 1 \
+          # --cpu-boost: more CPU while an instance starts (no instance runs without visitors: a visitor waits for it)
+          deploy "$SERVER_SERVICE" server 1 --cpu-boost \
             --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
             ${server_secrets:+--update-secrets "$server_secrets"}
 

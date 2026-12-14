@@ -13,11 +13,15 @@ or wrap one of the package's, as duckdb.py does, and instantiate it in server.py
 - duckdb.py: the file of measures and the views of the dashboards, on DuckDB (the MCP tools, and the playground)
 - metricflow.py, dbt_semantic_layer.py: the semantic layer of dbt, local or hosted (the playground)
 - cube.py: Cube, which the playground page asks itself (this server only reads its data model)
+
+An engine whose library takes long to import (MetricFlow, the SDK of dbt) is given as `LazyEngine(build)`: offered at
+once, built at its first query, so the server starts without it.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import threading
+from typing import Any, Callable
 
 
 class Engines:
@@ -55,3 +59,38 @@ class Engines:
         cannot run here, disabled with the reason."""
         return ([{"id": engine_id, **self.names[engine_id]} for engine_id in self.running] + list(asked_by_the_page)
                 + [{"id": engine_id, **self.names[engine_id], "disabled": reason} for engine_id, reason in self.off.items()])
+
+
+class LazyEngine:
+    """The engine `build()` returns, built at its first use (a query, its capabilities, any attribute), once, then
+    kept: the server answers its first request before importing MetricFlow or the SDK of dbt. A build that fails raises
+    at each use, as a ValueError: the component that asked shows it, the other engines answer."""
+
+    def __init__(self, build: Callable[[], Any], why_not: str = "This engine could not be built on this server"):
+        self._build = build
+        self._why_not = why_not
+        self._engine: Any = None
+        self._lock = threading.Lock()
+
+    @property
+    def engine(self) -> Any:
+        if self._engine is None:
+            with self._lock:
+                if self._engine is None:
+                    try:
+                        self._engine = self._build()
+                    except Exception as error:  # noqa: BLE001 - logged where it is built; the page reads why
+                        raise ValueError(self._why_not) from error
+        return self._engine
+
+    def query(self, spec: Any, rights: Any) -> dict:
+        return self.engine.query(spec, rights)
+
+    @property
+    def capabilities(self) -> dict:
+        return self.engine.capabilities
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.engine, name)
