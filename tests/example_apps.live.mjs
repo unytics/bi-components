@@ -341,6 +341,47 @@ if (PLAYGROUND_URL) {
 }
 
 if (PLAYGROUND_URL) {
+  // « All time » with the comparison with last year: the engine reads the first and last days of the data, while the
+  // other components of the panel ask at the same time (one request each). It once failed (« Query failed »): the
+  // read was on the connection the threads of the server share.
+  await check('Playground: « All time » compared with last year, every component drawn, several times', async () => {
+    const page = await open(`${PLAYGROUND_URL.replace(/\/$/, '')}/?c=executive-report`);
+    const refused = [];
+    let pending = 0;
+    page.on('request', (request) => { pending += request.url().includes('/api/queries') ? 1 : 0; });
+    page.on('requestfailed', (request) => { pending -= request.url().includes('/api/queries') ? 1 : 0; });
+    page.on('response', async (response) => {
+      if (response.url().includes('/api/queries')) {
+        const body = await response.json().catch(() => ({}));
+        refused.push(...Object.values(body.answers || {}).filter((answer) => answer.error).map((answer) => answer.error));
+        pending -= 1;
+      }
+    });
+    const frame = await componentsOf(page, page.locator('bi-artifact-panel iframe').first());
+    const states = () => frame.evaluate(() => [...document.querySelectorAll('[data-state]')]
+      .filter((element) => element.tagName.includes('-') && !element.tagName.startsWith('SOURCE-') && element.checkVisibility())
+      .map((element) => `${element.tagName.toLowerCase()}:${element.dataset.state}`));
+    for (const preset of ['all', '90d', 'all', '365d', 'all']) {
+      await frame.locator('period-filter select').selectOption(preset);
+      // The queries of this period asked and answered, then every component drawn
+      await page.waitForTimeout(500);
+      for (const deadline = Date.now() + TIMEOUT; pending > 0 && Date.now() < deadline;) {
+        await page.waitForTimeout(100);
+      }
+      await frame.waitForFunction(() => ![...document.querySelectorAll('[data-state]')].some((element) => element.dataset.state === 'loading'), null, { timeout: TIMEOUT });
+      const drawn = await states();
+      assert.ok(drawn.length && drawn.every((state) => !state.endsWith(':error')), `${preset}: ${drawn.join(' ')}`);
+    }
+    assert.equal(await frame.evaluate(() => window.dashboard.filters.getDateRange()), null);
+    const card = await frame.evaluate(() => document.querySelector('score-card[compare]').shadowRoot.textContent);
+    assert.match(card, /%/, 'the score card shows its change on the year before');
+    assert.deepEqual(refused, []);
+    assert.deepEqual(page.problems, []);
+    await page.context().close();
+  });
+}
+
+if (PLAYGROUND_URL) {
   // The outputs render the default selection (default="last_month"); the dashboard behind its tab opens on it too,
   // not on a period of the playground: the same month, the same figure, « Last month » in the list
   await check('Playground: an output first (preview), then the Dashboard tab on the default period of the page, the same figure', async () => {

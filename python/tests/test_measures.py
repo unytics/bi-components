@@ -264,6 +264,34 @@ class EngineTest(unittest.TestCase):
         whole = self.rows(semantic(period_comparison_method="yoy"))  # no period: the whole data, its first and last days
         self.assertEqual(whole, [{"revenue": 1060.0, "revenue_prev": 400.0, "revenue_variation": 660 / 400}])
 
+    def test_a_comparison_without_a_period_on_a_shared_connection(self):
+        """« All time » compared with last year, as a server asks it: its first and last days are read on a cursor
+        of their own. On the connection itself, DuckDB refused the call while another thread queried ("connection is
+        busy"), and the page showed « Query failed »."""
+
+        class Busy:  # a connection another thread is using: only its cursors answer
+            def __init__(self, connection):
+                self.connection = connection
+
+            def cursor(self):
+                return self.connection.cursor()
+
+            def execute(self, *args, **kwargs):
+                raise duckdb.Error("connection is busy with another call")
+
+        self.engine.connection = Busy(self.connection)
+        self.assertEqual(self.rows(semantic(period_comparison_method="yoy")), [{"revenue": 1060.0, "revenue_prev": 400.0, "revenue_variation": 660 / 400}])
+        self.engine.connection = self.connection
+        from concurrent.futures import ThreadPoolExecutor
+
+        def ask(index):
+            spec = semantic(metrics=["revenue", "orders"], period_comparison_method="yoy", date_granularity="month" if index % 2 else None)
+            return self.engine.query(spec)["rows"][-1]["revenue"]
+
+        with ThreadPoolExecutor(8) as pool:
+            answers = list(pool.map(ask, range(200)))
+        self.assertEqual(set(answers[::2]), {1060.0})
+
     def test_values_of_a_dimension_and_the_total_row(self):
         self.assertEqual(self.rows({"mode": "semantic", "metrics": [], "dimensions": ["channel"]}), [{"channel": "Store"}, {"channel": "Web"}])
         self.assertEqual(self.rows({"mode": "semantic", "metrics": [], "dimensions": ["country"]}, {"country": ["Spain"]}), [{"country": "Spain"}])

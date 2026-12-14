@@ -537,6 +537,23 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(CLIENT.post("/api/queries", json={"profile": "global_hq", "queries": too_many}).status_code, 422)
         self.assertEqual(CLIENT.post("/api/queries", json={"queries": "select 1"}).status_code, 422)
 
+    def test_all_time_compared_with_last_year_while_other_queries_run(self):
+        """The page sends one request per component, answered side by side by the threads of the server: « All time »
+        with a comparison (the first and last days of the data read first) never fails on the shared connection."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        whole = {"mode": "semantic", "metrics": ["revenue", "orders", "avg_order_value", "discount_rate"], "period_comparison_method": "yoy"}
+        weekly = {"mode": "semantic", "metrics": ["revenue"], "date_granularity": "week", "period_comparison_method": "yoy"}
+        plain = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]}
+        asked = [{"whole": whole}, {"weekly": weekly}, {"plain": plain}] * 20
+        for engine in ("measures", "explore"):
+            with self.subTest(engine=engine), ThreadPoolExecutor(8) as pool:
+                answers = list(pool.map(lambda queries: answer_batch(queries, "global_hq", engine)[0], asked))
+                refused = [answer for batch in answers for answer in batch.values() if "error" in answer]
+                self.assertEqual(refused, [])
+                totals = {batch["whole"]["rows"][0]["revenue_prev"] for batch in answers if "whole" in batch}
+                self.assertEqual(len(totals), 1)
+
     def test_the_page_and_run_queries_share_one_function(self):
         with mock.patch.object(server, "answer_queries", wraps=answer_queries) as shared:
             answers, _ = answer_batch(self.BATCH, "global_hq")

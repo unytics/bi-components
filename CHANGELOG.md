@@ -33,6 +33,10 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - The playground is built on the chat kit and `bi_components.agent`: its interface keeps only what is its own (the sidebar and the recent conversations, the account menu, the recordings). It looks and answers as before.
 - The playground, the page of a saved artifact, the FastAPI, React, Vue and Svelte sandboxes and the Open WebUI example send one request per query (`httpResolver`), no longer a batch every 10 ms: each component draws as soon as its answer arrives. The servers are unchanged (`answer_batch` answers a list of one). `<source-api>` and Streamlit still batch.
 
+### Fixed
+
+- The measures engine of the Python package (`load_measures(...).duckdb(connection)`) reads the first and last days of the data, for a comparison without a period (« All time » compared with last year), on a cursor of its own, as its other queries. On the connection itself, DuckDB refused the call while another thread of the server queried it ("connection is busy"), and the components showed « Query failed »: since the pages send one request per query, the components of a page ask side by side.
+
 ## 1.16.0 (2026-12-13)
 
 Artifacts and conversations kept in Python, and Send a test of a card. One change a viewer sees: the Teams, Slack and Google Chat tabs no longer download JSON files nor have **Copy JSON** in their row of actions; the JSON is in their new Code view (see **Changed** below).

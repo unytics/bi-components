@@ -581,7 +581,9 @@ class DuckDBEngine:
         if spec["date_range"]:
             start, end = spec["date_range"]
         elif comparison:  # the comparison of the whole data: its first and last days
-            start, end = self.connection.execute(f"select min(cast({_quote(time_column)} as date)), max(cast({_quote(time_column)} as date)) from {model.source}").fetchone()
+            # On a cursor of its own, as the query below: the connection is shared by the threads of a server, and
+            # DuckDB refuses a second call on a connection that is busy ("All time" compared with last year).
+            start, end = self.connection.cursor().execute(f"select min(cast({_quote(time_column)} as date)), max(cast({_quote(time_column)} as date)) from {model.source}").fetchone()
         if start is not None:
             values["start"], values["end"] = start, end
 
