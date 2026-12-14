@@ -28,7 +28,7 @@ Written on 11 December 2026, from the documentation of each product, linked belo
 | [MotherDuck Dives](#motherduck-dives) | The MotherDuck MCP server | Access granted per Dive | People given access, in MCP Apps clients | In MotherDuck's clients |
 | [ChatGPT apps](#claude-and-chatgpt) | The server of the app | What that server decides | ChatGPT users of the app | No: the app's interface is for ChatGPT |
 | [Hex, Evidence, Lightdash, Rill](#bi-tools-in-the-conversation) | Their own platform, through MCP | Their platform's | People with an account on it | In their platform |
-| [nao](#nao) | Results the agent stored | The owner of the story | People of your company, in nao | In nao, Slack, PDF |
+| [nao](#nao) | Results the agent stored | The owner of the story; the viewer with Enterprise passthrough | People of your company, in nao | In nao, Slack, PDF |
 | **BI Components** | Your engine, asked again at each display | The person's, as your server identifies them | In Claude, your organization; saved, anyone your app signs in | Yes: Claude and your app, ChatGPT not yet tested |
 
 </div>
@@ -63,28 +63,32 @@ Choose them when your company has adopted the platform: the conversation is one 
 
 ## nao { #nao }
 
-[nao](https://getnao.io) is an open-source analytics agent. People ask about the data of their company in a chat, in Slack or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.
+[nao](https://getnao.io) is an open-source analytics agent for your company. People ask about the data in a chat, in Slack, in Teams or in Claude, and an agent answers with figures, charts and "stories", its dashboards. It calls itself an agentic BI builder. A data team sets it up: the agent, the context it reads (your tables, your dbt project, your rules), the bots, the sharing, and tests that tell you whether the agent is right.
 
-Written in December 2026, from the source of nao 0.4.11 and [its documentation](https://docs.getnao.io). nao releases several times a week.
+nao is one application, not a library. Its packages (a Fastify backend, a React frontend) are private, not on npm. On PyPI, `nao-core` is a command line (`init`, `sync`, `chat`, `test`, `deploy`) that runs the same backend. To use any part, you deploy a nao instance: its database, its users, its projects. Its MCP server is part of that backend, for users of a nao project. Its embed links (a story, a chart, a map) are signed links to the instance, valid 7 days. There is no component to put in your own app.
+
+Written in December 2026, from the source of nao (commit `884cafe`), `nao-core` 0.4.12 and [its documentation](https://docs.getnao.io). nao releases several times a week.
 
 <div class="compare" markdown>
 
 | | Choose nao | Choose BI Components |
 |---|---|---|
-| You want | An analytics agent, ready to use | One server that answers your assistants and your app |
+| You want | An analytics agent for your company, ready to use | Bricks for your own product or agent |
 | Who reads the dashboards | The people of your company, in nao | Anyone your app signs in, and your people in Claude |
-| The agent | nao's, on the model of your choice | Claude, ChatGPT, or the model of your app |
-| A dashboard is | Markdown with tags that name stored query results | HTML tags that each ask a question |
-| Who runs the queries | nao's server, on your warehouse, as the owner of the story | Your server, as the viewer |
-| Price | Open source; Cloud $50 per user and month, free up to 3 | Free |
+| The agent | nao's, on the model of your choice | Claude, ChatGPT, or yours, with `run_turn` |
+| A dashboard is | Markdown with tags that name stored query results, or a React app the agent writes | HTML tags that each ask a question |
+| Engines | Many warehouses; dbt MetricFlow as semantic layer | Any engine, Cube and the dbt Semantic Layer included |
+| Who runs the queries | nao's server, as the owner of the story; as the viewer with Enterprise passthrough | Your server, as the viewer |
+| Outputs | PNG, PDF, HTML, CSV, Excel, e-mails, Slack | E-mail, Teams, Slack, Google Chat, Excel, PNG |
+| Price | Apache 2.0, with Enterprise files (SSO, row-level security, passthrough, white label) under a commercial licence; Cloud $50 per user and month, free up to 3 | Free |
 
 </div>
 
 A nao tag draws a result that exists: the agent ran SQL first and names the result (`query_f0ac20cd`). A live BI Components tag asks a question, answered when the dashboard is displayed: it holds no data, so it can be shown to anyone, later, with other filters. Both projects sandbox what the model writes the same way (`<iframe sandbox="allow-scripts">`, `connect-src 'none'`, data through messages); a nao app can send SQL, a BI Components dashboard only a description of a query, [checked by the page](../reference/security-controls.md#what-the-browser-checks-a-first-line) and by your server.
 
-**Where nao wins.** Everything around the agent: the context layer as files in Git, `nao test` to score the agent on your key questions, Slack, Teams and Claude, scheduled e-mails, slides and PDFs, maps, snapshots of a dashboard.
+**Where nao wins.** It is a product, ready for your company. Everything around the agent: the context layer as files in Git, that any agent can read; `nao test` to score the agent on your key questions; bots in Slack and Teams; scheduled stories and automations to e-mail and Slack; PDFs and slides; maps.
 
-**Where BI Components wins.** Its dashboards live in your product, for your users, with your sign-in. The model writes no SQL statement unless your server allows it. Every display asks again, as the reader.
+**Where BI Components wins.** It is bricks, for your product. Its dashboards live in your app, for your users, with your sign-in. Every display asks your engine again, as the reader, with no Enterprise licence. The model writes no SQL statement unless your server allows it. The [Python package](../reference/python.md) brings the MCP server, the [agent loop](../reference/python.md#agent), the [stores](../reference/python.md#store) and the [outputs](../reference/python.md#outputs), Teams and Google Chat cards included.
 
 ## When to use which
 

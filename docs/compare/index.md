@@ -37,7 +37,7 @@ Many products below are better choices when what you need is a whole product. So
 | [Claude and ChatGPT](assistants.md#claude-and-chatgpt), Claude Data | Everyone has an account, and the dashboards stay in the assistant | The same dashboards in Claude, ChatGPT and your app, kept in your platform |
 | [MotherDuck Dives](assistants.md#motherduck-dives) | Your data is in MotherDuck | Your engine is yours, and the dashboard lives in your app |
 | [Hex, Evidence, Lightdash, Rill in Claude](assistants.md#bi-tools-in-the-conversation) | Your company works in that platform | The dashboard belongs to your own app |
-| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | The same dashboards in your assistants and in your product |
+| [nao](assistants.md#nao) | An analytics agent for your company, ready to use, tested on your questions | Bricks for your own product or agent: the same dashboards in your assistants and in your app |
 | [Open Data Analytics](https://opendata.unytics.io) | Public data: a connector for Claude and a gallery of reviewed dashboards | It is BI Components: the same path, on your data |
 | [A2UI, json-render, CopilotKit, the AI SDK](generative-ui.md) | Your agent shows forms, cards, confirmations | Your agent shows figures: use the BI Components catalog inside them |
 | [Markdoc](generative-ui.md#markdoc) | Your site or your model writes Markdoc | Add `bi-components/markdoc`: the same tags, checked |
