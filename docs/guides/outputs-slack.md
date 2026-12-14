@@ -1,55 +1,78 @@
-# Slack: post an output with a bot
+# Slack: post an output with a webhook or a bot
 
-`<output-slack>` writes `slack.json`: `{ text, blocks }`, a message in Block Kit. The key figures are fields, the charts are drawn by Slack (`data_visualization`), the tables are `table` blocks. No image: nothing to upload, nothing to host. Your server posts it with the token of a Slack app, its bot.
+`<output-slack>` writes `slack.json`: `{ text, blocks }`, a message in Block Kit. The key figures are fields, the charts are drawn by Slack (`data_visualization`), the tables are `table` blocks. No image: nothing to upload, nothing to host. Your server posts it, with a webhook or a bot.
 
 !!! warning "Charts are experimental"
     The `data_visualization` blocks follow the documentation of Slack; their rendering in the desktop and mobile apps is not verified yet. Each chart has a text fallback in `text`, the notification. The validator says so on each `<output-slack>` with a chart (`output-experimental`).
 
-## 1. Create the app
+## Two ways to deliver it
 
-At [api.slack.com/apps](https://api.slack.com/apps), **Create New App**, **From a manifest**, choose the workspace, paste:
+The message is the same; only the way it travels changes. `bi_components.channels` has both ([reference](../reference/python.md#channels)).
+
+| | Webhook | Bot |
+|---|---|---|
+| Where | The one channel it was made for | Any channel the bot was invited to, and threads |
+| Setup | A few clicks | An app to install, a token |
+| Files (PNG, Excel) | No | Uploaded with the message |
+| Best for | One report to one channel | Many channels, files, a company-wide setup |
+
+## The quick way: a webhook
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), **Create New App**, **From scratch**, a name, your workspace.
+2. **Incoming Webhooks**, turn it on, **Add New Webhook to Workspace**, choose the channel, **Allow**.
+3. Copy the URL (`https://hooks.slack.com/services/…`) into the secrets of your server (an environment variable, a secret manager). Whoever has it posts in the channel: never in a page, a repository or a prompt.
+
+```python
+import os
+from bi_components.channels import SlackWebhook
+from bi_components.outputs import render_with_engine
+
+result = render_with_engine(html, engine, "slack", rights=rights_of_the_channel)
+print(SlackWebhook(os.environ["SLACK_WEBHOOK_URL"]).send(result.slack))   # SendResult(ok=True, message='Sent to Slack')
+```
+
+`rights_of_the_channel` is what everyone in the channel may see: a channel is an audience, as a viewer is.
+
+## A bot
+
+**1. Create the app.** At [api.slack.com/apps](https://api.slack.com/apps), **Create New App**, **From a manifest**, choose the workspace, paste:
 
 ```yaml
 display_information:
   name: Sales reports
-  description: Posts the dashboards of BI Components
 features:
   bot_user:
     display_name: Sales reports
-    always_online: false
 oauth_config:
   scopes:
     bot:
       - chat:write          # post in the channels the bot was invited to
-settings:
-  org_deploy_enabled: false
-  socket_mode_enabled: false
-  token_rotation_enabled: false
+      - files:write         # upload PNG images and Excel files
 ```
 
-Add `chat:write.public` only if the bot must post in public channels it was not invited to.
+**2. Install it.** **Install to Workspace**, and accept (a workspace admin may have to approve). Copy the **Bot User OAuth Token** (`xoxb-…`) into the secrets of your server.
 
-## 2. Install it
+**3. Invite it.** In each channel: `/invite @Sales reports`. The id of a channel (`C0123…`) is at the bottom of its details (its name, then **About**).
 
-1. **Install to Workspace**, and accept. A workspace admin may have to approve the app.
-2. Copy the **Bot User OAuth Token** (`xoxb-...`) into the secrets of your server. Never in a page, a repository or a prompt.
-3. In the channel: `/invite @Sales reports`.
-
-## 3. Post the message
+**4. Send.**
 
 ```python
-import json, os, urllib.request
-from bi_components.outputs import render_with_engine
+import os
+from bi_components.channels import Delivery, SlackBot, render_and_send
 
-result = render_with_engine(html, engine, "slack", rights=rights_of_the_channel)
-body = {**result.slack.payload, "channel": "C0123456789"}   # the id of the channel
-request = urllib.request.Request("https://slack.com/api/chat.postMessage", data=json.dumps(body).encode(),
-    headers={"Authorization": f"Bearer {os.environ['SLACK_BOT_TOKEN']}", "Content-Type": "application/json; charset=utf-8"})
-answer = json.load(urllib.request.urlopen(request))
-assert answer["ok"], answer.get("error")
+bot = lambda: SlackBot(os.environ["SLACK_BOT_TOKEN"], "C0123456789", name="sales")
+for done in render_and_send(html, engine, [Delivery("slack", bot()), Delivery("png", bot())], rights=rights_of_the_channel):
+    print(done.output, done.ok, done.message)       # one render, then the card and the images
 ```
 
-From Node, post `slack.json` the same way, with the `channel` added. `rights_of_the_channel` is what everyone in the channel may see: a channel is an audience, as a viewer is.
+## Test it, and what goes wrong
+
+Send once by hand from your server, then schedule it. The message of `SendResult` is Slack's own words, without the token or the URL:
+
+- `not_in_channel`: invite the bot in the channel. `channel_not_found`: the id of the channel, not its name.
+- `invalid_auth`, `token_revoked`: the token was copied wrong or the app was reinstalled; copy it again.
+- `missing_scope`: add the scope to the manifest, then **Reinstall to Workspace**.
+- `no_service` or `invalid_token` from a webhook: it was removed; make another.
 
 ## What Slack gets
 

@@ -1,33 +1,68 @@
-# Teams: post an output with a workflow
+# Teams: post an output with a workflow or a bot
 
 `<output-teams>` writes two files: `teams.json`, an Adaptive Card 1.5, and `teams.message.json`, the message that carries it, as a Teams workflow takes it. Teams draws the charts itself (`Chart.VerticalBar`, `Chart.HorizontalBar`, `Chart.Line`, `Chart.Pie`...): no image to host. A tab group becomes buttons that show one section at a time.
 
 !!! warning "Charts on mobile are experimental"
     The charts of Adaptive Cards are drawn by Teams on the desktop and the web. Their rendering in the iOS and Android apps is not verified yet: each chart carries a text fallback. The validator says so on each `<output-teams>` with a chart (`output-experimental`).
 
-## 1. Create the workflow
+## Two ways to deliver it
+
+The card is the same; only the way it travels changes. `bi_components.channels` has both ([reference](../reference/python.md#channels)).
+
+| | Workflow (webhook) | Bot |
+|---|---|---|
+| Where | The one channel of the workflow | Any team, channel or chat the bot was added to |
+| Setup | A few clicks in Teams | An app registration in Azure, a Teams app to install |
+| Posts as | The owner of the workflow, through the Flow bot | Your bot, with its name and icon |
+| Best for | One report to one channel | Many channels, a company-wide setup |
+
+## The quick way: a workflow
 
 The Office 365 connectors of Teams (incoming webhooks) are retired: a channel takes a card through the **Workflows** app.
 
 1. In the channel: **...**, **Workflows**, the template **Send webhook alerts to a channel** (or **Post to a channel when a webhook request is received**).
 2. Name it, choose the team and the channel, **Add workflow**.
-3. Copy the URL it gives into the secrets of your server. Whoever has it posts in the channel: never in a page, a repository or a prompt.
-
-The workflow posts as its owner, through the Flow bot. An organization may restrict who creates workflows: ask your Teams admin.
-
-## 2. Post the card
+3. Copy the URL it gives (on `….environment.api.powerplatform.com` or `….logic.azure.com`) into the secrets of your server. Whoever has it posts in the channel: never in a page, a repository or a prompt.
 
 ```python
-import json, os, urllib.request
+import os
+from bi_components.channels import TeamsWebhook
 from bi_components.outputs import render_with_engine
 
 result = render_with_engine(html, engine, "teams", rights=rights_of_the_channel)
-request = urllib.request.Request(os.environ["TEAMS_WORKFLOW_URL"], data=json.dumps(result.teams.payload).encode(),
-                                 headers={"Content-Type": "application/json"})
-urllib.request.urlopen(request)   # 202 Accepted: the workflow runs, then posts
+print(TeamsWebhook(os.environ["TEAMS_WORKFLOW_URL"]).send(result.teams))   # Accepted by Teams: the workflow runs, then posts
 ```
 
-`result.teams.payload` is `teams.message.json`: `{ "type": "message", "attachments": [{ "contentType": "application/vnd.microsoft.card.adaptive", "content": card }] }`. A bot of your own (Bot Framework) sends `result.teams.card` as the same attachment.
+An organization may restrict who creates workflows: ask your Teams admin.
+
+## A bot
+
+**1. Register the bot.** In the Azure portal, **Create a resource**, **Azure Bot**: a name, **Type of App: Single Tenant**, **Create new Microsoft App ID**. When it is created, note the **Microsoft App ID** and the **App Tenant ID** (its **Configuration**), then **Manage Password**, **New client secret**, and copy its value into the secrets of your server.
+
+**2. Turn on Teams.** In the Azure Bot, **Channels**, **Microsoft Teams**, **Apply**.
+
+**3. Install it in Teams.** A Teams app is a zip of `manifest.json` and two icons: in the [Developer Portal](https://dev.teams.microsoft.com/apps), **New app**, **App features**, **Bot**, the App ID of step 1, the scope **Team**; then **Publish**, **Publish to your org** (a Teams admin approves it in the admin center). In the team: **Apps**, add it.
+
+**4. Find the channel.** In the channel, **...**, **Get link to channel**: the link holds its id, `19%3a…%40thread.tacv2`, which reads `19:…@thread.tacv2`. Or let the bot read it: Teams sends the bot an activity when it is added, and `teams_conversation(activity)` gives its `conversation_id` and `service_url` (check the token of that request first, as any bot endpoint does).
+
+**5. Send.**
+
+```python
+import os
+from bi_components.channels import TeamsBot
+
+bot = TeamsBot(os.environ["TEAMS_APP_ID"], os.environ["TEAMS_APP_SECRET"], os.environ["TEAMS_TENANT_ID"],
+               "19:…@thread.tacv2", service_url="https://smba.trafficmanager.net/teams/", name="sales")
+print(bot.send(result.teams))   # a token from login.microsoftonline.com, then the card in the channel
+```
+
+## Test it, and what goes wrong
+
+Send once by hand from your server, then schedule it. The message of `SendResult` is Microsoft's own words, without the secret or the URL:
+
+- `AADSTS700016` (application not found), `AADSTS7000215` (invalid secret): the App ID, the tenant or the secret; a secret expires, make another.
+- « Teams refused the bot: is it installed in this team or chat? »: add the app to the team (step 3).
+- `BadRequest` from a workflow: its template expects an Adaptive Card; use the template of step 1.
 
 ## What Teams gets
 

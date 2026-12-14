@@ -291,7 +291,7 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
   // The kind of destination of each output: a card to a webhook of its channel, the files to an email destination
   const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", chat: "chat", xlsx: "email", png: "email" };
   const PASTED = "@webhook";  // a webhook address pasted in the dialog: Send now only
-  const PLACEHOLDERS = { slack: "https://hooks.slack.com/services/…", teams: "https://….logic.azure.com/workflows/…", chat: "https://chat.googleapis.com/v1/spaces/…" };
+  const PLACEHOLDERS = { slack: "https://hooks.slack.com/services/…", teams: "https://….environment.api.powerplatform.com/powerautomate/…", chat: "https://chat.googleapis.com/v1/spaces/…" };
   async function scheduleArtifact() {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }

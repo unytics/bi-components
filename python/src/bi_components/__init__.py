@@ -31,6 +31,8 @@
 - `bi_components.outputs` plans, answers and renders the outputs a dashboard declares (an email with its images and
   attachments, cards for Teams, Slack and Google Chat, Excel, PNG): `render_with_engine(html, engine)`. It renders,
   the host sends.
+- `bi_components.channels` is the host's side: `SlackWebhook`, `TeamsWebhook`, `GoogleChatWebhook`, `SendGridEmail`
+  and `SmtpEmail` send those outputs (`render_and_send(html, engine, deliveries)`), and never show their address.
 
 No dependency (PyYAML for a file of measures in YAML: `pip install "bi-components[yaml]"`; sqlglot for
 `compile_sql(..., check="ast", dialect=...)` and the SQL of `validate_dashboard`: `pip install "bi-components[sqlglot]"`). The first three are ports of the JavaScript of the library (`src/connectors/`), and run the

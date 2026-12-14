@@ -5,9 +5,10 @@ metadata of an artifact (`update_metadata` of the store): how often, to which de
 POST /api/run-schedules (meant for a scheduler: Cloud Scheduler, cron) renders each artifact that is due with the
 Python package (`render_with_engine`) and posts its card to its destination. "Send now", in the Schedule dialog of the
 playground (POST /api/artifacts/{id}/send), goes through the same `deliver` at once: to a destination of the server
-or, in the public demo, to a webhook address the viewer pasted (one of three hosts, used for this send only).
+or, in the public demo, to a webhook address the viewer pasted (the hosts of the channels only, used for this send only).
 
-The post to the webhook: one of three hosts, a timeout, no redirect, the address never logged or returned.
+The post to the webhook is that of the package (bi_components.channels: SlackWebhook, TeamsWebhook,
+GoogleChatWebhook): the hosts of each channel only, a timeout, no redirect, the address never logged or returned.
 Destinations are named here, from the environment, never in the browser:
 
     BIC_DESTINATIONS='{"sales-slack": {"kind": "slack", "url": "https://hooks.slack.com/services/..."}}'
@@ -23,26 +24,23 @@ import os
 import re
 import threading
 import time
-import urllib.error
-import urllib.request
 from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable
-from urllib.parse import urlsplit
 
-CHANNELS = {"teams": "Teams", "slack": "Slack", "chat": "Google Chat"}
+from bi_components.channels import TIMEOUT, WEBHOOKS, ChannelError, webhook  # noqa: F401 - TIMEOUT: for the tests
+
+CHANNELS = {kind: cls.label for kind, cls in WEBHOOKS.items()}
 # The outputs of a dashboard (the output tags), by their name, and the kind of destination each goes to: a card to a
 # webhook of its channel, the email, the Excel file and the PNG images to an email destination
 OUTPUTS = {"email": "Email", "teams": "Teams", "slack": "Slack", "chat": "Google Chat", "xlsx": "Excel", "png": "PNG"}
 DESTINATION_KIND = {"teams": "teams", "slack": "slack", "chat": "chat", "email": "email", "xlsx": "email", "png": "email"}
 # The marker of a delivery to a webhook address pasted in the dialog: "Send now" only, never kept in a schedule
 PASTED = "@webhook"
-# The hosts a webhook of each channel is at: Slack's incoming webhooks, the workflows of Teams (Azure Logic Apps),
-# the webhooks of a Google Chat space. Any other address is refused before anything is sent.
-WEBHOOK_HOSTS = {"slack": ("hooks.slack.com",), "teams": (".logic.azure.com",), "chat": ("chat.googleapis.com",)}
-TIMEOUT = 10            # seconds, for the whole request
-MAX_MESSAGE = 100 * 1024
 FREQUENCIES = {"daily": 1, "weekly": 7, "monthly": 30}   # days between two runs
+# How the webhooks are reached (None: urllib without redirects, the default of bi_components.channels); the tests
+# give a fake
+OPENER: Any = None
 
 
 class SendError(ValueError):
@@ -50,76 +48,36 @@ class SendError(ValueError):
 
 
 def check_webhook(kind: str, url: Any) -> str:
-    """`url` when it is the address of a webhook of the channel `kind`: https, no port, no user, a host of the
-    channel. Raises SendError otherwise, without the address in the message."""
-    if kind not in CHANNELS:
+    """`url` when it is the address of a webhook of the channel `kind` (the checks of bi_components.channels: https,
+    port 443, no user, a host of the channel). Raises SendError otherwise, without the address in the message."""
+    if kind not in WEBHOOKS:
         raise SendError(f"No webhook for the output {kind!r}: this example sends the cards of Teams, Slack and Google Chat")
-    if not isinstance(url, str) or len(url) > 2048 or any(char.isspace() for char in url.strip()):
-        raise SendError(f"Not the address of a {CHANNELS[kind]} webhook")
-    parts = urlsplit(url.strip())
-    host = (parts.hostname or "").lower()
-    allowed = any(host == suffix or (suffix.startswith(".") and host.endswith(suffix)) for suffix in WEBHOOK_HOSTS[kind])
-    if parts.scheme != "https" or parts.port not in (None, 443) or parts.username or parts.password or parts.fragment or not allowed:
-        hosts = ", ".join(f"*{suffix}" if suffix.startswith(".") else suffix for suffix in WEBHOOK_HOSTS[kind])
-        raise SendError(f"Not the address of a {CHANNELS[kind]} webhook (https://{hosts}/...)")
-    return url.strip()
-
-
-def check_message(message: Any) -> dict:
-    """The card to post: a JSON object of 100 KB at most."""
-    if not isinstance(message, dict) or len(json.dumps(message).encode()) > MAX_MESSAGE:
-        raise SendError("The message is a JSON object of 100 KB at most")
-    return message
+    try:
+        return WEBHOOKS[kind].check(url)
+    except ChannelError as error:
+        raise SendError(str(error)) from None
 
 
 def webhook_kind(url: Any) -> str:
     """The channel of a pasted webhook address, from its host, or SendError (without the address)."""
-    for kind in CHANNELS:
+    for kind in WEBHOOKS:
         try:
-            check_webhook(kind, url)
-            return kind
+            return check_webhook(kind, url) and kind
         except SendError:
             continue
-    raise SendError("Not the address of a Slack, Teams or Google Chat webhook "
-                    "(https://hooks.slack.com/..., https://*.logic.azure.com/..., https://chat.googleapis.com/...)")
+    hosts = ", ".join(f"https://{'*' if host.startswith('.') else ''}{host}/..." for cls in WEBHOOKS.values() for host in cls.hosts)
+    raise SendError(f"Not the address of a Slack, Teams or Google Chat webhook ({hosts})")
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """A webhook answers; it does not send the card elsewhere."""
-
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-OPENER = urllib.request.build_opener(_NoRedirect)
-
-
-def post_webhook(kind: str, url: str, message: dict, *, opener: Any = None) -> dict:
-    """Posts `message` to the webhook `url` of the channel `kind`: {"ok", "message"}, the channel's own words when it
-    refuses, never the address."""
-    url = check_webhook(kind, url)
-    message = check_message(message)
-    channel = CHANNELS[kind]
-    request = urllib.request.Request(url, data=json.dumps(message).encode(), method="POST",
-                                     headers={"Content-Type": "application/json; charset=UTF-8", "User-Agent": "bi-components-example"})
+def post_webhook(kind: str, url: str, message: Any, *, opener: Any = None) -> dict:
+    """Posts the card `message` to the webhook `url` of the channel `kind`, with the webhook channel of the package
+    (SlackWebhook, TeamsWebhook, GoogleChatWebhook): {"ok", "message"}, the channel's own words when it refuses,
+    never the address."""
     try:
-        with (opener or OPENER).open(request, timeout=TIMEOUT) as response:
-            status, body = response.status, response.read(2000).decode("utf-8", "replace").strip()
-    except urllib.error.HTTPError as error:
-        status, body = error.code, error.read(2000).decode("utf-8", "replace").strip()
-    except (TimeoutError, urllib.error.URLError, OSError) as error:
-        late = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
-        return {"ok": False, "message": f"No answer from {channel} in {TIMEOUT} s" if late else f"Could not reach {channel}"}
-    if 200 <= status < 300 and (kind != "slack" or body in ("", "ok")):
-        return {"ok": True, "message": f"Accepted by {channel}" if status == 202 else f"Sent to {channel}"}
-    try:
-        detail = json.loads(body)
-        error = detail.get("error") if isinstance(detail, dict) else None
-        error = (error.get("message") if isinstance(error, dict) else error) or (detail.get("message") if isinstance(detail, dict) else None)
-    except ValueError:
-        error = body
-    error = " ".join(str(error or "").replace(url, "").split())[:200] or f"HTTP {status}"
-    return {"ok": False, "message": f"{channel} refused the message: {error} (HTTP {status})"}
+        channel = webhook(kind, url, opener=opener or OPENER)
+    except ChannelError as error:
+        raise SendError(str(error)) from None
+    return channel.send(message).to_dict()
 
 
 @dataclass(frozen=True)

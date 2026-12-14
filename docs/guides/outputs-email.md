@@ -11,31 +11,49 @@
 
 `subject` takes `{period}`, `{as_of}` and `{title}`, never a figure: the validator refuses digits next to a measure there. `preheader` is the line a mailbox shows after the subject.
 
-## Send it
+## Send it with SendGrid
 
-The Python package gives the message three ways; none sends it.
+`bi_components.channels` sends the email as rendered: HTML and text, the charts inline, the files attached ([reference](../reference/python.md#channels)).
+
+1. **An account.** At [sendgrid.com](https://sendgrid.com), sign up (the free plan sends 100 emails a day).
+2. **A sender.** **Settings**, **Sender Authentication**: **Authenticate Your Domain** (records to add at your DNS, the best for delivery), or **Verify a Single Sender** (one address, a confirmation email). SendGrid refuses any other `From`.
+3. **A key.** **Settings**, **API Keys**, **Create API Key**, **Restricted Access**, only **Mail Send**. Copy it (`SG.…`, shown once) into the secrets of your server.
+4. **Send.**
 
 ```python
+import os
+from bi_components.channels import SendGridEmail
 from bi_components.outputs import render_with_engine
 
-email = render_with_engine(html, engine, "email", rights=rights_of_the_list).email
-
-# SMTP: an email.message.EmailMessage
-message = email.to_mime(sender="reports@example.com", to=["sales@example.com"])
-with smtplib.SMTP_SSL("smtp.example.com") as smtp:
-    smtp.login(user, password)
-    smtp.send_message(message)
-
-# Microsoft Graph: the JSON body of POST /users/{id}/sendMail
-body = email.to_graph_message(to=["sales@example.com"])
-
-# A file: the .eml opens in Outlook, Apple Mail, Thunderbird
-Path("monthly-sales.eml").write_bytes(email.to_eml(sender="reports@example.com", to=["sales@example.com"]))
+result = render_with_engine(html, engine, "email", rights=rights_of_the_list)
+mail = SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["sales@example.com"])
+print(mail.send(result.email))   # SendResult(ok=True, message='Sent by email to 1 recipient')
 ```
 
+An email channel also takes an Excel or PNG output, sent attached: render it too (`["email", "data"]`), then `mail.send(result.outputs["data"])`.
+
+## Or with SMTP, Microsoft Graph, a file
+
+```python
+from bi_components.channels import SmtpEmail
+
+SmtpEmail("smtp.example.com", "reports@example.com", ["sales@example.com"], username=user, password=password).send(result.email)
+body = result.email.to_graph_message(to=["sales@example.com"])            # POST /users/{id}/sendMail
+Path("monthly-sales.eml").write_bytes(result.email.to_eml(sender="reports@example.com", to=["sales@example.com"]))
+```
+
+- `SmtpEmail` sends the MIME message as it is: STARTTLS on port 587, or `tls="ssl"` on 465. Another provider: a subclass of `EmailChannel` with its `deliver`.
 - **Microsoft Graph** takes 3 MB per attachment in JSON: `to_graph_message` refuses more. Send the `.eml` instead, base64-encoded, with `Content-Type: text/plain`, to the same endpoint.
 - **Gmail API**: `users.messages.send` with `raw`, the `.eml` in base64url.
 - **Node**: `email.eml` of `bi-components render` goes to any SMTP library that takes a raw message (nodemailer: `raw`), with the headers `From` and `To` added.
+
+## Test it, and what goes wrong
+
+Send to yourself first. The message of `SendResult` is the provider's own words, without the key or the addresses:
+
+- « The from address does not match a verified Sender Identity »: verify the sender (step 2), or use the address you verified.
+- HTTP 401 or 403 from SendGrid: the key was copied wrong, revoked, or lacks **Mail Send**.
+- The email lands in spam: authenticate your domain rather than a single sender.
 
 ## What the email holds
 

@@ -125,8 +125,7 @@ class WebhookTest(unittest.TestCase):
         # An answer that echoes the address does not give it back
         echoed = post_webhook("slack", SLACK, CARD, opener=FakeOpener((404, f"no such hook {SLACK}")))
         self.assertNotIn("notarealtoken", echoed["message"])
-        with self.assertRaises(SendError):
-            post_webhook("slack", SLACK, {"text": "x" * 110_000}, opener=FakeOpener())
+        self.assertEqual(post_webhook("slack", SLACK, {"text": "x" * 110_000}, opener=FakeOpener()), {"ok": False, "message": "The card is over 100 KB"})
 
     def test_the_channel_of_a_pasted_address(self):
         self.assertEqual([webhook_kind(url) for url in (SLACK, TEAMS, CHAT)], ["slack", "teams", "chat"])

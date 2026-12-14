@@ -2,26 +2,62 @@
 
 `<output-chat>` writes `chat.json`: `{ text, cardsV2 }`, the body a webhook of a Google Chat space takes. Google Chat draws no chart, and a card from a webhook shows no image of yours: the key figures are `decoratedText`, a bar chart becomes text bars (`▇▇▇▇▇▇ €19,114`, ten at most), a line a short text of its trend, a table a grid of 10 rows and 3 columns, a tab group collapsible sections.
 
-## 1. Add a webhook to the space
+## Two ways to deliver it
 
-In Google Chat (a Google Workspace account; an admin may have turned webhooks off):
+The card is the same; only the way it travels changes. `bi_components.channels` has both ([reference](../reference/python.md#channels)).
+
+| | Webhook | Chat app |
+|---|---|---|
+| Where | The one space of the webhook | Any space the app was added to, and threads |
+| Setup | A few clicks in the space | A Google Cloud project, a service account |
+| Best for | One report to one space | Many spaces, a company-wide setup |
+
+Both need a Google Workspace account; an admin may have turned webhooks or apps off.
+
+## The quick way: a webhook
 
 1. Open the space, its name, **Apps & integrations**, **Webhooks**, **Add webhooks**.
 2. Name it ("Sales reports"), **Save**, and copy its URL into the secrets of your server. The URL holds its key: whoever has it posts in the space.
 
-## 2. Post the card
-
 ```python
-import json, os, urllib.request
+import os
+from bi_components.channels import GoogleChatWebhook
 from bi_components.outputs import render_with_engine
 
 result = render_with_engine(html, engine, "chat", rights=rights_of_the_space)
-request = urllib.request.Request(os.environ["CHAT_WEBHOOK_URL"], data=json.dumps(result.chat.payload).encode(),
-                                 headers={"Content-Type": "application/json; charset=UTF-8"})
-urllib.request.urlopen(request)
+print(GoogleChatWebhook(os.environ["CHAT_WEBHOOK_URL"]).send(result.chat))   # SendResult(ok=True, message='Sent to Google Chat')
 ```
 
-From Node, post `chat.json` the same way. Add `&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD` and a `thread.threadKey` to the body to post each week in the same thread.
+## A Chat app
+
+**1. A project.** In the [Google Cloud console](https://console.cloud.google.com/), choose or create a project, then **APIs & Services**, **Enable APIs**, **Google Chat API**.
+
+**2. A service account.** **IAM & Admin**, **Service accounts**, **Create service account** (no role needed). On it, **Keys**, **Add key**, **JSON**: store that file in the secrets of your server (a secret manager), never in a repository.
+
+**3. The app.** **Google Chat API**, **Configuration**: a name ("Sales reports"), an avatar URL, a description; under **Functionality**, **Join spaces and group conversations**; under **Visibility**, the people or groups who may add it. **Save**.
+
+**4. Add it to the space.** In the space, **Apps & integrations**, **Add apps**, search its name. The id of the space is in its address: `chat.google.com/room/AAAA…` is `spaces/AAAA…`.
+
+**5. Send.** `pip install "bi-components[google]"` (it signs the token with the key).
+
+```python
+import json, os
+from bi_components.channels import GoogleChatApp
+
+app = GoogleChatApp(json.loads(os.environ["CHAT_SERVICE_ACCOUNT"]), "spaces/AAAA…", thread_key="weekly-sales", name="sales")
+print(app.send(result.chat))   # a token for the scope chat.bot, then spaces.messages.create
+```
+
+`thread_key` posts each week in the same thread. With google-auth or workload identity, give `token=` a function that returns an access token instead of the key.
+
+## Test it, and what goes wrong
+
+Send once by hand from your server, then schedule it. The message of `SendResult` is Google's own words, without the key or the URL:
+
+- « This Chat app is not a member of this space »: add it (step 4).
+- `PERMISSION_DENIED` or « Google Chat API has not been used in project »: enable the API in the project of the service account (step 1).
+- `invalid_grant`: the key was deleted or the clock of the server is wrong.
+- « API key not valid » from a webhook: it was deleted; make another.
 
 ## What Google Chat gets
 
