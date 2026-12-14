@@ -57,12 +57,15 @@ from .syntax_tree import validate_expression_tree  # imports sqlglot only when i
 from .validate import static_dir, validate_dashboard
 from .store import (
     ArtifactStore,
+    ArtifactSummary,
     ArtifactVersion,
     Conversation,
     ConversationStore,
+    ConversationSummary,
     FileSystemArtifactStore,
     FileSystemConversationStore,
     MemoryResultStore,
+    Page,
     ResultStore,
 )
 from . import outputs  # noqa: E402 - plan, answers and render of the output tags (email, Teams, Slack, Chat, Excel, PNG)
@@ -84,7 +87,7 @@ __all__ = [
     "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message", "validate_dashboard",
     "static_dir",
     "outputs", "render_with_engine",
-    "ArtifactStore", "ArtifactVersion", "FileSystemArtifactStore",
-    "Conversation", "ConversationStore", "FileSystemConversationStore",
+    "ArtifactStore", "ArtifactVersion", "ArtifactSummary", "FileSystemArtifactStore",
+    "Conversation", "ConversationStore", "ConversationSummary", "FileSystemConversationStore", "Page",
     "ResultStore", "MemoryResultStore",
 ]

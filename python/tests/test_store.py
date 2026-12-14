@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -18,7 +19,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 import bi_components  # noqa: E402
 from bi_components import (  # noqa: E402
     ArtifactStore,
+    ArtifactSummary,
     Conversation,
+    ConversationSummary,
     ConversationStore,
     FileSystemArtifactStore,
     FileSystemConversationStore,
@@ -76,15 +79,70 @@ class ArtifactStoreTest(Folder):
 
     def test_list_and_delete(self):
         store = FileSystemArtifactStore(self.root)
-        a = store.save("a", title="A", artifact_id="a")
-        b = store.save("b", title="B", artifact_id="b")
-        a2 = store.save("a2", title="A", artifact_id="a")
-        self.assertEqual([saved.id for saved in store.list()][0], "a")
-        self.assertEqual({saved.id: saved.version for saved in store.list()}, {"a": 2, "b": 1})
+        a = store.save("a", title="A", artifact_id="a", author="ana")
+        b = store.save("b", title="B", artifact_id="b", author="bob")
+        a2 = store.save("a2", title="A2", artifact_id="a", author="ana", metadata={"status": "draft"})
+        self.assertEqual([summary.id for summary in store.list()], ["a", "b"])
+        summary = store.list()[0]
+        # A summary, without the HTML: get() reads it
+        self.assertIsInstance(summary, ArtifactSummary)
+        self.assertFalse(hasattr(summary, "html"))
+        self.assertEqual(summary, ArtifactSummary("a", "A2", 2, "ana", a.created_at, a2.created_at, a2.metadata))
+        self.assertEqual(summary.to_dict(), {"id": "a", "title": "A2", "version": 2, "author": "ana", "created_at": a.created_at,
+                                             "updated_at": a2.created_at, "metadata": a2.metadata})
+        self.assertEqual([summary.id for summary in store.list(author="bob")], ["b"])
+        self.assertEqual(store.list(author="nobody"), [])
         self.assertTrue(store.delete(b.id))
         self.assertFalse(store.delete(b.id))
-        self.assertEqual(store.list(), [a2])
+        self.assertEqual([summary.id for summary in store.list()], ["a"])
         self.assertEqual(a.version, 1)
+
+    def test_list_reads_an_index_not_the_files(self):
+        store = FileSystemArtifactStore(self.root)
+        for name in "abc":
+            store.save(f"<p>{name}</p>", title=name.upper(), artifact_id=name)
+        index = json.loads((self.root / ".index.json").read_text())
+        self.assertEqual(set(index["artifacts"]), {"a", "b", "c"})
+        self.assertNotIn("html", json.dumps(index))
+        # list() reads the index only: a version file it would need is never opened
+        with unittest.mock.patch.object(FileSystemArtifactStore, "_read", side_effect=AssertionError("a file was read")):
+            self.assertEqual([summary.id for summary in store.list()], ["c", "b", "a"])
+        # Updated at once with the metadata of the latest version, in the same order
+        store.update_metadata("a", 1, {"status": "proposed"})
+        self.assertEqual(store.list()[-1].metadata["status"], "proposed")
+        self.assertEqual([summary.id for summary in store.list()], ["c", "b", "a"])
+        # Rebuilt from the files when it is missing or unreadable, in the order they were saved
+        for broken in (None, "not json", '{"format": 9}'):
+            with self.subTest(index=broken):
+                if broken is None:
+                    (self.root / ".index.json").unlink()
+                else:
+                    (self.root / ".index.json").write_text(broken)
+                self.assertEqual([summary.id for summary in FileSystemArtifactStore(self.root).list()], ["c", "b", "a"])
+                self.assertTrue((self.root / ".index.json").exists())
+        # Files copied into the folder by hand: rebuild_index() reads them
+        (self.root / "d").mkdir()
+        (self.root / "d" / "1.json").write_text(json.dumps({"id": "d", "version": 1, "title": "D", "html": "", "created_at": "2026-01-01T00:00:00Z"}))
+        self.assertNotIn("d", [summary.id for summary in store.list()])
+        store.rebuild_index()
+        self.assertEqual([summary.id for summary in store.list()], ["c", "b", "a", "d"])  # in the order of updated_at
+
+    def test_pages(self):
+        store = FileSystemArtifactStore(self.root)
+        for number in range(5):
+            store.save(str(number), title=str(number), artifact_id=f"a{number}", author="even" if number % 2 == 0 else "odd")
+        first = store.list(limit=2)
+        self.assertEqual([summary.id for summary in first], ["a4", "a3"])
+        second = store.list(limit=2, cursor=first.next_cursor)
+        self.assertEqual([summary.id for summary in second], ["a2", "a1"])
+        last = store.list(limit=2, cursor=second.next_cursor)
+        self.assertEqual([summary.id for summary in last], ["a0"])
+        self.assertIsNone(last.next_cursor)
+        self.assertIsNone(store.list().next_cursor)
+        self.assertEqual([summary.id for summary in store.list(limit=2, author="even")], ["a4", "a2"])
+        for bad in ({"limit": 0}, {"limit": "2"}, {"limit": True}, {"cursor": 3}, {"cursor": "../x"}):
+            with self.subTest(arguments=bad), self.assertRaises(ValueError):
+                store.list(**bad)
 
     def test_limit(self):
         store = FileSystemArtifactStore(self.root, limit=2)
@@ -124,6 +182,7 @@ class ArtifactStoreTest(Folder):
         for thread in threads:
             thread.join()
         self.assertEqual([saved.version for saved in store.versions("race")], list(range(1, 22)))
+        self.assertEqual(store.list()[0].version, 21)  # the index follows the latest version on disk
         self.assertEqual(sorted(path.name for path in (self.root / "race").iterdir() if path.name.startswith(".")), [])
 
 
@@ -154,14 +213,39 @@ class ConversationStoreTest(Folder):
 
     def test_list_and_delete(self):
         store = FileSystemConversationStore(self.root)
-        a = store.save(Conversation(id="a", title="A"))
-        b = store.save(Conversation(id="b", title="B"))
-        b.updated_at = "2000-01-01T00:00:00Z"
-        bi_components.store._write(self.root / "b.json", b.to_dict())
-        self.assertEqual([c.id for c in store.list()], ["a", "b"])
+        a = Conversation(id="a", title="A")
+        a.add_message({"role": "user", "content": "Sales?"})
+        a.add_message({"role": "assistant", "content": "Up."})
+        a.artifacts.append({"id": "x", "version": 2})
+        store.save(a)
+        store.save(Conversation(id="b", title="B"))
+        self.assertEqual([c.id for c in store.list()], ["b", "a"])
+        store.save(a)
+        summary = store.list()[0]
+        # A summary, without the messages: get() reads them
+        self.assertIsInstance(summary, ConversationSummary)
+        self.assertEqual(summary, ConversationSummary("a", "A", a.created_at, a.updated_at, 2, [{"id": "x", "version": 2}]))
+        self.assertFalse(hasattr(summary, "messages"))
+        page = store.list(limit=1)
+        self.assertEqual(([c.id for c in page], [c.id for c in store.list(limit=1, cursor=page.next_cursor)]), (["a"], ["b"]))
         self.assertTrue(store.delete("b"))
         self.assertFalse(store.delete("b"))
-        self.assertEqual(store.list(), [a])
+        self.assertEqual([c.id for c in store.list()], ["a"])
+
+    def test_the_index_is_rebuilt_from_the_files(self):
+        store = FileSystemConversationStore(self.root)
+        for name, updated in (("old", "2000-01-01T00:00:00Z"), ("new", "2001-01-01T00:00:00Z")):
+            conversation = Conversation(id=name, title=name, updated_at=updated)
+            bi_components.store._write(self.root / f"{name}.json", conversation.to_dict())
+        # Files written by hand: the most recently updated first once the index is rebuilt
+        self.assertEqual([c.id for c in store.list()], ["new", "old"])  # no index yet: built from the files
+        bi_components.store._write(self.root / "older.json", Conversation(id="older", updated_at="1999-01-01T00:00:00Z").to_dict())
+        self.assertEqual([c.id for c in store.list()], ["new", "old"])
+        store.rebuild_index()
+        self.assertEqual([c.id for c in store.list()], ["new", "old", "older"])
+        index = json.loads((self.root / ".index.json").read_text())
+        self.assertEqual(set(index["conversations"]), {"new", "old", "older"})
+        self.assertNotIn(".index", [path.stem for path in store.root.glob("*.json") if bi_components.store.ID.fullmatch(path.stem)])
 
     def test_check_id(self):
         self.assertEqual(check_id("outputs-commentary"), "outputs-commentary")

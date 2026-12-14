@@ -8,6 +8,7 @@ classes, and their implementation on the file system; and the results of `query_
     saved = artifacts.save("<h1>Sales</h1>...", title="Sales")           # a new artifact, version 1
     artifacts.save("<h1>Sales</h1>...", title="Sales", artifact_id=saved.id)   # version 2
     artifacts.get(saved.id), artifacts.get(saved.id, 1), artifacts.versions(saved.id)
+    artifacts.list(limit=20)       # summaries, without their HTML: page.next_cursor gives the next page
 
     conversations = FileSystemConversationStore("data/conversations")
     conversation = Conversation(title="Sales")
@@ -18,6 +19,7 @@ classes, and their implementation on the file system; and the results of `query_
 An artifact has immutable versions, numbered from 1: its HTML never changes once saved; its `metadata` (a JSON object
 of the application: a status, a pull request...) may (`update_metadata`). A conversation is a list of messages, JSON
 objects with a `role`, whatever their format (that of your model), and the artifacts saved in it, by id and version.
+`list()` gives summaries (`ArtifactSummary`, `ConversationSummary`), never the HTML or the messages: `get()` reads them.
 
 Another storage (a database, object storage): write a subclass of `ArtifactStore` or `ConversationStore` with the
 same methods. Ids are checked by `check_id` before they touch a path: lowercase letters, digits, `-` and `_`.
@@ -41,13 +43,24 @@ from pathlib import Path
 from typing import Any
 
 __all__ = [
-    "ArtifactVersion", "ArtifactStore", "FileSystemArtifactStore",
-    "Conversation", "ConversationStore", "FileSystemConversationStore",
+    "ArtifactVersion", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore",
+    "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "Page",
     "ResultStore", "MemoryResultStore",
     "check_id", "new_id",
 ]
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+# The index of a store on the file system: never an id (an id starts with a letter or a digit)
+INDEX = ".index.json"
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_LOCK = threading.Lock()
+
+
+def _folder_lock(root: Path) -> threading.Lock:
+    """One lock per folder in this process, whatever the number of stores open on it."""
+    key = str(root.resolve())
+    with _LOCKS_LOCK:
+        return _LOCKS.setdefault(key, threading.Lock())
 
 
 def check_id(value: Any) -> str:
@@ -66,6 +79,43 @@ def new_id() -> str:
 def now() -> str:
     """The time, in UTC, to the second: `2026-12-13T09:30:00Z`."""
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+class Page(list):
+    """A page of `list()`: a list of summaries, the most recent first, and `next_cursor`, to give `list()` for the next
+    page (None on the last one)."""
+
+    def __init__(self, items=(), next_cursor: str | None = None):
+        super().__init__(items)
+        self.next_cursor = next_cursor
+
+
+def _checked_page(limit: Any, cursor: Any) -> None:
+    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
+        raise ValueError("limit is a number of summaries, from 1, or None")
+    if cursor is not None and not isinstance(cursor, str):
+        raise ValueError("cursor is the next_cursor of a page, or None")
+
+
+def _paged(entries: list[tuple[int, Any]], limit: int | None, cursor: str | None) -> Page:
+    """`entries`, (a sequence number, a summary) the most recent first, after `cursor`, `limit` of them."""
+    if cursor is not None:
+        if not cursor.isdigit():
+            raise ValueError("cursor is the next_cursor of a page, or None")
+        entries = [entry for entry in entries if entry[0] < int(cursor)]
+    if limit is None or len(entries) <= limit:
+        return Page(summary for _, summary in entries)
+    return Page((summary for _, summary in entries[:limit]), str(entries[limit - 1][0]))
+
+
+def _read_index(path: Path, key: str) -> dict | None:
+    try:
+        index = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return None
+    if not isinstance(index, dict) or index.get("format") != 1 or not isinstance(index.get(key), dict):
+        return None
+    return index
 
 
 def _json_object(value: Any, name: str) -> dict:
@@ -102,6 +152,30 @@ class ArtifactVersion:
                    metadata=dict(data.get("metadata") or {}))
 
 
+@dataclass(frozen=True)
+class ArtifactSummary:
+    """What `ArtifactStore.list()` gives of an artifact, without its HTML: its `id`, the `title`, `version`, `author`
+    and `metadata` of its latest version, `created_at` (its first version) and `updated_at` (its latest)."""
+
+    id: str
+    title: str
+    version: int
+    author: str | None = None
+    created_at: str = ""
+    updated_at: str = ""
+    metadata: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "title": self.title, "version": self.version, "author": self.author,
+                "created_at": self.created_at, "updated_at": self.updated_at, "metadata": self.metadata}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ArtifactSummary:
+        return cls(id=check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
+                   author=data.get("author"), created_at=str(data.get("created_at") or ""),
+                   updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}))
+
+
 def with_library_version(metadata: dict) -> dict:
     """The metadata of a new version, with the version of the library it was written for (the one this package
     carries), unless it has one: a later version of the library can tell what an artifact expects."""
@@ -131,8 +205,10 @@ class ArtifactStore(ABC):
         """Every version, the first first; empty when the store has no such artifact."""
 
     @abstractmethod
-    def list(self) -> list[ArtifactVersion]:
-        """The latest version of each artifact, the most recently saved first."""
+    def list(self, *, limit: int | None = None, cursor: str | None = None, author: str | None = None) -> Page:
+        """A summary of each artifact (`ArtifactSummary`: no HTML), the most recently saved first: `limit` of them at
+        most, after `cursor` (the `next_cursor` of the page before), only those whose latest version is by `author`
+        when it is given. `get()` reads the HTML."""
 
     @abstractmethod
     def update_metadata(self, artifact_id: str, version: int, changes: dict) -> ArtifactVersion:
@@ -149,16 +225,19 @@ class FileSystemArtifactStore(ArtifactStore):
 
         <root>/<artifact id>/1.json    {"id", "version", "title", "html", "author", "created_at", "metadata"}
         <root>/<artifact id>/2.json
+        <root>/.index.json             the summary of each artifact, for list(): rebuilt from the files when missing
 
     A version is written to a temporary file, then linked to its name only if no other writer took that number (the
-    next one is tried): two processes that save at once get two versions, and a reader never sees half a file.
+    next one is tried): two processes that save at once get two versions, and a reader never sees half a file. The
+    index is replaced at once, after each save, update and deletion. Between two processes, the last writer of the
+    index wins: `rebuild_index()` reads the files again (as for files copied into the folder by hand).
     `limit`: the most artifacts kept; saving a new one beyond it deletes those saved least recently."""
 
     def __init__(self, root: str | os.PathLike, *, limit: int | None = None):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.limit = limit
-        self._lock = threading.Lock()
+        self._lock = _folder_lock(self.root)
 
     def _folder(self, artifact_id: str) -> Path:
         return self.root / check_id(artifact_id)
@@ -193,14 +272,67 @@ class FileSystemArtifactStore(ArtifactStore):
             if _write_new(folder / f"{number}.json", saved.to_dict()):
                 break
             number += 1
+        with self._lock:
+            self._index_artifact(artifact_id)
         if new and self.limit is not None:
             self._prune()
         return saved
 
     def _prune(self) -> None:
-        latest = self.list()
-        for old in latest[self.limit:]:
+        for old in self.list()[self.limit:]:
             self.delete(old.id)
+
+    # --- the index: the summary of each artifact, and a number that orders them ---
+
+    def _summary(self, artifact_id: str) -> ArtifactSummary | None:
+        """The summary of an artifact, read from its files: the first version and the latest."""
+        folder = self._folder(artifact_id)
+        numbers = self._numbers(folder)
+        latest = self._read(folder / f"{numbers[-1]}.json") if numbers else None
+        if latest is None:
+            return None
+        first = self._read(folder / f"{numbers[0]}.json") if numbers[0] != latest.version else latest
+        return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
+                               (first or latest).created_at, latest.created_at, latest.metadata)
+
+    def _load_index(self) -> dict:
+        """The index (under the lock), rebuilt from the files when it is missing or unreadable."""
+        index = _read_index(self.root / INDEX, "artifacts")
+        return index if index is not None else self._rebuilt()
+
+    def _rebuilt(self) -> dict:
+        """The index from the files, the artifacts in the order of their latest version (`updated_at`, then id)."""
+        found = []
+        for folder in self.root.iterdir():
+            if folder.is_dir() and ID.fullmatch(folder.name):
+                summary = self._summary(folder.name)
+                if summary is not None:
+                    found.append(summary)
+        found.sort(key=lambda summary: (summary.updated_at, summary.id))
+        index = {"format": 1, "seq": len(found), "artifacts": {summary.id: {**summary.to_dict(), "seq": seq}
+                                                                for seq, summary in enumerate(found, start=1)}}
+        _write(self.root / INDEX, index)
+        return index
+
+    def _index_artifact(self, artifact_id: str, *, keep_order: bool = False) -> None:
+        """Writes the summary of an artifact in the index (under the lock): the most recent, unless `keep_order`."""
+        index = self._load_index()
+        summary = self._summary(artifact_id)
+        entries = index["artifacts"]
+        if summary is None:
+            entries.pop(artifact_id, None)
+        elif keep_order and artifact_id in entries:
+            entries[artifact_id] = {**summary.to_dict(), "seq": entries[artifact_id]["seq"]}
+        else:
+            index["seq"] += 1
+            entries[artifact_id] = {**summary.to_dict(), "seq": index["seq"]}
+        _write(self.root / INDEX, index)
+
+    def rebuild_index(self) -> None:
+        """Reads every file again to write the index: after files were copied into the folder, or written by another
+        process at the same time."""
+        with self._lock:
+            self._rebuilt()
 
     def get(self, artifact_id: str, version: int | None = None) -> ArtifactVersion | None:
         folder = self._folder(artifact_id)
@@ -217,14 +349,15 @@ class FileSystemArtifactStore(ArtifactStore):
         folder = self._folder(artifact_id)
         return [saved for saved in (self._read(folder / f"{n}.json") for n in self._numbers(folder)) if saved]
 
-    def list(self) -> list[ArtifactVersion]:
-        latest = []
-        for folder in self.root.iterdir():
-            if folder.is_dir() and ID.fullmatch(folder.name):
-                saved = self.get(folder.name)
-                if saved is not None:
-                    latest.append((saved, (folder / f"{saved.version}.json").stat().st_mtime_ns))
-        return [saved for saved, _ in sorted(latest, key=lambda item: (item[1], item[0].created_at), reverse=True)]
+    def list(self, *, limit: int | None = None, cursor: str | None = None, author: str | None = None) -> Page:
+        _checked_page(limit, cursor)
+        with self._lock:
+            entries = self._load_index()["artifacts"]
+        ordered = sorted(((entry["seq"], ArtifactSummary.from_dict({**entry, "id": artifact_id})) for artifact_id, entry in entries.items()),
+                         key=lambda item: item[0], reverse=True)
+        if author is not None:
+            ordered = [item for item in ordered if item[1].author == author]
+        return _paged(ordered, limit, cursor)
 
     def update_metadata(self, artifact_id: str, version: int, changes: dict) -> ArtifactVersion:
         changes = _json_object(changes, "changes")
@@ -235,6 +368,7 @@ class FileSystemArtifactStore(ArtifactStore):
             metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
             updated = replace(current, metadata=metadata)
             _write(self._folder(artifact_id) / f"{version}.json", updated.to_dict())
+            self._index_artifact(artifact_id, keep_order=True)
             return updated
 
     def delete(self, artifact_id: str) -> bool:
@@ -242,6 +376,8 @@ class FileSystemArtifactStore(ArtifactStore):
         if not folder.is_dir():
             return False
         shutil.rmtree(folder, ignore_errors=True)
+        with self._lock:
+            self._index_artifact(artifact_id)
         return True
 
 
@@ -290,6 +426,34 @@ class Conversation:
                    created_at=str(data.get("created_at") or now()), updated_at=str(data.get("updated_at") or ""))
 
 
+@dataclass(frozen=True)
+class ConversationSummary:
+    """What `ConversationStore.list()` gives of a conversation, without its messages: its `id`, `title`, `created_at`,
+    `updated_at`, `message_count`, and the artifacts saved in it (`{"id", "version"}`)."""
+
+    id: str
+    title: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+    message_count: int = 0
+    artifacts: list = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "title": self.title, "created_at": self.created_at, "updated_at": self.updated_at,
+                "message_count": self.message_count, "artifacts": self.artifacts}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ConversationSummary:
+        return cls(id=check_id(data["id"]), title=str(data.get("title") or ""), created_at=str(data.get("created_at") or ""),
+                   updated_at=str(data.get("updated_at") or ""), message_count=int(data.get("message_count") or 0),
+                   artifacts=list(data.get("artifacts") or []))
+
+    @classmethod
+    def of(cls, conversation: Conversation) -> ConversationSummary:
+        return cls(conversation.id, conversation.title, conversation.created_at, conversation.updated_at,
+                   len(conversation.messages), [dict(link) for link in conversation.artifacts])
+
+
 class ConversationStore(ABC):
     """The conversations of an application. Subclass it for another storage."""
 
@@ -302,8 +466,9 @@ class ConversationStore(ABC):
         """The conversation, or None."""
 
     @abstractmethod
-    def list(self) -> list[Conversation]:
-        """Every conversation, the most recently updated first."""
+    def list(self, *, limit: int | None = None, cursor: str | None = None) -> Page:
+        """A summary of each conversation (`ConversationSummary`: no message), the most recently saved first: `limit`
+        of them at most, after `cursor` (the `next_cursor` of the page before). `get()` reads the messages."""
 
     @abstractmethod
     def delete(self, conversation_id: str) -> bool:
@@ -311,12 +476,15 @@ class ConversationStore(ABC):
 
 
 class FileSystemConversationStore(ConversationStore):
-    """Conversations in a folder, one JSON file each: `<root>/<conversation id>.json`. Written to a temporary file,
-    then renamed: a reader never sees half a file; of two writers of one conversation, the last wins."""
+    """Conversations in a folder, one JSON file each: `<root>/<conversation id>.json`, and `<root>/.index.json`, the
+    summary of each, for list() (rebuilt from the files when missing). Written to a temporary file, then renamed: a
+    reader never sees half a file; of two writers of one conversation, or of the index, the last wins
+    (`rebuild_index()` reads the files again)."""
 
     def __init__(self, root: str | os.PathLike):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
+        self._lock = _folder_lock(self.root)
 
     def _path(self, conversation_id: str) -> Path:
         return self.root / f"{check_id(conversation_id)}.json"
@@ -324,7 +492,30 @@ class FileSystemConversationStore(ConversationStore):
     def save(self, conversation: Conversation) -> Conversation:
         conversation.updated_at = now()
         _write(self._path(conversation.id), conversation.to_dict())
+        with self._lock:
+            index = self._load_index()
+            index["seq"] += 1
+            index["conversations"][conversation.id] = {**ConversationSummary.of(conversation).to_dict(), "seq": index["seq"]}
+            _write(self.root / INDEX, index)
         return conversation
+
+    def _load_index(self) -> dict:
+        index = _read_index(self.root / INDEX, "conversations")
+        return index if index is not None else self._rebuilt()
+
+    def _rebuilt(self) -> dict:
+        found = [self.get(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
+        ordered = sorted((ConversationSummary.of(c) for c in found if c is not None), key=lambda c: (c.updated_at, c.id))
+        index = {"format": 1, "seq": len(ordered), "conversations": {summary.id: {**summary.to_dict(), "seq": seq}
+                                                                     for seq, summary in enumerate(ordered, start=1)}}
+        _write(self.root / INDEX, index)
+        return index
+
+    def rebuild_index(self) -> None:
+        """Reads every file again to write the index: after files were copied into the folder, or written by another
+        process at the same time."""
+        with self._lock:
+            self._rebuilt()
 
     def get(self, conversation_id: str) -> Conversation | None:
         try:
@@ -332,16 +523,26 @@ class FileSystemConversationStore(ConversationStore):
         except FileNotFoundError:
             return None
 
-    def list(self) -> list[Conversation]:
-        found = [self.get(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
-        return sorted((c for c in found if c is not None), key=lambda c: (c.updated_at, c.id), reverse=True)
+    def list(self, *, limit: int | None = None, cursor: str | None = None) -> Page:
+        _checked_page(limit, cursor)
+        with self._lock:
+            entries = self._load_index()["conversations"]
+        ordered = sorted(((entry["seq"], ConversationSummary.from_dict({**entry, "id": conversation_id})) for conversation_id, entry in entries.items()),
+                         key=lambda item: item[0], reverse=True)
+        return _paged(ordered, limit, cursor)
 
     def delete(self, conversation_id: str) -> bool:
-        try:
-            self._path(conversation_id).unlink()
-            return True
-        except FileNotFoundError:
-            return False
+        path = self._path(conversation_id)
+        with self._lock:
+            index = self._load_index()
+            try:
+                path.unlink()
+                found = True
+            except FileNotFoundError:
+                found = False
+            if index["conversations"].pop(conversation_id, None) is not None or found:
+                _write(self.root / INDEX, index)
+        return found
 
 
 # ==================================================================================================== Results

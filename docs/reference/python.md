@@ -341,12 +341,23 @@ conversations.save(conversation)
 |---|---|
 | `ArtifactVersion` | `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`: a version never changes, but for its `metadata`. |
 | `save(html, *, title, artifact_id=None, author=None, metadata=None)` | A new version of `artifact_id` (its first if it has none), or a new artifact under a random id. Its `metadata` records `library_version`, the version of the library of the package, unless you give one. |
-| `get(id, version=None)`, `versions(id)`, `list()`, `delete(id)` | The latest or one version, every version, the latest of each artifact, and deletion. |
+| `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
+| `list(*, limit=None, cursor=None, author=None)` | A summary of each artifact, the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version`, `author`, `created_at` of its first version, `updated_at` of its latest, `metadata`). `get()` reads the HTML. |
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
 | `Conversation` | `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. |
-| `ConversationStore` | `save(conversation)`, `get(id)`, `list()` (the most recent first), `delete(id)`. |
+| `ConversationStore` | `save(conversation)`, `get(id)`, `list(*, limit=None, cursor=None)`, `delete(id)`. `list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`. |
 
-In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`). A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+`list()` answers a `Page`: a list, and `next_cursor`, which gives the next page (`None` on the last one).
+
+```python
+page = artifacts.list(limit=20, author="ana")
+while page:
+    for summary in page:
+        print(summary.id, summary.title, summary.version)
+    page = artifacts.list(limit=20, author="ana", cursor=page.next_cursor) if page.next_cursor else []
+```
+
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
 
 ## Three examples, one engine
 
