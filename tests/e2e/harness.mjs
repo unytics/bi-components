@@ -208,8 +208,6 @@ export const HELPERS = () => {
     components,
     states: () => components().map((element) => `${element.localName}:${element.dataset.state}`),
     settled: () => components().length > 0 && components().every((element) => ['ready', 'empty', 'error', 'waiting'].includes(element.dataset.state)),
-    // No render running (when the page counts them: COUNT_RENDERS), and no chart animating
-    drawn: () => (window.bicRendering ?? 0) === 0 && components().every((element) => !element.chart?.getZr?.()?.animation || element.chart.getZr().animation.isFinished()),
     find: (selector, index = 0) => all().filter((element) => element.matches(selector))[index],
     // Pixel position (in the viewport) of a category of a chart
     point(selector, label, index = 0) {
@@ -227,33 +225,25 @@ export const HELPERS = () => {
   };
 };
 
-// Every component is in a final state, its render over and its chart drawn, and still so 150 ms later: a change
-// may reach the frame a moment after the action that made it (a message of the Host). In a frame the init script of
-// the context did not reach (window.bicRendering undefined), a fixed wait for the animations of the charts instead.
+// Every component is in a final state and its render over (its chart drawn), and still so 150 ms later: a change may
+// reach the frame a moment after the action that made it (a message of the Host). The animations of the charts are
+// not waited for (clickChart waits for them before it takes a point). In a frame the init script of the context did
+// not reach (window.bicRendering undefined), a fixed wait instead.
 export async function settle(frame, timeout = 60000) {
   await frame.evaluate(HELPERS);
   await frame.waitForFunction(() => window.bic.settled(), null, { timeout });
   if (await frame.evaluate(() => window.bicRendering === undefined)) {
-    await frame.waitForTimeout(350);  // chart animations
+    await frame.waitForTimeout(350);
     return;
   }
-  await frame.evaluate(() => { window.bicSettle = { since: null, rendered: null }; });
+  await frame.evaluate(() => { window.bicQuietSince = null; });
   await frame.waitForFunction(() => {
-    const now = performance.now();
-    const quiet = window.bicSettle;
     if (!window.bic.settled() || window.bicRendering !== 0) {
-      quiet.since = null;
-      quiet.rendered = null;
+      window.bicQuietSince = null;
       return false;
     }
-    quiet.rendered ??= now;
-    // A chart out of sight may animate slowly (no frame painted): 3 s at most for the animations
-    if (!window.bic.drawn() && now - quiet.rendered < 3000) {
-      quiet.since = null;
-      return false;
-    }
-    quiet.since ??= now;
-    return now - quiet.since >= 150;
+    window.bicQuietSince ??= performance.now();
+    return performance.now() - window.bicQuietSince >= 150;
   }, null, { timeout, polling: 20 });
 }
 
