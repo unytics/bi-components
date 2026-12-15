@@ -1,8 +1,8 @@
 // The interface of the playground: the chat kit of BI Components (createChat of bi-components-chat.js: the thread,
 // the composer, the calls of the model, the frozen visuals, the panel of the live dashboards), with what is the
-// playground's own around it: the sidebar and its recents, the account menu (who is looking, the metrics engine, the
-// theme), "How it works" (with what the model is given, from the server), the recorded conversations, Cube asked from
-// this page.
+// playground's own around it: the sidebar and its recents, the account menu (who is signed in, who is looking),
+// Settings (the metrics engine, the theme, the destinations), "How it works" (with what the model is given, from the
+// server), the recorded conversations, Cube asked from this page.
 //
 // As in Claude: each visual of an answer (a result of show_dashboard) is a sandboxed frame of its own, its figures
 // frozen in it (mountVisual); a live dashboard (a result of save_artifact) is in the panel (mountArtifactPanel), its
@@ -47,6 +47,9 @@ const icon = (name, size = 16, stroke = 1.75) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 ICONS.user = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
+ICONS.settings = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
+ICONS.shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>';
+ICONS.logout = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
 // The GitHub mark, for the link to the source
@@ -90,9 +93,8 @@ function skeleton(data) {
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
   <div class="pg-recents"><div class="pg-label">Recents</div><div data-slot="recents"></div></div>
-  <div data-slot="signin"></div>
   <div class="pg-account">
-    <div class="pg-menu" data-slot="menu" role="menu" hidden></div>
+    <div class="pg-menu" data-slot="menu" role="menu" aria-label="Account" hidden></div>
     <button class="pg-account-btn" data-action="toggle-menu" aria-haspopup="menu" aria-expanded="false" data-slot="account"></button>
   </div>
 </aside>
@@ -202,7 +204,8 @@ function create(root, data, { api = "api" }) {
     if (!response.ok) { throw new Error(`The server refused the query (HTTP ${response.status})`); }
     const body = await response.json();
     data.last_batch = body.last_batch;
-    renderMenu();
+    const note = settingsOpen?.querySelector("[data-last-query]");
+    if (note) { note.innerHTML = lastQuery(); }
     const answer = body.answers?.[rpcId];
     if (!answer || answer.error) { throw new Error(answer?.error || "No answer"); }
     return { rows: answer.rows, meta: answer.meta };
@@ -284,11 +287,14 @@ function create(root, data, { api = "api" }) {
       <button type="button" class="pg-icon-btn pg-close" data-close aria-label="Close">${icon("close", 18)}</button>${body}</div>`;
     modal.hidden = false;
     const dialog = modal.firstElementChild;
+    const before = document.activeElement;  // focus goes back there when the dialog closes
     return new Promise((resolve) => {
       const close = (value) => {
+        if (modal.hidden) { return; }
         modal.hidden = true;
         modal.replaceChildren();
         document.removeEventListener("keydown", onKey, true);
+        if (before?.isConnected && !before.closest("[hidden]")) { before.focus(); }
         resolve(value);
       };
       const onKey = (event) => { if (event.key === "Escape") { event.stopPropagation(); close(cancelled()); } };
@@ -297,12 +303,12 @@ function create(root, data, { api = "api" }) {
         if (event.target === modal || event.target.closest("[data-close]")) { close(cancelled()); }
       });
       setup?.(dialog, close);
-      (dialog.querySelector("input:not([type=radio]), select, .pg-primary") || dialog.querySelector("[data-close]")).focus();
+      (dialog.querySelector("[data-focus]") || dialog.querySelector("input:not([type=radio]), select, .pg-primary") || dialog.querySelector("[data-close]")).focus();
     });
   }
 
   // "Schedule" in the header of the panel: how often the server renders this dashboard and sends each of its outputs,
-  // each to a destination of the user (their address, the webhooks of « My destinations »). Kept on their copy of the
+  // each to a destination of the user (their address, the webhooks of Settings › Destinations). Kept on their copy of the
   // dashboard; POST api/run-schedules runs those that are due. "Send now" runs the same render and sends at once
   // (POST api/artifacts/{id}/send). Both need an account: the page never sees an address.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
@@ -315,7 +321,7 @@ function create(root, data, { api = "api" }) {
     teams: { name: "My Teams", guide: "outputs-teams/#the-quick-way-a-workflow", example: "https://….environment.api.powerplatform.com/powerautomate/…" },
     google_chat: { name: "My Google Chat", guide: "outputs-google-chat/#the-quick-way-a-webhook", example: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…" },
   };
-  // `kept`: what the dialog showed before My destinations opened over it (frequency, the destination of each output)
+  // `kept`: what the dialog showed before Settings › Destinations opened over it (frequency, the destination of each output)
   async function scheduleArtifact(kept = null) {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }
@@ -360,7 +366,7 @@ function create(root, data, { api = "api" }) {
       <p>At each run the server renders the dashboard once with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends each output to one of your destinations.</p>
       <label class="pg-field">Frequency<select name="frequency">${Object.entries(FREQUENCIES).map(([value, label]) => `<option value="${value}"${frequencyNow === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>
       ${outputs.map(row).join("")}
-      <p class="pg-hint">You send to yourself only: your sign-in address, and the webhooks of <button type="button" class="pg-link" data-my-destinations>My destinations</button>, kept encrypted on the server.</p>
+      <p class="pg-hint">You send to yourself only: your sign-in address, and your webhooks of <button type="button" class="pg-link" data-my-destinations>Settings › Destinations</button>, kept encrypted on the server.</p>
       ${last}
       <p class="pg-result" role="status" aria-live="polite"></p>
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-secondary" data-send-now>Send now</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
@@ -375,7 +381,7 @@ function create(root, data, { api = "api" }) {
         const destination = one.querySelector("select").value;
         return destination && destination !== ADD ? [{ output: one.dataset.output, destination }] : [];
       });
-      // A new webhook, from the row of its output: the same API as My destinations, then chosen on that row (and
+      // A new webhook, from the row of its output: the same API as Settings › Destinations, then chosen on that row (and
       // offered on the other rows of its kind). The rest of the dialog stays as it is
       rows.forEach((one) => {
         const form = one.querySelector(".pg-add-webhook");
@@ -449,12 +455,12 @@ function create(root, data, { api = "api" }) {
           button.disabled = false;
         });
       });
-      // My destinations, over this dialog; then this dialog again, as it was
+      // Settings › Destinations, over this dialog; then this dialog again, as it was
       dialog.querySelector("[data-my-destinations]").addEventListener("click", async () => {
         const state = { frequency: frequency.value, chosen: Object.fromEntries(deliveries().map((item) => [item.output, item.destination])) };
         close(undefined);
         await account.refresh();
-        await openDestinations(account, openDialog);
+        await openSettings("destinations");
         scheduleArtifact(state);
       });
       const sync = () => {
@@ -549,50 +555,142 @@ function create(root, data, { api = "api" }) {
       input.dispatchEvent(new Event("input"));
     }
   }
+  // The account, at the bottom of the sidebar: one button (who is signed in, or who is looking), and its menu, as in
+  // the assistants: the address, the viewer to switch to, Settings, Admin, How it works, then Sign in or Sign out
   function renderSignIn() {
-    if (!account.configured) { slot("signin").innerHTML = ""; return; }
-    const me = account.state.me;
-    slot("signin").innerHTML = account.state.user
-      ? `<div class="pg-label" title="${escapeHtml(me?.email || "")}">Signed in${me?.email ? ` as ${escapeHtml(me.email)}` : ""}</div>
-        <button class="pg-nav-item" data-action="destinations">${icon("send")}My destinations</button>
-        ${me?.admin ? `<button class="pg-nav-item" data-action="admin">${icon("book")}Admin</button>` : ""}
-        <button class="pg-nav-item" data-action="sign-out">${icon("user")}Sign out</button>`
-      : `<button class="pg-nav-item" data-action="sign-in">${icon("user")}Sign in</button>`;
+    renderNav();
+    renderMenu();
   }
+
+  const initials = (email) => (email.split("@")[0].split(/[._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("") || email[0] || "?").toUpperCase();
 
   function renderNav() {
     slot("recents").innerHTML = conversations.map((conversation) =>
       `<button class="pg-recent" data-action="conversation" data-id="${escapeHtml(conversation.id)}" aria-current="${conversation.id === chat.conversation.id}" title="${escapeHtml(conversation.title)}">${escapeHtml(conversation.title)}</button>`).join("");
-    slot("account").innerHTML = `<span class="pg-avatar">${escapeHtml(profile().initials)}</span>
-      <span class="pg-account-text"><b>${escapeHtml(profile().name)}</b><small>${escapeHtml(profile().description)}</small></span>${icon("chevrons")}`;
+    const email = account.state.user ? account.state.me?.email || account.state.user.email || "" : "";
+    slot("account").innerHTML = email
+      ? `<span class="pg-avatar pg-avatar-user">${escapeHtml(initials(email))}</span>
+        <span class="pg-account-text"><b title="${escapeHtml(email)}">${escapeHtml(email)}</b><small>Viewing as ${escapeHtml(profile().name)}</small></span>${icon("chevrons")}`
+      : `<span class="pg-avatar">${escapeHtml(profile().initials)}</span>
+        <span class="pg-account-text"><b>${escapeHtml(profile().name)}</b><small>${escapeHtml(profile().description)}</small></span>${icon("chevrons")}`;
+    slot("account").setAttribute("aria-label", `Account: ${email || "not signed in"}, viewing as ${profile().name}`);
   }
 
   function renderMenu() {
-    const batch = data.last_batch;
-    slot("menu").innerHTML = `<div class="pg-menu-label">Viewing as</div>
-      ${data.profiles.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="profile" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === ui.profile}">
-        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
-      <div class="pg-menu-note">The dashboard of the panel runs with the rights of the person looking at it, applied on the server. The visuals of the conversation keep the figures read when it was held.</div>
-      <hr>${(data.engines || []).length > 1 ? `<div class="pg-menu-label">Metrics engine</div>
-      ${data.engines.map((item) => `<button class="pg-menu-item" role="menuitemradio" data-action="engine" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === ui.engine}"${item.disabled ? ` disabled aria-disabled="true"` : ""}>
-        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.disabled || item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}
-      <div class="pg-menu-note">The same names, the same rows: the dashboards do not change.${cube() ? " With Cube, the rules of each viewer are Cube's, carried by their token." : ""}</div>
-      <hr>` : ""}
-      <div class="pg-menu-row">Dashboard theme
-        <bi-segmented>${["light", "dark"].map((mode) => `<button data-action="theme" data-mode="${mode}" aria-pressed="${mode === ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</bi-segmented>
-      </div>
-      <hr>
-      <div class="pg-menu-note">${viaCube()
-        ? "Each query of the dashboard is checked by this page, then sent to Cube with the token of the viewer: the dashboard never sees it."
-        : batch
-        ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}. Each query is its own request: every component draws as soon as its answer arrives.`
-        : "No query yet."}</div>`;
+    const email = account.state.user ? account.state.me?.email || account.state.user.email || "" : "";
+    slot("menu").innerHTML = `<div class="pg-menu-head" title="${escapeHtml(email)}">${email ? escapeHtml(email) : "Not signed in"}</div>
+      <div class="pg-menu-label" id="pg-viewing-as">Viewing as</div>
+      <div role="group" aria-labelledby="pg-viewing-as">${data.profiles.map((item) => `<button class="pg-menu-item" role="menuitemradio" tabindex="-1" data-action="profile" data-id="${escapeHtml(item.id)}" aria-checked="${item.id === ui.profile}">
+        <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}</div>
+      <div class="pg-menu-note">Saved dashboards ask again with this viewer's rights.</div>
+      <hr role="separator">
+      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="settings">${icon("settings")}<span>Settings</span></button>
+      ${account.state.me?.admin ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="admin">${icon("shield")}<span>Admin</span></button>` : ""}
+      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="how-it-works">${icon("sparkles")}<span>How it works</span></button>
+      ${account.configured ? `<hr role="separator">${account.state.user
+        ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="sign-out">${icon("logout")}<span>Sign out</span></button>`
+        : `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="sign-in">${icon("user")}<span>Sign in</span></button>`}` : ""}`;
   }
 
-  function setMenu(open) {
-    slot("menu").hidden = !open;
+  const menuItems = () => [...slot("menu").querySelectorAll('[role^="menuitem"]:not(:disabled)')];
+  function setMenu(open, { focus = "checked", restore = false } = {}) {
+    const menu = slot("menu");
+    const wasOpen = !menu.hidden;
+    menu.hidden = !open;
     slot("account").setAttribute("aria-expanded", String(open));
+    if (open) {
+      const items = menuItems();
+      const first = focus === "last" ? items.at(-1) : focus === "first" ? items[0] : items.find((item) => item.getAttribute("aria-checked") === "true") || items[0];
+      first?.focus();
+    }
+    else if (wasOpen && restore) { slot("account").focus(); }
   }
+  // Up and Down move in the menu (and open it from its button), Home and End, Escape and Tab close it
+  function onMenuKey(event) {
+    const button = slot("account");
+    if (event.target === button && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      setMenu(true, { focus: event.key === "ArrowUp" ? "last" : "first" });
+      return;
+    }
+    if (slot("menu").hidden || !slot("menu").contains(event.target)) { return; }
+    const items = menuItems();
+    const at = items.indexOf(document.activeElement);
+    const move = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (move !== undefined) { event.preventDefault(); items[(move + items.length) % items.length]?.focus(); }
+    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setMenu(false, { restore: true }); }
+    else if (event.key === "Tab") { setMenu(false); }
+  }
+
+  // Settings: General (the metrics engine, the theme of the dashboards, the last query) and Destinations (where Send
+  // now and the schedules send). A full-height dialog: tabs on the left, on top on a phone
+  function setEngine(id) {
+    if (id === ui.engine) { return; }
+    // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers;
+    // on the period of that engine when its data have their own dates (Cube)
+    const range = rangeOf(id);
+    const moved = !periodDefault && JSON.stringify(range) !== JSON.stringify(rangeOf(ui.engine));
+    ui.engine = id;
+    const dashboard = chat.panel.dashboard;
+    dashboard.setState({ variables: { ...dashboard.state.variables, engine: ui.engine }, ...(moved ? { dateRange: range } : {}) });
+  }
+  function setTheme(mode) {
+    // Pushed to the running dashboards: no reload, no flicker, no query
+    ui.theme = mode;
+    chat.setTheme(ui.theme);
+  }
+  function lastQuery() {
+    const batch = data.last_batch;
+    return viaCube()
+      ? "Each query is checked by this page, then sent to Cube with the viewer's token."
+      : batch ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}.` : "No query yet.";
+  }
+  const SETTINGS_TABS = { general: "General", destinations: "Destinations" };
+  function openSettings(tab = "general") {
+    const engines = data.engines || [];
+    const general = `${engines.length > 1 ? `<fieldset class="pg-settings-group"><legend>Metrics engine</legend>
+        <p class="pg-hint">The same names and rows: dashboards do not change.${cube() ? " With Cube, each viewer's rules are Cube's." : ""}</p>
+        ${engines.map((item) => `<label class="pg-option${item.disabled ? " pg-off" : ""}"><input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked" : ""}${item.disabled ? " disabled" : ""}>
+          <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.disabled || item.description)}</small></span></label>`).join("")}
+      </fieldset>` : ""}
+      <fieldset class="pg-settings-group"><legend>Dashboard theme</legend>
+        <div class="pg-segmented">${["light", "dark"].map((mode) => `<label><input type="radio" name="theme" value="${mode}"${mode === ui.theme ? " checked" : ""}><span>${mode === "light" ? "Light" : "Dark"}</span></label>`).join("")}</div>
+        <p class="pg-hint" data-last-query>${lastQuery()}</p>
+      </fieldset>`;
+    return openDialog(`<h2 id="pg-form-title">Settings</h2>
+      <div class="pg-settings">
+        <div class="pg-tabs" role="tablist" aria-label="Settings">${Object.entries(SETTINGS_TABS).map(([id, label]) =>
+          `<button type="button" role="tab" id="pg-tab-${id}" aria-controls="pg-panel-${id}" data-tab="${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}"${id === tab ? " data-focus" : ""}>${icon(id === "general" ? "settings" : "send")}${label}</button>`).join("")}</div>
+        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-general" aria-labelledby="pg-tab-general"${tab === "general" ? "" : " hidden"}>${general}</section>
+        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-destinations" aria-labelledby="pg-tab-destinations"${tab === "destinations" ? "" : " hidden"} data-destinations></section>
+      </div>`,
+    (dialog, close) => {
+      dialog.classList.add("pg-settings-dialog");
+      const tabs = [...dialog.querySelectorAll('[role="tab"]')];
+      const show = (id, focus = false) => tabs.forEach((one) => {
+        const on = one.dataset.tab === id;
+        one.setAttribute("aria-selected", String(on));
+        one.tabIndex = on ? 0 : -1;
+        dialog.querySelector(`#${one.getAttribute("aria-controls")}`).hidden = !on;
+        if (on && focus) { one.focus(); }
+      });
+      dialog.querySelector('[role="tablist"]').addEventListener("click", (event) => { const one = event.target.closest("[data-tab]"); if (one) { show(one.dataset.tab); } });
+      dialog.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
+        const at = tabs.indexOf(document.activeElement);
+        const move = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (move === undefined) { return; }
+        event.preventDefault();
+        show(tabs[(move + tabs.length) % tabs.length].dataset.tab, true);
+      });
+      dialog.addEventListener("change", (event) => {
+        if (event.target.name === "engine") { setEngine(event.target.value); }
+        if (event.target.name === "theme") { setTheme(event.target.value); }
+      });
+      renderDestinations(dialog.querySelector("[data-destinations]"), account, () => { close(undefined); account.need("add destinations", () => openSettings("destinations")); });
+      settingsOpen = dialog;
+    }).finally(() => { settingsOpen = null; });
+  }
+  let settingsOpen = null;  // the Settings dialog, while it is open: its last query follows the dashboard
 
   async function openKept(conversation) {
     try {
@@ -649,11 +747,16 @@ function create(root, data, { api = "api" }) {
     "new-chat": newChat,
     "sign-in": () => account.need("ask the model and send dashboards"),
     "sign-out": () => account.signOut(),
-    destinations: async () => { await account.refresh(); openDestinations(account, openDialog); },
+    settings: async () => { if (account.state.user) { await account.refresh(); } openSettings(); },
     admin: () => openAdmin(account, openDialog, (text) => chat.toast(text)),
-    "how-it-works": () => { slot("how").hidden = false; loadModelInput(); },
+    "how-it-works": () => {
+      howReturn = document.activeElement;
+      slot("how").hidden = false;
+      slot("how").querySelector(".pg-close").focus();
+      loadModelInput();
+    },
     "close-modal": (target, event) => {
-      if (target !== slot("modal") && target !== slot("how") || event.target === target) { slot("modal").hidden = true; slot("how").hidden = true; }  // not a click inside the dialog
+      if (target !== slot("modal") && target !== slot("how") || event.target === target) { closeModals(); }  // not a click inside the dialog
     },
     "toggle-nav": () => { root.dataset.nav = root.dataset.nav === "open" ? "closed" : "open"; },
     "toggle-menu": () => setMenu(slot("menu").hidden),
@@ -661,26 +764,6 @@ function create(root, data, { api = "api" }) {
       window.history.replaceState(null, "", `?c=${encodeURIComponent(target.dataset.id)}`);
       if (narrow()) { root.dataset.nav = "closed"; }
       openConversation(conversations.find((conversation) => conversation.id === target.dataset.id));
-    },
-    theme(target) {
-      // Pushed to the running dashboards: no reload, no flicker, no query
-      ui.theme = target.dataset.mode;
-      chat.setTheme(ui.theme);
-      renderMenu();
-    },
-    engine(target) {
-      if (target.disabled) return;  // an engine the server does not have: its reason is shown, nothing to choose
-      if (target.dataset.id !== ui.engine) {
-        // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers;
-        // on the period of that engine when its data have their own dates (Cube)
-        const range = rangeOf(target.dataset.id);
-        const moved = !periodDefault && JSON.stringify(range) !== JSON.stringify(rangeOf(ui.engine));
-        ui.engine = target.dataset.id;
-        const dashboard = chat.panel.dashboard;
-        dashboard.setState({ variables: { ...dashboard.state.variables, engine: ui.engine }, ...(moved ? { dateRange: range } : {}) });
-      }
-      setMenu(false);
-      renderMenu();
     },
     profile(target) {
       if (target.dataset.id !== ui.profile) {
@@ -690,7 +773,6 @@ function create(root, data, { api = "api" }) {
         const dashboard = chat.panel.dashboard;
         dashboard.setState({ variables: { ...dashboard.state.variables, profile: ui.profile }, filters: {} });
       }
-      setMenu(false);
       renderNav();
       renderMenu();
     },
@@ -698,16 +780,26 @@ function create(root, data, { api = "api" }) {
 
   const onClick = (event) => {
     const target = event.target.closest("[data-action]");
-    if (!event.target.closest(".pg-account")) { setMenu(false); }
+    // A choice of the menu closes it, focus back on its button (a dialog it opens gives it back there when it closes)
+    if (!event.target.closest(".pg-account") || target && slot("menu").contains(target)) { setMenu(false, { restore: Boolean(target && slot("menu").contains(target)) }); }
     if (narrow() && root.dataset.nav === "open" && !event.target.closest(".pg-nav, [data-action='toggle-nav']")) { root.dataset.nav = "closed"; }
     // The actions of the chat (its composer, its panel, its cards) are the kit's
     const own = target && (!chat.root.contains(target) || target.dataset.action === "toggle-nav");
     if (own && !target.disabled && actions[target.dataset.action]) { actions[target.dataset.action](target, event); }
   };
+  let howReturn = null;
+  function closeModals() {
+    const open = !slot("how").hidden || !slot("modal").hidden;
+    slot("modal").hidden = true;
+    slot("how").hidden = true;
+    if (open && howReturn?.isConnected) { howReturn.focus(); }
+    howReturn = null;
+  }
   const onKey = (event) => {
-    if (event.key === "Escape") { slot("modal").hidden = true; slot("how").hidden = true; setMenu(false); }
+    if (event.key === "Escape") { closeModals(); setMenu(false); }
   };
   root.addEventListener("click", onClick);
+  root.querySelector(".pg-account").addEventListener("keydown", onMenuKey);
   document.addEventListener("keydown", onKey);
 
   openConversation(opened);

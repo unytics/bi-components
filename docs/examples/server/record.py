@@ -403,7 +403,7 @@ HOSTILE_V1 = """\
 """
 
 
-# Written for Cube (the engine "cube" of the account menu): Cube declares a comparison the other engines do not
+# Written for Cube (the engine "cube" of Settings): Cube declares a comparison the other engines do not
 # have, the same weekdays 364 days before (yoy_364). The dashboard is the same HTML; the page answers its queries
 # from Cube, with the token of the viewer.
 CUBE_V1 = """\
@@ -436,7 +436,7 @@ CUBE_V2 = """\
 """
 
 
-# Written for the exploration engine (the engine "explore" of the account menu): the measures answer the key figures,
+# Written for the exploration engine (the engine "explore" of Settings): the measures answer the key figures,
 # and two views the model wrote answer what they cannot (a join with the countries, a ranking within each region, a
 # moving average). The server checks the views and keeps them; the frame only sends table="...". Their components
 # are marked exploratory.

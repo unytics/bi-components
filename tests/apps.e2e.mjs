@@ -263,8 +263,38 @@ if (API_URL && !SITE) {
     });
     await page.goto(`${API_URL}/?c=outputs-commentary`);
     await dashboardFrame(page, 60000);
-    await page.locator('[data-action="sign-out"]').waitFor({ timeout: 15000 });
-    assert.match(await page.locator('[data-slot="signin"]').textContent(), /Signed in as ana@example\.com/);
+    // One account button at the bottom of the sidebar: the address; its menu (as in the assistants): the address, the
+    // viewers, Settings, How it works, Sign out; arrow keys move in it, Escape closes it and gives the focus back
+    const account = page.locator('[data-slot="account"]');
+    await account.filter({ hasText: 'ana@example.com' }).waitFor({ timeout: 15000 });
+    assert.match(await account.textContent(), /^A\s*ana@example\.com\s*Viewing as Global HQ$/);
+    assert.equal(await page.locator('.pg-nav [data-action="sign-out"]:visible, [data-slot="signin"]').count(), 0);
+    await account.click();
+    const menu = page.locator('[data-slot="menu"]');
+    assert.equal(await menu.locator('.pg-menu-head').textContent(), 'ana@example.com');
+    assert.deepEqual(await menu.locator('[role^="menuitem"]').evaluateAll((nodes) => nodes.map((node) => (node.querySelector('b') || node).textContent.trim())),
+      ['Global HQ', 'Western Europe', 'Unprovisioned', 'Settings', 'How it works', 'Sign out']);
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-checked')), 'true');
+    await page.keyboard.press('ArrowDown');
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Western Europe/);
+    await page.keyboard.press('End');
+    assert.match(await page.evaluate(() => document.activeElement.textContent), /Sign out/);
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.isHidden(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');
+    // Settings › Destinations, from the menu: the destinations of the user; Escape gives the focus back to the button
+    await account.click();
+    await menu.locator('[data-action="settings"]').click();
+    const settings = page.locator('.pg-settings-dialog');
+    await settings.waitFor({ timeout: 10000 });
+    assert.equal(await settings.locator('[role="tab"][aria-selected="true"]').textContent(), 'General');
+    assert.equal(await settings.locator('input[name="theme"]').count(), 2);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await settings.locator('[role="tab"][aria-selected="true"]').textContent(), 'Destinations');
+    assert.deepEqual(await settings.locator('#pg-panel-destinations .pg-destination b').allTextContents(), ['My email', 'Sales']);
+    await page.keyboard.press('Escape');
+    assert.equal(await settings.count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');
 
     await page.locator('[data-pg="schedule"]').click();
     const dialog = page.locator('.pg-form');
@@ -274,7 +304,7 @@ if (API_URL && !SITE) {
     assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'google_chat']);
     assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
     assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
-    // A Teams webhook added from its row: the API of My destinations, then chosen there; the address shown masked only
+    // A Teams webhook added from its row: the API of Settings › Destinations, then chosen there; the address shown masked only
     await page.route('**/api/me/destinations', (route) => {
       const body = JSON.parse(route.request().postData());
       const added = { id: 'd2', name: body.name, kind: body.kind, channel: 'Teams', address: 'example.com/…abcd' };
@@ -302,6 +332,11 @@ if (API_URL && !SITE) {
     assert.equal(await rows.nth(2).locator('[data-status]').textContent(), '✓ Sent to Slack');
     assert.deepEqual(posted.map((body) => body.deliveries), [[{ output: 'slack', destination: 'd1' }]]);
     assert.ok(tokens.length >= 2 && tokens.every((token) => token === 'Bearer fake-token'));
+    // Settings › Destinations from the dialog, then the dialog again
+    await dialog.locator('[data-my-destinations]').click();
+    await page.locator('.pg-settings-dialog [role="tab"][aria-selected="true"]', { hasText: 'Destinations' }).waitFor({ timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await dialog.locator('h2', { hasText: 'Schedule' }).waitFor({ timeout: 10000 });
     await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
     assert.equal(await dialog.count(), 0);
     assert.deepEqual(page.problems, []);

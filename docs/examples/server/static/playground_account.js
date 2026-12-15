@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------- the account: sign-in on demand
 // (playground_account.js, appended to playground_ui.js by playground.py: one module)
 //
-// The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, My destinations.
+// The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, the destinations of Settings.
 // Such an action calls `account.need(what)`: signed in, it goes on; otherwise a dialog signs in (an email link,
 // Google, GitHub, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
 // Each request of the user carries their ID token (`account.fetch`); the server checks it (auth.py). Without
@@ -253,7 +253,7 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
   return { state, start, ready, need, request, refresh, signOut, get configured() { return Boolean(config); } };
 }
 
-// « My destinations »: the webhooks of the user. The server keeps them encrypted; the page sees a name, a channel and
+// The destinations of the user (Settings › Destinations): their address and their webhooks. The server keeps them encrypted; the page sees a name, a channel and
 // the address masked. Add, test (a sample card), delete.
 const WEBHOOK_EXAMPLES = {
   slack: "https://hooks.slack.com/services/…",
@@ -262,23 +262,30 @@ const WEBHOOK_EXAMPLES = {
 };
 const CHANNEL_NAMES = { slack: "Slack", teams: "Teams", google_chat: "Google Chat" };
 
-function openDestinations(account, openDialog) {
+// Settings › Destinations: `container` is its tab. Signed out, a button signs in (`signIn`)
+function renderDestinations(container, account, signIn) {
+  if (!account.state.user) {
+    container.innerHTML = `<p class="pg-hint">Where Send now and the schedules send: your address and your own webhooks.</p>
+      ${account.configured ? '<button type="button" class="pg-primary pg-inline-button" data-sign-in>Sign in to add destinations</button>' : '<p class="pg-hint">Sign-in is not configured on this server.</p>'}`;
+    container.querySelector("[data-sign-in]")?.addEventListener("click", signIn);
+    return;
+  }
   const list = () => (account.state.me?.destinations || []).map((item) => `<li class="pg-destination">
       <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.channel)} · ${escapeHtml(item.off || item.address || "")}</small></span>
-      ${item.kind === "email" ? "" : `<button type="button" class="pg-secondary" data-test="${escapeHtml(item.id)}">Test</button>
-      <button type="button" class="pg-secondary" data-delete="${escapeHtml(item.id)}">Delete</button>`}</li>`).join("");
-  return openDialog(`<h2 id="pg-form-title">My destinations</h2>
-    <p>Where Send now and the schedules may send: your own address, and the webhooks of your own channels. The server keeps their address encrypted and never shows it again.</p>
+      ${item.kind === "email" ? "" : `<button type="button" class="pg-secondary" data-test="${escapeHtml(item.id)}" aria-label="Test ${escapeHtml(item.name)}">Test</button>
+      <button type="button" class="pg-secondary" data-delete="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.name)}">Delete</button>`}</li>`).join("");
+  container.innerHTML = `<p class="pg-hint">Where Send now and the schedules send. Webhook addresses are kept encrypted and never shown again.</p>
     <ul class="pg-destinations" data-list>${list()}</ul>
-    <fieldset class="pg-choices"><legend>Add a webhook</legend>
+    <fieldset class="pg-settings-group"><legend>Add a webhook</legend>
       <label class="pg-field">Name<input name="name" maxlength="60" autocomplete="off" placeholder="Sales channel"></label>
       <label class="pg-field">Channel<select name="kind">${Object.entries(CHANNEL_NAMES).map(([kind, label]) => `<option value="${kind}">${label}</option>`).join("")}</select></label>
       <label class="pg-field">Webhook address<input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(WEBHOOK_EXAMPLES.slack)}"></label>
+      <p class="pg-hint">Slack: hooks.slack.com. Teams: a Power Automate workflow. Google Chat: chat.googleapis.com.</p>
+      <div class="pg-add-actions"><button type="button" class="pg-primary" data-add>Add</button></div>
     </fieldset>
-    <p class="pg-hint">Slack: hooks.slack.com. Teams: a workflow of Power Automate or Logic Apps. Google Chat: chat.googleapis.com.</p>
-    <p class="pg-result" role="status" aria-live="polite"></p>
-    <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Close</button><button type="button" class="pg-primary" data-add>Add</button></div>`,
-  (dialog) => {
+    <p class="pg-result" role="status" aria-live="polite"></p>`;
+  const dialog = container;
+  {
     const result = dialog.querySelector(".pg-result");
     const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
     const kind = dialog.querySelector("select[name=kind]");
@@ -321,7 +328,7 @@ function openDestinations(account, openDialog) {
       catch (error) { say(`✕ ${error.message}`, "error"); }
       button.disabled = false;
     });
-  });
+  }
 }
 
 // The Admin view, for the addresses of settings.yaml: the sends and the questions to the model, read only
