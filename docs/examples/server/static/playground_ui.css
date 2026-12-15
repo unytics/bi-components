@@ -174,8 +174,23 @@
 .pg-sign-in .pg-error:empty { display: none; }
 .pg-sign-in .pg-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
 .pg-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Schedule: a webhook added from the row of its output, and My destinations as a link */
+.pg button.pg-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.pg button.pg-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+.pg-add-webhook { margin: 8px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.pg-add-webhook[hidden] { display: none; }
+.pg-add-webhook legend { padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.pg-form .pg-add-webhook input { height: 44px; font-size: 16px; }
+.pg-add-webhook a { color: inherit; text-underline-offset: .15em; }
+.pg-add-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pg-add-actions button { flex: 0 1 auto; min-height: 44px; }
+.pg-form .pg-delivery select, .pg-form select[name="frequency"] { min-height: 44px; font-size: 16px; }
 @media (max-width: 600px) {
   .pg-modal[data-slot="form"]:has(.pg-sign-in-dialog) { align-items: end; padding: 0; }
+  .pg-modal[data-slot="form"]:has(.pg-form:not(.pg-wide)) { align-items: end; padding: 0; }
+  .pg-modal[data-slot="form"] .pg-form:not(.pg-wide) { width: 100%; max-width: 100%; box-sizing: border-box; max-height: 90vh; border-radius: 16px 16px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .pg-form .pg-dialog-actions button { min-height: 44px; }
+  .pg-form .pg-close { width: 44px; height: 44px; top: 10px; right: 10px; }
   .pg-sign-in-dialog { width: 100%; max-width: 100%; box-sizing: border-box; max-height: 90vh; border-radius: 16px 16px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -193,3 +208,4 @@
 .pg-admin-table th, .pg-admin-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .pg-signed { display: flex; gap: 6px; padding: 0 8px 6px; }
 .pg-signed button { flex: 1; }
+.pg-form .pg-hint a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }

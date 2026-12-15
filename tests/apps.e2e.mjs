@@ -271,7 +271,23 @@ if (API_URL && !SITE) {
     assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'google_chat']);
     assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
     assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
-    assert.match(await rows.nth(1).textContent(), /add a webhook in My destinations/);
+    // A Teams webhook added from its row: the API of My destinations, then chosen there; the address shown masked only
+    await page.route('**/api/me/destinations', (route) => {
+      const body = JSON.parse(route.request().postData());
+      const added = { id: 'd2', name: body.name, kind: body.kind, channel: 'Teams', address: 'example.com/…abcd' };
+      return route.fulfill({ json: { destination: added, destinations: [...me.destinations, added] } });
+    });
+    await rows.nth(1).locator('select').selectOption('+add');
+    const form = rows.nth(1).locator('.pg-add-webhook');
+    assert.equal(await form.isVisible(), true);
+    assert.equal(await form.locator('input[name="name"]').inputValue(), 'My Teams');
+    await form.locator('input[name="url"]').fill('https://example.com/webhook/abcd');
+    await form.locator('[data-add]').click();
+    await form.locator('[data-add-status]', { hasText: '✓ My Teams added (example.com/…abcd)' }).waitFor({ timeout: 10000 });
+    assert.equal(await rows.nth(1).locator('select').inputValue(), 'd2');
+    assert.equal(await form.locator('[data-add]').isHidden(), true);
+    await form.locator('[data-cancel-add]', { hasText: 'Done' }).click();
+    await rows.nth(1).locator('select').selectOption('');
     const now = dialog.locator('[data-send-now]');
     assert.equal(await now.isDisabled(), true);
     await dialog.locator('select[name="frequency"]').selectOption('weekly');
