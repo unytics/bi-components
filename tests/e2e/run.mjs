@@ -72,7 +72,7 @@ const step = (label) => { lastStep = label; };
 const only = process.env.ONLY || '';
 const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number);
 if (!(shards >= 1 && shard >= 1 && shard <= shards)) {
-  throw new Error(`SHARD is "1/2" or "2/2", not "${process.env.SHARD}"`);
+  throw new Error(`SHARD is a part and a count, "1/3" for instance, not "${process.env.SHARD}"`);
 }
 // The checks of this file, in order: each `check` below adds one; they run at the end of the file, those of this part
 const checks = [];

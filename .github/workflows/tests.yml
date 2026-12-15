@@ -42,12 +42,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # uv installs into the Python above (--system), several times faster than pip, from its cache (UV_CACHE)
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: docs/examples/*/requirements.txt
       - name: Build dist/, which the Python package carries (python/setup.py)
         run: npm ci && npm run build
       # The requirements install the package from the repository (./python)
       # The example server has the MetricFlow and dbt extras: the playground offers the engines, and their parity
       # tests run. The dbt Semantic Layer engine is tested on a fake API, with MetricFlow computing the rows
-      - run: pip install -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
+      - run: uv pip install --system -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       # LiveTest of python/tests/test_dbt_semantic_layer.py (a dbt account) is skipped here: no secret in this job.
@@ -104,8 +110,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: .github/workflows/tests.yml
       # The dependencies of the extra `metricflow` (python/pyproject.toml); the tests import the package from python/src
-      - run: pip install "metricflow>=0.214,<0.215" duckdb pyyaml jsonschema "dbt-metricflow[dbt-duckdb]>=0.16,<0.17"
+      - run: uv pip install --system "metricflow>=0.214,<0.215" duckdb pyyaml jsonschema "dbt-metricflow[dbt-duckdb]>=0.16,<0.17"
       - name: Build the dbt project
         working-directory: docs/examples/metricflow
         run: dbt build --profiles-dir .
@@ -192,22 +202,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build and start the images
+      # The three images at once, and Playwright meanwhile: BuildKit builds the steps they share (npm ci, npm run build)
+      # once. One after the other, they took 3 minutes. No cache of their layers: the long steps (npm install of the
+      # AI SDK app, pip install of the server and of Streamlit) come after the copy of src/ or python/, which nearly
+      # every pull request changes
+      - name: Build and start the images, install Playwright
         run: |
-          docker build -f docs/examples/ai-sdk/Dockerfile -t bi-components-ai-sdk .
+          build() {  # name, Dockerfile
+            docker build --progress=plain -f "$2" -t "bi-components-$1" . > "build-$1.log" 2>&1
+          }
+          build ai-sdk docs/examples/ai-sdk/Dockerfile & ai_sdk=$!
+          build server docs/examples/server/Dockerfile & server=$!
+          build streamlit docs/examples/streamlit/Dockerfile & streamlit=$!
+          (npm install --no-save --no-audit --no-fund playwright@1.63.0 && npx playwright install chromium) > playwright.log 2>&1 & playwright=$!
+          fail=0
+          for job in ai-sdk:$ai_sdk server:$server streamlit:$streamlit playwright:$playwright; do
+            name=${job%%:*}; log=build-$name.log; [ "$name" = playwright ] && log=playwright.log
+            if wait "${job#*:}"; then status=done; else status=FAILED; fail=1; fi
+            echo "::group::$name: $status"; cat "$log"; echo "::endgroup::"
+            [ "$status" = done ] || tail -40 "$log"
+          done
+          [ "$fail" = 0 ]
           docker run -d --name ai-sdk -p 8081:8080 bi-components-ai-sdk
-          docker build -f docs/examples/server/Dockerfile -t bi-components-server .
           # The MCP server writes its own address in the page of its interface; the playground keeps its path. Both load
           # the library of this commit, the copy of the Python package, which the server serves (static_dir())
           docker run -d --name server -p 8082:8080 -e PUBLIC_URL=http://localhost:8082/bi-components/examples/mcp-app/mcp bi-components-server
           # The Streamlit example, on its own image (deploy-streamlit-and-cube.yml). Its WebSocket is opened from this
           # address here, from unytics.io online
-          docker build -f docs/examples/streamlit/Dockerfile -t bi-components-streamlit .
           docker run -d --name streamlit -p 8083:8080 -e ALLOWED_ORIGIN=http://localhost:8083 bi-components-streamlit
-      - name: Install Playwright
-        run: |
-          npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
       - name: The applications in a browser
         run: node tests/example_apps.live.mjs
         env:
@@ -330,8 +352,9 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        # The browser tests, in two halves run at the same time (SHARD in tests/e2e/run.mjs)
-        shard: [1, 2]
+        # The browser tests, in three parts run at the same time (SHARD in tests/e2e/run.mjs), shared out by their
+        # durations (tests/e2e/timings.json): about 2.5 minutes of checks each, against 4 with two parts
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -346,7 +369,7 @@ jobs:
         run: npm run test:e2e
         env:
           BROWSER: ${{ matrix.browser }}
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/3
 
   # The React, Vue and SvelteKit apps of the examples, two sources each (docs/examples/react-static, react-sandbox...):
   # built with Vite, then opened in Chromium, one check per source, even those the site does not run. The static apps on
@@ -389,13 +412,30 @@ jobs:
           fi
           echo "Docusaurus site: $build"
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      # The packages of the Docusaurus site: some 1,300, 50 s of npm install without a lock file, 2 s once they are
+      # there (npm install adds only what is missing). Kept for a week: the next week installs the latest versions again,
+      # and so do the weekly run and a run by hand, which never take them from the cache. Not the cache of webpack
+      # (node_modules/.cache): it knows the copy of the library by its version, not by its content
+      - name: The packages of the Docusaurus site, from the cache
+        if: steps.docusaurus.outputs.build == 'yes' && (github.event_name == 'pull_request' || github.event_name == 'push')
+        uses: actions/cache@v4
+        with:
+          path: |
+            docs/examples/docusaurus/node_modules
+            !docs/examples/docusaurus/node_modules/.cache
+          key: docusaurus-modules-${{ steps.docusaurus.outputs.week }}-${{ hashFiles('docs/examples/docusaurus/package.json') }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: docs/examples/server/requirements.txt
       - name: Build dist/ and the apps
         env:
           APPS: ${{ steps.docusaurus.outputs.build == 'yes' && 'react vue svelte docusaurus' || 'react vue svelte' }}
         run: npm ci && npm run build && npm run build:apps -- $APPS
       - name: Start the example server (the API of the playground)
         run: |
-          pip install -r docs/examples/server/requirements.txt
+          uv pip install --system -r docs/examples/server/requirements.txt
           uvicorn server:app --app-dir docs/examples/server --port 8001 > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/health && break; sleep 1; done
           curl -sf http://127.0.0.1:8001/health || (cat api.log; exit 1)
@@ -413,7 +453,7 @@ jobs:
       # on the library of the site (versioned_library.py)
       - name: The apps in the built site
         run: |
-          pip install 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
+          uv pip install --system 'mkdocs>=1.6,<2' mkdocs-material mkdocs-redirects
           if [ "$DOCUSAURUS" = yes ]; then apps=--apps; else apps=--apps=react-sandbox,vue-static,svelte-static; fi
           mkdocs build --strict && python3 scripts/versioned_library.py site $apps
           SITE=site node tests/apps.e2e.mjs
@@ -482,5 +522,5 @@ jobs:
       - name: The pages on a phone
         run: |
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           SITE=site node tests/docs_phone.e2e.mjs
