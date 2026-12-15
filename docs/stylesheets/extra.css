@@ -171,3 +171,16 @@
 @media (max-width: 45em) {
   .md-typeset .outputs-demo__shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- the tables of an API (reference/python.md). py-api: a name in the first column is cut between its words only.
+   py-sig: a signature, then what it does; on a phone, one under the other, the full width each */
+.md-typeset .py-api td:first-child code { word-break: normal; overflow-wrap: normal; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .py-sig :is(table, tbody, tr, td) { display: block; }
+  .md-typeset .py-sig table:not([class]) { border: none; }
+  .md-typeset .py-sig thead { display: none; }
+  .md-typeset .py-sig tr { border-top: .05rem solid var(--md-typeset-table-color); }
+  .md-typeset .py-sig td:first-child { padding-bottom: 0; border: none; }
+  .md-typeset .py-sig td:first-child code { word-break: normal; overflow-wrap: anywhere; }
+  .md-typeset .py-sig td + td { border: none; }
+}

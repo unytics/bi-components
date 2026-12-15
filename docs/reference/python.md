@@ -1,8 +1,8 @@
 # Python, FastAPI, Streamlit
 
-The guide: [In your app](../guides/in-your-app.md). This page holds the detail.
+The guide: [In your app](../guides/in-your-app.md). This page holds the detail: the package in layers, its objects, one diagram per path through them, then [every object, one by one](#every-object).
 
-BI Components run in the browser. A Python application answers their queries, and the Python package does the part every application repeats: it checks each query, applies the rights of the user, compiles SQL expressions, and shows sandboxed dashboards in Streamlit.
+BI Components run in the browser. A Python application answers their queries, and the Python package does the part every application repeats: it checks each query, applies the rights of the user, compiles SQL expressions, renders the outputs of a dashboard, serves its tools to a model, and shows sandboxed dashboards in Streamlit.
 
 ``` bash
 pip install bi-components
@@ -15,7 +15,46 @@ It has no dependency, and needs Python 3.10 or later. Both server-side setups us
 | [B · Your server](../guides/your-server.md) | One endpoint that answers batches of queries | [A dashboard on a FastAPI backend](../examples/fastapi-direct.md) |
 | [2 · A model in your app](../guides/model-in-your-app.md) | The same endpoint and a page that calls `embedDashboard`, or one call in a Streamlit app | The [playground](https://unytics.io/bi-components/examples/playground/), on FastAPI, or one call in the [Streamlit example](https://unytics.io/bi-components/examples/streamlit/) |
 
-## FastAPI in ten lines
+## The package, in layers { #layers }
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-layers.svg"
+<figcaption>Your engine, in the tint, is the one piece every path goes through.</figcaption>
+</figure>
+
+| Layer | Modules | What it gives | Guide |
+|---|---|---|---|
+| Integrations | `bi_components.streamlit`, `.chat`, `.testing` | `dashboard` and `visual` in Streamlit, `create_chat_app` (the chat kit, served), `recorded_model` (a model with no key) | [In your app](../guides/in-your-app.md), [Chat kit](../guides/chat-kit.md) |
+| Conversation and agent | `bi_components.agent`, `.conversation` | `run_turn_stream` (the loop, as events), `run_turn`, `Turn`, `sse`; `HtmlPrompt`, for a model without tools | [Generative AI](../guides/generative-ai.md) |
+| MCP server | `bi_components.mcp` | `create_mcp_server(engine, ...)`: five tools and the `ui://` resource | [Claude and ChatGPT](../guides/claude-chatgpt.md) |
+| Artifacts and outputs | `bi_components` (`Artifact`), `.outputs`, `.channels` | `Artifact.validate`, `.plan`, `.render`, `.send`; `Plan`, `RenderResult`; the channels, on the host's side | [Outputs](../guides/outputs.md) |
+| Storage | `bi_components.store` | `ArtifactStore`, `ConversationStore`, `ResultStore` and their implementations | [Claude and ChatGPT](../guides/claude-chatgpt.md) |
+| Engines | `bi_components`, `.measures`, `.cube`, `.metricflow`, `.dbt_semantic_layer`, `.engine_layer`, `.views` | `Engine` and its makers (`duckdb_engine`, `cube_engine`...), `Limits`, `QueryError`, `EngineLayer`, `ViewRegistry` | [Your server](../guides/your-server.md), [Semantic layers](../guides/semantic-layers.md) |
+| Checks | `bi_components.spec`, `.sql`, `.syntax_tree`, `.contract` | `validate_spec`, `restrict_filters`, `compile_sql`, `capabilities`: stateless functions | [Measures and SQL](../guides/measures-and-sql.md) |
+
+## The objects { #objects }
+
+A method lives on the object it acts on: a dashboard is checked with `artifact.validate(engine)`, an engine answers with `engine.answer(batch)`. A function of a module either makes an object (`duckdb_engine`, `create_mcp_server`, `views_engine`) or is a stateless check (`validate_spec`, `compile_sql`). Everything else is private: its name starts with `_`, and it may change in any version.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-objects-report.svg"
+<figcaption>A dashboard, its report and the engine. Cyan arrows: what a method returns. Grey arrows: what it calls.</figcaption>
+</figure>
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-objects-chat.svg"
+<figcaption>A conversation: the loop calls the tools of the MCP server, which call the engine and the stores.</figcaption>
+</figure>
+
+## Answer the queries of a page { #answer }
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-answer.svg"
+<figcaption>Your endpoint knows the viewer; <code>engine.answer</code> checks each query, adds their rights and bounds the answer.</figcaption>
+</figure>
+
+### FastAPI in ten lines { #fastapi-in-ten-lines }
+
 
 A page with `<source-api url="/api/queries">` sends the queries of its components in one request. An engine answers them: `answer` calls its `query` for each of them, with the rights of the viewer.
 
@@ -49,6 +88,8 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 
 `from bi_components import ...` gives what a server uses; the rest is public in its module (below).
 
+<div class="py-sig" markdown>
+
 | Name | What it is |
 |---|---|
 | `Engine` | The base of every engine. Write `query(spec, user=None, *, options=None)` and `capabilities()`; it gives `answer(batch, *, user, limits, options, on_event)` (a request of `<source-api>`, `{"answers": ...}`), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary`, and `Engine.schema(name)` (the JSON Schemas of the contract). `user` is always the rights of the viewer, `{dimension: [allowed values]}` (`None`: every row). |
@@ -61,6 +102,8 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 | `Artifact` | A dashboard: `html`, `title`, `id`, `version`, `author`, `created_at`, `metadata`. `Artifact(html=...)` needs no store. `validate(engine=None, **options)`, `outputs`, `render(engine, output=None, *, user, **options)`. |
 | `ArtifactStore`, `FileSystemArtifactStore`, `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `ResultStore`, `MemoryResultStore` | Where artifacts, conversations and the results of `query_data` are kept: [Keep artifacts and conversations](#store). |
 | `static_dir()` | The folder of the JavaScript library the package carries. |
+
+</div>
 
 Every engine of the package is a subclass of `Engine` (`DuckDBEngine` in `bi_components.measures`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`), made by its function: subclass one to change a step.
 
@@ -84,67 +127,7 @@ async def library_cors(request, call_next):
 
 A page then loads `<script src="/bi/bi-components.js" defer></script>`, or imports `embedDashboard` from `/bi/bi-components-host.js`; an MCP App gets the full address (`create_mcp_server(..., script="https://example.com/bi/bi-components-host.js")`). Run from a clone of the repository without building the package, it is `dist/`. Two cases load another copy: a result of `show_dashboard` written with another version is shown with that version, from jsDelivr, and an artifact saved in Claude loads the library pinned on jsDelivr, since Claude serves no file of yours.
 
-## Streamlit in five lines { #streamlit }
-
-``` bash
-pip install "bi-components[streamlit]"
-```
-
-``` python
-import streamlit as st
-from bi_components.streamlit import dashboard
-
-dashboard(html, resolve_query=resolve, height=600, key="sales")
-```
-
-`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above. The JavaScript of the components is in the package and served by Streamlit: the browser downloads nothing from a CDN.
-
-| Argument | |
-|---|---|
-| `html` | The dashboard. A `<style>` block in it styles the frame. |
-| `resolve_query` | Your function: one query in, `{"rows": [...], "meta": {...}}` out. |
-| `height` | In pixels (600). |
-| `theme` | `"light"` or `"dark"`. |
-| `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
-| `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
-| `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](../reference/evals.md#observability). |
-
-!!! warning "Say what the answers depend on"
-    Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
-
-A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
-
-### The visuals of a conversation { #visual }
-
-``` python
-from bi_components.streamlit import visual
-
-visual(shown_html, title="Revenue by country", key="answer-3")
-```
-
-In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/claude-chatgpt.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
-
-| Argument | |
-|---|---|
-| `html` | What `show_dashboard` returned (`structuredContent.html`). |
-| `title` | Shown above the frame. |
-| `height` | In pixels; by default, the height of its content. |
-| `theme`, `key` | As for `dashboard`. |
-
-A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](../reference/generative-ai.md#in-streamlit).
-
-How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
-
-### Streamlit alone, or with BI Components { #streamlit-alone-or-with-bi-components }
-
-BI Components is most often used inside [Streamlit](https://streamlit.io), not instead of it: the first application in production is a Streamlit app, where Streamlit draws the app and the chat, and BI Components shows the dashboards the model writes. They build pages from opposite ends. In Streamlit a Python script runs on the server at each interaction and sends what to draw; with BI Components the dashboard is HTML, each tag asks for its data, and a server in any language only answers queries.
-
-- **Streamlit alone** when your team writes Python and nobody wants a frontend; when the application computes (a forecast that reruns with a slider, a model scored on an uploaded file, an approval written back); when you need a chart Altair, Plotly or deck.gl draws; or for an app in Snowflake for colleagues. Forms, file upload, pages, sign-in and a theme come with it.
-- **BI Components** for the dashboards a model or a user writes: in Streamlit they would be Python run on your server with the rights of the application, here they are HTML in a sandbox that can only ask for what the viewer may see. Also when the dashboards go in a product that is not a Streamlit app (Streamlit enters another site as an iframe on the whole application), when many people read the same dashboard (a Streamlit server keeps a session per open tab; a page of tags and a stateless endpoint scale like any API), or when a click must filter the page at once, with no run of the script.
-
-Written in December 2026, from Streamlit 1.67.
-
-## What each function checks
+### What each function checks { #what-each-function-checks }
 
 A page runs in the browser of a visitor: anyone can send your endpoint any query. A refused query raises `bi_components.QueryError`, a `ValueError`, with a message written for the author of the dashboard.
 
@@ -166,6 +149,22 @@ The parts of these functions are public in their modules: `validate_spec` and `r
 `bi_components.views` checks and runs the [views a model writes](../guides/measures-and-sql.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect=..., describe=...)` checks them on their syntax tree and signs them (`ViewRegistry.for_duckdb(connection, tables, secret=...)` on DuckDB: the columns of each view read by the database), `views_engine(engine, connection, registry)` answers `table="name"` with them and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard, and `registry.check_sql(sql)` checks one SELECT as a view. A refused view raises `ViewError`, whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
 
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
+
+### Another database than DuckDB
+
+`compile_sql` writes DuckDB SQL. For another database, give its dialect, any dialect of [sqlglot](https://github.com/tobymao/sqlglot):
+
+``` python
+sql = compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")
+```
+
+The expressions are still read as DuckDB, the language of the library: the dashboards do not change with the database, and an engine that runs on several databases keeps one set. With `check="ast"`, the SQL is written from the syntax tree that was checked. `pip install "bi-components[sqlglot]"` first.
+
+### The same rules as the JavaScript
+
+`validate_spec`, `restrict_filters`, `compile_sql` and `Artifact.validate` (of `bi_components.spec`, `.sql` and `bi_components`) are ports of `sanitizeSpec`, `restrictFilters`, `compileSQL` and `validateDashboard`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.
+
+One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 
 ## Check a dashboard before you show it
 
@@ -210,6 +209,8 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 
 `Artifact(html=html).validate(engine, **options)` is the one way to check a dashboard. With an engine, it gives the engine's capabilities (and, for a file of measures or views, their checks); without, `validate(**options)` takes them as arguments:
 
+<div class="py-api" markdown>
+
 | Argument | |
 |---|---|
 | `setup` | `"page"`, `"backend"` or `"sandbox"`. With `"sandbox"`, what a sandboxed frame refuses is reported. |
@@ -221,27 +222,17 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
 | `frozen_only`, `figures` | Every component reads a result of `query_data` and no filter (a visual of a conversation); a figure typed in the text of a `<bi-markdown>` is a warning. |
 
+</div>
+
 The [MCP tools](../reference/generative-ai.md#in-python) of the example server use it: `show_dashboard` and `save_artifact` refuse a dashboard with problems, and the model reads them and corrects it.
 
-## Another database than DuckDB
-
-`compile_sql` writes DuckDB SQL. For another database, give its dialect, any dialect of [sqlglot](https://github.com/tobymao/sqlglot):
-
-``` python
-sql = compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")
-```
-
-The expressions are still read as DuckDB, the language of the library: the dashboards do not change with the database, and an engine that runs on several databases keeps one set. With `check="ast"`, the SQL is written from the syntax tree that was checked. `pip install "bi-components[sqlglot]"` first.
-
-## The same rules as the JavaScript
-
-`validate_spec`, `restrict_filters`, `compile_sql` and `Artifact.validate` (of `bi_components.spec`, `.sql` and `bi_components`) are ports of `sanitizeSpec`, `restrictFilters`, `compileSQL` and `validateDashboard`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.
-
-One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
-
 ## Send a dashboard: email, Teams, Slack, Google Chat, Excel, PNG { #outputs }
-
 `bi_components.outputs` renders the [output tags](../guides/outputs.md) of a page on your server: the queries with the filters frozen at their defaults, the answers of your engine, then the files of each output. It renders and never sends: your scheduler posts the card, or hands the email to SMTP or Microsoft Graph.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-send.svg"
+<figcaption>The library renders: no network, no secret. Your server sends, with the channels it made from its own keys.</figcaption>
+</figure>
 
 ```python
 from bi_components import Artifact
@@ -251,6 +242,8 @@ result.write("out/")                       # email.eml, teams.json, slack.json, 
 message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
 ```
 
+<div class="py-sig" markdown>
+
 | | |
 |---|---|
 | `artifact.plan(output=None, *, today, timezone)` | A `Plan`: the queries of the outputs and the frozen selection. |
@@ -259,6 +252,8 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 | `artifact.render(engine, output=None, *, user, ...)` | Plan, answer with the engine and the rights of `user` (whoever the output is for), and render. `artifact.outputs` lists the outputs a dashboard declares. |
 | `result.email` | `to_mime(...)` (an `EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(...)` (Microsoft Graph `sendMail`). |
 | `python -m bi_components render` | The command line of `bi-components render`, with the same arguments. |
+
+</div>
 
 The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. Every argument, every class: [Outputs, Python](outputs.md#python). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
@@ -278,6 +273,8 @@ for done in Artifact(html=html).send(engine, deliveries, user=rights, today="202
     print(done.output, done.channel, done.ok, done.message)
 ```
 
+<div class="py-sig" markdown>
+
 | | |
 |---|---|
 | `SlackWebhook(url)`, `TeamsWebhook(url)`, `GoogleChatWebhook(url)` | Post a card (`result.slack`, `teams`, `google_chat`) to a webhook: `hooks.slack.com`; the workflows of Teams on `*.environment.api.powerplatform.com` (Power Automate) or `*.logic.azure.com` (Logic Apps); `chat.googleapis.com`. https only, the address checked when the channel is made, 10 s, no redirect, 100 KB at most. `ChatWebhook.of(kind, url)` picks the class. |
@@ -290,6 +287,8 @@ for done in Artifact(html=html).send(engine, deliveries, user=rights, today="202
 | `result.send(deliveries)` | Sends the outputs of one render (a `RenderResult`), each to its channel: one `DeliveryResult` (`output`, `channel`, `kind`, `ok`, `message`) per delivery; an output that is missing or a channel that fails does not stop the others. |
 | `artifact.send(engine, deliveries, **options)` | Renders the outputs named, once, with `artifact.render`, then `result.send`. |
 
+</div>
+
 The card is the format, the same for every transport: a webhook or a bot delivers it.
 
 | | Webhook | Bot |
@@ -300,9 +299,121 @@ The card is the format, the same for every transport: a webhook or a bot deliver
 
 The playground's server sends with these classes ([`sending.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/sending.py)).
 
-## An MCP server { #mcp }
+## A conversation: the loop and its parts { #agent }
+`bi_components.agent` is the loop of a conversation whose model calls the tools of `create_mcp_server`: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the `mcp` extra; no provider SDK.
 
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-turn.svg"
+<figcaption>One turn of <code>run_turn_stream</code>: each event leaves as soon as it happens; <code>done</code> carries the turn.</figcaption>
+</figure>
+
+```python
+from bi_components.agent import Turn, run_turn
+
+server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+turn = await run_turn(ask, [*Turn.validate_history(history), {"role": "user", "content": question}], server)
+return turn.as_dict()            # {"parts", "history", "title"}
+```
+
+<div class="py-api" markdown>
+
+| Argument | `run_turn(model, messages, tools, *, ...)` |
+|---|---|
+| `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). A model that streams also has `ask.stream`, the same call as an iterable, sync or async, of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`; other keys (`usage`) are ignored. |
+| `messages` | The history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
+| `tools` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries`). |
+| `system` | What the model is told: the `instructions` of the server by default (`server.instructions`, to put in a text of yours). (`HtmlPrompt` of `bi_components.conversation` is for the other model: one that writes HTML blocks in its text, without tools.) |
+| `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
+
+</div>
+
+It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `Turn.validate_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` of `bi_components.testing` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
+
+**Streaming.** `run_turn_stream(model, messages, tools, *, ...)`, with the same arguments, gives the turn as events, as they happen; `run_turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
+
+<div class="py-api" markdown>
+
+| `type` | Fields | When |
+|---|---|---|
+| `thinking`, `text` | `text`: a delta | As the model writes it. Consecutive deltas of one kind make one part. |
+| `tool_call` | `id`, `name`, `input` (shortened, without the HTML) | A call starts. |
+| `part` | `part`: a `tool` part, then its `visual` or `artifact` | The call ended. |
+| `done` | `parts`, `history`, `title` | Last: the turn, as `run_turn` returns it (the texts stripped). |
+
+</div>
+
+`sse(event)` writes one event as Server-Sent Events (`data: <json>`). The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
+
+```python
+from starlette.responses import StreamingResponse
+from bi_components.agent import run_turn_stream, sse
+
+async def events():
+    async for event in run_turn_stream(ask, messages, server):
+        yield sse(event)
+return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+```
+
+**The parts** are the contract between the loop and any interface: the [chat kit](../guides/chat-kit.md), the playground, or your own chat.
+
+<div class="py-api" markdown>
+
+| `type` | Fields | Shown with |
+|---|---|---|
+| `text` | `text` | Your text: the kit reads a little Markdown (paragraphs, lists, headings, bold, italic, code). |
+| `thinking` | `text` | What the model said of its thinking (a summary, when the model gives one): a block folded under the answer. Never sent back to the model. |
+| `tool` | `name`, `input` and `output` (shortened to 600 characters, without the HTML), `error` | A line under the answer; `error` is a refusal the model read. |
+| `visual` | `title`, `html` (the figures written in it by `show_dashboard`), `version` (of the library that checked it) | [`mountVisual`](embed-dashboard.md#conversation-parts): a sealed frame that asks nothing. |
+| `artifact` | `id`, `version`, `title`, `html` (live: named measures, no figures), `url` | [`mountArtifactPanel`](embed-dashboard.md#conversation-parts): its queries go to your server, with the rights of who looks. |
+
+</div>
+
+### The chat kit, served { #chat }
+
+`python -m bi_components chat` serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
+
+<div class="py-api" markdown>
+
+| Option | |
+|---|---|
+| `--model module:function` | The model, as above. Without it, the page says no model is connected. |
+| `--measures file.yaml`, `--data [table=]file.csv` | The measures engine on DuckDB, with the files as tables (CSV, Parquet, JSON). Without `--measures`, the measures are guessed from the columns. |
+| `--engine module:attribute` | An engine of yours, or a function that returns one, instead. |
+| `--context`, `--title`, `--host`, `--port` | What the model is told of the data, the title of the page, where it listens (127.0.0.1:8000). |
+
+</div>
+
+`create_chat_app(engine, model, *, artifacts=None, rights=None, context="", system=None, title=..., name=None)` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`.
+
+### A model without tools { #html-prompt }
+A model that answers with one block of HTML in its text, and calls no tool, gets its prompt from `HtmlPrompt` of `bi_components.conversation`: the instructions, the tags the engine accepts and its names. Its answer is read and corrected with the same object:
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-html-prompt.svg"
+<figcaption>The same <code>HtmlPrompt</code> writes the prompt, reads the answer and writes the correction.</figcaption>
+</figure>
+
+```python
+from bi_components import Artifact
+from bi_components.conversation import HtmlPrompt
+
+prompt = HtmlPrompt.for_engine(engine, setup="sandbox")      # engine.reference(setup=...) and engine.prompt_text()
+reply = ask(system=prompt.system(), messages=messages)
+html, text = prompt.extract(reply)                             # the ```html block, and the text a person reads
+result = Artifact(html=html).validate(engine, setup="sandbox")
+if not result["ok"]:
+    messages.append({"role": "user", "content": prompt.correction(result["errors"])})
+```
+
+`HtmlPrompt(dictionary="", instructions=DEFAULT_INSTRUCTIONS, reference=None)` takes the parts yourself (`reference=None`: every tag). `MODEL_WARNINGS` names the warnings of the validator that are mistakes when a model writes the page (an unknown tag or attribute, a figure typed in a `<bi-markdown>`). The cases of `tests/fixtures/conversation.json` run against `src/conversation.js` too.
+
+## An MCP server { #mcp }
 `bi_components.mcp` is an [MCP server](mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the five tools and the `ui://` resource of the example server, by the same names, with the same answers.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-mcp.svg"
+<figcaption>The five tools of <code>create_mcp_server</code>, and what each one calls.</figcaption>
+</figure>
 
 ``` bash
 pip install "bi-components[mcp,yaml]"
@@ -329,7 +440,9 @@ def search_sources(text: str) -> str:                      # a tool of your appl
 app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvicorn app:app
 ```
 
-| `create_mcp_server(engine, *, ...)` | |
+<div class="py-api" markdown>
+
+| Argument | `create_mcp_server(engine, *, ...)` |
 |---|---|
 | `engine` | An `Engine`: one of the package, or yours. With `check_select(sql)` and `select(sql)`, `query_data` also takes one `SELECT`. |
 | `rights()` | The rights of whoever calls a tool, read at each call (`{dimension: [values]}`; `None`: every row). |
@@ -342,95 +455,17 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 | `tools` | The tools to register, among `TOOLS`: all by default. Leave one out to write your own under its name. |
 | `name`, `version`, `instructions`, and the rest | Given to `FastMCP` (`website_url`, `icons`, `auth`...). |
 
+</div>
+
 The server is a `FastMCP`: mount `http_app` in FastAPI, or open it with the in-memory `fastmcp.Client`, as the playground does. `MODEL_TOOLS` names the tools a model calls (`run_queries` is for the dashboards). The [example server](https://github.com/unytics/bi-components/blob/main/docs/examples/server/tools.py) wires it on its engine, stores and identity. `import bi_components` needs no FastMCP; `import bi_components.mcp` without it says what to install.
 
-## A conversation: the loop and its parts { #agent }
-
-`bi_components.agent` is the loop of a conversation whose model calls the tools of `create_mcp_server`: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the `mcp` extra; no provider SDK.
-
-```python
-from bi_components.agent import Turn, run_turn
-
-server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
-turn = await run_turn(ask, [*Turn.validate_history(history), {"role": "user", "content": question}], server)
-return turn.as_dict()            # {"parts", "history", "title"}
-```
-
-| `run_turn(model, messages, tools, *, ...)` | |
-|---|---|
-| `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). A model that streams also has `ask.stream`, the same call as an iterable, sync or async, of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`; other keys (`usage`) are ignored. |
-| `messages` | The history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
-| `tools` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries`). |
-| `system` | What the model is told: the `instructions` of the server by default (`server.instructions`, to put in a text of yours). (`HtmlPrompt` of `bi_components.conversation` is for the other model: one that writes HTML blocks in its text, without tools.) |
-| `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
-
-It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `Turn.validate_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` of `bi_components.testing` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
-
-**Streaming.** `run_turn_stream(model, messages, tools, *, ...)`, with the same arguments, gives the turn as events, as they happen; `run_turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
-
-| `type` | Fields | When |
-|---|---|---|
-| `thinking`, `text` | `text`: a delta | As the model writes it. Consecutive deltas of one kind make one part. |
-| `tool_call` | `id`, `name`, `input` (shortened, without the HTML) | A call starts. |
-| `part` | `part`: a `tool` part, then its `visual` or `artifact` | The call ended. |
-| `done` | `parts`, `history`, `title` | Last: the turn, as `run_turn` returns it (the texts stripped). |
-
-`sse(event)` writes one event as Server-Sent Events (`data: <json>`). The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
-
-```python
-from starlette.responses import StreamingResponse
-from bi_components.agent import run_turn_stream, sse
-
-async def events():
-    async for event in run_turn_stream(ask, messages, server):
-        yield sse(event)
-return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
-```
-
-**The parts** are the contract between the loop and any interface: the [chat kit](../guides/chat-kit.md), the playground, or your own chat.
-
-| `type` | Fields | Shown with |
-|---|---|---|
-| `text` | `text` | Your text: the kit reads a little Markdown (paragraphs, lists, headings, bold, italic, code). |
-| `thinking` | `text` | What the model said of its thinking (a summary, when the model gives one): a block folded under the answer. Never sent back to the model. |
-| `tool` | `name`, `input` and `output` (shortened to 600 characters, without the HTML), `error` | A line under the answer; `error` is a refusal the model read. |
-| `visual` | `title`, `html` (the figures written in it by `show_dashboard`), `version` (of the library that checked it) | [`mountVisual`](embed-dashboard.md#conversation-parts): a sealed frame that asks nothing. |
-| `artifact` | `id`, `version`, `title`, `html` (live: named measures, no figures), `url` | [`mountArtifactPanel`](embed-dashboard.md#conversation-parts): its queries go to your server, with the rights of who looks. |
-
-### The chat kit, served { #chat }
-
-`python -m bi_components chat` serves the kit on your data, with Starlette: `pip install "bi-components[chat]"` (FastMCP, DuckDB, PyYAML). A starting point, to copy and adapt ([`chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py)).
-
-| Option | |
-|---|---|
-| `--model module:function` | The model, as above. Without it, the page says no model is connected. |
-| `--measures file.yaml`, `--data [table=]file.csv` | The measures engine on DuckDB, with the files as tables (CSV, Parquet, JSON). Without `--measures`, the measures are guessed from the columns. |
-| `--engine module:attribute` | An engine of yours, or a function that returns one, instead. |
-| `--context`, `--title`, `--host`, `--port` | What the model is told of the data, the title of the page, where it listens (127.0.0.1:8000). |
-
-`create_chat_app(engine, model, *, artifacts=None, rights=None, context="", system=None, title=..., name=None)` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`.
-
-### A model without tools { #html-prompt }
-
-A model that answers with one block of HTML in its text, and calls no tool, gets its prompt from `HtmlPrompt` of `bi_components.conversation`: the instructions, the tags the engine accepts and its names. Its answer is read and corrected with the same object:
-
-```python
-from bi_components import Artifact
-from bi_components.conversation import HtmlPrompt
-
-prompt = HtmlPrompt.for_engine(engine, setup="sandbox")      # engine.reference(setup=...) and engine.prompt_text()
-reply = ask(system=prompt.system(), messages=messages)
-html, text = prompt.extract(reply)                             # the ```html block, and the text a person reads
-result = Artifact(html=html).validate(engine, setup="sandbox")
-if not result["ok"]:
-    messages.append({"role": "user", "content": prompt.correction(result["errors"])})
-```
-
-`HtmlPrompt(dictionary="", instructions=DEFAULT_INSTRUCTIONS, reference=None)` takes the parts yourself (`reference=None`: every tag). `MODEL_WARNINGS` names the warnings of the validator that are mistakes when a model writes the page (an unknown tag or attribute, a figure typed in a `<bi-markdown>`). The cases of `tests/fixtures/conversation.json` run against `src/conversation.js` too.
-
 ## Keep artifacts and conversations { #store }
-
 An application that saves the dashboards of a model, and the conversations that wrote them, keeps both with `bi_components.store`: a base class each, `ArtifactStore` and `ConversationStore`, and their implementation in a folder.
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-store.svg"
+<figcaption>An artifact keeps every version; a conversation cites the versions it showed.</figcaption>
+</figure>
 
 ```python
 from bi_components import Conversation, FileSystemArtifactStore, FileSystemConversationStore
@@ -446,6 +481,8 @@ conversation.add_artifact(saved)                                    # {"id", "ve
 conversations.save(conversation)
 ```
 
+<div class="py-sig" markdown>
+
 | | |
 |---|---|
 | `Artifact` | `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`: a version never changes, but for its `metadata`. The store gives it with its `id` and `version`; `Artifact(html=...)` is one not saved, to validate or render. |
@@ -455,6 +492,8 @@ conversations.save(conversation)
 | `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
 | `Conversation` | `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. |
 | `ConversationStore` | `save(conversation)`, `get(id)`, `list(*, limit=None, cursor=None)`, `delete(id)`. `list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`. |
+
+</div>
 
 `list()` answers a `Page`: a list, and `next_cursor`, which gives the next page (`None` on the last one).
 
@@ -467,6 +506,431 @@ while page:
 ```
 
 In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods, which gives each version its `created_at` (UTC, to the second) and `library_version` in its `metadata`: the [Datastore store](https://github.com/unytics/bi-components/blob/main/docs/examples/server/cloud_store.py) of the example server is one. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+
+## Streamlit in five lines { #streamlit }
+
+``` bash
+pip install "bi-components[streamlit]"
+```
+
+``` python
+import streamlit as st
+from bi_components.streamlit import dashboard
+
+dashboard(html, resolve_query=resolve, height=600, key="sales")
+```
+
+`html` is a dashboard written by someone else: a user, a model. It runs in a sandboxed frame with no network, created by `embedDashboard`; all it can do is ask queries, which `resolve` answers, the same function as above. The JavaScript of the components is in the package and served by Streamlit: the browser downloads nothing from a CDN.
+
+<div class="py-api" markdown>
+
+| Argument | |
+|---|---|
+| `html` | The dashboard. A `<style>` block in it styles the frame. |
+| `resolve_query` | Your function: one query in, `{"rows": [...], "meta": {...}}` out. |
+| `height` | In pixels (600). |
+| `theme` | `"light"` or `"dark"`. |
+| `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |
+| `key` | As for any Streamlit element. Give one when a page shows several dashboards. |
+| `on_event` | A function called with each event: queries answered or refused, the first figure, runtime errors. No data rows. See [Observability](../reference/evals.md#observability). |
+
+</div>
+
+!!! warning "Say what the answers depend on"
+    Whatever changes the answers besides the query (who is looking, a widget of the page) goes in `state["variables"]`. The dashboard then asks again when it changes, and an answer computed before is never shown.
+
+A switch inside the dashboard (`<option-filter option="with_tax" type="toggle">`) is an option of the page, not a part of a query. `resolve_query` gets the options next to the query, under `"options"`; `validate_spec` drops that key, so read it first, and check it as any input.
+
+### The visuals of a conversation { #visual }
+
+``` python
+from bi_components.streamlit import visual
+
+visual(shown_html, title="Revenue by country", key="answer-3")
+```
+
+In a conversation, a model reads figures with a tool (`query_data` of an [MCP server](../guides/claude-chatgpt.md)) and draws them with another (`show_dashboard`), which returns HTML with the figures written in it (`table="q_..."` and their `data-bi-state` blocks). `visual` shows it in a sandboxed frame of its own, as Claude and the playground do: one frame per visual, its height that of its content, under a title, with the look of the playground (`conversation.css`, `layout.css` and Inter). The frame asks nothing: Python answers no query for it, and the script never reruns for it.
+
+<div class="py-api" markdown>
+
+| Argument | |
+|---|---|
+| `html` | What `show_dashboard` returned (`structuredContent.html`). |
+| `title` | Shown above the frame. |
+| `height` | In pixels; by default, the height of its content. |
+| `theme`, `key` | As for `dashboard`. |
+
+</div>
+
+A live dashboard the model saved (`save_artifact`) is a `dashboard`. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is a whole conversation, with the tools of the example server: see [The conversation loop](../reference/generative-ai.md#in-streamlit).
+
+How it works: a Streamlit component has a single value, overwritten by each call, so queries cannot be sent one by one. The component gathers them during a fixed 10 ms window and sends every query still waiting as one value. Python answers those it has not answered yet, and one rerun delivers them. Nothing is lost when Streamlit abandons a run to start a newer one.
+
+### Streamlit alone, or with BI Components { #streamlit-alone-or-with-bi-components }
+
+BI Components is most often used inside [Streamlit](https://streamlit.io), not instead of it: the first application in production is a Streamlit app, where Streamlit draws the app and the chat, and BI Components shows the dashboards the model writes. They build pages from opposite ends. In Streamlit a Python script runs on the server at each interaction and sends what to draw; with BI Components the dashboard is HTML, each tag asks for its data, and a server in any language only answers queries.
+
+- **Streamlit alone** when your team writes Python and nobody wants a frontend; when the application computes (a forecast that reruns with a slider, a model scored on an uploaded file, an approval written back); when you need a chart Altair, Plotly or deck.gl draws; or for an app in Snowflake for colleagues. Forms, file upload, pages, sign-in and a theme come with it.
+- **BI Components** for the dashboards a model or a user writes: in Streamlit they would be Python run on your server with the rights of the application, here they are HTML in a sandbox that can only ask for what the viewer may see. Also when the dashboards go in a product that is not a Streamlit app (Streamlit enters another site as an iframe on the whole application), when many people read the same dashboard (a Streamlit server keeps a session per open tab; a page of tags and a stateless endpoint scale like any API), or when a click must filter the page at once, with no run of the script.
+
+Written in December 2026, from Streamlit 1.67.
+
+## Every object, one by one { #every-object }
+
+The signature, a short example, and where to read more. The sections above hold the detail of each argument.
+
+### Engine
+
+``` python
+# bi_components
+class Engine:
+    def query(self, spec, user=None, *, options=None) -> dict    # yours: {"rows", "meta"}
+    def capabilities(self) -> dict                               # yours
+    def answer(self, batch, *, user=None, limits=Limits(), options=None, on_event=None) -> dict
+    def reference(self, *, setup=None, outputs=True) -> str
+    def prompt_text(self) -> str
+    dictionary: dict
+    @staticmethod
+    def schema(name) -> dict
+```
+
+``` python
+answers = engine.answer(body, user={"region": ["West"]})   # {"answers": [...]}
+system = engine.reference(setup="sandbox") + engine.prompt_text()
+```
+
+Every engine of the package is a subclass: subclass one to change a step. Guide: [Your server](../guides/your-server.md); the contract: [Query contract](query-contract.md).
+
+### Limits, QueryError
+
+``` python
+# None: no limit
+Limits(max_rows=2000, max_bytes=262144, max_batch_bytes=1048576, max_queries=100)
+class QueryError(ValueError)
+```
+
+``` python
+engine.answer(body, user=rights, limits=Limits(max_rows=10_000))
+raise QueryError("Unknown measure: profit")  # shown where the chart would be
+```
+
+See [What each function checks](#what-each-function-checks).
+
+### duckdb_engine, Model, combine_engines
+
+``` python
+duckdb_engine(measures, connection, *, max_limit=10000, named_queries=None) -> DuckDBEngine
+load_measures(path) -> Model  # dictionary, capabilities(), prompt_text()
+# bi_components.measures
+combine_engines(*engines) -> Engine
+```
+
+``` python
+engine = duckdb_engine("measures.yaml", duckdb.connect("sales.duckdb"))
+```
+
+Guide: [A file of measures](../guides/measures-and-sql.md#a-file-of-measures).
+
+### cube_engine, metricflow_engine, dbt_semantic_layer_engine
+
+``` python
+cube_engine(url, *, api_secret=None, token=None, security_context=None, ...) -> CubeEngine
+CubeEngine.page_token(security_context=None, *, expires_in=900) -> dict
+metricflow_engine(manifest, connection=None, **options) -> MetricFlowEngine
+dbt_semantic_layer_engine(environment_id=None, token=None, host=None, **options)
+    -> DbtSemanticLayerEngine
+```
+
+``` python
+engine = cube_engine("https://cube.example.com", api_secret=os.environ["CUBEJS_API_SECRET"])
+token = engine.page_token({"region": "West"})  # for a page that calls Cube itself
+```
+
+The last two are imported when first used: their extras are optional. Reference: [Semantic layers](semantic-layers.md).
+
+### EngineLayer
+
+``` python
+# bi_components.engine_layer
+EngineLayer(*, name, time_column, measures, dimensions=..., row_limit=..., ...)
+    def answer(self, spec, run) -> dict  # plan, run the simple queries, compose
+    def plan(self, spec) -> dict
+    def compose(self, plan, rows) -> dict
+```
+
+``` python
+LAYER = EngineLayer(name="My engine", time_column="date",
+                    measures=MEASURES, dimensions=DIMENSIONS)
+return LAYER.answer(spec, run=my_api)  # my_api(simple_query) returns its rows
+```
+
+Guide: [Write a connector](write-a-connector.md).
+
+### ViewRegistry, views_engine
+
+``` python
+# bi_components.views
+ViewRegistry(tables, *, secret, dialect="duckdb", describe=None)
+ViewRegistry.for_duckdb(connection, tables, *, secret) -> ViewRegistry
+    def check_sql(self, sql, *, name="") -> dict
+views_engine(engine, connection, registry) -> Engine
+extract_views(html) -> list
+```
+
+``` python
+tables = {"orders": ["date", "country", "amount"]}
+registry = ViewRegistry.for_duckdb(connection, tables, secret=SECRET)
+engine = views_engine(duckdb_engine("measures.yaml", connection), connection, registry)
+```
+
+Guide: [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
+
+### Artifact
+
+``` python
+# bi_components
+@dataclass
+class Artifact:
+    html: str; title: str = ""; id: str | None = None; version: int | None = None
+    author: str | None = None; created_at: str = ""; metadata: dict = {}
+    def validate(self, engine=None, **options) -> dict  # {"ok", "errors", "warnings"}
+    outputs: list  # the output tags it declares
+    def plan(self, output=None, *, today=None, timezone=None) -> Plan
+    def render(self, engine, output=None, *, user=None, **options) -> RenderResult
+    def send(self, engine, deliveries, **options) -> list[DeliveryResult]
+```
+
+``` python
+artifact = Artifact(html=html)
+if artifact.validate(engine, setup="sandbox")["ok"]:
+    artifact.render(engine, "email", user=rights).write("out/")
+```
+
+See [Check a dashboard](#check-a-dashboard-before-you-show-it) and [Send a dashboard](#outputs). Guide: [Outputs](../guides/outputs.md).
+
+### Plan, RenderResult
+
+``` python
+# bi_components.outputs
+class Plan:
+    queries: list[Query]; selection: list; outputs: list
+    # an engine, a function, or results
+    def answer(self, source, *, user=None, errors=None, ...) -> dict
+    def render(self, answers, output=None, **options) -> RenderResult
+class RenderResult:
+    ok: bool; files: list[File]; report: dict
+    email, teams, slack, google_chat, messages  # by name
+    def write(self, folder) -> list[Path]
+    def send(self, deliveries) -> list[DeliveryResult]
+```
+
+``` python
+plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
+result = plan.render(plan.answer(engine, user=rights))
+```
+
+Reference: [Outputs, Python](outputs.md#python).
+
+### Channel, Delivery
+
+``` python
+# bi_components.channels
+class Channel:
+    def send(self, output) -> SendResult               # ok, message
+Delivery(output, channel)
+SlackWebhook(url), TeamsWebhook(url), GoogleChatWebhook(url)
+SlackBot(token, channel)
+TeamsBot(app_id, app_secret, tenant_id, conversation_id, service_url=)
+GoogleChatBot(service_account_info, space)
+SendGridEmail(api_key, from_address, to), SmtpEmail(host, from_address, to)
+```
+
+``` python
+result.send([Delivery("slack", SlackWebhook(os.environ["SLACK_WEBHOOK"]))])
+```
+
+See [Send them: channels](#channels). Guides: [Email](../guides/outputs-email.md), [Slack](../guides/outputs-slack.md), [Teams](../guides/outputs-teams.md), [Google Chat](../guides/outputs-google-chat.md).
+
+### ArtifactStore
+
+``` python
+# bi_components; FileSystemArtifactStore(root, limit=500)
+class ArtifactStore:
+    def save(self, html, *, title, artifact_id=None, author=None, metadata=None) -> Artifact
+    def get(self, artifact_id, version=None) -> Artifact | None
+    def versions(self, artifact_id) -> list[Artifact]
+    def list(self, *, limit=None, cursor=None, author=None) -> Page[ArtifactSummary]
+    def update_metadata(self, artifact_id, version, changes) -> Artifact
+    def delete(self, artifact_id) -> bool
+```
+
+``` python
+saved = FileSystemArtifactStore("data/artifacts").save(html, title="Sales", author="ana")
+```
+
+See [Keep artifacts and conversations](#store).
+
+### Conversation, ConversationStore
+
+``` python
+# bi_components
+@dataclass
+class Conversation:
+    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict
+    def add_message(self, message) -> dict
+    def add_artifact(self, artifact) -> None           # {"id", "version"}
+class ConversationStore:  # FileSystemConversationStore(root)
+    def save(self, conversation) -> Conversation
+    def get(self, conversation_id) -> Conversation | None
+    def list(self, *, limit=None, cursor=None) -> Page[ConversationSummary]
+    def delete(self, conversation_id) -> bool
+```
+
+``` python
+conversation = Conversation(title="Sales")
+conversation.add_message({"role": "user", "content": "How are sales?"})
+conversations.save(conversation)
+```
+
+See [Keep artifacts and conversations](#store).
+
+### ResultStore
+
+``` python
+# bi_components; MemoryResultStore() by default
+class ResultStore:
+    def save(self, name, spec, result) -> None
+    def get(self, name) -> dict | None
+    def spec(self, name) -> dict | None
+```
+
+``` python
+create_mcp_server(engine, results=MyRedisResults())  # shared by the instances of a server
+```
+
+See [An MCP server](#mcp).
+
+### create_mcp_server
+
+``` python
+# bi_components.mcp
+create_mcp_server(engine, *, rights=None, author=..., results=None,
+                  artifacts=None, artifact_url=None, script=None, context="",
+                  limits=None, tools=None, name=..., version=..., instructions=...,
+                  **server_options) -> FastMCP
+```
+
+``` python
+store = FileSystemArtifactStore("artifacts")
+mcp = create_mcp_server(engine, rights=lambda: None, artifacts=store)
+app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)
+```
+
+See [An MCP server](#mcp). Guide: [Claude and ChatGPT](../guides/claude-chatgpt.md); reference: [MCP server](mcp-server.md).
+
+### run_turn_stream, run_turn, Turn
+
+``` python
+# bi_components.agent
+run_turn_stream(model, messages, tools, *, system=None, max_steps=12) -> AsyncIterator[dict]
+async run_turn(model, messages, tools, *, system=None, max_steps=12) -> Turn
+run_turn_sync(model, messages, tools, **options) -> Turn
+sse(event) -> str
+@dataclass
+class Turn:
+    parts: list; history: list[dict]; title: str
+    def as_dict(self) -> dict
+    @staticmethod
+    def validate_history(history, *, max_messages=200, max_bytes=2_000_000) -> list[dict]
+```
+
+``` python
+async for event in run_turn_stream(ask, [*Turn.validate_history(history), question], server):
+    yield sse(event)
+```
+
+See [A conversation](#agent). Guide: [Generative AI](../guides/generative-ai.md).
+
+### HtmlPrompt
+
+``` python
+@dataclass
+# bi_components.conversation
+class HtmlPrompt:
+    dictionary: str = ""
+    instructions: str = DEFAULT_INSTRUCTIONS
+    reference: str | None = None
+    @classmethod
+    def for_engine(cls, engine, *, setup=None, instructions=DEFAULT_INSTRUCTIONS) -> HtmlPrompt
+    def system(self) -> str
+    def extract(self, answer) -> tuple[str | None, str]
+    def correction(self, problems) -> str
+```
+
+``` python
+prompt = HtmlPrompt.for_engine(engine, setup="sandbox")
+html, text = prompt.extract(ask(system=prompt.system(), messages=messages))
+```
+
+See [A model without tools](#html-prompt).
+
+### create_chat_app
+
+``` python
+# bi_components.chat
+create_chat_app(engine, model, *, artifacts=None, rights=None, context="", system=None,
+                title="BI Components chat", max_steps=12, name=None,
+                **server_options) -> Starlette
+```
+
+``` python
+app = create_chat_app(duckdb_engine("measures.yaml", connection), ask)  # uvicorn app:app
+```
+
+See [The chat kit, served](#chat). Guide: [Chat kit](../guides/chat-kit.md).
+
+### dashboard, visual
+
+``` python
+# bi_components.streamlit
+dashboard(html, *, resolve_query, height=600, theme=None, state=None, key=None, on_event=None)
+visual(html, *, title=None, height=None, theme=None, key=None)
+```
+
+``` python
+dashboard(html, resolve_query=resolve, key="sales")
+```
+
+See [Streamlit](#streamlit).
+
+### recorded_model
+
+``` python
+# bi_components.testing
+recorded_model(steps) -> model
+```
+
+``` python
+ask = recorded_model([
+    {"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"]}}]},
+    {"text": "Revenue is up."},
+])
+```
+
+A model with no key, for a demo or a test: see [A conversation](#agent).
+
+### static_dir
+
+``` python
+# bi_components
+static_dir() -> str
+```
+
+``` python
+app.mount("/bi", StaticFiles(directory=static_dir()), name="bi")
+```
+
+See [Serve the library from your server](#static-dir).
 
 ## Three examples, one engine
 

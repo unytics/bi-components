@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="468" viewBox="0 0 340 468" role="img" aria-label="Answering the queries of a page. The browser: a page with source-api sends a batch of queries with POST. Your endpoint signs the viewer in and reads their rights, such as region West. It calls engine.answer(body, user=rights, limits=Limits()). For each query, at most 100: validate_spec checks its shape, restrict_filters adds the rights of the user, your query(spec, user) runs it, and Limits bounds its rows and bytes; a refused query is the error of that query alone. The answers, each with meta.computed_at, go back to the page.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="py-answer-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="py-answer-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-box" x="1" y="4" width="338" height="56" rx="10"/>
+<text class="dg-title" x="14" y="26">A page, in the browser</text>
+<text class="dg-note dg-mono" x="14" y="47">&lt;source-api url=&quot;/api/queries&quot;&gt;</text>
+<path class="dg-arrow" d="M36 60V88" marker-end="url(#py-answer-a)"/>
+<text class="dg-note" x="46" y="79">POST: a batch of queries</text>
+<rect class="dg-box" x="1" y="92" width="338" height="56" rx="10"/>
+<text class="dg-title" x="14" y="114">Your endpoint</text>
+<text class="dg-note" x="326" y="114" text-anchor="end">signs the viewer in</text>
+<text class="dg-note dg-mono" x="14" y="135">rights = {&quot;region&quot;: [&quot;West&quot;]}</text>
+<path class="dg-arrow" d="M36 148V176" marker-end="url(#py-answer-a)"/>
+<text class="dg-mono" x="46" y="167">engine.answer(body, user=rights)</text>
+<rect class="dg-yours" x="1" y="180" width="338" height="212" rx="12"/>
+<text class="dg-title" x="14" y="202">For each query (at most 100)</text>
+<rect class="dg-pill" x="14" y="214" width="170" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="99.0" y="230.5" text-anchor="middle">validate_spec</text>
+<text class="dg-note" x="196" y="230.5">its shape</text>
+<path class="dg-arrow" d="M99 238V250" marker-end="url(#py-answer-a)"/>
+<rect class="dg-pill" x="14" y="252" width="170" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="99.0" y="268.5" text-anchor="middle">restrict_filters</text>
+<text class="dg-note" x="196" y="268.5">the rights</text>
+<path class="dg-arrow" d="M99 276V288" marker-end="url(#py-answer-a)"/>
+<rect class="dg-pill" x="14" y="290" width="170" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="99.0" y="306.5" text-anchor="middle">query(spec, user)</text>
+<text class="dg-note" x="196" y="306.5">your SQL</text>
+<path class="dg-arrow" d="M99 314V326" marker-end="url(#py-answer-a)"/>
+<rect class="dg-pill" x="14" y="328" width="170" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="99.0" y="344.5" text-anchor="middle">Limits</text>
+<text class="dg-note" x="196" y="344.5">rows and bytes</text>
+<text class="dg-note" x="14" y="378">A refusal: the error of that query alone</text>
+<path class="dg-arrow dg-back" d="M36 392V420" marker-end="url(#py-answer-b)"/>
+<text class="dg-label" x="46" y="411">answers, each with meta.computed_at</text>
+<rect class="dg-box" x="1" y="424" width="338" height="40" rx="10"/>
+<text class="dg-mono" x="14" y="449">{&quot;answers&quot;: […]}</text>
+<text class="dg-note" x="326" y="449" text-anchor="end">to the page</text>
+</svg>

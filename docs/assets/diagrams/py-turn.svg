@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="478" viewBox="0 0 340 478" role="img" aria-label="A conversation turn, streamed. Your endpoint, POST /api/ask, checks the question and the quotas, then iterates run_turn_stream(ask, messages, server). The model writes with ask.stream: thinking and text events come as it writes. When it calls a tool, a tool_call event; the tool of the MCP server answers in memory, and a part event carries the tool part, then its visual or artifact; its result goes back to the model, at most 12 times. When it answers without a call, the done event carries the Turn: parts, history, title. sse(event) writes each event as Server-Sent Events to the chat.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="py-turn-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="py-turn-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-box" x="1" y="4" width="338" height="56" rx="10"/>
+<text class="dg-title" x="14" y="26">Your endpoint</text>
+<text class="dg-note" x="326" y="26" text-anchor="end">question, quotas</text>
+<text class="dg-note dg-mono" x="14" y="47">POST /api/ask</text>
+<path class="dg-arrow" d="M20 60V86" marker-end="url(#py-turn-a)"/>
+<text class="dg-mono" x="30" y="78">run_turn_stream(ask, messages, server)</text>
+<rect class="dg-zone" x="1" y="90" width="338" height="300" rx="14"/>
+<rect class="dg-box" x="26" y="102" width="196" height="52" rx="10"/>
+<text class="dg-title" x="38" y="124">The model writes</text>
+<text class="dg-note" x="38" y="144">ask.stream(…): deltas</text>
+<rect class="dg-pill" x="243" y="102" width="86" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="286.0" y="118.5" text-anchor="middle">thinking</text>
+<rect class="dg-pill" x="243" y="130" width="86" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="286.0" y="146.5" text-anchor="middle">text</text>
+<path class="dg-arrow dg-back" d="M222 128H239" marker-end="url(#py-turn-b)"/>
+<path class="dg-arrow" d="M80 154V172" marker-end="url(#py-turn-a)"/>
+<rect class="dg-box" x="26" y="176" width="196" height="52" rx="10"/>
+<text class="dg-title" x="38" y="198">It calls a tool</text>
+<text class="dg-note" x="38" y="218">such as query_data</text>
+<rect class="dg-pill" x="243" y="190" width="93.6" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="289.8" y="206.5" text-anchor="middle">tool_call</text>
+<path class="dg-arrow dg-back" d="M222 202H239" marker-end="url(#py-turn-b)"/>
+<path class="dg-arrow" d="M80 228V246" marker-end="url(#py-turn-a)"/>
+<rect class="dg-box" x="26" y="250" width="196" height="52" rx="10"/>
+<text class="dg-title" x="38" y="272">The tool answers</text>
+<text class="dg-note" x="38" y="292">in memory: the MCP server</text>
+<rect class="dg-pill" x="243" y="264" width="86" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="286.0" y="280.5" text-anchor="middle">part</text>
+<path class="dg-arrow dg-back" d="M222 276H239" marker-end="url(#py-turn-b)"/>
+<path class="dg-arrow" d="M26 276H12V128H24" marker-end="url(#py-turn-a)"/>
+<path class="dg-arrow" d="M120 302V320" marker-end="url(#py-turn-a)"/>
+<rect class="dg-box" x="26" y="324" width="196" height="52" rx="10"/>
+<text class="dg-title" x="38" y="346">It answers, no call</text>
+<text class="dg-note" x="38" y="366">or max_steps (12) reached</text>
+<rect class="dg-pill" x="243" y="338" width="86" height="24" rx="12"/>
+<text class="dg-label dg-mono" x="286.0" y="354.5" text-anchor="middle">done</text>
+<path class="dg-arrow dg-back" d="M222 350H239" marker-end="url(#py-turn-b)"/>
+<path class="dg-arrow dg-back" d="M286 390V414" marker-end="url(#py-turn-b)"/>
+<text class="dg-label dg-mono" x="273" y="406" text-anchor="end">sse(event)</text>
+<rect class="dg-box" x="1" y="418" width="338" height="56" rx="10"/>
+<text class="dg-title" x="14" y="440">The chat</text>
+<text class="dg-note dg-mono" x="326" y="440" text-anchor="end">text/event-stream</text>
+<text class="dg-note" x="14" y="461">each event as it happens: data: {…}</text>
+</svg>

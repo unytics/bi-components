@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="392" viewBox="0 0 340 392" role="img" aria-label="A model without tools. HtmlPrompt.for_engine(engine, setup=&#x27;sandbox&#x27;) gives the system prompt: the instructions, the tags the engine accepts and its names. The model answers with a block of HTML in its text. prompt.extract(reply) gives the HTML and the text a person reads. Artifact(html=html).validate(engine) checks it: with errors, prompt.correction(errors) goes back to the model; without, the dashboard is shown.">
+<style>
+/* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
+.dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
+/* Dark only when what is around it is dark: the file alone (an image in a README) follows the system, in a page the dark theme of the page */
+@media (prefers-color-scheme:dark){.dg:root{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}}
+[data-md-color-scheme="slate"] .dg,[data-theme="dark"] .dg{--dg-ink:#e2ecef;--dg-muted:#a9bcc5;--dg-line:#5b6e76;--dg-zone:#172226;--dg-bg:#0c1316;--dg-cy:#5ccde3;--dg-cybg:#0f2a31}
+.dg text{fill:currentColor;font-size:13px}
+.dg .dg-q{font-size:18px;font-weight:700}
+.dg .dg-title{font-weight:600}
+.dg .dg-note{fill:var(--dg-muted)}
+.dg .dg-label{fill:var(--dg-cy);font-weight:600}
+.dg .dg-warn{font-weight:600}
+.dg .dg-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dg .dg-box{fill:none;stroke:var(--dg-line);stroke-width:1.3}
+.dg .dg-yours{fill:var(--dg-cybg);stroke:var(--dg-cy);stroke-width:1.5}
+.dg .dg-untrusted{fill:none;stroke:currentColor;stroke-width:1.4;stroke-dasharray:6 4}
+.dg .dg-yours.dg-untrusted{fill:var(--dg-cybg);stroke:var(--dg-cy)}
+.dg .dg-zone{fill:var(--dg-zone);stroke:none}
+.dg .dg-pill{fill:var(--dg-bg);stroke:var(--dg-cy);stroke-width:1.2}
+.dg .dg-arrow{fill:none;stroke:currentColor;stroke-width:1.4}
+.dg .dg-arrow.dg-back{stroke:var(--dg-cy);stroke-width:1.6}
+.dg .dg-head{fill:currentColor}
+.dg .dg-head.dg-back{fill:var(--dg-cy)}
+.dg .dg-bar{fill:var(--dg-cy)}
+.dg .dg-bar.dg-warn{fill:currentColor;opacity:.3}
+</style>
+<defs><marker id="py-html-prompt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="py-html-prompt-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-yours" x="26" y="4" width="313" height="56" rx="10"/>
+<text class="dg-title dg-mono" x="39" y="26">HtmlPrompt.for_engine(engine)</text>
+<text class="dg-note" x="39" y="47">instructions, tags, names</text>
+<path class="dg-arrow" d="M60 60V86" marker-end="url(#py-html-prompt-a)"/>
+<text class="dg-mono" x="70" y="78">prompt.system()</text>
+<rect class="dg-box" x="26" y="90" width="313" height="56" rx="10"/>
+<text class="dg-title" x="39" y="112">The model</text>
+<text class="dg-note" x="39" y="133">answers with HTML in its text</text>
+<path class="dg-arrow" d="M60 146V172" marker-end="url(#py-html-prompt-a)"/>
+<text class="dg-mono" x="70" y="164">prompt.extract(reply)</text>
+<rect class="dg-untrusted" x="26" y="176" width="313" height="56" rx="10"/>
+<text class="dg-mono" x="39" y="198">html, text</text>
+<text class="dg-note" x="39" y="219">the dashboard, the words</text>
+<path class="dg-arrow" d="M60 232V258" marker-end="url(#py-html-prompt-a)"/>
+<text class="dg-mono" x="70" y="250">Artifact(html).validate(engine)</text>
+<rect class="dg-box" x="26" y="262" width="313" height="56" rx="10"/>
+<text class="dg-title" x="39" y="284">Errors?</text>
+<text class="dg-label dg-mono" x="39" y="305">prompt.correction(errors)</text>
+<path class="dg-arrow dg-back" d="M26 296H10V118H24" marker-end="url(#py-html-prompt-b)"/>
+<path class="dg-arrow" d="M60 318V344" marker-end="url(#py-html-prompt-a)"/>
+<text class="dg-note" x="70" y="336">none: show it</text>
+<rect class="dg-box" x="26" y="348" width="313" height="40" rx="10"/>
+<text class="dg-note" x="39" y="373">A sandboxed frame, or a stored Artifact</text>
+</svg>
