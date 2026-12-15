@@ -14,43 +14,20 @@ const CHANNELS = [
   { name: 'Marketplace', kind: 'main', values: [72727.4, 40000], format: 'eur' },
 ];
 
-test('Teams: stacked horizontal bars by value stay horizontal: the totals on one scale, then the split, a line per row', () => {
-  const body = teamsCard({ title: 'Sales', lang: 'en', locale: 'en', blocks: [{ type: 'chart', alt: 'A chart', title: 'Revenue by country', categoryLabel: 'Country', tag: 'bar-chart', horizontal: true, stacked: 'value', categories: COUNTRIES, series: CHANNELS, format: 'eur' }] }).body;
-  const { fallback, ...chart } = body[1];
-  assert.deepEqual(chart, {
-    type: 'Chart.HorizontalBar',
-    title: 'Revenue by country',
-    yAxisTitle: 'Total (€)',
-    color: 'categoricalTeal',
-    data: [{ x: 'France', y: 524728 }, { x: 'Germany', y: 280322 }],
+test('Teams: stacked horizontal bars by value are vertical bars stacked on one scale, in the colours of the theme', () => {
+  const chart = card({ tag: 'bar-chart', horizontal: true, stacked: 'value', categories: COUNTRIES, series: CHANNELS, format: 'eur' });
+  const { fallback, ...rest } = chart;
+  assert.deepEqual(rest, {
+    type: 'Chart.VerticalBar.Grouped',
+    yAxisTitle: '€',
+    stacked: true,
+    data: [
+      { legend: 'Store', color: 'categoricalTeal', values: [{ x: 'France', y: 272000 }, { x: 'Germany', y: 150321 }] },
+      { legend: 'Web', color: 'divergingGray', values: [{ x: 'France', y: 180000 }, { x: 'Germany', y: 90001 }] },
+      { legend: 'Marketplace', color: 'categoricalMarigold', values: [{ x: 'France', y: 72727 }, { x: 'Germany', y: 40000 }] },
+    ],
   });
   assert.equal(fallback.text, 'A chart');
-  assert.deepEqual(body[2], { type: 'FactSet', spacing: 'Small', facts: [
-    { title: 'France', value: 'Store €272,000 · Web €180,000 · Marketplace €72,727 · Total €524,728' },
-    { title: 'Germany', value: 'Store €150,321 · Web €90,001 · Marketplace €40,000 · Total €280,322' },
-  ] });
-});
-
-test('Teams: horizontal bars side by side stay horizontal: the first series on one scale, then every series, a line per row', () => {
-  const body = teamsCard({ title: 'Sales', lang: 'en', locale: 'en', blocks: [{ type: 'chart', alt: 'A chart', title: null, tag: 'bar-chart', horizontal: true, stacked: null, categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' }] }).body;
-  assert.equal(body[1].type, 'Chart.HorizontalBar');
-  assert.equal(body[1].yAxisTitle, 'Store (€)');
-  assert.deepEqual(body[1].data.map((point) => point.y), [272000, 150321]);
-  assert.equal(body[2].facts[0].value, 'Store €272,000 · Web €180,000');
-});
-
-test('Teams: vertical stacked bars stay vertical, on one scale, in the colours of the theme', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: false, stacked: 'value', categories: COUNTRIES, series: CHANNELS, format: 'eur' });
-  assert.equal(chart.type, 'Chart.VerticalBar.Grouped');
-  assert.equal(chart.stacked, true);
-  assert.deepEqual(chart.data.map((series) => series.color), ['categoricalTeal', 'divergingGray', 'categoricalMarigold']);
-});
-
-test('Teams: one series of horizontal bars is a horizontal bar chart on one scale', () => {
-  const chart = card({ tag: 'bar-chart', horizontal: true, categories: COUNTRIES, series: CHANNELS.slice(0, 1), format: 'eur' });
-  assert.equal(chart.type, 'Chart.HorizontalBar');
-  assert.equal(chart.displayMode, undefined);  // AbsoluteWithAxis, the default
-  assert.equal(chart.color, 'categoricalTeal');
 });
 
 test('Teams: shares of 100% keep the stacked horizontal bars of Teams, each part in its colour', () => {
@@ -89,4 +66,19 @@ test('Teams: the line by day of tests/fixtures/outputs/every.html gives its days
   assert.deepEqual(line.data.map((series) => series.color), ['categoricalTeal', 'divergingGray']);
   assert.ok(line.data[0].values.length > 12);
   assert.ok(line.data[0].values.every((point) => /^\d{4}-\d{2}-\d{2}$/.test(point.x)));
+});
+
+test('Teams: one series of horizontal bars stays a horizontal bar chart on one scale', () => {
+  const chart = card({ tag: 'bar-chart', horizontal: true, categories: COUNTRIES, series: CHANNELS.slice(0, 1), format: 'eur' });
+  assert.equal(chart.type, 'Chart.HorizontalBar');
+  assert.equal(chart.displayMode, undefined);  // AbsoluteWithAxis, the default
+  assert.equal(chart.color, 'categoricalTeal');
+  assert.deepEqual(chart.data, [{ x: 'France', y: 272000 }, { x: 'Germany', y: 150321 }]);
+});
+
+test('Teams: horizontal bars side by side are vertical bars side by side, on one scale, with a legend in the colours of the theme', () => {
+  const chart = card({ tag: 'bar-chart', horizontal: true, stacked: null, categories: COUNTRIES, series: CHANNELS.slice(0, 2), format: 'eur' });
+  assert.equal(chart.type, 'Chart.VerticalBar.Grouped');
+  assert.equal(chart.stacked, undefined);
+  assert.deepEqual(chart.data.map((series) => [series.legend, series.color]), [['Store', 'categoricalTeal'], ['Web', 'divergingGray']]);
 });
