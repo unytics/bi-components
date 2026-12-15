@@ -76,7 +76,9 @@ jobs:
       # Admin view, and the quotas: questions and sends per person and day, what the model may cost in a day.
       FIREBASE_PROJECT_ID: unytics-cloud
       FIREBASE_AUTH_DOMAIN: unytics-cloud.firebaseapp.com
-      FIREBASE_PROVIDERS: email,google
+      # Email and Google; GitHub too once unytics/terraform has set its OAuth app in Firebase and written the secret
+      # AUTH_GITHUB_ENABLED = "true"
+      FIREBASE_PROVIDERS: ${{ secrets.AUTH_GITHUB_ENABLED == 'true' && 'email,google,github' || 'email,google' }}
       SENDGRID_FROM: bi-components@unytics.io
       BIC_ADMINS: paul.marcombes@unytics.io
       BIC_QUESTIONS_PER_DAY: "20"

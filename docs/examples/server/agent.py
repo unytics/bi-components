@@ -46,12 +46,15 @@ PROMPT = Path(__file__).with_name("system_prompt.md")
 
 
 def model_from_env() -> tuple[Callable[..., Any] | None, str | None]:
-    """(the function named by BIC_MODEL, its name), or (None, None) when no model is connected."""
+    """(the function named by BIC_MODEL, the name the page shows), or (None, None) when no model is connected. The name
+    is the `label()` of its module when it has one (gemini_vertex: « Gemini 3.8 Flash »), BIC_MODEL otherwise."""
     name = os.environ.get("BIC_MODEL", "").strip()
     if not name:
         return None, None
-    module, _, function = name.partition(":")
-    return getattr(importlib.import_module(module), function), name
+    module_name, _, function = name.partition(":")
+    module = importlib.import_module(module_name)
+    label = getattr(module, "label", None)
+    return getattr(module, function), (label() if callable(label) else None) or name
 
 
 class Viewer:

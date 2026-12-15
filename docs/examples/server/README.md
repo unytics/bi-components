@@ -15,7 +15,7 @@ A model that answers with figures and dashboards, every query checked by your se
 1. The model of the playground calls the **same tools as a model in Claude**: `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.
 3. The MCP tools and the API are two doors to one function, `answer_queries` of the package: the same caps, the same errors. Every query is rebuilt from known names and read with the rights of the viewer.
-4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth: an email link, Google, Microsoft): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
+4. The demo is open. Asking the model, **Send now** and **Schedule** need an account (Firebase Auth: an email link, Google, GitHub): the server checks the ID token, and a user sends only to themselves, their address or their own webhooks, within the quotas of `settings.yaml`.
 
 ## Run it locally
 

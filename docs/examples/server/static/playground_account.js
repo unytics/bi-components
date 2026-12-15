@@ -4,11 +4,14 @@
 //
 // The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, My destinations.
 // Such an action calls `account.need(what)`: signed in, it goes on; otherwise a dialog signs in (an email link,
-// Google, Microsoft, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
+// Google, GitHub, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
 // Each request of the user carries their ID token (`account.fetch`); the server checks it (auth.py). Without
 // `data.auth` (no Firebase on the server), those actions say so, and nothing is loaded.
 const EMAIL_KEY = "pg-sign-in-email";    // the address an email link was sent to, until the link is opened
-const PENDING_KEY = "pg-pending";        // what to resume after a redirect (Google, Microsoft when a popup is blocked)
+const PENDING_KEY = "pg-pending";        // what to resume after a redirect (Google, GitHub when a popup is blocked)
+// The marks of the providers, as they publish them: Google's in its four colours, GitHub's in the colour of the text
+const GOOGLE_MARK = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const GITHUB_MARK = '<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 
 function createAccount({ data, api, openDialog, toast, onChange }) {
   const config = data.auth || null;
@@ -94,43 +97,125 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
     if (code.includes("account-exists-with-different-credential")) { return "This address already signs in another way: use that one"; }
     if (code.includes("unauthorized-domain")) { return "Sign-in is not allowed from this address of the playground"; }
     if (code.includes("operation-not-allowed")) { return "This way to sign in is not enabled on this server"; }
+    if (code.includes("invalid-email")) { return "Enter a valid email address"; }
+    if (code.includes("too-many-requests") || code.includes("quota-exceeded")) { return "Too many attempts: try again in a few minutes"; }
     return "Sign-in failed: try again";
   }
 
-  // The dialog of the sign-in. `what` says why it opens; `pending` is kept for the return of a redirect
+  // The dialog of the sign-in. `what` says why it opens; `pending` is kept for the return of a redirect. Google and
+  // GitHub (popup, a redirect when the popup is blocked), or a link by email: the dialog then says to check the inbox
   function signIn(what, pending) {
     const providers = config.providers || [];
-    return openDialog(`<h2 id="pg-form-title">Sign in to ${escapeHtml(what)}</h2>
-      <p>The demo stays open without an account. Signing in lets you ask the model, and send dashboards to yourself: to your address, or to your own Slack, Teams or Google Chat.</p>
-      <div class="pg-sign-in">
-        ${providers.includes("google") ? '<button type="button" class="pg-secondary" data-provider="google">Continue with Google</button>' : ""}
-        ${providers.includes("microsoft") ? '<button type="button" class="pg-secondary" data-provider="microsoft">Continue with Microsoft</button>' : ""}
-        ${providers.includes("email") ? `<label class="pg-field">Or get a sign-in link by email<input type="email" name="email" autocomplete="email" placeholder="you@company.com"></label>
-        <button type="button" class="pg-primary" data-provider="email">Email me a link</button>` : ""}
+    const title = what === "ask the model" ? "Sign in to ask the model" : "Sign in";
+    const social = [
+      providers.includes("google") ? `<button type="button" class="pg-provider" data-provider="google">${GOOGLE_MARK}<span>Continue with Google</span></button>` : "",
+      providers.includes("github") ? `<button type="button" class="pg-provider" data-provider="github">${GITHUB_MARK}<span>Continue with GitHub</span></button>` : "",
+    ].join("");
+    const email = providers.includes("email") ? `<form class="pg-email" novalidate>
+        <label class="pg-visually-hidden" for="pg-sign-in-email">Email</label>
+        <input id="pg-sign-in-email" type="email" name="email" autocomplete="email" inputmode="email" placeholder="Enter your email" required aria-describedby="pg-sign-in-error">
+        <p class="pg-error" id="pg-sign-in-error" role="alert"></p>
+        <button type="submit" class="pg-primary pg-wide-button">Continue with email</button>
+      </form>` : "";
+    return openDialog(`<div class="pg-sign-in" data-step="choose">
+        <h2 id="pg-form-title">${escapeHtml(title)}</h2>
+        <p class="pg-lead">Ask the model and send dashboards to yourself. Reading needs no account.</p>
+        ${social ? `<div class="pg-providers">${social}</div>` : ""}
+        ${social && email ? '<div class="pg-or" role="separator"><span>or</span></div>' : ""}
+        ${email}
+        <p class="pg-error" data-social-error role="alert"></p>
+        <p class="pg-fine">By continuing, you agree that your address is used to sign you in and send you what you ask for, nothing else.</p>
       </div>
-      <p class="pg-hint">Your address is used to sign you in and to send you what you ask for, nothing else.</p>
-      <p class="pg-result" role="status" aria-live="polite"></p>
-      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button></div>`,
+      <div class="pg-sign-in" data-step="sent" hidden>
+        <h2 id="pg-sent-title">Check your inbox</h2>
+        <p class="pg-lead">We sent a link to <b data-address></b>. Open it in this browser to finish signing in.</p>
+        <div class="pg-providers">
+          <button type="button" class="pg-provider" data-resend><span>Resend</span></button>
+          <button type="button" class="pg-provider" data-another><span>Use another address</span></button>
+        </div>
+        <p class="pg-error" data-resend-error role="alert"></p>
+      </div>`,
     (dialog, close) => {
-      const result = dialog.querySelector(".pg-result");
-      const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
-      dialog.querySelectorAll("[data-provider]").forEach((button) => button.addEventListener("click", async () => {
+      dialog.classList.add("pg-sign-in-dialog");
+      const steps = { choose: dialog.querySelector('[data-step="choose"]'), sent: dialog.querySelector('[data-step="sent"]') };
+      const input = dialog.querySelector("#pg-sign-in-email");
+      const say = (element, text) => { element.textContent = text; };
+      const emailError = dialog.querySelector("#pg-sign-in-error");
+      const socialError = dialog.querySelector("[data-social-error]");
+      const resendError = dialog.querySelector("[data-resend-error]");
+      const resend = dialog.querySelector("[data-resend]");
+      let address = "";
+      let cooldown = null;
+      const show = (step) => {
+        steps.choose.hidden = step !== "choose";
+        steps.sent.hidden = step !== "sent";
+        dialog.setAttribute("aria-labelledby", step === "sent" ? "pg-sent-title" : "pg-form-title");
+        (step === "sent" ? resend : input || dialog.querySelector(".pg-provider"))?.focus();
+      };
+      const wait = (seconds) => {
+        clearInterval(cooldown);
+        let left = seconds;
+        const tick = () => {
+          resend.disabled = left > 0;
+          resend.firstElementChild.textContent = left > 0 ? `Resend in ${left} s` : "Resend";
+          if (left-- <= 0) { clearInterval(cooldown); }
+        };
+        tick();
+        cooldown = setInterval(tick, 1000);
+      };
+      const send = async (to) => {
         const { sdk, auth } = await load();
-        const provider = button.dataset.provider;
+        await sdk.sendSignInLinkToEmail(auth, to, { url: window.location.href.split("#")[0], handleCodeInApp: true });
+        window.localStorage.setItem(EMAIL_KEY, to);
+      };
+      dialog.querySelector(".pg-email")?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = event.currentTarget.querySelector("button[type=submit]");
+        const to = input.value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+          say(emailError, "Enter a valid email address");
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          return;
+        }
+        input.removeAttribute("aria-invalid");
+        say(emailError, "");
+        button.disabled = true;
+        button.textContent = "Sending…";
         try {
-          if (provider === "email") {
-            const email = dialog.querySelector("input[name=email]").value.trim();
-            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("✕ An email address, please", "error"); return; }
-            button.disabled = true;
-            await sdk.sendSignInLinkToEmail(auth, email, { url: window.location.href.split("#")[0], handleCodeInApp: true });
-            window.localStorage.setItem(EMAIL_KEY, email);
-            say(`A sign-in link was sent to ${email}. Open it in this browser.`);
-            return;
-          }
-          const chosen = provider === "google" ? new sdk.GoogleAuthProvider() : new sdk.OAuthProvider("microsoft.com");
+          await send(to);
+          address = to;
+          dialog.querySelector("[data-address]").textContent = to;  // text, never HTML
+          show("sent");
+          wait(30);
+        }
+        catch (error) { say(emailError, signInError(error)); }
+        button.disabled = false;
+        button.textContent = "Continue with email";
+      });
+      input?.addEventListener("input", () => { input.removeAttribute("aria-invalid"); say(emailError, ""); });
+      resend.addEventListener("click", async () => {
+        resend.disabled = true;
+        say(resendError, "");
+        try { await send(address); wait(30); }
+        catch (error) { say(resendError, signInError(error)); wait(0); }
+      });
+      dialog.querySelector("[data-another]").addEventListener("click", () => {
+        clearInterval(cooldown);
+        say(resendError, "");
+        show("choose");
+        input.select();
+      });
+      dialog.querySelectorAll("[data-provider]").forEach((button) => button.addEventListener("click", async () => {
+        say(socialError, "");
+        button.disabled = true;
+        try {
+          const { sdk, auth } = await load();
+          const chosen = button.dataset.provider === "google" ? new sdk.GoogleAuthProvider() : new sdk.GithubAuthProvider();
           try {
             await sdk.signInWithPopup(auth, chosen);
             close(true);
+            return;
           }
           catch (error) {
             if (!String(error?.code || "").includes("popup-blocked")) { throw error; }
@@ -138,10 +223,8 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
             await sdk.signInWithRedirect(auth, chosen);
           }
         }
-        catch (error) {
-          button.disabled = false;
-          say(`✕ ${signInError(error)}`, "error");
-        }
+        catch (error) { say(socialError, signInError(error)); }
+        button.disabled = false;
       }));
     }, () => false);
   }

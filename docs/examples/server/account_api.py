@@ -87,7 +87,7 @@ UNVERIFIED = "Your sign-in address is not verified: sign in with an email link t
 
 def my_destinations(user: User, space: Space, email: bool = False) -> list[dict]:
     """Where they may send: their address, then their webhooks. « My email » is off when the server sends no email,
-    or when their address is not verified (some Microsoft accounts)."""
+    or when their address is not verified (some GitHub accounts)."""
     off = EMAIL_OFF if not email else UNVERIFIED if not user.verified_email else None
     mail = [{"id": MY_EMAIL, "name": "My email", "kind": "email", "channel": "Email", "address": user.email or "", **({"off": off} if off else {})}] if user.email else []
     return [*mail, *space.destinations()]

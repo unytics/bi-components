@@ -65,6 +65,12 @@ class GeminiTest(unittest.TestCase):
         with mock.patch.object(gemini_vertex, "_CLIENT", fake):
             return asyncio.run(ask(system="You draw dashboards.", messages=messages, tools=TOOLS))
 
+    def test_the_page_shows_the_name_of_the_model(self):
+        self.assertEqual(gemini_vertex.label(), "Gemini 3.8 Flash")
+        import agent
+        with mock.patch.dict("os.environ", {"BIC_MODEL": "gemini_vertex:ask", "BIC_GEMINI_MODEL": "gemini-4-pro"}):
+            self.assertEqual(agent.model_from_env(), (gemini_vertex.ask, "Gemini 4 Pro"))
+
     def test_a_call_then_an_answer_with_the_signature_sent_back(self):
         call = SimpleNamespace(function_call=SimpleNamespace(name="query_data", args={"metrics": ["revenue"]}), thought_signature=b"\x01signed", text=None, thought=None)
         thinking = SimpleNamespace(function_call=None, text="I think...", thought=True)

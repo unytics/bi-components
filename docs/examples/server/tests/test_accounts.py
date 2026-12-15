@@ -51,7 +51,7 @@ class AuthTest(unittest.TestCase):
     def test_the_user_of_a_token(self):
         on = Auth("fake-project", "fake-api-key", "unytics.io", verify=fake_verify)
         self.assertEqual(on.config(), {"apiKey": "fake-api-key", "authDomain": "unytics.io", "projectId": "fake-project",
-                                       "providers": ["email", "google", "microsoft"], "sdk": auth.FIREBASE_SDK})
+                                       "providers": ["email", "google"], "sdk": auth.FIREBASE_SDK})
         user = on.user("Bearer ok:u1:Bob@Example.com")
         self.assertEqual((user.uid, user.verified_email, user.provider), ("u1", "bob@example.com", "password"))
         self.assertIsNone(on.user("Bearer ok:u2:eve@example.com:unverified").verified_email)
@@ -61,6 +61,7 @@ class AuthTest(unittest.TestCase):
             self.assertEqual(caught.exception.status, 401)
         self.assertEqual(len(ALICE.key), 32)
         self.assertEqual(Auth.from_env({"FIREBASE_PROJECT_ID": "p", "FIREBASE_API_KEY": "k", "FIREBASE_PROVIDERS": "google, nope"}).providers, ("google",))
+        self.assertEqual(Auth.from_env({"FIREBASE_PROJECT_ID": "p", "FIREBASE_API_KEY": "k", "FIREBASE_PROVIDERS": "email,google,github,microsoft"}).providers, ("email", "google", "github"))
 
     def test_a_real_token_is_checked_for_its_project(self):
         import jwt

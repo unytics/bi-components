@@ -1,4 +1,4 @@
-"""Sign-in, on demand: Firebase Authentication (or Identity Platform), by an email link, Google or Microsoft.
+"""Sign-in, on demand: Firebase Authentication (or Identity Platform), by an email link, Google or GitHub.
 
 The demo stays open: the recorded conversations, the dashboards, their filters and the queries need no account. What
 spends or sends needs one: asking the model, Send now, a schedule, a destination. The page signs in with the
@@ -12,7 +12,8 @@ configured on this server »:
     FIREBASE_PROJECT_ID=my-project            # the audience of the tokens
     FIREBASE_API_KEY=AIza…                    # the public configuration of the web app, given to the page
     FIREBASE_AUTH_DOMAIN=my-project.firebaseapp.com
-    FIREBASE_PROVIDERS=email,google,microsoft # the ways to sign in the page offers (all three by default)
+    FIREBASE_PROVIDERS=email,google,github    # the ways to sign in the page offers (email and Google by default;
+                                              # GitHub once its OAuth app is set in Firebase)
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
-PROVIDERS = ("email", "google", "microsoft")
+PROVIDERS = ("email", "google", "github")   # those the page knows
+DEFAULT_PROVIDERS = ("email", "google")
 # The Firebase JS SDK the page imports, and nothing else from that host
 FIREBASE_SDK = "https://www.gstatic.com/firebasejs/13.5.0"
 
@@ -43,7 +45,7 @@ NOT_CONFIGURED = "Sign-in is not configured on this server"
 @dataclass(frozen=True)
 class User:
     """A signed-in user: their Firebase uid, and their address when the provider verified it (an email link and
-    Google always do; Microsoft not for every account)."""
+    Google always do; GitHub may not: such a user signs in, but cannot send to an address)."""
 
     uid: str
     email: str | None
@@ -87,11 +89,11 @@ class Auth:
     `verify` checks a token (firebase_verifier by default; the tests give a fake)."""
 
     def __init__(self, project_id: str | None = None, api_key: str | None = None, auth_domain: str | None = None, *,
-                 providers: tuple[str, ...] = PROVIDERS, verify: Callable[[str], dict] | None = None):
+                 providers: tuple[str, ...] = DEFAULT_PROVIDERS, verify: Callable[[str], dict] | None = None):
         self.project_id = project_id or None
         self.api_key = api_key
         self.auth_domain = auth_domain or (f"{project_id}.firebaseapp.com" if project_id else None)
-        self.providers = tuple(provider for provider in providers if provider in PROVIDERS) or PROVIDERS
+        self.providers = tuple(provider for provider in providers if provider in PROVIDERS) or DEFAULT_PROVIDERS
         self._verify = verify
         if self.configured and self._verify is None:
             self._verify = firebase_verifier(self.project_id)
@@ -100,7 +102,7 @@ class Auth:
     def from_env(cls, environ: Any = os.environ) -> Auth:
         providers = tuple(item.strip() for item in (environ.get("FIREBASE_PROVIDERS") or "").split(",") if item.strip())
         return cls(environ.get("FIREBASE_PROJECT_ID", "").strip() or None, environ.get("FIREBASE_API_KEY", "").strip() or None,
-                   environ.get("FIREBASE_AUTH_DOMAIN", "").strip() or None, providers=providers or PROVIDERS)
+                   environ.get("FIREBASE_AUTH_DOMAIN", "").strip() or None, providers=providers or DEFAULT_PROVIDERS)
 
     @property
     def configured(self) -> bool:

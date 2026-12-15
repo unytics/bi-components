@@ -53,6 +53,11 @@ def model_id() -> str:
     return (os.environ.get("BIC_GEMINI_MODEL") or "gemini-3.8-flash").strip()
 
 
+def label() -> str:
+    """The name the page shows for the model: « Gemini 3.8 Flash » for gemini-3.8-flash."""
+    return " ".join(word.capitalize() for word in model_id().replace("_", "-").split("-") if word)
+
+
 def price(kind: str) -> float:
     value = (os.environ.get(f"BIC_GEMINI_USD_PER_M_{kind.upper()}") or "").strip()
     return float(value) if value else PRICES[kind]
