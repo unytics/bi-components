@@ -90,12 +90,15 @@ class Engine(ABC):
         is for), the filters frozen at their defaults. It renders, the host sends (`bi_components.channels`).
 
         - `output`: only this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
-        - `options`: `today`, `timezone`, `frozen_by`, `computed_at`, and those of `bi_components.outputs.render`
-          (`link`, `link_hosts`...)."""
-        from .outputs import answers_from, plan, render
+        - `options`: `today`, `timezone`, `frozen_by`, `computed_at`, and those of `Plan.render` (`link`,
+          `link_hosts`, `allow_errors`, `lang`, `now`).
+
+        The same as `Artifact(html=html).render(self, ...)`; the steps one by one: `Artifact.plan`, `Plan.answer`,
+        `Plan.render`."""
+        from .outputs._api import _plan
 
         today, timezone = options.pop("today", None), options.pop("timezone", None)
         frozen_by, computed_at = options.pop("frozen_by", None), options.pop("computed_at", None)
-        the_plan = plan(html, output, today=today, timezone=timezone)
-        file = answers_from(the_plan, lambda spec: self.query(spec, user), frozen_by=frozen_by, computed_at=computed_at)
-        return render(html, file, output, timezone=timezone, **options)
+        plan = _plan(html, output, today=today, timezone=timezone)
+        answers = plan.answer(self, user=user, frozen_by=frozen_by, computed_at=computed_at)
+        return plan.render(answers, output, timezone=timezone, **options)

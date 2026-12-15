@@ -4,6 +4,23 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: outputs and channels of the Python package, methods of their objects
+
+- **Breaking:** the steps of a render and of a send are methods of what they act on, and the module-level functions are gone (no alias). `bi_components.outputs` exports its classes only.
+  **From 1.17.0:**
+
+  | Before | Now |
+  |---|---|
+  | `outputs.plan(html, output, today=..., timezone=...)` | `Artifact(html=html).plan(output, today=..., timezone=...)`, a `Plan` |
+  | `outputs.answers_from(plan, run)` | `plan.answer(engine, user=...)`, or `plan.answer(run)` |
+  | `outputs.answers(plan, results, errors=...)` | `plan.answer(results, errors=...)` |
+  | `outputs.render(html, answers, output, ...)` | `plan.render(answers, output, ...)` |
+  | `outputs.renderer_command()`, `outputs.canonical_json`, `outputs.query_key` | private (the renderer is chosen by `BIC_RENDER_BIN`, the wheel, or node) |
+  | `channels.send_outputs(result, deliveries)` | `result.send(deliveries)` |
+  | `channels.render_and_send(html, engine, deliveries, **options)` | `Artifact(html=html).send(engine, deliveries, **options)` |
+  | `channels.webhook(kind, url)` | `ChatWebhook.of(kind, url)` |
+  | `channels.teams_conversation(activity)` | `TeamsBot.conversation_of(activity)` |
+
 ### Changed: the Python API, one engine interface
 
 - **Breaking:** every engine of the Python package is an `Engine` (new base class, `bi_components.Engine`): you write `query(spec, user=None, *, options=None)` and `capabilities()`, and it gives `answer(batch, *, user, limits, options, on_event)`, `validate_dashboard(html, **options)`, `render_outputs(html, output=None, *, user, **options)` and `dictionary`. `user` is always the rights of the viewer, `{dimension: [allowed values]}`. Each engine of the package is made by a function: `duckdb_engine`, `cube_engine`, `metricflow_engine`, `dbt_semantic_layer_engine`. A dashboard is an `Artifact` (`Artifact(html=...)` needs no store: `validate(engine)`, `outputs`, `render(engine, user=...)`), what the stores give. The root of `bi_components` holds what a server uses; the rest stays public in its module. No alias is kept.

@@ -253,9 +253,9 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 
 | | |
 |---|---|
-| `plan(html, ...)` | The queries of the outputs and the frozen selection. |
-| `answers_from(plan, run, ...)` / `answers(plan, results, ...)` | The answers file, from a function that runs a query or from your own results. |
-| `render(html, answers, ...)` | `RenderResult`: `ok`, `files`, `report`, `messages`, and `email`, `teams`, `slack`, `google_chat` by name. |
+| `artifact.plan(output=None, *, today, timezone)` | A `Plan`: the queries of the outputs and the frozen selection. |
+| `plan.answer(engine, *, user)` | The answers file; or `plan.answer(run)`, a function that runs a query, or `plan.answer(results, errors=...)`, your own results by key. |
+| `plan.render(answers, ...)` | `RenderResult`: `ok`, `files`, `report`, `messages`, and `email`, `teams`, `slack`, `google_chat` by name; `send(deliveries)`. |
 | `engine.render_outputs(html, output=None, *, user, ...)`, `artifact.render(engine, ...)` | Plan, answer with the engine and the rights of `user` (whoever the output is for), and render. `artifact.outputs` lists the outputs a dashboard declares. |
 | `result.email` | `to_mime(...)` (an `EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(...)` (Microsoft Graph `sendMail`). |
 | `python -m bi_components render` | The command line of `bi-components render`, with the same arguments. |
@@ -267,27 +267,28 @@ The render runs a small renderer: a wheel of your platform (Linux x64 and arm64,
 `bi_components.channels` is the host's side, on your server: a channel is a destination, made once with its address, its key or its recipients, and `send(output)` answers `SendResult(ok, message)`. The message is written for a person, in the channel's own words when it refuses, and never holds the address, the key or the recipients. Nothing is logged. No dependency: `urllib` and `smtplib`.
 
 ```python
-from bi_components.channels import Delivery, SendGridEmail, SlackWebhook, render_and_send
+from bi_components import Artifact
+from bi_components.channels import Delivery, SendGridEmail, SlackWebhook
 
 deliveries = [
     Delivery("slack", SlackWebhook(os.environ["SLACK_WEBHOOK"], name="sales-slack")),
     Delivery("email", SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["team@example.com"])),
 ]
-for done in render_and_send(html, engine, deliveries, user=rights, today="2026-12-14"):
+for done in Artifact(html=html).send(engine, deliveries, user=rights, today="2026-12-14"):
     print(done.output, done.channel, done.ok, done.message)
 ```
 
 | | |
 |---|---|
-| `SlackWebhook(url)`, `TeamsWebhook(url)`, `GoogleChatWebhook(url)` | Post a card (`result.slack`, `teams`, `google_chat`) to a webhook: `hooks.slack.com`; the workflows of Teams on `*.environment.api.powerplatform.com` (Power Automate) or `*.logic.azure.com` (Logic Apps); `chat.googleapis.com`. https only, the address checked when the channel is made, 10 s, no redirect, 100 KB at most. `webhook(kind, url)` picks the class. |
+| `SlackWebhook(url)`, `TeamsWebhook(url)`, `GoogleChatWebhook(url)` | Post a card (`result.slack`, `teams`, `google_chat`) to a webhook: `hooks.slack.com`; the workflows of Teams on `*.environment.api.powerplatform.com` (Power Automate) or `*.logic.azure.com` (Logic Apps); `chat.googleapis.com`. https only, the address checked when the channel is made, 10 s, no redirect, 100 KB at most. `ChatWebhook.of(kind, url)` picks the class. |
 | `SlackBot(token, channel, thread_ts=None)` | The same card with the Web API of Slack (`chat.postMessage`), to any channel the bot is in; PNG images and Excel files are uploaded (`files.getUploadURLExternal`, `files.completeUploadExternal`), not linked. |
-| `TeamsBot(app_id, app_secret, tenant_id, conversation_id, service_url=)` | The Adaptive Card as a proactive message of a bot of Teams (Bot Framework), with a token of `login.microsoftonline.com`; `teams_conversation(activity)` reads where to post from what Teams sends the bot. |
+| `TeamsBot(app_id, app_secret, tenant_id, conversation_id, service_url=)` | The Adaptive Card as a proactive message of a bot of Teams (Bot Framework), with a token of `login.microsoftonline.com`; `TeamsBot.conversation_of(activity)` reads where to post from what Teams sends the bot. |
 | `GoogleChatBot(service_account_info, space)` | The card with the Chat API (`spaces.messages.create`), as a Chat app, its token signed with the key of its service account (`pip install "bi-components[google]"`). Subclass `ChatChannel` (`post_card`, `post_files`) for another transport. |
 | `SendGridEmail(api_key, from_address, to)` | The email with the v3 HTTP API of SendGrid: HTML and text, the images of the charts inline by Content-ID, the attachments. `from_address` is a verified sender of the account. |
 | `SmtpEmail(host, from_address, to, username=, password=)` | The MIME message as rendered (`to_mime`), STARTTLS on 587, or `tls="ssl"` on 465. |
 | `EmailChannel(to)` | The base of an email channel: implement `deliver(email, to)` for another provider. An email channel also takes an Excel or PNG output, sent as attachments. |
-| `send_outputs(result, deliveries)` | Sends the outputs of one render, each to its channel: one `DeliveryResult` (`output`, `channel`, `kind`, `ok`, `message`) per delivery; an output that is missing or a channel that fails does not stop the others. |
-| `render_and_send(html, engine, deliveries, **options)` | Renders the outputs named, once, with `engine.render_outputs`, then `send_outputs`. |
+| `result.send(deliveries)` | Sends the outputs of one render (a `RenderResult`), each to its channel: one `DeliveryResult` (`output`, `channel`, `kind`, `ok`, `message`) per delivery; an output that is missing or a channel that fails does not stop the others. |
+| `artifact.send(engine, deliveries, **options)` | Renders the outputs named, once, with `artifact.render`, then `result.send`. |
 
 The card is the format, the same for every transport: a webhook or a bot delivers it.
 

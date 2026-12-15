@@ -2,11 +2,12 @@
 the rendering, so that a Python render and a Node render cannot differ. BI Components renders and never sends: the
 host delivers (SMTP, Microsoft Graph, a Slack bot, a Teams workflow, a Google Chat webhook).
 
-    from bi_components.outputs import plan, answers_from, render
+    from bi_components import Artifact
 
-    the_plan = plan(html, today="2026-12-14", timezone="Europe/Paris")
-    answers = answers_from(the_plan, engine.query)          # your engine, your credentials
-    result = render(html, answers, link="https://example.com/dashboards/sales")
+    plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
+    answers = plan.answer(engine, user=rights)               # your engine, your credentials
+    result = plan.render(answers, link="https://example.com/dashboards/sales")
+    # the same in one call: Artifact(html=html).render(engine, user=rights, ...), or engine.render_outputs(html, ...)
     result.email.to_eml(sender="reports@example.com", to=["team@example.com"])
     result.teams.payload                                     # POST it to a Teams workflow
 """
@@ -48,7 +49,7 @@ def _node() -> str | None:
     return shutil.which("node")
 
 
-def renderer_command() -> list[str]:
+def _renderer_command() -> list[str]:
     """The command that runs the renderer, in this order: BIC_RENDER_BIN (an executable, or a .cjs/.mjs file run by
     node: for a host that brings its own), the executable of a platform wheel (``_bin/bic-render``), the bundle of the pure wheel with the
     system's node (``_bin/bic-render.cjs``), the repository's ``bin/bi-components.mjs render`` with node."""
@@ -86,7 +87,7 @@ def renderer_command() -> list[str]:
 
 
 def _call(request: dict) -> dict:
-    command = [*renderer_command(), "--stdin"]
+    command = [*_renderer_command(), "--stdin"]
     try:
         done = subprocess.run(command, input=json.dumps(request).encode("utf-8"), capture_output=True, timeout=TIMEOUT, check=False)
     except subprocess.TimeoutExpired as error:
@@ -121,7 +122,8 @@ class Query:
 
 @dataclass(frozen=True)
 class Plan:
-    """The queries of the outputs, with the filters frozen at their defaults. ``raw`` is the JSON of the plan."""
+    """The queries of the outputs of a dashboard, with the filters frozen at their defaults (``Artifact.plan``).
+    ``raw`` is the JSON of the plan. ``answer`` gives the answers file, ``render`` the outputs."""
 
     version: int
     as_of: str
@@ -131,6 +133,39 @@ class Plan:
     queries: list[Query]
     outputs: list[dict]
     raw: dict = field(repr=False)
+    html: str = field(default="", repr=False)
+
+    def answer(self, source: Any, *, user: dict | None = None, errors: dict[str, str] | None = None,
+               frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
+        """The answers file of the plan (the JSON ``render`` reads), from ``source``:
+
+        - an ``Engine``: each query answered by ``engine.query(spec, user)``, with the rights of ``user`` (whoever the
+          outputs are for);
+        - a function ``run(spec) -> {"rows", "meta"}``: your own;
+        - a dict ``{key: {"rows", "meta"}}``: the results of your own runs, by the key of each query, and ``errors``
+          by key (a message).
+
+        A query that raises is written in ``errors``, with its message: the outputs that need it are then not
+        rendered, unless ``allow_errors``. meta.sql is dropped."""
+        if isinstance(source, dict):
+            return _answers(self, source, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
+        if hasattr(source, "query") and callable(source.query):
+            engine = source
+            run: Callable[[dict], Any] = lambda spec: engine.query(spec, user)  # noqa: E731
+        elif callable(source):
+            run = source
+        else:
+            raise TypeError("plan.answer takes an Engine, a function run(spec), or the results by key")
+        return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)
+
+    def render(self, answers: dict, output: str | Iterable[str] | None = None, **options: Any) -> RenderResult:
+        """The outputs of the dashboard of the plan, rendered from ``answers`` (``answer``, or the answers file a host
+        wrote): a ``RenderResult``. ``output``: only this one, or these; all by default. ``options``: ``link``,
+        ``link_hosts``, ``allow_errors``, ``lang``, ``now``; ``timezone`` and ``today`` default to the plan's."""
+        if not self.html:
+            raise RenderError("This plan has no dashboard: make it with Artifact(html=...).plan()")
+        options.setdefault("timezone", self.timezone)
+        return _render(self.html, answers, output, **options)
 
 
 def _asked(output: str | Iterable[str] | None) -> list[str] | None:
@@ -143,7 +178,7 @@ def _day(value: date | str | None) -> str | None:
     return value.isoformat() if isinstance(value, date) else value
 
 
-def plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None) -> Plan:
+def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None) -> Plan:
     """The plan of a document: the queries its outputs need, once each. ``output``: only this one, or these (an
     id, or a kind: email, teams, slack, google_chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
     default) is the day the periods are computed from."""
@@ -158,6 +193,7 @@ def plan(html: str, output: str | Iterable[str] | None = None, *, today: date | 
         queries=[Query(key=query["key"], spec=query["spec"], components=query.get("components", [])) for query in raw["queries"]],
         outputs=raw["outputs"],
         raw=raw,
+        html=html,
     )
 
 
@@ -165,7 +201,7 @@ def _now() -> str:
     return datetime.now(tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime | str | None = None, errors: dict[str, str] | None = None,
+def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime | str | None = None, errors: dict[str, str] | None = None,
             frozen_by: str | None = None) -> dict:
     """The answers file of a plan from your own runs: ``results`` by key (``{"rows", "meta"}``), ``errors`` by key
     (a message). meta.sql is dropped. A key the plan does not have is refused."""
@@ -197,7 +233,7 @@ def _clean(answer: Any) -> dict:
     return json.loads(json.dumps(answer, default=str))
 
 
-def answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
+def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
     """The answers file of a plan: ``run(spec)`` answers each query (``engine.query`` of bi_components, or your own
     function that returns ``{"rows": [...], "meta": {...}}``). A query that raises is written in ``errors``, with
     its message: the outputs that need it are then not rendered, unless ``allow_errors``. meta.sql is dropped."""
@@ -210,7 +246,7 @@ def answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str |
             results[query.key] = run(query.spec)
         except Exception as error:  # noqa: BLE001 - every refusal of the engine becomes an error of the file
             errors[query.key] = str(error) or type(error).__name__
-    return answers(the_plan, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
+    return _answers(the_plan, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
 
 
 # ---------------------------------------------------------------------------
@@ -392,6 +428,14 @@ class RenderResult:
     def messages(self) -> list[dict]:
         return self.report.get("messages", [])
 
+    def send(self, deliveries: Iterable[Any]) -> list[Any]:
+        """Sends these outputs, each to its channel (``bi_components.channels``: ``Delivery(output, channel)``, a pair,
+        or ``{"output", "channel"}``), in order: one ``DeliveryResult`` per delivery. An output that is missing or a
+        channel that fails does not stop the others. The library renders; this is the host's side."""
+        from ..channels import _send_outputs
+
+        return _send_outputs(self, deliveries)
+
 
 def _bytes(value: str | None) -> bytes:
     return base64.b64decode(value) if value else b""
@@ -421,11 +465,11 @@ def _output(name: str, data: dict, files: dict[str, File]) -> Any:
     return data
 
 
-def render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
+def _render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
            allow_errors: bool = False, today: date | str | None = None, timezone: str | None = None, lang: str | None = None,
            now: datetime | str | None = None) -> RenderResult:
-    """Renders the outputs of a document from the answers of its plan (``answers_from``, ``answers``, or the answers
-    file a host wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
+    """Renders the outputs of a document from the answers of its plan (``Plan.answer``, or the answers file a host
+    wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
     ``allow_errors``: render an output whose queries failed, with "Not available" in their place; ``now``: the
     time of the render (ISO 8601), for files that do not change between two runs."""
     options = {

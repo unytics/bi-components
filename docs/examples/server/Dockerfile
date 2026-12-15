@@ -67,7 +67,7 @@ RUN cd docs/examples/server && python -c "import playground; print(len(playgroun
     && python -c "import stores; stores.rebuild_seed_indexes()" && chmod a+r data/*/.index.json \
     && python -m compileall -q -x '/tests/' .
 # The renderer answers, without Node
-RUN python -c "from bi_components.outputs._api import renderer_command; import subprocess; print(subprocess.run([*renderer_command(), '--version'], check=True, capture_output=True, text=True).stdout.strip(), 'renders')"
+RUN python -c "from bi_components.outputs._api import _renderer_command; import subprocess; print(subprocess.run([*_renderer_command(), '--version'], check=True, capture_output=True, text=True).stdout.strip(), 'renders')"
 USER nobody
 EXPOSE 8080
 CMD ["sh", "-c", "exec uvicorn server:app --app-dir docs/examples/server --host 0.0.0.0 --port \"$PORT\" --no-server-header"]

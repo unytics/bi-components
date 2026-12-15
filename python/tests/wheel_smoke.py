@@ -17,7 +17,8 @@ from email import message_from_bytes, policy
 from pathlib import Path
 
 import bi_components
-from bi_components.outputs import plan, render, renderer_command
+from bi_components import Artifact
+from bi_components.outputs._api import _renderer_command as renderer_command
 
 
 def main(repository: Path, kind: str) -> None:
@@ -31,12 +32,12 @@ def main(repository: Path, kind: str) -> None:
     html = (repository / "tests/fixtures/outputs/weekly.html").read_text(encoding="utf-8")
     answers = json.loads((repository / "tests/fixtures/outputs/weekly.answers.json").read_text(encoding="utf-8"))
     start = time.monotonic()
-    the_plan = plan(html, today="2026-12-01")
+    the_plan = Artifact(html=html).plan(today="2026-12-01")
     elapsed = time.monotonic() - start
     print(f"plan: {len(the_plan.queries)} queries in {elapsed:.2f} s")
     assert elapsed < 5, f"the renderer took {elapsed:.2f} s to plan"
     assert sorted(query.key for query in the_plan.queries) == sorted(answers["answers"])
-    result = render(html, answers, now="2026-12-01T07:00:00Z")
+    result = the_plan.render(answers, now="2026-12-01T07:00:00Z")
     assert result.ok, result.messages
     names = [one.name for one in result.files]
     print("files:", names)

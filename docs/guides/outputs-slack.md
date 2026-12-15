@@ -57,10 +57,11 @@ oauth_config:
 
 ```python
 import os
-from bi_components.channels import Delivery, SlackBot, render_and_send
+from bi_components import Artifact
+from bi_components.channels import Delivery, SlackBot
 
 bot = lambda: SlackBot(os.environ["SLACK_BOT_TOKEN"], "C0123456789", name="sales")
-for done in render_and_send(html, engine, [Delivery("slack", bot()), Delivery("png", bot())], user=rights_of_the_channel):
+for done in Artifact(html=html).send(engine, [Delivery("slack", bot()), Delivery("png", bot())], user=rights_of_the_channel):
     print(done.output, done.ok, done.message)       # one render, then the card and the images
 ```
 

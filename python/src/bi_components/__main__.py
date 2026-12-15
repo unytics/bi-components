@@ -34,10 +34,10 @@ def render_command(argv: list[str]) -> int:
     """`render`: the arguments go to the renderer as they are; its output and exit code are this command's."""
     import subprocess
 
-    from .outputs import RenderError, renderer_command
+    from .outputs._api import RenderError, _renderer_command
 
     try:
-        command = renderer_command()
+        command = _renderer_command()
     except RenderError as error:
         print(error, file=sys.stderr)
         return 1

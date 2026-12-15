@@ -26,7 +26,13 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from bi_components import Artifact, duckdb_engine, outputs  # noqa: E402
 from datetime import date  # noqa: E402
 
-from bi_components.outputs import RenderError, answers, answers_from, canonical_json, plan, query_key, render, renderer_command  # noqa: E402
+from bi_components.outputs import RenderError  # noqa: E402
+from bi_components.outputs._api import _render as render, _renderer_command as renderer_command  # noqa: E402
+from bi_components.outputs._key import canonical_json, query_key  # noqa: E402
+
+
+def plan(html, output=None, **options):
+    return Artifact(html=html).plan(output, **options)
 
 ROOT = HERE.parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -163,7 +169,7 @@ class RenderTest(unittest.TestCase):
             key = query_key(spec)
             return {**ANSWERS["answers"][key], "meta": {**ANSWERS["answers"][key].get("meta", {}), "sql": "select 1"}}
 
-        answers = answers_from(the_plan, run, frozen_by="service:weekly", computed_at=NOW)
+        answers = the_plan.answer(run, frozen_by="service:weekly", computed_at=NOW)
         self.assertEqual(list(answers["errors"].values()), [{"message": "Access denied on store"}])
         self.assertTrue(all("sql" not in answer.get("meta", {}) for answer in answers["answers"].values()))
         self.assertEqual(answers["frozen_by"], "service:weekly")
@@ -177,11 +183,11 @@ class RenderTest(unittest.TestCase):
     def test_answers_from_your_own_runs(self):
         the_plan = plan(WEEKLY, "teams", today="2026-12-01")
         keys = [query.key for query in the_plan.queries]
-        file = answers(the_plan, {keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
+        file = the_plan.answer({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
         self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
         self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
-            answers(the_plan, {"0000000000000000": {"rows": []}})
+            the_plan.answer({"0000000000000000": {"rows": []}})
 
     def test_with_an_engine(self):
         try:

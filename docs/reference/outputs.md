@@ -207,13 +207,20 @@ smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@e
 requests.post(teams_workflow_url, json=result.teams.payload)
 ```
 
-| Function | |
+The steps one by one, for a host that runs the queries itself:
+
+```python
+plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
+answers = plan.answer(engine, user=rights)        # or plan.answer(run), or plan.answer({key: result}, errors={key: message})
+result = plan.render(answers, link="https://example.com/dashboards/sales")
+```
+
+| Method | |
 |---|---|
-| `plan(html, output=None, *, today, timezone)` | The `Plan`: `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
-| `answers_from(plan, run, *, frozen_by, computed_at)` | The answers file: `run(spec)` answers each query; an exception is written in `errors`. |
-| `answers(plan, results, *, computed_at, errors)` | The answers file from your own runs, by key. |
-| `render(html, answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file. |
-| `engine.render_outputs(html, output=None, *, user, ...)` | A method of every `Engine`: plan, answer and render. Each query takes the path of a query of a page: `engine.query(spec, user)`, which checks it (`validate_spec`) and applies the rights of `user` (`restrict_filters`). `Artifact(html=...).render(engine, ...)` is the same, and `artifact.outputs` lists the outputs it declares. |
+| `artifact.plan(output=None, *, today, timezone)` | The `Plan`: `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
+| `plan.answer(source, *, user, errors, frozen_by, computed_at)` | The answers file. `source`: an `Engine` (each query answered by `engine.query(spec, user)`), a function `run(spec)`, or your own results by key; a query that raises is written in `errors`. |
+| `plan.render(answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file; `send(deliveries)` sends them ([channels](python.md#channels)). |
+| `engine.render_outputs(html, output=None, *, user, ...)` | A method of every `Engine`: plan, answer and render. Each query takes the path of a query of a page: `engine.query(spec, user)`, which checks it (`validate_spec`) and applies the rights of `user` (`restrict_filters`). `artifact.render(engine, ...)` is the same, and `artifact.outputs` lists the outputs it declares. |
 
 `EmailOutput`: `subject`, `html`, `text`, `images` (with their `content_id`), `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(to=, cc=)` (the JSON of Microsoft Graph `sendMail`). `CardOutput`: `card`, `payload` (what to post), `size`. `XlsxOutput`: `filename`, `data`, `sheets`. `PngOutput`: `images`.
 

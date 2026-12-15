@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 from bi_components import FileSystemArtifactStore  # noqa: E402
-from bi_components.channels import CardOutput, webhook  # noqa: E402
+from bi_components.channels import CardOutput, ChatWebhook  # noqa: E402
 from cryptography.fernet import Fernet  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -105,10 +105,10 @@ def fake_destinations():
 
 
 def has_renderer() -> bool:
-    from bi_components.outputs._api import RenderError, renderer_command
+    from bi_components.outputs._api import RenderError, _renderer_command
 
     try:
-        renderer_command()
+        _renderer_command()
         return True
     except RenderError:
         return False
@@ -188,7 +188,7 @@ class DeliverTest(unittest.TestCase):
 
     def test_the_default_send_posts_a_card_and_never_says_the_address(self):
         opener = FakeOpener((403, "invalid_token"))
-        target = Destination("d-sales", "Sales", "slack", lambda: webhook("slack", SLACK, name="Sales"))
+        target = Destination("d-sales", "Sales", "slack", lambda: ChatWebhook.of("slack", SLACK, name="Sales"))
         with mock.patch("bi_components.channels._opener", return_value=opener):
             answer = sending.send_to(target, "slack", CardOutput(name="slack", kind="slack", card={}, payload=CARD, size=0))
         self.assertEqual(answer, {"ok": False, "message": "Slack refused the message: invalid_token (HTTP 403)"})

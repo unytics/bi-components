@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Engine  # noqa: E402
+from bi_components import Artifact, Engine  # noqa: E402
 from bi_components.channels import (  # noqa: E402
     ChannelError,
     Delivery,
@@ -31,12 +31,11 @@ from bi_components.channels import (  # noqa: E402
     SmtpEmail,
     TeamsBot,
     TeamsWebhook,
-    render_and_send,
-    send_outputs,
-    teams_conversation,
-    webhook,
+    ChatWebhook,
 )
-from bi_components.outputs import Attachment, CardOutput, EmailOutput, Image, PngOutput, RenderResult, XlsxOutput, query_key, renderer_command  # noqa: E402
+from bi_components.outputs import Attachment, CardOutput, EmailOutput, Image, PngOutput, RenderResult, XlsxOutput  # noqa: E402
+from bi_components.outputs._key import query_key  # noqa: E402
+from bi_components.outputs._api import _renderer_command as renderer_command  # noqa: E402
 
 SLACK = "https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken"
 TEAMS = "https://prod-00.westeurope.logic.azure.com:443/workflows/fake/triggers/manual/paths/invoke?api-version=2016-06-01&sig=notarealsig"
@@ -109,9 +108,9 @@ class WebhookTest(unittest.TestCase):
             with self.assertRaises(ChannelError, msg=f"{cls.__name__} {url}") as caught:
                 cls(url)
             self.assertNotIn("notarealtoken", str(caught.exception))
-        self.assertIsInstance(webhook("google_chat", CHAT), GoogleChatWebhook)
+        self.assertIsInstance(ChatWebhook.of("google_chat", CHAT), GoogleChatWebhook)
         with self.assertRaises(ChannelError):
-            webhook("email", SLACK)
+            ChatWebhook.of("email", SLACK)
 
     def test_never_shows_its_address(self):
         channel = SlackWebhook(SLACK, name="sales")
@@ -248,7 +247,7 @@ class TeamsBotTest(unittest.TestCase):
     def test_the_conversation_of_an_activity(self):
         activity = {"type": "conversationUpdate", "serviceUrl": SERVICE, "conversation": {"id": "19:general@thread.tacv2", "tenantId": "fake-tenant"},
                     "channelData": {"team": {"id": "19:team@thread.tacv2"}, "channel": {"id": "19:sales@thread.tacv2"}, "tenant": {"id": "fake-tenant"}}}
-        self.assertEqual(teams_conversation(activity), {"conversation_id": "19:sales@thread.tacv2", "service_url": SERVICE, "tenant_id": "fake-tenant",
+        self.assertEqual(TeamsBot.conversation_of(activity), {"conversation_id": "19:sales@thread.tacv2", "service_url": SERVICE, "tenant_id": "fake-tenant",
                                                         "channel_id": "19:sales@thread.tacv2", "team_id": "19:team@thread.tacv2"})
 
 
@@ -416,7 +415,7 @@ class DeliveriesTest(unittest.TestCase):
     def test_each_output_to_its_channel_and_one_failure_does_not_stop_the_others(self):
         slack = FakeOpener((200, "ok"))
         mail = FakeOpener((202, ""))
-        done = send_outputs(self.result(), [
+        done = self.result().send([
             Delivery("slack", FailingChannel(SLACK, name="broken")),
             ("teams", TeamsWebhook(TEAMS, name="ops")),
             {"output": "google_chat", "channel": GoogleChatWebhook(CHAT)},
@@ -462,7 +461,7 @@ class RenderAndSendTest(unittest.TestCase):
         rows = answers["answers"]
 
         slack, mail = FakeOpener((200, "ok")), FakeOpener((202, ""))
-        done = render_and_send(html, Answers(lambda spec: rows[query_key(spec)]), [
+        done = Artifact(html=html).send(Answers(lambda spec: rows[query_key(spec)]), [
             Delivery("slack", SlackWebhook(SLACK, opener=slack)),
             Delivery("email", SendGridEmail(KEY, "reports@example.com", "a@example.com", opener=mail)),
         ], today=answers["as_of"], timezone="UTC")
@@ -472,7 +471,7 @@ class RenderAndSendTest(unittest.TestCase):
         self.assertTrue(inline and all(f'cid:{item["content_id"]}' in mail.requests[0]["body"]["content"][1]["value"] for item in inline))
 
     def test_a_render_that_fails_says_so_for_each(self):
-        done = render_and_send("<p>no outputs</p>", Answers(lambda spec: {"rows": []}), [Delivery("slack", SlackWebhook(SLACK))])
+        done = Artifact(html="<p>no outputs</p>").send(Answers(lambda spec: {"rows": []}), [Delivery("slack", SlackWebhook(SLACK))])
         self.assertFalse(done[0].ok)
         self.assertTrue(done[0].message.startswith("The dashboard could not be rendered"))
 

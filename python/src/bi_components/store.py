@@ -169,6 +169,24 @@ class Artifact:
         return [{key: output[key] for key in ("name", "kind", "id", "tag")} | {"attrs": dict(output["attrs"])}
                 for output in read_outputs(parse_tree(self.html))]
 
+    def plan(self, output: Any = None, *, today: Any = None, timezone: str | None = None) -> Any:
+        """The plan of its outputs (a `bi_components.outputs.Plan`): the queries they need, once each, with the filters
+        frozen at their defaults. `output`: only this one, or these (an id, or a kind); all by default. `today` (today
+        in `timezone` by default) is the day the periods are computed from. Then `plan.answer(engine, user=...)` and
+        `plan.render(answers)`: `render` does the three."""
+        from .outputs._api import _plan
+
+        return _plan(self.html, output, today=today, timezone=timezone)
+
+    def send(self, engine: Any, deliveries: Any, **options: Any) -> list:
+        """Renders the outputs the deliveries name, once (`render(engine, outputs, **options)`: `user`, `today`,
+        `timezone`, `link`...), then sends each to its channel (`bi_components.channels`: `Delivery(output, channel)`,
+        a pair, or `{"output", "channel"}`): one `DeliveryResult` per delivery. When the render fails, every delivery
+        says why. The library renders; this is the host's side."""
+        from .channels import _render_and_send
+
+        return _render_and_send(self.html, engine, deliveries, **options)
+
     def render(self, engine: Any, output: Any = None, *, user: dict | None = None, **options: Any) -> Any:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
         Google Chat, Excel, PNG), their queries answered by `engine` with the rights of `user`: `engine.render_outputs`.

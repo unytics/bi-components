@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from bi_components import FileSystemArtifactStore, FileSystemConversationStore
-from bi_components.channels import WEBHOOKS, ChannelError, webhook
+from bi_components.channels import WEBHOOKS, ChannelError, ChatWebhook
 
 from auth import User
 
@@ -188,7 +188,7 @@ class Space:
             url = self.vault.open(entry["url"])
         except Exception:  # noqa: BLE001 - another key: the address cannot be read
             raise DestinationError("This destination cannot be read with the key of the server: add it again") from None
-        return webhook(entry["kind"], url, name=entry["name"])
+        return ChatWebhook.of(entry["kind"], url, name=entry["name"])
 
 
 class Spaces:

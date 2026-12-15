@@ -42,7 +42,7 @@ An organization may restrict who creates workflows: ask your Teams admin.
 
 **3. Install it in Teams.** A Teams app is a zip of `manifest.json` and two icons: in the [Developer Portal](https://dev.teams.microsoft.com/apps), **New app**, **App features**, **Bot**, the App ID of step 1, the scope **Team**; then **Publish**, **Publish to your org** (a Teams admin approves it in the admin center). In the team: **Apps**, add it.
 
-**4. Find the channel.** In the channel, **...**, **Get link to channel**: the link holds its id, `19%3a…%40thread.tacv2`, which reads `19:…@thread.tacv2`. Or let the bot read it: Teams sends the bot an activity when it is added, and `teams_conversation(activity)` gives its `conversation_id` and `service_url` (check the token of that request first, as any bot endpoint does).
+**4. Find the channel.** In the channel, **...**, **Get link to channel**: the link holds its id, `19%3a…%40thread.tacv2`, which reads `19:…@thread.tacv2`. Or let the bot read it: Teams sends the bot an activity when it is added, and `TeamsBot.conversation_of(activity)` gives its `conversation_id` and `service_url` (check the token of that request first, as any bot endpoint does).
 
 **5. Send.**
 

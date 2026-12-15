@@ -1,13 +1,14 @@
 """Channels: where a host sends the outputs that ``bi_components.outputs`` renders. The library renders and never
 sends; these classes are the host's side, on your server, with your secrets.
 
-    from bi_components.channels import Delivery, SendGridEmail, SlackWebhook, render_and_send
+    from bi_components import Artifact
+    from bi_components.channels import Delivery, SendGridEmail, SlackWebhook
 
     deliveries = [
         Delivery("slack", SlackWebhook(os.environ["SLACK_WEBHOOK"], name="sales-slack")),
         Delivery("email", SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["team@example.com"])),
     ]
-    for done in render_and_send(html, engine, deliveries, user=rights, today="2026-12-14"):
+    for done in Artifact(html=html).send(engine, deliveries, user=rights, today="2026-12-14"):
         print(done.output, done.channel, done.ok, done.message)
 
 A channel is a destination: its address, its key, its recipients are given once, when it is made, and never come
@@ -22,8 +23,10 @@ own words when it refuses), without the address, the key or the recipients. Noth
 - ``SendGridEmail`` sends the email (``EmailOutput``) with the v3 HTTP API of SendGrid: HTML and text, the images
   of the charts inline by Content-ID, the attachments. ``SmtpEmail`` hands the MIME message to an SMTP server.
   Subclass ``EmailChannel`` (``deliver``) for another provider.
-- ``send_outputs(result, deliveries)`` sends the outputs of one render, each to its channel: one result per
-  delivery, and one that fails does not stop the others. ``render_and_send`` renders once, then sends.
+- ``RenderResult.send(deliveries)`` sends the outputs of one render, each to its channel: one result per
+  delivery, and one that fails does not stop the others. ``Artifact.send(engine, deliveries)`` renders once, then
+  sends. ``ChatWebhook.of(kind, url)`` makes the webhook channel of a kind; ``TeamsBot.conversation_of(activity)``
+  reads where a Teams bot posts.
 
 No dependency: urllib and smtplib of the standard library; ``GoogleChatBot`` signs its token with ``cryptography``
 (``bi-components[google]``).
@@ -65,10 +68,6 @@ __all__ = [
     "SmtpEmail",
     "TeamsBot",
     "TeamsWebhook",
-    "render_and_send",
-    "send_outputs",
-    "teams_conversation",
-    "webhook",
 ]
 
 TIMEOUT = 10                       # seconds, for one request
@@ -263,6 +262,14 @@ class ChatWebhook(ChatChannel):
     def accepted(self, status: int, body: str) -> bool:
         return 200 <= status < 300
 
+    @staticmethod
+    def of(kind: str, url: str, **options: Any) -> ChatWebhook:
+        """The webhook channel of ``kind`` (``slack``, ``teams``, ``google_chat``) at ``url``: ``SlackWebhook``,
+        ``TeamsWebhook`` or ``GoogleChatWebhook`` (``WEBHOOKS``)."""
+        if kind not in WEBHOOKS:
+            raise ChannelError(f"No webhook for {kind!r}: one of {', '.join(WEBHOOKS)}")
+        return WEBHOOKS[kind](url, **options)
+
     def post_card(self, payload: dict) -> SendResult:
         status, answer = _post(self._url, json.dumps(payload).encode(), {"Content-Type": "application/json; charset=UTF-8"}, opener=self._opener, timeout=self.timeout)
         if status is None:
@@ -304,11 +311,6 @@ class GoogleChatWebhook(ChatWebhook):
 WEBHOOKS: dict[str, type[ChatWebhook]] = {cls.kind: cls for cls in (TeamsWebhook, SlackWebhook, GoogleChatWebhook)}
 
 
-def webhook(kind: str, url: str, **options: Any) -> ChatWebhook:
-    """The webhook channel of ``kind`` (``slack``, ``teams``, ``google_chat``) at ``url``."""
-    if kind not in WEBHOOKS:
-        raise ChannelError(f"No webhook for {kind!r}: one of {', '.join(WEBHOOKS)}")
-    return WEBHOOKS[kind](url, **options)
 
 
 # --- bots ---
@@ -421,7 +423,7 @@ class TeamsBot(ChatChannel):
     """A bot of Teams (Azure Bot Service, the Bot Framework), posting the Adaptive Card of the output to a
     conversation it was added to: a channel of a team, a group chat, a personal chat. ``app_id`` and ``app_secret``
     are those of its app registration (single tenant: ``tenant_id``, the directory of the app); ``conversation_id`` and
-    ``service_url`` say where (``teams_conversation(activity)`` reads them from what Teams sends the bot; for a channel,
+    ``service_url`` say where (``TeamsBot.conversation_of(activity)`` reads them from what Teams sends the bot; for a channel,
     the id is in its link, ``19:…@thread.tacv2``). A token from login.microsoftonline.com (client credentials, the
     scope of the Bot Framework), kept until it expires, then ``POST {service_url}/v3/conversations/{id}/activities``.
     Files are not sent: a bot shares a file in a personal chat only, after the user agrees."""
@@ -451,6 +453,13 @@ class TeamsBot(ChatChannel):
     @property
     def secrets(self) -> list[str]:
         return [self._app_secret, self._token.token or ""]
+
+    @staticmethod
+    def conversation_of(activity: dict) -> dict:
+        """Where a Teams bot posts, from an activity Teams sent it (``conversationUpdate`` when it is installed, or a
+        message): ``{"conversation_id", "service_url", "tenant_id", "channel_id", "team_id"}``. Keep them on your
+        server with the destination. Check the token of the request first (the Bot Framework signs it)."""
+        return _teams_conversation(activity)
 
     def _fetch_token(self) -> tuple[str, float]:
         body = urlencode({"grant_type": "client_credentials", "client_id": self._app_id, "client_secret": self._app_secret, "scope": self.SCOPE}).encode()
@@ -486,7 +495,7 @@ class TeamsBot(ChatChannel):
         return SendResult(True, "Sent to Teams")
 
 
-def teams_conversation(activity: dict) -> dict:
+def _teams_conversation(activity: dict) -> dict:
     """Where a Teams bot posts, from an activity Teams sent it (``conversationUpdate`` when it is installed, or a
     message): ``{"conversation_id", "service_url", "tenant_id", "channel_id", "team_id"}``. Keep them on your server
     with the destination. Check the token of the request first (the Bot Framework signs it), as any bot endpoint."""
@@ -826,7 +835,7 @@ def _not_rendered(result: RenderResult, name: str) -> str:
     return f"This dashboard has no {name} output"
 
 
-def send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | dict]) -> list[DeliveryResult]:
+def _send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | dict]) -> list[DeliveryResult]:
     """Sends the outputs of one render, each to its channel (``Delivery(output, channel)``, a pair, or
     ``{"output", "channel"}``), in order. One result per delivery; an output that is missing or a channel that fails
     does not stop the others."""
@@ -846,9 +855,9 @@ def send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | d
     return done
 
 
-def render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tuple | dict], **options: Any) -> list[DeliveryResult]:
+def _render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tuple | dict], **options: Any) -> list[DeliveryResult]:
     """Renders the outputs the deliveries name, once (``engine.render_outputs(html, output, **options)``: ``user``,
-    ``today``, ``timezone``, ``link``…), then sends each (``send_outputs``). When the render fails, every delivery
+    ``today``, ``timezone``, ``link``…), then sends each (``RenderResult.send``). When the render fails, every delivery
     says why."""
     items = [_delivery(item) for item in deliveries]
     asked = list(dict.fromkeys(item.output for item in items))
@@ -857,4 +866,4 @@ def render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tupl
     except Exception as error:  # noqa: BLE001 - the render of the dashboard failed: each delivery says so
         message = f"The dashboard could not be rendered: {_clean(error)}"
         return [DeliveryResult(item.output, item.channel.name, item.channel.kind, False, message) for item in items]
-    return send_outputs(result, items)
+    return _send_outputs(result, items)
