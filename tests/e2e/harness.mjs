@@ -100,15 +100,28 @@ export async function launch() {
 }
 
 // The third parties a page of the built site loads (docs/site_theme_overrides/main.html, the theme): the audience
-// measurement (Plausible) and the fonts (Google Fonts). Out of the test: answered here, empty, so that the answer of a
+// measurement (Plausible), the fonts (Google Fonts) and the API of GitHub: the facts of the repository in the header
+// (its stars, its latest release) and the example of the stars of a repository (conference-proposals), which the API
+// refuses the runners of CI once their quota is spent. Out of the test: answered here, empty, so that the answer of a
 // host outside (a 403 from a runner it refuses) is never a console error of the page.
-export const SITE_THIRD_PARTIES = /^https:\/\/(plausible\.io|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+export const SITE_THIRD_PARTIES = /^https:\/\/(plausible\.io|fonts\.googleapis\.com|fonts\.gstatic\.com|api\.github\.com)\//;
 
 export async function stubSiteThirdParties(context) {
   await context.route(SITE_THIRD_PARTIES, (route) => {
     const { hostname, pathname } = new URL(route.request().url());
     if (hostname === 'fonts.googleapis.com') {
       return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    }
+    if (hostname === 'api.github.com') {
+      // A repository, its latest release, its stars by week; anything else an empty object, said in the log
+      const answer = /^\/repos\/[^/]+\/[^/]+$/.test(pathname) ? { stargazers_count: 0, forks_count: 0 }
+        : /^\/repos\/[^/]+\/[^/]+\/releases\/latest$/.test(pathname) ? { tag_name: 'v0.0.0', name: 'v0.0.0' }
+        : /^\/repos\/[^/]+\/[^/]+\/stargazers(\/history)?$/.test(pathname) ? []
+        : null;
+      if (answer === null) {
+        console.log(`  api.github.com stubbed with {}: ${pathname}`);
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer ?? {}) });
     }
     if (hostname === 'plausible.io' && pathname.endsWith('.js')) {
       return route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
