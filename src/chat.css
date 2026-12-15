@@ -8,7 +8,10 @@
      attribute of ARIA);
    - <bi-message from="assistant" pending>: the answer to come, empty, while the agent thinks: a loader;
    - <bi-visual>: a frozen visual of an answer (mountVisual of bi-components-host.js puts its frame in it);
-   - <bi-tool-calls>: the calls of the model under an answer;
+   - <bi-tool-calls>: the calls of the model under an answer; with `live`, the calls of an answer that streams, one
+     .bic-tool-chip each (data-state="running" | "done" | "error");
+   - <bi-thinking>: what the model thought, a <details> folded under its <summary>; with `live`, while it thinks;
+   - <bi-message from="assistant" streaming>: an answer as it is written (the chat kit);
    - <bi-artifact-card>: the card of a dashboard. It holds a <button> (or an <a>), which holds the parts the Host
      writes: .bic-artifact-card-icon, .bic-artifact-card-text (<b> title, <small> detail) and
      .bic-artifact-card-open. aria-current="true" on the button marks the card on screen;
@@ -49,10 +52,18 @@ bi-message[from="user"] p { margin: 0; }
 
 /* The assistant: text without a bubble, in a reading font */
 bi-message[from="assistant"] { padding: 0 4px; }
-bi-message[from="assistant"] p {
+bi-message[from="assistant"] :is(p, ul, ol, h4):not(bi-tool-calls *) {
   margin: 0 0 12px;
   font: 400 16px/1.62 var(--bic-message-font, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif);
   letter-spacing: 0;
+}
+/* The little Markdown of an answer: lists, headings, inline code */
+bi-message[from="assistant"] :is(ul, ol):not(bi-tool-calls *) { padding-left: 1.4em; }
+bi-message[from="assistant"] li:not(bi-tool-calls *) { margin: 0 0 4px; }
+bi-message[from="assistant"] h4 { font-weight: 600; margin-top: 4px; }
+bi-message[from="assistant"] :is(p, li, h4) > code {
+  padding: 1px 4px; border-radius: 4px; background: var(--bic-bubble, light-dark(#f0eee6, #262b36));
+  font: 400 .86em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 /* A chart, a table or a score card in an answer: a card, as on a dashboard */
 bi-message[from="assistant"] > :is(bar-chart, line-chart, area-chart, pie-chart, doughnut-chart, scatter-chart,
@@ -91,6 +102,27 @@ bi-tool-calls code {
   display: block; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere;
   font: 400 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
+
+/* What the model thinks, as it thinks: a block that fills, folded once the answer starts (a click opens it again) */
+bi-thinking { display: block; margin: 0 0 10px; font-size: 13px; color: var(--bic-muted, light-dark(#73726c, #a2aac0)); }
+bi-thinking > details > summary { cursor: pointer; padding: 2px 0; width: fit-content; }
+bi-thinking[live] > details > summary { animation: bi-pending 1.6s ease-in-out infinite; }
+bi-thinking .bic-thinking-text {
+  margin: 6px 0 0; padding: 2px 0 2px 12px; border-left: 2px solid var(--bic-border, light-dark(#e3e0d5, #2f3846));
+  max-height: 16rem; overflow-y: auto; overscroll-behavior: contain;
+}
+bi-message[from="assistant"] bi-thinking :is(p, ul, ol, h4) { margin: 0 0 6px; font: 400 13px/1.55 var(--bic-font, "Inter", system-ui, sans-serif); }
+bi-message[from="assistant"] bi-thinking h4 { font-weight: 600; }
+/* The calls of an answer that streams: a chip each, that turns from running to done (or refused) */
+bi-tool-calls[live] .bic-tool-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bic-tool-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px;
+  border: 1px solid var(--bic-border, light-dark(#e3e0d5, #2f3846)); font: 500 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.bic-tool-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bic-online, light-dark(#22a06b, #4bce97)); }
+.bic-tool-chip[data-state="running"]::before { background: currentColor; animation: bi-pending 1.2s ease-in-out infinite; }
+.bic-tool-chip[data-state="error"]::before { background: var(--bic-error, light-dark(#b42318, #f97066)); }
+@media (prefers-reduced-motion: reduce) { bi-thinking[live] > details > summary, .bic-tool-chip[data-state="running"]::before { animation: none; } }
 
 /* The card of a dashboard the assistant made: a click opens it */
 bi-artifact-card { display: block; width: min(100%, 26rem); margin-top: 14px; }
@@ -275,6 +307,8 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-send { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--bic-chat-accent); color: #fff; transition: background .12s, opacity .12s; }
 .bic-chat-send:hover { background: var(--bic-chat-accent-hover); }
 .bic-chat-send:disabled { opacity: .45; cursor: default; }
+.bic-chat-stop { background: var(--bic-chat-ink); color: var(--bic-chat-ground); }
+.bic-chat-stop:hover { background: var(--bic-chat-ink-2); }
 .bic-chat-note { margin: 8px 0 0; text-align: center; font-size: 11.5px; color: var(--bic-chat-muted); }
 .bic-chat-note:empty { display: none; }
 .bic-chat-toast { position: absolute; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--bic-chat-ink); color: var(--bic-chat-ground); font-size: 13px; box-shadow: 0 8px 24px rgba(20, 20, 19, .2); animation: bic-chat-fade .18s ease; }

@@ -36,8 +36,9 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
     return loaded?.auth.currentUser ? loaded.auth.currentUser.getIdToken() : null;
   }
 
-  // A request of the user: their ID token in Authorization. The server's refusal is given back as an Error with its words
-  async function request(path, options = {}) {
+  // A request of the user: their ID token in Authorization. The server's refusal is given back as an Error with its words.
+  // `read(response)` reads an answer that is not JSON (the stream of api/ask)
+  async function request(path, { read, ...options } = {}) {
     const bearer = await token().catch(() => null);
     const response = await fetch(`${api}/${path}`, {
       ...options,
@@ -49,7 +50,7 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
       error.status = response.status;
       throw error;
     }
-    return response.json();
+    return read ? read(response) : response.json();
   }
 
   async function refresh() {

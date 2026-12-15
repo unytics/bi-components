@@ -35,12 +35,12 @@ FROZEN = '<bar-chart table="$q1" by="country" measure="revenue"></bar-chart>'
 LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>'
 
 
-def call(app, method: str, path: str, body=None) -> tuple[int, dict, bytes]:
-    """One request to the ASGI app: its status, headers and body."""
+def call(app, method: str, path: str, body=None, headers=()) -> tuple[int, dict, bytes]:
+    """One request to the ASGI app: its status, headers and body (all of it, when it streams)."""
     payload = json.dumps(body).encode() if body is not None else b""
-    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method, "scheme": "http",
+    scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"}, "http_version": "1.1", "method": method, "scheme": "http",
              "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "", "server": ("test", 80),
-             "client": ("test", 1), "headers": [(b"content-type", b"application/json"), (b"host", b"test")]}
+             "client": ("test", 1), "headers": [(b"content-type", b"application/json"), (b"host", b"test"), *headers]}
     sent, answer = [False], {"status": 0, "headers": {}, "body": b""}
 
     async def receive():
@@ -105,6 +105,27 @@ class ChatAppTest(unittest.TestCase):
         status, _, body = call(self.app(model), "POST", "/api/queries", {"queries": query})
         self.assertEqual(status, 200, body)
         self.assertTrue(json.loads(body)["answers"]["q1"]["rows"])
+
+    def test_ask_streams_server_sent_events_when_the_page_asks_them(self):
+        model = recorded_model([
+            {"text": "Reading.", "calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
+            {"text": "France leads."},
+        ])
+        status, headers, body = call(self.app(model), "POST", "/api/ask", {"question": "Revenue by country?"}, headers=[(b"accept", b"text/event-stream")])
+        self.assertEqual(status, 200, body)
+        self.assertTrue(headers["content-type"].startswith("text/event-stream"))
+        self.assertEqual((headers["cache-control"], headers["x-accel-buffering"]), ("no-cache", "no"))
+        events = [json.loads(line[len("data: "):]) for line in body.decode().split("\n\n") if line]
+        self.assertEqual([event["type"] for event in events], ["text", "tool_call", "part", "text", "done"])
+        self.assertEqual([part["type"] for part in events[-1]["parts"]], ["text", "tool", "text"])
+        # An error once the answer has started: an event, never the error itself
+        def broken(**_):
+            raise RuntimeError("secret detail")
+        status, _, body = call(self.app(broken), "POST", "/api/ask", {"question": "Hi"}, headers=[(b"accept", b"text/event-stream")])
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body.decode()[len("data: "):]), {"type": "error", "message": "The model could not answer. Try again in a moment."})
+        # Refusals before the stream stay plain answers
+        self.assertEqual(call(self.app(model), "POST", "/api/ask", {"question": ""}, headers=[(b"accept", b"text/event-stream")])[0], 422)
 
     def test_refusals(self):
         self.assertEqual(call(self.app(None), "POST", "/api/ask", {"question": "Hello"})[0], 404)

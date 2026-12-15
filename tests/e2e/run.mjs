@@ -3111,6 +3111,79 @@ await check('artifact panel: no document in its frame before a dashboard, then t
   await page.close();
 });
 
+// The chat kit, an answer that streams (tests/e2e/pages/chat_stream.html: its server is a fetch of the page that sends
+// each event when this check says): the thinking fills a block that folds once the answer starts, the text appears as
+// it is written (before the turn ends), each call as a chip that turns done, the Markdown of the text; then the last
+// event leaves the element as it is, with its actions. Stop aborts the request and keeps what came.
+await check('chat kit: an answer that streams shows its thinking, its text and its calls before the turn ends; Stop aborts it', async () => {
+  const page = await open(context, `${url}/tests/e2e/pages/chat_stream.html`);
+  await page.waitForFunction(() => window.chat);
+  const input = page.locator('.bic-chat-composer textarea');
+  const send = (event) => page.evaluate((event) => window.answer.send(event), event);
+  await input.fill('Revenue by country?');
+  await input.press('Enter');
+  await page.waitForFunction(() => window.answer);
+  assert.deepEqual(await page.evaluate(() => [window.asked[0].body.question, window.asked[0].accept]), ['Revenue by country?', 'text/event-stream']);
+  const answer = page.locator('bi-message[from="assistant"]');
+  assert.equal(await answer.getAttribute('pending'), '');
+  assert.equal(await page.locator('.bic-chat-stop').isVisible(), true);
+  assert.equal(await page.locator('.bic-chat-send[type="submit"]').isVisible(), false);
+  // The thinking, open while it comes
+  await send({ type: 'thinking', text: '**Reading revenue** by country, ' });
+  await send({ type: 'thinking', text: 'then comparing.' });
+  const thinking = answer.locator('bi-thinking');
+  await page.waitForFunction(() => document.querySelector('bi-thinking .bic-thinking-text')?.textContent.includes('then comparing.'));
+  assert.equal(await thinking.evaluate((node) => [node.hasAttribute('live'), node.querySelector('details').open, node.querySelector('strong')?.textContent].join()), 'true,true,Reading revenue');
+  assert.equal(await answer.getAttribute('pending'), null);
+  // A call: a chip that runs, then is done
+  await send({ type: 'tool_call', id: 'c1', name: 'query_data', input: '{"measures": ["revenue"]}' });
+  await page.locator('.bic-tool-chip[data-state="running"]', { hasText: 'query_data' }).waitFor({ timeout: 5000 });
+  assert.equal(await thinking.evaluate((node) => [node.hasAttribute('live'), node.querySelector('details').open, node.querySelector('summary').textContent].join()), 'false,false,Thoughts');
+  await send({ type: 'part', part: { type: 'tool', name: 'query_data', input: '{"measures": ["revenue"]}', output: '5 rows', error: false } });
+  await page.locator('.bic-tool-chip[data-state="done"]').waitFor({ timeout: 5000 });
+  // The text, as it is written: before the turn ends
+  await send({ type: 'text', text: '**France** leads, ' });
+  await page.waitForFunction(() => document.querySelector('.bic-chat-text')?.textContent.includes('France leads,'));
+  assert.equal(await page.locator('bi-tool-calls:not([live]) summary').textContent(), '1 call: query_data');   // the chips became the line of calls
+  await send({ type: 'text', text: 'then Spain.\n\n- one\n- tw' });
+  await page.waitForFunction(() => document.querySelector('.bic-chat-text li:last-child')?.textContent === 'tw');
+  const block = await page.evaluate(() => { window.firstBlock = document.querySelector('.bic-chat-text .bic-chat-block'); return window.firstBlock.innerHTML; });
+  assert.equal(block, '<p><strong>France</strong> leads, then Spain.</p>');
+  await send({ type: 'text', text: 'o' });
+  await page.waitForFunction(() => document.querySelector('.bic-chat-text li:last-child')?.textContent === 'two');
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text .bic-chat-block') === window.firstBlock), true);   // written once: no flicker
+  assert.equal(await answer.getAttribute('streaming'), '');
+  assert.equal(await answer.locator('.bic-chat-actions').count(), 0);   // the turn has not ended
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('.bic-chat-text').getAttribute('aria-live'), document.querySelector('bi-thinking').closest('[aria-live]')]), ['polite', null]);
+  // The last event: the element stays as it is, with its actions
+  await send({ type: 'done', title: 'Revenue by country', history: [{ role: 'user', content: 'Revenue by country?' }, { role: 'assistant', content: 'France leads.' }],
+    parts: [{ type: 'thinking', text: '**Reading revenue** by country, then comparing.' }, { type: 'tool', name: 'query_data', input: '{"measures": ["revenue"]}', output: '5 rows', error: false },
+      { type: 'text', text: '**France** leads, then Spain.\n\n- one\n- two' }] });
+  await answer.locator('.bic-chat-actions').waitFor({ timeout: 5000 });
+  assert.equal(await answer.getAttribute('streaming'), null);
+  assert.equal(await page.evaluate(() => document.querySelector('.bic-chat-text .bic-chat-block') === window.firstBlock), true);
+  assert.equal(await page.locator('[data-slot="title"]').textContent(), 'Revenue by country');
+  assert.equal(await page.locator('.bic-chat-stop').isVisible(), false);
+  assert.deepEqual(await page.evaluate(() => window.chat.conversation.history.length), 2);
+  // Shown again from its parts (another conversation, then back): the same answer, its thinking folded
+  await page.evaluate(() => { const kept = window.chat.conversation; window.chat.open({ id: 'other', title: 'Other', messages: [], history: [] }); window.chat.open(kept); });
+  assert.deepEqual(await answer.evaluate((node) => [node.querySelector('bi-thinking details').open, node.querySelectorAll('.bic-chat-text li').length, node.querySelector('strong').textContent]), [false, 2, 'Reading revenue']);
+  // Stop: the request is aborted, what came stays, and the question is not in the history
+  await input.fill('And orders?');
+  await input.press('Enter');
+  await page.waitForFunction(() => window.asked.length === 2);
+  await send({ type: 'text', text: 'Orders are' });
+  await page.waitForFunction(() => document.querySelectorAll('bi-message[from="assistant"]')[1]?.textContent.includes('Orders are'));
+  await page.locator('.bic-chat-stop').click();
+  await page.waitForFunction(() => document.querySelectorAll('bi-message[from="assistant"]')[1]?.textContent.includes('Stopped.'));
+  assert.equal(await page.evaluate(() => window.asked[1].aborted), true);
+  assert.deepEqual(await page.evaluate(() => window.chat.conversation.messages.at(-1).parts.map((part) => part.text)), ['Orders are', 'Stopped.']);
+  assert.equal(await page.evaluate(() => window.chat.conversation.history.length), 2);
+  assert.equal(await page.locator('.bic-chat-send[type="submit"]').isVisible(), true);
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
   const frame = page.mainFrame();

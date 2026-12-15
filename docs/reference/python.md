@@ -358,19 +358,41 @@ return turn.as_dict()            # {"parts", "history", "title"}
 
 | `run_turn(model, messages, tools, *, ...)` | |
 |---|---|
-| `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). |
+| `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). A model that streams also has `ask.stream`, the same call as an iterable, sync or async, of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`; other keys (`usage`) are ignored. |
 | `messages` | The history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
 | `tools` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries`). |
 | `system` | What the model is told: the `instructions` of the server by default. `system_prompt(server, template="...{{instructions}}...")` of `bi_components.agent` puts them in a text of yours. (`html_system_prompt` of `bi_components.conversation` is the other model: one that writes HTML blocks in its text, without tools.) |
 | `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
 
-It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `checked_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
+It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop.
+
+**Streaming.** `run_turn_stream(model, messages, tools, *, ...)`, with the same arguments, gives the turn as events, as they happen; `run_turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
+
+| `type` | Fields | When |
+|---|---|---|
+| `thinking`, `text` | `text`: a delta | As the model writes it. Consecutive deltas of one kind make one part. |
+| `tool_call` | `id`, `name`, `input` (shortened, without the HTML) | A call starts. |
+| `part` | `part`: a `tool` part, then its `visual` or `artifact` | The call ended. |
+| `done` | `parts`, `history`, `title` | Last: the turn, as `run_turn` returns it (the texts stripped). |
+
+`sse(event)` writes one event as Server-Sent Events (`data: <json>`). The endpoint of the kit streams them when asked with `Accept: text/event-stream`, with `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and answers JSON otherwise; an error once the answer has started is an event `{"type": "error", "message"}`. Check the question and the quotas before the stream starts, so that a refusal stays a plain answer.
+
+```python
+from starlette.responses import StreamingResponse
+from bi_components.agent import run_turn_stream, sse
+
+async def events():
+    async for event in run_turn_stream(ask, messages, server):
+        yield sse(event)
+return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+``` `checked_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
 
 **The parts** are the contract between the loop and any interface: the [chat kit](../guides/chat-kit.md), the playground, or your own chat.
 
 | `type` | Fields | Shown with |
 |---|---|---|
-| `text` | `text` | Your text, as paragraphs. |
+| `text` | `text` | Your text: the kit reads a little Markdown (paragraphs, lists, headings, bold, italic, code). |
+| `thinking` | `text` | What the model said of its thinking (a summary, when the model gives one): a block folded under the answer. Never sent back to the model. |
 | `tool` | `name`, `input` and `output` (shortened to 600 characters, without the HTML), `error` | A line under the answer; `error` is a refusal the model read. |
 | `visual` | `title`, `html` (the figures written in it by `show_dashboard`), `version` (of the library that checked it) | [`mountVisual`](embed-dashboard.md#conversation-parts): a sealed frame that asks nothing. |
 | `artifact` | `id`, `version`, `title`, `html` (live: named measures, no figures), `url` | [`mountArtifactPanel`](embed-dashboard.md#conversation-parts): its queries go to your server, with the rights of who looks. |

@@ -5,10 +5,13 @@
 //   import { createChat } from 'bi-components/chat';            // dist/bi-components-chat.js, next to bi-components-host.js
 //   const chat = createChat(document.getElementById('chat'), { api: '/api' });
 //
-// It renders the parts of bi_components.agent (`run_turn`): { type: 'text' | 'tool' | 'visual' | 'artifact', ... }.
-// With `api`, it asks POST <api>/ask { question, history } -> { parts, history, title }, and the panel asks
-// POST <api>/queries, one request per query; `python -m bi_components chat` serves both. Or give `ask(request)` and
-// `resolveQuery(spec)` of your own. Not in bi-components.js nor in the host module: a page that brings its own chat
+// It renders the parts of bi_components.agent (`run_turn`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
+// as they come: with `api`, it asks POST <api>/ask { question, history } with `Accept: text/event-stream`, and shows
+// the events of `run_turn_stream` as the server sends them (the thinking in a block that folds once the answer starts,
+// the text as it is written, each call as it starts and ends, each visual and dashboard when it is ready); the last
+// one is { parts, history, title }. A server that answers JSON is read as before. The panel asks POST <api>/queries,
+// one request per query; `python -m bi_components chat` serves both. Or give `ask(request, { onEvent, signal })` and
+// `resolveQuery(spec)` of your own (`readAnswer(response, onEvent)` reads either answer). Not in bi-components.js nor in the host module: a page that brings its own chat
 // (Open WebUI, the AI SDK, an MCP App) never loads it.
 import { mountVisual, mountArtifactPanel, httpResolver } from './bi-components-host.js';
 
@@ -22,11 +25,76 @@ const ICONS = {
   expand: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   dashboard: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  stop: '<rect width="10" height="10" x="7" y="7" rx="1.5" fill="currentColor" stroke="none"/>',
 };
 export const icon = (name, size = 16, stroke = 1.75) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || name}</svg>`;
 export const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const paragraphs = (text) => text.split(/\n{2,}/).map((part) => `<p>${escapeHtml(part)}</p>`).join('');
+
+// The text of the model, as Markdown, the little of it a chat answer uses: paragraphs, lists (- or 1.), headings (#),
+// **bold**, *italic* and `code`. Everything is escaped first: no HTML of the model ever reaches the page.
+const inline = (text) => escapeHtml(text)
+  .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+  .replace(/\*\*(?=\S)([^*]*?\S)\*\*/g, '<strong>$1</strong>')
+  .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1<em>$2</em>');
+const ITEM = /^\s{0,3}(?:([-*+])|(\d{1,3})[.)])\s+(.*)$/;
+const HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*$/;
+// One block (the text between two blank lines): its lines grouped into paragraphs, lists and headings
+export function blockHtml(block) {
+  const html = [];
+  let list = null;
+  let lines = [];
+  const flush = () => {
+    if (lines.length) { html.push(`<p>${lines.map(inline).join('<br>')}</p>`); lines = []; }
+    if (list) { html.push(`<${list.tag}>${list.items.map((item) => `<li>${inline(item)}</li>`).join('')}</${list.tag}>`); list = null; }
+  };
+  for (const line of block.split('\n')) {
+    const item = line.match(ITEM);
+    const heading = !item && line.match(HEADING);
+    if (item) {
+      const tag = item[1] ? 'ul' : 'ol';
+      if (lines.length || list?.tag !== tag) { flush(); list = { tag, items: [] }; }
+      list.items.push(item[3]);
+    }
+    else if (heading) { flush(); html.push(`<h4>${inline(heading[1])}</h4>`); }
+    else if (list && /^\s+\S/.test(line)) { list.items[list.items.length - 1] += ` ${line.trim()}`; }
+    else if (line.trim()) { if (list) { flush(); } lines.push(line.trim()); }
+  }
+  flush();
+  return html.join('');
+}
+const blocksOf = (text) => text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).filter((block) => block.trim());
+export const textHtml = (text) => blocksOf(String(text)).map(blockHtml).join('');
+
+// The answer of POST <api>/ask: Server-Sent Events (each event given to `onEvent`, the last one, `done`, is the
+// answer) or JSON. An `error` event is thrown, as an Error with its message.
+export async function readAnswer(response, onEvent = () => {}) {
+  if (!(response.headers.get('content-type') || '').includes('text/event-stream') || !response.body) {
+    return response.json();
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let end;
+    while ((end = buffer.search(/\r?\n\r?\n/)) >= 0) {
+      const lines = buffer.slice(0, end).split(/\r?\n/);
+      buffer = buffer.slice(end).replace(/^\r?\n\r?\n/, '');
+      const data = lines.filter((line) => line.startsWith('data:')).map((line) => line.slice(5).replace(/^ /, '')).join('\n');
+      if (!data) { continue; }
+      const event = JSON.parse(data);
+      if (event.type === 'error') { throw new Error(event.message || 'The model could not answer.'); }
+      if (event.type === 'done') {
+        reader.cancel().catch(() => {});
+        return { parts: event.parts, history: event.history, title: event.title };
+      }
+      onEvent(event);
+    }
+    if (done) { throw new Error('The answer was cut short.'); }
+  }
+}
 
 const TEXTS = {
   title: 'New chat',
@@ -48,6 +116,10 @@ const TEXTS = {
   copied: 'Copied',
   noCopy: 'Copy is not available here',
   answering: 'The model is answering',
+  thinking: 'Thinking',
+  thought: 'Thoughts',
+  stop: 'Stop',
+  stopped: 'Stopped.',
   noAnswer: 'The model gave no answer.',
   failed: 'The model could not answer. Try again in a moment.',
   noModel: 'No model is connected.',
@@ -77,8 +149,14 @@ export function toolCallsHtml(calls) {
     `<li${call.error ? ' data-error' : ''}><b>${escapeHtml(call.name)}</b>${call.input ? `<code>${escapeHtml(call.input)}</code>` : ''}<code>${escapeHtml(call.output)}</code></li>`).join('')}</ol></details></bi-tool-calls>`;
 }
 
+// The thinking of the model, in a block folded under its label: a click opens it
+const thinkingHtml = (text, label) =>
+  `<bi-thinking><details><summary>${escapeHtml(label)}</summary><div class="bic-thinking-text">${textHtml(text)}</div></details></bi-thinking>`;
+
 // `settings`:
-//   - api: the address of the endpoints (`<api>/ask`, `<api>/queries`); or ask(request) and resolveQuery(spec);
+//   - api: the address of the endpoints (`<api>/ask`, `<api>/queries`); or ask(request, { onEvent, signal }) and
+//     resolveQuery(spec): `onEvent(event)` for each event of the answer as it streams (optional), `signal` aborts it
+//     (the Stop button);
 //   - body(): what goes with each question and each query besides them (who is looking, the engine...);
 //   - conversation: the one shown first, { id, title, messages, history }; a new one by default;
 //   - visual: the options of mountVisual (resources, lang, theme); dashboard: those of the panel's embedDashboard;
@@ -96,12 +174,14 @@ export function createChat(root, settings = {}) {
   const narrow = () => root.ownerDocument.defaultView.matchMedia(settings.narrow || '(max-width: 920px)').matches;
   const body = () => (typeof settings.body === 'function' ? settings.body() : settings.body || {});
   const api = settings.api === undefined ? null : String(settings.api).replace(/\/$/, '');
-  const ask = settings.ask || (api !== null && (async (request) => {
-    const response = await fetch(`${api}/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body(), ...request }) });
+  const ask = settings.ask || (api !== null && (async (request, { onEvent, signal } = {}) => {
+    const response = await fetch(`${api}/ask`, {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', accept: 'text/event-stream' }, body: JSON.stringify({ ...body(), ...request }),
+    });
     if (!response.ok) {
       throw new Error(response.status === 404 ? texts.noModel : texts.failed);
     }
-    return response.json();
+    return readAnswer(response, onEvent);
   }));
   const resolveQuery = settings.resolveQuery || (api !== null ? httpResolver(`${api}/queries`, { body }) : null);
   let seq = 0;
@@ -123,6 +203,7 @@ export function createChat(root, settings = {}) {
         ${settings.newChatButton ? `<button type="button" class="bic-chat-icon" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('plus', 18)}</button>` : ''}
         <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${settings.status ?? escapeHtml(texts.status)}</span>
         <button type="submit" class="bic-chat-send" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" disabled>${icon('send', 18, 2.25)}</button>
+        <button type="button" class="bic-chat-send bic-chat-stop" data-action="stop" title="${escapeHtml(texts.stop)}" aria-label="${escapeHtml(texts.stop)}" hidden>${icon('stop', 18)}</button>
       </div>
     </form>
     <p class="bic-chat-note">${settings.note ?? escapeHtml(texts.note)}</p>
@@ -181,9 +262,7 @@ export function createChat(root, settings = {}) {
       return element;
     }
     if (message.pending) {
-      element.setAttribute('pending', '');
-      element.setAttribute('aria-label', texts.answering);
-      return element;
+      return message.live ? message.live.attach(element) : (element.setAttribute('pending', ''), element.setAttribute('aria-label', texts.answering), element);
     }
     const parts = message.parts || [];
     const html = [];
@@ -191,7 +270,10 @@ export function createChat(root, settings = {}) {
     for (let index = 0; index < parts.length; index += 1) {
       const part = parts[index];
       if (part.type === 'text') {
-        html.push(paragraphs(part.text));
+        html.push(`<div class="bic-chat-text">${blocksOf(part.text).map((block) => `<div class="bic-chat-block">${blockHtml(block)}</div>`).join('')}</div>`);
+      }
+      else if (part.type === 'thinking') {
+        html.push(thinkingHtml(part.text, texts.thought));
       }
       else if (part.type === 'tool') {
         const calls = [part];
@@ -211,16 +293,235 @@ export function createChat(root, settings = {}) {
           <span class="bic-artifact-card-open">${escapeHtml(texts.open)}</span></button></bi-artifact-card>`);
       }
     }
-    html.push(`<div class="bic-chat-actions">
-      <button type="button" class="bic-chat-icon small" data-action="copy-message" data-number="${number}" title="${escapeHtml(texts.copy)}" aria-label="${escapeHtml(texts.copy)}">${icon('copy', 15)}</button>
-      ${settings.onRetry ? `<button type="button" class="bic-chat-icon small" data-action="retry" data-number="${number}" title="${escapeHtml(texts.retry)}" aria-label="${escapeHtml(texts.retry)}">${icon('retry', 15)}</button>` : ''}
-    </div>`);
+    html.push(actionsHtml(number));
     element.innerHTML = html.join('');
     // Mounted once the element is in the page (embedDashboard writes its frame there)
     element.mountVisuals = () => visuals.forEach((part, index) => {
       chat.visuals.push(mountVisual(element.querySelector(`[data-visual="${index}"]`), part, { ...settings.visual, theme: chat.theme }));
     });
     return element;
+  }
+
+  const cardHtml = (part) => `<bi-artifact-card><button type="button" data-action="show-artifact" data-id="${escapeHtml(part.id)}" data-version="${escapeHtml(part.version)}">
+          <span class="bic-artifact-card-icon">${icon('dashboard', 20, 1.5)}</span>
+          <span class="bic-artifact-card-text"><b>${escapeHtml(part.title)}</b><small>${escapeHtml(texts.card)} · ${escapeHtml(texts.version)} ${escapeHtml(part.version)}</small></span>
+          <span class="bic-artifact-card-open">${escapeHtml(texts.open)}</span></button></bi-artifact-card>`;
+
+  function actionsHtml(number) {
+    return `<div class="bic-chat-actions">
+      <button type="button" class="bic-chat-icon small" data-action="copy-message" data-number="${number}" title="${escapeHtml(texts.copy)}" aria-label="${escapeHtml(texts.copy)}">${icon('copy', 15)}</button>
+      ${settings.onRetry ? `<button type="button" class="bic-chat-icon small" data-action="retry" data-number="${number}" title="${escapeHtml(texts.retry)}" aria-label="${escapeHtml(texts.retry)}">${icon('retry', 15)}</button>` : ''}
+    </div>`;
+  }
+
+  // An answer as it streams: the parts so far (the fold of the events, as run_turn_stream makes them), written in an
+  // element as they come. The text grows in its last block only (the blocks before it are written once): no
+  // flicker. attach(element) writes it all in a new element (the conversation was shown again meanwhile).
+  function liveAnswer(conversation) {
+    const parts = [];            // the parts so far; a call started and not ended is a placeholder (`pending`)
+    let element = null;
+    let segments = [];           // what the element shows, in order: { kind, node, part | calls }
+    let frame = 0;
+    let thinkingChoice = null;   // the person opened or closed the thinking: theirs to keep
+    const view = root.ownerDocument.defaultView;
+
+    const add = (html) => {
+      element.removeAttribute('pending');
+      element.removeAttribute('aria-label');
+      element.insertAdjacentHTML('beforeend', html);
+      return element.lastElementChild;
+    };
+    const chipHtml = (part) => `<span class="bic-tool-chip" data-state="${part.pending ? 'running' : part.error ? 'error' : 'done'}">${escapeHtml(part.name)}</span>`;
+
+    // The text of a part: its finished blocks written once, its last block written again as it grows
+    function writeText(segment) {
+      const box = segment.kind === 'thinking' ? segment.node.querySelector('.bic-thinking-text') : segment.node;
+      const blocks = blocksOf(segment.part.text);
+      const written = segment.blocks;
+      for (let index = 0; index < blocks.length; index += 1) {
+        if (written[index] === blocks[index]) {
+          continue;
+        }
+        let node = box.children[index];
+        if (!node) {
+          node = root.ownerDocument.createElement('div');
+          node.className = 'bic-chat-block';
+          box.append(node);
+        }
+        node.innerHTML = blockHtml(blocks[index]);
+        written[index] = blocks[index];
+      }
+    }
+    function flush() {
+      frame = 0;
+      for (const segment of segments) {
+        if (segment.dirty) {
+          segment.dirty = false;
+          writeText(segment);
+        }
+      }
+    }
+    // The thread follows the answer as it grows (its text, a frame that takes its height), unless the person scrolled up
+    let pinned = true;
+    const onScroll = () => { pinned = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 80; };
+    const pin = () => {
+      if (pinned && element?.isConnected) {
+        scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' });   // a smooth scroll would lag behind the text
+      }
+    };
+    const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(pin) : null;
+    scroll.addEventListener('scroll', onScroll, { passive: true });
+    function follow(change) {
+      change();
+      pin();
+    }
+
+    function open(kind, part) {
+      // What streamed before settles: the thinking folds (unless the person chose), the calls become their line
+      const last = segments.at(-1);
+      if (last?.kind === 'thinking' && last.live) {
+        last.live = false;
+        last.node.removeAttribute('live');
+        last.node.querySelector('summary').textContent = texts.thought;
+        last.node.querySelector('details').open = thinkingChoice ?? false;
+      }
+      if (last?.kind === 'tool' && last.live) {
+        last.live = false;
+        const line = root.ownerDocument.createElement('div');
+        line.innerHTML = toolCallsHtml(last.calls);
+        last.node.replaceWith(last.node = line.firstElementChild);
+      }
+      if (!kind) {
+        return null;
+      }
+      let segment;
+      if (kind === 'thinking') {
+        const node = add(`<bi-thinking live><details${thinkingChoice ?? true ? ' open' : ''}><summary>${escapeHtml(`${texts.thinking}…`)}</summary><div class="bic-thinking-text"></div></details></bi-thinking>`);
+        node.querySelector('summary').addEventListener('click', () => { thinkingChoice = !node.querySelector('details').open; });
+        segment = { kind, node, part, blocks: [], live: true };
+      }
+      else if (kind === 'text') {
+        // Announced as it is written, politely; the thinking is not
+        segment = { kind, node: add('<div class="bic-chat-text" aria-live="polite"></div>'), part, blocks: [] };
+      }
+      else if (kind === 'tool') {
+        segment = { kind, node: add('<bi-tool-calls live><span class="bic-tool-chips"></span></bi-tool-calls>'), calls: [], live: true };
+      }
+      else if (kind === 'visual') {
+        const node = add(`<bi-visual>${part.title ? `<figcaption>${escapeHtml(part.title)}</figcaption>` : ''}<div></div></bi-visual>`);
+        chat.visuals.push(mountVisual(node.lastElementChild, part, { ...settings.visual, theme: chat.theme }));
+        segment = { kind, node, part };
+      }
+      else {
+        segment = { kind, node: add(cardHtml(part)), part };
+      }
+      segments.push(segment);
+      return segment;
+    }
+
+    // One part in the element: a delta of text joins the part before it; a call joins the line of calls before it
+    function show(part, { delta = false } = {}) {
+      const last = segments.at(-1);
+      if (part.type === 'tool') {
+        const line = last?.kind === 'tool' && last.live ? last : open('tool');
+        line.calls.push(part);
+        line.node.querySelector('.bic-tool-chips').insertAdjacentHTML('beforeend', chipHtml(part));
+        return;
+      }
+      const segment = delta && last?.kind === part.type ? last : open(part.type, part);
+      if (part.type === 'thinking' || part.type === 'text') {
+        segment.dirty = true;
+        if (!frame) {
+          frame = (view.requestAnimationFrame || setTimeout)(() => follow(flush));
+        }
+      }
+    }
+
+    const live = {
+      parts,
+      started: false,
+      stop() {
+        resized?.disconnect();
+        scroll.removeEventListener('scroll', onScroll);
+      },
+      event(event) {
+        live.started = true;
+        follow(() => {
+          if (event.type === 'thinking' || event.type === 'text') {
+            const last = parts.at(-1);
+            if (last?.type === event.type) {
+              last.text += event.text || '';
+              if (element) { show(last, { delta: true }); }
+            }
+            else {
+              parts.push({ type: event.type, text: event.text || '' });
+              if (element) { show(parts.at(-1)); }
+            }
+          }
+          else if (event.type === 'tool_call') {
+            parts.push({ type: 'tool', name: event.name, input: event.input || '', output: '', error: false, pending: true });
+            if (element) { show(parts.at(-1)); }
+          }
+          else if (event.type === 'part' && event.part?.type === 'tool') {
+            // The call ended: its part takes the place of its placeholder, and its chip says how it went
+            const index = parts.findIndex((part) => part.pending && part.name === event.part.name);
+            if (index < 0) {
+              parts.push(event.part);
+              if (element) { show(event.part); }
+              return;
+            }
+            const placeholder = parts[index];
+            parts[index] = event.part;
+            for (const segment of segments) {
+              const at = segment.calls?.indexOf(placeholder) ?? -1;
+              if (at >= 0) {
+                segment.calls[at] = event.part;
+                const chip = segment.node.querySelectorAll('.bic-tool-chip')[at];
+                if (chip) { chip.dataset.state = event.part.error ? 'error' : 'done'; }
+              }
+            }
+          }
+          else if (event.type === 'part' && event.part) {
+            parts.push(event.part);
+            if (element) { show(event.part); }
+            if (event.part.type === 'artifact') {
+              selected.delete(conversation.id);   // the newest dashboard, in the panel as soon as it is saved
+              if (chat.conversation === conversation) {
+                if (!narrow()) {
+                  root.dataset.panel = 'open';
+                  if (panel.view !== 'preview') { panel.setView('preview'); }
+                }
+                renderPanel();
+              }
+            }
+          }
+        });
+      },
+      attach(target) {
+        resized?.disconnect();
+        resized?.observe(target);
+        element = target;
+        segments = [];
+        element.setAttribute('streaming', '');
+        element.setAttribute('pending', '');
+        element.setAttribute('aria-label', texts.answering);
+        parts.forEach((part) => show(part));
+        if (frame) { flush(); }
+        return element;
+      },
+      // The answer is complete: the element stays (its visuals keep their frames), what streamed settles
+      finish(number) {
+        if (frame) { (view.cancelAnimationFrame || clearTimeout)(frame); }
+        flush();
+        open(null);
+        element.removeAttribute('streaming');
+        element.removeAttribute('pending');
+        element.removeAttribute('aria-label');
+        element.insertAdjacentHTML('beforeend', actionsHtml(number));
+        live.stop();
+      },
+    };
+    return live;
   }
 
   function renderThread() {
@@ -275,40 +576,64 @@ export function createChat(root, settings = {}) {
     settings.onOpen?.(conversation);
   }
 
+  function setAsking(asking) {
+    chat.asking = asking;
+    form.querySelector('.bic-chat-send[type="submit"]').hidden = asking;
+    form.querySelector('.bic-chat-stop').hidden = !asking;
+  }
+
   async function send(question) {
     const conversation = chat.conversation;
     const pending = { role: 'assistant', pending: true };
+    pending.live = liveAnswer(conversation);
+    pending.parts = pending.live.parts;   // the dashboards it saved are in the panel at once (artifactsOf)
     conversation.messages.push({ role: 'user', text: question }, pending);
-    chat.asking = true;
+    const controller = new AbortController();
+    chat.stop = () => controller.abort();
+    setAsking(true);
     const shown = [messageElement(conversation.messages.at(-2), conversation.messages.length - 2), messageElement(pending, conversation.messages.length - 1)];
     thread.append(...shown);
-    scroll.scrollTop = scroll.scrollHeight;
+    scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'instant' });   // then followed as the answer streams
     let message;
+    let streamed = false;
     try {
       if (!ask) {
         throw new Error(texts.noModel);
       }
-      const answer = await ask({ question, history: conversation.history || [] });
+      const answer = await ask({ question, history: conversation.history || [] }, { onEvent: pending.live.event, signal: controller.signal });
       conversation.history = answer.history;
       if (conversation.title === texts.title && answer.title) {
         conversation.title = answer.title;
       }
       message = { role: 'assistant', parts: answer.parts?.length ? answer.parts : [{ type: 'text', text: texts.noAnswer }] };
+      streamed = pending.live.started && Boolean(answer.parts?.length);
     }
     catch (error) {
-      message = { role: 'assistant', parts: [{ type: 'text', text: error.message || texts.failed }] };
+      // What came before the error or the Stop stays; the question is not in the history the model gets next
+      const before = pending.live.parts.filter((part) => !part.pending && (part.type !== 'text' || part.text.trim()));
+      const said = controller.signal.aborted ? texts.stopped : error.message || texts.failed;
+      message = { role: 'assistant', parts: [...before, { type: 'text', text: said }], ...(controller.signal.aborted ? { stopped: true } : {}) };
     }
-    conversation.messages[conversation.messages.indexOf(pending)] = message;
-    chat.asking = false;
+    const number = conversation.messages.indexOf(pending);
+    conversation.messages[number] = message;
+    pending.live.stop();
+    chat.stop = null;
+    setAsking(false);
     const saved = message.parts.some((part) => part.type === 'artifact');
-    if (saved) {
+    if (saved && !streamed) {
       selected.delete(conversation.id);  // the newest dashboard
     }
     if (chat.conversation === conversation) {
-      const element = messageElement(message, conversation.messages.length - 1);
-      shown[1].replaceWith(element);
-      element.mountVisuals?.();
-      if (saved && !narrow()) {
+      const current = thread.children[number];
+      if (streamed && current?.hasAttribute('streaming')) {
+        pending.live.finish(number);
+      }
+      else {
+        const element = messageElement(message, number);
+        (current || shown[1]).replaceWith(element);
+        element.mountVisuals?.();
+      }
+      if (saved && !streamed && !narrow()) {
         root.dataset.panel = 'open';
         if (panel.view !== 'preview') {
           panel.setView('preview');
@@ -316,7 +641,9 @@ export function createChat(root, settings = {}) {
       }
       renderPanel();
       $('[data-slot="title"]').textContent = conversation.title;
-      scroll.scrollTop = scroll.scrollHeight;
+      if (!streamed) {
+        scroll.scrollTop = scroll.scrollHeight;   // a streamed answer was followed as it came, unless the person scrolled up
+      }
     }
     settings.onAnswer?.(conversation, message);
     return message;
@@ -332,6 +659,7 @@ export function createChat(root, settings = {}) {
       setPanel(false);
     },
     'toggle-wide': () => setWide(root.dataset.wide !== 'true'),
+    stop: () => chat.stop?.(),
     'copy-message': (target) => {
       const message = chat.conversation.messages[Number(target.dataset.number)];
       copy((message.parts || []).filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));

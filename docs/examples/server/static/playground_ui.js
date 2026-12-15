@@ -24,7 +24,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactsOf, createChat, escapeHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactsOf, createChat, escapeHtml, readAnswer } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -254,10 +254,13 @@ function create(root, data, { api = "api" }) {
     api,
     body: () => ({ engine: ui.engine, profile: ui.profile }),
     // A question goes with the ID token of the user: the server counts it in their quota. The first answer of a
-    // conversation of theirs comes with a short title the model wrote (`title`: one more short call, counted too)
-    ask: (request) => {
+    // conversation of theirs comes with a short title the model wrote (`title`: one more short call, counted too).
+    // The answer streams (Server-Sent Events): the kit shows the thinking, the text and the calls as they come; Stop
+    // aborts it
+    ask: (request, { onEvent, signal } = {}) => {
       const conversation = chat.conversation;
-      return account.request("ask", { method: "POST", body: JSON.stringify({ engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled), ...request }) })
+      return account.request("ask", { method: "POST", signal, headers: { accept: "text/event-stream" }, read: (response) => readAnswer(response, onEvent),
+                                      body: JSON.stringify({ engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled), ...request }) })
         .then((answer) => {
           if (conversation.untitled && answer.title) { conversation.title = answer.title; conversation.untitled = false; }
           return answer;

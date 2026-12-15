@@ -4,6 +4,14 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Added: an answer that streams, in the chat kit and the playground
+
+- `bi_components.agent.run_turn_stream`: the turn as events, as they happen (`thinking` and `text` deltas, `tool_call` as a call starts, `part` as it ends, then `done` with the turn); `run_turn` is its last event, one path for both. A model that streams has `ask.stream`, which yields `{"thinking"}`, `{"text"}` and `{"tool_calls"}` chunks; any other model gives its text at once. `sse(event)` writes an event as Server-Sent Events.
+- **Breaking:** a turn may hold `thinking` parts (what the model said of its thinking). An interface that renders the parts itself skips them or shows them folded.
+  **From 1.17.0:** in your own renderer, ignore `{"type": "thinking"}` or show it folded.
+- The chat kit asks `api/ask` with `Accept: text/event-stream` and shows the answer as it comes: the thinking in a block that folds once the answer starts, the text as it is written (a little Markdown: paragraphs, lists, headings, bold, italic, code), each call as a chip that turns done, each visual and dashboard when it is ready, and a Stop button. `readAnswer(response, onEvent)` reads either answer; `ask(request, { onEvent, signal })` of your own gets both. `python -m bi_components chat` streams.
+- The playground streams too: its Gemini model on Vertex AI streams with the summaries of its thinking, and is counted as it streams against the quotas and the daily cap, which are checked before the stream starts.
+
 ### Changed: the internals of the Python modules are private
 
 - **Breaking:** helpers that only the package used are no longer public; each module exports what a host calls. Most were never documented.

@@ -40,6 +40,8 @@ pip install "bi-components[chat]"
 python -m bi_components chat --model my_models:ask --measures measures.yaml --data orders.csv
 ```
 
+To stream the answer, give `ask` a `stream` of the same call, which yields `{"thinking": delta}`, `{"text": delta}`, then `{"tool_calls": [...]}`: the page shows the thinking in a block that folds once the answer starts, the text as it is written, each call as it starts and ends, with a Stop button. Without it, the answer comes whole.
+
 Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed from the columns: one sum per number, a dimension per text. `--engine module:attribute` takes an engine of yours.
 
 ### 3. Copy it, then adapt
@@ -59,7 +61,7 @@ turn = await run_turn(ask, [*history, {"role": "user", "content": question}], se
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
 
-Each part is a `text`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
+`run_turn_stream`, with the same arguments, gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
 
 ``` js
 import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js

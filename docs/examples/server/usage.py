@@ -141,7 +141,8 @@ class Usage:
         return float(self.prices.get("cost_per_call") or 0)
 
     def metered(self, model: Callable[..., Any]) -> tuple[Callable[..., Any], dict]:
-        """The model, counted: (a function that calls it, {"calls", "cost"} that it fills)."""
+        """The model, counted: (a function that calls it, {"calls", "cost"} that it fills). A model that streams
+        (`model.stream`, bi_components.agent) is counted as it streams: its last `usage`, once the call ends or stops."""
         meter = {"calls": 0, "cost": 0.0}
 
         async def counted(**arguments: Any) -> Any:
@@ -151,6 +152,27 @@ class Usage:
             meter["calls"] += 1
             meter["cost"] += self.cost_of(reply)
             return reply
+
+        streamed = getattr(model, "stream", None)
+        if callable(streamed):
+            async def stream(**arguments: Any) -> Any:
+                usage: dict = {}
+                try:
+                    chunks = streamed(**arguments)
+                    if inspect.isawaitable(chunks):
+                        chunks = await chunks
+                    if hasattr(chunks, "__aiter__"):
+                        async for chunk in chunks:
+                            usage = chunk["usage"] if isinstance(chunk, dict) and isinstance(chunk.get("usage"), dict) else usage
+                            yield chunk
+                    else:
+                        for chunk in chunks:
+                            usage = chunk["usage"] if isinstance(chunk, dict) and isinstance(chunk.get("usage"), dict) else usage
+                            yield chunk
+                finally:
+                    meter["calls"] += 1
+                    meter["cost"] += self.cost_of({"usage": usage})
+            counted.stream = stream
 
         return counted, meter
 

@@ -8,7 +8,9 @@
     BIC_GEMINI_USD_PER_M_OUTPUT=7.50
 
 `ask(*, system, messages, tools)` is the contract of bi_components.agent: the messages of the conversation and the
-tools of the MCP server in, `{"text", "tool_calls", "usage"}` out. The client of Google (google-genai, `vertexai=True`)
+tools of the MCP server in, `{"text", "tool_calls", "usage"}` out. `ask.stream` (`stream`) is the same call, streamed
+(generate_content_stream): the summaries of its thinking (`include_thoughts`) and its text as Gemini writes them, then
+its calls and its usage, which the loop of the package turns into the events the page shows as they come. The client of Google (google-genai, `vertexai=True`)
 authenticates with Application Default Credentials: on Cloud Run, the runtime account of the service.
 
 - The messages map to the contents of Gemini: `user` and `tool` (a function response) as the user, `assistant` (its text
@@ -26,7 +28,7 @@ import base64
 import binascii
 import json
 import os
-from typing import Any
+from typing import Any, AsyncIterator
 
 PRICES = {"input": 1.50, "output": 7.50}   # USD per 1M tokens, gemini-3.8-flash, global, standard (see the deploy)
 
@@ -117,8 +119,9 @@ def contents_of(messages: list[dict]) -> list[dict]:
 def config_of(system: str, tools: list[dict]) -> dict:
     declarations = [{"name": tool["name"], "description": tool.get("description") or "", "parameters_json_schema": tool.get("input_schema") or {"type": "object"}}
                     for tool in tools]
+    # The summaries of the thinking come with the answer: the page shows them as the model thinks (never sent back)
     return {"system_instruction": system or None, "tools": [{"function_declarations": declarations}] if declarations else None,
-            "automatic_function_calling": {"disable": True}}
+            "automatic_function_calling": {"disable": True}, "thinking_config": {"include_thoughts": True}}
 
 
 # ---------------------------------------------------------------------------------------------- The reply
@@ -162,13 +165,47 @@ def unavailable(error: Exception) -> ModelUnavailable | None:
     return None
 
 
+def _refused(error: Exception) -> Exception:
+    """A refusal of Vertex AI turns the assistant off (ModelUnavailable); anything else is raised as is."""
+    return unavailable(error) or error
+
+
 async def ask(*, system: str, messages: list[dict], tools: list[dict]) -> dict:
     """One call of Gemini: `{"text", "tool_calls", "usage"}`."""
     try:
         response = await client().aio.models.generate_content(model=model_id(), contents=contents_of(messages), config=config_of(system, tools))
-    except Exception as error:  # noqa: BLE001 - a refusal of Vertex AI turns the assistant off, anything else is raised
-        off = unavailable(error)
-        if off is not None:
-            raise off from None
-        raise
+    except Exception as error:  # noqa: BLE001
+        refused = _refused(error)
+        if refused is error:
+            raise
+        raise refused from None
     return reply_of(response)
+
+
+async def stream(*, system: str, messages: list[dict], tools: list[dict]) -> AsyncIterator[dict]:
+    """One call of Gemini, streamed: `{"thinking": delta}` and `{"text": delta}` as they come, then
+    `{"tool_calls", "usage"}` (the usage of the last chunk that has one: the whole call)."""
+    calls: list[dict] = []
+    metadata = None
+    try:
+        chunks = await client().aio.models.generate_content_stream(model=model_id(), contents=contents_of(messages), config=config_of(system, tools))
+        async for chunk in chunks:
+            metadata = getattr(chunk, "usage_metadata", None) or metadata
+            candidates = getattr(chunk, "candidates", None) or []
+            content = getattr(candidates[0], "content", None) if candidates else None
+            for part in getattr(content, "parts", None) or []:
+                if getattr(part, "function_call", None) is not None:
+                    call = part.function_call
+                    arguments = call.args if isinstance(call.args, dict) else json.loads(json.dumps(call.args or {}, default=str))
+                    calls.append({"id": call_id(len(calls), getattr(part, "thought_signature", None)), "name": call.name, "arguments": arguments})
+                elif getattr(part, "text", None):
+                    yield {"thinking" if getattr(part, "thought", False) else "text": part.text}
+    except Exception as error:  # noqa: BLE001
+        refused = _refused(error)
+        if refused is error:
+            raise
+        raise refused from None
+    yield {"tool_calls": calls, "usage": usage_of(metadata)}
+
+
+ask.stream = stream   # the loop of the package streams with it (BIC_MODEL=gemini_vertex:ask)

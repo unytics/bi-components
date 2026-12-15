@@ -31,11 +31,13 @@ import asyncio
 import importlib
 import json
 import os
+import queue
+import threading
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from bi_components import MemoryResultStore
-from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, checked_history, reply_of, run_turn, system_prompt  # noqa: F401 - reply_of: for the tests
+from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, checked_history, reply_of, run_turn, run_turn_stream, system_prompt  # noqa: F401 - reply_of: for the tests
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 
 from engines.cube import CubeForTheTools
@@ -169,6 +171,60 @@ class Agent:
 
     # --- the loop ---
 
+    def messages(self, question: Any, history: Any) -> list[dict]:
+        """The history the page sent back, checked, then the question. Raises LookupError when no model is
+        connected, ValueError for what the page should not have sent."""
+        if self.model is None:
+            raise LookupError("No model is connected: set BIC_MODEL")
+        if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
+            raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
+        return [*checked_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
+
+    def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
+               artifacts: Any = None) -> Iterator[dict]:
+        """`ask`, as the events of run_turn_stream, as they happen: checked at once (LookupError, ValueError, before
+        anything is sent), then run in a thread of its own, with its own event loop, as `ask` runs (the tools may
+        block). Closing the iterator (the page went away, or pressed Stop) stops the turn."""
+        messages = self.messages(question, history)
+        tools = self.tools(engine_id, profile, artifacts)
+        events: queue.Queue = queue.Queue()
+        END = object()
+        state: dict[str, Any] = {}
+
+        async def run() -> None:
+            state["task"] = asyncio.current_task()
+            async for event in run_turn_stream(model or self.model, messages, tools, system=self.system_prompt(), max_steps=MAX_STEPS):
+                events.put(event)
+
+        def thread() -> None:
+            loop = state["loop"] = asyncio.new_event_loop()
+            try:
+                loop.run_until_complete(run())
+            except BaseException as error:  # noqa: BLE001 - given to the reader, which raises it
+                events.put(error)
+            finally:
+                loop.close()
+                events.put(END)
+
+        def read() -> Iterator[dict]:
+            worker = threading.Thread(target=thread, name="bic-turn", daemon=True)
+            worker.start()
+            try:
+                while (event := events.get()) is not END:
+                    if isinstance(event, asyncio.CancelledError):
+                        return
+                    if isinstance(event, BaseException):
+                        raise event
+                    yield event
+            finally:
+                task, loop = state.get("task"), state.get("loop")
+                if worker.is_alive() and task is not None and loop is not None:
+                    try:
+                        loop.call_soon_threadsafe(task.cancel)
+                    except RuntimeError:   # the loop closed meanwhile: the turn had ended
+                        pass
+        return read()
+
     def ask(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
             artifacts: Any = None) -> dict:
         """One question to the model, which calls the tools until it answers. Returns the parts the page shows (texts,
@@ -176,11 +232,7 @@ class Agent:
         `model`: the model, wrapped (counted: usage.py); `artifacts`: the store of the signed-in user, for
         save_artifact.
         Raises LookupError when no model is connected, ValueError for what the page should not have sent."""
-        if self.model is None:
-            raise LookupError("No model is connected: set BIC_MODEL")
-        if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
-            raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-        messages = [*checked_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
+        messages = self.messages(question, history)
         return asyncio.run(self.turn(model or self.model, messages, engine_id, profile, artifacts=artifacts))
 
     def title(self, question: str, answer: dict, *, model: Callable[..., Any] | None = None) -> str:

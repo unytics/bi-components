@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import mimetypes
 import os
 import time
@@ -26,11 +27,13 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from bi_components import MemoryResultStore, static_dir
+from bi_components.agent import sse
+from bi_components.chat import STREAM_HEADERS
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -408,11 +411,17 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
             return {"runs": run_schedules(playground.spaces, render=renderer, destinations=destinations, send=send, log=log)}
 
-        @router.post("/api/ask")
-        def ask(body: Question, account: tuple = Depends(signed_in)) -> dict:
+        @router.post("/api/ask", response_model=None)
+        def ask(body: Question, request: Request, account: tuple = Depends(signed_in)) -> Any:
             """The loop of agent.py, for a signed-in user: the model calls the tools of the MCP server (query_data,
             show_dashboard, save_artifact), whose refusals it reads and corrects, until it answers. Their quota of
-            questions and the spend of the day are checked first; the dashboards it saves go to their store."""
+            questions and the spend of the day are checked first; the dashboards it saves go to their store.
+
+            Asked with `Accept: text/event-stream` (the page does), the answer is streamed as it is written: the events
+            of run_turn_stream as Server-Sent Events (the thinking, the text, each call as it starts and ends), the last
+            one `done` with the JSON of the answer (and its title). The refusals (401, 404, 422, 429) come before, as
+            plain answers; an error once it has started is an event `error`. Nothing buffers it: GZipMiddleware leaves
+            text/event-stream alone, Cloud Run streams HTTP/1.1, the Worker passes the body on as it comes."""
             user, space = account
             if playground.agent.model is None:
                 raise HTTPException(status_code=404, detail="No model is connected to this playground")
@@ -421,9 +430,43 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             except QuotaError as error:
                 raise http_error(error) from None
             counted, meter = playground.usage.metered(playground.agent.model)
+            options = {"engine_id": body.engine, "profile": body.profile, "model": counted, "artifacts": space.artifacts}
+
+            def log(ok: bool) -> None:
+                if meter["calls"]:
+                    playground.usage.log_question(uid=user.uid, user=user.email or user.uid, calls=meter["calls"], cost=meter["cost"], ok=ok)
+
+            if "text/event-stream" in request.headers.get("accept", ""):
+                try:
+                    events = playground.agent.stream(body.question, body.history, **options)
+                except LookupError as error:
+                    raise HTTPException(status_code=404, detail=str(error)) from error
+                except ValueError as error:
+                    raise HTTPException(status_code=422, detail=str(error)) from error
+
+                def streamed():
+                    ok = False
+                    try:
+                        for event in events:
+                            if event["type"] == "done":
+                                if body.title:
+                                    event = {**event, "title": playground.agent.title(body.question, event, model=counted)}
+                                ok = True
+                            yield sse(event)
+                    except Exception as error:  # noqa: BLE001 - never the details of an error to the page...
+                        # ...but the words of a model that is off or busy (ModelUnavailable of gemini_vertex, a LookupError)
+                        said = isinstance(error, LookupError) and not isinstance(error, (KeyError, IndexError))
+                        if not said:
+                            logging.getLogger("uvicorn.error").exception("POST /api/ask failed while it streamed")
+                        yield sse({"type": "error", "message": str(error) if said else "The model could not answer. Try again in a moment."})
+                    finally:
+                        events.close()
+                        log(ok)
+                return StreamingResponse(streamed(), media_type="text/event-stream", headers=STREAM_HEADERS)
+
             ok = False
             try:
-                answer = playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile, model=counted, artifacts=space.artifacts)
+                answer = playground.agent.ask(body.question, body.history, **options)
                 if body.title:
                     answer["title"] = playground.agent.title(body.question, answer, model=counted)
                 ok = True
@@ -433,8 +476,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             except ValueError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
             finally:
-                if meter["calls"]:
-                    playground.usage.log_question(uid=user.uid, user=user.email or user.uid, calls=meter["calls"], cost=meter["cost"], ok=ok)
+                log(ok)
 
         app.include_router(router)
         # The library of the package and the modules of src/, under the page (playground.py names them relatively)

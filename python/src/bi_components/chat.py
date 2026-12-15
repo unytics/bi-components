@@ -13,7 +13,8 @@ One page and three endpoints, all small: the page of the kit (`createChat` of bi
 library at the version of this package (`static_dir()`, under static/), and
 
 - POST api/ask {question, history} -> {parts, history, title}: `run_turn` of `bi_components.agent`, the model calling
-  the tools of `create_mcp_server(engine)` (`bi_components.mcp`);
+  the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the page
+  does), the events of `run_turn_stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
 - GET api/artifacts/{id}: a saved dashboard, as JSON.
 
@@ -35,18 +36,21 @@ from typing import Any, Callable
 try:
     from starlette.applications import Starlette
     from starlette.requests import Request
-    from starlette.responses import HTMLResponse, JSONResponse
+    from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
     from starlette.routing import Mount, Route
     from starlette.staticfiles import StaticFiles
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
-from .agent import checked_history, run_turn
+from .agent import checked_history, run_turn, run_turn_stream, sse
 from .mcp import create_mcp_server
 from .store import FileSystemArtifactStore
 from .validate import static_dir
 
-__all__ = ["create_chat_app", "page_html", "guess_measures", "load_engine", "main"]
+__all__ = ["create_chat_app", "page_html", "guess_measures", "load_engine", "main", "STREAM_HEADERS"]
+
+# What an answer of Server-Sent Events goes with: kept by no cache, buffered by no proxy (nginx reads X-Accel-Buffering)
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 MAX_QUESTION = 2_000
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -97,7 +101,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
     async def index(request: Request) -> HTMLResponse:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
-    async def ask(request: Request) -> JSONResponse:
+    async def ask(request: Request) -> Response:
         if model is None:
             return JSONResponse({"detail": "No model is connected"}, status_code=404)
         body = await request.json()
@@ -108,7 +112,16 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
             history = checked_history(body.get("history", []))
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
-        turn = await run_turn(model, [*history, {"role": "user", "content": question.strip()}], server, system=system, max_steps=max_steps)
+        messages = [*history, {"role": "user", "content": question.strip()}]
+        if "text/event-stream" in request.headers.get("accept", ""):
+            async def events():
+                try:
+                    async for event in run_turn_stream(model, messages, server, system=system, max_steps=max_steps):
+                        yield sse(event)
+                except Exception:  # noqa: BLE001 - the answer has started: the page is told in the stream
+                    yield sse({"type": "error", "message": "The model could not answer. Try again in a moment."})
+            return StreamingResponse(events(), media_type="text/event-stream", headers=STREAM_HEADERS)
+        turn = await run_turn(model, messages, server, system=system, max_steps=max_steps)
         return JSONResponse(turn.as_dict())
 
     async def queries_endpoint(request: Request) -> JSONResponse:

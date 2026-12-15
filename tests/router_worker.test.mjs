@@ -261,3 +261,25 @@ test('the secret ORIGIN_AUTH goes to every service in X-Origin-Auth; a value sen
   const site = await call('https://unytics.io/bi-components/examples/sales-dashboard/', { env, headers: { 'X-Origin-Auth': 'forged' } });
   assert.equal(site.forwarded[0].headers.get('X-Origin-Auth'), 'forged', 'the static site is fetched untouched');
 });
+
+// The answer of POST /api/ask streams (Server-Sent Events): the Worker passes its body on as it comes, never read whole
+test('a streamed answer of the API is passed on as it comes', async () => {
+  const original = globalThis.fetch;
+  let upstream;
+  globalThis.fetch = async () => new Response(new ReadableStream({ start(controller) { upstream = controller; } }),
+    { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' } });
+  try {
+    const response = await worker.fetch(new Request('https://unytics.io/bi-components/examples/playground/api/ask', { method: 'POST', body: '{}' }), ORIGINS);
+    assert.equal(response.headers.get('content-type'), 'text/event-stream');
+    assert.equal(response.headers.get('x-accel-buffering'), 'no');
+    const reader = response.body.getReader();
+    upstream.enqueue(new TextEncoder().encode('data: {"type":"text","text":"Hi"}\n\n'));
+    const first = await reader.read();   // before the upstream ends
+    assert.equal(new TextDecoder().decode(first.value), 'data: {"type":"text","text":"Hi"}\n\n');
+    upstream.close();
+    assert.equal((await reader.read()).done, true);
+  }
+  finally {
+    globalThis.fetch = original;
+  }
+});

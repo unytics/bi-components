@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -93,7 +94,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("bi/bi-components-chat.js", "bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -128,7 +129,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -1095,6 +1096,90 @@ class ModelTest(unittest.TestCase):
             with mock.patch.object(server.agent, "model", mock.Mock(side_effect=RuntimeError("down"))), mock.patch.object(server.agent, "ask", side_effect=answer):
                 cut = client.post("/api/ask", headers=ana, json={"question": "How much revenue did each country bring this year?", "title": True}).json()
                 self.assertEqual(cut["title"], "How much revenue did each country bring…")
+
+    def test_the_api_streams_the_answer_when_the_page_asks_for_it(self):
+        from accounts import Spaces
+        from auth import Auth
+        from usage import Usage
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        verify = lambda token: {"sub": token, "email": f"{token}@example.com", "email_verified": True}  # noqa: E731
+        usage = Usage(Path(folder.name) / "admin", limits={"questions_per_day": 3})
+
+        def model(**_):
+            return "Orders by country"   # the title's call
+
+        async def stream(**_):
+            yield {"thinking": "Which measure? "}
+            yield {"text": "Revenue "}
+            yield {"text": "is up."}
+            yield {"tool_calls": [], "usage": {"cost_usd": 0.25}}
+        model.stream = stream
+        stream_headers = {"Authorization": "Bearer ana", "Accept": "text/event-stream"}
+        with mock.patch.object(server.playground, "auth", Auth("fake-project", "fake-key", verify=verify)), \
+                mock.patch.object(server.playground, "spaces", Spaces(Path(folder.name) / "users")), mock.patch.object(server.playground, "usage", usage), \
+                mock.patch.object(server.agent, "model", model):
+            client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
+                                                  playground=server.playground, playground_path=""))
+            response = client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?", "title": True})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.headers["content-type"].startswith("text/event-stream"))
+            self.assertEqual((response.headers["cache-control"], response.headers["x-accel-buffering"]), ("no-cache", "no"))
+            self.assertNotIn("content-encoding", response.headers)   # GZipMiddleware leaves it alone: it would buffer it
+            events = [json.loads(chunk[len("data: "):]) for chunk in response.text.split("\n\n") if chunk]
+            self.assertEqual([(event["type"], event.get("text")) for event in events[:-1]], [("thinking", "Which measure? "), ("text", "Revenue "), ("text", "is up.")])
+            done = events[-1]
+            self.assertEqual(done["type"], "done")
+            self.assertEqual(done["parts"], [{"type": "thinking", "text": "Which measure?"}, {"type": "text", "text": "Revenue is up."}])
+            self.assertEqual(done["title"], "Orders by country")
+            self.assertEqual(done["history"][-1], {"role": "assistant", "content": "Revenue is up."})
+            # counted as it streamed: the answer and the title, at the cost the model gave
+            [logged] = usage.report()["questions"]
+            self.assertEqual((logged["calls"], logged["ok"]), (2, True))
+            self.assertEqual(logged["cost_usd"], 0.25)
+            # Refusals before the stream: plain answers
+            self.assertEqual(client.post("/api/ask", headers=stream_headers, json={"question": ""}).status_code, 422)
+            self.assertEqual(client.post("/api/ask", headers={"Accept": "text/event-stream"}, json={"question": "Revenue?"}).status_code, 401)
+
+            # An error once it has started: an event; the words of a model that is off, never those of a bug
+            class ModelUnavailable(LookupError):
+                pass
+
+            for raised, said in ((ModelUnavailable("The assistant is busy: try again in a minute"), "The assistant is busy: try again in a minute"),
+                                 (RuntimeError("secret detail"), "The model could not answer. Try again in a moment.")):
+                async def failing(**_):
+                    yield {"text": "Half"}
+                    raise raised
+                model.stream = failing
+                events = [json.loads(chunk[len("data: "):]) for chunk in client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?"}).text.split("\n\n") if chunk]
+                self.assertEqual(events, [{"type": "text", "text": "Half"}, {"type": "error", "message": said}])
+            self.assertEqual([entry["ok"] for entry in usage.report()["questions"]], [False, False, True])
+            quota = client.post("/api/ask", headers=stream_headers, json={"question": "Revenue?"})
+            self.assertEqual((quota.status_code, quota.headers["content-type"]), (429, "application/json"))
+
+    def test_a_stream_closed_early_stops_the_turn(self):
+        started, ended = threading.Event(), threading.Event()
+
+        async def stream(**_):
+            yield {"text": "One"}
+            started.set()
+            try:
+                await asyncio.sleep(30)
+                yield {"text": "never"}
+            finally:
+                ended.set()
+
+        def model(**_):
+            return ""
+        model.stream = stream
+        with mock.patch.object(server.agent, "model", model):
+            events = server.agent.stream("Revenue?", [])
+            self.assertEqual(next(events), {"type": "text", "text": "One"})
+            self.assertTrue(started.wait(5))
+            events.close()
+            self.assertTrue(ended.wait(5))
+            with self.assertRaises(ValueError):   # checked at once, before anything is sent
+                server.agent.stream("", [])
 
     def test_titles_are_short_and_clean(self):
         self.assertEqual(agent_module.cleaned_title("**Title: Monthly sales trend for Western Europe and beyond.**"), "Monthly sales trend for Western Europe")

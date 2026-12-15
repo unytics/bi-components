@@ -48,6 +48,21 @@ class FakeModels:
         return answer
 
 
+    async def generate_content_stream(self, *, model, contents, config):
+        self.requests.append({"model": model, "contents": [types.Content.model_validate(content) for content in contents],
+                              "config": types.GenerateContentConfig.model_validate(config)})
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+
+        async def chunks():
+            for chunk in answer:
+                if isinstance(chunk, Exception):
+                    raise chunk
+                yield chunk
+        return chunks()
+
+
 def fake_client(*answers):
     models = FakeModels(answers)
     return SimpleNamespace(aio=SimpleNamespace(models=models)), models
@@ -147,6 +162,32 @@ class GeminiTest(unittest.TestCase):
         with mock.patch.object(gemini_vertex, "_CLIENT", None), mock.patch.object(gemini_vertex, "client", side_effect=DefaultCredentialsError("none")):
             with self.assertRaises(ModelUnavailable):
                 asyncio.run(ask(system="", messages=[{"role": "user", "content": "Hi"}], tools=[]))
+
+    def stream(self, fake, messages):
+        async def read():
+            return [chunk async for chunk in gemini_vertex.stream(system="You draw dashboards.", messages=messages, tools=TOOLS)]
+        with mock.patch.object(gemini_vertex, "_CLIENT", fake):
+            return asyncio.run(read())
+
+    def test_the_stream_gives_the_thinking_and_the_text_as_they_come(self):
+        part = lambda **values: SimpleNamespace(**{"function_call": None, "text": None, "thought": None, **values})  # noqa: E731
+        chunk = lambda *parts, **usage: SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=list(parts)))],  # noqa: E731
+                                                        usage_metadata=SimpleNamespace(**usage) if usage else None)
+        call = part(function_call=SimpleNamespace(name="query_data", args={"metrics": ["revenue"]}), thought_signature=b"\x01signed")
+        fake, models = fake_client([chunk(part(text="Revenue, ", thought=True)), chunk(part(text="by month.", thought=True)), chunk(part(text="Reading ")),
+                                    chunk(part(text="it."), call, prompt_token_count=1_000_000, candidates_token_count=100_000, thoughts_token_count=100_000)])
+        chunks = self.stream(fake, [{"role": "user", "content": "Revenue?"}])
+        self.assertEqual(chunks[:4], [{"thinking": "Revenue, "}, {"thinking": "by month."}, {"text": "Reading "}, {"text": "it."}])
+        last = chunks[4]
+        self.assertEqual([(one["name"], signature_of(one["id"])) for one in last["tool_calls"]], [("query_data", b"\x01signed")])
+        self.assertEqual(last["usage"], {"input_tokens": 1_000_000, "output_tokens": 200_000, "cost_usd": 3.0})
+        self.assertTrue(models.requests[0]["config"].thinking_config.include_thoughts)
+        self.assertIs(gemini_vertex.ask.stream, gemini_vertex.stream)   # BIC_MODEL=gemini_vertex:ask streams
+        # A refusal, as the call starts or as it streams, turns the assistant off
+        for refused in (errors.ClientError(429, {"error": {"message": "busy", "status": "X"}}), [chunk(part(text="Half")), errors.ClientError(403, {"error": {"message": "no", "status": "X"}})]):
+            fake, _ = fake_client(refused)
+            with self.assertRaises(ModelUnavailable):
+                self.stream(fake, [{"role": "user", "content": "Hi"}])
 
     def test_the_client_is_vertex_ai(self):
         with mock.patch.object(gemini_vertex, "_CLIENT", None), mock.patch("google.genai.Client") as made, \

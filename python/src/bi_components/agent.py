@@ -9,7 +9,9 @@
     turn.history    # the messages to send back with the next question
 
 The model is yours, any provider: `ask(*, system, messages, tools)` returns a text, or `{"text", "tool_calls"}`
-(it may be async). No provider SDK here.
+(it may be async). No provider SDK here. A model that streams also has `ask.stream(*, system, messages, tools)`, an
+iterable (sync or async) of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`
+and anything else (`{"usage": ...}`) the loop ignores. Without it, the loop asks `ask` and gives its text at once.
 
     messages: {"role": "user", "content": text}
               {"role": "assistant", "content": text, "tool_calls": [{"id", "name", "arguments": {...}}]}
@@ -28,6 +30,19 @@ your own React page): a list of dicts, in the order of the answer.
     {"type": "visual", "title": str | None, "html": str, "version": str | None} # show_dashboard: frozen figures
     {"type": "artifact", "id": str, "version": int, "title": str, "html": str, "url": str}   # save_artifact: live
 
+    {"type": "thinking", "text": str}                                          # what the model thought, when it says it
+
+`run_turn_stream` gives the same turn as events, as they happen (the parts are the fold of the events: consecutive
+deltas of one kind make one part; the texts are stripped at the end and the empty ones dropped):
+
+    {"type": "thinking", "text": delta}     {"type": "text", "text": delta}
+    {"type": "tool_call", "id", "name", "input"}                                # a call starts
+    {"type": "part", "part": Part}                                              # a call ended: its tool part, then its visual or artifact
+    {"type": "done", "parts", "history", "title"}                               # the turn, as run_turn returns it
+
+`sse(event)` writes one event as Server-Sent Events: the endpoint of the kit answers them when asked
+`Accept: text/event-stream` (an error during the turn: `{"type": "error", "message"}`, written by the endpoint).
+
 A `visual` is shown with `mountVisual` of `bi-components-host.js` (a sandboxed frame that asks nothing), an
 `artifact` with `mountArtifactPanel` (its queries go to your server, with the rights of whoever looks at it).
 """
@@ -39,7 +54,7 @@ import inspect
 import json
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal, TypedDict, Union
+from typing import TYPE_CHECKING, Any, AsyncIterator, Awaitable, Callable, Literal, TypedDict, Union
 
 try:
     from fastmcp import FastMCP
@@ -52,8 +67,8 @@ if TYPE_CHECKING:
 from .state import _without_state
 
 __all__ = [
-    "run_turn", "run_turn_sync", "Turn", "reply_of", "checked_history", "recorded_model", "system_prompt",
-    "TextPart", "ToolPart", "VisualPart", "ArtifactPart", "Part", "MAX_STEPS", "HIDDEN_TOOLS",
+    "run_turn", "run_turn_stream", "run_turn_sync", "sse", "Turn", "reply_of", "checked_history", "recorded_model", "system_prompt",
+    "TextPart", "ThinkingPart", "ToolPart", "VisualPart", "ArtifactPart", "Part", "MAX_STEPS", "HIDDEN_TOOLS",
 ]
 
 MAX_STEPS = 12              # calls of the model for one question
@@ -66,6 +81,11 @@ DEFAULT_TEMPLATE = "{{instructions}}"
 
 class TextPart(TypedDict):
     type: Literal["text"]
+    text: str
+
+
+class ThinkingPart(TypedDict):
+    type: Literal["thinking"]
     text: str
 
 
@@ -93,7 +113,7 @@ class ArtifactPart(TypedDict):
     url: str
 
 
-Part = Union[TextPart, ToolPart, VisualPart, ArtifactPart]
+Part = Union[TextPart, ThinkingPart, ToolPart, VisualPart, ArtifactPart]
 Model = Callable[..., Union[str, dict, Awaitable[Union[str, dict]]]]
 
 
@@ -195,39 +215,105 @@ async def run_turn(model: Model, messages: list[dict], tools: Any, *, system: st
       or a `fastmcp.Client` already open. The model gets every tool but `hidden`;
     - `system`: what the model is told; the instructions of the server by default, when `tools` is the server
       (`system_prompt`);
-    - `max_steps`: the calls of the model, at most, for this question."""
-    # The client of FastMCP (and of the MCP SDK) takes most of a second to import: here, at the first question, not
-    # when a server that may never ask a model imports this module
+    - `max_steps`: the calls of the model, at most, for this question.
+
+    The last event of `run_turn_stream`, with the same arguments."""
+    async for event in run_turn_stream(model, messages, tools, system=system, max_steps=max_steps, hidden=hidden):
+        if event["type"] == "done":
+            return Turn(parts=event["parts"], history=event["history"], title=event["title"])
+    raise RuntimeError("the turn ended without its last event")  # pragma: no cover - run_turn_stream always ends with it
+
+
+async def run_turn_stream(model: Model, messages: list[dict], tools: Any, *, system: str | None = None,
+                          max_steps: int = MAX_STEPS, hidden: tuple[str, ...] = HIDDEN_TOOLS) -> AsyncIterator[dict]:
+    """`run_turn`, as events, as they happen (see above): the thinking and the text of the model as it writes them
+    (with `model.stream`; at once otherwise), each call as it starts and ends, then `done` with the turn. What the
+    model or a tool raises is raised. Closing the iterator stops the turn."""
     from fastmcp import Client
 
     if isinstance(tools, Client):
-        return await _turn(model, list(messages), tools, system, max_steps, hidden)
+        async for event in _events(model, list(messages), tools, system, max_steps, hidden):
+            yield event
+        return
     if not isinstance(tools, FastMCP):
         raise TypeError("tools is the MCP server (create_mcp_server) or an open fastmcp.Client")
     async with Client(tools) as client:
-        return await _turn(model, list(messages), client, system if system is not None else system_prompt(tools), max_steps, hidden)
+        async for event in _events(model, list(messages), client, system if system is not None else system_prompt(tools), max_steps, hidden):
+            yield event
 
 
-async def _turn(model: Model, messages: list[dict], client: Client, system: str | None, max_steps: int, hidden: tuple[str, ...]) -> Turn:
+async def _chunks(chunks: Any) -> AsyncIterator[Any]:
+    """The chunks of `model.stream`, an async iterable or a plain one (a generator)."""
+    if inspect.isawaitable(chunks):
+        chunks = await chunks
+    if hasattr(chunks, "__aiter__"):
+        async for chunk in chunks:
+            yield chunk
+    else:
+        for chunk in chunks:
+            yield chunk
+
+
+def _folded(parts: list[Part], kind: str, text: str) -> None:
+    """A delta of thinking or of text: the end of the part of that kind just before, or a new part."""
+    if parts and parts[-1]["type"] == kind:
+        parts[-1]["text"] += text
+    else:
+        parts.append({"type": kind, "text": text})
+
+
+async def _events(model: Model, messages: list[dict], client: Client, system: str | None, max_steps: int, hidden: tuple[str, ...]) -> AsyncIterator[dict]:
     parts: list[Part] = []
     listed = [tool for tool in await client.list_tools() if tool.name not in hidden]
     tools = [{"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in listed]
     offered = [tool["name"] for tool in tools]
+    stream = getattr(model, "stream", None)
     for _ in range(max_steps):
-        answer = model(system=system or "", messages=list(messages), tools=tools)
-        reply = reply_of(await answer if inspect.isawaitable(answer) else answer)
+        arguments = {"system": system or "", "messages": list(messages), "tools": tools}
+        if callable(stream):
+            text, calls = [], []
+            async for chunk in _chunks(stream(**arguments)):
+                chunk = {"text": chunk} if isinstance(chunk, str) else chunk
+                if not isinstance(chunk, dict):
+                    raise TypeError("model.stream gives texts, or {'thinking' | 'text' | 'tool_calls': ...}")
+                for kind in ("thinking", "text"):
+                    if chunk.get(kind):
+                        _folded(parts, kind, str(chunk[kind]))
+                        yield {"type": kind, "text": str(chunk[kind])}
+                text.append(str(chunk.get("text") or ""))
+                calls.extend(chunk.get("tool_calls") or [])
+            reply = reply_of({"text": "".join(text), "tool_calls": calls})
+        else:
+            answer = model(**arguments)
+            reply = reply_of(await answer if inspect.isawaitable(answer) else answer)
+            if reply["text"].strip():
+                _folded(parts, "text", reply["text"])
+                yield {"type": "text", "text": reply["text"]}
         messages.append({"role": "assistant", "content": reply["text"], **({"tool_calls": reply["tool_calls"]} if reply["tool_calls"] else {})})
-        if reply["text"].strip():
-            parts.append({"type": "text", "text": reply["text"].strip()})
         if not reply["tool_calls"]:
             break
         for call in reply["tool_calls"]:
-            messages.append(await _called(client, call, offered, parts))
+            shown = {key: value for key, value in call["arguments"].items() if key != "html"} if isinstance(call["arguments"], dict) else {}
+            yield {"type": "tool_call", "id": call["id"], "name": call["name"], "input": _shortened(shown) if shown else ""}
+            ended: list[Part] = []
+            messages.append(await _called(client, call, offered, ended))
+            for part in ended:
+                parts.append(part)
+                yield {"type": "part", "part": part}
     else:
-        parts.append({"type": "text", "text": f"The model called tools {max_steps} times without answering: it was stopped."})
+        stopped = f"The model called tools {max_steps} times without answering: it was stopped."
+        parts.append({"type": "text", "text": stopped})
+        yield {"type": "text", "text": stopped}
+    parts = [{**part, "text": part["text"].strip()} if part["type"] in ("text", "thinking") else part for part in parts]
+    parts = [part for part in parts if part["type"] not in ("text", "thinking") or part["text"]]
     question = next((message["content"] for message in reversed(messages) if message["role"] == "user"), "")
     titled = next((part["title"] for part in parts if part["type"] in ("visual", "artifact") and part.get("title")), None)
-    return Turn(parts=parts, history=messages, title=titled or question.strip()[:60])
+    yield {"type": "done", "parts": parts, "history": messages, "title": titled or question.strip()[:60]}
+
+
+def sse(event: dict) -> str:
+    """One event of `run_turn_stream` (or `{"type": "error", "message"}`) as Server-Sent Events: `data: <json>`."""
+    return f"data: {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}\n\n"
 
 
 def run_turn_sync(model: Model, messages: list[dict], tools: Any, **options: Any) -> Turn:
