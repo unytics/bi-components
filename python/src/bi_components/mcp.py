@@ -277,10 +277,17 @@ def create_mcp_server(
             return mcp_app_page(script, host_styles=False, version=current)
 
     if "bi_components_reference" in chosen:
-        @mcp.tool(title="How to write a dashboard", annotations=read_only)
+        # As run_queries: its description names only the tools this server registers
+        before = " and ".join(tool for tool in ("query_data", "show_dashboard") if tool in chosen) or "writing a dashboard"
+        readable = "what query_data may read" if "query_data" in chosen else "what a <source-view> may read"
+
+        @mcp.tool(
+            title="How to write a dashboard", annotations=read_only,
+            description=(f"Read this before {before}: the tags and attributes of BI Components, the measures and dimensions "
+                         f"of the data, {readable}, and the rules of the frame and of an artifact."),
+        )
         def bi_components_reference() -> str:
-            """Read this before query_data and show_dashboard: the tags and attributes of BI Components, the measures and
-            dimensions of the data, what query_data may read, and the rules of the frame and of an artifact."""
+            """The reference of the tags for the model (description: above)."""
             return reference_text(_capabilities(engine), context=context, artifact=True, save_tool=save_tool)
 
     if "query_data" in chosen:

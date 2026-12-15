@@ -131,6 +131,21 @@ class ServerTest(unittest.TestCase):
         for name in set(TOOLS) - {"run_queries"}:
             self.assertNotIn(name, description)
 
+    def test_the_reference_names_only_the_tools_of_the_server(self):
+        def described(mcp):
+            return {tool.name: tool.description for tool in run(mcp, lambda client: client.list_tools())}
+
+        full = described(self.server())["bi_components_reference"]
+        self.assertTrue(full.startswith("Read this before query_data and show_dashboard: "), full)
+        self.assertIn("what query_data may read", full)
+        alone = described(create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
+        self.assertTrue(alone.startswith("Read this before writing a dashboard: "), alone)
+        for name in set(TOOLS) - {"bi_components_reference"}:
+            self.assertNotIn(name, alone)
+        shown = described(create_mcp_server(self.engine, tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
+        self.assertTrue(shown.startswith("Read this before show_dashboard: "), shown)
+        self.assertNotIn("query_data", shown)
+
     def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
         caller = {"rights": {"country": ["France"]}}
         mcp = self.server(rights=lambda: caller["rights"])
