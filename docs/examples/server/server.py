@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Body, FastAPI, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
@@ -40,12 +40,16 @@ from engines.cube import CubeFromThePage
 from engines.dbt_semantic_layer import dbt_semantic_layer_engine
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
 from engines.metricflow import metricflow_engine
-from identity import DemoIdentity
+from account_api import account_router, http_error, user_dependency
+from accounts import Spaces, Vault
+from auth import Auth
+from identity import SETTINGS, DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
-from sending import Destinations, RateLimit, SendError, dashboard_renderer, outputs_of, run_schedules, send_now, send_to, set_schedule
-from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store
+from sending import RateLimit, SendError, check_deliveries, dashboard_renderer, deliver, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
+from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store, store_folder
 from tools import mcp_server
+from usage import QuotaError, Usage
 
 HERE = Path(__file__).resolve().parent
 # The public address of the MCP endpoint: its path is where the endpoint is served, and the interface of the MCP App
@@ -105,11 +109,16 @@ CONTEXT, PLAYGROUND_CONTEXT = contexts(*data_dates(orders), cube.dates)
 agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
               context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL)
 
-# 6. Where the outputs of the playground are sent (sending.py): the destinations named in BIC_DESTINATIONS, their
-#    webhook addresses kept here. The schedules of the artifacts run when POST /api/run-schedules is called with the
-#    header X-Schedule-Token set to SCHEDULE_TOKEN (off without it); "Send now" in the Schedule dialog runs the same
-#    render and send at once.
-destinations = Destinations()
+# 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, Send now, the schedules and
+#    My destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
+#    without them). Each user has a folder of their own (STORE_DIR/users), their webhooks encrypted with
+#    BIC_DESTINATIONS_KEY; their quotas and the logs of the Admin view are in STORE_DIR/admin (settings.yaml).
+#    A user sends only to themselves: their verified address (SendGrid: SENDGRID_API_KEY, SENDGRID_FROM) and their
+#    own webhooks (sending.py). The schedules run when POST /api/run-schedules is called with the header
+#    X-Schedule-Token set to SCHEDULE_TOKEN (off without it).
+auth = Auth.from_env()
+spaces = Spaces(store_folder("users"), Vault.from_env(), max_destinations=int(SETTINGS["quotas"].get("destinations_per_user") or 10))
+usage = Usage(store_folder("admin"), limits=SETTINGS["quotas"], prices=SETTINGS.get("prices"))
 
 
 # ==================================================================================================== The app
@@ -129,16 +138,15 @@ class Batch(BaseModel):
 
 
 class Delivery(BaseModel):
-    """One output of a dashboard (email, teams, slack, chat, xlsx, png) and where it goes: a destination of this server,
-    or, for "Send now" only, "@webhook" with the address the viewer pasted in `url` (the public demo)."""
+    """One output of a dashboard (email, teams, slack, chat, xlsx, png) and where it goes: the id of a destination of
+    the signed-in user (« email »: their own address)."""
     output: str
     destination: str | None = None
-    url: str | None = None
 
 
 class ScheduleRequest(BaseModel):
-    """The schedule of an artifact: how often (None: none), for which viewer and engine, each output to its
-    destination of this server."""
+    """The schedule of an artifact: how often (None: none), for which viewer and engine, each output to a destination
+    of the user."""
     frequency: str | None = None
     deliveries: list[Delivery] = []
     profile: str | None = None
@@ -147,7 +155,7 @@ class ScheduleRequest(BaseModel):
 
 class SendNowRequest(BaseModel):
     """"Send now" in the Schedule dialog: the artifact rendered once on this server and each output sent at once, as a
-    scheduled run. A pasted address is used for this send only."""
+    scheduled run, to destinations of the user."""
     deliveries: list[Delivery] = []
     profile: str | None = None
     engine: str | None = None
@@ -281,73 +289,135 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             return {"engine": playground.agent.engine_id(engine), "reference": playground.agent.reference(engine)}
 
         @router.get("/api/artifacts/{artifact}")
-        def saved_artifact(artifact: str, version: int | None = None) -> dict:
+        def saved_artifact(artifact: str, version: int | None = None, authorization: Annotated[str | None, Header()] = None) -> dict:
             """A dashboard the model of the playground saved (save_artifact gives its address, ?artifact=...): the page
-            shows it in its panel. Its HTML is data, shown in a sandboxed frame only."""
-            saved = find_artifact(playground.artifacts, artifact, version)
-            if saved is None:
-                raise HTTPException(status_code=404, detail="No such artifact")
-            return {**artifact_json(saved), "versions": len(playground.artifacts.versions(artifact))}
+            shows it in its panel. Its HTML is data, shown in a sandboxed frame only. A signed-in user finds their own
+            first; the recorded ones are everyone's."""
+            user = playground.auth.optional_user(authorization)
+            for store in ([playground.spaces.of(user).artifacts] if user else []) + [playground.artifacts]:
+                saved = find_artifact(store, artifact, version)
+                if saved is not None:
+                    return {**artifact_json(saved), "versions": len(store.versions(artifact))}
+            raise HTTPException(status_code=404, detail="No such artifact")
 
         sends = RateLimit()
         # How a scheduled run and "Send now" render a dashboard: with the Python package, on this server
         renderer = render or dashboard_renderer(playground.engines, identity)
+        signed_in = user_dependency(playground.auth, playground.spaces)
+        router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity,
+                                             email=playground.email is not None))
+
+        def mine(user: Any, space: Any) -> Any:
+            return destinations_of(space, user.verified_email, playground.email)
+
+        def logger(user_name: str, uid: str, saved: Any, *, scheduled: bool = False) -> Any:
+            def log(output: str, target: Any, status: dict) -> None:
+                playground.usage.log_send(uid=uid, user=user_name, artifact=saved.id, title=saved.title, output=output,
+                                          destination=target.name, kind=target.kind, ok=bool(status.get("ok")), message=str(status.get("message", "")),
+                                          scheduled=scheduled)
+            return log
+
+        def find_mine(space: Any, artifact: str) -> Any:
+            """An artifact for a signed-in user: their copy first, then the shared ones (the recordings)."""
+            return find_artifact(space.artifacts, artifact) or find_artifact(playground.artifacts, artifact)
 
         @router.post("/api/artifacts/{artifact}/send")
-        def send_artifact_now(artifact: str, body: SendNowRequest) -> dict:
+        def send_artifact_now(artifact: str, body: SendNowRequest, account: tuple = Depends(signed_in)) -> dict:
             """"Send now": renders the artifact once on this server and sends each output chosen, through the same
-            function as a scheduled run (sending.deliver), to a destination of this server or to a webhook the viewer
-            pasted (Slack, Teams workflows, Google Chat only). An address is never stored, logged nor returned."""
-            if find_artifact(playground.artifacts, artifact) is None:
+            function as a scheduled run (sending.deliver), to destinations of the signed-in user. Counted in their
+            quota, logged for the Admin view; an address is never logged nor returned."""
+            user, space = account
+            saved = find_mine(space, artifact)
+            if saved is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
             try:
+                checked = check_deliveries([item.model_dump() for item in body.deliveries], mine(user, space))
+                playground.usage.check_send(user.uid, len(checked))
                 sends.take()
-                status = send_now(playground.artifacts, artifact, deliveries=[item.model_dump() for item in body.deliveries], profile=body.profile,
-                                  engine=body.engine, destinations=playground.destinations, render=renderer, send=send)
-            except SendError as error:
+            except (SendError, QuotaError) as error:
                 return {"ok": False, "message": str(error), "outputs": {}}
+            status = deliver(saved.html, {"profile": body.profile, "engine": body.engine}, checked, render=renderer, send=send,
+                             log=logger(user.email or user.uid, user.uid, saved))
             return {"ok": all(one.get("ok") for one in status.values()), "outputs": status}
 
         @router.get("/api/artifacts/{artifact}/schedule")
-        def get_schedule(artifact: str) -> dict:
-            """The schedule of an artifact, and the outputs its dashboard declares (one row each in the dialog)."""
-            saved = find_artifact(playground.artifacts, artifact)
+        def get_schedule(artifact: str, account: tuple = Depends(signed_in)) -> dict:
+            """The schedule of the user on an artifact, the outputs its dashboard declares (one row each in the
+            dialog), and their destinations."""
+            user, space = account
+            saved = find_mine(space, artifact)
             if saved is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
-            return {"schedule": saved.metadata.get("schedule"), "outputs": outputs_of(saved.html)}
+            own = find_artifact(space.artifacts, artifact)
+            return {"schedule": own.metadata.get("schedule") if own else None, "outputs": outputs_of(saved.html),
+                    "destinations": [{"id": item.id, "name": item.name, "kind": item.kind, **({"off": item.off} if item.off else {})}
+                                     for item in mine(user, space).entries.values()]}
 
         @router.post("/api/artifacts/{artifact}/schedule")
-        def schedule(artifact: str, body: ScheduleRequest) -> dict:
-            """Keeps the schedule of an artifact in its metadata (update_metadata of the store)."""
-            if find_artifact(playground.artifacts, artifact) is None:
+        def schedule(artifact: str, body: ScheduleRequest, account: tuple = Depends(signed_in)) -> dict:
+            """Keeps the schedule in the metadata of the user's copy of the artifact (a recorded one is copied into
+            their store first): it runs with their destinations."""
+            user, space = account
+            saved = find_mine(space, artifact)
+            if saved is None:
                 raise HTTPException(status_code=404, detail="No such artifact")
+            if find_artifact(space.artifacts, artifact) is None:
+                if body.frequency is None:
+                    return {"schedule": None}
+                limit = int(playground.usage.limits.get("schedules_per_user") or 0)
+                scheduled = sum(1 for item in space.artifacts.list(limit=500) if item.metadata.get("schedule"))
+                if limit and scheduled >= limit:
+                    raise HTTPException(status_code=429, detail=f"{limit} schedules at most: turn one off first")
+                space.artifacts.save(saved.html, title=saved.title, artifact_id=saved.id, author=user.email)
             try:
-                return {"schedule": set_schedule(playground.artifacts, artifact, frequency=body.frequency, deliveries=[item.model_dump() for item in body.deliveries],
-                                                 destinations=playground.destinations, profile=body.profile, engine=body.engine)}
+                return {"schedule": set_schedule(space.artifacts, artifact, frequency=body.frequency, deliveries=[item.model_dump() for item in body.deliveries],
+                                                 destinations=mine(user, space), profile=body.profile, engine=body.engine)}
             except SendError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from None
 
         @router.post("/api/run-schedules")
         def run_due_schedules(x_schedule_token: Annotated[str | None, Header()] = None) -> dict:
-            """Renders the artifacts whose schedule is due and sends them (called by a scheduler: Cloud Scheduler,
-            cron), with the shared token of SCHEDULE_TOKEN in X-Schedule-Token. Off when SCHEDULE_TOKEN is unset."""
+            """Runs the schedules that are due, of every user, to their destinations (called by a scheduler: Cloud
+            Scheduler, cron), with the shared token of SCHEDULE_TOKEN in X-Schedule-Token. Off when it is unset."""
             token = os.environ.get("SCHEDULE_TOKEN", "")
             if not token:
                 raise HTTPException(status_code=503, detail="Schedules are off: SCHEDULE_TOKEN is not set")
             if not x_schedule_token or not hmac.compare_digest(x_schedule_token.encode(), token.encode()):
                 raise HTTPException(status_code=401, detail="Wrong or missing X-Schedule-Token")
-            return {"runs": run_schedules(playground.artifacts, render=renderer, destinations=playground.destinations, send=send)}
+
+            def destinations(space: Any) -> Any:
+                return destinations_of(space, space.account.get("email"), playground.email)
+
+            def log(space: Any, saved: Any, output: str, target: Any, status: dict) -> None:
+                logger(space.account.get("email") or "?", f"key:{space.root.name}", saved, scheduled=True)(output, target, status)
+
+            return {"runs": run_schedules(playground.spaces, render=renderer, destinations=destinations, send=send, log=log)}
 
         @router.post("/api/ask")
-        def ask(body: Question) -> dict:
-            """The loop of agent.py: the model calls the tools of the MCP server (query_data, show_dashboard,
-            save_artifact), whose refusals it reads and corrects, until it answers."""
+        def ask(body: Question, account: tuple = Depends(signed_in)) -> dict:
+            """The loop of agent.py, for a signed-in user: the model calls the tools of the MCP server (query_data,
+            show_dashboard, save_artifact), whose refusals it reads and corrects, until it answers. Their quota of
+            questions and the spend of the day are checked first; the dashboards it saves go to their store."""
+            user, space = account
+            if playground.agent.model is None:
+                raise HTTPException(status_code=404, detail="No model is connected to this playground")
             try:
-                return playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile)
+                playground.usage.check_question(user.uid)
+            except QuotaError as error:
+                raise http_error(error) from None
+            counted, meter = playground.usage.metered(playground.agent.model)
+            ok = False
+            try:
+                answer = playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile, model=counted, artifacts=space.artifacts)
+                ok = True
+                return answer
             except LookupError as error:
                 raise HTTPException(status_code=404, detail=str(error)) from error
             except ValueError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
+            finally:
+                if meter["calls"]:
+                    playground.usage.log_question(uid=user.uid, user=user.email or user.uid, calls=meter["calls"], cost=meter["cost"], ok=ok)
 
         app.include_router(router)
         # The library of the package and the modules of src/, under the page (playground.py names them relatively)
@@ -367,5 +437,5 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
 
 playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube, last_day=data_dates(orders)[1],
-                        conversations=playground_conversations, destinations=destinations)
+                        conversations=playground_conversations, auth=auth, spaces=spaces, usage=usage, email=email_sender(), settings=SETTINGS)
 app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT)

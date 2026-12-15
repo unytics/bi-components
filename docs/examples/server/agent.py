@@ -102,9 +102,10 @@ class Agent:
         """The engine the tools use: the one the page names, Cube, or the default."""
         return "cube" if engine_id == "cube" and self.cube is not None else self.engines.get(engine_id)[0]
 
-    def tools(self, engine_id: Any = None, profile: Any = None):
+    def tools(self, engine_id: Any = None, profile: Any = None, artifacts: Any = None):
         """The MCP server of the tools, on the engine chosen, with the rights of `profile`: the same function as the
-        endpoint /mcp, given another engine, store and identity."""
+        endpoint /mcp, given another engine, store and identity. `artifacts`: where save_artifact keeps the
+        dashboards (the store of the signed-in user; the shared one by default)."""
         engine_id = self.engine_id(engine_id)
         if engine_id == "cube":
             # The rows of Cube's own copy of the orders when the server has them, those of the default engine otherwise
@@ -117,7 +118,7 @@ class Agent:
         # By rights, not by profile: an unknown profile has the rights of no access, so the stores stay few.
         rights = json.dumps(self.identity.rights(profile), sort_keys=True, default=str)
         results = self.results.setdefault(f"{engine_id}:{rights}", MemoryResultStore())
-        return mcp_server(engine=engine, results=results, artifacts=self.artifacts, identity=Viewer(self.identity, profile),
+        return mcp_server(engine=engine, results=results, artifacts=artifacts if artifacts is not None else self.artifacts, identity=Viewer(self.identity, profile),
                           public_url=self.public_url, context=self.context, artifact_url=self.artifact_url)
 
     def system_prompt(self) -> str:
@@ -142,19 +143,24 @@ class Agent:
 
     # --- the loop ---
 
-    def ask(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None) -> dict:
+    def ask(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
+            artifacts: Any = None) -> dict:
         """One question to the model, which calls the tools until it answers. Returns the parts the page shows (texts,
         calls, visuals, artifacts), the history to send with the next question, and a title.
+        `model`: the model, wrapped (counted: usage.py); `artifacts`: the store of the signed-in user, for
+        save_artifact.
         Raises LookupError when no model is connected, ValueError for what the page should not have sent."""
         if self.model is None:
             raise LookupError("No model is connected: set BIC_MODEL")
         if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
             raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
         messages = [*checked_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
-        return asyncio.run(self.turn(self.model, messages, engine_id, profile))
+        return asyncio.run(self.turn(model or self.model, messages, engine_id, profile, artifacts=artifacts))
 
-    async def turn(self, model: Callable[..., Any], messages: list[dict], engine_id: Any = None, profile: Any = None) -> dict:
+    async def turn(self, model: Callable[..., Any], messages: list[dict], engine_id: Any = None, profile: Any = None, *,
+                   artifacts: Any = None) -> dict:
         """The answer to the last message of `messages` (run_turn of the package), with the tools of the engine and the
         rights of `profile`: `{"parts", "history", "title"}`."""
-        turn = await run_turn(model, messages, self.tools(engine_id, profile), system=self.system_prompt(), max_steps=MAX_STEPS)
+        tools = self.tools(engine_id, profile, artifacts)
+        turn = await run_turn(model, messages, tools, system=self.system_prompt(), max_steps=MAX_STEPS)
         return turn.as_dict()

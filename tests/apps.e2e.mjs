@@ -200,11 +200,12 @@ for (const app of API_URL ? APPS.filter((name) => name.endsWith('-sandbox')) : [
 }
 
 // The playground page itself (served by the FastAPI server, PLAYGROUND_PATH ""), with the library of the Python
-// package, which the server serves (static_dir()): the tabs of the outputs never send (no Send…, no Open in). Schedule,
-// in the header of the panel, lists the outputs of the dashboard, each with a destination; its Send now renders on the
-// server and sends each output chosen (api/artifacts/{id}/send), a pasted webhook address for that send only.
+// package, which the server serves (static_dir()): the tabs of the outputs never send (no Send…, no Open in). The demo
+// is open; Schedule needs an account: without sign-in on the server it says so. With an account (here a stand-in of
+// the Firebase SDK and of the routes of the user), it lists the outputs of the dashboard, each with a destination of
+// the user, and its Send now renders on the server and sends each output chosen (api/artifacts/{id}/send).
 if (API_URL && !SITE) {
-  await check('playground: no Send… in the tabs; Schedule lists the outputs and Send now goes through the server', async () => {
+  await check('playground: no Send… in the tabs; Schedule asks to sign in, then lists the outputs and Send now goes through the server', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -217,45 +218,71 @@ if (API_URL && !SITE) {
     assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'undefined');
     assert.equal(await panel.locator('[data-action="send"], [data-action="official-tool"]').count(), 0);
 
-    // Schedule: one row per output of the dashboard; Email waits for an email destination (none here)
+    // No sign-in on this server: Schedule says so, no dialog, no Sign in in the sidebar
+    await page.locator('[data-pg="schedule"]').click();
+    await page.locator('.bic-chat-toast', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('.pg-form').count(), 0);
+    assert.equal(await page.locator('[data-action="sign-in"]').count(), 0);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
+
+  await check('playground: signed in, Schedule lists the destinations of the user and Send now sends to them', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    // The configuration of a server with sign-in, and a stand-in of the Firebase SDK: someone is signed in
+    await page.route('**/api/config', async (route) => {
+      const config = await (await route.fetch()).json();
+      return route.fulfill({ json: { ...config, auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } });
+    });
+    const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
+    await page.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
+    await page.route('https://sdk.invalid/firebase-auth.js', (route) => route.fulfill(module(`
+      const user = { uid: 'u1', email: 'ana@example.com', getIdToken: async () => 'fake-token' };
+      export const getAuth = () => ({ currentUser: user });
+      export const isSignInWithEmailLink = () => false;
+      export const getRedirectResult = async () => null;
+      export const onAuthStateChanged = (auth, callback) => { setTimeout(() => callback(user)); return () => {}; };
+      export const signOut = async () => {};`)));
+    const tokens = [];
+    const me = { email: 'ana@example.com', admin: false, destinations: [{ id: 'email', name: 'My email', kind: 'email', channel: 'Email', address: 'ana@example.com' }, { id: 'd1', name: 'Sales', kind: 'slack', channel: 'Slack', address: 'hooks.slack.com/…oken' }] };
+    await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
+    await page.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'chat'], destinations: [
+      { id: 'email', name: 'My email', kind: 'email', off: 'Email is off on this server' }, { id: 'd1', name: 'Sales', kind: 'slack' }] } }));
+    const posted = [];
+    await page.route('**/api/artifacts/*/send', (route) => {
+      tokens.push(route.request().headers().authorization);
+      posted.push(JSON.parse(route.request().postData()));
+      return route.fulfill({ json: { ok: true, outputs: { slack: { ok: true, message: 'Sent to Slack' } } } });
+    });
+    await page.goto(`${API_URL}/?c=outputs-commentary`);
+    await dashboardFrame(page, 60000);
+    await page.locator('[data-action="sign-out"]').waitFor({ timeout: 15000 });
+    assert.match(await page.locator('[data-slot="signin"]').textContent(), /Signed in as ana@example\.com/);
+
     await page.locator('[data-pg="schedule"]').click();
     const dialog = page.locator('.pg-form');
     await dialog.waitFor({ timeout: 10000 });
     assert.match(await dialog.locator('h2').textContent(), /^Schedule “/);
     const rows = dialog.locator('.pg-delivery');
     assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'chat']);
-    assert.equal(await rows.nth(0).locator('select').isDisabled(), true);
-    assert.match(await rows.nth(0).textContent(), /Needs an email destination/);
+    assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
+    assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
+    assert.match(await rows.nth(1).textContent(), /add a webhook in My destinations/);
     const now = dialog.locator('[data-send-now]');
     assert.equal(await now.isDisabled(), true);
     await dialog.locator('select[name="frequency"]').selectOption('weekly');
-    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // no destination of the server chosen
-
-    // An address of another host: the server refuses it before rendering anything, the dialog says so
-    const slack = rows.nth(2);
-    await slack.locator('select').selectOption('@webhook');
-    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // a pasted address is never kept
-    await slack.locator('input[name="url"]').fill('https://hooks.slack.com.evil.example/services/TFAKE/BFAKE/notarealtoken');
+    assert.equal(await dialog.locator('[data-save]').isDisabled(), true);  // no destination chosen
+    await rows.nth(2).locator('select').selectOption('d1');
+    assert.equal(await dialog.locator('[data-save]').isDisabled(), false);
     await now.click();
-    await dialog.locator('.pg-result[data-level="error"]').waitFor({ timeout: 30000 });
-    assert.match(await dialog.locator('.pg-result').textContent(), /^✕ Not the address of a Slack, Teams or Google Chat webhook/);
-
-    // A Slack address: the page asks the server to render and send (here, the test answers for it), per output
-    const posted = [];
-    await page.route('**/api/artifacts/*/send', (route) => {
-      posted.push(JSON.parse(route.request().postData()));
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, outputs: { slack: { ok: true, message: 'Sent to Slack' }, teams: { ok: false, message: 'Teams refused the message: test (HTTP 400)' } } }) });
-    });
-    await slack.locator('input[name="url"]').fill('https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken');
-    await rows.nth(1).locator('select').selectOption('@webhook');
-    await rows.nth(1).locator('input[name="url"]').fill('https://prod-00.westeurope.logic.azure.com/workflows/fake/triggers/manual/paths/invoke?sig=notarealsig');
-    await now.click();
-    await dialog.locator('.pg-result', { hasText: '1 of 2 sent' }).waitFor({ timeout: 15000 });
-    assert.equal(await slack.locator('[data-status]').textContent(), '✓ Sent to Slack');
-    assert.equal(await rows.nth(1).locator('[data-status]').textContent(), '✕ Teams refused the message: test (HTTP 400)');
-    assert.deepEqual(posted.map((body) => body.deliveries.map((item) => [item.output, item.destination, item.url.slice(0, 26)])),
-      [[['teams', '@webhook', 'https://prod-00.westeurope'], ['slack', '@webhook', 'https://hooks.slack.com/se']]]);
-    assert.ok(!page.url().includes('TFAKE'));
+    await dialog.locator('.pg-result', { hasText: '1 of 1 sent' }).waitFor({ timeout: 15000 });
+    assert.equal(await rows.nth(2).locator('[data-status]').textContent(), '✓ Sent to Slack');
+    assert.deepEqual(posted.map((body) => body.deliveries), [[{ output: 'slack', destination: 'd1' }]]);
+    assert.ok(tokens.length >= 2 && tokens.every((token) => token === 'Bearer fake-token'));
     await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();
     assert.equal(await dialog.count(), 0);
     assert.deepEqual(page.problems, []);

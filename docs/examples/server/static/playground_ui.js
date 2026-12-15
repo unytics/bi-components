@@ -11,7 +11,10 @@
 // Served by docs/examples/server (playground.py): GET api/config once, POST api/queries for each query of the panel,
 // POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
 // GET api/reference for the Prompt view, GET and POST api/artifacts/{id}/schedule for "Schedule", POST
-// api/artifacts/{id}/send for its "Send now" (sending.py).
+// api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py).
+//
+// The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
+// and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
 //
 // The library renders and never sends: the tabs of the outputs show them. The server renders them again with the
 // Python package and sends them, on a schedule or at once ("Send now", which goes through the same code).
@@ -41,6 +44,8 @@ const ICONS = {
 };
 const icon = (name, size = 16, stroke = 1.75) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+ICONS.user = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
 function skeleton(data) {
@@ -57,6 +62,7 @@ function skeleton(data) {
   <a class="pg-nav-item" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener">${icon("book")}Documentation<span class="pg-ext">${icon("external", 14)}</span></a>
   <a class="pg-nav-item" href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${icon("code")}Source on GitHub<span class="pg-ext">${icon("external", 14)}</span></a>
   <div class="pg-recents"><div class="pg-label">Recents</div><div data-slot="recents"></div></div>
+  <div data-slot="signin"></div>
   <div class="pg-account">
     <div class="pg-menu" data-slot="menu" role="menu" hidden></div>
     <button class="pg-account-btn" data-action="toggle-menu" aria-haspopup="menu" aria-expanded="false" data-slot="account"></button>
@@ -70,6 +76,7 @@ function skeleton(data) {
     <img class="pg-how-diagram" src="${escapeHtml(links.docs)}assets/diagrams/playground.svg" alt="You ask a question; the model calls the tools of the MCP server; figures in the thread are frozen, a saved dashboard in the panel asks again with your rights.">
     <p>A model calls three tools of an MCP server. The conversations are recorded; everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
+    <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
     <p><b>Try it</b></p>
     <ol>
       <li>In the account menu, pick <b>Western Europe</b>: three countries left.</li>
@@ -102,7 +109,7 @@ function skeleton(data) {
 // What answered the last query, in the note at the bottom of the menu
 const BATCH_ENGINES = { "MetricFlow": "MetricFlow and DuckDB", "dbt Semantic Layer": "the dbt Semantic Layer" };
 
-function create(root, data, { api = "api", loadArtifact, loadReference }) {
+function create(root, data, { api = "api", loadReference }) {
   root.innerHTML = skeleton(data);
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
@@ -201,6 +208,9 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
     // calling the tools of the MCP server
     api,
     body: () => ({ engine: ui.engine, profile: ui.profile }),
+    // A question goes with the ID token of the user: the server counts it in their quota
+    ask: (request) => account.request("ask", { method: "POST", body: JSON.stringify({ engine: ui.engine, profile: ui.profile, ...request }) })
+      .catch((error) => { throw new Error(error.status === 404 ? "No model is connected to this playground" : error.message); }),
     resolveQuery,
     status: `<i></i>${model ? escapeHtml(model) : "No model connected"}`,
     connected: Boolean(model),
@@ -238,12 +248,17 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
     onSubmit(question) {
       if (!model) { slot("modal").hidden = false; return false; }
       if (!question || chat.asking) { return false; }
+      // Asking the model needs an account: the question stays in the composer, and goes once signed in
+      if (!account.state.user) {
+        account.need("ask the model", () => chat.composer.requestSubmit(), { action: "ask", question });
+        return false;
+      }
       if (!chat.conversation.live) { startLive(chat.conversation); }
       return true;
     },
     onNewChat: newChat,
     onRetry: newChat,
-    onAnswer: () => renderNav(),
+    onAnswer: (conversation) => { renderNav(); keep(conversation); },
     onOpen: (conversation) => {
       const badge = root.querySelector(".pg-badge");
       if (badge) { badge.hidden = Boolean(conversation.live || conversation.saved); }
@@ -283,53 +298,46 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
   }
 
   // "Schedule" in the header of the panel: how often the server renders this dashboard and sends each of its outputs,
-  // each to a destination of the server. Kept in the metadata of the artifact; POST api/run-schedules runs those that
-  // are due. "Send now" runs the same render and sends at once (POST api/artifacts/{id}/send): to destinations of the
-  // server, or to a webhook address pasted here (the public demo), sent with this request only, never kept.
+  // each to a destination of the user (their address, the webhooks of « My destinations »). Kept on their copy of the
+  // dashboard; POST api/run-schedules runs those that are due. "Send now" runs the same render and sends at once
+  // (POST api/artifacts/{id}/send). Both need an account: the page never sees an address.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
   const OUTPUTS = { email: "Email", teams: "Teams", slack: "Slack", chat: "Google Chat", xlsx: "Excel", png: "PNG" };
   // The kind of destination of each output: a card to a webhook of its channel, the files to an email destination
   const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", chat: "chat", xlsx: "email", png: "email" };
-  const PASTED = "@webhook";  // a webhook address pasted in the dialog: Send now only
-  const PLACEHOLDERS = { slack: "https://hooks.slack.com/services/…", teams: "https://….environment.api.powerplatform.com/powerautomate/…", chat: "https://chat.googleapis.com/v1/spaces/…" };
   async function scheduleArtifact() {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }
+    if (!account.state.user) { account.need("send this dashboard", scheduleArtifact, { action: "schedule" }); return; }
     let current = null;
     let outputs = [];
+    let destinations = [];
     try {
-      const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/schedule`);
-      if (!response.ok) { chat.toast("This dashboard is not saved on the server"); return; }
-      ({ schedule: current, outputs = [] } = await response.json());
+      ({ schedule: current, outputs = [], destinations = [] } = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/schedule`));
     }
-    catch { chat.toast("The server could not be reached"); return; }
+    catch (error) { chat.toast(error.status === 404 ? "This dashboard is not saved on the server" : error.message); return; }
     if (!outputs.length) { chat.toast("This dashboard has no output to send (no output tag)"); return; }
-    const destinations = data.destinations || [];
     const chosen = Object.fromEntries((current?.deliveries || []).map((item) => [item.output, item.destination]));
     const row = (output) => {
-      const kind = DESTINATION_KIND[output];
-      const mine = destinations.filter((item) => item.kind === kind);
-      const card = kind !== "email";
-      // Email, Excel and PNG go to an email destination: none in this demo, the row is there, disabled
-      const disabled = !card && !mine.length;
+      const mine = destinations.filter((item) => item.kind === DESTINATION_KIND[output]);
       const options = [`<option value="">Don't send</option>`,
-        ...mine.map((item) => `<option value="${escapeHtml(item.name)}"${chosen[output] === item.name ? " selected" : ""}>${escapeHtml(item.name)}</option>`),
-        ...(card ? [`<option value="${PASTED}">A webhook address (Send now only)</option>`] : [])];
+        ...mine.map((item) => `<option value="${escapeHtml(item.id)}"${item.off ? " disabled" : ""}${chosen[output] === item.id && !item.off ? " selected" : ""}>${escapeHtml(item.name)}${item.off ? " (off)" : ""}</option>`)];
+      const off = mine.find((item) => item.off);
+      const hint = !mine.length ? `No ${DESTINATION_KIND[output] === "email" ? "email" : OUTPUTS[output]} destination yet: add a webhook in My destinations.`
+        : off ? off.off : "";
       return `<div class="pg-delivery" data-output="${output}">
-        <label class="pg-field">${OUTPUTS[output]}<select name="destination"${disabled ? " disabled" : ""}>${options.join("")}</select></label>
-        ${card ? `<input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${PLACEHOLDERS[output]}" aria-label="${OUTPUTS[output]} webhook address" hidden>` : ""}
-        ${disabled ? '<p class="pg-hint">Needs an email destination on the server (SMTP, Microsoft Graph): none in this demo.</p>' : ""}
+        <label class="pg-field">${OUTPUTS[output]}<select name="destination"${mine.some((item) => !item.off) ? "" : " disabled"}>${options.join("")}</select></label>
+        ${hint ? `<p class="pg-hint">${escapeHtml(hint)}</p>` : ""}
         <p class="pg-hint" data-status></p>
       </div>`;
     };
     const last = current?.last_run ? `<p class="pg-hint">Last run ${escapeHtml(current.last_run)}: ${Object.entries(current.last_status || {}).map(([output, status]) => `${escapeHtml(OUTPUTS[output] || output)} ${status.ok ? "✓" : "✕"} ${escapeHtml(status.message || "")}`).join(" · ")}</p>` : "";
     await openDialog(`<h2 id="pg-form-title">Schedule “${escapeHtml(artifact.title || "this dashboard")}”</h2>
-      <p>At each run the server renders the dashboard once with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends each output to its destination.</p>
+      <p>At each run the server renders the dashboard once with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends each output to one of your destinations.</p>
       <label class="pg-field">Frequency<select name="frequency">${Object.entries(FREQUENCIES).map(([value, label]) => `<option value="${value}"${(current?.frequency || "") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>
       ${outputs.map(row).join("")}
-      <p class="pg-hint">Destinations are named on the server (BIC_DESTINATIONS), their addresses kept there. A pasted webhook address goes to the server for Send now only: never stored, never logged.</p>
+      <p class="pg-hint">You send to yourself only: your sign-in address, and the webhooks of My destinations, kept encrypted on the server.</p>
       ${last}
-      <p class="pg-hint">A scheduler (Cloud Scheduler, cron) calls POST api/run-schedules with a shared token. Send now goes through the same render and send, at once.</p>
       <p class="pg-result" role="status" aria-live="polite"></p>
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-secondary" data-send-now>Send now</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
     (dialog, close) => {
@@ -339,21 +347,15 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
       const now = dialog.querySelector("[data-send-now]");
       const result = dialog.querySelector(".pg-result");
       let busy = false;
-      const deliveries = ({ pasted }) => rows.flatMap((one) => {
+      const deliveries = () => rows.flatMap((one) => {
         const destination = one.querySelector("select").value;
-        if (!destination || (destination === PASTED && !pasted)) { return []; }
-        const url = one.querySelector("input[name=url]");
-        return [{ output: one.dataset.output, destination, ...(destination === PASTED ? { url: url.value.trim() } : {}) }];
+        return destination ? [{ output: one.dataset.output, destination }] : [];
       });
       const sync = () => {
-        const pastedRows = rows.filter((one) => one.querySelector("select").value === PASTED);
-        rows.forEach((one) => { const url = one.querySelector("input[name=url]"); if (url) { url.hidden = !pastedRows.includes(one); } });
-        // A schedule keeps destinations of the server only: a pasted address is never kept
-        save.disabled = busy || (Boolean(frequency.value) && (pastedRows.length > 0 || !deliveries({ pasted: false }).length));
-        now.disabled = busy || !deliveries({ pasted: true }).length || pastedRows.some((one) => !one.querySelector("input[name=url]").value.trim());
+        save.disabled = busy || (Boolean(frequency.value) && !deliveries().length);
+        now.disabled = busy || !deliveries().length;
       };
       dialog.addEventListener("change", sync);
-      dialog.addEventListener("input", sync);
       sync();
       const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
       // What each output became, on its row: "✓ Sent to Slack", "✕ Slack refused the message: ..."
@@ -363,7 +365,7 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
         line.dataset.level = status ? (status.ok ? "ok" : "error") : "";
         line.textContent = status ? `${status.ok ? "✓" : "✕"} ${status.message || (status.ok ? "Sent" : "Not sent")}` : "";
       });
-      const sendNow = async () => {
+      now.addEventListener("click", async () => {
         if (now.disabled) { return; }
         busy = true;
         sync();
@@ -371,47 +373,86 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
         say("Rendering on the server, then sending…");
         let answer;
         try {
-          const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/send`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ deliveries: deliveries({ pasted: true }), profile: ui.profile, engine: ui.engine }),
+          answer = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/send`, {
+            method: "POST", body: JSON.stringify({ deliveries: deliveries(), profile: ui.profile, engine: ui.engine }),
           });
-          answer = response.ok ? await response.json() : { ok: false, message: `The server refused the send (HTTP ${response.status})` };
         }
-        catch {
-          answer = { ok: false, message: "The server could not be reached" };
+        catch (error) {
+          answer = { ok: false, message: error.message };
         }
         busy = false;
         sync();
         report(answer.outputs);
         const counts = Object.values(answer.outputs || {});
         say(answer.message ? `✕ ${answer.message}` : `${answer.ok ? "✓" : "✕"} ${counts.filter((one) => one.ok).length} of ${counts.length} sent`, answer.ok ? "ok" : "error");
-      };
-      now.addEventListener("click", sendNow);
-      dialog.querySelectorAll("input[name=url]").forEach((url) => url.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); sendNow(); } }));
+      });
       save.addEventListener("click", async () => {
         busy = true;
         sync();
-        const response = await fetch(`${api}/artifacts/${encodeURIComponent(artifact.id)}/schedule`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ frequency: frequency.value || null, deliveries: deliveries({ pasted: false }), profile: ui.profile, engine: ui.engine }),
-        }).catch(() => null);
-        busy = false;
-        sync();
-        if (!response?.ok) {
-          say(`✕ ${response ? (await response.json().catch(() => ({}))).detail || `HTTP ${response.status}` : "The server could not be reached"}`, "error");
-          return;
+        try {
+          const { schedule } = await account.request(`artifacts/${encodeURIComponent(artifact.id)}/schedule`, {
+            method: "POST", body: JSON.stringify({ frequency: frequency.value || null, deliveries: deliveries(), profile: ui.profile, engine: ui.engine }),
+          });
+          chat.toast(schedule ? `Scheduled: ${FREQUENCIES[schedule.frequency].toLowerCase()}, ${schedule.deliveries.map((item) => `${OUTPUTS[item.output]} to ${item.name}`).join(", ")}` : "No schedule");
+          close(schedule);
         }
-        const { schedule } = await response.json();
-        chat.toast(schedule ? `Scheduled: ${FREQUENCIES[schedule.frequency].toLowerCase()}, ${schedule.deliveries.map((item) => `${OUTPUTS[item.output]} to ${item.destination}`).join(", ")}` : "No schedule");
-        close(schedule);
+        catch (error) {
+          busy = false;
+          sync();
+          say(`✕ ${error.message}`, "error");
+        }
       });
     });
   }
   chat.panel.actions.querySelector("[data-copy]").insertAdjacentHTML("afterend",
-    `<button type="button" data-pg="schedule" title="Schedule: send this dashboard on a schedule" aria-label="Schedule">${icon("clock")}<span class="bic-long">Schedule</span></button>`);
+    `<button type="button" data-pg="schedule" title="Schedule or send this dashboard (needs an account)" aria-label="Schedule">${icon("clock")}<span class="bic-long">Schedule</span></button>`);
   chat.panel.actions.querySelector('[data-pg="schedule"]').addEventListener("click", scheduleArtifact);
+
+  // The account: signed in on demand (playground_account.js). Their conversations are kept on the server after each
+  // answer, and listed with the recorded ones
+  const account = createAccount({ data, api, openDialog, toast: (text) => chat.toast(text), onChange: accountChanged });
+  const fresh = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+  function keep(conversation) {
+    if (!account.state.user || !conversation.live) { return; }
+    if (!conversation.mine) { conversation.id = fresh(); conversation.mine = true; renderNav(); }  // its own address on the server
+    account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, {
+      method: "PUT", body: JSON.stringify({ title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine }),
+    }).catch((error) => chat.toast(error.message));
+  }
+  let listed = false;
+  async function accountChanged(state, pending) {
+    renderSignIn();
+    if (state.user && !listed) {
+      listed = true;
+      const { conversations: kept = [] } = await account.request("me/conversations").catch(() => ({}));
+      for (const summary of kept.reverse()) {
+        if (conversations.some((item) => item.id === summary.id)) { continue; }
+        conversations.unshift({ id: summary.id, title: summary.title, live: true, mine: true, stub: true, messages: [], history: [] });
+      }
+      renderNav();
+    }
+    if (!state.user && listed) {
+      listed = false;
+      for (let index = conversations.length - 1; index >= 0; index -= 1) { if (conversations[index].mine) { conversations.splice(index, 1); } }
+      if (chat.conversation.mine) { openConversation(conversations.find((item) => !item.live) || conversations[0]); }
+      renderNav();
+    }
+    if (pending?.action === "ask" && pending.question) {
+      const input = chat.composer.querySelector("textarea");
+      input.value = pending.question;
+      input.dispatchEvent(new Event("input"));
+    }
+  }
+  function renderSignIn() {
+    if (!account.configured) { slot("signin").innerHTML = ""; return; }
+    const me = account.state.me;
+    slot("signin").innerHTML = account.state.user
+      ? `<div class="pg-label" title="${escapeHtml(me?.email || "")}">Signed in${me?.email ? ` as ${escapeHtml(me.email)}` : ""}</div>
+        <button class="pg-nav-item" data-action="destinations">${icon("send")}My destinations</button>
+        ${me?.admin ? `<button class="pg-nav-item" data-action="admin">${icon("book")}Admin</button>` : ""}
+        <button class="pg-nav-item" data-action="sign-out">${icon("user")}Sign out</button>`
+      : `<button class="pg-nav-item" data-action="sign-in">${icon("user")}Sign in</button>`;
+  }
 
   function renderNav() {
     slot("recents").innerHTML = conversations.map((conversation) =>
@@ -447,7 +488,17 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
     slot("account").setAttribute("aria-expanded", String(open));
   }
 
+  async function openKept(conversation) {
+    try {
+      const full = await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`);
+      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, engine: full.engine, stub: false });
+    }
+    catch (error) { chat.toast(error.message); return; }
+    openConversation(conversation);
+  }
+
   function openConversation(conversation) {
+    if (conversation.stub) { openKept(conversation); return; }
     // A conversation written for Cube or the exploration is shown with that engine
     ui.engine = engineOf(conversation) || ui.engine;
     chat.open(conversation);
@@ -474,6 +525,10 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
 
   const actions = {
     "new-chat": newChat,
+    "sign-in": () => account.need("ask the model and send dashboards"),
+    "sign-out": () => account.signOut(),
+    destinations: async () => { await account.refresh(); openDestinations(account, openDialog); },
+    admin: () => openAdmin(account, openDialog, (text) => chat.toast(text)),
     "how-it-works": () => { slot("how").hidden = false; },
     "close-modal": (target, event) => {
       if (target !== slot("modal") && target !== slot("how") || event.target === target) { slot("modal").hidden = true; slot("how").hidden = true; }  // not a click inside the dialog
@@ -535,11 +590,15 @@ function create(root, data, { api = "api", loadArtifact, loadReference }) {
   document.addEventListener("keydown", onKey);
 
   openConversation(opened);
+  renderSignIn();
+  account.start();
 
   // A dashboard opened by its address (save_artifact gives ?artifact=...): shown in the panel, on its own
   const address = new URLSearchParams(window.location.search);
-  if (address.get("artifact") && loadArtifact) {
-    loadArtifact(address.get("artifact"), address.get("version")).then((saved) => {
+  if (address.get("artifact")) {
+    // Once the account is known: a dashboard of the user is found with their token, a recorded one without
+    const version = address.get("version");
+    account.ready.then(() => account.request(`artifacts/${encodeURIComponent(address.get("artifact"))}${version ? `?version=${encodeURIComponent(version)}` : ""}`)).then((saved) => {
       const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
       const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions}.` };
       const conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
@@ -565,10 +624,5 @@ export async function startHttp(root, { api = "api" } = {}) {
     if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
     return (await response.json()).reference;
   };
-  const loadArtifact = async (id, version) => {
-    const response = await fetch(`${api}/artifacts/${encodeURIComponent(id)}${version ? `?version=${encodeURIComponent(version)}` : ""}`);
-    if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
-    return response.json();
-  };
-  return create(root, { ...await config.json(), last_batch: null }, { api, loadArtifact, loadReference });
+  return create(root, { ...await config.json(), last_batch: null }, { api, loadReference });
 }

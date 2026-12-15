@@ -1,9 +1,10 @@
 """Who is looking, and what they may see: the rights of the viewer, applied by the engines to every query
 (row-level security, `{dimension: [allowed values]}`; None: every row).
 
-THE DEMO HAS NO SIGN-IN. The playground page names a viewer profile in each request (its account menu): an unknown or
-missing profile sees nothing. The MCP endpoint and the page of a saved artifact have no authentication: everyone
-sees every row of the sample orders.
+The rights of the demo do not depend on the sign-in: the playground page names a viewer profile in each request (its
+account menu), signed in or not, and an unknown or missing profile sees nothing. Signing in (auth.py) unlocks the
+model and the sends; the addresses of settings.yaml (`admins`) also see the Admin view. The MCP endpoint and the page
+of a saved artifact have no authentication: everyone sees every row of the sample orders.
 
 In production, write a class with the same three methods that reads the signed-in user: from the session cookie
 or a header of the request (the playground, the page of an artifact), from the OAuth token of the MCP session
@@ -12,39 +13,49 @@ or a header of the request (the playground, the page of an artifact), from the O
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any
 
+import yaml
 from bi_components.mcp import token_author
 
 NO_ACCESS = {"country": []}  # an empty list of allowed values means "access denied", never "no restriction"
 
-# The viewers of the playground. With Cube, the rules are Cube's: each profile has a token carrying its countries,
-# which Cube adds to every query (queryRewrite in docs/examples/cube/cube.js). These tokens are public, signed with
-# the public secret of the example (dev-secret-for-the-example), and only because the data is the public sample
-# orders: the first two are the tokens of docs/examples/cube.md. With your data, your backend signs a short token
-# for the signed-in viewer.
-PROFILES = {
-    "global_hq": {
-        "name": "Global HQ", "initials": "HQ", "description": "Sees every country", "row_level_filters": {},
-        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM",
-    },
-    "western_europe": {
-        "name": "Western Europe", "initials": "WE", "description": "France, Germany and Spain only", "row_level_filters": {"country": ["France", "Germany", "Spain"]},
-        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ",
-    },
-    "unprovisioned": {
-        "name": "Unprovisioned", "initials": "?", "description": "No country granted: refused everywhere", "row_level_filters": {"country": []},
-        "cube_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoidW5wcm92aXNpb25lZCIsImNvdW50cmllcyI6W10sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.fLlEODFMkuaN1c6M1AmDCof_sWerJ6IGp4yfwTUXDMI",
-    },
-}
+SETTINGS_FILE = Path(__file__).with_name("settings.yaml")
+
+
+def load_settings(path: Path = SETTINGS_FILE, environ: Any = os.environ) -> dict:
+    """settings.yaml: the configuration as code (admins, quotas, prices, profiles), the limits of the
+    environment over those of the file."""
+    settings = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    quotas = dict(settings.get("quotas") or {})
+    for name, variable, kind in (("questions_per_day", "BIC_QUESTIONS_PER_DAY", int), ("sends_per_day", "BIC_SENDS_PER_DAY", int),
+                                 ("daily_spend_usd", "BIC_DAILY_SPEND_USD", float)):
+        if (environ.get(variable) or "").strip():
+            quotas[name] = kind(environ[variable])
+    settings["quotas"] = quotas
+    settings["admins"] = [str(address).strip().lower() for address in settings.get("admins") or []]
+    return settings
+
+
+SETTINGS = load_settings()
+# The viewers of the playground (settings.yaml, `profiles`)
+PROFILES = SETTINGS["profiles"]
 
 
 class DemoIdentity:
     """The viewers of the demo: profiles chosen by the page, and no authentication on the MCP side."""
 
-    def __init__(self, profiles: dict[str, dict] = PROFILES, session_rights: dict | None = None):
+    def __init__(self, profiles: dict[str, dict] = PROFILES, session_rights: dict | None = None, admins: list[str] | None = None):
         self.profiles = profiles
         self._session_rights = session_rights   # the rights of an MCP session and of the page of an artifact
+        self.admins = set(SETTINGS["admins"] if admins is None else admins)
+
+    def is_admin(self, user: Any) -> bool:
+        """A signed-in user whose verified address is in `admins` of settings.yaml: they see the Admin view."""
+        email = getattr(user, "verified_email", None)
+        return bool(email) and email.lower() in self.admins
 
     def rights(self, profile: Any) -> dict:
         """The rights of the viewer of the playground page, named by the request. Unknown or missing: nothing."""

@@ -138,3 +138,19 @@
 .pg-form .pg-hint:empty { display: none; }
 .pg-form .pg-hint[data-level="ok"] { color: #107c10; }
 .pg-form .pg-hint[data-level="error"] { color: #b42318; }
+/* The account: sign-in on demand, My destinations, the Admin view (playground_account.js) */
+.pg-form input[type="email"], .pg-form input:not([type]) { box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; font-size: 14px; }
+.pg-sign-in { display: grid; gap: 8px; margin: 4px 0 14px; }
+.pg-sign-in .pg-field { margin: 8px 0 0; }
+.pg-destinations { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.pg-destinations:empty { display: none; }
+.pg-destination { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.pg-destination span { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 14px; }
+.pg-destination small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-destination button { height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 13px; }
+.pg-dialog.pg-wide { width: min(56rem, 100%); }
+.pg-dialog h3 { margin: 16px 0 8px; font-size: 14px; }
+.pg-admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pg-admin-table th, .pg-admin-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pg-signed { display: flex; gap: 6px; padding: 0 8px 6px; }
+.pg-signed button { flex: 1; }

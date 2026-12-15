@@ -1,0 +1,48 @@
+# The configuration of the playground, as code: no admin interface. Change it in a pull request; the server reads it
+# when it starts. Secrets are never here: they come from the environment (README.md, « Environment variables »).
+
+# The sign-in addresses (verified) that see the Admin view: the sends and the questions to the model. Read only.
+admins: []
+
+# The limits of a signed-in user, and of everyone. The environment wins: BIC_QUESTIONS_PER_DAY, BIC_SENDS_PER_DAY,
+# BIC_DAILY_SPEND_USD. 0: no limit.
+quotas:
+  questions_per_day: 20       # per user, to the model
+  sends_per_day: 20           # per user, Send now and the tests of a destination (the schedules are not counted)
+  daily_spend_usd: 5          # for everyone, what the model may cost in a day
+  destinations_per_user: 10
+  schedules_per_user: 10
+
+# What a call of the model costs, when its function does not say (`usage` of its reply, usage.py).
+prices:
+  cost_per_call: 0.02
+  usd_per_million_input_tokens: null
+  usd_per_million_output_tokens: null
+
+# The viewers of the playground and their rights (identity.py): the account menu offers them, signed in or not.
+# `row_level_filters`, {dimension: [allowed values]}, is applied by the engines to every query; an empty list means
+# « access denied ». With Cube, the rules are Cube's: each profile has a token carrying its countries, which Cube adds
+# to every query (queryRewrite in docs/examples/cube/cube.js). These tokens are public, signed with the public secret
+# of the example (dev-secret-for-the-example), and only because the data is the public sample orders: the first two
+# are the tokens of docs/examples/cube.md. With your data, your backend signs a short token for the signed-in viewer.
+profiles:
+  global_hq:
+    name: Global HQ
+    initials: "HQ"
+    description: Sees every country
+    row_level_filters: {}
+    cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM
+  western_europe:
+    name: Western Europe
+    initials: "WE"
+    description: France, Germany and Spain only
+    row_level_filters:
+      country: [France, Germany, Spain]
+    cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ
+  unprovisioned:
+    name: Unprovisioned
+    initials: "?"
+    description: "No country granted: refused everywhere"
+    row_level_filters:
+      country: []
+    cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoidW5wcm92aXNpb25lZCIsImNvdW50cmllcyI6W10sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.fLlEODFMkuaN1c6M1AmDCof_sWerJ6IGp4yfwTUXDMI

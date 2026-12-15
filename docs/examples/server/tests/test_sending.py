@@ -1,6 +1,7 @@
-"""Tests of sending.py and its routes: the schedules of the artifacts, POST /api/run-schedules and "Send now" of the
-Schedule dialog (POST /api/artifacts/{id}/send), which goes through the same render and send. No network: the HTTP
-post to a webhook is a fake opener, or a fake `send`.
+"""Tests of sending.py and its routes: the schedules of a user, POST /api/run-schedules, and "Send now" of the
+Schedule dialog (POST /api/artifacts/{id}/send), which goes through the same render and send. A user sends only to
+themselves: their verified address, and the webhooks of « My destinations ». No network: the tokens are checked by a
+fake verifier, the HTTP post to a webhook is a fake opener, or `send` is a fake.
 
     python -m pytest docs/examples/server/tests/test_sending.py
 """
@@ -23,20 +24,34 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 from bi_components import FileSystemArtifactStore  # noqa: E402
+from bi_components.channels import CardOutput, webhook  # noqa: E402
+from cryptography.fernet import Fernet  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import server  # noqa: E402
 import sending  # noqa: E402
-from sending import PASTED, Destinations, SendError, check_deliveries, check_webhook, deliver, is_due, outputs_of, post_webhook, run_schedules, set_schedule, webhook_kind  # noqa: E402
+from accounts import Spaces, Vault  # noqa: E402
+from auth import Auth  # noqa: E402
+from sending import Destination, SendError, UserDestinations, check_deliveries, deliver, destinations_of, email_sender, is_due, outputs_of, run_schedules, set_schedule  # noqa: E402
+from usage import Usage  # noqa: E402
 
 # Made-up addresses of the shape each channel gives: no real secret
 SLACK = "https://hooks.slack.com/services/TFAKE/BFAKE/notarealtoken"
 TEAMS = "https://prod-00.westeurope.logic.azure.com:443/workflows/fake/triggers/manual/paths/invoke?api-version=2016-06-01&sig=notarealsig"
-CHAT = "https://chat.googleapis.com/v1/spaces/FAKE/messages?key=notarealkey&token=notarealtoken"
 CARD = {"text": "Sales", "blocks": [{"type": "header", "text": {"type": "plain_text", "text": "Sales"}}]}
 TEAMS_CARD = {"type": "message", "attachments": []}
 SEED = HERE.parent / "data" / "artifacts"
 WITH_SLACK = "14dbc8054426ffeb"   # a recorded artifact with a Slack output
+ANA = {"Authorization": "Bearer ok:ana-uid:ana@example.com"}
+BOB = {"Authorization": "Bearer ok:bob-uid:bob@example.com"}
+
+
+def fake_verify(token: str) -> dict:
+    """The claims of a token of the tests: "ok:" then the uid, ":", the address, and ":unverified" or nothing."""
+    kind, uid, email, *rest = token.split(":")
+    if kind != "ok":
+        raise ValueError("forged")
+    return {"sub": uid, "email": email, "email_verified": not rest, "firebase": {"sign_in_provider": "google.com"}}
 
 
 class FakeResponse(io.BytesIO):
@@ -52,34 +67,41 @@ class FakeResponse(io.BytesIO):
 
 
 class FakeOpener:
-    """What the server posts, and the answer of the webhook: (status, body), or an exception."""
+    """What the server posts, and the answer of the webhook: (status, body)."""
 
     def __init__(self, answer=(200, "ok")):
         self.answer = answer
         self.requests = []
 
     def open(self, request, timeout=None):
-        self.requests.append({"url": request.full_url, "body": json.loads(request.data), "timeout": timeout, "headers": dict(request.header_items())})
-        if isinstance(self.answer, Exception):
-            raise self.answer
+        self.requests.append({"url": request.full_url, "body": json.loads(request.data), "timeout": timeout})
         status, body = self.answer
         if status >= 400:
             raise urllib.error.HTTPError(request.full_url, status, "refused", {}, io.BytesIO(body.encode()))
         return FakeResponse(status, body)
 
 
-class Card:
-    def __init__(self, payload):
-        self.payload = payload
-
-
 class FakeResult:
     """What render_with_engine gives, for the outputs a test needs: a card per channel, by its name."""
 
     def __init__(self, **cards):
-        self.outputs = {kind: Card(payload) for kind, payload in cards.items()}
+        self.outputs = {kind: CardOutput(name=kind, kind=kind, card={}, payload=payload, size=0) for kind, payload in cards.items()}
         for kind in ("email", "teams", "slack", "chat"):
             setattr(self, kind, self.outputs.get(kind))
+
+
+class FakeChannel:
+    def __init__(self, name, kind, url):
+        self.name, self.kind, self.url = name, kind, url
+
+
+def fake_destinations():
+    return UserDestinations([
+        Destination("email", "My email", "email", lambda: FakeChannel("My email", "email", "ana@example.com")),
+        Destination("d-sales", "Sales", "slack", lambda: FakeChannel("Sales", "slack", SLACK)),
+        Destination("d-ops", "Ops", "teams", lambda: FakeChannel("Ops", "teams", TEAMS)),
+        Destination("d-off", "Off", "chat", None, "Email is off"),
+    ])
 
 
 def has_renderer() -> bool:
@@ -92,67 +114,6 @@ def has_renderer() -> bool:
         return False
 
 
-class WebhookTest(unittest.TestCase):
-    def test_the_hosts_of_each_channel_and_nothing_else(self):
-        self.assertEqual(check_webhook("slack", f"  {SLACK} "), SLACK)
-        self.assertEqual(check_webhook("teams", TEAMS), TEAMS)
-        self.assertEqual(check_webhook("chat", CHAT), CHAT)
-        refused = [
-            ("slack", SLACK.replace("https:", "http:")), ("slack", SLACK.replace("hooks.slack.com", "hooks.slack.com.evil.example")),
-            ("slack", SLACK.replace("https://", "https://hooks.slack.com@evil.example/")), ("slack", SLACK.replace("hooks.slack.com", "hooks.slack.com:8443")),
-            ("slack", f"{SLACK}#x"), ("slack", CHAT), ("teams", SLACK), ("teams", "https://logic.azure.com.evil.example/workflows/x"),
-            ("chat", "https://chat.googleapis.com.evil.example/v1/spaces/x/messages"), ("email", SLACK), ("slack", None), ("slack", f"{SLACK} x"),
-        ]
-        for kind, url in refused:
-            with self.assertRaises(SendError, msg=f"{kind} {url}") as caught:
-                check_webhook(kind, url)
-            self.assertNotIn("notarealtoken", str(caught.exception))
-
-    def test_a_post_with_a_timeout_and_the_channels_words(self):
-        opener = FakeOpener((200, "ok"))
-        self.assertEqual(post_webhook("slack", SLACK, CARD, opener=opener), {"ok": True, "message": "Sent to Slack"})
-        self.assertEqual(opener.requests[0]["body"], CARD)
-        self.assertEqual(opener.requests[0]["timeout"], sending.TIMEOUT)
-        self.assertEqual(post_webhook("teams", TEAMS, {"type": "message"}, opener=FakeOpener((202, ""))), {"ok": True, "message": "Accepted by Teams"})
-        self.assertEqual(post_webhook("slack", SLACK, CARD, opener=FakeOpener((400, "invalid_blocks"))),
-                         {"ok": False, "message": "Slack refused the message: invalid_blocks (HTTP 400)"})
-        self.assertEqual(post_webhook("chat", CHAT, {"text": "x"}, opener=FakeOpener((400, '{"error": {"code": 400, "message": "API key not valid."}}'))),
-                         {"ok": False, "message": "Google Chat refused the message: API key not valid. (HTTP 400)"})
-        # A redirect is not followed: refused as it is
-        self.assertFalse(post_webhook("slack", SLACK, CARD, opener=FakeOpener((302, "")))["ok"])
-        self.assertEqual(post_webhook("slack", SLACK, CARD, opener=FakeOpener(TimeoutError()))["message"], "No answer from Slack in 10 s")
-        self.assertEqual(post_webhook("slack", SLACK, CARD, opener=FakeOpener(urllib.error.URLError("refused")))["message"], "Could not reach Slack")
-        # An answer that echoes the address does not give it back
-        echoed = post_webhook("slack", SLACK, CARD, opener=FakeOpener((404, f"no such hook {SLACK}")))
-        self.assertNotIn("notarealtoken", echoed["message"])
-        self.assertEqual(post_webhook("slack", SLACK, {"text": "x" * 110_000}, opener=FakeOpener()), {"ok": False, "message": "The card is over 100 KB"})
-
-    def test_the_channel_of_a_pasted_address(self):
-        self.assertEqual([webhook_kind(url) for url in (SLACK, TEAMS, CHAT)], ["slack", "teams", "chat"])
-        for url in ("https://evil.example/services/TFAKE/BFAKE/notarealtoken", "http://hooks.slack.com/services/notarealtoken", None):
-            with self.assertRaises(SendError) as caught:
-                webhook_kind(url)
-            self.assertNotIn("notarealtoken", str(caught.exception))
-
-    def test_destinations_keep_their_address(self):
-        destinations = Destinations({"sales": {"kind": "slack", "url": SLACK}, "ops": {"kind": "teams", "url": TEAMS}, "team": {"kind": "email", "to": "team@example.com"}})
-        self.assertEqual(destinations.public(), [{"name": "sales", "kind": "slack", "channel": "Slack"}, {"name": "ops", "kind": "teams", "channel": "Teams"},
-                                                 {"name": "team", "kind": "email", "channel": "Email"}])
-        self.assertNotIn("notarealtoken", json.dumps(destinations.public()))
-        self.assertNotIn("team@example.com", json.dumps(destinations.public()))
-        with mock.patch.dict(os.environ, {"BIC_DESTINATIONS": json.dumps({"sales": {"kind": "slack", "url": SLACK}})}):
-            self.assertEqual(Destinations().get("sales").url, SLACK)
-        with self.assertRaises(SendError):
-            Destinations({"bad": {"kind": "slack", "url": "https://evil.example/hook"}})
-        with self.assertRaises(SendError):
-            Destinations({"bad": {"kind": "email"}})
-        with self.assertRaises(SendError):
-            destinations.get("nobody")
-
-
-DESTINATIONS = Destinations({"sales": {"kind": "slack", "url": SLACK}, "ops": {"kind": "teams", "url": TEAMS}, "team": {"kind": "email", "to": "team@example.com"}})
-
-
 class DeliverTest(unittest.TestCase):
     """deliver: one render per run, then each output to its destination; one failure does not stop the others."""
 
@@ -162,19 +123,16 @@ class DeliverTest(unittest.TestCase):
         self.assertEqual(outputs_of("<h1>None</h1>"), [])
 
     def test_deliveries_are_checked(self):
+        mine = fake_destinations()
         self.assertEqual([(output, target.name) for output, target in check_deliveries(
-            [{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}, {"output": "xlsx", "destination": "team"}], DESTINATIONS)],
-            [("slack", "sales"), ("teams", "ops"), ("xlsx", "team")])
-        for deliveries in ([], None, [{"output": "slack", "destination": "ops"}], [{"output": "sms", "destination": "sales"}],
-                           [{"output": "slack", "destination": "sales"}, {"output": "slack", "destination": "sales"}],
-                           [{"output": "slack", "destination": "nobody"}], [{"output": "slack", "destination": PASTED, "url": SLACK}]):
+            [{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}, {"output": "xlsx", "destination": "email"}], mine)],
+            [("slack", "Sales"), ("teams", "Ops"), ("xlsx", "My email")])
+        for deliveries in ([], None, [{"output": "slack", "destination": "d-ops"}], [{"output": "sms", "destination": "d-sales"}],
+                           [{"output": "slack", "destination": "d-sales"}, {"output": "slack", "destination": "d-sales"}],
+                           [{"output": "slack", "destination": "nobody"}], [{"output": "chat", "destination": "d-off"}],
+                           [{"output": "slack", "destination": "d-sales"}, {"output": "teams", "url": TEAMS}]):
             with self.assertRaises(SendError, msg=deliveries):
-                check_deliveries(deliveries, DESTINATIONS)
-        # A pasted address: Send now only, of the channel of its output
-        [(output, target)] = check_deliveries([{"output": "slack", "destination": PASTED, "url": SLACK}], DESTINATIONS, pasted=True)
-        self.assertEqual((output, target.kind, target.url), ("slack", "slack", SLACK))
-        with self.assertRaises(SendError):
-            check_deliveries([{"output": "teams", "destination": PASTED, "url": SLACK}], DESTINATIONS, pasted=True)
+                check_deliveries(deliveries, mine)
 
     def test_several_outputs_one_render_a_missing_output_and_a_partial_failure(self):
         renders = []
@@ -189,55 +147,78 @@ class DeliverTest(unittest.TestCase):
             if output == "teams":
                 raise RuntimeError("Teams is down")
             return {"ok": True, "message": f"Sent to {target.name}"}
-        deliveries = check_deliveries([{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"},
-                                       {"output": "xlsx", "destination": "team"}], DESTINATIONS)
-        status = deliver("<h1>x</h1>", {"profile": "global_hq"}, deliveries, render=render, send=send)
+        logged = []
+        deliveries = check_deliveries([{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"},
+                                       {"output": "xlsx", "destination": "email"}], fake_destinations())
+        status = deliver("<h1>x</h1>", {"profile": "global_hq"}, deliveries, render=render, send=send,
+                         log=lambda output, target, one: logged.append((output, target.name, one["ok"])))
         self.assertEqual(renders, [("<h1>x</h1>", {"profile": "global_hq"})])  # once for every output
-        self.assertEqual(status, {"slack": {"ok": True, "message": "Sent to sales"}, "teams": {"ok": False, "message": "Teams is down"},
+        self.assertEqual(status, {"slack": {"ok": True, "message": "Sent to Sales"}, "teams": {"ok": False, "message": "Could not send (RuntimeError)"},
                                   "xlsx": {"ok": False, "message": "This dashboard has no Excel output"}})
-        self.assertEqual(sent, [("sales", "slack", CARD), ("ops", "teams", TEAMS_CARD)])
+        self.assertEqual(sent, [("Sales", "slack", CARD), ("Ops", "teams", TEAMS_CARD)])
+        self.assertEqual(logged, [("slack", "Sales", True), ("teams", "Ops", False), ("xlsx", "My email", False)])
 
     def test_a_render_that_fails_fails_each_output_and_sends_nothing(self):
         def render(html, schedule):
             raise ValueError("The engine refused a query")
         send = mock.Mock()
-        deliveries = check_deliveries([{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}], DESTINATIONS)
+        deliveries = check_deliveries([{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}], fake_destinations())
         self.assertEqual(deliver("<h1>x</h1>", {}, deliveries, render=render, send=send),
                          {"slack": {"ok": False, "message": "The engine refused a query"}, "teams": {"ok": False, "message": "The engine refused a query"}})
         send.assert_not_called()
 
-    def test_the_default_send_posts_a_card_and_has_no_email_sender(self):
-        opener = FakeOpener((200, "ok"))
-        with mock.patch.object(sending, "OPENER", opener):
-            self.assertEqual(sending.send_to(DESTINATIONS.get("sales"), "slack", Card(CARD)), {"ok": True, "message": "Sent to Slack"})
+    def test_the_email_of_the_user_and_their_webhooks(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        spaces = Spaces(Path(folder.name), Vault(Fernet.generate_key()))
+        space = spaces.by_key("0" * 32)
+        added = space.add_destination("Sales", "slack", SLACK)
+        self.assertIsNone(email_sender({}))
+        self.assertIsNone(email_sender({"SENDGRID_API_KEY": "SG.fake"}))
+        make = email_sender({"SENDGRID_API_KEY": "SG.fake", "SENDGRID_FROM": "reports@example.com"})
+        mine = destinations_of(space, "ana@example.com", make)
+        self.assertEqual([(item.id, item.name, item.kind) for item in mine.entries.values()], [("email", "My email", "email"), (added["id"], "Sales", "slack")])
+        self.assertEqual(type(mine.get("email").channel()).__name__, "SendGridEmail")
+        self.assertEqual(type(mine.get(added["id"]).channel()).__name__, "SlackWebhook")
+        # No SendGrid on the server: « My email » is there, off
+        with self.assertRaisesRegex(SendError, "Email is off"):
+            destinations_of(space, "ana@example.com", None).get("email")
+        # An unverified address: no « My email »
+        self.assertNotIn("email", destinations_of(space, None, make).entries)
+
+    def test_the_default_send_posts_a_card_and_never_says_the_address(self):
+        opener = FakeOpener((403, "invalid_token"))
+        target = Destination("d-sales", "Sales", "slack", lambda: webhook("slack", SLACK, name="Sales"))
+        with mock.patch("bi_components.channels._opener", return_value=opener):
+            answer = sending.send_to(target, "slack", CardOutput(name="slack", kind="slack", card={}, payload=CARD, size=0))
+        self.assertEqual(answer, {"ok": False, "message": "Slack refused the message: invalid_token (HTTP 403)"})
         self.assertEqual([(request["url"], request["body"]) for request in opener.requests], [(SLACK, CARD)])
-        self.assertFalse(sending.send_to(DESTINATIONS.get("team"), "email", object())["ok"])
 
 
 class ScheduleTest(unittest.TestCase):
-    """A schedule in the metadata of an artifact; run_schedules renders those that are due and sends their outputs."""
+    """A schedule in the metadata of an artifact of a user; run_schedules renders those that are due and sends them."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.store = FileSystemArtifactStore(folder.name)
+        self.spaces = Spaces(Path(folder.name), Vault(Fernet.generate_key()))
+        self.space = self.spaces.by_key("a" * 32)
+        self.store = self.space.artifacts
         self.saved = self.store.save("<h1>Sales</h1>", title="Sales")
 
     def test_kept_in_the_metadata(self):
-        deliveries = [{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}]
-        schedule = set_schedule(self.store, self.saved.id, frequency="weekly", deliveries=deliveries, destinations=DESTINATIONS, profile="global_hq", engine="measures")
-        self.assertEqual(schedule, {"frequency": "weekly", "profile": "global_hq", "engine": "measures", "deliveries": deliveries})
+        deliveries = [{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}]
+        schedule = set_schedule(self.store, self.saved.id, frequency="weekly", deliveries=deliveries, destinations=fake_destinations(), profile="global_hq", engine="measures")
+        self.assertEqual(schedule, {"frequency": "weekly", "profile": "global_hq", "engine": "measures", "deliveries": [
+            {"output": "slack", "destination": "d-sales", "name": "Sales"}, {"output": "teams", "destination": "d-ops", "name": "Ops"}]})
         self.assertEqual(self.store.list()[0].metadata["schedule"], schedule)
         with self.assertRaises(SendError):
-            set_schedule(self.store, self.saved.id, frequency="hourly", deliveries=deliveries, destinations=DESTINATIONS)
+            set_schedule(self.store, self.saved.id, frequency="hourly", deliveries=deliveries, destinations=fake_destinations())
         with self.assertRaises(SendError):
-            set_schedule(self.store, self.saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": "nobody"}], destinations=DESTINATIONS)
-        # A pasted address is never kept
-        with self.assertRaises(SendError):
-            set_schedule(self.store, self.saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": PASTED, "url": SLACK}], destinations=DESTINATIONS)
+            set_schedule(self.store, self.saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": "nobody"}], destinations=fake_destinations())
         self.assertNotIn("notarealtoken", json.dumps(self.store.get(self.saved.id).metadata))
-        self.assertIsNone(set_schedule(self.store, self.saved.id, frequency=None, deliveries=None, destinations=DESTINATIONS))
-        self.assertNotIn("schedule", self.store.get(self.saved.id).metadata)
+        self.assertIsNone(set_schedule(self.store, self.saved.id, frequency=None, deliveries=None, destinations=fake_destinations()))
+        self.assertFalse(self.store.get(self.saved.id).metadata.get("schedule"))
 
     def test_due(self):
         now = datetime.datetime(2026, 12, 14, 8, 0, tzinfo=datetime.timezone.utc)
@@ -247,14 +228,14 @@ class ScheduleTest(unittest.TestCase):
         self.assertFalse(is_due({"frequency": "weekly", "last_run": "2026-12-10T08:00:00Z"}, now))
         self.assertTrue(is_due({"frequency": "monthly", "last_run": "2026-11-14T08:00:00Z"}, now))
 
-    def test_runs_what_is_due_and_writes_it_back_per_output(self):
-        set_schedule(self.store, self.saved.id, frequency="daily", destinations=DESTINATIONS,
-                     deliveries=[{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}])
-        other = self.store.save("<h1>Costs</h1>", title="Costs")
-        set_schedule(self.store, other.id, frequency="daily", deliveries=[{"output": "slack", "destination": "sales"}], destinations=DESTINATIONS)
+    def test_runs_what_is_due_of_every_user_and_writes_it_back_per_output(self):
+        set_schedule(self.store, self.saved.id, frequency="daily", destinations=fake_destinations(),
+                     deliveries=[{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}])
+        other_space = self.spaces.by_key("b" * 32)
+        other = other_space.artifacts.save("<h1>Costs</h1>", title="Costs")
+        set_schedule(other_space.artifacts, other.id, frequency="daily", deliveries=[{"output": "slack", "destination": "d-sales"}], destinations=fake_destinations())
         self.store.save("<h1>Unscheduled</h1>", title="Unscheduled")
-        sent = []
-        rendered = []
+        sent, rendered, logged = [], [], []
         now = datetime.datetime(2026, 12, 14, 8, 0, tzinfo=datetime.timezone.utc)
 
         def render(html, schedule):
@@ -263,49 +244,83 @@ class ScheduleTest(unittest.TestCase):
                 raise ValueError("No engine for this dashboard")
             return FakeResult(slack=CARD)
 
-        runs = run_schedules(self.store, render=render, destinations=DESTINATIONS, now=now,
-                             send=lambda target, output, card: sent.append((target.kind, target.url, card.payload)) or {"ok": True, "message": f"Sent to {target.name}"})
+        def send(target, output, card):
+            sent.append((target.channel().url, card.payload))
+            return {"ok": True, "message": f"Sent to {target.name}"}
+
+        runs = run_schedules(self.spaces, render=render, destinations=lambda space: fake_destinations(), now=now, send=send,
+                             log=lambda space, saved, output, target, status: logged.append((space.root.name[0], saved.title, output, status["ok"])))
         self.assertEqual(sorted(rendered), ["<h1>Costs</h1>", "<h1>Sales</h1>"])  # once each
-        self.assertEqual(sent, [("slack", SLACK, CARD)])
+        self.assertEqual(sent, [(SLACK, CARD)])
         self.assertEqual(sorted((run["id"], run["ok"]) for run in runs), sorted([(self.saved.id, False), (other.id, False)]))
         self.assertNotIn("notarealtoken", json.dumps(runs))
         schedule = self.store.get(self.saved.id).metadata["schedule"]
         self.assertEqual(schedule["last_run"], "2026-12-14T08:00:00Z")
-        self.assertEqual(schedule["last_status"], {"slack": {"ok": True, "message": "Sent to sales"}, "teams": {"ok": False, "message": "This dashboard has no Teams output"}})
-        self.assertEqual(self.store.get(other.id).metadata["schedule"]["last_status"], {"slack": {"ok": False, "message": "No engine for this dashboard"}})
+        self.assertEqual(schedule["last_status"], {"slack": {"ok": True, "message": "Sent to Sales"}, "teams": {"ok": False, "message": "This dashboard has no Teams output"}})
+        self.assertEqual(other_space.artifacts.get(other.id).metadata["schedule"]["last_status"], {"slack": {"ok": False, "message": "No engine for this dashboard"}})
+        self.assertEqual(sorted(logged), [("a", "Sales", "slack", True), ("a", "Sales", "teams", False), ("b", "Costs", "slack", False)])
         # Run again the same day: nothing is due
-        self.assertEqual(run_schedules(self.store, render=render, destinations=DESTINATIONS, now=now, send=lambda *args: {"ok": True}), [])
+        self.assertEqual(run_schedules(self.spaces, render=render, destinations=lambda space: fake_destinations(), now=now, send=send), [])
 
 
 class RouteTest(unittest.TestCase):
-    """The routes, on the server's playground, with its seeded artifacts in a store of the test."""
+    """The routes, on the server's playground with sign-in (a fake verifier), the recorded artifacts in a store of the
+    test, the users' spaces and the logs in a folder of the test."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        store = FileSystemArtifactStore(folder.name)
+        root = Path(folder.name)
+        store = FileSystemArtifactStore(root / "shared")
         store.save(json.loads((SEED / WITH_SLACK / "1.json").read_text())["html"], title="With Slack", artifact_id=WITH_SLACK)
         self.store = store
+        self.spaces = Spaces(root / "users", Vault(Fernet.generate_key()))
+        self.usage = Usage(root / "admin", limits={"sends_per_day": 5, "schedules_per_user": 2})
         self.sent = []
-        for target, name, value in ((server.playground.agent, "artifacts", store), (server.playground, "destinations", DESTINATIONS)):
+        for target, name, value in ((server.playground.agent, "artifacts", store),
+                                    (server.playground, "auth", Auth("fake-project", "fake-key", "127.0.0.1", verify=fake_verify)),
+                                    (server.playground, "spaces", self.spaces), (server.playground, "usage", self.usage),
+                                    (server.playground, "email", None)):
             patcher = mock.patch.object(target, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.fake_send = lambda target, output, rendered: self.sent.append((output, target.url, rendered.payload)) or {"ok": True, "message": f"Sent to {OUTPUT_NAMES[output]}"}  # noqa: E731
+        self.fake_send = lambda target, output, rendered: self.sent.append((output, target.name, rendered.payload)) or {"ok": True, "message": f"Sent to {target.name}"}  # noqa: E731
         self.client = self.app()
+        self.sales = self.client.post("/api/me/destinations", headers=ANA, json={"name": "Sales", "kind": "slack", "url": SLACK}).json()["destination"]["id"]
+        self.ops = self.client.post("/api/me/destinations", headers=ANA, json={"name": "Ops", "kind": "teams", "url": TEAMS}).json()["destination"]["id"]
 
     def app(self, **more):
         return TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
                                             playground=server.playground, playground_path="", **{"send": self.fake_send, **more}))
 
+    def test_sending_needs_an_account(self):
+        with mock.patch.object(server.playground, "auth", Auth()):
+            client = self.app()  # the routes read the sign-in of the playground when the app is made
+            for method, path in (("get", f"/api/artifacts/{WITH_SLACK}/schedule"), ("post", f"/api/artifacts/{WITH_SLACK}/schedule"),
+                                 ("post", f"/api/artifacts/{WITH_SLACK}/send"), ("post", "/api/ask"), ("get", "/api/me")):
+                answer = client.post(path, headers=ANA, json={}) if method == "post" else client.get(path, headers=ANA)
+                self.assertEqual((answer.status_code, answer.json()["detail"]), (503, "Sign-in is not configured on this server"), path)
+        for headers in ({}, {"Authorization": "Bearer forged:x:y@example.com"}):
+            self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=headers, json={"deliveries": []}).status_code, 401)
+        self.assertEqual(self.sent, [])
+
     def test_schedule_routes(self):
-        self.assertEqual(self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule").json(), {"schedule": None, "outputs": ["email", "teams", "slack", "chat"]})
-        deliveries = [{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}]
-        answer = self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", json={"frequency": "weekly", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
-        self.assertEqual(answer.json()["schedule"]["deliveries"], deliveries)
-        self.assertEqual(self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule").json()["schedule"]["frequency"], "weekly")
-        self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", json={"frequency": "weekly", "deliveries": [{"output": "slack", "destination": "nobody"}]}).status_code, 422)
-        self.assertEqual(self.client.post("/api/artifacts/0000000000000000/schedule", json={"frequency": "weekly", "deliveries": deliveries}).status_code, 404)
+        answer = self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA).json()
+        self.assertEqual((answer["schedule"], answer["outputs"]), (None, ["email", "teams", "slack", "chat"]))
+        self.assertEqual([(item["name"], item["kind"], item.get("off", "")[:12]) for item in answer["destinations"]],
+                         [("My email", "email", "Email is off"), ("Sales", "slack", ""), ("Ops", "teams", "")])
+        self.assertNotIn("notarealtoken", json.dumps(answer))
+        deliveries = [{"output": "slack", "destination": self.sales}, {"output": "teams", "destination": self.ops}]
+        answer = self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
+        self.assertEqual([item["name"] for item in answer.json()["schedule"]["deliveries"]], ["Sales", "Ops"])
+        # Kept on Ana's copy: the recorded one is untouched, Bob sees no schedule
+        self.assertEqual(self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA).json()["schedule"]["frequency"], "weekly")
+        self.assertFalse(self.store.get(WITH_SLACK).metadata.get("schedule"))
+        self.assertIsNone(self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule", headers=BOB).json()["schedule"])
+        # Bob cannot send to Ana's destinations
+        self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=BOB, json={"frequency": "weekly", "deliveries": deliveries}).status_code, 422)
+        self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": [{"output": "chat", "destination": "email"}]}).status_code, 422)
+        self.assertEqual(self.client.post("/api/artifacts/0000000000000000/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": deliveries}).status_code, 404)
 
     def test_run_schedules_needs_the_shared_token(self):
         with mock.patch.dict(os.environ, {}, clear=False):
@@ -320,37 +335,38 @@ class RouteTest(unittest.TestCase):
     def test_send_now_and_a_scheduled_run_go_through_the_same_render_and_send(self):
         render = mock.Mock(return_value=FakeResult(slack=CARD, teams=TEAMS_CARD))
         client = self.app(render=render)
-        deliveries = [{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}]
-        client.post(f"/api/artifacts/{WITH_SLACK}/schedule", json={"frequency": "daily", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
-        with mock.patch.object(sending, "deliver", wraps=sending.deliver) as through:
-            now = client.post(f"/api/artifacts/{WITH_SLACK}/send", json={"deliveries": [{"output": "slack", "destination": PASTED, "url": SLACK},
-                                                                                       {"output": "teams", "destination": "ops"}],
-                                                                        "profile": "western_europe", "engine": "measures"}).json()
+        deliveries = [{"output": "slack", "destination": self.sales}, {"output": "teams", "destination": self.ops}]
+        client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "daily", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
+        with mock.patch.object(sending, "deliver", wraps=sending.deliver) as through, mock.patch.object(server, "deliver", through):
+            now = client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=ANA, json={"deliveries": deliveries, "profile": "western_europe", "engine": "measures"}).json()
             with mock.patch.dict(os.environ, {"SCHEDULE_TOKEN": "test-token"}):
                 runs = client.post("/api/run-schedules", headers={"X-Schedule-Token": "test-token"}).json()["runs"]
-        self.assertEqual(now, {"ok": True, "outputs": {"slack": {"ok": True, "message": "Sent to Slack"}, "teams": {"ok": True, "message": "Sent to Teams"}}})
+        self.assertEqual(now, {"ok": True, "outputs": {"slack": {"ok": True, "message": "Sent to Sales"}, "teams": {"ok": True, "message": "Sent to Ops"}}})
         self.assertEqual([(run["ok"], sorted(run["outputs"])) for run in runs], [(True, ["slack", "teams"])])
-        # The same function, with the same render and send, for both; one render per run
         [(now_args, now_kwargs), (run_args, run_kwargs)] = [(call.args, call.kwargs) for call in through.call_args_list]
         self.assertEqual((now_kwargs["render"], now_kwargs["send"]), (render, self.fake_send))
         self.assertEqual((run_kwargs["render"], run_kwargs["send"]), (render, self.fake_send))
         self.assertEqual(now_args[0], run_args[0])  # the HTML of the artifact
-        self.assertEqual(render.call_count, 2)
         self.assertEqual([call.args[1]["profile"] for call in render.call_args_list], ["western_europe", "western_europe"])
-        self.assertEqual(self.sent, [("slack", SLACK, CARD), ("teams", TEAMS, TEAMS_CARD), ("slack", SLACK, CARD), ("teams", TEAMS, TEAMS_CARD)])
+        self.assertEqual([(output, name) for output, name, _ in self.sent], [("slack", "Sales"), ("teams", "Ops")] * 2)
+        # Logged for the Admin view: who, what, where (a name), never an address
+        report = self.usage.report()
+        self.assertEqual([(item["user"], item["destination"], item["scheduled"]) for item in report["sends"]][3::-1],
+                         [("ana@example.com", "Sales", False), ("ana@example.com", "Ops", False), ("ana@example.com", "Sales", True), ("ana@example.com", "Ops", True)])
+        self.assertNotIn("notarealtoken", json.dumps(report))
+        self.assertNotIn("ana-uid", json.dumps(report))
 
     def test_send_now_is_refused_cleanly_and_never_says_the_address(self):
         render = mock.Mock(return_value=FakeResult(slack=CARD))
         client = self.app(render=render)
         with self.assertLogs(level="DEBUG") as logs:
-            answers = [client.post(f"/api/artifacts/{WITH_SLACK}/send", json={"deliveries": deliveries}) for deliveries in (
-                [{"output": "slack", "destination": PASTED, "url": "https://evil.example/services/TFAKE/BFAKE/notarealtoken"}],
-                [{"output": "slack", "destination": PASTED, "url": "https://hooks.slack.com.evil.example/services/notarealtoken"}],
-                [{"output": "teams", "destination": PASTED, "url": SLACK}],
-                [{"output": "slack", "destination": PASTED}],
+            answers = [client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=ANA, json={"deliveries": deliveries}) for deliveries in (
+                [{"output": "slack", "destination": "@webhook", "url": SLACK}],
+                [{"output": "teams", "destination": self.sales}],
                 [{"output": "slack", "destination": "nobody"}],
+                [{"output": "email", "destination": "email"}],
                 [],
-            )]
+            )] + [client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=BOB, json={"deliveries": [{"output": "slack", "destination": self.sales}]})]
             logging.getLogger("test").debug("sent")
         for answer in answers:
             self.assertEqual(answer.status_code, 200)
@@ -359,45 +375,39 @@ class RouteTest(unittest.TestCase):
         self.assertFalse([line for line in logs.output if "notarealtoken" in line])
         render.assert_not_called()  # refused before anything is rendered
         self.assertEqual(self.sent, [])
-        self.assertEqual(client.post("/api/artifacts/0000000000000000/send", json={"deliveries": []}).status_code, 404)
-        # The page is told the names of the destinations, never their address
-        config = client.get("/api/config").text
-        self.assertIn('"destinations": [{"name": "sales", "kind": "slack", "channel": "Slack"}', config)
-        self.assertNotIn("notarealtoken", config)
+        self.assertEqual(client.post("/api/artifacts/0000000000000000/send", headers=ANA, json={"deliveries": []}).status_code, 404)
+        config = client.get("/api/config").json()
+        self.assertNotIn("destinations", config)
+        self.assertEqual(config["auth"]["projectId"], "fake-project")
+        self.assertIs(config["email"], False)
+
+    def test_the_quota_of_sends(self):
+        client = self.app(render=lambda html, schedule: FakeResult(slack=CARD))
+        answers = [client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=ANA, json={"deliveries": [{"output": "slack", "destination": self.sales}]}).json() for _ in range(6)]
+        self.assertTrue(all(answer["ok"] for answer in answers[:5]))
+        self.assertFalse(answers[5]["ok"])
+        self.assertRegex(answers[5]["message"], r"^You sent 5 of your 5 sends of the day")
 
     def test_send_now_with_the_http_post_mocked(self):
         # The real send, its HTTP request a fake: what the webhook refuses is said per output, without the address
         opener = FakeOpener((403, "invalid_token"))
-        with mock.patch.object(sending, "OPENER", opener):
+        with mock.patch("bi_components.channels._opener", return_value=opener):
             client = self.app(render=lambda html, schedule: FakeResult(slack=CARD), send=sending.send_to)
-            answer = client.post(f"/api/artifacts/{WITH_SLACK}/send", json={"deliveries": [{"output": "slack", "destination": PASTED, "url": SLACK},
-                                                                                          {"output": "chat", "destination": PASTED, "url": CHAT}]}).json()
+            answer = client.post(f"/api/artifacts/{WITH_SLACK}/send", headers=ANA, json={"deliveries": [{"output": "slack", "destination": self.sales},
+                                                                                                       {"output": "teams", "destination": self.ops}]}).json()
         self.assertEqual(answer, {"ok": False, "outputs": {"slack": {"ok": False, "message": "Slack refused the message: invalid_token (HTTP 403)"},
-                                                           "chat": {"ok": False, "message": "This dashboard has no Google Chat output"}}})
+                                                           "teams": {"ok": False, "message": "This dashboard has no Teams output"}}})
         self.assertEqual([(request["url"], request["body"]) for request in opener.requests], [(SLACK, CARD)])
-
-    def test_ten_sends_a_minute(self):
-        client = self.app(render=lambda html, schedule: FakeResult(slack=CARD))
-        answers = [client.post(f"/api/artifacts/{WITH_SLACK}/send", json={"deliveries": [{"output": "slack", "destination": "sales"}]}).json() for _ in range(11)]
-        self.assertTrue(all(answer["ok"] for answer in answers[:10]))
-        self.assertEqual(answers[10], {"ok": False, "message": "Too many sends: try again in a minute", "outputs": {}})
 
     @unittest.skipUnless(has_renderer(), "needs the renderer of the package (Node.js and a build, or a platform wheel)")
     def test_a_run_renders_with_the_package_once_and_sends_each_output(self):
-        deliveries = [{"output": "slack", "destination": "sales"}, {"output": "teams", "destination": "ops"}]
-        self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", json={"frequency": "daily", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
+        deliveries = [{"output": "slack", "destination": self.sales}, {"output": "teams", "destination": self.ops}]
+        self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "daily", "deliveries": deliveries, "profile": "western_europe", "engine": "measures"})
         with mock.patch.dict(os.environ, {"SCHEDULE_TOKEN": "test-token"}):
             runs = self.client.post("/api/run-schedules", headers={"X-Schedule-Token": "test-token"}).json()["runs"]
         self.assertEqual([(run["id"], run["ok"]) for run in runs], [(WITH_SLACK, True)], runs)
-        now = self.client.post(f"/api/artifacts/{WITH_SLACK}/send", json={"deliveries": [{"output": "slack", "destination": PASTED, "url": SLACK}],
-                                                                           "profile": "western_europe", "engine": "measures"}).json()
-        self.assertEqual(now["outputs"], {"slack": {"ok": True, "message": "Sent to Slack"}})
-        self.assertEqual([(output, url) for output, url, _ in self.sent], [("slack", SLACK), ("teams", TEAMS), ("slack", SLACK)])
+        self.assertEqual([(output, name) for output, name, _ in self.sent], [("slack", "Sales"), ("teams", "Ops")])
         self.assertIsInstance(self.sent[0][2]["blocks"], list)
-        self.assertEqual(self.store.get(WITH_SLACK).metadata["schedule"]["last_status"]["teams"]["ok"], True)
-
-
-OUTPUT_NAMES = sending.OUTPUTS
 
 
 if __name__ == "__main__":

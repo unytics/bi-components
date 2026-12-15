@@ -33,8 +33,10 @@ from typing import Any
 from bi_components import Conversation, ConversationStore
 
 from bi_components.mcp import MODEL_TOOLS
-from sending import Destinations
-from stores import seeded_conversation_store
+from accounts import Spaces, Vault
+from auth import Auth
+from stores import seeded_conversation_store, store_folder
+from usage import Usage
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -86,10 +88,11 @@ def frame_resources(resources) -> list[str]:
     return resources
 
 
-def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=()) -> str:
-    """The interface as one ES module, served as a file: the template, filled in."""
+def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=(), account: Path = STATIC / "playground_account.js") -> str:
+    """The interface as one ES module, served as a file: the template, filled in, and the account (sign-in on demand,
+    My destinations, the Admin view) after it."""
     return (
-        template.read_text(encoding="utf-8")
+        (template.read_text(encoding="utf-8") + account.read_text(encoding="utf-8"))
         .replace("__BI_COMPONENTS_CHAT__", chat_address())
         .replace("__BI_COMPONENTS_CUBE__", cube_address())
         .replace("__RESOURCES__", json.dumps(frame_resources(resources)))
@@ -116,10 +119,14 @@ class Playground:
     """The page, and what it is told. `engines`: the engines of its account menu (engines/__init__.py); `identity`:
     its viewer profiles; `agent`: the model and its prompts (agent.py); `cube`: Cube, which the page asks itself;
     `last_day`: the last day of the data of the engines of the server (demo_data.py); `conversations`: the recorded
-    conversations (a ConversationStore of bi_components, which starts with the files of data/conversations)."""
+    conversations (a ConversationStore of bi_components, which starts with the files of data/conversations).
+    The accounts: `auth`, the sign-in (auth.py; off by default); `spaces`, the folders of the users (accounts.py);
+    `usage`, their quotas and the logs of the Admin view (usage.py); `email`, `make(to)` of the email channel
+    (sending.email_sender; None: email is off)."""
 
     def __init__(self, *, engines: Any, identity: Any, agent: Any, last_day: datetime.date, cube: Any = None, server: str = "FastAPI",
-                 conversations: ConversationStore | None = None, destinations: Any = None):
+                 conversations: ConversationStore | None = None, auth: Auth | None = None, spaces: Spaces | None = None,
+                 usage: Usage | None = None, email: Any = None, settings: dict | None = None):
         self.engines = engines
         self.conversations = conversations if conversations is not None else seeded_conversation_store("playground-conversations")
         self.last_day = last_day
@@ -127,7 +134,12 @@ class Playground:
         self.agent = agent
         self.cube = cube
         self.server = server
-        self.destinations = destinations if destinations is not None else Destinations({})
+        settings = settings or {}
+        quotas = settings.get("quotas") or {}
+        self.auth = auth if auth is not None else Auth()
+        self.spaces = spaces if spaces is not None else Spaces(store_folder("users"), Vault.from_env(), max_destinations=int(quotas.get("destinations_per_user") or 10))
+        self.usage = usage if usage is not None else Usage(store_folder("admin"), limits=quotas, prices=settings.get("prices"))
+        self.email = email
 
     @cached_property
     def interface_js(self) -> str:
@@ -226,6 +238,9 @@ class Playground:
             "engines": self.engines.choices(cube),
             # The period a live dashboard opens on: the last 26 whole weeks of the data, which end yesterday
             "date_range": opening_range(self.last_day),
-            # Where the schedules and their "Send now" may send: the names of the destinations of this server, never their address
-            "destinations": self.destinations.public(),
+            # The sign-in, on demand (auth.py): the public configuration of the Firebase web app, or None (off: the
+            # actions that need an account say so)
+            "auth": self.auth.config(),
+            # Whether « My email » can send (SendGrid configured)
+            "email": self.email is not None,
         }

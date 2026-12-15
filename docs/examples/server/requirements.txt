@@ -9,5 +9,9 @@ duckdb>=2.0.1
 # bi-components[mcp,yaml,sqlglot], and the extras of the engines you keep: metricflow (engines/metricflow.py), dbt
 # (engines/dbt_semantic_layer.py). yaml reads engines/measures.yaml; sqlglot checks the SQL of query_data and of the views.
 ./python[mcp,yaml,sqlglot,metricflow,dbt]
+# The sign-in of the playground (auth.py: the ID tokens of Firebase, RS256) and the encryption of the destinations
+# of its users (accounts.py: Fernet)
+PyJWT[crypto]>=2.8
+cryptography>=42
 # fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04 (TypeError in get_logger)
 opentelemetry-api<1.46

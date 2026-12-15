@@ -995,19 +995,42 @@ class ModelTest(unittest.TestCase):
             self.assertIn(html, cases, f"{conversation}: add it to tests/fixtures/validate_dashboard.json ({options}), then node scripts/validate-fixture.mjs")
 
     def test_the_api_asks_the_model(self):
-        with mock.patch.dict(os.environ, {"BIC_MODEL": ""}):
-            self.assertIsNone(server.agent.model)  # no model on the server of the tests
-            self.assertEqual(CLIENT.post("/api/ask", json={"question": "Revenue"}).status_code, 404)
-        answer = {"parts": [{"type": "text", "text": "Here."}], "history": [], "title": "Revenue"}
-        with mock.patch.object(server.agent, "ask", return_value=answer) as ask:
-            response = CLIENT.post("/api/ask", json={"question": "Revenue", "history": [{"role": "user", "content": "Hi"}], "profile": "western_europe"})
-        self.assertEqual((response.status_code, response.json()), (200, answer))
-        ask.assert_called_once_with("Revenue", [{"role": "user", "content": "Hi"}], engine_id=None, profile="western_europe")
-        with mock.patch.object(server.agent, "ask", return_value=answer) as ask:
-            CLIENT.post("/api/ask", json={"question": "Revenue", "engine": "cube"})
-        ask.assert_called_once_with("Revenue", [], engine_id="cube", profile=None)
-        with mock.patch.object(server.agent, "model", lambda **_: ""):
-            self.assertEqual(CLIENT.post("/api/ask", json={"question": "Revenue", "history": [{"role": "system", "content": "x"}]}).status_code, 422)
+        # Without sign-in on the server: asking says so (503), the page says it in the thread
+        self.assertEqual(CLIENT.post("/api/ask", json={"question": "Revenue"}).json(), {"detail": "Sign-in is not configured on this server"})
+        # With sign-in (a fake verifier): the user's questions, counted, their dashboards in their own store
+        from accounts import Spaces
+        from auth import Auth
+        from usage import Usage
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        verify = lambda token: {"sub": token, "email": f"{token}@example.com", "email_verified": True}  # noqa: E731
+        usage = Usage(Path(folder.name) / "admin", limits={"questions_per_day": 2})
+        spaces = Spaces(Path(folder.name) / "users")
+        with mock.patch.object(server.playground, "auth", Auth("fake-project", "fake-key", verify=verify)), \
+                mock.patch.object(server.playground, "spaces", spaces), mock.patch.object(server.playground, "usage", usage):
+            client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
+                                                  playground=server.playground, playground_path=""))
+            ana = {"Authorization": "Bearer ana"}
+            self.assertEqual(client.post("/api/ask", json={"question": "Revenue"}).status_code, 401)
+            with mock.patch.dict(os.environ, {"BIC_MODEL": ""}):
+                self.assertIsNone(server.agent.model)  # no model on the server of the tests
+                self.assertEqual(client.post("/api/ask", headers=ana, json={"question": "Revenue"}).status_code, 404)
+            answer = {"parts": [{"type": "text", "text": "Here."}], "history": [], "title": "Revenue"}
+
+            def ask(question, history, **options):
+                asyncio.run(options["model"](messages=[], tools=[]))   # one call of the model, counted
+                return answer
+            with mock.patch.object(server.agent, "model", lambda **_: ""), mock.patch.object(server.agent, "ask", side_effect=ask) as asked:
+                response = client.post("/api/ask", headers=ana, json={"question": "Revenue", "history": [{"role": "user", "content": "Hi"}], "profile": "western_europe"})
+                self.assertEqual((response.status_code, response.json()), (200, answer))
+                [call] = asked.call_args_list
+                self.assertEqual((call.args, call.kwargs["engine_id"], call.kwargs["profile"]), (("Revenue", [{"role": "user", "content": "Hi"}]), None, "western_europe"))
+                self.assertEqual(call.kwargs["artifacts"].root.parent.parent, spaces.root)   # the store of the user
+                client.post("/api/ask", headers=ana, json={"question": "Revenue", "engine": "cube"})
+                quota = client.post("/api/ask", headers=ana, json={"question": "Revenue"})
+                self.assertEqual(quota.status_code, 429)
+                self.assertEqual(asked.call_count, 2)
+            self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1, 1])
 
     def test_the_api_gives_the_reference_and_the_saved_artifacts(self):
         reference = CLIENT.get("/api/reference").json()

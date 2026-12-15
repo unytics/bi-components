@@ -1,25 +1,27 @@
 """Sending the outputs of a dashboard, from this server: the library renders, the host sends.
 
-The library never sends: the page shows the outputs, this server renders and sends them. A schedule is kept in the
-metadata of an artifact (`update_metadata` of the store): how often, to which destination, for which viewer.
-POST /api/run-schedules (meant for a scheduler: Cloud Scheduler, cron) renders each artifact that is due with the
-Python package (`render_with_engine`) and posts its card to its destination. "Send now", in the Schedule dialog of the
-playground (POST /api/artifacts/{id}/send), goes through the same `deliver` at once: to a destination of the server
-or, in the public demo, to a webhook address the viewer pasted (the hosts of the channels only, used for this send only).
+The library never sends: the page shows the outputs, this server renders them again with the Python package
+(`render_with_engine`) and sends them with the channels of the package (bi_components.channels). Sending needs an
+account (auth.py), and a user sends only to themselves: to their verified address (SendGridEmail), and to the
+webhooks of their own Slack, Teams and Google Chat (« My destinations », accounts.py, kept encrypted).
 
-The post to the webhook is that of the package (bi_components.channels: SlackWebhook, TeamsWebhook,
-GoogleChatWebhook): the hosts of each channel only, a timeout, no redirect, the address never logged or returned.
-Destinations are named here, from the environment, never in the browser:
+- **Send now**, in the Schedule dialog (POST /api/artifacts/{id}/send): the dashboard rendered once, then each output
+  chosen to its destination (`deliver`).
+- **A schedule** is kept in the metadata of the user's copy of the artifact (`update_metadata` of their store): how
+  often, for which viewer and engine, each output to one of their destinations (by id). POST /api/run-schedules
+  (meant for a scheduler: Cloud Scheduler, cron) goes through every user's schedules and runs those that are due,
+  through the same `deliver`.
 
-    BIC_DESTINATIONS='{"sales-slack": {"kind": "slack", "url": "https://hooks.slack.com/services/..."}}'
+Every send is logged for the Admin view (usage.py): who, what, when, to which destination (its name), ok or not.
+Never an address.
 
-Email, Excel and PNG outputs would need an email destination (SMTP, Microsoft Graph): none in this example.
+The email goes through SendGrid when the environment has SENDGRID_API_KEY and SENDGRID_FROM (a verified sender of
+the account); without them, « My email » says that email is off.
 """
 
 from __future__ import annotations
 
 import datetime
-import json
 import os
 import re
 import threading
@@ -28,94 +30,75 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from bi_components.channels import TIMEOUT, WEBHOOKS, ChannelError, webhook  # noqa: F401 - TIMEOUT: for the tests
+from bi_components.channels import SendGridEmail
 
-CHANNELS = {kind: cls.label for kind, cls in WEBHOOKS.items()}
 # The outputs of a dashboard (the output tags), by their name, and the kind of destination each goes to: a card to a
-# webhook of its channel, the email, the Excel file and the PNG images to an email destination
+# webhook of its channel, the email, the Excel file and the PNG images to an email
 OUTPUTS = {"email": "Email", "teams": "Teams", "slack": "Slack", "chat": "Google Chat", "xlsx": "Excel", "png": "PNG"}
 DESTINATION_KIND = {"teams": "teams", "slack": "slack", "chat": "chat", "email": "email", "xlsx": "email", "png": "email"}
-# The marker of a delivery to a webhook address pasted in the dialog: "Send now" only, never kept in a schedule
-PASTED = "@webhook"
 FREQUENCIES = {"daily": 1, "weekly": 7, "monthly": 30}   # days between two runs
-# How the webhooks are reached (None: urllib without redirects, the default of bi_components.channels); the tests
-# give a fake
-OPENER: Any = None
+MY_EMAIL = "email"   # the id of the user's own address among their destinations
 
 
 class SendError(ValueError):
-    """A send refused before anything left the server: its message never holds the address."""
-
-
-def check_webhook(kind: str, url: Any) -> str:
-    """`url` when it is the address of a webhook of the channel `kind` (the checks of bi_components.channels: https,
-    port 443, no user, a host of the channel). Raises SendError otherwise, without the address in the message."""
-    if kind not in WEBHOOKS:
-        raise SendError(f"No webhook for the output {kind!r}: this example sends the cards of Teams, Slack and Google Chat")
-    try:
-        return WEBHOOKS[kind].check(url)
-    except ChannelError as error:
-        raise SendError(str(error)) from None
-
-
-def webhook_kind(url: Any) -> str:
-    """The channel of a pasted webhook address, from its host, or SendError (without the address)."""
-    for kind in WEBHOOKS:
-        try:
-            return check_webhook(kind, url) and kind
-        except SendError:
-            continue
-    hosts = ", ".join(f"https://{'*' if host.startswith('.') else ''}{host}/..." for cls in WEBHOOKS.values() for host in cls.hosts)
-    raise SendError(f"Not the address of a Slack, Teams or Google Chat webhook ({hosts})")
-
-
-def post_webhook(kind: str, url: str, message: Any, *, opener: Any = None) -> dict:
-    """Posts the card `message` to the webhook `url` of the channel `kind`, with the webhook channel of the package
-    (SlackWebhook, TeamsWebhook, GoogleChatWebhook): {"ok", "message"}, the channel's own words when it refuses,
-    never the address."""
-    try:
-        channel = webhook(kind, url, opener=opener or OPENER)
-    except ChannelError as error:
-        raise SendError(str(error)) from None
-    return channel.send(message).to_dict()
+    """A send refused before anything left the server: its message never holds an address."""
 
 
 @dataclass(frozen=True)
 class Destination:
+    """A destination of a user: its id, the name they gave it, its kind (slack, teams, chat, email), and how to make
+    its channel (`channel()`, the address decrypted for this send only), or why it is off."""
+    id: str
     name: str
-    kind: str      # slack, teams, chat (a webhook) or email
-    url: str       # the webhook; for an email destination, the recipients ("to")
+    kind: str
+    channel: Callable[[], Any] | None = None
+    off: str | None = None
 
 
-class Destinations:
-    """The named destinations of this server, from BIC_DESTINATIONS (JSON: {name: {"kind", "url"}}, or {"kind":
-    "email", "to"}). Their addresses stay here: the page only gets their names and kinds."""
+class UserDestinations:
+    """Where one user may send: their address, then their webhooks."""
 
-    def __init__(self, entries: dict[str, dict] | None = None):
-        if entries is None:
-            entries = json.loads(os.environ.get("BIC_DESTINATIONS") or "{}")
-        self.entries: dict[str, Destination] = {}
-        for name, entry in entries.items():
-            kind = entry.get("kind")
-            if kind == "email":
-                to = entry.get("to")
-                if not isinstance(to, str) or "@" not in to:
-                    raise SendError(f"The email destination {name} needs its recipients: \"to\"")
-                self.entries[name] = Destination(name=name, kind=kind, url=to)
-            else:
-                self.entries[name] = Destination(name=name, kind=kind, url=check_webhook(kind, entry.get("url")))
+    def __init__(self, entries: list[Destination]):
+        self.entries = {entry.id: entry for entry in entries}
 
-    def public(self) -> list[dict]:
-        return [{"name": item.name, "kind": item.kind, "channel": CHANNELS.get(item.kind, "Email")} for item in self.entries.values()]
+    def get(self, destination_id: Any) -> Destination:
+        entry = self.entries.get(destination_id) if isinstance(destination_id, str) else None
+        if entry is None:
+            raise SendError("No such destination among yours: add it in My destinations")
+        if entry.off:
+            raise SendError(entry.off)
+        return entry
 
-    def get(self, name: Any) -> Destination:
-        if not isinstance(name, str) or name not in self.entries:
-            raise SendError("No such destination on this server")
-        return self.entries[name]
+
+def email_sender(environ: Any = os.environ) -> Callable[[str], Any] | None:
+    """`make(to)`: the SendGrid channel of this server to one address, or None when email is off."""
+    key, sender = (environ.get("SENDGRID_API_KEY") or "").strip(), (environ.get("SENDGRID_FROM") or "").strip()
+    if not key or not sender:
+        return None
+    name = (environ.get("SENDGRID_FROM_NAME") or "BI Components playground").strip()
+    return lambda to: SendGridEmail(key, sender, [to], from_name=name, name="My email")
+
+
+EMAIL_OFF = "Email is off on this server: SENDGRID_API_KEY and SENDGRID_FROM are not set"
+
+
+def destinations_of(space: Any, email: str | None, make_email: Callable[[str], Any] | None) -> UserDestinations:
+    """The destinations of the user of `space`: their verified address (`email`, None when unverified), then their webhooks."""
+    entries = []
+    if email:
+        entries.append(Destination(MY_EMAIL, "My email", "email", (lambda: make_email(email)) if make_email else None, None if make_email else EMAIL_OFF))
+    for item in space.destinations():
+        entries.append(Destination(item["id"], item["name"], item["kind"], (lambda item_id=item["id"]: space.channel(item_id))))
+    return UserDestinations(entries)
+
+
+def send_to(destination: Destination, output: str, rendered: Any) -> dict:
+    """Sends one rendered output with the channel of its destination: {"ok", "message"}, never the address."""
+    return destination.channel().send(rendered).to_dict()
 
 
 class RateLimit:
-    """At most `count` sends a minute from this process: the page of the public demo cannot be made a relay."""
+    """At most `count` sends a minute from this process, whoever asks."""
 
     def __init__(self, count: int = 10, seconds: float = 60):
         self.count, self.seconds = count, seconds
@@ -132,19 +115,6 @@ class RateLimit:
             self.times.append(now)
 
 
-def send_email(destination: Destination, output: str, rendered: Any) -> dict:
-    """Where an email destination would send the email, the Excel file or the PNG images (SMTP, Microsoft Graph:
-    `rendered.to_mime(...)` of the package for the email). None in this example."""
-    return {"ok": False, "message": "No email sender on this server (SMTP, Microsoft Graph): see send_email in sending.py"}
-
-
-def send_to(destination: Destination, output: str, rendered: Any) -> dict:
-    """Sends one rendered output to its destination: a card to its webhook, the rest by email."""
-    if destination.kind in CHANNELS:
-        return post_webhook(destination.kind, destination.url, rendered.payload)
-    return send_email(destination, output, rendered)
-
-
 # ---------------------------------------------------------------------------------------------------- Schedules
 
 def outputs_of(html: str) -> list[str]:
@@ -153,9 +123,9 @@ def outputs_of(html: str) -> list[str]:
     return [output for output in OUTPUTS if output in found]
 
 
-def check_deliveries(deliveries: Any, destinations: Destinations, *, pasted: bool = False) -> list[tuple[str, Destination]]:
-    """[(output, destination)] of a list of {"output", "destination"} (and "url" for a pasted webhook, `pasted` only:
-    "Send now"). Each output once; each destination of the kind its output goes to. SendError otherwise."""
+def check_deliveries(deliveries: Any, destinations: UserDestinations) -> list[tuple[str, Destination]]:
+    """[(output, destination)] of a list of {"output", "destination"} (the id of a destination of the user). Each
+    output once; each destination of the kind its output goes to. SendError otherwise."""
     if not isinstance(deliveries, list) or not deliveries:
         raise SendError("Choose a destination for at least one output")
     checked: list[tuple[str, Destination]] = []
@@ -163,13 +133,9 @@ def check_deliveries(deliveries: Any, destinations: Destinations, *, pasted: boo
         output = item.get("output") if isinstance(item, dict) else None
         if output not in OUTPUTS or any(output == done for done, _ in checked):
             raise SendError(f"An output is one of {', '.join(OUTPUTS)}, once each")
-        if pasted and item.get("destination") == PASTED:
-            kind = webhook_kind(item.get("url"))
-            target = Destination(name="the webhook address", kind=kind, url=check_webhook(kind, item.get("url")))
-        else:
-            target = destinations.get(item.get("destination"))
+        target = destinations.get(item.get("destination"))
         if DESTINATION_KIND[output] != target.kind:
-            raise SendError(f"The {OUTPUTS[output]} output does not go to {target.name} ({CHANNELS.get(target.kind, 'Email')})")
+            raise SendError(f"The {OUTPUTS[output]} output does not go to {target.name}")
         checked.append((output, target))
     return checked
 
@@ -178,11 +144,11 @@ def now_utc() -> datetime.datetime:
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 
 
-def set_schedule(store: Any, artifact_id: str, *, frequency: str | None, deliveries: Any, destinations: Destinations,
+def set_schedule(store: Any, artifact_id: str, *, frequency: str | None, deliveries: Any, destinations: UserDestinations,
                  profile: str | None = None, engine: str | None = None) -> dict | None:
-    """Keeps the schedule of an artifact in the metadata of its latest version: one frequency, the viewer and engine
-    it renders for, and each output to its destination of the server (never a pasted address). `frequency` None
-    removes it."""
+    """Keeps the schedule of an artifact in the metadata of its latest version, in the store of its user: one
+    frequency, the viewer and engine it renders for, each output to one of their destinations (its id and name).
+    `frequency` None removes it."""
     saved = store.get(artifact_id)
     if saved is None:
         raise KeyError(artifact_id)
@@ -193,7 +159,7 @@ def set_schedule(store: Any, artifact_id: str, *, frequency: str | None, deliver
         raise SendError(f"A frequency is one of {', '.join(FREQUENCIES)}")
     checked = check_deliveries(deliveries, destinations)
     schedule = {"frequency": frequency, "profile": profile, "engine": engine,
-                "deliveries": [{"output": output, "destination": target.name} for output, target in checked]}
+                "deliveries": [{"output": output, "destination": target.id, "name": target.name} for output, target in checked]}
     store.update_metadata(artifact_id, saved.version, {"schedule": schedule})
     return schedule
 
@@ -216,66 +182,64 @@ def rendered_output(result: Any, output: str) -> Any:
 
 
 def deliver(html: str, schedule: dict, deliveries: list[tuple[str, Destination]], *, render: Callable[[str, dict], Any],
-            send: Callable[[Destination, str, Any], dict] = send_to) -> dict[str, dict]:
+            send: Callable[[Destination, str, Any], dict] = send_to, log: Callable[[str, Destination, dict], None] | None = None) -> dict[str, dict]:
     """What a scheduled run and "Send now" both do: render the dashboard ONCE on this server (`render(html,
     schedule)`, every output, with the viewer and engine of `schedule`), then send each output to its destination.
     {output: {"ok", "message"}}: an output the dashboard lacks, or a send that fails, does not stop the others; never
-    an address."""
+    an address. `log(output, destination, status)` is told of each."""
     try:
         result = render(html, schedule)
     except Exception as error:  # noqa: BLE001 - said to the viewer or written in the schedule
         failed = {"ok": False, "message": " ".join(str(error).split())[:200] or "The dashboard could not be rendered"}
-        return {output: failed for output, _ in deliveries}
-    status: dict[str, dict] = {}
+        status = {output: failed for output, _ in deliveries}
+    else:
+        status = {}
+        for output, target in deliveries:
+            rendered = rendered_output(result, output)
+            if rendered is None:
+                status[output] = {"ok": False, "message": f"This dashboard has no {OUTPUTS[output]} output"}
+                continue
+            try:
+                status[output] = send(target, output, rendered)
+            except Exception as error:  # noqa: BLE001 - one output that fails does not stop the others
+                status[output] = {"ok": False, "message": f"Could not send ({type(error).__name__})" if not isinstance(error, (SendError, ValueError)) else " ".join(str(error).split())[:200]}
     for output, target in deliveries:
-        rendered = rendered_output(result, output)
-        if rendered is None:
-            status[output] = {"ok": False, "message": f"This dashboard has no {OUTPUTS[output]} output"}
-            continue
-        try:
-            status[output] = send(target, output, rendered)
-        except Exception as error:  # noqa: BLE001 - one output that fails does not stop the others
-            status[output] = {"ok": False, "message": " ".join(str(error).split())[:200]}
+        if log is not None:
+            log(output, target, status[output])
     return status
 
 
-def send_now(store: Any, artifact_id: str, *, deliveries: Any, profile: str | None, engine: str | None,
-             destinations: Destinations, render: Callable[[str, dict], Any], send: Callable[..., dict] = send_to) -> dict[str, dict]:
-    """"Send now": the latest version of the artifact, rendered and sent at once as a scheduled run would be (`deliver`),
-    to destinations of the server or to webhook addresses pasted by the viewer (checked before anything is rendered,
-    used for this send only)."""
-    checked = check_deliveries(deliveries, destinations, pasted=True)
-    saved = store.get(artifact_id)
-    if saved is None:
-        raise KeyError(artifact_id)
-    return deliver(saved.html, {"profile": profile, "engine": engine}, checked, render=render, send=send)
-
-
-def run_schedules(store: Any, *, render: Callable[[str, dict], Any], destinations: Destinations,
-                  send: Callable[..., dict] = send_to, now: datetime.datetime | None = None) -> list[dict]:
-    """Renders each artifact whose schedule is due and sends each of its outputs to its destination (`deliver`). Each
-    run is written back in the schedule (`last_run`, `last_status` per output). What was done, per artifact, without
-    any address."""
+def run_schedules(spaces: Any, *, render: Callable[[str, dict], Any], destinations: Callable[[Any], UserDestinations],
+                  send: Callable[..., dict] = send_to, log: Callable[..., None] | None = None, now: datetime.datetime | None = None) -> list[dict]:
+    """Runs the schedules that are due, of every user (`spaces`, accounts.py): each artifact rendered once, each of its
+    outputs to its destination (`deliver`), with the destinations of its user (`destinations(space)`). Each run is
+    written back in the schedule (`last_run`, `last_status` per output). What was done, without any address.
+    `log(space, saved, output, destination, status)` is told of each send."""
     now = now or now_utc()
     done = []
-    cursor = None
-    while True:
-        page = store.list(limit=100, cursor=cursor)
-        for summary in page:
-            schedule = summary.metadata.get("schedule")
-            if not isinstance(schedule, dict) or not is_due(schedule, now):
-                continue
-            saved = store.get(summary.id, summary.version)
-            try:
-                status = deliver(saved.html, schedule, check_deliveries(schedule.get("deliveries"), destinations), render=render, send=send)
-            except Exception as error:  # noqa: BLE001 - one artifact that fails does not stop the others
-                status = {"schedule": {"ok": False, "message": str(error)[:200]}}
-            stamp = now.isoformat().replace("+00:00", "Z")
-            store.update_metadata(summary.id, saved.version, {"schedule": {**schedule, "last_run": stamp, "last_status": status}})
-            done.append({"id": summary.id, "version": saved.version, "ok": all(one.get("ok") for one in status.values()), "outputs": status})
-        cursor = page.next_cursor
-        if not cursor:
-            return done
+    for key in spaces.keys():
+        space = spaces.by_key(key)
+        store = space.artifacts
+        cursor = None
+        while True:
+            page = store.list(limit=100, cursor=cursor)
+            for summary in page:
+                schedule = summary.metadata.get("schedule")
+                if not isinstance(schedule, dict) or not is_due(schedule, now):
+                    continue
+                saved = store.get(summary.id, summary.version)
+                told = (lambda output, target, status, saved=saved: log(space, saved, output, target, status)) if log else None
+                try:
+                    status = deliver(saved.html, schedule, check_deliveries(schedule.get("deliveries"), destinations(space)), render=render, send=send, log=told)
+                except Exception as error:  # noqa: BLE001 - one artifact that fails does not stop the others
+                    status = {"schedule": {"ok": False, "message": str(error)[:200]}}
+                stamp = now.isoformat().replace("+00:00", "Z")
+                store.update_metadata(summary.id, saved.version, {"schedule": {**schedule, "last_run": stamp, "last_status": status}})
+                done.append({"user": key[:8], "id": summary.id, "version": saved.version, "ok": all(one.get("ok") for one in status.values()), "outputs": status})
+            cursor = page.next_cursor
+            if not cursor:
+                break
+    return done
 
 
 def dashboard_renderer(engines: Any, identity: Any) -> Callable[[str, dict], Any]:
