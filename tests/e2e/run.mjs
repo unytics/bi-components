@@ -3681,6 +3681,10 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
   assert.equal(Number((await text(frame, '#card')).replace(/\D/g, '')), orders);
 
   step('funnel: a click on a step filters on its category');
+  // Each component gets its answer on its own: the funnel can still show the orders of the bin when the card shows them
+  // all, its steps in another order, and the click then lands on another category. Its steps add up to the card first
+  await frame.waitForFunction(([s, all]) => window.bic.find(s).chart.getOption().series[0].data.reduce((sum, step) => sum + step.value, 0) === all, ['#funnel', orders]);
+  await settle(frame);
   const categories = await funnelSteps(frame, '#funnel');
   await clickItem(page, frame, '#funnel', 0, 1);
   assert.equal(await frame.evaluate(() => window.dashboard.filters.get('category')), categories[1][0]);
