@@ -248,7 +248,6 @@ An `artifact` part, live, in a `<bi-artifact-panel>` (`element`, or a new one in
 | `resolveQuery(spec, { artifact })` | The queries of the dashboard. A query on a `<source-view>` of the artifact carries its SQL (`view`), read here in the HTML (the frame never gets it), for your server to check and run. |
 | `options` | Those of `embedDashboard` for its frame (`resources`, `lang`, `state`, `outputs`...). |
 | `state(artifact, current)` | The state each artifact opens with (`dateRange`, `variables`), from `current`, the state of the frame: the selection is reset at each artifact, theme and variables kept. |
-| `views` | Views of yours after Code, `[{ id, label, render(element), copy() }]`: `render` fills a `<bi-code-view>`, `copy` gives the text Copy copies. |
 | `labels` | The words: `preview`, `code`, `copy`, `empty`, `emptyText`, `codeText`, `version`, `of`... |
 | `onVersion(artifact, index)`, `onView(id)`, `onCopy(text)` | Your hooks; without `onCopy`, Copy writes to the clipboard. |
 

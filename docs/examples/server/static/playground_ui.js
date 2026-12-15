@@ -1,7 +1,8 @@
 // The interface of the playground: the chat kit of BI Components (createChat of bi-components-chat.js: the thread,
 // the composer, the calls of the model, the frozen visuals, the panel of the live dashboards), with what is the
 // playground's own around it: the sidebar and its recents, the account menu (who is looking, the metrics engine, the
-// theme), "How it works", the recorded conversations, the Prompt view of the panel, Cube asked from this page.
+// theme), "How it works" (with what the model is given, from the server), the recorded conversations, Cube asked from
+// this page.
 //
 // As in Claude: each visual of an answer (a result of show_dashboard) is a sandboxed frame of its own, its figures
 // frozen in it (mountVisual); a live dashboard (a result of save_artifact) is in the panel (mountArtifactPanel), its
@@ -10,7 +11,7 @@
 //
 // Served by docs/examples/server (playground.py): GET api/config once, POST api/queries for each query of the panel,
 // POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
-// GET api/reference for the Prompt view, GET and POST api/artifacts/{id}/schedule for "Schedule", POST
+// GET api/model-input for "How it works", GET and POST api/artifacts/{id}/schedule for "Schedule", POST
 // api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py).
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
@@ -77,6 +78,11 @@ function skeleton(data) {
     <p>A model calls three tools of an MCP server. The conversations are recorded; everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
     <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
+    <details class="pg-model-input" data-slot="model-input">
+      <summary>What the model is given</summary>
+      <p>Produced by this server, as it is sent with each question: the system prompt, then the tools of the MCP server with their descriptions.</p>
+      <div data-slot="model-input-body"><p class="pg-hint">Loading…</p></div>
+    </details>
     <p><b>Try it</b></p>
     <ol>
       <li>In the account menu, pick <b>Western Europe</b>: three countries left.</li>
@@ -96,7 +102,7 @@ function skeleton(data) {
     <h2 id="pg-dialog-title">This playground is not connected to a model</h2>
     <p>The conversations in the sidebar are <b>recorded examples</b>: no language model is running behind this page, so it cannot answer a new request.</p>
     <p>Everything else is real. The recorded calls go through the tools of the MCP server: the figures of each visual come from query_data, and each dashboard of the panel runs in a sandboxed frame, its figures computed on the server with the rights of the person looking at it.</p>
-    <p><b>Connecting a model takes two things</b>: a function that calls it with the tools (the Prompt view of the panel shows what it is given), and your own measures in place of this sample data.</p>
+    <p><b>Connecting a model takes two things</b>: a function that calls it with the tools (How it works shows what it is given), and your own measures in place of this sample data.</p>
     <p>Want this on your company's data?</p>
     <div class="pg-dialog-actions">
       <a class="pg-primary" href="${escapeHtml(data.contact.url)}" target="_blank" rel="noopener">${escapeHtml(data.contact.label)}</a>
@@ -109,7 +115,7 @@ function skeleton(data) {
 // What answered the last query, in the note at the bottom of the menu
 const BATCH_ENGINES = { "MetricFlow": "MetricFlow and DuckDB", "dbt Semantic Layer": "the dbt Semantic Layer" };
 
-function create(root, data, { api = "api", loadReference }) {
+function create(root, data, { api = "api" }) {
   root.innerHTML = skeleton(data);
   const slot = (name) => root.querySelector(`[data-slot="${name}"]`);
   // The recorded ones, and those started here when a model is connected (`live`: their history goes to the model)
@@ -174,33 +180,6 @@ function create(root, data, { api = "api", loadReference }) {
     return { rows: answer.rows, meta: answer.meta };
   }
 
-  // What a model is given with the chosen engine: the system prompt, and what bi_components_reference answers, asked
-  // of the server the first time the Prompt view shows it
-  const references = new Map();  // engine -> text
-  const systemPrompt = () => {
-    const name = (data.engines || []).find((item) => item.id === ui.engine)?.name;
-    return `${data.system_prompt.trim()}\n\n# What bi_components_reference answers${name ? ` (${name})` : ""}\n\n${references.get(ui.engine) ?? "…"}`;
-  };
-  function loadPrompt() {
-    const engine = ui.engine;
-    if (references.has(engine) || !loadReference) { return; }
-    references.set(engine, "…");
-    loadReference(engine).then((text) => { references.set(engine, text); }, () => { references.delete(engine); })
-      .finally(() => { if (chat.panel.view === "prompt") { chat.panel.render(); } });
-  }
-  const promptView = {
-    id: "prompt",
-    label: "Prompt",
-    render(element) {
-      if (!element.firstChild) {
-        element.innerHTML = '<p>What a model is given: the system prompt of this page, and what the tool bi_components_reference answers with the engine chosen. The tools are those of the MCP server.</p><pre data-slot="prompt"></pre>';
-      }
-      loadPrompt();
-      element.querySelector("pre").textContent = systemPrompt();
-    },
-    copy: systemPrompt,
-  };
-
   const model = data.model;
   const chat = createChat(root.querySelector(".pg-chat"), {
     conversation: opened,
@@ -223,7 +202,6 @@ function create(root, data, { api = "api", loadReference }) {
       emptyText: "No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.",
       codeText: "The HTML the model gave save_artifact: the same as a Claude artifact.",
     },
-    views: [promptView],
     visual: { resources: RESOURCES, lang: "en" },
     // The panel: the sandboxed frame of the live dashboard, and the rules every query of it goes through
     dashboard: {
@@ -523,13 +501,29 @@ function create(root, data, { api = "api", loadReference }) {
     else { slot("modal").hidden = false; }
   }
 
+  // "How it works": what the model is given, as the server sends it (GET api/model-input): the system prompt, and the
+  // tools of the MCP server with their descriptions. Asked the first time the dialog opens; shown as text
+  let modelInput = null;
+  function loadModelInput() {
+    if (modelInput) { return; }
+    const body = slot("model-input-body");
+    modelInput = fetch(`${api}/model-input`)
+      .then((response) => { if (!response.ok) { throw new Error(`HTTP ${response.status}`); } return response.json(); })
+      .then(({ system_prompt: prompt, tools }) => {
+        body.innerHTML = `<h3>System prompt</h3><pre class="pg-model-prompt"></pre><h3>Tools</h3><dl class="pg-model-tools">${tools.map((tool) =>
+          `<dt><code>${escapeHtml(tool.name)}</code></dt><dd>${escapeHtml(tool.description || "")}</dd>`).join("")}</dl>`;
+        body.querySelector("pre").textContent = prompt;
+      })
+      .catch(() => { modelInput = null; body.innerHTML = '<p class="pg-hint">Could not be loaded: try again later.</p>'; });
+  }
+
   const actions = {
     "new-chat": newChat,
     "sign-in": () => account.need("ask the model and send dashboards"),
     "sign-out": () => account.signOut(),
     destinations: async () => { await account.refresh(); openDestinations(account, openDialog); },
     admin: () => openAdmin(account, openDialog, (text) => chat.toast(text)),
-    "how-it-works": () => { slot("how").hidden = false; },
+    "how-it-works": () => { slot("how").hidden = false; loadModelInput(); },
     "close-modal": (target, event) => {
       if (target !== slot("modal") && target !== slot("how") || event.target === target) { slot("modal").hidden = true; slot("how").hidden = true; }  // not a click inside the dialog
     },
@@ -559,7 +553,6 @@ function create(root, data, { api = "api", loadReference }) {
       }
       setMenu(false);
       renderMenu();
-      chat.panel.render();  // the reference of that engine
     },
     profile(target) {
       if (target.dataset.id !== ui.profile) {
@@ -619,10 +612,5 @@ function create(root, data, { api = "api", loadReference }) {
 export async function startHttp(root, { api = "api" } = {}) {
   const config = await fetch(`${api}/config`);
   if (!config.ok) { throw new Error(`The playground could not load its configuration (HTTP ${config.status})`); }
-  const loadReference = async (engine) => {
-    const response = await fetch(`${api}/reference${engine ? `?engine=${encodeURIComponent(engine)}` : ""}`);
-    if (!response.ok) { throw new Error(`HTTP ${response.status}`); }
-    return (await response.json()).reference;
-  };
-  return create(root, { ...await config.json(), last_batch: null }, { api, loadReference });
+  return create(root, { ...await config.json(), last_batch: null }, { api });
 }

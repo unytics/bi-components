@@ -296,10 +296,11 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
             return {"answers": answers, "last_batch": figures}
 
-        @router.get("/api/reference")
-        def reference(engine: str | None = None) -> dict:
-            """What the tool bi_components_reference answers the model with the engine chosen: the Prompt view."""
-            return {"engine": playground.agent.engine_id(engine), "reference": playground.agent.reference(engine)}
+        @router.get("/api/model-input")
+        def model_input() -> dict:
+            """What the model is given with each question, as it is sent: the system prompt and the tools with their
+            descriptions (« How it works »)."""
+            return {"system_prompt": playground.agent.system_prompt(), "tools": playground.agent.model_tools()}
 
         @router.get("/api/artifacts/{artifact}")
         def saved_artifact(artifact: str, version: int | None = None, authorization: Annotated[str | None, Header()] = None) -> dict:

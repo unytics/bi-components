@@ -224,7 +224,6 @@ class Playground:
             "server": self.server,
             "model": self.agent.name,  # the name of the connected model: the reply box then asks it
             "conversations": self.recorded_conversations,
-            "system_prompt": self.agent.system_prompt(),
             "tools": list(MODEL_TOOLS),
             "logo": logo(),
             "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
@@ -233,8 +232,7 @@ class Playground:
                 "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",
             },
             "profiles": self.identity.public_profiles(),
-            # What bi_components_reference answers with each engine is asked when the Prompt view shows it (api/reference):
-            # an engine such as the dbt Semantic Layer is not asked for its names before a visitor chooses it
+            # An engine such as the dbt Semantic Layer is not asked for its names before a visitor chooses it
             "engines": self.engines.choices(cube),
             # The period a live dashboard opens on: the last 26 whole weeks of the data, which end yesterday
             "date_range": opening_range(self.last_day),

@@ -82,7 +82,7 @@ export function toolCallsHtml(calls) {
 //   - body(): what goes with each question and each query besides them (who is looking, the engine...);
 //   - conversation: the one shown first, { id, title, messages, history }; a new one by default;
 //   - visual: the options of mountVisual (resources, lang, theme); dashboard: those of the panel's embedDashboard;
-//   - state(artifact, current): the state a live dashboard opens with; views: views of the panel after Code;
+//   - state(artifact, current): the state a live dashboard opens with;
 //   - texts: the words of the interface (TEXTS); status, note: the line of the composer, the line under it (HTML);
 //     connected: the dot of the status in green;
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat(), onRetry(message),
@@ -144,7 +144,6 @@ export function createChat(root, settings = {}) {
     resolveQuery: resolveQuery || undefined,
     options: settings.dashboard,
     state: settings.state,
-    views: settings.views,
     labels: settings.labels,
     onCopy: copy,
     onVersion(artifact, index) {

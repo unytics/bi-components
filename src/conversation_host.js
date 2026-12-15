@@ -78,19 +78,17 @@ function viewsOf(html) {
 //   - options: those of embedDashboard (resources, lang, state, outputs, downloads...);
 //   - state(artifact, current): the state each artifact is loaded with (dateRange, variables), from the current one
 //     of the frame; {} by default;
-//   - views: views of your own after Code, [{ id, label, render(element), copy() }]: render fills a <bi-code-view>;
 //   - labels: the texts (see LABELS); onVersion(artifact, index), onView(id), onCopy(text).
 // Returns { element, header, actions, body, dashboard, artifact, view, show(artifact, versions), setView(id), destroy() }.
 export function mountArtifactPanel(element, settings = {}) {
   const labels = { ...LABELS, ...settings.labels };
-  const extra = settings.views || [];
   const document = element.ownerDocument;
   const panel = element.localName === 'bi-artifact-panel' ? element : element.appendChild(document.createElement('bi-artifact-panel'));
   if (!panel.hasAttribute('role')) {
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', 'Dashboard');
   }
-  const tabs = [{ id: 'preview', label: labels.preview }, { id: 'code', label: labels.code }, ...extra];
+  const tabs = [{ id: 'preview', label: labels.preview }, { id: 'code', label: labels.code }];
   panel.innerHTML = `<bi-panel-header>
     <bi-segmented role="group" aria-label="${escapeHtml(labels.view)}">${tabs.map((tab) => `<button type="button" data-view="${escapeHtml(tab.id)}">${escapeHtml(tab.label)}</button>`).join('')}</bi-segmented>
     <bi-panel-title></bi-panel-title>
@@ -107,7 +105,6 @@ export function mountArtifactPanel(element, settings = {}) {
     <div data-view="preview"></div>
     <bi-code-view data-view="empty" hidden><p>${escapeHtml(labels.emptyText)}</p></bi-code-view>
     <bi-code-view data-view="code" hidden><p>${escapeHtml(labels.codeText)}</p><pre></pre></bi-code-view>
-    ${extra.map((view) => `<bi-code-view data-view="${escapeHtml(view.id)}" hidden></bi-code-view>`).join('')}
   </bi-panel-body>`;
   const header = panel.querySelector('bi-panel-header');
   const body = panel.querySelector('bi-panel-body');
@@ -130,7 +127,7 @@ export function mountArtifactPanel(element, settings = {}) {
     },
   });
 
-  const shownView = () => (current.artifact || extra.some((item) => item.id === view) ? view : 'empty');
+  const shownView = () => (current.artifact ? view : 'empty');
 
   function render() {
     const { artifact, versions, index } = current;
@@ -148,10 +145,8 @@ export function mountArtifactPanel(element, settings = {}) {
     for (const item of body.children) {
       item.hidden = item.dataset.view !== shown;  // the frame stays mounted: the dashboard is never reloaded
     }
-    const custom = extra.find((item) => item.id === shown);
-    custom?.render?.(part(`bi-code-view[data-view="${CSS.escape(custom.id)}"]`));
-    // There is text to copy in the Code view, and in a view of your own that gives some
-    part('[data-copy]').hidden = !(shown === 'code' || custom?.copy);
+    // There is text to copy in the Code view
+    part('[data-copy]').hidden = shown !== 'code';
     const key = artifact ? `${artifact.id}:${artifact.version}` : null;
     if (loaded !== key) {
       // Another dashboard: the frame document is replaced, the selection reset, late answers dropped
@@ -169,7 +164,7 @@ export function mountArtifactPanel(element, settings = {}) {
   }
 
   function setView(id) {
-    if (!['preview', 'code', ...extra.map((item) => item.id)].includes(id)) {
+    if (!['preview', 'code'].includes(id)) {
       throw new Error(`mountArtifactPanel has no view "${id}"`);
     }
     view = id;
@@ -178,8 +173,7 @@ export function mountArtifactPanel(element, settings = {}) {
   }
 
   function copy() {
-    const custom = extra.find((item) => item.id === shownView());
-    const text = custom ? custom.copy?.() ?? '' : String(current.artifact?.html || '').trim();
+    const text = String(current.artifact?.html || '').trim();
     if (settings.onCopy) {
       settings.onCopy(text);
     }

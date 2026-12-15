@@ -52,6 +52,14 @@ PAGE = server.playground          # the playground of the server
 CLIENT = TestClient(server.app)   # the playground is at the root (PLAYGROUND_PATH unset)
 
 
+def reference(engine=None) -> str:
+    """What the tool bi_components_reference answers the model with that engine."""
+    async def read() -> str:
+        async with Client(server.agent.tools(engine)) as client:
+            return (await client.call_tool("bi_components_reference", {})).content[0].text
+    return asyncio.run(read())
+
+
 def semantic(**fields) -> dict:
     return {"mode": "semantic", "metrics": ["revenue"], **fields}
 
@@ -131,8 +139,11 @@ class InterfaceTest(unittest.TestCase):
         self.assertIn('const CUBE_MODULE = "./src/connectors/cube.js";', js)
         self.assertIn("if (viaCube()) { const { view, ...plain } = spec; return askCube(plain); }", js)
         self.assertIn("createCubeEngine({ url: cube().url, token })", js)
-        # The Prompt view, the playground's own view of the panel: text, never HTML
-        self.assertIn('element.querySelector("pre").textContent = systemPrompt();', js)
+        # What the model is given, in « How it works »: text, never HTML
+        self.assertIn('body.querySelector("pre").textContent = prompt;', js)
+        self.assertIn("${escapeHtml(tool.description || \"\")}", js)
+        for gone in ("promptView", "api/reference", "views: ["):
+            self.assertNotIn(gone, js)
 
     def test_the_kit_shows_html_as_text_or_in_a_frame(self):
         """The kit and the panel of the library: dashboard HTML only goes to a sandboxed frame, or is shown as escaped text."""
@@ -738,10 +749,10 @@ class ExplorationTest(unittest.TestCase):
                 self.assertIn("error", answers["regions"])
 
     def test_the_reference_tells_the_model_the_tables(self):
-        reference = server.agent.reference("explore")
-        self.assertIn("orders", reference)
-        self.assertIn("countries", reference)
-        self.assertNotIn("regional_sales", server.agent.reference())
+        text = reference("explore")
+        self.assertIn("orders", text)
+        self.assertIn("countries", text)
+        self.assertNotIn("regional_sales", reference())
 
     def test_the_recorded_exploration_saves_its_views(self):
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "exploration")
@@ -832,7 +843,7 @@ class ModelTest(unittest.TestCase):
             self.assertEqual(config(fake_agent(*agent_module.model_from_env()))["model"], "json:dumps")
 
     def test_the_server_starts_without_what_it_may_never_use(self):
-        """A new instance answers sooner: the client of FastMCP (a model, the Prompt view), MetricFlow and the SDK of
+        """A new instance answers sooner: the client of FastMCP (a model, « How it works »), MetricFlow and the SDK of
         dbt are imported at their first use, not when the server starts."""
         environment = {key: value for key, value in os.environ.items() if key not in ("BIC_MODEL", "STORE_DIR")}
         script = ("import sys, server; server.app; heavy = ['fastmcp.client', 'metricflow', 'dbtsl'];"
@@ -1032,10 +1043,12 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(asked.call_count, 2)
             self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1, 1])
 
-    def test_the_api_gives_the_reference_and_the_saved_artifacts(self):
-        reference = CLIENT.get("/api/reference").json()
-        self.assertEqual(reference, {"engine": "measures", "reference": server.agent.reference()})
-        self.assertIn("revenue", reference["reference"])
+    def test_the_api_gives_what_the_model_is_given_and_the_saved_artifacts(self):
+        given = CLIENT.get("/api/model-input").json()
+        self.assertEqual(given["system_prompt"], server.agent.system_prompt())
+        self.assertEqual([tool["name"] for tool in given["tools"]], list(agent_module.MODEL_TOOLS))
+        self.assertTrue(all(tool["description"] for tool in given["tools"]))
+        self.assertEqual(CLIENT.get("/api/reference").status_code, 404)
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "sales-overview")
         shown = [part for message in conversation["messages"] for part in message.get("parts", []) if part["type"] == "artifact"]
         self.assertEqual([part["version"] for part in shown], [1, 2])
@@ -1106,13 +1119,12 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(answer_batch({"q": semantic()}, "global_hq", "cube")[1]["engine"], "File of measures")
 
     def test_the_reference_says_what_cube_declares(self):
-        reference = server.agent.reference("cube")
+        text = reference("cube")
         for expected in ('compare="yoy_364" (Same weekdays, 364 days before)', 'compare="previous" (The period just before)', "- web_share: Web share, pct.", "- order_amount: Order amount."):
-            self.assertTrue(expected in reference, expected)
-        self.assertFalse("exclude_discounts" in reference)  # a param of the file of measures, not of this Cube
-        self.assertFalse('compare="yoy_364"' in server.agent.reference())
+            self.assertTrue(expected in text, expected)
+        self.assertFalse("exclude_discounts" in text)  # a param of the file of measures, not of this Cube
+        self.assertFalse('compare="yoy_364"' in reference())
         self.assertEqual([item["name"] for item in server.cube.capabilities["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
-        self.assertEqual(CLIENT.get("/api/reference", params={"engine": "cube"}).json()["reference"], reference)
 
     @unittest.skipUnless((playground.REPO_ROOT / "tests" / "fixtures" / "cube_answers.json").is_file(), "needs the repository (not in the image)")
     def test_the_data_model_and_the_tokens_are_those_of_the_cube_example(self):
@@ -1137,7 +1149,7 @@ class CubeTest(unittest.TestCase):
         self.assertEqual(cube["date_range"], ["2026-06-01", "2026-11-29"])
         self.assertEqual(server.cube.dates, (datetime.date(2025, 6, 1), datetime.date(2026, 11, 30)))
         self.assertIn("With Cube and the dbt Semantic Layer, which keep their own copy of the orders, the dates are those of the file: "
-                      "from 2025-06-01 to 2026-11-30.", server.agent.reference("cube"))
+                      "from 2025-06-01 to 2026-11-30.", reference("cube"))
         # The tools of the model: the generated orders with the file of measures, the orders of the file with Cube
         orders, file = orders_connection(until=datetime.date(2027, 3, 16)), file_orders_connection(ORDERS)
         cube = CubeFromThePage(rows=measures_engine(file), dates=data_dates(file))

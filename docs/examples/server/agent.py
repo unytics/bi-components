@@ -4,7 +4,8 @@ The loop is the one of the Python package (`bi_components.agent.run_turn`): the 
 in Claude or ChatGPT, with the same descriptions and the same reference: bi_components_reference, query_data,
 show_dashboard and save_artifact (bi_components.mcp, wired in tools.py). There is no second set of tools. This file
 adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that engine,
-with the rights of the viewer the page names), its prompt (system_prompt.md), and the reference the Prompt view shows.
+with the rights of the viewer the page names), its prompt (system_prompt.md), and the list of the tools the model is
+given, shown in « How it works ».
 
 - query_data reads figures, with the rights of the viewer;
 - show_dashboard draws them in the conversation, frozen: a `visual` part, shown in a sandboxed frame of its own;
@@ -34,7 +35,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from bi_components import MemoryResultStore
-from bi_components.agent import MAX_STEPS, checked_history, reply_of, run_turn, system_prompt  # noqa: F401 - reply_of: for the tests
+from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, checked_history, reply_of, run_turn, system_prompt  # noqa: F401 - reply_of: for the tests
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 
 from engines.cube import CubeForTheTools
@@ -94,7 +95,6 @@ class Agent:
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
         self.template = template.read_text(encoding="utf-8")
         self.results: dict[str, MemoryResultStore] = {}   # one store per engine and rights: the same query, other rows
-        self._references: dict[str, str] = {}
 
     # --- the tools ---
 
@@ -127,19 +127,18 @@ class Agent:
             self._prompt = system_prompt(self.tools(), template=self.template)
         return self._prompt
 
-    def reference(self, engine_id: Any = None) -> str:
-        """What bi_components_reference answers with the engine chosen: the tags, the names, the rules."""
-        engine_id = self.engine_id(engine_id)
-        if engine_id not in self._references:
-            # The client of FastMCP: imported when the Prompt view first asks, not when the server starts (most of a second)
+    def model_tools(self) -> list[dict]:
+        """The tools the model is given with each question, as run_turn lists them (tools/list of the MCP server,
+        without HIDDEN_TOOLS): their names and descriptions. Shown in « How it works »."""
+        if not hasattr(self, "_model_tools"):
+            # The client of FastMCP: imported when « How it works » first asks, not when the server starts (most of a second)
             from fastmcp import Client
 
-            async def read() -> str:
-                async with Client(self.tools(engine_id)) as client:
-                    result = await client.call_tool("bi_components_reference", {})
-                    return result.content[0].text
-            self._references[engine_id] = asyncio.run(read())
-        return self._references[engine_id]
+            async def read() -> list[dict]:
+                async with Client(self.tools()) as client:
+                    return [{"name": tool.name, "description": tool.description or ""} for tool in await client.list_tools() if tool.name not in HIDDEN_TOOLS]
+            self._model_tools = asyncio.run(read())
+        return self._model_tools
 
     # --- the loop ---
 
