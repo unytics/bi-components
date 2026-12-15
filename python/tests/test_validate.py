@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, load_measures  # noqa: E402
 from bi_components.validate import validate_dashboard  # noqa: E402
-from bi_components.validate import built_file, scan_html  # noqa: E402
+from bi_components.validate import _built_file, _scan_html  # noqa: E402
 
 ROOT = HERE.parents[1]
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
@@ -23,7 +23,7 @@ NAMES = {"dateColumns": "date_columns", "frozenOnly": "frozen_only"}  # the opti
 
 def built() -> bool:
     try:
-        built_file("bi-components.manifest.json")
+        _built_file("bi-components.manifest.json")
         return True
     except RuntimeError:
         return False
@@ -90,7 +90,7 @@ class ReadingTest(unittest.TestCase):
     """The HTML, read with html.parser: lines, attributes, what is skipped."""
 
     def test_tags_attributes_and_lines(self):
-        tags = scan_html('<p>\n<bar-chart measure="revenue"\n  stacked></bar-chart>')
+        tags = _scan_html('<p>\n<bar-chart measure="revenue"\n  stacked></bar-chart>')
         self.assertEqual(tags, [
             {"type": "open", "name": "bar-chart", "line": 2, "self_closed": False, "attributes": [
                 {"name": "measure", "value": "revenue", "line": 2}, {"name": "stacked", "value": None, "line": 3}]},
@@ -99,7 +99,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_raw_text_comments_and_a_cut_answer(self):
         html = '<!-- <x-y></x-y> --><source-view name="v">select a<b-c</source-view>\n<script>"<y-z>"</script><score-card measure="a"'
-        self.assertEqual([(tag["type"], tag["name"], tag["line"]) for tag in scan_html(html, raw_text=["source-view"])],
+        self.assertEqual([(tag["type"], tag["name"], tag["line"]) for tag in _scan_html(html, raw_text=["source-view"])],
                          [("open", "source-view", 1), ("close", "source-view", 1), ("open", "script", 2), ("close", "script", 2), ("open", "score-card", 2)])
 
     def test_hostile_input_stays_fast(self):

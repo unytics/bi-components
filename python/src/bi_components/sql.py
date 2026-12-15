@@ -16,11 +16,10 @@ import re
 from typing import Any
 
 from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
-from .spec import is_condition
+from .spec import _is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec",
-    "split_alias", "is_aggregate", "CHECKS",
+    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec", "CHECKS",
 ]
 
 
@@ -35,7 +34,7 @@ _ALIAS = re.compile(r'(.*[^{s}])[{s}]+[aA][sS][{s}]+(?:"([^"]+)"|([^\W\d]\w*(?: 
 
 
 # "sum(ca) as ca" -> { expression: "sum(ca)", alias: "ca" }  (only a top-level, trailing alias)
-def split_alias(value: Any) -> dict[str, str | None]:
+def _split_alias(value: Any) -> dict[str, str | None]:
     value = "" if value is None else text(value)
     match = _ALIAS.fullmatch(value)
     if match and match[1].count("(") == match[1].count(")"):  # balanced: the alias is not inside a call such as cast(x as date)
@@ -51,7 +50,7 @@ _AGGREGATE = pattern(
 )
 
 
-def is_aggregate(expression: Any) -> bool:
+def _is_aggregate(expression: Any) -> bool:
     return _AGGREGATE.search(text(expression) if truthy(expression) else "") is not None
 
 
@@ -62,7 +61,7 @@ def is_aggregate(expression: Any) -> bool:
 # The SQL of a measure / dimension written with an alias: "sum(ca) as ca" -> "sum(ca)".
 # Result columns are always named after the full string of the spec, so the alias never reaches the SQL.
 def _sql(value: Any) -> str:
-    return split_alias(value)["expression"]
+    return _split_alias(value)["expression"]
 
 
 _DATE = pattern(r"\d{4}-\d{2}-\d{2}")
@@ -101,7 +100,7 @@ def _alias(name: Any) -> str:
 #   {"between": [10, 100]} -> amount between 10 and 100; [10, None] -> amount >= 10; [None, 100] -> amount <= 100
 #   {"contains": "dup"}    -> contains(lower(cast(name as varchar)), lower('dup'))
 def _condition_sql(column: str, dimension: Any, value: Any) -> str:
-    if not is_condition(value):
+    if not _is_condition(value):
         fail(f'Invalid filter on {text(dimension)[:50]}: write a value, a list, {{ "between": [from, to] }} or {{ "contains": "text" }}')
     if "contains" in value:
         return f"contains(lower(cast({column} as varchar)), lower({_literal(value['contains'])}))"
@@ -223,8 +222,8 @@ def compile_sql(
     sql = _compile(spec, date_columns)
     if dialect == "duckdb" and check == "words":
         return sql
-    from .syntax_tree import check_statement
-    return check_statement(sql, table=spec["table"] if check == "ast" else None, dialect=dialect)
+    from .syntax_tree import _check_statement
+    return _check_statement(sql, table=spec["table"] if check == "ast" else None, dialect=dialect)
 
 
 def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
@@ -249,10 +248,10 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
         if bins and column in bins:
             return f"floor(({_sql(column)}) / {_literal(bins[column])}) * {_literal(bins[column])}"
         return _sql(column)
-    aggregated = any(is_aggregate(metric) for metric in metrics)
+    aggregated = any(_is_aggregate(metric) for metric in metrics)
 
     def measure(metric):
-        return f"({_sql(metric)}) / nullif(sum({_sql(metric)}) over (), 0)" if truthy(spec.get("normalized")) and is_aggregate(metric) else _sql(metric)
+        return f"({_sql(metric)}) / nullif(sum({_sql(metric)}) over (), 0)" if truthy(spec.get("normalized")) and _is_aggregate(metric) else _sql(metric)
 
     keys = [
         *([f"{time['expression']} as {_alias(time['name'])}"] if time else []),
@@ -263,7 +262,7 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
     group_by = ""
     if aggregated:
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(keys)))}" if keys else ""
-    elif selected and (is_aggregate(spec.get("sort_by")) or not metrics):
+    elif selected and (_is_aggregate(spec.get("sort_by")) or not metrics):
         # No aggregated measure: distinct rows (optionally sorted by an aggregate)
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(selected)))}"
 

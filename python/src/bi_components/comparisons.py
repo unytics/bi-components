@@ -29,7 +29,7 @@ import calendar
 import datetime
 from typing import Callable
 
-__all__ = ["COMPARISON_METHODS", "add_months", "aligned_periods", "comparison_range", "period_before", "shift_of", "truncate"]
+__all__ = ["COMPARISON_METHODS", "comparison_range"]
 
 COMPARISON_METHODS = {
     "yoy": "Same period, a year before",
@@ -41,7 +41,7 @@ COMPARISON_METHODS = {
 Shift = Callable[[datetime.date, int], datetime.date]
 
 
-def add_months(day: datetime.date, months: int) -> datetime.date:
+def _add_months(day: datetime.date, months: int) -> datetime.date:
     """`day` moved by whole months, on the last day of the month when it has fewer days: 2024-02-29 plus a year is
     2025-02-28, as in DuckDB."""
     index = day.year * 12 + day.month - 1 + months
@@ -49,13 +49,13 @@ def add_months(day: datetime.date, months: int) -> datetime.date:
     return day.replace(year=year, month=month + 1, day=min(day.day, calendar.monthrange(year, month + 1)[1]))
 
 
-def shift_of(method: str, days: int = 0) -> Shift:
+def _shift_of(method: str, days: int = 0) -> Shift:
     """How a day of the period compared with is moved onto the current period (`sign` 1), or back (`sign` -1).
     `days`: the length of the current period (prev_period)."""
     if method == "yoy":
-        return lambda day, sign: add_months(day, 12 * sign)
+        return lambda day, sign: _add_months(day, 12 * sign)
     if method == "mom":
-        return lambda day, sign: add_months(day, sign)
+        return lambda day, sign: _add_months(day, sign)
     if method == "yoy_364":
         return lambda day, sign: day + datetime.timedelta(days=364 * sign)
     if method == "prev_period":
@@ -63,7 +63,7 @@ def shift_of(method: str, days: int = 0) -> Shift:
     raise ValueError(f"Unknown comparison method: {str(method)[:50]}")
 
 
-def period_before(start: datetime.date, end: datetime.date, shift: Shift) -> tuple[datetime.date, datetime.date]:
+def _period_before(start: datetime.date, end: datetime.date, shift: Shift) -> tuple[datetime.date, datetime.date]:
     """The period compared with: the days the ends of [start, end] move back to, and every day that moves into it.
     Moving by months is not exact at the end of a month, so both ends are moved one day at a time."""
     one = datetime.timedelta(days=1)
@@ -87,11 +87,11 @@ def comparison_range(method: str, period) -> tuple:
     as they were given: dates, or text."""
     as_text = isinstance(period[0], str)
     start, end = (datetime.date.fromisoformat(day) if isinstance(day, str) else day for day in period)
-    first, last = period_before(start, end, shift_of(method, (end - start).days + 1))
+    first, last = _period_before(start, end, _shift_of(method, (end - start).days + 1))
     return (first.isoformat(), last.isoformat()) if as_text else (first, last)
 
 
-def truncate(day: datetime.date, granularity: str | None) -> datetime.date:
+def _truncate(day: datetime.date, granularity: str | None) -> datetime.date:
     """The first day of the period of a day (weeks start on Monday, as in Cube and DuckDB)."""
     if granularity == "week":
         return day - datetime.timedelta(days=day.weekday())
@@ -104,7 +104,7 @@ def truncate(day: datetime.date, granularity: str | None) -> datetime.date:
     return day
 
 
-def aligned_periods(method: str, granularity: str | None, days: int) -> bool:
+def _aligned_periods(method: str, granularity: str | None, days: int) -> bool:
     """Whether the periods of the period compared with, moved by the method, are periods of the current one: then
     an engine can group it at the same granularity. A month moved by a year is a month; a week moved by a year is
     not a week (it is, moved by 364 days)."""

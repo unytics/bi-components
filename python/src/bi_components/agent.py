@@ -49,7 +49,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 if TYPE_CHECKING:
     from fastmcp import Client
 
-from .state import without_state
+from .state import _without_state
 
 __all__ = [
     "run_turn", "run_turn_sync", "Turn", "reply_of", "checked_history", "recorded_model", "system_prompt",
@@ -180,7 +180,7 @@ async def _called(client: Client, call: dict, offered: list[str], parts: list[Pa
     if not error and structured and name == "save_artifact":
         # What save_artifact keeps: the HTML without entries of state, under its title (bi_components.mcp)
         parts.append({"type": "artifact", "id": structured["id"], "version": structured["version"],
-                      "title": str(arguments.get("title") or "").strip()[:200], "html": without_state(arguments.get("html")),
+                      "title": str(arguments.get("title") or "").strip()[:200], "html": _without_state(arguments.get("html")),
                       "url": structured.get("url", "")})
     return {"role": "tool", "tool_call_id": call["id"], "name": name, "content": text, "is_error": error}
 

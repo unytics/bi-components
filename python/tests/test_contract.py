@@ -21,7 +21,7 @@ from bi_components.batch import _answer_batch as answer_batch  # noqa: E402
 from bi_components.contract import CONTRACT, capabilities, is_capabilities_query, schema  # noqa: E402
 from bi_components.measures import combine_engines  # noqa: E402
 from bi_components.spec import validate_spec  # noqa: E402
-from bi_components.spec import sanitize_filters  # noqa: E402
+from bi_components.spec import _sanitize_filters  # noqa: E402
 
 try:
     import jsonschema
@@ -106,7 +106,7 @@ class SchemaTest(unittest.TestCase):
                 continue
             with self.subTest(fixture["name"]):
                 try:
-                    clean = sanitize_filters(fixture["filters"])
+                    clean = _sanitize_filters(fixture["filters"])
                 except QueryError:
                     self.assertFalse(filters.is_valid(fixture["filters"]))
                     continue

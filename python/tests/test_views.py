@@ -20,7 +20,7 @@ from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 from bi_components.contract import capabilities  # noqa: E402
 from bi_components.validate import validate_dashboard  # noqa: E402
 from bi_components.conversation import components_reference  # noqa: E402
-from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, view_problems, views_engine  # noqa: E402
+from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, _view_problems, views_engine  # noqa: E402
 
 try:
     import sqlglot
@@ -58,7 +58,7 @@ class ExtractTest(unittest.TestCase):
     def test_what_can_be_said_without_reading_the_sql(self):
         for item in FIXTURE["problems"]:
             with self.subTest(item["name"]):
-                self.assertEqual([problem["code"] for problem in view_problems(item["views"], tables=TABLES)], item["codes"])
+                self.assertEqual([problem["code"] for problem in _view_problems(item["views"], tables=TABLES)], item["codes"])
 
 
 @unittest.skipIf(sqlglot is None, "sqlglot is not installed")

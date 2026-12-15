@@ -45,10 +45,10 @@ from .measures import DuckDBEngine, Model, load_measures, sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
 from .sql import _table_expressions, validate_expression, validate_table_spec
-from .state import is_state_result
-from .views import ViewError, check_view, extract_views, view_problems
+from .state import _is_state_result
+from .views import ViewError, check_view, extract_views, _view_problems
 
-__all__ = ["validate_dashboard", "scan_html", "built_file", "static_dir", "load_manifest", "SETUPS", "CHECKS"]
+__all__ = ["validate_dashboard", "static_dir", "SETUPS", "CHECKS"]
 
 SETUPS = ("page", "backend", "sandbox")
 CHECKS = ("engine", "browser")
@@ -57,7 +57,7 @@ PACKAGE = Path(__file__).resolve().parent
 PLACES = (PACKAGE / "frontend", PACKAGE.parents[2] / "dist")
 
 
-def built_file(name: str) -> Path:
+def _built_file(name: str) -> Path:
     """A file of dist/ (`bi-components.manifest.json`, `components-reference.txt`): the copy in the package, or dist/."""
     for place in PLACES:
         if (place / name).is_file():
@@ -83,13 +83,13 @@ def static_dir() -> Path:
     The sandboxed frames of embedDashboard have no origin: they read layout.css and Inter with CORS, so answer the
     files of /bi/ with `Access-Control-Allow-Origin: *` (a middleware; docs/examples/server/server.py does it).
     """
-    return built_file("bi-components-host.js").parent
+    return _built_file("bi-components-host.js").parent
 
 
 @lru_cache(maxsize=1)
-def load_manifest() -> dict:
+def _load_manifest() -> dict:
     """Every tag and attribute of the components, as data: dist/bi-components.manifest.json."""
-    return json.loads(built_file("bi-components.manifest.json").read_text(encoding="utf-8"))
+    return json.loads(_built_file("bi-components.manifest.json").read_text(encoding="utf-8"))
 
 
 MODE_NAMES = {"semantic": "named measures", "table": "SQL expressions", "named": "named queries"}
@@ -430,7 +430,7 @@ class _Reader(HTMLParser):
             self.tags.append({"type": "close", "name": tag, "line": self.getpos()[0], **closed})
 
 
-def scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = (), count: tuple[str, ...] | list[str] = ()) -> list[dict]:
+def _scan_html(html: Any, *, raw_text: tuple[str, ...] | list[str] = (), count: tuple[str, ...] | list[str] = ()) -> list[dict]:
     """The tags the validator reads, in the order of the document:
 
         scan_html('<bar-chart measure="revenue" stacked></bar-chart>')
@@ -601,7 +601,7 @@ def validate_dashboard(
             dictionary = model.dictionary
         if capabilities is None:
             capabilities = model.capabilities()
-    the_manifest = manifest if manifest is not None else load_manifest()
+    the_manifest = manifest if manifest is not None else _load_manifest()
     engine = None if capabilities is None else A.check_capabilities(capabilities)
     if engine:
         if dictionary is None:
@@ -739,7 +739,7 @@ def validate_dashboard(
             error("invalid-value", at, tag_name, attribute, f'{attribute}="{value}" names no column: write the column whose value goes in the address between braces, {attribute}="https://shop.example.com/stores/{{store}}".')
         for written in names:
             if not A.pick_columns([written], columns):
-                listed = ", ".join(A.split_alias(column)["alias"] or column for column in columns)
+                listed = ", ".join(A._split_alias(column)["alias"] or column for column in columns)
                 error("invalid-value", at, tag_name, attribute, f"{{{written}}} in {attribute} is not a column of the table. The columns are: {listed}.")
 
     # <period-filter>: `default` is a preset or two dates, `presets` lists presets (checkPeriod of src/validate.js)
@@ -767,7 +767,7 @@ def validate_dashboard(
         choices = tag["attributes"].get("choices")
         asks_values = tag["kind"] == "filter" and "dimension" in present and "choices" not in present and bool(choices and kind in (choices.get("types") or []))
         # A result of query_data (table="q_..."): read from the page, not asked of the engine
-        if has_table and "table" not in modes and not is_state_result(attrs.get("table")):
+        if has_table and "table" not in modes and not _is_state_result(attrs.get("table")):
             instead = " Remove table, and use the measures and dimensions the engine knows." if "semantic" in modes else ""
             error("mode-not-accepted", lines.get("table", line), tag_name, "table", f"The engine does not accept SQL expressions (table=\"...\"): it accepts {_list_modes(modes)}.{instead}")
         elif not has_table and (asks_measures or asks_values) and "semantic" not in modes:
@@ -838,7 +838,7 @@ def validate_dashboard(
             spec, query_attrs = table_query(tag_name, tag, attrs)
             # A view of the page: its columns are known by the server (view_tables, checks="engine")
             # A result of query_data (table="q_..."): its columns are in the entry of state the server writes
-            view = (spec["table"] in view_names or is_state_result(spec["table"])) and not (tables is not None and spec["table"] in tables)
+            view = (spec["table"] in view_names or _is_state_result(spec["table"])) and not (tables is not None and spec["table"] in tables)
             if view and spec["table"] in view_tables:
                 validate_table_spec(spec, view_tables)
             elif tables is not None and not view and spec["table"] not in tables:
@@ -896,7 +896,7 @@ def validate_dashboard(
                 # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
                 if spec["table"] in view_tables and not (tables is not None and spec["table"] in tables):
                     validate_table_spec(spec, view_tables, check=sql_check)
-                elif spec["table"] in view_names or is_state_result(spec["table"]):
+                elif spec["table"] in view_names or _is_state_result(spec["table"]):
                     return  # a view whose columns the server did not give, or a result of query_data
                 elif tables is not None:
                     validate_table_spec(spec, tables, check=sql_check)
@@ -927,7 +927,7 @@ def validate_dashboard(
     problems: list[dict] = []
     if views_taken:
         settings = engine["views"]
-        problems = view_problems(declared_views, tables=settings.get("tables"), max_views=settings.get("max_views") or 8)
+        problems = _view_problems(declared_views, tables=settings.get("tables"), max_views=settings.get("max_views") or 8)
         shapeless = {problem["name"] for problem in problems}
         if checks == "engine" and (views is not None or _has_sqlglot()):
             taken: list[str] = []
@@ -948,7 +948,7 @@ def validate_dashboard(
 
     # ---- the tags, in the order of the document ----
 
-    for element in scan_html(text, raw_text=raw_text, count=(ROW,)):
+    for element in _scan_html(text, raw_text=raw_text, count=(ROW,)):
         name, line = element["name"], element["line"]
 
         # class="bic-row" and class="bic-dashboard": tags since 1.12.0
@@ -1015,7 +1015,7 @@ def validate_dashboard(
                 present.add(attribute["name"])
         has_table = bool(known.get("table") and trim(attrs.get("table") or ""))
         if tag["kind"] in DATA_KINDS:
-            if has_table and is_state_result(attrs.get("table")):
+            if has_table and _is_state_result(attrs.get("table")):
                 frozen_data += 1
             elif frozen_only:
                 error("not-frozen", line, name, None, _not_frozen(name))
@@ -1148,7 +1148,7 @@ def validate_dashboard(
         source_name = trim(attrs.get("name") or "")
         if tag["kind"] == "source" and known.get("date-column") and source_name and (not sandbox or (views_taken and tag.get("sandbox") == "engine")) and source_name not in sources:
             sources[source_name] = {"tag": name, "date_column": trim(attrs.get("date-column") or "") or None}
-        if has_table and known.get("date-column") and not is_state_result(attrs.get("table")):
+        if has_table and known.get("date-column") and not _is_state_result(attrs.get("table")):
             dated.append({"name": name, "line": line, "attrs": attrs, "lines": lines, "needs": _date_needs(tag, attrs)})
 
     # The date column of each tag: its own date-column, else the one of the <source-table> (or <source-view>) of its
@@ -1259,9 +1259,9 @@ def _parse_expression(expression: str) -> None:
     """An SQL expression read by sqlglot, as DuckDB SQL, when there are no tables to check its columns against."""
     import sqlglot
 
-    from .sql import split_alias
+    from .sql import _split_alias
 
-    sql = split_alias(expression)["expression"]
+    sql = _split_alias(expression)["expression"]
     try:
         trees = [tree for tree in sqlglot.parse(sql, read="duckdb") if tree is not None]
     except (sqlglot.errors.ParseError, sqlglot.errors.TokenError):

@@ -53,7 +53,7 @@ from .spec import restrict_filters, validate_spec
 from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, applicable_filters, compile_sql
 
 __all__ = [
-    "ViewError", "check_view", "extract_views", "view_problems", "ViewRegistry", "views_engine", "VIEW_ERRORS",
+    "ViewError", "check_view", "extract_views", "ViewRegistry", "views_engine", "VIEW_ERRORS",
     "MAX_VIEWS", "MAX_VIEW_SQL",
 ]
 
@@ -258,7 +258,7 @@ _BARE = re.compile(r"""'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|--[^\n]*|/\*[\s\S]*
 _STARTS_AS_QUERY = re.compile(r"[\s(]*(select|with)\b", re.IGNORECASE)
 
 
-def view_problems(views: list[dict], *, tables: Any = None, max_views: int = MAX_VIEWS) -> list[dict[str, Any]]:
+def _view_problems(views: list[dict], *, tables: Any = None, max_views: int = MAX_VIEWS) -> list[dict[str, Any]]:
     """What can be said of the views of a dashboard without reading their SQL: `[{"code", "name", "line",
     "message"}]`, as `viewProblems` of src/views.js says it (the validator of a browser). `check_view` reads it."""
     problems: list[dict] = []

@@ -212,13 +212,13 @@ class CompileTest(unittest.TestCase):
             compile_sql(self.SPEC, dialect="no such dialect")
 
     def test_the_whole_statement_reads_the_table_of_the_query_only(self):
-        self.assertTrue(syntax_tree.check_statement("select 1 from sales", table="sales"))
+        self.assertTrue(syntax_tree._check_statement("select 1 from sales", table="sales"))
         with self.assertRaisesRegex(QueryError, "Unknown table: secrets"):
-            syntax_tree.check_statement("select 1 from sales join secrets on true", table="sales")
+            syntax_tree._check_statement("select 1 from sales join secrets on true", table="sales")
         with self.assertRaisesRegex(QueryError, "not one query"):
-            syntax_tree.check_statement("select 1 from sales; drop table sales", table="sales")
+            syntax_tree._check_statement("select 1 from sales; drop table sales", table="sales")
         with self.assertRaisesRegex(QueryError, "Comments"):
-            syntax_tree.check_statement("select 1 /* x */ from sales", table="sales")
+            syntax_tree._check_statement("select 1 /* x */ from sales", table="sales")
         self.assertTrue(compile_sql({**self.SPEC, "table": "main.sales"}, tables={"main.sales": ["region", "revenue"]}, check="ast"))
 
     def test_snowflake(self):

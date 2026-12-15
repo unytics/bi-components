@@ -27,7 +27,7 @@ try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.mcp import MODEL_TOOLS, TOOLS, ToolLimits, create_mcp_server, result_id
+    from bi_components.mcp import MODEL_TOOLS, TOOLS, ToolLimits, create_mcp_server, _result_id as result_id
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 

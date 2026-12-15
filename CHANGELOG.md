@@ -4,6 +4,26 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: the internals of the Python modules are private
+
+- **Breaking:** helpers that only the package used are no longer public; each module exports what a host calls. Most were never documented.
+  **From 1.17.0:** nothing to change unless you imported one of these; they have no replacement (copy what you need):
+
+  | Module | No longer public |
+  |---|---|
+  | `bi_components.spec` | `sanitize_filters`, `sanitize_date_range`, `is_condition` (parts of `validate_spec`) |
+  | `bi_components.sql` | `split_alias`, `is_aggregate` |
+  | `bi_components.syntax_tree` | `check_statement` |
+  | `bi_components.batch` | `describe_query` |
+  | `bi_components.comparisons` | `add_months`, `aligned_periods`, `period_before`, `shift_of`, `truncate` (`comparison_range` stays) |
+  | `bi_components.engine_layer` | `regroup`, `join_comparison`, `sort_rows`, `merged_days` (`answer_query`, `compose_answer`, `plan_queries` stay) |
+  | `bi_components.metricflow` | `load_semantic_manifest`, `DuckDBClient` |
+  | `bi_components.validate` | `scan_html`, `built_file`, `load_manifest` |
+  | `bi_components.views` | `view_problems` (`validate_dashboard(..., views=registry)` reports them) |
+  | `bi_components.state` | `is_state_result`, `cited_results`, `without_state`, `state_block`, `with_state` |
+  | `bi_components.mcp` | `result_id` |
+  | `bi_components.mcp_app` | `rules_text`, `artifact_text`, `engine_text`, `result_problems` |
+
 ### Changed: outputs and channels of the Python package, methods of their objects
 
 - **Breaking:** the steps of a render and of a send are methods of what they act on, and the module-level functions are gone (no alias). `bi_components.outputs` exports its classes only.

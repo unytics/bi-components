@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError  # noqa: E402
-from bi_components.engine_layer import answer_query, compose_answer, join_comparison, plan_queries, regroup, sort_rows  # noqa: E402
+from bi_components.engine_layer import answer_query, compose_answer, _join_comparison, plan_queries, _regroup, _sort_rows  # noqa: E402
 
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "engine_layer.json").read_text(encoding="utf-8"))
 
@@ -88,11 +88,11 @@ class EngineLayerTest(unittest.TestCase):
     def test_rows_grouped_again_joined_with_the_period_before_sorted(self):
         parts = {"revenue": {"add": "sum"}, "orders": {"add": "sum"}, "aov": {"ratio": ["revenue", "orders"]}}
         days = [{"week": "a", "revenue": 10, "orders": 1}, {"week": "a", "revenue": 30, "orders": 3}, {"week": "b", "revenue": 5, "orders": None}]
-        rows = regroup(days, ["week"], ["revenue", "orders"], ["revenue", "aov"], parts)
+        rows = _regroup(days, ["week"], ["revenue", "orders"], ["revenue", "aov"], parts)
         self.assertEqual(rows, [{"week": "a", "revenue": 40, "aov": 10.0}, {"week": "b", "revenue": 5, "aov": None}])
-        self.assertEqual(join_comparison(rows, [{"week": "a", "revenue": 20, "aov": 5}], ["week"], ["revenue"]), {"revenue": "revenue_prev"})
+        self.assertEqual(_join_comparison(rows, [{"week": "a", "revenue": 20, "aov": 5}], ["week"], ["revenue"]), {"revenue": "revenue_prev"})
         self.assertEqual([(row["revenue_prev"], row["revenue_variation"]) for row in rows], [(20, 1.0), (None, None)])
-        self.assertEqual([row["week"] for row in sort_rows(rows, ["revenue", "week"], False)], ["a", "b"])
+        self.assertEqual([row["week"] for row in _sort_rows(rows, ["revenue", "week"], False)], ["a", "b"])
 
 
 if __name__ == "__main__":

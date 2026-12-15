@@ -45,7 +45,7 @@ except ImportError:
     Transport = object
 try:
     import duckdb
-    from bi_components.metricflow import DuckDBClient, load_semantic_manifest
+    from bi_components.metricflow import _DuckDBClient, _load_semantic_manifest
     from metricflow.engine.metricflow_engine import MetricFlowEngine, MetricFlowQueryRequest
     from metricflow_semantics.model.semantic_manifest_lookup import SemanticManifestLookup
 except ImportError:
@@ -161,7 +161,7 @@ def orders_connection():
 def metricflow_backend(connection):
     """What the dbt Semantic Layer does with the variables of `createQuery`: MetricFlow writes the SQL (the filters
     are Jinja of MetricFlow), the warehouse runs it. Here DuckDB, on the dbt project of the examples."""
-    engine = MetricFlowEngine(SemanticManifestLookup(load_semantic_manifest(PROJECT / "semantic_manifest.json")), DuckDBClient(connection))
+    engine = MetricFlowEngine(SemanticManifestLookup(_load_semantic_manifest(PROJECT / "semantic_manifest.json")), _DuckDBClient(connection))
     lock = threading.Lock()
 
     def group_by_name(item: dict) -> str:

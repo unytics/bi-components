@@ -49,9 +49,9 @@ from typing import Any, Callable
 
 from ._js import fail
 from .batch import plain
-from .comparisons import aligned_periods, period_before, shift_of, truncate
+from .comparisons import _aligned_periods, _period_before, _shift_of, _truncate
 
-__all__ = ["answer_query", "compose_answer", "plan_queries", "regroup", "join_comparison", "sort_rows", "merged_days"]
+__all__ = ["answer_query", "compose_answer", "plan_queries"]
 
 _UNSET = object()
 
@@ -75,7 +75,7 @@ def _key(row: dict, columns: list[str]) -> tuple:
     return tuple(json.dumps(plain(row.get(column))) for column in columns)
 
 
-def regroup(rows: list[dict], columns: list[str], asked: list[str], metrics: list[str], parts: dict) -> list[dict]:
+def _regroup(rows: list[dict], columns: list[str], asked: list[str], metrics: list[str], parts: dict) -> list[dict]:
     """Rows added up again on `columns`. `parts[name]` says how a measure is added up: `{"add": "sum"}` (or
     min, max), or `{"ratio": [a, b]}`, a ratio of two measures added up first. `asked`: the measures the rows
     hold; `metrics`: the measures the answer gives."""
@@ -111,7 +111,7 @@ def _variation(current: Any, last: Any) -> float | None:
     return None if current is None or last is None or last == 0 else (float(current) - float(last)) / abs(float(last))
 
 
-def join_comparison(rows: list[dict], before: list[dict], columns: list[str], metrics: list[str]) -> dict:
+def _join_comparison(rows: list[dict], before: list[dict], columns: list[str], metrics: list[str]) -> dict:
     """The rows with `<measure>_prev` and `<measure>_variation`, from the rows of the period before (already
     moved onto the current one), matched on `columns`. Changes the rows; returns `meta.comparisons`."""
     previous = {_key(row, columns): row for row in before}
@@ -124,7 +124,7 @@ def join_comparison(rows: list[dict], before: list[dict], columns: list[str], me
     return {name: f"{name}_prev" for name in metrics}
 
 
-def sort_rows(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
+def _sort_rows(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
     """The rows by the first column (ascending or not), then by the others ascending, missing values last:
     the `order by` of the measures engine."""
     if not order:
@@ -235,17 +235,17 @@ def plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
     parts = [_rows_part(spec, engine, asked, current, role="rows", order=order, limit=spec.get("limit") or None)]
     if comparing and current is not None:
         days = (current[1] - current[0]).days + 1
-        shift = shift_of(comparison, days)
-        before = period_before(current[0], current[1], shift)
-        merged = merged_days(before, current, shift) if granularity == "day" else []
+        shift = _shift_of(comparison, days)
+        before = _period_before(current[0], current[1], shift)
+        merged = _merged_days(before, current, shift) if granularity == "day" else []
         parts.append(_rows_part(spec, engine, asked, before, role="compared", shift=shift,
-                                aligned=aligned_periods(comparison, granularity, days), merging=bool(merged)))
+                                aligned=_aligned_periods(comparison, granularity, days), merging=bool(merged)))
         parts.extend(_merged_parts(engine, asked, merged))
     return {"spec": spec, "engine": engine, "asked": asked, "parts": parts, "queries": [part["query"] for part in parts],
             "columns": columns, "sort_order": sort_order, "ascending": ascending, "comparing": comparing}
 
 
-def merged_days(before: tuple, current: tuple, shift: Callable) -> list[tuple]:
+def _merged_days(before: tuple, current: tuple, shift: Callable) -> list[tuple]:
     """The days of the current period onto which several days of the period compared with move:
     `[(day, (first, last))]`, by day. Only by day: a month, a quarter, a year or a week moved by a comparison is
     one period. `before`: the period compared with; `current`: the current period."""
@@ -296,7 +296,7 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
         elif query["date_granularity"]:
             day = _as_day(row.get(time))
             if day is not None and part["shift"] is not None:
-                day = truncate(part["shift"](day, 1), granularity)
+                day = _truncate(part["shift"](day, 1), granularity)
             out[time] = day.isoformat() if day is not None else None
         for name in dimensions:
             value = row.get(name)
@@ -313,7 +313,7 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
     if not part["regrouped"]:
         return [{key: row.get(key) for key in [*columns, *metrics, *extra]} for row in rows]
     parts = {name: item.get("parts") for name, item in engine["measures"].items()}
-    return regroup(rows, columns, query["metrics"], metrics, parts)
+    return _regroup(rows, columns, query["metrics"], metrics, parts)
 
 
 def compose_answer(plan: dict, answers: list) -> dict:
@@ -324,7 +324,7 @@ def compose_answer(plan: dict, answers: list) -> dict:
         days = sorted(day for rows in answers for row in (rows if isinstance(rows, list) else []) if (day := _as_day(row.get(engine["time_column"]))) is not None)
         return {"period": (days[0].isoformat(), days[-1].isoformat()) if days else None}
     metrics, dimensions = asked["metrics"], asked["dimensions"]
-    rows = sort_rows(_read_rows(plan, plan["parts"][0], answers[0]), plan["sort_order"], plan["ascending"])[: spec.get("limit") or None]
+    rows = _sort_rows(_read_rows(plan, plan["parts"][0], answers[0]), plan["sort_order"], plan["ascending"])[: spec.get("limit") or None]
 
     def described(name: str) -> dict:
         return engine["measures"].get(name) or (engine.get("dimensions") or {}).get(name) or {}
@@ -345,7 +345,7 @@ def compose_answer(plan: dict, answers: list) -> dict:
                     value = values.get(_key(row, plan["columns"]), {})
                     for name in whole:
                         row[name] = value.get(name)
-        meta["comparisons"] = join_comparison(rows, before, plan["columns"], metrics)
+        meta["comparisons"] = _join_comparison(rows, before, plan["columns"], metrics)
     elif asked["native_comparison"] and metrics:
         for row in rows:  # the engine gave <measure>_prev: the variation, when it did not
             for name in metrics:

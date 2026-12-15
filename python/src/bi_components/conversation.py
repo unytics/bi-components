@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .measures import Model, load_measures, measures_text
-from .validate import built_file, load_manifest
+from .validate import _built_file, _load_manifest
 
 __all__ = [
     "html_system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
@@ -86,7 +86,7 @@ def html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: s
     answer): the instructions, the reference of the tags (`components-reference.txt`), the dictionary. A model that
     calls the tools of an MCP server gets `bi_components.agent.system_prompt` instead."""
     if reference is None:
-        reference = built_file("components-reference.txt").read_text(encoding="utf-8")
+        reference = _built_file("components-reference.txt").read_text(encoding="utf-8")
     dictionary = dictionary.strip() or "No dictionary was given."
     return "\n\n".join([instructions.strip(), reference.strip(), f"## Data dictionary\n\n{dictionary}"])
 
@@ -151,7 +151,7 @@ def components_reference(manifest: dict | None = None, *, capabilities: dict | N
     measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
     `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>. With
     `outputs=False`, without the output tags (<output-email>...)."""
-    manifest = manifest if manifest is not None else load_manifest()
+    manifest = manifest if manifest is not None else _load_manifest()
     engine = _accepted(capabilities, setup)
     shown = lambda item: not item.get("internal")  # noqa: E731
     tags = []

@@ -24,7 +24,7 @@ from ._js import QueryError
 from .contract import is_capabilities_query
 from .store import now as _now_seconds
 
-__all__ = ["Limits", "describe_query", "plain"]
+__all__ = ["Limits", "plain"]
 
 log = logging.getLogger("bi_components")
 
@@ -65,7 +65,7 @@ def _names(value: Any) -> list[str]:
     return [name[:_MAX_NAME] for name in value if isinstance(name, str) and name][:_MAX_NAMES] if isinstance(value, list) else []
 
 
-def describe_query(spec: Any) -> dict[str, Any]:
+def _describe_query(spec: Any) -> dict[str, Any]:
     """What a query asked, by its names: the fields of an event (`describeQuery` of `src/events.js`).
 
     Never a value of a filter (a store, a customer, an amount): only which dimensions are filtered. The query
@@ -116,7 +116,7 @@ def _emit(on_event: Callable[[dict[str, Any]], Any] | None, event_type: str, des
 
 def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
     started = time.perf_counter()
-    described = describe_query(spec) if on_event else {}  # before `resolve`, which may change the query
+    described = _describe_query(spec) if on_event else {}  # before `resolve`, which may change the query
     try:
         result = resolve(spec)
     except ValueError as error:  # a QueryError is one: a refused query, said to the component that asked

@@ -702,9 +702,9 @@ class ApiTest(unittest.TestCase):
 
 def built() -> bool:
     try:
-        from bi_components.validate import built_file
+        from bi_components.validate import _built_file
 
-        built_file("bi-components.manifest.json")
+        _built_file("bi-components.manifest.json")
         return True
     except RuntimeError:
         return False

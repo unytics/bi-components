@@ -38,8 +38,8 @@ MEASURES = json.loads((REPOSITORY / "tests" / "fixtures" / "measures.json").read
 
 def built() -> bool:
     try:
-        validate_module.built_file("bi-components.manifest.json")
-        validate_module.built_file("components-reference.txt")
+        validate_module._built_file("bi-components.manifest.json")
+        validate_module._built_file("components-reference.txt")
     except RuntimeError:
         return False
     return True
@@ -93,7 +93,7 @@ class ConversationTest(unittest.TestCase):
     @needs_built
     def test_the_reference_of_an_engine(self):
         # Without capabilities: the built file. With: what the engine refuses is left out, as in JavaScript.
-        built_text = validate_module.built_file("components-reference.txt").read_text(encoding="utf-8")
+        built_text = validate_module._built_file("components-reference.txt").read_text(encoding="utf-8")
         version = built_text.split("\n", 1)[0].removeprefix("# BI Components ").removesuffix(": tags and attributes")
         self.assertEqual(components_reference(version=version), built_text)
         named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales"}], "dimensions": []}}
@@ -107,7 +107,7 @@ class ConversationTest(unittest.TestCase):
     @needs_built
     @unittest.skipUnless(shutil.which("node") and (REPOSITORY / "src" / "manifest.js").is_file(), "needs Node.js and the repository")
     def test_the_reference_of_an_engine_is_the_one_of_javascript(self):
-        manifest = validate_module.load_manifest()
+        manifest = validate_module._load_manifest()
         engines = (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]},
                    {"contract": "1", "modes": ["semantic", "table"], "views": {"dialect": "duckdb", "tables": {"orders": ["date"], "countries": ["country"]}}})
         for capabilities, setup in [(engine, setup) for engine in engines for setup in (None, "sandbox")]:
@@ -164,7 +164,7 @@ class ValidateDashboardTest(unittest.TestCase):
     def test_without_the_built_files_the_error_says_what_to_do(self):
         with mock.patch.object(validate_module, "PLACES", (Path("/nowhere"),)):
             with self.assertRaisesRegex(RuntimeError, "npm run build"):
-                validate_module.built_file("bi-components.manifest.json")
+                validate_module._built_file("bi-components.manifest.json")
 
 
 if __name__ == "__main__":

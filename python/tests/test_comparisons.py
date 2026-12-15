@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.comparisons import COMPARISON_METHODS, aligned_periods, comparison_range, shift_of  # noqa: E402
+from bi_components.comparisons import COMPARISON_METHODS, _aligned_periods, comparison_range, _shift_of  # noqa: E402
 
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "comparison_ranges.json").read_text(encoding="utf-8"))
 
@@ -32,10 +32,10 @@ class ComparisonsTest(unittest.TestCase):
         self.assertEqual(comparison_range("yoy", ("2024-02-29", "2024-02-29")), ("2023-02-28", "2023-02-28"))
 
     def test_weeks_and_unknown_methods(self):
-        self.assertTrue(aligned_periods("yoy_364", "week", 28))
-        self.assertFalse(aligned_periods("yoy", "week", 28))
+        self.assertTrue(_aligned_periods("yoy_364", "week", 28))
+        self.assertFalse(_aligned_periods("yoy", "week", 28))
         with self.assertRaisesRegex(ValueError, "Unknown comparison method"):
-            shift_of("comparable_stores")
+            _shift_of("comparable_stores")
 
 
 if __name__ == "__main__":

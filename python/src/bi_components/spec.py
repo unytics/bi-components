@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from ._js import QueryError, as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 
-__all__ = ["QueryError", "validate_spec", "restrict_filters", "sanitize_filters", "sanitize_date_range", "is_condition"]
+__all__ = ["QueryError", "validate_spec", "restrict_filters"]
 
 DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 IDENTIFIER = pattern(r"\w{1,100}")
@@ -38,7 +38,7 @@ def _is_primitive(value: Any) -> bool:
 #   {"between": [10, 100]}   from 10 to 100, both included. One end may be None: [10, None] is "at least 10".
 #                            Two numbers, or two "YYYY-MM-DD" days.
 #   {"contains": "dup"}      the text contains this, ignoring case. 1 to 256 characters.
-def is_condition(value: Any) -> bool:
+def _is_condition(value: Any) -> bool:
     """Whether a filter value is a condition, within its limits."""
     if not isinstance(value, dict) or len(value) != 1:
         return False
@@ -90,7 +90,7 @@ def _one_of(value: Any, allowed: list[str], label: str) -> str | None:
     return value if isinstance(value, str) and value in allowed else fail(f"Invalid {label}: {text(value)[:50]}")
 
 
-def sanitize_filters(filters: Any) -> dict[str, Any] | None:
+def _sanitize_filters(filters: Any) -> dict[str, Any] | None:
     """The filters of a query, checked: `{dimension: value, list of values or condition}`, or None when there is none."""
     if filters is None:
         return None
@@ -103,7 +103,7 @@ def sanitize_filters(filters: Any) -> dict[str, Any] | None:
         if not isinstance(dimension, str) or not dimension or length(dimension) > 200:
             fail(f"Invalid filter dimension: {text(dimension)[:50]}")
         # A condition: {"between": [a, b]} or {"contains": "text"}, rebuilt from its parts (see is_condition)
-        if is_condition(value):
+        if _is_condition(value):
             clean[dimension] = {"between": list(value["between"])} if "between" in value else {"contains": value["contains"]}
             continue
         values = value if isinstance(value, list) else [value]
@@ -136,7 +136,7 @@ def restrict_filters(filters: dict[str, Any] | None, row_level_filters: dict[str
         if asked is None or (isinstance(asked, list) and not asked):
             restricted[dimension] = allowed if isinstance(allowed_values, (list, tuple, set, frozenset)) else allowed_values
             continue
-        condition = is_condition(asked)
+        condition = _is_condition(asked)
         if condition:
             kept = [value for value in allowed if _satisfies(value, asked)]
         else:
@@ -147,7 +147,7 @@ def restrict_filters(filters: dict[str, Any] | None, row_level_filters: dict[str
     return restricted
 
 
-def sanitize_date_range(date_range: Any) -> list[str] | None:
+def _sanitize_date_range(date_range: Any) -> list[str] | None:
     """The period of a query, checked: `["YYYY-MM-DD", "YYYY-MM-DD"]`, or None."""
     if date_range is None:
         return None
@@ -219,8 +219,8 @@ def validate_spec(
         if not isinstance(name, str) or not IDENTIFIER.fullmatch(name):
             fail(f"Invalid named query: {text(name, 'name' not in raw)[:50]}")
         if state is None:
-            filters = sanitize_filters(raw.get("filters"))
-            date_range = sanitize_date_range(raw.get("date_range"))
+            filters = _sanitize_filters(raw.get("filters"))
+            date_range = _sanitize_date_range(raw.get("date_range"))
         else:
             filters = copy.deepcopy(state.get("filters")) or None
             date_range = state.get("date_range") or state.get("dateRange")
@@ -244,8 +244,8 @@ def validate_spec(
             "dimensions": _names(raw.get("dimensions"), None, "dimensions") or [],
             "breakdown": raw["breakdown"] if isinstance(raw.get("breakdown"), str) else None,
             "attributes": _names(raw.get("attributes"), None, "attributes") or [],
-            "filters": sanitize_filters(raw.get("filters")) or {},
-            "date_range": sanitize_date_range(raw.get("date_range")),
+            "filters": _sanitize_filters(raw.get("filters")) or {},
+            "date_range": _sanitize_date_range(raw.get("date_range")),
             "sort_by": raw["sort_by"] if isinstance(raw.get("sort_by"), str) else None,
             "sort_ascending": raw.get("sort_ascending") is True,
             "limit": _sanitize_limit(raw.get("limit"), max_limit),
@@ -299,8 +299,8 @@ def validate_spec(
         "dimensions": dimensions,
         "attributes": attributes,
         "date_granularity": date_granularity,
-        "date_range": sanitize_date_range(raw.get("date_range")),
-        "filters": sanitize_filters(raw.get("filters")),
+        "date_range": _sanitize_date_range(raw.get("date_range")),
+        "filters": _sanitize_filters(raw.get("filters")),
         "period_comparison_method": _one_of(raw.get("period_comparison_method"), comparisons or COMPARISONS, "period_comparison_method"),
         "sort_by": _one_of(raw.get("sort_by"), sortable, "sort_by"),
         "sort_ascending": raw.get("sort_ascending") is True,

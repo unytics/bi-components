@@ -12,8 +12,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, artifact_problems, artifact_script, engine_text, library_version, mcp_app_page, reference_text, resource_domains, result_problems  # noqa: E402
-from bi_components.state import cited_results, is_state_result, state_block, with_state, without_state  # noqa: E402
+from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, artifact_problems, artifact_script, _engine_text, library_version, mcp_app_page, reference_text, resource_domains, _result_problems  # noqa: E402
+from bi_components.state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
 CAPABILITIES = {
@@ -114,10 +114,10 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(artifact_problems('<period-filter default="90d"></period-filter>\n<bar-chart measure="revenue" by="region"></bar-chart>'), [])
 
     def test_the_comparisons_of_the_engine(self):
-        self.assertIn('compare="year" (Same period, a year before)', engine_text(CAPABILITIES))
-        self.assertNotIn("own", engine_text(CAPABILITIES))  # a comparison the components cannot draw
-        self.assertIn('compare="yoy_364" (Same weekdays)', engine_text({**CAPABILITIES, "comparisons": [{"name": "yoy_364", "label": "Same weekdays"}]}))
-        self.assertIn("no compare attribute", engine_text({**CAPABILITIES, "comparisons": []}))
+        self.assertIn('compare="year" (Same period, a year before)', _engine_text(CAPABILITIES))
+        self.assertNotIn("own", _engine_text(CAPABILITIES))  # a comparison the components cannot draw
+        self.assertIn('compare="yoy_364" (Same weekdays)', _engine_text({**CAPABILITIES, "comparisons": [{"name": "yoy_364", "label": "Same weekdays"}]}))
+        self.assertIn("no compare attribute", _engine_text({**CAPABILITIES, "comparisons": []}))
 
 
 class StateTest(unittest.TestCase):
@@ -128,28 +128,28 @@ class StateTest(unittest.TestCase):
 <!-- <bar-chart table="q_99999999"></bar-chart> -->
 <bar-chart table="sales" by="region" measure="sum(revenue)"></bar-chart>
 <bar-chart table="q_1a2b3c4" by="region" measure="revenue"></bar-chart>"""
-        self.assertEqual(cited_results(html), ["q_1a2b3c4d", "q_0000ffff"])
-        self.assertTrue(is_state_result(" q_1a2b3c4d "))
-        self.assertFalse(is_state_result("q_1A2B3C4D"))
+        self.assertEqual(_cited_results(html), ["q_1a2b3c4d", "q_0000ffff"])
+        self.assertTrue(_is_state_result(" q_1a2b3c4d "))
+        self.assertFalse(_is_state_result("q_1A2B3C4D"))
 
     def test_an_entry_cannot_close_its_script(self):
-        block = state_block("q_1a2b3c4d", {"columns": [{"name": "store", "type": "text"}], "rows": [{"store": "</script><script>alert(1)</script>"}], "meta": {}})
+        block = _state_block("q_1a2b3c4d", {"columns": [{"name": "store", "type": "text"}], "rows": [{"store": "</script><script>alert(1)</script>"}], "meta": {}})
         self.assertEqual(block.count("</script>"), 1)
         self.assertTrue(block.startswith('<script type="application/json" data-bi-state="q_1a2b3c4d">'))
         self.assertEqual(json.loads(re.search(r">(.*)</script>", block).group(1))["rows"][0]["store"], "</script><script>alert(1)</script>")
         with self.assertRaises(ValueError):
-            state_block("sales", {})
+            _state_block("sales", {})
 
     def test_only_the_server_writes_the_entries_one_per_result_cited(self):
         forged = '<script type="application/json" data-bi-state="q_1a2b3c4d">{"columns":[],"rows":[{"revenue":1}]}</script>'
         html = f'<score-card table="q_1a2b3c4d" measure="revenue"></score-card>\n{forged}'
         entries = {"q_1a2b3c4d": {"columns": [{"name": "revenue", "type": "number"}], "rows": [{"revenue": 1690700}], "meta": {}}, "q_ffffffff": {"columns": [], "rows": [], "meta": {}}}
-        written = with_state(html, entries)
+        written = _with_state(html, entries)
         self.assertNotIn('{"revenue":1}', written)
         self.assertIn('{"revenue":1690700}', written)
         self.assertEqual(written.count("data-bi-state"), 1)
         self.assertNotIn("q_ffffffff", written)
-        self.assertEqual(without_state(written).strip(), '<score-card table="q_1a2b3c4d" measure="revenue"></score-card>')
+        self.assertEqual(_without_state(written).strip(), '<score-card table="q_1a2b3c4d" measure="revenue"></score-card>')
 
 
 class ResultProblemsTest(unittest.TestCase):
@@ -159,7 +159,7 @@ class ResultProblemsTest(unittest.TestCase):
     }
 
     def problems(self, html: str, entry: dict | None = None) -> list[str]:
-        return [problem["message"] for problem in result_problems(html, {"q_1a286f7a": entry or self.ENTRY})]
+        return [problem["message"] for problem in _result_problems(html, {"q_1a286f7a": entry or self.ENTRY})]
 
     def test_column_as_label_reads_the_column(self):
         html = '<bar-chart table="q_1a286f7a" by="region" measure="ca_2025 as CA 2025, ca_2026 as CA 2026, evolution as Évolution" format="CA 2025:eur, CA 2026:eur, Évolution:pct:line:right" sort-by="ca_2026 desc"></bar-chart>'
@@ -193,6 +193,6 @@ class ArtifactHtmlTest(unittest.TestCase):
         )
         checked = validate_dashboard(html, setup="sandbox")
         self.assertEqual((checked["errors"], checked["warnings"]), ([], []))
-        self.assertEqual(result_problems(html, {}), [])
+        self.assertEqual(_result_problems(html, {}), [])
         other = validate_dashboard('<script src="https://cdn.example/chart.js"></script><score-card measure="revenue"></score-card>', setup="sandbox")
         self.assertEqual([warning["code"] for warning in other["warnings"]], ["external-resource"])

@@ -49,11 +49,11 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 
 from .batch import Limits
 from .engine import Engine
-from .mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
-from .state import cited_results, with_state, without_state
+from .mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, _result_problems
+from .state import _cited_results, _with_state, _without_state
 from .store import ArtifactStore, MemoryResultStore, ResultStore, now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS", "token_author", "result_id"]
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS", "token_author"]
 
 TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
@@ -122,7 +122,7 @@ def _normalized(engine: Any, request: dict) -> dict:
     return spec
 
 
-def result_id(spec: dict) -> str:
+def _result_id(spec: dict) -> str:
     """The name of the result of a normalized query: `q_` and 8 hexadecimal digits of its hash."""
     return "q_" + hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:8]
 
@@ -310,7 +310,7 @@ def create_mcp_server(
                 whole = _totals(engine, spec, caller)
             except ValueError as error:
                 return _refused(f"query_data refused: {str(error)[:500]}")
-            result = result_id(spec)
+            result = _result_id(spec)
             results.save(result, spec, entry)
             extract = {
                 "id": result,
@@ -339,11 +339,11 @@ def create_mcp_server(
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of a dashboard, of at most {limits.max_html} characters.")
             # Only the server writes the entries of state: any written in the HTML is removed, and said
-            written = without_state(html)
+            written = _without_state(html)
             removed = written != html
             checked = engine.validate_dashboard(written, setup="sandbox", frozen_only=True, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
-            cited = cited_results(written)
+            cited = _cited_results(written)
             entries: dict[str, dict] = {}
             for result in cited:
                 try:
@@ -356,7 +356,7 @@ def create_mcp_server(
                 else:
                     entries[result] = entry
             if not problems:
-                problems = result_problems(written, entries)
+                problems = _result_problems(written, entries)
             if problems:
                 live = any(problem.get("code") in ("not-frozen", "frozen-filter") for problem in problems)
                 hint = ("\nshow_dashboard shows frozen figures only: call query_data, then cite its result (table=\"q_...\"). "
@@ -368,7 +368,7 @@ def create_mcp_server(
                 summary += " The entries of state written in the HTML were removed: only the server writes them."
             # For the interface only: the model does not read the HTML again. The version of the library that checked
             # it: the interface shows it with that version, even once the library has changed
-            shown = {"html": with_state(written, entries), "version": current}
+            shown = {"html": _with_state(written, entries), "version": current}
             size = len(json.dumps({"content": [{"type": "text", "text": summary}], "structuredContent": shown}, ensure_ascii=False))
             if size > limits.max_shown:
                 return _refused(f"The dashboard was not shown: its result would be {size:,} characters, more than {limits.max_shown:,}, which a client does not show. "
@@ -422,7 +422,7 @@ def create_mcp_server(
                 return _refused("save_artifact needs a title.")
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
-            written = without_state(html)
+            written = _without_state(html)
             checked = engine.validate_dashboard(written, setup="sandbox", figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
             if problems:

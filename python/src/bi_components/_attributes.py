@@ -15,7 +15,7 @@ from typing import Any
 
 from ._js import SPACE, js_number, number_text, parse_int, pattern, trim
 from .measures import CURRENCIES
-from .sql import is_aggregate, split_alias
+from .sql import _is_aggregate, _split_alias
 
 
 class AttributeProblem(ValueError):
@@ -60,7 +60,7 @@ def split_list(raw: Any) -> list[str]:
 
 def display_name(value: Any) -> str:
     """The name shown for a measure or a dimension: its alias when it has one."""
-    return split_alias(value)["alias"] or value
+    return _split_alias(value)["alias"] or value
 
 
 _SORT = pattern(r"(.*?)\s+(asc|desc)", re.IGNORECASE)
@@ -141,12 +141,12 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
         sort_ascending = default_sort.get("sort_ascending")
     if sort_by is not None:
         aliased = next(
-            (column for column in [*metrics, *dimensions, *attributes] if (split_alias(column)["alias"] or "").lower() == sort_by.lower() and split_alias(column)["alias"]),
+            (column for column in [*metrics, *dimensions, *attributes] if (_split_alias(column)["alias"] or "").lower() == sort_by.lower() and _split_alias(column)["alias"]),
             None,
         )
         sort_by = aliased or sort_by
     if sort_ascending is None:
-        sort_ascending = sort_by is not None and sort_by not in metrics and not (table and is_aggregate(sort_by))
+        sort_ascending = sort_by is not None and sort_by not in metrics and not (table and _is_aggregate(sort_by))
 
     limit = parse_int(get("limit")) if get("limit") is not None else None
     limit = limit or None
@@ -505,7 +505,7 @@ def chart_query(tag: str, spec: dict, attrs: dict[str, str]) -> dict:
 def pick_columns(raw: Any, columns: list[str]) -> list[str]:
     """The columns named in a list, by their whole text, their alias or the expression of the alias, whatever the case."""
     wanted = [str(name).lower() for name in (raw if isinstance(raw, list) else split_list(raw))]
-    return [column for column in columns if any(name.lower() in wanted for name in (column, display_name(column), split_alias(column)["expression"]))]
+    return [column for column in columns if any(name.lower() in wanted for name in (column, display_name(column), _split_alias(column)["expression"]))]
 
 
 _LINK_NAME = re.compile(r"\{([^{}]+)\}")

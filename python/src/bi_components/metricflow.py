@@ -51,7 +51,7 @@ try:
 except ImportError as error:  # pragma: no cover - said once, when the module is imported
     raise ImportError('bi_components.metricflow needs MetricFlow: pip install "bi-components[metricflow]"') from error
 
-__all__ = ["MetricFlowEngine", "metricflow_engine", "load_semantic_manifest", "DuckDBClient", "QUERY_KEYS"]
+__all__ = ["MetricFlowEngine", "metricflow_engine", "QUERY_KEYS"]
 
 log = logging.getLogger("bi_components")
 
@@ -70,7 +70,7 @@ _WRITING = threading.Lock()
 
 # ---------------------------------------------------------------------------------------------- loading
 
-def load_semantic_manifest(source: Any):
+def _load_semantic_manifest(source: Any):
     """The semantic manifest of a dbt project, for MetricFlow: a dbt project folder (its
     `target/semantic_manifest.json`, else `semantic_manifest.json` in it), the path of the JSON file, or its
     content as a dict. `dbt parse` writes the file."""
@@ -86,7 +86,7 @@ def load_semantic_manifest(source: Any):
     return parse_manifest_from_dbt_generated_manifest(text)
 
 
-class DuckDBClient:
+class _DuckDBClient:
     """The `SqlClient` MetricFlow needs, on a DuckDB connection (`duckdb.connect(...)`). MetricFlow only writes
     SQL here: the engine runs it on a cursor of the connection, as the measures engine does."""
 
@@ -127,7 +127,7 @@ def metricflow_engine(manifest: Any, connection: Any = None, **options: Any) -> 
     - `connection`: a DuckDB connection holding the tables the manifest names. For another warehouse, give
       `sql_client=`, a MetricFlow `SqlClient` (the one of dbt-metricflow, for instance).
     - The other options are those of `MetricFlowEngine`."""
-    return MetricFlowEngine(load_semantic_manifest(manifest), connection, **options)
+    return MetricFlowEngine(_load_semantic_manifest(manifest), connection, **options)
 
 
 # ---------------------------------------------------------------------------------------------- SQL literals
@@ -168,7 +168,7 @@ class MetricFlowEngine(Engine):
         if connection is None and sql_client is None:
             raise TypeError("metricflow_engine needs a DuckDB connection, or sql_client=")
         self.connection = connection
-        self.client = sql_client or DuckDBClient(connection)
+        self.client = sql_client or _DuckDBClient(connection)
         self.manifest = manifest
         self.time_column = time_column
         self.max_limit = max_limit
@@ -384,7 +384,7 @@ class MetricFlowEngine(Engine):
             reason = next((line.strip() for line in str(error).splitlines() if line.strip()), "")
             log.info("MetricFlow refused a query: %s", error)
             raise QueryError(f"MetricFlow cannot answer this query: {reason[:300]}") from None
-        if self.connection is not None and isinstance(self.client, DuckDBClient):
+        if self.connection is not None and isinstance(self.client, _DuckDBClient):
             cursor = self.connection.cursor().execute(statement.sql, _bind(statement.bind_parameter_set))
             names = [column[0] for column in cursor.description]
             return [dict(zip(names, row)) for row in cursor.fetchall()]

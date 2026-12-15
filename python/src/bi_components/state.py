@@ -17,7 +17,7 @@ import json
 import re
 from typing import Any, Iterable
 
-__all__ = ["STATE_RESULT", "is_state_result", "cited_results", "without_state", "state_block", "with_state"]
+__all__ = ["STATE_RESULT"]
 
 # The name of a result of query_data, as table="..." cites it
 STATE_RESULT = re.compile(r"q_[0-9a-f]{8}")
@@ -29,37 +29,37 @@ _ENTRY = re.compile(r"<script\b[^>]*\bdata-bi-state\b[^>]*>[\s\S]*?(?:</script\s
 _COMMENT = re.compile(r"<!--[\s\S]*?(?:-->|\Z)")
 
 
-def is_state_result(table: Any) -> bool:
+def _is_state_result(table: Any) -> bool:
     """Whether `table` names a result of query_data."""
     return isinstance(table, str) and STATE_RESULT.fullmatch(table.strip()) is not None
 
 
-def cited_results(html: Any) -> list[str]:
+def _cited_results(html: Any) -> list[str]:
     """The results of query_data the tags of a dashboard cite (`table="q_..."`), in the order of the page, once each.
     A tag in an HTML comment cites nothing."""
-    text = _COMMENT.sub("", without_state(str(html or "")))
+    text = _COMMENT.sub("", _without_state(str(html or "")))
     found = (next(group for group in match.groups() if group) for match in _CITED.finditer(text))
     return list(dict.fromkeys(found))
 
 
-def without_state(html: Any) -> str:
+def _without_state(html: Any) -> str:
     """The HTML without any entry of state: only the server writes them."""
     return _ENTRY.sub("", str(html or ""))
 
 
-def state_block(result_id: str, entry: dict[str, Any]) -> str:
+def _state_block(result_id: str, entry: dict[str, Any]) -> str:
     """One entry of state: `{"columns", "rows", "meta"}` as JSON in a <script> that nothing in it can close."""
-    if not is_state_result(result_id):
+    if not _is_state_result(result_id):
         raise ValueError(f"{str(result_id)[:40]} is not the name of a result of query_data (q_ and 8 hexadecimal digits)")
     text = json.dumps(entry, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     text = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     return f'<script type="application/json" data-bi-state="{result_id}">{text}</script>'
 
 
-def with_state(html: Any, entries: dict[str, dict[str, Any]], *, only: Iterable[str] | None = None) -> str:
+def _with_state(html: Any, entries: dict[str, dict[str, Any]], *, only: Iterable[str] | None = None) -> str:
     """The HTML without the entries anyone wrote, then one entry per result it cites that `entries` has (or those of
     `only`). The entries go at the end of the page."""
-    cited = cited_results(html) if only is None else list(only)
-    blocks = [state_block(result_id, entries[result_id]) for result_id in cited if result_id in entries]
-    text = without_state(html).rstrip()
+    cited = _cited_results(html) if only is None else list(only)
+    blocks = [_state_block(result_id, entries[result_id]) for result_id in cited if result_id in entries]
+    text = _without_state(html).rstrip()
     return "\n".join([text, *blocks]) + "\n" if blocks else text + "\n"

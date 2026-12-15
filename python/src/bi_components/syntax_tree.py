@@ -30,9 +30,9 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 from ._js import fail, is_blank, length
-from .sql import SAFE_FUNCTIONS, SAFE_TYPES, split_alias
+from .sql import SAFE_FUNCTIONS, SAFE_TYPES, _split_alias
 
-__all__ = ["validate_expression_tree", "check_statement", "INSTALL"]
+__all__ = ["validate_expression_tree", "INSTALL"]
 
 INSTALL = 'pip install "bi-components[sqlglot]"'
 
@@ -196,7 +196,7 @@ def validate_expression_tree(expression: Any, columns: Iterable[str] = ()) -> st
     exp = sqlglot.exp
     if not isinstance(expression, str) or is_blank(expression) or length(expression) > 500:
         fail("Invalid expression")
-    sql = split_alias(expression)["expression"]
+    sql = _split_alias(expression)["expression"]
     _read_alike(sql, expression)
     try:
         trees = [tree for tree in sqlglot.parse(sql, read="duckdb") if tree is not None]
@@ -214,7 +214,7 @@ def validate_expression_tree(expression: Any, columns: Iterable[str] = ()) -> st
 _COMPILER_TABLES = frozenset(["__by__", "__breakdown__", "__groups__"])
 
 
-def check_statement(sql: str, *, table: str | None = None, dialect: str = "duckdb") -> str:
+def _check_statement(sql: str, *, table: str | None = None, dialect: str = "duckdb") -> str:
     """A statement written by `compile_sql`, read again as a whole, and written in `dialect`.
 
     With `table`, the statement must be one query, with no comment, that reads that table only (and the parts

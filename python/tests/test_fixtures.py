@@ -72,15 +72,15 @@ class FixturesTest(unittest.TestCase):
     def test_filters(self):
         for fixture in fixtures("filters"):
             run = {
-                "sanitize_filters": lambda: spec_module.sanitize_filters(fixture["filters"]),
-                "sanitize_date_range": lambda: spec_module.sanitize_date_range(fixture["date_range"]),
+                "sanitize_filters": lambda: spec_module._sanitize_filters(fixture["filters"]),
+                "sanitize_date_range": lambda: spec_module._sanitize_date_range(fixture["date_range"]),
                 "restrict_filters": lambda: spec_module.restrict_filters(fixture["filters"], fixture["row_level_filters"]),
             }[fixture["function"]]
             self.check(fixture, run, fixture.get("result"))
 
     def test_query_spec(self):
         for fixture in fixtures("query_spec"):
-            run = sql.split_alias if fixture["function"] == "split_alias" else sql.is_aggregate
+            run = sql._split_alias if fixture["function"] == "split_alias" else sql._is_aggregate
             self.check(fixture, lambda: run(fixture["text"]), fixture["result"])
 
     def test_measures(self):
@@ -110,7 +110,7 @@ class FixturesTest(unittest.TestCase):
         # What an event says of a query (`describeQuery` of src/events.js): its names, never its values
         for fixture in fixtures("events"):
             with self.subTest(fixture["name"]):
-                self.assertEqual(batch.describe_query(fixture["spec"]), fixture["event"])
+                self.assertEqual(batch._describe_query(fixture["spec"]), fixture["event"])
 
     def test_every_file_is_read(self):
         # conversation.json: python/tests/test_conversation.py; validate_dashboard.json: python/tests/test_validate.py;

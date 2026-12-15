@@ -25,12 +25,12 @@ from ._attributes import COMPARISONS, split_list
 from .comparisons import COMPARISON_METHODS
 from .conversation import components_reference
 from .measures import measures_text
-from .sql import split_alias
-from .state import is_state_result
-from .validate import load_manifest, scan_html
+from .sql import _split_alias
+from .state import _is_state_result
+from .validate import _load_manifest, _scan_html
 from .views import extract_views
 
-__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE", "mcp_app_page", "resource_domains", "rules_text", "library_version", "artifact_script", "artifact_text", "engine_text", "reference_text", "result_problems", "artifact_problems"]
+__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE", "mcp_app_page", "resource_domains", "library_version", "artifact_script", "reference_text", "artifact_problems"]
 
 RESOURCE_URI = "ui://bi-components/dashboard.html"
 # Where the published versions of the library are: a result of show_dashboard is shown with the version that checked
@@ -100,7 +100,7 @@ def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", l
     ])
 
 
-def rules_text() -> str:
+def _rules_text() -> str:
     """The rules of the frame and of the tools, for the model: a visual of the conversation cites results of
     query_data, and only them; a live dashboard is an artifact."""
     return "\n".join([
@@ -134,7 +134,7 @@ def rules_text() -> str:
 
 def library_version() -> str:
     """The version of the library this package carries (its manifest, written from package.json at the build)."""
-    return str(load_manifest()["version"])
+    return str(_load_manifest()["version"])
 
 
 def artifact_script(version: str | None = None) -> str:
@@ -143,7 +143,7 @@ def artifact_script(version: str | None = None) -> str:
     return f"https://cdn.jsdelivr.net/npm/bi-components@{version or library_version()}/dist/bi-components.js"
 
 
-def artifact_text(script: str | None = None, tool: str = "run_queries", save_tool: str | None = None) -> str:
+def _artifact_text(script: str | None = None, tool: str = "run_queries", save_tool: str | None = None) -> str:
     """A live dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever
     opens it, with their own rights, through the tool `tool`. The page is the tags and one script line (`script`,
     artifact_script() by default): in Claude, bi-components.js asks the first connector of the page that has `tool`
@@ -169,7 +169,7 @@ def artifact_text(script: str | None = None, tool: str = "run_queries", save_too
     return "\n".join(lines)
 
 
-def engine_text(capabilities: dict | None) -> str:
+def _engine_text(capabilities: dict | None) -> str:
     """What the engine accepts, for the model: its measures and dimensions, the tables a <source-view> may read, its
     comparisons. A port of `engineText` of the former server in JavaScript."""
     capabilities = capabilities if isinstance(capabilities, dict) else {}
@@ -201,8 +201,8 @@ def reference_text(capabilities: dict | None, *, context: str = "", artifact: bo
     of the tools, the names of the engine, then `context` (the scope of the user, say). `artifact`: True (or the
     address of bi-components.js) adds how to write a live dashboard in a Claude artifact (artifact_text), and
     `save_tool` the tool that saves it in the application."""
-    artifact_part = artifact_text(artifact if isinstance(artifact, str) else None, save_tool=save_tool) if artifact else ""
-    parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), rules_text(), artifact_part, engine_text(capabilities), context.strip()]
+    artifact_part = _artifact_text(artifact if isinstance(artifact, str) else None, save_tool=save_tool) if artifact else ""
+    parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(), artifact_part, _engine_text(capabilities), context.strip()]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
@@ -211,21 +211,21 @@ def _column_of(columns: dict, name: str) -> str | None:
     is shown. None when it names none (`columnOf` of src/state_results.js)."""
     if name in columns:
         return name
-    parts = split_alias(name)
+    parts = _split_alias(name)
     expression = parts["expression"].strip()
     return expression if parts["alias"] and expression in columns else None
 
 
-def result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]]:
+def _result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]]:
     """What the tags that cite a result of query_data ask that its rows cannot give, as the browser would say it
     (src/state_results.js): `[{"line", "message"}]`. A column the result does not have (`column as Label` reads the
     column and shows the label), a `by` shorter than its grain (a result is never aggregated again), `time` on a
     result. Results missing from `entries` are not checked."""
     problems: list[dict[str, Any]] = []
-    for item in scan_html(html):
+    for item in _scan_html(html):
         attrs = {attribute["name"]: attribute["value"] for attribute in item.get("attributes") or []}
         table = (attrs.get("table") or "").strip()
-        if item["type"] != "open" or not is_state_result(table) or table not in entries:
+        if item["type"] != "open" or not _is_state_result(table) or table not in entries:
             continue
         columns = {column["name"]: column for column in entries[table].get("columns") or [] if isinstance(column, dict)}
         by_written = [*split_list(attrs.get("by") or attrs.get("dimension") or ""), *split_list(attrs.get("breakdown-by") or "")]
@@ -258,10 +258,10 @@ def artifact_problems(html: Any) -> list[dict[str, Any]]:
     frozen figures, whose rows an artifact does not have; a date written in the SQL of a `<source-view>`: its period
     would never move, a `<period-filter>` applies to its date column instead."""
     problems: list[dict[str, Any]] = []
-    for item in scan_html(html):
+    for item in _scan_html(html):
         attrs = {attribute["name"]: attribute["value"] for attribute in item.get("attributes") or []}
         table = (attrs.get("table") or "").strip()
-        if item["type"] == "open" and is_state_result(table):
+        if item["type"] == "open" and _is_state_result(table):
             problems.append({"line": item["line"], "message": f'<{item["name"]} table="{table}">: a live dashboard reads no result of query_data. Use named measures and dimensions (or a <source-view>), which it asks when it is opened.'})
     for view in extract_views(html)[1]:
         dates = list(dict.fromkeys(_DATE_LITERAL.findall(view["sql"])))
