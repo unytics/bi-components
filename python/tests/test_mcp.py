@@ -117,6 +117,20 @@ class ServerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown tools: query"):
             create_mcp_server(self.engine, tools=["query"])
 
+    def test_run_queries_names_no_tool_the_server_does_not_have(self):
+        def described(mcp):
+            return {tool.name: tool.description for tool in run(mcp, lambda client: client.list_tools())}
+
+        # With query_data on the same server, run_queries sends the model there
+        self.assertIn("to read figures, call query_data", described(self.server())["run_queries"])
+        # Without it (a host with its own tool to read figures), no tool is named: only what run_queries is not for
+        alone = create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"])
+        description = described(alone)["run_queries"]
+        self.assertNotIn("query_data", description)
+        self.assertIn("not by the model: do not call it to read figures.", description)
+        for name in set(TOOLS) - {"run_queries"}:
+            self.assertNotIn(name, description)
+
     def test_every_tool_reads_with_the_rights_of_the_caller_at_each_call(self):
         caller = {"rights": {"country": ["France"]}}
         mcp = self.server(rights=lambda: caller["rights"])

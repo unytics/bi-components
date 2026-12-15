@@ -376,12 +376,19 @@ def create_mcp_server(
             return ToolResult(content=_text(summary), structured_content=shown)
 
     if "run_queries" in chosen:
-        @mcp.tool(title="Run the queries of a dashboard", annotations=read_only)
+        # Its description names another tool only when this server registers it: a host that leaves query_data out
+        # (tools=) and reads figures with a tool of its own must not send the model to a tool it does not have
+        reader = "to read figures, call query_data" if "query_data" in chosen else "do not call it to read figures"
+
+        @mcp.tool(
+            title="Run the queries of a dashboard", annotations=read_only,
+            description=(f"Called by the dashboards themselves (a Claude artifact), not by the model: {reader}. Answers each "
+                         "query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."),
+        )
         def run_queries(
             queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],
         ) -> ToolResult:
-            """Called by the dashboards themselves (a Claude artifact), not by the model: to read figures, call
-            query_data. Answers each query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."""
+            """The queries of a live dashboard, answered with the rights of the caller (description: above)."""
             caller = session_rights()
             try:
                 answers = answer_queries(queries, lambda spec: engine.query(spec, caller), limits=limits)
