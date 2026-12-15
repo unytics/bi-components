@@ -230,6 +230,13 @@ jobs:
           # The Streamlit example, on its own image (deploy-streamlit-and-cube.yml). Its WebSocket is opened from this
           # address here, from unytics.io online
           docker run -d --name streamlit -p 8083:8080 -e ALLOWED_ORIGIN=http://localhost:8083 bi-components-streamlit
+          # Until the three answer (Playwright no longer gives them its 30 seconds)
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:8081/bi-components/examples/ai-sdk/live \
+              && curl -sf -o /dev/null http://localhost:8082/health \
+              && curl -sf -o /dev/null http://localhost:8083/bi-components/examples/streamlit/_stcore/health && break
+            sleep 1
+          done
       - name: The applications in a browser
         run: node tests/example_apps.live.mjs
         env:
