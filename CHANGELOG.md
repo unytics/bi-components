@@ -2,7 +2,7 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased — 1.18.0
+## 1.18.0 (2026-12-15)
 
 The Python package gets the API it will keep from 2.0: rights required on every path that reads data and failing closed, results of `query_data` bound to the rights of their caller (a security fix), generic errors wherever a reader sees them, one class per engine, public extension points. A query names its measures `measures`, no longer `metrics`. The chat kit and the playground stream their answers. `bi_components.channels` sends a render, optionally.
 
@@ -88,7 +88,7 @@ The Python package gets the API it will keep from 2.0: rights required on every 
   | `<metrics-explorer ...></metrics-explorer>`, `MetricsExplorer` (React, Vue) | `<measures-explorer ...></measures-explorer>`, `MeasuresExplorer` |
   | `bi.bi_query('{"metrics": [...]}')` (Supabase) | `bi.bi_query('{"measures": [...]}')`, after `sql/supabase/install.sql` again |
 
-  **What you keep, written before:** the HTML of an artifact (`<metrics-explorer>`, a script that sends `metrics`), a saved conversation (its tool calls `run_queries` and `query_data`, their results, its visuals and its prompt), an event of the components (`spec`), a `ResultStore` entry (its `spec`), an answers file of the outputs (its keys), and a database that keeps them as JSON text (the Datastore entities of the playground: `html`, `body`). [`docs/examples/server/migrate_measures.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/migrate_measures.py) rewrites one of them, into another file: `python docs/examples/server/migrate_measures.py dashboard.html -o new.html` (an answers file with `--html` of its dashboard). It keeps the objects of other APIs (the variables of a query of the dbt Semantic Layer) as they are.
+  **What you keep, written before:** the HTML of an artifact (`<metrics-explorer>`, a script that sends `metrics`), a saved conversation (its tool calls `run_queries` and `query_data`, their results, its visuals and its prompt), an event of the components (`spec`), a `ResultStore` entry (its `spec`), an answers file of the outputs (its keys), and a database that keeps them as JSON text (the Datastore entities of the playground: `html`, `body`). Rewrite `metrics` to `measures` in them, as the table above says; leave the objects of other APIs (the variables of a query of the dbt Semantic Layer) as they are.
 
 ### Added: an answer that streams, in the chat kit and the playground
 

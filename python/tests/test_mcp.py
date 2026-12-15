@@ -32,7 +32,7 @@ except ImportError:  # pragma: no cover - the tests are skipped
 
 DATA = ROOT / "docs" / "examples" / "data"
 CDN_HOST = f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
-ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.17.0/dist/bi-components.js" defer></script>\n'
+ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.18.0/dist/bi-components.js" defer></script>\n'
             '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
 
 
