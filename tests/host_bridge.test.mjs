@@ -405,6 +405,7 @@ function fakePage() {
         setAttribute: (name, value) => { attributes[name] = String(value); },
         getAttribute: (name) => attributes[name] ?? null,
         remove: () => { element.removed = true; },
+        replaceWith: (next) => { container.children[container.children.indexOf(element)] = next; element.removed = true; },
       };
       return element;
     },
@@ -518,7 +519,11 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   assert.deepEqual(dashboard.state.filters, { region: 'West' });
   const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
   await new Promise((resolve) => setTimeout(resolve, 5));
+  const first = container.children[0];
   dashboard.load('second', { theme: { mode: 'dark' } });
+  // In a new frame: Chrome could leave a frame blank when its document was replaced while hidden
+  assert.ok(first.removed && container.children[0] !== first && dashboard.iframe === container.children[0]);
+  assert.equal(container.children[0].getAttribute('sandbox'), 'allow-scripts');
   assert.deepEqual(changes.slice(-2), [{ region: 'West' }, {}], 'the Host hears of the reset selection');
   assert.match(container.children[0].srcdoc, /second/);
   assert.match(container.children[0].srcdoc, /data-theme=&quot;dark&quot;/);

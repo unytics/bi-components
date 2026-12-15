@@ -56,7 +56,7 @@ An unknown option is refused, with the list of those that exist.
 | `print()` | With the `print` option: prints a checked copy of the dashboard from a frame of the Host. Returns a promise, resolved once the print dialog was asked for. |
 | `emit(type, fields)` | An event of your application (the result of `validateDashboard`, a correction) given to `onEvent`, with `time` and `dashboard` added. |
 | `state` | The current state, including what the viewer selected. |
-| `iframe` | The element it created. |
+| `iframe` | The frame of the dashboard shown: each `load` after the first creates a new one. |
 | `destroy()` | Removes the iframe and stops listening. |
 
 ## Events

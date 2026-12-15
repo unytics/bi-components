@@ -116,6 +116,7 @@ function fakePage() {
         setAttribute: (name, value) => { attributes[name] = String(value); },
         getAttribute: (name) => attributes[name] ?? null,
         remove: () => {},
+        replaceWith(next) { container.children[container.children.indexOf(this)] = next; },
       };
     },
   };

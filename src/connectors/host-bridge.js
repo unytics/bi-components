@@ -1302,11 +1302,15 @@ export function embedDashboard(container, options = {}) {
   const stylesheets = head.filter((resource) => resource.type === 'style').map((resource) => resource.href);
   const fonts = head.filter((resource) => resource.type === 'font').map((resource) => resource.href);
 
-  const iframe = container.ownerDocument.createElement('iframe');
-  iframe.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
-  iframe.setAttribute('referrerpolicy', 'no-referrer');
-  iframe.title = title;
-  iframe.style.cssText = 'display: block; width: 100%; height: 100%; border: 0;';
+  const newFrame = () => {
+    const frame = container.ownerDocument.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts');  // scripts only: never allow-same-origin
+    frame.setAttribute('referrerpolicy', 'no-referrer');
+    frame.title = title;
+    frame.style.cssText = 'display: block; width: 100%; height: 100%; border: 0;';
+    return frame;
+  };
+  let iframe = newFrame();
   container.append(iframe);
 
   let printing = false;
@@ -1321,7 +1325,9 @@ export function embedDashboard(container, options = {}) {
   const selection = JSON.stringify({ filters, dateRange, options: initialOptions });
 
   const dashboard = {
-    iframe,
+    get iframe() {
+      return iframe;
+    },
     get state() {
       return bridge.state;
     },
@@ -1382,6 +1388,15 @@ export function embedDashboard(container, options = {}) {
       // are for the engine of the Host (createDuckDBEngine), the frame has no network.
       // The lines that load bi-components.js and layout.css (written for a page of its own) go too: the frame has both
       const body = extractSourceTables(extractViews(withoutPageTags(String(nextHtml ?? ''))).html).html;
+      // Another dashboard goes in a new frame. Desktop Chrome (sandboxed frames in a process of their own) could leave
+      // a frame blank when its document was replaced: while it was hidden (the panel of a phone, closed), or a few
+      // milliseconds after the previous one
+      if (iframe.srcdoc) {
+        const next = newFrame();
+        iframe.replaceWith(next);
+        iframe = next;
+        bridge.iframe = next;
+      }
       iframe.srcdoc = buildSrcdoc({ body, components: script, resources: files, css, lang, theme: bridge.state.theme?.mode, outputs });
       bridge.onStateChange?.(bridge.state);  // the selection was reset
     },

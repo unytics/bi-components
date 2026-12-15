@@ -181,6 +181,8 @@
   :where(body, bi-dashboard) :where(progress) { accent-color: var(--bic-primary, auto); width: 100%; }
   :where(body, bi-dashboard) :where(table) { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
   :where(body, bi-dashboard) :where(th, td) { text-align: left; vertical-align: top; padding: .5em .75em .5em 0; border-bottom: 1px solid var(--bic-border, currentColor); }
+  /* A long word, an address or code in a cell wraps rather than widen the page (a phone) */
+  :where(body, bi-dashboard) :where(th, td) { overflow-wrap: anywhere; }
   :where(body, bi-dashboard) :where(th) { font-size: .8125rem; font-weight: 600; color: var(--bic-muted, inherit); }
   /* Buttons and fields written by the page: the targets and states of the components' own */
   /* One height, and no native look: Safari on iOS draws a select, a date and a button each with its own height */
