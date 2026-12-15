@@ -75,7 +75,10 @@ jobs:
       # FIREBASE_API_KEY, below). The sender of « My email », a verified sender of the SendGrid account. Who sees the
       # Admin view, and the quotas: questions and sends per person and day, what the model may cost in a day.
       FIREBASE_PROJECT_ID: unytics-cloud
-      FIREBASE_AUTH_DOMAIN: unytics-cloud.firebaseapp.com
+      # The domain of the sign-in pages (popups, redirects: https://<domain>/__/auth/handler): the secret
+      # FIREBASE_AUTH_DOMAIN written by unytics/terraform ("unytics.io", where the Worker forwards /__/auth/* to
+      # Firebase), else the domain of the Firebase project
+      FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN || 'unytics-cloud.firebaseapp.com' }}
       # Email and Google; GitHub too once unytics/terraform has set its OAuth app in Firebase and written the secret
       # AUTH_GITHUB_ENABLED = "true"
       FIREBASE_PROVIDERS: ${{ secrets.AUTH_GITHUB_ENABLED == 'true' && 'email,google,github' || 'email,google' }}
