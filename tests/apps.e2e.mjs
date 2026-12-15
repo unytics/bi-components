@@ -212,6 +212,9 @@ if (API_URL && !SITE) {
     page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
     await page.goto(`${API_URL}/?c=outputs-commentary`);
     const frame = await dashboardFrame(page, 60000);
+    // No + in the composer (it read as attaching a file): New chat is in the sidebar
+    assert.equal(await page.locator('.bic-chat-composer [data-action="new-chat"]').count(), 0);
+    assert.equal(await page.locator('.pg-nav [data-action="new-chat"], [data-action="new-chat"]').count(), 1);
     await frame.locator('.bic-outputs-bar [role="tab"]', { hasText: 'Slack' }).first().click();
     const panel = frame.locator('.bic-outputs-panel:not([hidden])');
     await panel.locator('.bic-outputs-mock').waitFor({ timeout: 60000 });

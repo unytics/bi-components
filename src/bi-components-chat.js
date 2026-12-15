@@ -85,6 +85,8 @@ export function toolCallsHtml(calls) {
 //   - state(artifact, current): the state a live dashboard opens with;
 //   - texts: the words of the interface (TEXTS); status, note: the line of the composer, the line under it (HTML);
 //     connected: the dot of the status in green;
+//   - newChatButton: true for a New chat button (+) in the composer, for a page with no list of conversations of
+//     its own (off by default: a + in a composer reads as attaching a file);
 //   - onSubmit(question): false to keep the question (a dialog of your own); onNewChat(), onRetry(message),
 //     onAnswer(conversation), onWide(wide), onOpen(conversation): your hooks.
 // Returns the chat: { root, main, header, title, thread, composer, panel, conversation, open, send, showArtifact,
@@ -118,7 +120,7 @@ export function createChat(root, settings = {}) {
     <form class="bic-chat-composer">
       <textarea rows="1" placeholder="${escapeHtml(texts.placeholder)}" aria-label="${escapeHtml(texts.placeholder.replace(/\.+$/, ''))}"></textarea>
       <div class="bic-chat-composer-bar">
-        <button type="button" class="bic-chat-icon" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('plus', 18)}</button>
+        ${settings.newChatButton ? `<button type="button" class="bic-chat-icon" data-action="new-chat" title="${escapeHtml(texts.newChat)}" aria-label="${escapeHtml(texts.newChat)}">${icon('plus', 18)}</button>` : ''}
         <span class="bic-chat-status"${settings.connected ? ' data-connected' : ''}>${settings.status ?? escapeHtml(texts.status)}</span>
         <button type="submit" class="bic-chat-send" title="${escapeHtml(texts.send)}" aria-label="${escapeHtml(texts.send)}" disabled>${icon('send', 18, 2.25)}</button>
       </div>

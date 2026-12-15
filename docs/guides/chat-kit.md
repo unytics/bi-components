@@ -44,7 +44,7 @@ Open <http://127.0.0.1:8000/>. Without `--measures`, the measures are guessed fr
 
 ### 3. Copy it, then adapt
 
-The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts.
+The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/blob/main/python/src/bi_components/chat.py), a page and three endpoints. Copy it to add a sign-in, the rights of each viewer, a store for the dashboards and your own prompt. The page is `createChat` of `bi-components/chat`, with `chat.css`: replace its texts, its colours (`--bic-chat-*`) or its parts. Its composer has a **New chat** button (+) only with `newChatButton: true`, as this app sets it: a page with its own list of conversations starts one there.
 
 ## Bring your own chat
 

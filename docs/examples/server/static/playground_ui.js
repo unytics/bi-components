@@ -49,6 +49,36 @@ ICONS.user = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
+// The GitHub mark, for the link to the source
+const SOURCE_MARK = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+
+// The diagram of "How it works" (docs/assets/diagrams/playground.svg), with the model of this server
+function howDiagram(model) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="dg pg-how-diagram" viewBox="0 0 340 600" role="img" aria-label="You ask a question: the FastAPI server (sign-in, quotas) runs ${escapeHtml(model)}, which calls the tools of the MCP server in memory; the tools ask the engine. In the thread, the figures are frozen; in the panel, a saved dashboard asks the FastAPI server, which asks the engine with your rights.">
+<defs><marker id="pg-how-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="pg-how-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="dg-box" x="80" y="8" width="180" height="40" rx="20"/><text class="dg-title" x="170" y="33" text-anchor="middle">You ask a question</text>
+<path class="dg-arrow" d="M170 48V76" marker-end="url(#pg-how-a)"/><text class="dg-note dg-mono" x="178" y="68">POST /api/ask</text>
+<rect class="dg-box" x="30" y="80" width="280" height="40" rx="10"/><text class="dg-title" x="46" y="105">FastAPI server</text><text class="dg-note" x="294" y="105" text-anchor="end">sign-in, quotas</text>
+<path class="dg-arrow" d="M170 120V148" marker-end="url(#pg-how-a)"/><text class="dg-note" x="178" y="140">run_turn</text>
+<rect class="dg-box" x="30" y="152" width="280" height="40" rx="10"/><text class="dg-title" x="170" y="177" text-anchor="middle">${escapeHtml(model)}</text>
+<path class="dg-arrow" d="M170 192V220" marker-end="url(#pg-how-a)"/><text class="dg-note" x="178" y="212">calls tools, in memory</text>
+<rect class="dg-yours" x="1" y="224" width="338" height="124" rx="12"/><text class="dg-title" x="16" y="248">MCP server</text><text class="dg-note" x="16" y="266">the same server Claude reaches at /mcp</text>
+<rect class="dg-pill" x="10" y="280" width="186" height="24" rx="12"/><text class="dg-label" x="103" y="296" text-anchor="middle">bi_components_reference</text>
+<rect class="dg-pill" x="202" y="280" width="92" height="24" rx="12"/><text class="dg-label" x="248" y="296" text-anchor="middle">query_data</text>
+<rect class="dg-pill" x="10" y="312" width="120" height="24" rx="12"/><text class="dg-label" x="70" y="328" text-anchor="middle">show_dashboard</text>
+<rect class="dg-pill" x="136" y="312" width="100" height="24" rx="12"/><text class="dg-label" x="186" y="328" text-anchor="middle">save_artifact</text>
+<path class="dg-arrow" d="M90 348V380" marker-end="url(#pg-how-a)"/>
+<path class="dg-arrow" d="M260 348V380" marker-end="url(#pg-how-a)"/>
+<path class="dg-arrow" d="M10 348V552" marker-end="url(#pg-how-a)"/>
+<rect class="dg-box" x="22" y="384" width="140" height="56" rx="12"/><text class="dg-title" x="34" y="406">In the thread</text><text class="dg-note" x="34" y="426">frozen figures</text>
+<rect class="dg-untrusted" x="180" y="384" width="159" height="56" rx="12"/><text class="dg-title" x="194" y="406">In the panel</text><text class="dg-note" x="194" y="426">a live dashboard</text>
+<path class="dg-arrow dg-back" d="M260 440V468" marker-end="url(#pg-how-b)"/><text class="dg-label" x="252" y="460" text-anchor="end">your rights</text>
+<rect class="dg-box" x="180" y="472" width="159" height="52" rx="10"/><text class="dg-title" x="194" y="494">FastAPI server</text><text class="dg-note dg-mono" x="194" y="514">POST /api/queries</text>
+<path class="dg-arrow dg-back" d="M260 524V552" marker-end="url(#pg-how-b)"/>
+<rect class="dg-box" x="1" y="556" width="338" height="40" rx="10"/><text class="dg-title" x="170" y="581" text-anchor="middle">Engine</text>
+</svg>`;
+}
+
 function skeleton(data) {
   const { links } = data;
   return `
@@ -59,9 +89,6 @@ function skeleton(data) {
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
-  <a class="pg-nav-item" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">${icon("code")}How it is built<span class="pg-ext">${icon("external", 14)}</span></a>
-  <a class="pg-nav-item" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener">${icon("book")}Documentation<span class="pg-ext">${icon("external", 14)}</span></a>
-  <a class="pg-nav-item" href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${icon("code")}Source on GitHub<span class="pg-ext">${icon("external", 14)}</span></a>
   <div class="pg-recents"><div class="pg-label">Recents</div><div data-slot="recents"></div></div>
   <div data-slot="signin"></div>
   <div class="pg-account">
@@ -74,8 +101,8 @@ function skeleton(data) {
   <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-how-title">
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
     <h2 id="pg-how-title">How this playground works</h2>
-    <img class="pg-how-diagram" src="${escapeHtml(links.docs)}assets/diagrams/playground.svg" alt="You ask a question; the model calls the tools of the MCP server; figures in the thread are frozen, a saved dashboard in the panel asks again with your rights.">
-    <p>A model calls three tools of an MCP server. The conversations are recorded; everything after the model is real.</p>
+    ${howDiagram(data.model ? `Model (${data.model}, or recorded)` : "Model (recorded)")}
+    <p>${data.model ? `A model, ${escapeHtml(data.model)},` : "A model"} calls the ${["", "one", "two", "three", "four", "five", "six"][(data.tools || []).length] || "four"} tools of an MCP server${data.mcp_url ? `: the same server Claude can connect to, at <code>${escapeHtml(data.mcp_url)}</code>` : ""}. The examples in Recents are recorded; signed in, your questions go to the model${data.model ? " live" : ", once one is connected"}. Everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
     <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
     <details class="pg-model-input" data-slot="model-input">
@@ -91,8 +118,9 @@ function skeleton(data) {
     </ol>
     <div class="pg-dialog-actions">
       <a class="pg-primary" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">How it is built</a>
-      <a class="pg-secondary" href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Guide: Sandbox</a>
+      <a class="pg-secondary" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener">Documentation</a>
     </div>
+    <p class="pg-how-links"><a href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${SOURCE_MARK}Source on GitHub</a><a href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Guide: a model in your app</a></p>
   </div>
 </div>
 <div class="pg-modal" data-slot="form" hidden></div>
@@ -196,7 +224,6 @@ function create(root, data, { api = "api" }) {
     note: model
       ? `The model calls the tools of the MCP server: ${escapeHtml((data.tools || []).join(", "))}. Queries are served by ${escapeHtml(data.server)}.`
       : `Recorded demo, no model connected. The tools, the visuals and the queries are real, served by ${escapeHtml(data.server)}.`,
-    texts: { newChat: "Add content" },
     labels: {
       empty: "No dashboard yet",
       emptyText: "No dashboard yet. Ask for one to filter, explore or keep: the model saves it with save_artifact, and it opens here.",
@@ -234,7 +261,6 @@ function create(root, data, { api = "api" }) {
       if (!chat.conversation.live) { startLive(chat.conversation); }
       return true;
     },
-    onNewChat: newChat,
     onRetry: newChat,
     onAnswer: (conversation) => { renderNav(); keep(conversation); },
     onOpen: (conversation) => {

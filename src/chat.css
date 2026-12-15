@@ -267,6 +267,7 @@ bi-code-view [data-token="comment"] { font-style: italic; color: var(--bic-muted
 .bic-chat-composer textarea:focus-visible { outline: 0; }
 .bic-chat-composer textarea::placeholder { color: var(--bic-chat-faint); }
 .bic-chat-composer-bar { display: flex; align-items: center; gap: 8px; margin-left: -6px; }
+.bic-chat-composer-bar:not(:has(.bic-chat-icon)) { margin-left: 0; }
 .bic-chat-composer-bar .bic-chat-icon { border: 1px solid var(--bic-chat-line); }
 .bic-chat-status { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font-size: 13px; color: var(--bic-chat-muted); white-space: nowrap; }
 .bic-chat-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--bic-chat-faint); }

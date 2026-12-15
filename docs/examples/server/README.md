@@ -10,7 +10,7 @@ A model that answers with figures and dashboards, every query checked by your se
 
 ## How it works
 
-![The playground: a model calls the tools of an MCP server; frozen figures in the thread, live dashboards in a panel, every query answered by the server with the rights of the viewer](https://unytics.io/bi-components/assets/diagrams/playground.svg)
+![The playground: the FastAPI server runs the model, which calls the MCP tools in memory; frozen figures in the thread, live dashboards in a panel, queries answered with the viewer's rights](https://unytics.io/bi-components/assets/diagrams/playground.svg)
 
 1. The model of the playground calls the **same tools as a model in Claude**: `bi_components_reference`, `query_data`, `show_dashboard`, `save_artifact`. `agent.py` calls the MCP server of `tools.py` through the in-memory client of FastMCP. No model runs online: the server reads recorded conversations.
 2. A **visual** of the thread holds frozen figures (`table="q_..."`), in a sandboxed frame that asks nothing. A **live dashboard** is an artifact, opened in the panel: `embedDashboard` checks each query and sends it alone to `POST api/queries`, with the profile and the engine.

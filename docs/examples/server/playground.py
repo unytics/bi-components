@@ -225,6 +225,7 @@ class Playground:
             "model": self.agent.name,  # the name of the connected model: the reply box then asks it
             "conversations": self.recorded_conversations,
             "tools": list(MODEL_TOOLS),
+            "mcp_url": self.agent.public_url,  # the same MCP server, for Claude or any client
             "logo": logo(),
             "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
             "contact": {

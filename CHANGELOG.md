@@ -9,6 +9,11 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - **Breaking:** the Google Chat output is named after its channel, so that it is never mistaken for the chat kit. The tag `<output-chat>` becomes `<output-google-chat>`, with no alias: a page that still writes `<output-chat>` gets the warning of an unknown tag and renders no Google Chat card. Its kind, in `for`, `render(..., output=...)`, the reports, the results and the channels, is `google_chat` (`for="google_chat"`, `result.google_chat`, `RenderResult.google_chat`, `GoogleChatWebhook.kind`), its file `google_chat.json`, its tab « Google Chat ». In React and Vue, `OutputChat` becomes `OutputGoogleChat`. The conversation of the playground is `outputs-google-chat`.
   **From 1.17.0:** replace `<output-chat` with `<output-google-chat` (and `</output-chat>`), `for="chat"` with `for="google_chat"`, `result.chat` with `result.google_chat`, `"chat"` with `"google_chat"` where you name the output or the kind of a channel, and `chat.json` with `google_chat.json`.
 
+### Changed: the New chat button of the composer is opt-in
+
+- **Breaking:** the composer of the chat kit (`createChat`) no longer shows its **New chat** button (+) unless `newChatButton: true`. A + in a composer reads as attaching a file, and a page with its own list of conversations starts one there. The app of `bi_components.chat` sets it. The playground drops it (its sidebar has **New chat**).
+  **From 1.17.0:** pass `newChatButton: true` to `createChat` to keep the button.
+
 ### Removed: the `views` setting of the panel
 
 - **Breaking:** `mountArtifactPanel` and `createChat` no longer take `views` (views of your own after Code, `[{ id, label, render, copy }]`). Its only user was the Prompt view of the playground, removed because it did not show exactly what the model receives; « How it works » of the playground now shows the system prompt and the tools as the server sends them (`api/model-input`). The panel has Preview and Code; `setView` takes `preview` or `code`.

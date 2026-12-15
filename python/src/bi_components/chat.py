@@ -55,7 +55,7 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 def page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
     """The page of the kit: chat.css, and createChat on the endpoints next to it."""
-    settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected}).replace("<", "\\u003c")
+    settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True}).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="en">
 <head>

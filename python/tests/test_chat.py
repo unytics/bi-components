@@ -78,6 +78,7 @@ class ChatAppTest(unittest.TestCase):
         self.assertIn('href="static/chat.css"', page)
         self.assertIn('from "./static/bi-components-chat.js"', page)
         self.assertIn('"connected": false', page)
+        self.assertIn('"newChatButton": true', page)  # no list of conversations: the + of the composer starts one
         status, headers, _ = call(self.app(None), "GET", "/static/bi-components-chat.js")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("access-control-allow-origin"), "*")
