@@ -93,7 +93,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ createChat, escapeHtml }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("bi/bi-components-chat.js", "bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -128,7 +128,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ createChat, escapeHtml }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -437,6 +437,21 @@ class ConversationsTest(unittest.TestCase):
                 roles = {message["role"] for message in conversation["history"]}
                 self.assertEqual(roles, {"user", "assistant", "tool"})
                 self.assertEqual(agent_module.checked_history(conversation["history"]), conversation["history"])
+
+    def test_the_artifacts_view_lists_every_dashboard_of_the_examples(self):
+        """api/config gives a card per dashboard of the recorded conversations: the conversation it comes from, its
+        latest version, its outline; no HTML."""
+        cards = {card["id"]: card for card in PAGE.config()["artifacts"]}
+        for conversation in PAGE.recorded_conversations:
+            for part in (part for message in conversation["messages"] for part in message.get("parts", []) if part["type"] == "artifact"):
+                card = cards[part["id"]]
+                self.assertEqual(card["conversation"]["id"], next(item["id"] for item in PAGE.recorded_conversations if part["id"] in
+                                                                  {p["id"] for m in item["messages"] for p in m.get("parts", []) if p["type"] == "artifact"}))
+                self.assertEqual(card["version"], len(PAGE.artifacts.versions(part["id"])))
+                self.assertTrue(card["outline"])
+                self.assertNotIn("html", card)
+        self.assertEqual(len(cards), len({part["id"] for conversation in PAGE.recorded_conversations for message in conversation["messages"]
+                                          for part in message.get("parts", []) if part["type"] == "artifact"}))
 
     def test_the_figures_of_the_texts_are_those_of_the_tools(self):
         """Each figure the recorded model writes is one query_data gave it, rounded as written."""

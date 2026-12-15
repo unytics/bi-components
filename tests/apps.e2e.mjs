@@ -523,6 +523,97 @@ if (API_URL && !SITE) {
     assert.deepEqual(page.problems, []);
     await page.close();
   });
+  // Artifacts, in the sidebar under New chat: a card per dashboard (theirs, then the examples), a search box that
+  // filters the titles, and a card opens its conversation with the dashboard in the panel. Signed out, the examples;
+  // signed in, theirs too (api/me/artifacts), whose conversation is read from the server when opened
+  await check('playground: Artifacts lists the dashboards, filters them by title and opens one in its conversation', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    const config = await (await fetch(`${API_URL}/api/config`)).json();
+    await page.goto(`${API_URL}/?c=sales-overview`);
+    await dashboardFrame(page, 60000);
+    const items = await page.locator('.pg-nav > .pg-nav-item').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim()));
+    assert.deepEqual(items, ['New chat', 'Artifacts', 'How it works']);
+    await page.locator('.pg-nav [data-action="artifacts"]').click();
+    const view = page.locator('[data-slot="library"]');
+    await view.waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('.pg-chat').isHidden(), true);
+    assert.equal(await page.locator('[data-action="artifacts"]').getAttribute('aria-current'), 'page');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'pg-library-title');
+    const cards = view.locator('.pg-art-card');
+    assert.equal(await cards.count(), config.artifacts.length);
+    assert.equal(await view.locator('#pg-art-mine').count(), 0);   // signed out: the examples only
+    const first = config.artifacts[0];
+    assert.match(await cards.first().textContent(), new RegExp(`${first.title}\\s*from ${first.conversation.title}`));
+    assert.ok(await cards.first().locator('.pg-g').count() > 0);
+    // The search: the titles that match, accents and case aside; none, said so; Escape clears it
+    const search = view.locator('[data-slot="library-search"]');
+    await search.fill('MONTHLY');
+    const monthly = config.artifacts.filter((card) => card.title.toLowerCase().includes('monthly'));
+    assert.ok(monthly.length > 1);
+    assert.equal(await cards.count(), monthly.length);
+    assert.equal(await view.locator('[data-slot="library-count"]').textContent(), `${monthly.length} of ${config.artifacts.length} artifacts`);
+    await search.fill('zzz');
+    assert.equal(await cards.count(), 0);
+    await view.locator('.pg-art-none', { hasText: 'No artifact matches' }).waitFor({ timeout: 5000 });
+    await search.press('Escape');
+    assert.equal(await cards.count(), config.artifacts.length);
+    assert.equal(await view.isVisible(), true);
+    // By the keyboard: a card opens its conversation, the dashboard in the panel
+    await search.fill('slack');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('pg-art-card')), true);
+    await page.keyboard.press('Enter');
+    const slack = config.artifacts.find((card) => card.title.toLowerCase().includes('slack'));
+    await page.waitForFunction((id) => new URLSearchParams(location.search).get('c') === id, slack.conversation.id, { timeout: 10000 });
+    assert.equal(await view.isHidden(), true);
+    await page.locator('bi-artifact-panel', { hasText: slack.title }).first().waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('.pg-recent[aria-current="true"]').textContent().then((text) => text.trim()), slack.conversation.title);
+    await page.close();
+
+    // Signed in: theirs above the examples, « from » the conversation of theirs, read from the server when opened
+    const signed = await context.newPage();
+    signed.problems = [];
+    signed.on('pageerror', (error) => signed.problems.push(`exception: ${error.message}`));
+    await signed.route('**/api/config', (route) => route.fulfill({ json: { ...config, auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } }));
+    const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
+    await signed.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
+    await signed.route('https://sdk.invalid/firebase-auth.js', (route) => route.fulfill(module(`
+      const user = { uid: 'u1', email: 'ana@example.com', getIdToken: async () => 'fake-token' };
+      export const getAuth = () => ({ currentUser: user });
+      export const isSignInWithEmailLink = () => false;
+      export const getRedirectResult = async () => null;
+      export const onAuthStateChanged = (auth, callback) => { setTimeout(() => callback(user)); return () => {}; };
+      export const signOut = async () => {};`)));
+    const example = config.artifacts.find((card) => card.id === 'e9b01c96c1aebe56') || config.artifacts[0];
+    const sales = config.conversations.find((item) => item.id === example.conversation.id);
+    const part = sales.messages.flatMap((message) => message.parts || []).filter((item) => item.type === 'artifact').at(-1);
+    const mine = { ...part, id: 'a1b2c3d4e5f60718', title: 'My revenue' };
+    const tokens = [];
+    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [{ id: 'c-ana', title: 'Revenue by country' }] } }));
+    await signed.route('**/api/me/artifacts', (route) => {
+      tokens.push(route.request().headers().authorization);
+      return route.fulfill({ json: { artifacts: [{ id: mine.id, title: 'My revenue', version: 2, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
+        conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']] }] } });
+    });
+    await signed.route('**/api/me/conversations/c-ana', (route) => route.fulfill({ json: { id: 'c-ana', title: 'Revenue by country', messages: [
+      { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, mine] }], history: [], engine: null, mine: true } }));
+    await signed.goto(`${API_URL}/?view=artifacts`);
+    const yours = signed.locator('[aria-labelledby="pg-art-mine"] .pg-art-card');
+    await yours.first().waitFor({ timeout: 15000 });
+    assert.deepEqual(tokens, ['Bearer fake-token']);
+    assert.match(await yours.first().textContent(), /My revenue\s*from Revenue by country\s*2 Dec 2026 · version 2/);
+    assert.equal(await signed.locator('[aria-labelledby="pg-art-examples"] .pg-art-card').count(), config.artifacts.length);
+    await yours.first().click();
+    await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
+    assert.equal(new URL(signed.url()).searchParams.get('c'), 'c-ana');
+    assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'Revenue by country');
+    assert.deepEqual([...page.problems, ...signed.problems], []);
+    await signed.close();
+  });
   // The Email tab of « Monthly sales by email »: as high as the email, no scroll bar inside it, only the frame scrolls
   await check('playground: the email preview is as high as the email, with no scroll bar of its own', async () => {
     const page = await context.newPage();

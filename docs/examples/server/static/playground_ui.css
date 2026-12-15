@@ -359,3 +359,64 @@
   .pg-segmented.pg-channels span { display: flex; width: 100%; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 4px; font-size: 13px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .pg-dest-new { animation: none; } }
+
+/* ---------------------------------------------------------------- the Artifacts view (the sidebar, under New chat)
+   In the place of the chat: a title, a search box when the list is long, then a card per dashboard (theirs, then the
+   examples). A card: the outline of the dashboard (its rows of components, drawn from its HTML), its title, the
+   conversation it comes from, its date. */
+.pg[data-view="library"] .pg-chat { display: none; }
+.pg-nav-item[aria-current="page"] { background: var(--active); }
+.pg-library { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.pg-library-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px; background: var(--bg); }
+.pg-library-head h1 { margin: 0; font: 500 22px/1.25 var(--serif); letter-spacing: -.01em; color: var(--ink); }
+.pg-library-head h1:focus { outline: none; }
+.pg-library-head h1:focus-visible { outline: 2px solid var(--clay); outline-offset: 4px; border-radius: 4px; }
+.pg-library-body { width: 100%; max-width: 64rem; margin: 0 auto; padding: 8px 24px 48px; }
+.pg-library-lead { margin: 0 0 16px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.pg-search { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--white); color: var(--muted); }
+.pg-search:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(20, 20, 19, .1); }
+.pg-search input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; }
+.pg-search input::placeholder { color: var(--muted); }
+.pg .pg-search input:focus-visible { outline: none; }   /* the box shows the focus */
+.pg-library-count { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+.pg-art-section { margin-top: 20px; }
+.pg-art-label { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.pg-art-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 12px; }
+.pg-art-card { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--white); transition: border-color .12s, box-shadow .12s, transform .12s; }
+.pg-art-card:hover { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(20, 20, 19, .08); }
+.pg-art-card:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.pg-art-text { display: grid; gap: 3px; padding: 10px 14px 12px; min-width: 0; }
+.pg-art-text b { font-size: 14.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-art-text small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-art-meta { font-variant-numeric: tabular-nums; }
+.pg-art-empty, .pg-art-none { margin: 0; padding: 16px; border: 1px dashed var(--line-strong); border-radius: 12px; font-size: 14px; color: var(--muted); }
+.pg-art-none { margin-top: 20px; }
+/* The outline: the rows of the dashboard, a glyph per component, in the colours of the default theme, muted */
+.pg-art-thumb { display: flex; flex-direction: column; gap: 5px; height: 112px; padding: 12px 14px; overflow: hidden; background: var(--nav); border-bottom: 1px solid var(--line); }
+.pg-art-row { flex: 2 1 0; min-height: 0; display: flex; gap: 5px; }
+.pg-art-row.pg-art-kpis { flex: 1 1 0; max-height: 22px; }
+.pg-g { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; padding: 4px 5px; border-radius: 4px; background: var(--white); box-shadow: 0 0 0 1px rgba(31, 30, 29, .07); }
+.pg-g svg { width: 100%; height: 100%; }
+.pg-g-line svg path { fill: none; stroke: #4a7dc9; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.pg-g-bar svg rect { fill: #4a7dc9; opacity: .8; }
+.pg-g-scatter svg circle { fill: #4a7dc9; }
+.pg-g-pie svg circle { fill: #cfdcf0; }
+.pg-g-pie svg path { fill: #4a7dc9; }
+.pg-g i { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.pg-g-kpi b { display: block; width: 55%; height: 5px; border-radius: 2px; background: var(--ink-2); opacity: .75; }
+.pg-g-kpi s { display: block; width: 35%; height: 3px; border-radius: 2px; background: var(--faint); }
+.pg-g-lines s { display: block; height: 3px; border-radius: 2px; background: var(--faint); opacity: .7; }
+.pg-g-lines s:nth-child(2) { width: 85%; }
+.pg-g-lines s:nth-child(3) { width: 70%; }
+.pg-g-text s { background: var(--muted); opacity: .45; }
+@media (max-width: 920px) {
+  .pg-library-head { padding: 8px 8px 8px 8px; }
+  .pg-library-body { padding: 4px 16px 32px; }
+}
+@media (max-width: 520px) {
+  .pg-art-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pg-art-thumb { height: 84px; padding: 8px 10px; gap: 4px; }
+  .pg-art-text { padding: 8px 10px 10px; }
+  .pg-art-text b { font-size: 14px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+@media (prefers-reduced-motion: reduce) { .pg-art-card { transition: none; } }

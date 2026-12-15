@@ -195,7 +195,8 @@ class AccountRouteTest(unittest.TestCase):
         self.usage = Usage(root / "admin", limits={"sends_per_day": 3})
         self.tested = []
         app = FastAPI()
-        app.include_router(account_router(auth=Auth("fake-project", "fake-key", verify=fake_verify), spaces=Spaces(root / "users", Vault(Fernet.generate_key())),
+        self.spaces = Spaces(root / "users", Vault(Fernet.generate_key()))
+        app.include_router(account_router(auth=Auth("fake-project", "fake-key", verify=fake_verify), spaces=self.spaces,
                                           usage=self.usage, identity=DemoIdentity(admins=["alice@example.com"]), email=True,
                                           send_test=lambda channel, card: self.tested.append((channel.kind, card.payload["text"][:6])) or SendResult(True, f"Sent to {channel.label}")))
         self.client = TestClient(app)
@@ -261,6 +262,43 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/me/conversations", headers=alice).json()["conversations"], [])
         self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json={**first, "source": None}).status_code, 200)
         self.assertIsNone(self.client.get("/api/me/conversations", headers=alice).json()["conversations"][0]["source"])
+
+    def test_my_artifacts_with_the_conversation_each_comes_from(self):
+        """GET api/me/artifacts: the dashboards of the user, each with the conversation of theirs it comes from and its
+        outline, read from the lists of their two stores; nothing of anyone else."""
+        alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com"}
+        self.assertEqual(self.client.get("/api/me/artifacts").status_code, 401)
+        space = self.spaces.by_key(auth.User(uid="a1", email="alice@example.com", email_verified=True, name="", provider="password").key)
+        html = '<score-card measure="revenue"></score-card><score-card measure="orders"></score-card><bi-row><line-chart measure="revenue" time="month"></line-chart><bar-chart measure="revenue" by="country"></bar-chart></bi-row>'
+        first = space.artifacts.save(html, title="Revenue", author="alice@example.com")
+        second = space.artifacts.save(html + '<data-table by="country" measure="revenue"></data-table>', title="Revenue", artifact_id=first.id, author="alice@example.com")
+        alone = space.artifacts.save("<bar-chart measure=\"orders\" by=\"channel\"></bar-chart>", title="Orders", author="alice@example.com")
+        part = lambda saved: {"type": "artifact", "id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html}
+        kept = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [{"type": "text", "text": "Here."}, part(first)]},
+                                                           {"role": "assistant", "parts": [part(second)]}], "history": []}
+        self.assertEqual(self.client.put("/api/me/conversations/c-1", headers=alice, json=kept).status_code, 200)
+        listed = self.client.get("/api/me/artifacts", headers=alice).json()["artifacts"]
+        self.assertEqual([(item["id"], item["title"], item["version"], item["conversation"]) for item in listed],
+                         [(alone.id, "Orders", 1, None), (first.id, "Revenue", 2, {"id": "c-1", "title": "Revenue by country"})])
+        self.assertEqual(listed[1]["outline"], [["kpi", "kpi"], ["line", "bar"], ["table"]])
+        self.assertNotIn("html", listed[0])
+        # Renamed, the conversation keeps its dashboards; Bob sees none of them
+        self.client.patch("/api/me/conversations/c-1", headers=alice, json={"title": "Countries"})
+        self.assertEqual(self.client.get("/api/me/artifacts", headers=alice).json()["artifacts"][1]["conversation"]["title"], "Countries")
+        self.assertEqual(self.client.get("/api/me/artifacts", headers=bob).json(), {"artifacts": []})
+
+
+class OutlineTest(unittest.TestCase):
+    def test_the_rows_of_a_dashboard(self):
+        from stores import outline
+
+        html = """<period-filter></period-filter><score-card></score-card><score-card></score-card><score-card></score-card>
+        <tab-group><section><h2>A</h2><bar-chart></bar-chart></section><section><pie-chart></pie-chart></section></tab-group>
+        <bi-row><line-chart></line-chart><data-table></data-table></bi-row><output-email include="#a"></output-email>"""
+        self.assertEqual(outline(html), [["kpi", "kpi", "kpi"], ["bar"], ["line", "table"]])
+        self.assertEqual(outline("<score-card></score-card><p>x</p><score-card></score-card>"), [["kpi"], ["kpi"]])
+        self.assertEqual(outline("no tags <"), [])
+        self.assertEqual(len(outline("<bar-chart></bar-chart>" * 9)), 4)
 
 
 class SettingsTest(unittest.TestCase):

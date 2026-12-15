@@ -12,7 +12,8 @@
 // Served by docs/examples/server (playground.py): GET api/config once, POST api/queries for each query of the panel,
 // POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
 // GET api/model-input for "How it works", GET and POST api/artifacts/{id}/schedule for "Schedule", POST
-// api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py).
+// api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py), and
+// GET api/me/artifacts for the Artifacts view of a signed-in user (the examples' come with api/config).
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
@@ -23,7 +24,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { createChat, escapeHtml } from "__BI_COMPONENTS_CHAT__";
+import { artifactsOf, createChat, escapeHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -53,6 +54,8 @@ ICONS.shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5
 ICONS.trash = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>';
 ICONS.pencil = '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>';
 ICONS.more = '<circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>';
+ICONS.artifacts = '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>';
+ICONS.search = '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>';
 ICONS.logout = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
@@ -102,6 +105,7 @@ function skeleton(data) {
     <button class="pg-icon-btn" data-action="toggle-nav" title="Close sidebar" aria-label="Close sidebar">${icon("sidebar", 18)}</button>
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
+  <button class="pg-nav-item" data-action="artifacts" data-slot="artifacts-item" aria-current="false">${icon("artifacts")}Artifacts</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
   <div class="pg-recents">
     <section data-slot="mine-section" aria-labelledby="pg-mine-label" hidden><h2 class="pg-label" id="pg-mine-label">Your conversations</h2><div data-slot="mine"></div></section>
@@ -117,6 +121,18 @@ function skeleton(data) {
   </div>
 </aside>
 <div class="pg-chat"></div>
+<main class="pg-library" data-slot="library" aria-labelledby="pg-library-title" hidden>
+  <header class="pg-library-head">
+    <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
+    <h1 id="pg-library-title" tabindex="-1">Artifacts</h1>
+  </header>
+  <div class="pg-library-body">
+    <p class="pg-library-lead">The dashboards of your conversations and of the examples. Open one to see it live, in its conversation.</p>
+    <label class="pg-search" data-slot="library-search-box" hidden>${icon("search")}<input type="search" data-slot="library-search" placeholder="Search artifacts" aria-label="Search artifacts by title" autocomplete="off" spellcheck="false"></label>
+    <p class="pg-library-count" data-slot="library-count" role="status" aria-live="polite"></p>
+    <div data-slot="library-list"></div>
+  </div>
+</main>
 <div class="pg-modal" data-slot="how" data-action="close-modal" hidden>
   <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-how-title">
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
@@ -584,6 +600,7 @@ function create(root, data, { api = "api" }) {
       if (chat.conversation.mine) { openConversation(conversations.find((item) => !item.live) || conversations[0]); }
       renderNav();
     }
+    if (libraryOpen) { loadMine(); renderLibrary(); }
     if (pending?.action === "ask" && pending.question) {
       const input = chat.composer.querySelector("textarea");
       input.value = pending.question;
@@ -602,7 +619,7 @@ function create(root, data, { api = "api" }) {
 
   function renderNav() {
     const entry = (conversation) => {
-      const current = conversation.id === chat.conversation.id;
+      const current = !libraryOpen && conversation.id === chat.conversation.id;
       const from = conversation.source && conversation.source !== conversation.title ? `from ${conversation.source}` : "";
       return `<div class="pg-recent-row${from ? " pg-two-lines" : ""}" data-row-id="${escapeHtml(conversation.id)}">
         <button class="pg-recent" data-action="conversation" data-id="${escapeHtml(conversation.id)}" aria-current="${current}" title="${escapeHtml(conversation.title)}${from ? ` (${escapeHtml(from)})` : ""}">
@@ -727,22 +744,25 @@ function create(root, data, { api = "api" }) {
     });
   }
 
+  // Resolves true once the conversation is open (one of theirs is read from the server first)
   async function openKept(conversation) {
     try {
       const full = await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`);
       Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, engine: full.engine, source: full.source || conversation.source, stub: false });
     }
-    catch (error) { chat.toast(error.message); return; }
-    openConversation(conversation);
+    catch (error) { chat.toast(error.message); return false; }
+    return openConversation(conversation);
   }
 
   function openConversation(conversation) {
-    if (conversation.stub) { openKept(conversation); return; }
+    closeLibrary();
+    if (conversation.stub) { return openKept(conversation); }
     // A conversation written for Cube or the exploration is shown with that engine
     ui.engine = engineOf(conversation) || ui.engine;
     chat.open(conversation);
     renderNav();
     renderMenu();
+    return Promise.resolve(true);
   }
 
   // A conversation with the connected model: a new one, or one that goes on from a recorded conversation
@@ -760,10 +780,151 @@ function create(root, data, { api = "api" }) {
   }
 
   function newChat() {
+    if (libraryOpen) { closeLibrary(); renderNav(); window.history.replaceState(null, "", window.location.pathname); }
     // A new chat that has nothing yet is the one open: no second empty one
     const empty = chat.conversation.live && !chat.conversation.messages.length;
     if (model) { if (!empty) { startLive(); } chat.composer.querySelector("textarea").focus(); }
     else { slot("modal").hidden = false; }
+  }
+
+
+  // ---------------------------------------------------------------- the Artifacts view
+  // Every dashboard the user can open: theirs (GET api/me/artifacts, signed in), those of the conversations of this
+  // visit not kept yet, and those of the examples (api/config). A card each: its outline (the rows of its components,
+  // read from its HTML by the server: no frame, no query), its title, the conversation it comes from, its date and
+  // version. A card opens its conversation, the dashboard in the panel. A search box filters the titles of a long list.
+  let libraryOpen = false;
+  let mineCards = null;       // the user's, from the server: null until asked
+  let mineError = "";
+  let mineRequest = 0;
+  let mineFor = null;         // the user they are of (asked once for a sign-in, again each time the view opens)
+  let mineLoading = null;
+  const LIBRARY_SEARCH = 7;   // the search box, from this many artifacts
+  const GLYPHS = {
+    kpi: '<i class="pg-g-kpi"><b></b><s></s></i>',
+    line: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><path d="M1 16 9 11l7 3 8-8 7 4 8-7"/></svg>',
+    bar: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><rect x="2" y="9" width="6" height="11"/><rect x="11" y="4" width="6" height="16"/><rect x="20" y="11" width="6" height="9"/><rect x="29" y="6" width="6" height="14"/></svg>',
+    pie: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 1 7.6 10.5L10 10z"/></svg>',
+    scatter: '<svg viewBox="0 0 40 20"><circle cx="6" cy="14" r="1.8"/><circle cx="14" cy="9" r="1.8"/><circle cx="21" cy="12" r="1.8"/><circle cx="28" cy="6" r="1.8"/><circle cx="34" cy="8" r="1.8"/></svg>',
+    table: '<i class="pg-g-lines"><s></s><s></s><s></s></i>',
+    text: '<i class="pg-g-lines pg-g-text"><s></s><s></s></i>',
+  };
+  const thumbnail = (outline) => `<span class="pg-art-thumb" aria-hidden="true">${(outline?.length ? outline : [["bar"], ["line"]]).map((row) =>
+    `<span class="pg-art-row${row.every((kind) => kind === "kpi") ? " pg-art-kpis" : ""}">${row.map((kind) => `<span class="pg-g pg-g-${escapeHtml(kind)}">${GLYPHS[kind] || GLYPHS.bar}</span>`).join("")}</span>`).join("")}</span>`;
+  const day = (when) => {
+    const date = when ? new Date(when) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  };
+  // Titles compared without case nor accents
+  const folded = (text) => String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  // The cards of the dashboards of the conversations of this visit that the server does not list (signed out, or not
+  // kept yet): read from their messages
+  function localCards(known) {
+    const cards = [];
+    for (const conversation of conversations) {
+      if (!conversation.live || conversation.stub) { continue; }
+      for (const [id, versions] of artifactsOf(conversation)) {
+        const last = versions.at(-1);
+        if (known.has(id)) { continue; }
+        known.add(id);
+        cards.push({ id, title: last.title || "Dashboard", version: last.version, conversation: { id: conversation.id, title: conversation.title }, outline: null, local: true });
+      }
+    }
+    return cards;
+  }
+
+  function librarySections() {
+    const examples = data.artifacts || [];
+    const known = new Set(examples.map((card) => card.id));
+    // A dashboard of an example the user scheduled is in their store too: shown once, with the examples
+    const mine = (mineCards || []).filter((card) => !known.has(card.id));
+    mine.forEach((card) => known.add(card.id));
+    return { mine: [...mine, ...localCards(known)], examples };
+  }
+
+  function renderLibrary() {
+    const { mine, examples } = librarySections();
+    const total = mine.length + examples.length;
+    const search = slot("library-search");
+    slot("library-search-box").hidden = total < LIBRARY_SEARCH && !search.value;
+    const query = folded(search.value.trim());
+    const match = (card) => !query || folded(card.title).includes(query);
+    const card = (item) => {
+      const from = item.conversation?.title ? `from ${item.conversation.title}` : item.local ? "" : "Opened on its own";
+      const meta = [day(item.updated_at || item.created_at), item.version > 1 ? `version ${item.version}` : "", item.local ? "not saved yet" : ""].filter(Boolean).join(" · ");
+      return `<li><button type="button" class="pg-art-card" data-action="open-artifact" data-id="${escapeHtml(item.id)}">
+        ${thumbnail(item.outline)}
+        <span class="pg-art-text"><b>${escapeHtml(item.title || "Dashboard")}</b>${from ? `<small class="pg-art-from">${escapeHtml(from)}</small>` : ""}${meta ? `<small class="pg-art-meta">${escapeHtml(meta)}</small>` : ""}</span>
+      </button></li>`;
+    };
+    const section = (id, label, items, empty) => {
+      const shown = items.filter(match);
+      if (!shown.length && !empty) { return ""; }
+      return `<section class="pg-art-section" aria-labelledby="pg-art-${id}"><h2 class="pg-art-label" id="pg-art-${id}">${label}</h2>
+        ${shown.length ? `<ul class="pg-art-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
+    };
+    const signedIn = Boolean(account.state.user);
+    const mineEmpty = !signedIn ? "" : mineCards === null && !mineError ? "Loading your artifacts…" : mineError || (query ? "" : "None yet: ask the model for a dashboard to keep, it lands here.");
+    const shownCount = [...mine, ...examples].filter(match).length;
+    slot("library-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("examples", "Examples", examples, "")
+      + (query && !shownCount ? `<p class="pg-art-none">No artifact matches “${escapeHtml(search.value.trim())}”.</p>` : "");
+    slot("library-count").textContent = query ? `${shownCount} of ${total} artifact${total === 1 ? "" : "s"}` : `${total} artifact${total === 1 ? "" : "s"}`;
+  }
+
+  function loadMine({ fresh = false } = {}) {
+    const uid = account.state.user?.uid || null;
+    if (!uid) { mineCards = null; mineError = ""; mineFor = null; return null; }
+    if (mineFor === uid && (mineLoading || (!fresh && mineCards))) { return mineLoading; }
+    mineFor = uid;
+    const asked = ++mineRequest;
+    mineLoading = account.request("me/artifacts").then(({ artifacts = [] }) => {
+      if (asked === mineRequest) { mineCards = artifacts; mineError = ""; }
+    }, (error) => {
+      if (asked === mineRequest) { mineError = `Your artifacts could not be loaded: ${error.message}`; }
+    }).finally(() => {
+      if (asked === mineRequest) { mineLoading = null; if (libraryOpen) { renderLibrary(); } }
+    });
+    return mineLoading;
+  }
+
+  function openLibrary({ focus = true, fresh = true } = {}) {
+    libraryOpen = true;
+    root.dataset.view = "library";
+    slot("library").hidden = false;
+    slot("artifacts-item").setAttribute("aria-current", "page");
+    if (narrow()) { root.dataset.nav = "closed"; }
+    window.history.replaceState(null, "", "?view=artifacts");
+    if (!account.state.user) { mineCards = null; }
+    renderLibrary();
+    renderNav();
+    if (focus) { root.querySelector("#pg-library-title").focus({ preventScroll: true }); }
+    account.ready.then(() => loadMine({ fresh }));
+  }
+
+  function closeLibrary() {
+    if (!libraryOpen) { return; }
+    libraryOpen = false;
+    delete root.dataset.view;
+    slot("library").hidden = true;
+    slot("artifacts-item").setAttribute("aria-current", "false");
+  }
+
+  // A card: its conversation, the dashboard in the panel; one of no conversation, on its own
+  async function openArtifact(id) {
+    const { mine, examples } = librarySections();
+    const item = [...mine, ...examples].find((card) => card.id === id);
+    if (!item) { return; }
+    let conversation = item.conversation && conversations.find((one) => one.id === item.conversation.id);
+    if (item.conversation && !conversation && mine.includes(item)) {
+      conversation = { id: item.conversation.id, title: item.conversation.title, live: true, mine: true, stub: true, messages: [], history: [] };
+      conversations.unshift(conversation);
+    }
+    if (!conversation) { openSaved(id); return; }
+    window.history.replaceState(null, "", `?c=${encodeURIComponent(conversation.id)}`);
+    if (!await openConversation(conversation)) { return; }
+    const version = artifactsOf(chat.conversation).get(id)?.at(-1)?.version;
+    if (version !== undefined) { chat.showArtifact(id, version); }
   }
 
   // "How it works": what the model is given, as the server sends it (GET api/model-input): the system prompt, and the
@@ -878,6 +1039,8 @@ function create(root, data, { api = "api" }) {
 
   const actions = {
     "new-chat": newChat,
+    artifacts: () => openLibrary(),
+    "open-artifact": (target) => openArtifact(target.dataset.id),
     "sign-in": () => account.need("ask the model and send dashboards"),
     "sign-out": () => account.signOut(),
     engine: () => openEngine(),
@@ -949,19 +1112,29 @@ function create(root, data, { api = "api" }) {
   renderSignIn();
   account.start();
 
-  // A dashboard opened by its address (save_artifact gives ?artifact=...): shown in the panel, on its own
-  const address = new URLSearchParams(window.location.search);
-  if (address.get("artifact")) {
+  // A dashboard opened by its address (save_artifact gives ?artifact=...), or from the Artifacts view when it is in no
+  // conversation: shown in the panel, on its own
+  function openSaved(id, version = null) {
     // Once the account is known: a dashboard of the user is found with their token, a recorded one without
-    const version = address.get("version");
-    account.ready.then(() => account.request(`artifacts/${encodeURIComponent(address.get("artifact"))}${version ? `?version=${encodeURIComponent(version)}` : ""}`)).then((saved) => {
+    return account.ready.then(() => account.request(`artifacts/${encodeURIComponent(id)}${version ? `?version=${encodeURIComponent(version)}` : ""}`)).then((saved) => {
       const part = { type: "artifact", id: saved.id, version: saved.version, title: saved.title, html: saved.html };
       const text = { type: "text", text: `A dashboard saved with save_artifact, version ${saved.version} of ${saved.versions}.` };
-      const conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
-      conversations.unshift(conversation);
+      let conversation = conversations.find((one) => one.id === `artifact-${saved.id}`);
+      if (!conversation) {
+        conversation = { id: `artifact-${saved.id}`, title: saved.title, saved: true, messages: [{ role: "assistant", parts: [text, part] }], history: [] };
+        conversations.unshift(conversation);
+      }
       openConversation(conversation);
     }, () => chat.toast("This dashboard is no longer on the server"));
   }
+  const address = new URLSearchParams(window.location.search);
+  if (address.get("artifact")) { openSaved(address.get("artifact"), address.get("version")); }
+  else if (address.get("view") === "artifacts") { openLibrary({ focus: false, fresh: false }); }
+  slot("library-search").addEventListener("input", renderLibrary);
+  slot("library-search").addEventListener("keydown", (event) => {
+    // Escape clears the search first
+    if (event.key === "Escape" && event.target.value) { event.preventDefault(); event.stopPropagation(); event.target.value = ""; renderLibrary(); }
+  });
   return () => {
     chat.destroy();
     root.removeEventListener("click", onClick);

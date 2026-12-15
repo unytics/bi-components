@@ -35,7 +35,7 @@ from bi_components import Conversation, ConversationStore
 from bi_components.mcp import MODEL_TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
-from stores import seeded_conversation_store, usage_log, user_spaces
+from stores import artifact_cards, outline, seeded_conversation_store, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -213,6 +213,16 @@ class Playground:
         (save_artifact), as for a conversation with a model."""
         return [self.shown(self.conversations.get(summary.id)) for summary in self.conversations.list()]
 
+    @cached_property
+    def recorded_artifacts(self) -> list[dict]:
+        """The dashboards of the recorded conversations, for the Artifacts view: a card each (stores.artifact_card),
+        the most recent first, with the conversation it comes from and its outline, read once from its HTML."""
+        cards = artifact_cards(self.artifacts, self.conversations, only_linked=True)
+        for card in cards:
+            saved = self.artifacts.get(card["id"])
+            card["outline"] = card["outline"] or (outline(saved.html) if saved is not None else [])
+        return cards
+
     def config(self) -> dict:
         """What the interface shows and never changes during a visit (GET /api/config). Never the rules of a viewer."""
         # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
@@ -224,6 +234,7 @@ class Playground:
             "server": self.server,
             "model": self.agent.name,  # the name of the connected model: the reply box then asks it
             "conversations": self.recorded_conversations,
+            "artifacts": self.recorded_artifacts,   # the Artifacts view: a card per dashboard of the examples
             "tools": list(MODEL_TOOLS),
             "mcp_url": self.agent.public_url,  # the same MCP server, for Claude or any client
             "logo": logo(),
