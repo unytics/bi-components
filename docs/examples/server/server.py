@@ -77,11 +77,11 @@ engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
 
 engines = (
     Engines()
-    .add("measures", "File of measures", "measures.yaml, compiled to SQL by the Python package", measures_engine(orders))
-    .add("metricflow", "MetricFlow", "The semantic layer of dbt, on the dbt project of the examples", *metricflow_engine(orders))
-    .add("dbt_sl", "dbt Semantic Layer", "The same dbt project, served by dbt Cloud", *dbt_semantic_layer_engine())
+    .add("measures", "File of measures", "measures.yaml, compiled to SQL", measures_engine(orders))
+    .add("metricflow", "MetricFlow", "dbt's semantic layer", *metricflow_engine(orders))
+    .add("dbt_sl", "dbt Semantic Layer", "dbt's semantic layer, served by dbt Cloud", *dbt_semantic_layer_engine())
     # The views a model writes come with each query of their dashboard, and are checked again at each run
-    .add("explore", "Exploration (views)", "The file of measures, and views the model writes, run on DuckDB",
+    .add("explore", "Exploration (views)", "Measures plus views the model writes",
          DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
 )
 # Asked by the playground page itself, from the browser. Cube keeps its own copy of the orders, docs/examples/data/

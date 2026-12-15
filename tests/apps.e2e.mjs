@@ -291,7 +291,38 @@ if (API_URL && !SITE) {
     assert.equal(await settings.locator('input[name="theme"]').count(), 2);
     await page.keyboard.press('ArrowDown');
     assert.equal(await settings.locator('[role="tab"][aria-selected="true"]').textContent(), 'Destinations');
-    assert.deepEqual(await settings.locator('#pg-panel-destinations .pg-destination b').allTextContents(), ['My email', 'Sales']);
+    const panel = settings.locator('#pg-panel-destinations');
+    assert.deepEqual(await panel.locator('.pg-dest b').allTextContents(), ['My email', 'Sales']);
+    assert.deepEqual(await panel.locator('.pg-dest small').allTextContents(), ['ana@example.com', 'Slack · ••••oken']);
+    assert.equal(await panel.locator('.pg-dest').first().locator('.pg-chip').textContent(), 'Always available');
+    // Test on the row, its answer on the row; Delete asks first
+    await page.route('**/api/me/destinations/d1/test', (route) => route.fulfill({ json: { ok: true, message: 'Sent to Slack' } }));
+    await panel.locator('[data-test]').click();
+    await panel.locator('.pg-dest-status', { hasText: 'Sent ✓' }).waitFor({ timeout: 10000 });
+    await panel.locator('[data-delete]').click();
+    assert.deepEqual(await panel.locator('.pg-dest-confirm').locator('span, button').allTextContents(), ['Delete Sales?', 'Cancel', 'Delete']);
+    await panel.locator('[data-cancel-delete]').click();
+    assert.equal(await panel.locator('.pg-dest-confirm').isHidden(), true);
+    // The add form, folded: Teams, a URL of another channel is refused before the server, then one of Teams is added
+    await panel.locator('[data-open-add]').click();
+    const add = panel.locator('[data-add-form]');
+    await add.locator('label', { hasText: 'Teams' }).click();
+    assert.equal(await add.locator('[name="name"]').inputValue(), 'My Teams');
+    assert.match(await add.locator('[data-guide]').getAttribute('href'), /outputs-teams\/#the-quick-way-a-workflow$/);
+    await add.locator('[name="url"]').fill('https://hooks.slack.com/services/T0/B0/xyz');
+    assert.equal(await add.locator('[data-add]').isDisabled(), true);
+    assert.match(await add.locator('.pg-field-error').textContent(), /Not a Teams webhook URL/);
+    await page.route('**/api/me/destinations', (route) => {
+      const body = JSON.parse(route.request().postData());
+      const added = { id: 'd9', name: body.name, kind: body.kind, channel: 'Teams', address: 'x.environment.api.powerplatform.com/…a3f2' };
+      return route.fulfill({ json: { destination: added, destinations: [...me.destinations, added] } });
+    });
+    await add.locator('[name="url"]').fill('https://x.environment.api.powerplatform.com/powerautomate/automations/direct/workflows/1/a3f2');
+    await add.locator('[data-add]').click();
+    await panel.locator('.pg-dest-new', { hasText: 'My Teams' }).waitFor({ timeout: 10000 });
+    assert.equal(await panel.locator('.pg-dest-new small').textContent(), 'Teams · ••••a3f2');
+    assert.equal(await add.isHidden(), true);
+    await page.unroute('**/api/me/destinations');
     await page.keyboard.press('Escape');
     assert.equal(await settings.count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');

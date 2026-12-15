@@ -253,82 +253,169 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
   return { state, start, ready, need, request, refresh, signOut, get configured() { return Boolean(config); } };
 }
 
-// The destinations of the user (Settings › Destinations): their address and their webhooks. The server keeps them encrypted; the page sees a name, a channel and
-// the address masked. Add, test (a sample card), delete.
-const WEBHOOK_EXAMPLES = {
-  slack: "https://hooks.slack.com/services/…",
-  teams: "https://….environment.api.powerplatform.com/powerautomate/…",
-  google_chat: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…",
+// Settings › Destinations: `container` is its tab; `docs` the address of the documentation. Signed out, a button
+// signs in (`signIn`). A row per destination (its channel's mark, its name, the channel and the last 4 characters of
+// its address), Test and Delete on the row; the add form is folded behind « Add a destination »
+const CHANNEL_MARKS = {
+  email: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+  slack: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="2" width="4" height="10" rx="2" fill="#36C5F0"/><rect x="12" y="9" width="10" height="4" rx="2" fill="#2EB67D"/><rect x="11" y="12" width="4" height="10" rx="2" fill="#ECB22E"/><rect x="2" y="11" width="10" height="4" rx="2" fill="#E01E5A"/></svg>',
+  teams: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2" y="4" width="16" height="16" rx="3" fill="#5059C9"/><path d="M6 8.5h8M10 8.5v8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.5" cy="7" r="2.5" fill="#7B83EB"/></svg>',
+  google_chat: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#00AC47"/><path d="M7 8.5h10M7 12.5h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
 };
 const CHANNEL_NAMES = { slack: "Slack", teams: "Teams", google_chat: "Google Chat" };
+// A webhook of each channel: the hosts the server accepts (bi_components.channels), what its address looks like,
+// where to get one, and the guide
+const WEBHOOKS = {
+  slack: { hosts: ["hooks.slack.com"], example: "https://hooks.slack.com/services/…", guide: "outputs-slack/#the-quick-way-a-webhook",
+    how: "An incoming webhook of a Slack app, to a channel of yours (a private one is fine)." },
+  teams: { hosts: [".environment.api.powerplatform.com", ".logic.azure.com"], example: "https://….environment.api.powerplatform.com/powerautomate/…", guide: "outputs-teams/#the-quick-way-a-workflow",
+    how: "In Teams, Workflows: « Post to a chat when a webhook request is received ». Chat with Flow bot sends it to you." },
+  google_chat: { hosts: ["chat.googleapis.com"], example: "https://chat.googleapis.com/v1/spaces/…/messages?key=…", guide: "outputs-google-chat/#the-quick-way-a-webhook",
+    how: "In a Google Chat space: Apps & integrations, Webhooks, Add." },
+};
+const looksLike = (kind, value) => {
+  try {
+    const url = new URL(value.trim());
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && WEBHOOKS[kind].hosts.some((allowed) => allowed.startsWith(".") ? host.endsWith(allowed) : host === allowed);
+  }
+  catch { return false; }
+};
 
-// Settings › Destinations: `container` is its tab. Signed out, a button signs in (`signIn`)
-function renderDestinations(container, account, signIn) {
+function renderDestinations(container, account, docs, signIn) {
+  const head = `<h3 class="pg-section-title">Your destinations</h3><p class="pg-section-lead">Dashboards are only sent to you.</p>`;
   if (!account.state.user) {
-    container.innerHTML = `<p class="pg-hint">Where Send now and the schedules send: your address and your own webhooks.</p>
-      ${account.configured ? '<button type="button" class="pg-primary pg-inline-button" data-sign-in>Sign in to add destinations</button>' : '<p class="pg-hint">Sign-in is not configured on this server.</p>'}`;
+    container.innerHTML = `${head}
+      ${account.configured ? '<button type="button" class="pg-primary pg-inline-button" data-sign-in>Sign in to add destinations</button>' : '<p class="pg-section-lead">Sign-in is not configured on this server.</p>'}`;
     container.querySelector("[data-sign-in]")?.addEventListener("click", signIn);
     return;
   }
-  const list = () => (account.state.me?.destinations || []).map((item) => `<li class="pg-destination">
-      <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.channel)} · ${escapeHtml(item.off || item.address || "")}</small></span>
-      ${item.kind === "email" ? "" : `<button type="button" class="pg-secondary" data-test="${escapeHtml(item.id)}" aria-label="Test ${escapeHtml(item.name)}">Test</button>
-      <button type="button" class="pg-secondary" data-delete="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.name)}">Delete</button>`}</li>`).join("");
-  container.innerHTML = `<p class="pg-hint">Where Send now and the schedules send. Webhook addresses are kept encrypted and never shown again.</p>
-    <ul class="pg-destinations" data-list>${list()}</ul>
-    <fieldset class="pg-settings-group"><legend>Add a webhook</legend>
-      <label class="pg-field">Name<input name="name" maxlength="60" autocomplete="off" placeholder="Sales channel"></label>
-      <label class="pg-field">Channel<select name="kind">${Object.entries(CHANNEL_NAMES).map(([kind, label]) => `<option value="${kind}">${label}</option>`).join("")}</select></label>
-      <label class="pg-field">Webhook address<input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(WEBHOOK_EXAMPLES.slack)}"></label>
-      <p class="pg-hint">Slack: hooks.slack.com. Teams: a Power Automate workflow. Google Chat: chat.googleapis.com.</p>
-      <div class="pg-add-actions"><button type="button" class="pg-primary" data-add>Add</button></div>
-    </fieldset>
-    <p class="pg-result" role="status" aria-live="polite"></p>`;
-  const dialog = container;
-  {
-    const result = dialog.querySelector(".pg-result");
-    const say = (text, level = "") => { result.dataset.level = level; result.textContent = text; };
-    const kind = dialog.querySelector("select[name=kind]");
-    const url = dialog.querySelector("input[name=url]");
-    kind.addEventListener("change", () => { url.placeholder = WEBHOOK_EXAMPLES[kind.value]; });
-    const update = (destinations) => {
-      account.state.me = { ...account.state.me, destinations };
-      dialog.querySelector("[data-list]").innerHTML = list();
-    };
-    dialog.querySelector("[data-add]").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        const name = dialog.querySelector("input[name=name]");
-        const added = await account.request("me/destinations", { method: "POST", body: JSON.stringify({ name: name.value.trim(), kind: kind.value, url: url.value.trim() }) });
-        update(added.destinations);
-        name.value = "";
-        url.value = "";
-        say(`✓ ${added.destination.name} added: Test sends it a sample card`, "ok");
+  let highlight = null;
+  const destinations = () => account.state.me?.destinations || [];
+  const row = (item) => {
+    const email = item.kind === "email";
+    const detail = item.off || (email ? item.address : `${CHANNEL_NAMES[item.kind] || item.channel} · ••••${(item.address || "").slice(-4)}`);
+    return `<li class="pg-dest${item.id === highlight ? " pg-dest-new" : ""}" data-id="${escapeHtml(item.id)}">
+      <span class="pg-dest-mark">${CHANNEL_MARKS[item.kind] || CHANNEL_MARKS.email}</span>
+      <span class="pg-dest-text"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(detail || "")}</small></span>
+      ${email ? '<span class="pg-chip">Always available</span>' : `<span class="pg-dest-actions">
+        <button type="button" class="pg-quiet" data-test aria-label="Test ${escapeHtml(item.name)}">Test</button>
+        <button type="button" class="pg-icon-btn pg-trash" data-delete aria-label="Delete ${escapeHtml(item.name)}">${icon("trash", 18)}</button></span>
+      <span class="pg-dest-confirm" hidden><span>Delete ${escapeHtml(item.name)}?</span>
+        <button type="button" class="pg-quiet" data-cancel-delete>Cancel</button><button type="button" class="pg-quiet pg-danger" data-confirm-delete>Delete</button></span>`}
+      <p class="pg-dest-status" role="status" aria-live="polite"></p></li>`;
+  };
+  const draw = () => {
+    const items = destinations();
+    container.querySelector("[data-list]").innerHTML = items.map(row).join("");
+    container.querySelector("[data-empty]").hidden = items.some((item) => item.kind !== "email");
+    highlight = null;
+  };
+  container.innerHTML = `${head}
+    <ul class="pg-dests" data-list></ul>
+    <p class="pg-empty" data-empty hidden>No webhook yet. Add Slack, Teams or Google Chat to get dashboards there too.</p>
+    <button type="button" class="pg-secondary pg-inline-button" data-open-add>${icon("plus", 16, 2)}Add a destination</button>
+    <form class="pg-add-dest" data-add-form hidden novalidate>
+      <h4 id="pg-add-title">Add a destination</h4>
+      <div class="pg-segmented pg-channels" role="radiogroup" aria-label="Channel">${Object.entries(CHANNEL_NAMES).map(([kind, label], index) =>
+        `<label><input type="radio" name="kind" value="${kind}"${index === 0 ? " checked" : ""}><span>${CHANNEL_MARKS[kind]}${label}</span></label>`).join("")}</div>
+      <label class="pg-field" for="pg-webhook-url">Webhook URL</label>
+      <input id="pg-webhook-url" type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="pg-webhook-how pg-webhook-error">
+      <p class="pg-field-error" id="pg-webhook-error" role="alert"></p>
+      <p class="pg-field-hint" id="pg-webhook-how"><span data-how></span> <a data-guide target="_blank" rel="noopener">How to get this URL</a></p>
+      <label class="pg-field" for="pg-webhook-name">Name <span class="pg-optional">optional</span></label>
+      <input id="pg-webhook-name" name="name" maxlength="60" autocomplete="off">
+      <div class="pg-add-actions"><button type="button" class="pg-secondary" data-cancel-add>Cancel</button><button type="submit" class="pg-primary" data-add disabled>Add</button></div>
+    </form>`;
+  draw();
+  const form = container.querySelector("[data-add-form]");
+  const open = container.querySelector("[data-open-add]");
+  const url = form.querySelector("[name=url]");
+  const name = form.querySelector("[name=name]");
+  const error = form.querySelector("#pg-webhook-error");
+  const kind = () => form.querySelector("[name=kind]:checked").value;
+  let defaultName = "";
+  const channel = () => {
+    const hook = WEBHOOKS[kind()];
+    url.placeholder = hook.example;
+    form.querySelector("[data-how]").textContent = hook.how;
+    form.querySelector("[data-guide]").href = `${docs}guides/${hook.guide}`;
+    if (!name.value || name.value === defaultName) { name.value = defaultName = `My ${CHANNEL_NAMES[kind()]}`; }
+    check();
+  };
+  const check = () => {
+    const ok = looksLike(kind(), url.value);
+    form.querySelector("[data-add]").disabled = !ok;
+    // Said once the address is complete enough to judge: not at the first character
+    const say = url.value.trim().length > 12 && !ok ? `Not a ${CHANNEL_NAMES[kind()]} webhook URL (${WEBHOOKS[kind()].example.replace("https://", "").split("/")[0].replace("…", "*")})` : "";
+    error.textContent = say;
+    url.toggleAttribute("aria-invalid", Boolean(say));
+  };
+  const fold = (folded) => {
+    form.hidden = folded;
+    open.hidden = !folded;
+    if (folded) { form.reset(); defaultName = ""; error.textContent = ""; url.removeAttribute("aria-invalid"); open.focus(); }
+    else { channel(); url.focus(); }
+  };
+  open.addEventListener("click", () => fold(false));
+  form.querySelector("[data-cancel-add]").addEventListener("click", () => fold(true));
+  form.addEventListener("change", (event) => { if (event.target.name === "kind") { channel(); } });
+  url.addEventListener("input", check);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("[data-add]");
+    if (button.disabled) { return; }
+    button.disabled = true;
+    button.textContent = "Adding…";
+    try {
+      const added = await account.request("me/destinations", { method: "POST", body: JSON.stringify({ name: name.value.trim() || `My ${CHANNEL_NAMES[kind()]}`, kind: kind(), url: url.value.trim() }) });
+      account.state.me = { ...account.state.me, destinations: added.destinations };
+      highlight = added.destination.id;
+      fold(true);
+      draw();
+    }
+    catch (failure) { error.textContent = failure.message; url.setAttribute("aria-invalid", "true"); button.disabled = false; }
+    button.textContent = "Add";
+  });
+  container.querySelector("[data-list]").addEventListener("click", async (event) => {
+    const item = event.target.closest(".pg-dest");
+    const button = event.target.closest("button");
+    if (!item || !button) { return; }
+    const id = item.dataset.id;
+    const status = item.querySelector(".pg-dest-status");
+    const confirm = item.querySelector(".pg-dest-confirm");
+    const actions = item.querySelector(".pg-dest-actions");
+    const tell = (text, level = "") => { status.dataset.level = level; status.textContent = text; };
+    if (button.hasAttribute("data-delete")) {
+      actions.hidden = true;
+      confirm.hidden = false;
+      confirm.querySelector("[data-cancel-delete]").focus();
+      return;
+    }
+    if (button.hasAttribute("data-cancel-delete")) {
+      confirm.hidden = true;
+      actions.hidden = false;
+      actions.querySelector("[data-delete]").focus();
+      return;
+    }
+    button.disabled = true;
+    try {
+      if (button.hasAttribute("data-test")) {
+        tell("Sending a sample card…");
+        const sent = await account.request(`me/destinations/${encodeURIComponent(id)}/test`, { method: "POST" });
+        tell(sent.ok ? "Sent ✓" : `✕ ${sent.message}`, sent.ok ? "ok" : "error");
       }
-      catch (error) { say(`✕ ${error.message}`, "error"); }
-      button.disabled = false;
-    });
-    dialog.querySelector("[data-list]").addEventListener("click", async (event) => {
-      const test = event.target.closest("[data-test]");
-      const remove = event.target.closest("[data-delete]");
-      if (!test && !remove) { return; }
-      const button = test || remove;
-      button.disabled = true;
-      try {
-        if (test) {
-          const sent = await account.request(`me/destinations/${encodeURIComponent(test.dataset.test)}/test`, { method: "POST" });
-          say(`${sent.ok ? "✓" : "✕"} ${sent.message}`, sent.ok ? "ok" : "error");
-        }
-        else {
-          update((await account.request(`me/destinations/${encodeURIComponent(remove.dataset.delete)}`, { method: "DELETE" })).destinations);
-          say("Deleted");
-        }
+      else if (button.hasAttribute("data-confirm-delete")) {
+        const left = await account.request(`me/destinations/${encodeURIComponent(id)}`, { method: "DELETE" });
+        account.state.me = { ...account.state.me, destinations: left.destinations };
+        draw();
+        open.focus();
+        return;
       }
-      catch (error) { say(`✕ ${error.message}`, "error"); }
-      button.disabled = false;
-    });
-  }
+    }
+    catch (failure) { tell(`✕ ${failure.message}`, "error"); }
+    button.disabled = false;
+  });
 }
 
 // The Admin view, for the addresses of settings.yaml: the sends and the questions to the model, read only

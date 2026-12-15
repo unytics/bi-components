@@ -49,6 +49,7 @@ ICONS.user = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
 ICONS.settings = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
 ICONS.shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>';
+ICONS.trash = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>';
 ICONS.logout = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
@@ -642,27 +643,36 @@ function create(root, data, { api = "api" }) {
   function lastQuery() {
     const batch = data.last_batch;
     return viaCube()
-      ? "Each query is checked by this page, then sent to Cube with the viewer's token."
-      : batch ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}.` : "No query yet.";
+      ? "Queries go from this page to Cube, with the viewer's token."
+      : batch ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}` : "No query yet";
   }
   const SETTINGS_TABS = { general: "General", destinations: "Destinations" };
   function openSettings(tab = "general") {
     const engines = data.engines || [];
-    const general = `${engines.length > 1 ? `<fieldset class="pg-settings-group"><legend>Metrics engine</legend>
-        <p class="pg-hint">The same names and rows: dashboards do not change.${cube() ? " With Cube, each viewer's rules are Cube's." : ""}</p>
-        ${engines.map((item) => `<label class="pg-option${item.disabled ? " pg-off" : ""}"><input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked" : ""}${item.disabled ? " disabled" : ""}>
-          <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.disabled || item.description)}</small></span></label>`).join("")}
-      </fieldset>` : ""}
-      <fieldset class="pg-settings-group"><legend>Dashboard theme</legend>
-        <div class="pg-segmented">${["light", "dark"].map((mode) => `<label><input type="radio" name="theme" value="${mode}"${mode === ui.theme ? " checked" : ""}><span>${mode === "light" ? "Light" : "Dark"}</span></label>`).join("")}</div>
-        <p class="pg-hint" data-last-query>${lastQuery()}</p>
-      </fieldset>`;
-    return openDialog(`<h2 id="pg-form-title">Settings</h2>
+    const general = `${engines.length > 1 ? `<section class="pg-section" aria-labelledby="pg-engine-title">
+        <h3 id="pg-engine-title">Metrics engine</h3>
+        <p class="pg-section-lead">What answers the queries. Dashboards stay the same.</p>
+        <div class="pg-cards" role="radiogroup" aria-labelledby="pg-engine-title">${engines.map((item) => `<label class="pg-card${item.disabled ? " pg-off" : ""}"${item.disabled ? ` title="${escapeHtml(item.disabled)}"` : ""}>
+          <input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked" : ""}${item.disabled ? " disabled" : ""}>
+          <span class="pg-card-text"><b>${escapeHtml(item.name)}</b><small>${item.disabled ? "Not configured on this server" : escapeHtml(item.description)}</small></span>
+          <span class="pg-card-check">${icon("check", 16, 2.5)}</span></label>`).join("")}</div>
+      </section>` : ""}
+      <section class="pg-section" aria-labelledby="pg-theme-title">
+        <h3 id="pg-theme-title">Dashboard theme</h3>
+        <p class="pg-section-lead">For the dashboards, not this page.</p>
+        <div class="pg-segmented" role="radiogroup" aria-labelledby="pg-theme-title">${["light", "dark"].map((mode) => `<label><input type="radio" name="theme" value="${mode}"${mode === ui.theme ? " checked" : ""}><span>${mode === "light" ? "Light" : "Dark"}</span></label>`).join("")}</div>
+      </section>`;
+    return openDialog(`<header class="pg-settings-head"><h2 id="pg-form-title">Settings</h2></header>
       <div class="pg-settings">
         <div class="pg-tabs" role="tablist" aria-label="Settings">${Object.entries(SETTINGS_TABS).map(([id, label]) =>
           `<button type="button" role="tab" id="pg-tab-${id}" aria-controls="pg-panel-${id}" data-tab="${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}"${id === tab ? " data-focus" : ""}>${icon(id === "general" ? "settings" : "send")}${label}</button>`).join("")}</div>
-        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-general" aria-labelledby="pg-tab-general"${tab === "general" ? "" : " hidden"}>${general}</section>
-        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-destinations" aria-labelledby="pg-tab-destinations"${tab === "destinations" ? "" : " hidden"} data-destinations></section>
+        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-general" aria-labelledby="pg-tab-general"${tab === "general" ? "" : " hidden"}>
+          <div class="pg-tab-body">${general}</div>
+          <p class="pg-tab-foot" data-last-query>${lastQuery()}</p>
+        </section>
+        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-destinations" aria-labelledby="pg-tab-destinations"${tab === "destinations" ? "" : " hidden"}>
+          <div class="pg-tab-body" data-destinations></div>
+        </section>
       </div>`,
     (dialog, close) => {
       dialog.classList.add("pg-settings-dialog");
@@ -686,7 +696,7 @@ function create(root, data, { api = "api" }) {
         if (event.target.name === "engine") { setEngine(event.target.value); }
         if (event.target.name === "theme") { setTheme(event.target.value); }
       });
-      renderDestinations(dialog.querySelector("[data-destinations]"), account, () => { close(undefined); account.need("add destinations", () => openSettings("destinations")); });
+      renderDestinations(dialog.querySelector("[data-destinations]"), account, data.links.docs, () => { close(undefined); account.need("add destinations", () => openSettings("destinations")); });
       settingsOpen = dialog;
     }).finally(() => { settingsOpen = null; });
   }

@@ -22,7 +22,7 @@ class CubeFromThePage:
     never called for rows)."""
 
     name = "Cube"
-    description = "Asked by this page, with the token of the viewer"
+    description = "Asked with the viewer's token"
 
     def __init__(self, url: str | None = None, meta: Path = Path(__file__).with_name("cube_meta.json"), *, rows=None, dates=None):
         self.url = (url or os.environ.get("CUBE_URL") or "https://unytics.io/bi-components/examples/cube-api/v1").rstrip("/")
