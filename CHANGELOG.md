@@ -32,6 +32,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Fixed
 
 - A component whose drawing throws, and whose renders the page asks again and again (new variables, reloads), now also stops after 10 failed renders in a row with nothing drawn in between, however far apart they come, besides 10 failures within 2 seconds. On a slow machine each render waits for its query, and the renders could come more than 200 ms apart: the component then drew and failed at each one. After the stop, a change still renders once a quiet moment has passed, as before. `RenderGuard` takes `consecutive` (10) and its clock (`now`).
+- `mountArtifactPanel` (and the chat kit) no longer writes an empty document in its frame before its first dashboard. A page that opened a conversation right away (the playground on `?c=...`) wrote an empty document then the dashboard a few milliseconds apart, and desktop Chrome left the frame blank until another dashboard was shown.
 
 ## 1.17.0 (2026-12-14)
 

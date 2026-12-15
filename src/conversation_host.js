@@ -115,7 +115,10 @@ export function mountArtifactPanel(element, settings = {}) {
 
   let current = { artifact: null, versions: [], index: -1 };
   let view = 'preview';
-  let loaded;   // the key of the artifact in the frame
+  // The key of the artifact in the frame. null at first: a panel without a dashboard writes nothing in its frame. A
+  // first, empty document followed by the dashboard in the same task left the frame blank in desktop Chrome (two
+  // srcdoc a few milliseconds apart in a sandboxed frame: the second one never showed)
+  let loaded = null;
   let views = {};  // the SQL of the <source-view> elements of the artifact shown
 
   const dashboard = embedDashboard(part('bi-panel-body > [data-view="preview"]'), {

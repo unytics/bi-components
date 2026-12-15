@@ -3088,6 +3088,29 @@ await check('mcp app: a result of a version jsDelivr cannot give is shown with t
   await page.close();
 });
 
+await check('artifact panel: no document in its frame before a dashboard, then the dashboard written once, and shown', async () => {
+  // Desktop Chrome left the frame blank when an empty document and the dashboard were written a few milliseconds
+  // apart (the playground opened on ?c=...): the panel writes nothing before its first dashboard
+  const page = await open(context, `${url}/tests/e2e/pages/empty.html`);
+  await page.evaluate(async () => {
+    const native = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
+    window.writes = 0;
+    Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { get: native.get, set(value) { window.writes += 1; native.set.call(this, value); } });
+    const { mountArtifactPanel } = await import('/dist/bi-components-host.js');
+    const element = document.body.appendChild(document.createElement('div'));
+    element.style.cssText = 'width: 800px; height: 600px;';
+    window.panel = mountArtifactPanel(element, { resolveQuery: () => Promise.resolve({ rows: [], meta: {} }) });
+  });
+  assert.equal(await page.evaluate(() => window.writes), 0);
+  await page.evaluate(() => window.panel.show({ id: 'a', version: 1, title: 'Shown', html: '<h1 id="shown">Shown once</h1>' }));
+  assert.equal(await page.evaluate(() => window.writes), 1);
+  const frame = await dashboardFrame(page);
+  await frame.waitForSelector('#shown');
+  assert.equal(await frame.evaluate(() => document.getElementById('shown').textContent), 'Shown once');
+  assert.deepEqual(page.problems, []);
+  await page.close();
+});
+
 await check('frozen figures (table="q_...") are not interactive: a click on them filters nothing, next to live components that still filter', async () => {
   const page = await open(context, `${url}/tests/e2e/pages/frozen.html`);
   const frame = page.mainFrame();
