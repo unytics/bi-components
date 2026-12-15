@@ -1,6 +1,6 @@
 """Tests of sending.py and its routes: the schedules of a user, POST /api/run-schedules, and "Send now" of the
 Schedule dialog (POST /api/artifacts/{id}/send), which goes through the same render and send. A user sends only to
-themselves: their verified address, and the webhooks of « My destinations ». No network: the tokens are checked by a
+themselves: their verified address, and the webhooks of « Destinations ». No network: the tokens are checked by a
 fake verifier, the HTTP post to a webhook is a fake opener, or `send` is a fake.
 
     python -m pytest docs/examples/server/tests/test_sending.py

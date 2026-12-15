@@ -3,7 +3,7 @@
 The library never sends: the page shows the outputs, this server renders them again with the Python package
 (`render_with_engine`) and sends them with the channels of the package (bi_components.channels). Sending needs an
 account (auth.py), and a user sends only to themselves: to their verified address (SendGridEmail), and to the
-webhooks of their own Slack, Teams and Google Chat (« My destinations », accounts.py, kept encrypted).
+webhooks of their own Slack, Teams and Google Chat (« Destinations » in the account menu, accounts.py, kept encrypted).
 
 - **Send now**, in the Schedule dialog (POST /api/artifacts/{id}/send): the dashboard rendered once, then each output
   chosen to its destination (`deliver`).
@@ -64,7 +64,7 @@ class UserDestinations:
     def get(self, destination_id: Any) -> Destination:
         entry = self.entries.get(destination_id) if isinstance(destination_id, str) else None
         if entry is None:
-            raise SendError("No such destination among yours: add it in My destinations")
+            raise SendError("No such destination among yours: add it in Destinations, in the account menu")
         if entry.off:
             raise SendError(entry.off)
         return entry

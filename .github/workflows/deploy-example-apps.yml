@@ -129,7 +129,7 @@ jobs:
       # secret DBT_SL_TOKEN, if any, is still passed as a plain variable (with a warning).
       # --set-env-vars replaces every variable, so a secret removed from the repository is removed from the service too.
       #
-      # The accounts of the playground (sign-in, « My destinations », Send now, schedules), each part on only once
+      # The accounts of the playground (sign-in, « Destinations », Send now, schedules), each part on only once
       # unytics/terraform has made what it needs and written the repository secret that names it (its name, never a
       # secret value): the deploy works before and after that apply.
       #   FIREBASE_API_KEY: the public API key of the Firebase web app of the playground: sign-in on;

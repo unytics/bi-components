@@ -1,7 +1,7 @@
 // The interface of the playground: the chat kit of BI Components (createChat of bi-components-chat.js: the thread,
 // the composer, the calls of the model, the frozen visuals, the panel of the live dashboards), with what is the
 // playground's own around it: the sidebar and its recents, the account menu (who is signed in, who is looking),
-// Settings (the metrics engine, the theme, the destinations), "How it works" (with what the model is given, from the
+// its Metrics engine, Destinations and theme of the dashboards, "How it works" (with what the model is given, from the
 // server), the recorded conversations, Cube asked from this page.
 //
 // As in Claude: each visual of an answer (a result of show_dashboard) is a sandboxed frame of its own, its figures
@@ -47,7 +47,8 @@ const icon = (name, size = 16, stroke = 1.75) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 ICONS.user = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
-ICONS.settings = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
+ICONS.engine = '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>';
+ICONS.theme = '<circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/>';
 ICONS.shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>';
 ICONS.trash = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>';
 ICONS.pencil = '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>';
@@ -85,6 +86,13 @@ function howDiagram(model) {
 </svg>`;
 }
 
+// The engines in "How it works": which answer the dashboards, and a button to the Metrics engine dialog
+function howEngines(engines = []) {
+  if (engines.length < 2) { return ""; }
+  const names = engines.map((item) => `<b>${escapeHtml(item.name)}</b>`);
+  return `<p>The same dashboards run on several metrics engines: ${names.slice(0, -1).join(", ")} or ${names.at(-1)}. Switch in the account menu, <button type="button" class="pg-link" data-action="how-engine">Metrics engine</button>: only the queries change.</p>`;
+}
+
 function skeleton(data) {
   const { links } = data;
   return `
@@ -116,6 +124,7 @@ function skeleton(data) {
     ${howDiagram(data.model ? `Model (${data.model}, or recorded)` : "Model (recorded)")}
     <p>${data.model ? `A model, ${escapeHtml(data.model)},` : "A model"} calls the ${["", "one", "two", "three", "four", "five", "six"][(data.tools || []).length] || "four"} tools of an MCP server${data.mcp_url ? `: the same server Claude can connect to, at <code>${escapeHtml(data.mcp_url)}</code>` : ""}. The examples are recorded; signed in, your questions go to the model${data.model ? " live" : ", once one is connected"}. Everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
+    ${howEngines(data.engines)}
     <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
     <details class="pg-model-input" data-slot="model-input">
       <summary>What the model is given</summary>
@@ -214,7 +223,7 @@ function create(root, data, { api = "api" }) {
     if (!response.ok) { throw new Error(`The server refused the query (HTTP ${response.status})`); }
     const body = await response.json();
     data.last_batch = body.last_batch;
-    const note = settingsOpen?.querySelector("[data-last-query]");
+    const note = engineOpen?.querySelector("[data-last-query]");
     if (note) { note.innerHTML = lastQuery(); }
     const answer = body.answers?.[rpcId];
     if (!answer || answer.error) { throw new Error(answer?.error || "No answer"); }
@@ -335,7 +344,7 @@ function create(root, data, { api = "api" }) {
   }
 
   // "Schedule" in the header of the panel: how often the server renders this dashboard and sends each of its outputs,
-  // each to a destination of the user (their address, the webhooks of Settings › Destinations). Kept on their copy of the
+  // each to a destination of the user (their address, the webhooks of their Destinations). Kept on their copy of the
   // dashboard; POST api/run-schedules runs those that are due. "Send now" runs the same render and sends at once
   // (POST api/artifacts/{id}/send). Both need an account: the page never sees an address.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
@@ -348,7 +357,7 @@ function create(root, data, { api = "api" }) {
     teams: { name: "My Teams", guide: "outputs-teams/#the-quick-way-a-workflow", example: "https://….environment.api.powerplatform.com/powerautomate/…" },
     google_chat: { name: "My Google Chat", guide: "outputs-google-chat/#the-quick-way-a-webhook", example: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…" },
   };
-  // `kept`: what the dialog showed before Settings › Destinations opened over it (frequency, the destination of each output)
+  // `kept`: what the dialog showed before Destinations opened over it (frequency, the destination of each output)
   async function scheduleArtifact(kept = null) {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }
@@ -393,7 +402,7 @@ function create(root, data, { api = "api" }) {
       <p>At each run the server renders the dashboard once with the Python package, with the rights of <b>${escapeHtml(profile().name)}</b>, and sends each output to one of your destinations.</p>
       <label class="pg-field">Frequency<select name="frequency">${Object.entries(FREQUENCIES).map(([value, label]) => `<option value="${value}"${frequencyNow === value ? " selected" : ""}>${label}</option>`).join("")}</select></label>
       ${outputs.map(row).join("")}
-      <p class="pg-hint">You send to yourself only: your sign-in address, and your webhooks of <button type="button" class="pg-link" data-my-destinations>Settings › Destinations</button>, kept encrypted on the server.</p>
+      <p class="pg-hint">You send to yourself only: your sign-in address, and your webhooks of <button type="button" class="pg-link" data-my-destinations>Destinations</button>, kept encrypted on the server.</p>
       ${last}
       <p class="pg-result" role="status" aria-live="polite"></p>
       <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-secondary" data-send-now>Send now</button><button type="button" class="pg-primary" data-save>Save</button></div>`,
@@ -408,7 +417,7 @@ function create(root, data, { api = "api" }) {
         const destination = one.querySelector("select").value;
         return destination && destination !== ADD ? [{ output: one.dataset.output, destination }] : [];
       });
-      // A new webhook, from the row of its output: the same API as Settings › Destinations, then chosen on that row (and
+      // A new webhook, from the row of its output: the same API as the Destinations dialog, then chosen on that row (and
       // offered on the other rows of its kind). The rest of the dialog stays as it is
       rows.forEach((one) => {
         const form = one.querySelector(".pg-add-webhook");
@@ -482,12 +491,11 @@ function create(root, data, { api = "api" }) {
           button.disabled = false;
         });
       });
-      // Settings › Destinations, over this dialog; then this dialog again, as it was
+      // Destinations, over this dialog; then this dialog again, as it was
       dialog.querySelector("[data-my-destinations]").addEventListener("click", async () => {
         const state = { frequency: frequency.value, chosen: Object.fromEntries(deliveries().map((item) => [item.output, item.destination])) };
         close(undefined);
-        await account.refresh();
-        await openSettings("destinations");
+        await openDestinations();
         scheduleArtifact(state);
       });
       const sync = () => {
@@ -583,7 +591,8 @@ function create(root, data, { api = "api" }) {
     }
   }
   // The account, at the bottom of the sidebar: one button (who is signed in, or who is looking), and its menu, as in
-  // the assistants: the address, the viewer to switch to, Settings, Admin, How it works, then Sign in or Sign out
+  // the assistants: the address, the viewer to switch to, the Metrics engine (its name beside it), Destinations, the theme of the
+  // dashboards (a toggle in the menu: two choices, applied at once, no dialog), Admin, How it works, then Sign in or Sign out
   function renderSignIn() {
     renderNav();
     renderMenu();
@@ -623,7 +632,10 @@ function create(root, data, { api = "api" }) {
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}</div>
       <div class="pg-menu-note">Saved dashboards ask again with this viewer's rights.</div>
       <hr role="separator">
-      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="settings">${icon("settings")}<span>Settings</span></button>
+      ${(data.engines || []).length > 1 ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="engine" aria-haspopup="dialog">${icon("engine")}<span>Metrics engine</span><small class="pg-menu-value">${escapeHtml(engineName())}</small></button>` : ""}
+      <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="destinations" aria-haspopup="dialog">${icon("send")}<span>Destinations</span>${account.state.me?.destinations ? `<small class="pg-menu-value">${account.state.me.destinations.length}</small>` : ""}</button>
+      <div class="pg-menu-theme" role="group" aria-labelledby="pg-theme-label">${icon("theme")}<span id="pg-theme-label">Dashboard theme</span><span class="pg-menu-seg">${["light", "dark"].map((mode) =>
+        `<button class="pg-menu-item" role="menuitemradio" tabindex="-1" data-action="theme" data-mode="${mode}" aria-checked="${mode === ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</span></div>
       ${account.state.me?.admin ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="admin">${icon("shield")}<span>Admin</span></button>` : ""}
       <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="how-it-works">${icon("sparkles")}<span>How it works</span></button>
       ${account.configured ? `<hr role="separator">${account.state.user
@@ -661,8 +673,9 @@ function create(root, data, { api = "api" }) {
     else if (event.key === "Tab") { setMenu(false); }
   }
 
-  // Settings: General (the metrics engine, the theme of the dashboards, the last query) and Destinations (where Send
-  // now and the schedules send). A full-height dialog: tabs on the left, on top on a phone
+  // The choices of the account menu, each in a dialog of its own: Metrics engine (what answers the queries, the last
+  // query under it) and Destinations (where Send now and the schedules send); the theme of the dashboards is a toggle
+  // in the menu itself
   function setEngine(id) {
     if (id === ui.engine) { return; }
     // Another engine: the dashboard asks again (a variable changed), and the server, or Cube from this page, answers;
@@ -672,11 +685,13 @@ function create(root, data, { api = "api" }) {
     ui.engine = id;
     const dashboard = chat.panel.dashboard;
     dashboard.setState({ variables: { ...dashboard.state.variables, engine: ui.engine }, ...(moved ? { dateRange: range } : {}) });
+    renderMenu();
   }
   function setTheme(mode) {
     // Pushed to the running dashboards: no reload, no flicker, no query
     ui.theme = mode;
     chat.setTheme(ui.theme);
+    renderMenu();
   }
   function lastQuery() {
     const batch = data.last_batch;
@@ -684,61 +699,33 @@ function create(root, data, { api = "api" }) {
       ? "Queries go from this page to Cube, with the viewer's token."
       : batch ? `Last query: ${batch.engine_ms} ms in ${escapeHtml(BATCH_ENGINES[batch.engine] || "DuckDB")}` : "No query yet";
   }
-  const SETTINGS_TABS = { general: "General", destinations: "Destinations" };
-  function openSettings(tab = "general") {
+  const engineName = () => (data.engines || []).find((item) => item.id === ui.engine)?.name || "";
+  function openEngine() {
     const engines = data.engines || [];
-    const general = `${engines.length > 1 ? `<section class="pg-section" aria-labelledby="pg-engine-title">
-        <h3 id="pg-engine-title">Metrics engine</h3>
-        <p class="pg-section-lead">What answers the queries. Dashboards stay the same.</p>
-        <div class="pg-cards" role="radiogroup" aria-labelledby="pg-engine-title">${engines.map((item) => `<label class="pg-card${item.disabled ? " pg-off" : ""}"${item.disabled ? ` title="${escapeHtml(item.disabled)}"` : ""}>
-          <input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked" : ""}${item.disabled ? " disabled" : ""}>
-          <span class="pg-card-text"><b>${escapeHtml(item.name)}</b><small>${item.disabled ? "Not configured on this server" : escapeHtml(item.description)}</small></span>
-          <span class="pg-card-check">${icon("check", 16, 2.5)}</span></label>`).join("")}</div>
-      </section>` : ""}
-      <section class="pg-section" aria-labelledby="pg-theme-title">
-        <h3 id="pg-theme-title">Dashboard theme</h3>
-        <p class="pg-section-lead">For the dashboards, not this page.</p>
-        <div class="pg-segmented" role="radiogroup" aria-labelledby="pg-theme-title">${["light", "dark"].map((mode) => `<label><input type="radio" name="theme" value="${mode}"${mode === ui.theme ? " checked" : ""}><span>${mode === "light" ? "Light" : "Dark"}</span></label>`).join("")}</div>
-      </section>`;
-    return openDialog(`<header class="pg-settings-head"><h2 id="pg-form-title">Settings</h2></header>
-      <div class="pg-settings">
-        <div class="pg-tabs" role="tablist" aria-label="Settings">${Object.entries(SETTINGS_TABS).map(([id, label]) =>
-          `<button type="button" role="tab" id="pg-tab-${id}" aria-controls="pg-panel-${id}" data-tab="${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}"${id === tab ? " data-focus" : ""}>${icon(id === "general" ? "settings" : "send")}${label}</button>`).join("")}</div>
-        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-general" aria-labelledby="pg-tab-general"${tab === "general" ? "" : " hidden"}>
-          <div class="pg-tab-body">${general}</div>
-          <p class="pg-tab-foot" data-last-query>${lastQuery()}</p>
-        </section>
-        <section class="pg-tab-panel" role="tabpanel" id="pg-panel-destinations" aria-labelledby="pg-tab-destinations"${tab === "destinations" ? "" : " hidden"}>
-          <div class="pg-tab-body" data-destinations></div>
-        </section>
-      </div>`,
-    (dialog, close) => {
-      dialog.classList.add("pg-settings-dialog");
-      const tabs = [...dialog.querySelectorAll('[role="tab"]')];
-      const show = (id, focus = false) => tabs.forEach((one) => {
-        const on = one.dataset.tab === id;
-        one.setAttribute("aria-selected", String(on));
-        one.tabIndex = on ? 0 : -1;
-        dialog.querySelector(`#${one.getAttribute("aria-controls")}`).hidden = !on;
-        if (on && focus) { one.focus(); }
-      });
-      dialog.querySelector('[role="tablist"]').addEventListener("click", (event) => { const one = event.target.closest("[data-tab]"); if (one) { show(one.dataset.tab); } });
-      dialog.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
-        const at = tabs.indexOf(document.activeElement);
-        const move = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
-        if (move === undefined) { return; }
-        event.preventDefault();
-        show(tabs[(move + tabs.length) % tabs.length].dataset.tab, true);
-      });
-      dialog.addEventListener("change", (event) => {
-        if (event.target.name === "engine") { setEngine(event.target.value); }
-        if (event.target.name === "theme") { setTheme(event.target.value); }
-      });
-      renderDestinations(dialog.querySelector("[data-destinations]"), account, data.links.docs, () => { close(undefined); account.need("add destinations", () => openSettings("destinations")); });
-      settingsOpen = dialog;
-    }).finally(() => { settingsOpen = null; });
+    return openDialog(`<h2 id="pg-form-title">Metrics engine</h2>
+      <p class="pg-section-lead" id="pg-engine-lead">What answers the queries of the dashboards. The dashboards stay the same.</p>
+      <div class="pg-cards" role="radiogroup" aria-labelledby="pg-form-title" aria-describedby="pg-engine-lead">${engines.map((item) => `<label class="pg-card${item.disabled ? " pg-off" : ""}"${item.disabled ? ` title="${escapeHtml(item.disabled)}"` : ""}>
+        <input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked data-focus" : ""}${item.disabled ? " disabled" : ""}>
+        <span class="pg-card-text"><b>${escapeHtml(item.name)}</b><small>${item.disabled ? "Not configured on this server" : escapeHtml(item.description)}</small></span>
+        <span class="pg-card-check">${icon("check", 16, 2.5)}</span></label>`).join("")}</div>
+      <p class="pg-dialog-foot" data-last-query>${lastQuery()}</p>`,
+    (dialog) => {
+      dialog.classList.add("pg-engine-dialog");
+      dialog.addEventListener("change", (event) => { if (event.target.name === "engine") { setEngine(event.target.value); } });
+      engineOpen = dialog;
+    }).finally(() => { engineOpen = null; });
   }
-  let settingsOpen = null;  // the Settings dialog, while it is open: its last query follows the dashboard
+  let engineOpen = null;  // the Metrics engine dialog, while it is open: its last query follows the dashboard
+  async function openDestinations() {
+    if (account.state.user) { await account.refresh(); }
+    return openDialog(`<h2 id="pg-form-title">Destinations</h2>
+      <p class="pg-section-lead">Where Send now and the schedules deliver: your email, your Slack, Teams or Google Chat webhooks. Dashboards are only sent to you.</p>
+      <div data-destinations></div>`,
+    (dialog, close) => {
+      dialog.classList.add("pg-dest-dialog");
+      renderDestinations(dialog.querySelector("[data-destinations]"), account, data.links.docs, () => { close(undefined); account.need("add destinations", openDestinations); });
+    });
+  }
 
   async function openKept(conversation) {
     try {
@@ -893,7 +880,13 @@ function create(root, data, { api = "api" }) {
     "new-chat": newChat,
     "sign-in": () => account.need("ask the model and send dashboards"),
     "sign-out": () => account.signOut(),
-    settings: async () => { if (account.state.user) { await account.refresh(); } openSettings(); },
+    engine: () => openEngine(),
+    destinations: () => openDestinations(),
+    theme(target) {
+      // The menu stays open: the dashboards change behind it, the choice keeps the focus
+      setTheme(target.dataset.mode);
+      slot("menu").querySelector(`[data-action="theme"][data-mode="${target.dataset.mode}"]`)?.focus();
+    },
     admin: () => openAdmin(account, openDialog, (text) => chat.toast(text)),
     "how-it-works": () => {
       howReturn = document.activeElement;
@@ -901,6 +894,7 @@ function create(root, data, { api = "api" }) {
       slot("how").querySelector(".pg-close").focus();
       loadModelInput();
     },
+    "how-engine": () => { closeModals(); openEngine(); },
     "close-modal": (target, event) => {
       if (target !== slot("modal") && target !== slot("how") || event.target === target) { closeModals(); }  // not a click inside the dialog
     },
@@ -929,7 +923,8 @@ function create(root, data, { api = "api" }) {
     const target = event.target.closest("[data-action]");
     // A choice of the menu closes it, focus back on its button (a dialog it opens gives it back there when it closes)
     if (rowMenuFor && !event.target.closest('.pg-row-menu, [data-action="row-menu"]')) { closeRowMenu(false); }
-    if (!event.target.closest(".pg-account") || target && slot("menu").contains(target)) { setMenu(false, { restore: Boolean(target && slot("menu").contains(target)) }); }
+    const inMenu = target && slot("menu").contains(target);
+    if (!event.target.closest(".pg-account") || inMenu && target.dataset.action !== "theme") { setMenu(false, { restore: Boolean(inMenu) }); }
     if (narrow() && root.dataset.nav === "open" && !event.target.closest(".pg-nav, [data-action='toggle-nav']")) { root.dataset.nav = "closed"; }
     // The actions of the chat (its composer, its panel, its cards) are the kit's
     const own = target && (!chat.root.contains(target) || target.dataset.action === "toggle-nav");

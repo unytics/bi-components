@@ -90,7 +90,7 @@ def frame_resources(resources) -> list[str]:
 
 def build_interface_js(template: Path = STATIC / "playground_ui.js", resources=(), account: Path = STATIC / "playground_account.js") -> str:
     """The interface as one ES module, served as a file: the template, filled in, and the account (sign-in on demand,
-    My destinations, the Admin view) after it."""
+    Destinations, the Admin view) after it."""
     return (
         (template.read_text(encoding="utf-8") + account.read_text(encoding="utf-8"))
         .replace("__BI_COMPONENTS_CHAT__", chat_address())

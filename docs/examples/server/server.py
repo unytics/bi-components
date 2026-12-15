@@ -111,7 +111,7 @@ agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=p
               context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL)
 
 # 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, Send now, the schedules and
-#    My destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
+#    Destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
 #    without them). Each user has a folder of their own (STORE_DIR/users), their webhooks encrypted with
 #    BIC_DESTINATIONS_KEY; their quotas and the logs of the Admin view are in STORE_DIR/admin (settings.yaml).
 #    A user sends only to themselves: their verified address (SendGrid: SENDGRID_API_KEY, SENDGRID_FROM) and their

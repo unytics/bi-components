@@ -226,6 +226,25 @@ if (API_URL && !SITE) {
     await page.locator('.bic-chat-toast', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
     assert.equal(await page.locator('.pg-form').count(), 0);
     assert.equal(await page.locator('[data-action="sign-in"]').count(), 0);
+
+    // Signed out, the account menu still offers the engine, the destinations (which say sign-in is off) and the theme
+    await page.locator('[data-slot="account"]').click();
+    const menu = page.locator('[data-slot="menu"]');
+    assert.deepEqual(await menu.locator('.pg-menu-action, [data-action="theme"]').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim())).then((names) => names.map((name) => name.replace(/^Metrics engine.*/, 'Metrics engine'))),
+      ['Metrics engine', 'Destinations', 'Light', 'Dark', 'How it works']);
+    await menu.locator('[data-action="destinations"]').click();
+    await page.locator('.pg-dest-dialog', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
+    await page.keyboard.press('Escape');
+    // How it works names the engines, and opens Metrics engine
+    await page.locator('.pg-nav-item[data-action="how-it-works"]').click();
+    const how = page.locator('[data-slot="how"]');
+    const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
+    for (const engine of engines) { assert.ok((await how.textContent()).includes(engine.name), engine.name); }
+    await how.locator('[data-action="how-engine"]').click();
+    assert.equal(await how.isHidden(), true);
+    await page.locator('.pg-engine-dialog h2', { hasText: 'Metrics engine' }).waitFor({ timeout: 10000 });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.pg-engine-dialog').count(), 0);
     assert.deepEqual(page.problems, []);
     await page.close();
   });
@@ -264,7 +283,8 @@ if (API_URL && !SITE) {
     await page.goto(`${API_URL}/?c=outputs-commentary`);
     await dashboardFrame(page, 60000);
     // One account button at the bottom of the sidebar: the address; its menu (as in the assistants): the address, the
-    // viewers, Settings, How it works, Sign out; arrow keys move in it, Escape closes it and gives the focus back
+    // viewers, Metrics engine (its name beside it), Destinations, the theme (Light, Dark), How it works, Sign out; arrow
+    // keys move in it, Escape closes it and gives the focus back
     const account = page.locator('[data-slot="account"]');
     await account.filter({ hasText: 'ana@example.com' }).waitFor({ timeout: 15000 });
     assert.match(await account.textContent(), /^A\s*ana@example\.com\s*Viewing as Global HQ$/);
@@ -272,8 +292,12 @@ if (API_URL && !SITE) {
     await account.click();
     const menu = page.locator('[data-slot="menu"]');
     assert.equal(await menu.locator('.pg-menu-head').textContent(), 'ana@example.com');
-    assert.deepEqual(await menu.locator('[role^="menuitem"]').evaluateAll((nodes) => nodes.map((node) => (node.querySelector('b') || node).textContent.trim())),
-      ['Global HQ', 'Western Europe', 'Unprovisioned', 'Settings', 'How it works', 'Sign out']);
+    assert.deepEqual(await menu.locator('[role^="menuitem"]').evaluateAll((nodes) => nodes.map((node) => (node.querySelector('b') || node.querySelector('span') || node).textContent.trim())),
+      ['Global HQ', 'Western Europe', 'Unprovisioned', 'Metrics engine', 'Destinations', 'Light', 'Dark', 'How it works', 'Sign out']);
+    const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
+    assert.equal(await menu.locator('[data-action="engine"] .pg-menu-value').textContent(), engines[0].name);
+    assert.equal(await menu.locator('[data-action="destinations"] .pg-menu-value').textContent(), '2');
+    assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Light');
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-checked')), 'true');
     await page.keyboard.press('ArrowDown');
     assert.match(await page.evaluate(() => document.activeElement.textContent), /Western Europe/);
@@ -282,16 +306,44 @@ if (API_URL && !SITE) {
     await page.keyboard.press('Escape');
     assert.equal(await menu.isHidden(), true);
     assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');
-    // Settings › Destinations, from the menu: the destinations of the user; Escape gives the focus back to the button
+    // The theme, a toggle in the menu: the menu stays open, the choice keeps the focus, the dashboards turn dark
     await account.click();
-    await menu.locator('[data-action="settings"]').click();
-    const settings = page.locator('.pg-settings-dialog');
+    await menu.locator('[data-action="theme"][data-mode="dark"]').click();
+    assert.equal(await menu.isHidden(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.mode), 'dark');
+    assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Dark');
+    await menu.locator('[data-action="theme"][data-mode="light"]').click();
+    assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Light');
+    // Metrics engine, from the menu: a card per engine, the current one checked and focused; another one is shown in
+    // the menu; Escape gives the focus back to the button
+    await menu.locator('[data-action="engine"]').click();
+    const engineDialog = page.locator('.pg-engine-dialog');
+    await engineDialog.waitFor({ timeout: 10000 });
+    assert.equal(await engineDialog.locator('h2').textContent(), 'Metrics engine');
+    assert.equal(await engineDialog.locator('input[name="engine"]').count(), engines.length);
+    assert.equal(await page.evaluate(() => document.activeElement.value), engines[0].id);
+    const other = engines.find((item, index) => index > 0 && !item.disabled);
+    if (other) {
+      await engineDialog.locator(`input[name="engine"][value="${other.id}"]`).check({ force: true });
+      assert.equal(await engineDialog.locator('input[name="engine"]:checked').getAttribute('value'), other.id);
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await engineDialog.count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.slot), 'account');
+    if (other) {
+      await account.click();
+      assert.equal(await menu.locator('[data-action="engine"] .pg-menu-value').textContent(), other.name);
+      await menu.locator('[data-action="engine"]').click();
+      await engineDialog.locator(`input[name="engine"][value="${engines[0].id}"]`).check({ force: true });
+      await page.keyboard.press('Escape');
+    }
+    // Destinations, from the menu: the destinations of the user; Escape gives the focus back to the button
+    await account.click();
+    await menu.locator('[data-action="destinations"]').click();
+    const settings = page.locator('.pg-dest-dialog');
     await settings.waitFor({ timeout: 10000 });
-    assert.equal(await settings.locator('[role="tab"][aria-selected="true"]').textContent(), 'General');
-    assert.equal(await settings.locator('input[name="theme"]').count(), 2);
-    await page.keyboard.press('ArrowDown');
-    assert.equal(await settings.locator('[role="tab"][aria-selected="true"]').textContent(), 'Destinations');
-    const panel = settings.locator('#pg-panel-destinations');
+    assert.equal(await settings.locator('h2').textContent(), 'Destinations');
+    const panel = settings.locator('[data-destinations]');
     assert.deepEqual(await panel.locator('.pg-dest b').allTextContents(), ['My email', 'Sales']);
     assert.deepEqual(await panel.locator('.pg-dest small').allTextContents(), ['ana@example.com', 'Slack · ••••oken']);
     assert.equal(await panel.locator('.pg-dest').first().locator('.pg-chip').textContent(), 'Always available');
@@ -363,9 +415,9 @@ if (API_URL && !SITE) {
     assert.equal(await rows.nth(2).locator('[data-status]').textContent(), '✓ Sent to Slack');
     assert.deepEqual(posted.map((body) => body.deliveries), [[{ output: 'slack', destination: 'd1' }]]);
     assert.ok(tokens.length >= 2 && tokens.every((token) => token === 'Bearer fake-token'));
-    // Settings › Destinations from the dialog, then the dialog again
+    // Destinations from the dialog, then the dialog again
     await dialog.locator('[data-my-destinations]').click();
-    await page.locator('.pg-settings-dialog [role="tab"][aria-selected="true"]', { hasText: 'Destinations' }).waitFor({ timeout: 10000 });
+    await page.locator('.pg-dest-dialog h2', { hasText: 'Destinations' }).waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
     await dialog.locator('h2', { hasText: 'Schedule' }).waitFor({ timeout: 10000 });
     await dialog.locator('[data-close]', { hasText: 'Cancel' }).click();

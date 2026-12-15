@@ -1,6 +1,6 @@
 """What the server keeps for each signed-in user, under their user id: their conversations, their dashboards and
 their schedules (FileSystemConversationStore and FileSystemArtifactStore of bi_components, a folder each), and their
-destinations (« My destinations »: their Slack, Teams and Google Chat webhooks, encrypted). The recorded
+destinations (« Destinations » in the account menu: their Slack, Teams and Google Chat webhooks, encrypted). The recorded
 conversations and their dashboards stay shared, and nobody writes to them.
 
     STORE_DIR/users/<hash of the uid>/account.json        their verified address, kept for their schedules
@@ -12,7 +12,7 @@ conversations and their dashboards stay shared, and nobody writes to them.
 A webhook address is a secret: whoever has it posts to the channel. It is encrypted with Fernet (AES-128-CBC and
 HMAC-SHA256, from `cryptography`) under BIC_DESTINATIONS_KEY, a key of the environment
 (`Fernet.generate_key()`), never written beside the data. It goes back to the browser never: the page sees a name,
-a channel and a masked address. Without the key, « My destinations » is off.
+a channel and a masked address. Without the key, « Destinations » is off.
 
 With DATASTORE_PROJECT set, the same is kept in a database instead (Firestore in Datastore mode, cloud_store.py): the
 folders are lost when a Cloud Run instance restarts, the database is not. `Spaces(db=...)`; nothing else changes.

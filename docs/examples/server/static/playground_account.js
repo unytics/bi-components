@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------- the account: sign-in on demand
 // (playground_account.js, appended to playground_ui.js by playground.py: one module)
 //
-// The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, the destinations of Settings.
+// The demo stays open. What spends or sends needs an account: asking the model, Send now, Schedule, adding destinations.
 // Such an action calls `account.need(what)`: signed in, it goes on; otherwise a dialog signs in (an email link,
 // Google, GitHub, with the Firebase JS SDK, loaded only when the server configures it), then the action resumes.
 // Each request of the user carries their ID token (`account.fetch`); the server checks it (auth.py). Without
@@ -253,7 +253,7 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
   return { state, start, ready, need, request, refresh, signOut, get configured() { return Boolean(config); } };
 }
 
-// Settings › Destinations: `container` is its tab; `docs` the address of the documentation. Signed out, a button
+// The Destinations dialog: `container` is its body (under its title); `docs` the address of the documentation. Signed out, a button
 // signs in (`signIn`). A row per destination (its channel's mark, its name, the channel and the last 4 characters of
 // its address), Test and Delete on the row; the add form is folded behind « Add a destination »
 const CHANNEL_MARKS = {
@@ -283,10 +283,8 @@ const looksLike = (kind, value) => {
 };
 
 function renderDestinations(container, account, docs, signIn) {
-  const head = `<h3 class="pg-section-title">Your destinations</h3><p class="pg-section-lead">Dashboards are only sent to you.</p>`;
   if (!account.state.user) {
-    container.innerHTML = `${head}
-      ${account.configured ? '<button type="button" class="pg-primary pg-inline-button" data-sign-in>Sign in to add destinations</button>' : '<p class="pg-section-lead">Sign-in is not configured on this server.</p>'}`;
+    container.innerHTML = `${account.configured ? '<button type="button" class="pg-primary pg-inline-button" data-sign-in>Sign in to add destinations</button>' : '<p class="pg-section-lead">Sign-in is not configured on this server.</p>'}`;
     container.querySelector("[data-sign-in]")?.addEventListener("click", signIn);
     return;
   }
@@ -311,10 +309,9 @@ function renderDestinations(container, account, docs, signIn) {
     container.querySelector("[data-empty]").hidden = items.some((item) => item.kind !== "email");
     highlight = null;
   };
-  container.innerHTML = `${head}
-    <ul class="pg-dests" data-list></ul>
+  container.innerHTML = `<ul class="pg-dests" data-list></ul>
     <p class="pg-empty" data-empty hidden>No webhook yet. Add Slack, Teams or Google Chat to get dashboards there too.</p>
-    <button type="button" class="pg-secondary pg-inline-button" data-open-add>${icon("plus", 16, 2)}Add a destination</button>
+    <button type="button" class="pg-secondary pg-inline-button" data-open-add data-focus>${icon("plus", 16, 2)}Add a destination</button>
     <form class="pg-add-dest" data-add-form hidden novalidate>
       <h4 id="pg-add-title">Add a destination</h4>
       <div class="pg-segmented pg-channels" role="radiogroup" aria-label="Channel">${Object.entries(CHANNEL_NAMES).map(([kind, label], index) =>
