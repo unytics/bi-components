@@ -238,6 +238,30 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual(self.client.delete("/api/me/conversations/c-1", headers=alice).json(), {"deleted": True})
         self.assertEqual(self.client.delete("/api/me/conversations/c-1", headers=alice).status_code, 404)
 
+    def test_a_conversation_is_kept_once_under_its_id_renamed_and_deleted(self):
+        alice, bob = {"Authorization": "Bearer ok:a1:alice@example.com"}, {"Authorization": "Bearer ok:b1:bob@example.com"}
+        first = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}], "history": [], "source": "Sales overview"}
+        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json=first).status_code, 200)
+        # The next answers, a retry, the one resumed after signing in: the same id again replaces it, never a copy
+        later = {**first, "messages": [*first["messages"], {"role": "user", "text": "And orders?"}], "source": "Another"}
+        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json=later).status_code, 200)
+        listed = self.client.get("/api/me/conversations", headers=alice).json()["conversations"]
+        self.assertEqual([(item["id"], item["title"], item["source"], item["message_count"]) for item in listed], [("c-9", "Revenue by country", "Sales overview", 2)])
+        self.assertEqual(self.client.get("/api/me/conversations/c-9", headers=alice).json()["source"], "Sales overview")
+        # Renamed: the title only, the messages stay
+        renamed = self.client.patch("/api/me/conversations/c-9", headers=alice, json={"title": "  Orders   by month "})
+        self.assertEqual(renamed.json(), {"id": "c-9", "title": "Orders by month"})
+        opened = self.client.get("/api/me/conversations/c-9", headers=alice).json()
+        self.assertEqual((opened["title"], len(opened["messages"])), ("Orders by month", 2))
+        self.assertEqual(self.client.patch("/api/me/conversations/c-9", headers=alice, json={"title": "  "}).status_code, 422)
+        self.assertEqual(self.client.patch("/api/me/conversations/c-9", headers=bob, json={"title": "Mine"}).status_code, 404)
+        self.assertEqual(self.client.patch("/api/me/conversations/c-9", json={"title": "Mine"}).status_code, 401)
+        # Deleted: its example is forgotten too
+        self.assertEqual(self.client.delete("/api/me/conversations/c-9", headers=alice).json(), {"deleted": True})
+        self.assertEqual(self.client.get("/api/me/conversations", headers=alice).json()["conversations"], [])
+        self.assertEqual(self.client.put("/api/me/conversations/c-9", headers=alice, json={**first, "source": None}).status_code, 200)
+        self.assertIsNone(self.client.get("/api/me/conversations", headers=alice).json()["conversations"][0]["source"])
+
 
 class SettingsTest(unittest.TestCase):
     def test_the_file_and_the_environment(self):

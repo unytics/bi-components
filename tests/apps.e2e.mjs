@@ -373,6 +373,104 @@ if (API_URL && !SITE) {
     assert.deepEqual(page.problems, []);
     await page.close();
   });
+  // Asked signed out in a recorded example, then signed in: the question goes on at once, in one copy of the example,
+  // kept once under one id; the next question and a retry go on in it. Its title is the model's; « from Sales overview »
+  // under it. Its « … »: Rename in place, Delete asked first
+  await check('playground: a question resumed after signing in makes one conversation of yours, renamed and deleted from its menu', async () => {
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => { if (message.type() === 'error') { page.problems.push(`console: ${message.text()}`); } });
+    await page.route('**/api/config', async (route) => {
+      const config = await (await route.fetch()).json();
+      return route.fulfill({ json: { ...config, model: 'Test model', auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } });
+    });
+    const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
+    await page.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
+    await page.route('https://sdk.invalid/firebase-auth.js', (route) => route.fulfill(module(`
+      const ana = { uid: 'u1', email: 'ana@example.com', getIdToken: async () => 'fake-token' };
+      let user = null;
+      const listeners = [];
+      const auth = { get currentUser() { return user; } };
+      export const getAuth = () => auth;
+      export const isSignInWithEmailLink = () => false;
+      export const getRedirectResult = async () => null;
+      export const onAuthStateChanged = (a, callback) => { listeners.push(callback); setTimeout(() => callback(user)); return () => {}; };
+      export class GoogleAuthProvider {}
+      export class GithubAuthProvider {}
+      export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
+      export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
+    await page.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await page.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    const asked = [];
+    const kept = [];
+    const changed = [];
+    await page.route('**/api/ask', (route) => {
+      const body = JSON.parse(route.request().postData());
+      asked.push(body);
+      return route.fulfill({ json: { parts: [{ type: 'text', text: `Answer ${asked.length}.` }], history: [...body.history, { role: 'user', content: body.question }], title: body.title ? 'Revenue by country' : body.question } });
+    });
+    await page.route('**/api/me/conversations/*', (route) => {
+      const method = route.request().method();
+      const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop());
+      if (method === 'PUT') { kept.push({ id, ...JSON.parse(route.request().postData()) }); return route.fulfill({ json: { id } }); }
+      changed.push({ method, id, body: route.request().postData() && JSON.parse(route.request().postData()) });
+      return route.fulfill({ json: method === 'DELETE' ? { deleted: true } : { id, title: 'Orders' } });
+    });
+    await page.goto(`${API_URL}/?c=sales-overview`);
+    await dashboardFrame(page, 60000);
+    assert.equal(await page.locator('[data-slot="mine-section"]').isHidden(), true);
+    assert.equal(await page.locator('#pg-examples-label').textContent(), 'Examples');
+    const input = page.locator('.bic-chat-composer textarea');
+    await input.fill('Revenue by country?');
+    await input.press('Enter');
+    await page.locator('.pg-sign-in-dialog [data-provider="google"]').click();
+    await page.locator('bi-message[from="assistant"]', { hasText: 'Answer 1.' }).waitFor({ timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('[data-slot="mine"] .pg-recent').length === 1);
+    await page.waitForTimeout(300);
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].title, true);
+    assert.equal(kept.length, 1);
+    assert.deepEqual([kept[0].title, kept[0].source], ['Revenue by country', 'Sales overview']);
+    const mine = page.locator('[data-slot="mine"] .pg-recent');
+    assert.deepEqual(await mine.locator('span, small').allTextContents(), ['Revenue by country', 'from Sales overview']);
+    assert.match(await page.locator('[data-slot="recents"]').textContent(), /Sales overview/);   // the example stays as it was
+    // The next question and a retry: the same conversation, the same id
+    await input.fill('And orders?');
+    await input.press('Enter');
+    await page.locator('bi-message[from="assistant"]', { hasText: 'Answer 2.' }).waitFor({ timeout: 15000 });
+    await page.locator('[data-action="retry"]').last().click();
+    await page.locator('bi-message[from="assistant"]', { hasText: 'Answer 3.' }).waitFor({ timeout: 15000 });
+    await page.waitForTimeout(300);
+    assert.deepEqual(asked.map((body) => [body.question, body.title]), [['Revenue by country?', true], ['And orders?', false], ['And orders?', false]]);
+    assert.equal(new Set(kept.map((item) => item.id)).size, 1);
+    assert.equal(await mine.count(), 1);
+    // Its « … »: a menu (arrows, Escape gives the focus back), Rename in place, Delete asked first
+    const more = page.locator('[data-slot="mine"] .pg-row-more');
+    await more.click();
+    const menu = page.locator('[data-slot="row-menu"]');
+    assert.equal(await menu.isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.row), 'rename');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.row), 'delete');
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.isHidden(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('pg-row-more')), true);
+    await more.click();
+    await menu.locator('[data-row="rename"]').click();
+    await page.locator('.pg-rename').fill('Orders');
+    await page.locator('.pg-rename').press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-slot="mine"] .pg-recent span')?.textContent === 'Orders');
+    assert.deepEqual(changed[0], { method: 'PATCH', id: kept[0].id, body: { title: 'Orders' } });
+    await more.click();
+    await menu.locator('[data-row="delete"]').click();
+    await page.locator('.pg-form [data-yes]').click();
+    await page.locator('[data-slot="mine-section"]').waitFor({ state: 'hidden', timeout: 10000 });
+    assert.deepEqual(changed[1], { method: 'DELETE', id: kept[0].id, body: null });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  });
   // The Email tab of « Monthly sales by email »: as high as the email, no scroll bar inside it, only the frame scrolls
   await check('playground: the email preview is as high as the email, with no scroll bar of its own', async () => {
     const page = await context.newPage();

@@ -42,6 +42,30 @@ from engines.cube import CubeForTheTools
 from tools import mcp_server
 
 MAX_QUESTION = 2_000
+# The title of a conversation the user keeps: asked of the model once, after its first answer (one short call, counted
+# in the spend of the user); the question cut on a word when the model gives nothing usable
+TITLE_PROMPT = ("Write a title of at most 6 words for this conversation about data: its subject, in the language of the "
+                "question. Only the title: no quotes, no final period.")
+TITLE_WORDS = 6
+
+
+def short_question(question: str, size: int = 40) -> str:
+    """The question as a title: cut on a word boundary near `size` characters."""
+    text = " ".join(str(question).split())
+    if len(text) <= size:
+        return text
+    cut = text[:size + 1].rsplit(" ", 1)[0].rstrip(",;:.-") or text[:size]
+    return f"{cut}…"
+
+
+def cleaned_title(text: Any) -> str:
+    """What the model wrote, as a title: its first line, without quotes nor final period, 6 words and 60 characters
+    at most; "" when there is nothing usable."""
+    line = next((line for line in str(text or "").splitlines() if line.strip()), "")
+    line = line.strip().strip("*#").strip().strip("\"'«»“”").strip().rstrip(".")
+    line = line.removeprefix("Title:").removeprefix("title:").strip()
+    words = line.split()
+    return " ".join(words[:TITLE_WORDS])[:60].strip() if words else ""
 PROMPT = Path(__file__).with_name("system_prompt.md")
 
 
@@ -158,6 +182,23 @@ class Agent:
             raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
         messages = [*checked_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
         return asyncio.run(self.turn(model or self.model, messages, engine_id, profile, artifacts=artifacts))
+
+    def title(self, question: str, answer: dict, *, model: Callable[..., Any] | None = None) -> str:
+        """A short title for a conversation, from its first question and answer: one call of the model, without tools;
+        the question cut short when the call fails or gives nothing usable."""
+        said = " ".join(part.get("text", "") for part in answer.get("parts", []) if part.get("type") == "text")[:800]
+
+        async def ask() -> str:
+            reply = (model or self.model)(system=TITLE_PROMPT, tools=[],
+                                          messages=[{"role": "user", "content": f"Question: {question.strip()}\n\nAnswer: {said}"}])
+            if asyncio.iscoroutine(reply) or hasattr(reply, "__await__"):
+                reply = await reply
+            return cleaned_title(reply_of(reply)["text"])
+
+        try:
+            return asyncio.run(ask()) or short_question(question)
+        except Exception:  # noqa: BLE001 - a title is never worth an error: the question cut short
+            return short_question(question)
 
     async def turn(self, model: Callable[..., Any], messages: list[dict], engine_id: Any = None, profile: Any = None, *,
                    artifacts: Any = None) -> dict:

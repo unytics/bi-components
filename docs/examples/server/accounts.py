@@ -123,6 +123,20 @@ class Space:
         if self.account != account:
             self.documents.write("account", account)
 
+    # --- the example each of their conversations started from (« from Sales overview ») ---
+
+    def sources(self) -> dict:
+        """{conversation id: the title of the recorded example it went on from}."""
+        return self.documents.read("sources", {})
+
+    def set_source(self, conversation_id: str, source: str | None) -> None:
+        with self.lock:
+            sources = self.sources()
+            if source and sources.get(conversation_id) != source:
+                self.documents.write("sources", {**sources, conversation_id: source})
+            elif not source and conversation_id in sources:
+                self.documents.write("sources", {key: value for key, value in sources.items() if key != conversation_id})
+
     # --- their destinations ---
 
     def _entries(self) -> list[dict]:

@@ -51,10 +51,26 @@
 .pg-plus svg { color: #fff; }
 .pg-new:hover .pg-plus { background: var(--clay-hover); transform: rotate(90deg) scale(1.05); }
 .pg-recents { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 14px -8px 0; padding: 0 8px 8px; }
-.pg-label { position: sticky; top: 0; z-index: 1; background: var(--nav); padding: 6px 8px; font-size: 12px; color: var(--muted); }
-.pg-recent { display: block; width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13.5px; line-height: 32px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .12s; }
-.pg-recent:hover { background: var(--hover); }
-.pg-recent[aria-current="true"] { background: var(--active); color: var(--ink); }
+.pg-label { position: sticky; top: 0; z-index: 1; margin: 0; background: var(--nav); padding: 6px 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.pg-recents section + section { margin-top: 12px; }
+/* A conversation: its title (and the example it went on from), and for theirs a « … » that shows on hover */
+.pg-recent-row { position: relative; display: flex; align-items: center; border-radius: 8px; transition: background .12s; }
+.pg-recent-row:hover, .pg-recent-row.pg-menu-open { background: var(--hover); }
+.pg-recent-row:has([aria-current="true"]) { background: var(--active); }
+.pg-recent { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13.5px; color: var(--ink-2); }
+.pg-recent span, .pg-recent small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-recent small { font-size: 13px; line-height: 1.2; color: var(--muted); }
+.pg-two-lines .pg-recent { min-height: 44px; padding: 4px 8px; }
+.pg-recent[aria-current="true"] { color: var(--ink); }
+.pg-row-more { flex: none; width: 32px; height: 32px; opacity: 0; }
+.pg-recent-row:hover .pg-row-more, .pg-recent-row:focus-within .pg-row-more, .pg-recent-row.pg-menu-open .pg-row-more, .pg-recent-row:has([aria-current="true"]) .pg-row-more { opacity: 1; }
+.pg-renaming { padding: 2px; }
+.pg input.pg-rename { width: 100%; height: 36px; padding: 0 8px; border: 1px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: 16px; }
+.pg-nav { position: relative; }
+.pg-menu.pg-row-menu { position: absolute; bottom: auto; width: 188px; z-index: 40; }
+.pg-menu-item.pg-menu-danger, .pg-menu-item.pg-menu-danger svg { color: #b42318; }
+.pg button.pg-danger-fill { background: #b42318; }
+.pg button.pg-danger-fill:hover { background: #912018; }
 .pg-account { position: relative; flex: none; margin: 0 -8px -8px; padding: 6px 8px; border-top: 1px solid var(--line); }
 .pg-account-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; transition: background .12s; }
 .pg-account-btn:hover, .pg-account-btn[aria-expanded="true"] { background: var(--hover); }
@@ -87,6 +103,9 @@
 .pg-avatar-user { background: var(--clay); color: #fff; }
 @media (max-width: 920px), (pointer: coarse) {
   .pg-menu-item { min-height: 44px; }
+  .pg-recent { min-height: 44px; }
+  .pg-row-more { width: 44px; height: 44px; opacity: 1; }
+  .pg input.pg-rename { height: 44px; }
   .pg-account-btn { min-height: 48px; }
 }
 

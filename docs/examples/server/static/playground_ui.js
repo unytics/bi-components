@@ -50,6 +50,8 @@ ICONS.send = '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>';
 ICONS.settings = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
 ICONS.shield = '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>';
 ICONS.trash = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>';
+ICONS.pencil = '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>';
+ICONS.more = '<circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>';
 ICONS.logout = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
@@ -93,7 +95,14 @@ function skeleton(data) {
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
-  <div class="pg-recents"><div class="pg-label">Recents</div><div data-slot="recents"></div></div>
+  <div class="pg-recents">
+    <section data-slot="mine-section" aria-labelledby="pg-mine-label" hidden><h2 class="pg-label" id="pg-mine-label">Your conversations</h2><div data-slot="mine"></div></section>
+    <section aria-labelledby="pg-examples-label"><h2 class="pg-label" id="pg-examples-label">Examples</h2><div data-slot="recents"></div></section>
+  </div>
+  <div class="pg-menu pg-row-menu" data-slot="row-menu" role="menu" aria-label="Conversation" hidden>
+    <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-row="rename">${icon("pencil")}<span>Rename</span></button>
+    <button class="pg-menu-item pg-menu-action pg-menu-danger" role="menuitem" tabindex="-1" data-row="delete">${icon("trash")}<span>Delete</span></button>
+  </div>
   <div class="pg-account">
     <div class="pg-menu" data-slot="menu" role="menu" aria-label="Account" hidden></div>
     <button class="pg-account-btn" data-action="toggle-menu" aria-haspopup="menu" aria-expanded="false" data-slot="account"></button>
@@ -105,7 +114,7 @@ function skeleton(data) {
     <button class="pg-icon-btn pg-close" data-action="close-modal" aria-label="Close">${icon("close", 18)}</button>
     <h2 id="pg-how-title">How this playground works</h2>
     ${howDiagram(data.model ? `Model (${data.model}, or recorded)` : "Model (recorded)")}
-    <p>${data.model ? `A model, ${escapeHtml(data.model)},` : "A model"} calls the ${["", "one", "two", "three", "four", "five", "six"][(data.tools || []).length] || "four"} tools of an MCP server${data.mcp_url ? `: the same server Claude can connect to, at <code>${escapeHtml(data.mcp_url)}</code>` : ""}. The examples in Recents are recorded; signed in, your questions go to the model${data.model ? " live" : ", once one is connected"}. Everything after the model is real.</p>
+    <p>${data.model ? `A model, ${escapeHtml(data.model)},` : "A model"} calls the ${["", "one", "two", "three", "four", "five", "six"][(data.tools || []).length] || "four"} tools of an MCP server${data.mcp_url ? `: the same server Claude can connect to, at <code>${escapeHtml(data.mcp_url)}</code>` : ""}. The examples are recorded; signed in, your questions go to the model${data.model ? " live" : ", once one is connected"}. Everything after the model is real.</p>
     <p>Figures in the thread are frozen. A saved dashboard holds none: it asks again, with the rights of the profile in the account menu.</p>
     <p>Reading needs no account. Asking the model, Send now and Schedule ask you to sign in: you send to yourself only, within a daily quota.</p>
     <details class="pg-model-input" data-slot="model-input">
@@ -219,9 +228,17 @@ function create(root, data, { api = "api" }) {
     // calling the tools of the MCP server
     api,
     body: () => ({ engine: ui.engine, profile: ui.profile }),
-    // A question goes with the ID token of the user: the server counts it in their quota
-    ask: (request) => account.request("ask", { method: "POST", body: JSON.stringify({ engine: ui.engine, profile: ui.profile, ...request }) })
-      .catch((error) => { throw new Error(error.status === 404 ? "No model is connected to this playground" : error.message); }),
+    // A question goes with the ID token of the user: the server counts it in their quota. The first answer of a
+    // conversation of theirs comes with a short title the model wrote (`title`: one more short call, counted too)
+    ask: (request) => {
+      const conversation = chat.conversation;
+      return account.request("ask", { method: "POST", body: JSON.stringify({ engine: ui.engine, profile: ui.profile, title: Boolean(conversation.untitled), ...request }) })
+        .then((answer) => {
+          if (conversation.untitled && answer.title) { conversation.title = answer.title; conversation.untitled = false; }
+          return answer;
+        })
+        .catch((error) => { throw new Error(error.status === 404 ? "No model is connected to this playground" : error.message); });
+    },
     resolveQuery,
     status: `<i></i>${model ? escapeHtml(model) : "No model connected"}`,
     connected: Boolean(model),
@@ -265,7 +282,16 @@ function create(root, data, { api = "api" }) {
       if (!chat.conversation.live) { startLive(chat.conversation); }
       return true;
     },
-    onRetry: newChat,
+    // Retry: the question before this answer, asked again in the same conversation
+    onRetry(message) {
+      const messages = chat.conversation.messages;
+      const question = messages.slice(0, messages.indexOf(message)).reverse().find((item) => item.role === "user")?.text;
+      if (!question || chat.asking) { return; }
+      const input = chat.composer.querySelector("textarea");
+      input.value = question;
+      input.dispatchEvent(new Event("input"));
+      chat.composer.requestSubmit();
+    },
     onAnswer: (conversation) => { renderNav(); keep(conversation); },
     onOpen: (conversation) => {
       const badge = root.querySelector(".pg-badge");
@@ -529,7 +555,7 @@ function create(root, data, { api = "api" }) {
     if (!account.state.user || !conversation.live) { return; }
     if (!conversation.mine) { conversation.id = fresh(); conversation.mine = true; renderNav(); }  // its own address on the server
     account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, {
-      method: "PUT", body: JSON.stringify({ title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine }),
+      method: "PUT", body: JSON.stringify({ title: conversation.title, messages: conversation.messages, history: conversation.history || [], engine: ui.engine, source: conversation.source || null }),
     }).catch((error) => chat.toast(error.message));
   }
   let listed = false;
@@ -540,7 +566,7 @@ function create(root, data, { api = "api" }) {
       const { conversations: kept = [] } = await account.request("me/conversations").catch(() => ({}));
       for (const summary of kept.reverse()) {
         if (conversations.some((item) => item.id === summary.id)) { continue; }
-        conversations.unshift({ id: summary.id, title: summary.title, live: true, mine: true, stub: true, messages: [], history: [] });
+        conversations.unshift({ id: summary.id, title: summary.title, source: summary.source || null, live: true, mine: true, stub: true, messages: [], history: [] });
       }
       renderNav();
     }
@@ -566,8 +592,20 @@ function create(root, data, { api = "api" }) {
   const initials = (email) => (email.split("@")[0].split(/[._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("") || email[0] || "?").toUpperCase();
 
   function renderNav() {
-    slot("recents").innerHTML = conversations.map((conversation) =>
-      `<button class="pg-recent" data-action="conversation" data-id="${escapeHtml(conversation.id)}" aria-current="${conversation.id === chat.conversation.id}" title="${escapeHtml(conversation.title)}">${escapeHtml(conversation.title)}</button>`).join("");
+    const entry = (conversation) => {
+      const current = conversation.id === chat.conversation.id;
+      const from = conversation.source && conversation.source !== conversation.title ? `from ${conversation.source}` : "";
+      return `<div class="pg-recent-row${from ? " pg-two-lines" : ""}" data-row-id="${escapeHtml(conversation.id)}">
+        <button class="pg-recent" data-action="conversation" data-id="${escapeHtml(conversation.id)}" aria-current="${current}" title="${escapeHtml(conversation.title)}${from ? ` (${escapeHtml(from)})` : ""}">
+          <span>${escapeHtml(conversation.title)}</span>${from ? `<small>${escapeHtml(from)}</small>` : ""}</button>
+        ${conversation.mine ? `<button class="pg-icon-btn pg-row-more" data-action="row-menu" data-id="${escapeHtml(conversation.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${escapeHtml(conversation.title)}">${icon("more", 18, 2)}</button>` : ""}
+      </div>`;
+    };
+    // Theirs (kept on the server once answered) above the recorded examples; nothing of theirs when signed out
+    const mine = conversations.filter((conversation) => conversation.live && (account.state.user || conversation.messages.length));
+    slot("mine").innerHTML = mine.map(entry).join("");
+    slot("mine-section").hidden = !mine.length;
+    slot("recents").innerHTML = conversations.filter((conversation) => !conversation.live).map(entry).join("");
     const email = account.state.user ? account.state.me?.email || account.state.user.email || "" : "";
     slot("account").innerHTML = email
       ? `<span class="pg-avatar pg-avatar-user">${escapeHtml(initials(email))}</span>
@@ -705,7 +743,7 @@ function create(root, data, { api = "api" }) {
   async function openKept(conversation) {
     try {
       const full = await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`);
-      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, engine: full.engine, stub: false });
+      Object.assign(conversation, { title: full.title, messages: full.messages, history: full.history, engine: full.engine, source: full.source || conversation.source, stub: false });
     }
     catch (error) { chat.toast(error.message); return; }
     openConversation(conversation);
@@ -721,9 +759,11 @@ function create(root, data, { api = "api" }) {
   }
 
   // A conversation with the connected model: a new one, or one that goes on from a recorded conversation
+  // A copy of an example is made once, at its first question: it is then the conversation open, and every question
+  // after it (one resumed after signing in, a retry) goes on in it. Its title comes with its first answer
   function startLive(from = null) {
     const live = {
-      id: `live-${++liveSeq}`, title: from ? from.title : "New chat", live: true,
+      id: `live-${++liveSeq}`, title: from ? from.title : "New chat", live: true, untitled: true, source: from ? from.title : null,
       messages: from ? [...from.messages] : [],
       history: from ? [...(from.history || [])] : [],
     };
@@ -733,7 +773,9 @@ function create(root, data, { api = "api" }) {
   }
 
   function newChat() {
-    if (model) { startLive(); chat.composer.querySelector("textarea").focus(); }
+    // A new chat that has nothing yet is the one open: no second empty one
+    const empty = chat.conversation.live && !chat.conversation.messages.length;
+    if (model) { if (!empty) { startLive(); } chat.composer.querySelector("textarea").focus(); }
     else { slot("modal").hidden = false; }
   }
 
@@ -753,6 +795,100 @@ function create(root, data, { api = "api" }) {
       .catch(() => { modelInput = null; body.innerHTML = '<p class="pg-hint">Could not be loaded: try again later.</p>'; });
   }
 
+  // The « … » of a conversation of theirs: Rename (in place) and Delete (asked first). A menu: arrows, Escape, the
+  // focus back on its button
+  let rowMenuFor = null;
+  const rowMenuItems = () => [...slot("row-menu").querySelectorAll('[role="menuitem"]')];
+  const rowButton = (id) => root.querySelector(`.pg-row-more[data-id="${CSS.escape(id)}"]`);
+  function openRowMenu(button, focusLast = false) {
+    closeRowMenu(false);
+    rowMenuFor = button.dataset.id;
+    const menu = slot("row-menu");
+    const box = button.getBoundingClientRect();
+    const nav = root.querySelector(".pg-nav").getBoundingClientRect();
+    menu.hidden = false;
+    const top = Math.min(box.bottom + 4, window.innerHeight - menu.offsetHeight - 8);
+    menu.style.top = `${top - nav.top}px`;
+    menu.style.left = `${Math.max(8, Math.min(box.right - menu.offsetWidth, nav.width - menu.offsetWidth - 8))}px`;
+    button.setAttribute("aria-expanded", "true");
+    button.closest(".pg-recent-row").classList.add("pg-menu-open");
+    (focusLast ? rowMenuItems().at(-1) : rowMenuItems()[0]).focus();
+  }
+  function closeRowMenu(restore) {
+    if (!rowMenuFor) { return; }
+    const button = rowButton(rowMenuFor);
+    rowMenuFor = null;
+    slot("row-menu").hidden = true;
+    button?.setAttribute("aria-expanded", "false");
+    button?.closest(".pg-recent-row")?.classList.remove("pg-menu-open");
+    if (restore) { button?.focus(); }
+  }
+  slot("row-menu").addEventListener("keydown", (event) => {
+    const items = rowMenuItems();
+    const at = items.indexOf(document.activeElement);
+    const move = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (move !== undefined) { event.preventDefault(); items[(move + items.length) % items.length].focus(); }
+    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeRowMenu(true); }
+    else if (event.key === "Tab") { closeRowMenu(false); }
+  });
+  slot("row-menu").addEventListener("click", (event) => {
+    const item = event.target.closest("[data-row]");
+    if (!item || !rowMenuFor) { return; }
+    const conversation = conversations.find((one) => one.id === rowMenuFor);
+    closeRowMenu(item.dataset.row !== "rename");
+    if (conversation) { (item.dataset.row === "rename" ? renameConversation : deleteConversation)(conversation); }
+  });
+  root.addEventListener("keydown", (event) => {
+    // Down or Up on a « … » opens its menu
+    const more = event.target.closest?.(".pg-row-more");
+    if (more && ["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); openRowMenu(more, event.key === "ArrowUp"); }
+  });
+
+  function renameConversation(conversation) {
+    const row = root.querySelector(`.pg-recent-row[data-row-id="${CSS.escape(conversation.id)}"]`);
+    if (!row) { return; }
+    row.classList.add("pg-renaming");
+    row.innerHTML = `<input class="pg-rename" maxlength="200" aria-label="Rename conversation" value="${escapeHtml(conversation.title)}">`;
+    const input = row.querySelector("input");
+    input.select();
+    input.focus();
+    let done = false;
+    const finish = async (save) => {
+      if (done) { return; }
+      done = true;
+      const title = input.value.trim().replace(/\s+/g, " ");
+      const before = conversation.title;
+      if (save && title && title !== before) {
+        conversation.title = title;
+        conversation.untitled = false;
+        if (chat.conversation === conversation) { chat.title.querySelector('[data-slot="title"]')?.replaceChildren(title); }
+        try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "PATCH", body: JSON.stringify({ title }) }); }
+        catch (error) { conversation.title = before; chat.toast(error.message); }
+      }
+      renderNav();
+      rowButton(conversation.id)?.focus();
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); finish(true); }
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); }
+    });
+    input.addEventListener("blur", () => finish(true));
+  }
+
+  async function deleteConversation(conversation) {
+    const yes = await openDialog(`<h2 id="pg-form-title">Delete this conversation?</h2>
+      <p>“${escapeHtml(conversation.title)}” and its dashboards' place in it are deleted for good.</p>
+      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary pg-danger-fill" data-yes>Delete</button></div>`,
+    (dialog, close) => { dialog.querySelector("[data-yes]").addEventListener("click", () => close(true)); });
+    if (!yes) { return; }
+    try { await account.request(`me/conversations/${encodeURIComponent(conversation.id)}`, { method: "DELETE" }); }
+    catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
+    conversations.splice(conversations.indexOf(conversation), 1);
+    if (chat.conversation === conversation) { openConversation(conversations.find((item) => !item.live) || conversations[0]); }
+    renderNav();
+    chat.toast("Conversation deleted");
+  }
+
   const actions = {
     "new-chat": newChat,
     "sign-in": () => account.need("ask the model and send dashboards"),
@@ -770,6 +906,7 @@ function create(root, data, { api = "api" }) {
     },
     "toggle-nav": () => { root.dataset.nav = root.dataset.nav === "open" ? "closed" : "open"; },
     "toggle-menu": () => setMenu(slot("menu").hidden),
+    "row-menu": (target) => (rowMenuFor === target.dataset.id ? closeRowMenu(true) : openRowMenu(target)),
     conversation(target) {
       window.history.replaceState(null, "", `?c=${encodeURIComponent(target.dataset.id)}`);
       if (narrow()) { root.dataset.nav = "closed"; }
@@ -791,6 +928,7 @@ function create(root, data, { api = "api" }) {
   const onClick = (event) => {
     const target = event.target.closest("[data-action]");
     // A choice of the menu closes it, focus back on its button (a dialog it opens gives it back there when it closes)
+    if (rowMenuFor && !event.target.closest('.pg-row-menu, [data-action="row-menu"]')) { closeRowMenu(false); }
     if (!event.target.closest(".pg-account") || target && slot("menu").contains(target)) { setMenu(false, { restore: Boolean(target && slot("menu").contains(target)) }); }
     if (narrow() && root.dataset.nav === "open" && !event.target.closest(".pg-nav, [data-action='toggle-nav']")) { root.dataset.nav = "closed"; }
     // The actions of the chat (its composer, its panel, its cards) are the kit's

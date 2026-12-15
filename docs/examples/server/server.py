@@ -169,6 +169,7 @@ class Question(BaseModel):
     history: list[Any] = []      # the messages /api/ask gave back: the questions, the calls of the model, their results
     engine: str | None = None    # the engine of the tools: "cube" checks against what Cube declares; "explore" reads views
     profile: str | None = None   # who asks: query_data reads with their rights
+    title: bool = False          # the first question of a conversation the user keeps: a short title is asked too
 
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
@@ -423,6 +424,8 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             ok = False
             try:
                 answer = playground.agent.ask(body.question, body.history, engine_id=body.engine, profile=body.profile, model=counted, artifacts=space.artifacts)
+                if body.title:
+                    answer["title"] = playground.agent.title(body.question, answer, model=counted)
                 ok = True
                 return answer
             except LookupError as error:

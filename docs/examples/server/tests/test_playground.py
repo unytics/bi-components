@@ -1047,6 +1047,46 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(asked.call_count, 2)
             self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1, 1])
 
+    def test_the_first_answer_of_a_kept_conversation_comes_with_a_short_title_from_the_model(self):
+        from auth import Auth
+        from accounts import Spaces
+        from usage import Usage
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        verify = lambda token: {"sub": token, "email": f"{token}@example.com", "email_verified": True}  # noqa: E731
+        usage = Usage(Path(folder.name) / "admin", limits={"questions_per_day": 10})
+        with mock.patch.object(server.playground, "auth", Auth("fake-project", "fake-key", verify=verify)), \
+                mock.patch.object(server.playground, "spaces", Spaces(Path(folder.name) / "users")), mock.patch.object(server.playground, "usage", usage):
+            client = TestClient(server.create_app(engine=server.engine, results=server.results, artifacts=server.artifacts, identity=server.identity,
+                                                  playground=server.playground, playground_path=""))
+            ana = {"Authorization": "Bearer ana"}
+            seen = []
+
+            def model(**arguments):
+                seen.append(arguments)
+                return '"Revenue by country, 2026."\nA second line'
+            answer = lambda *_, **__: {"parts": [{"type": "text", "text": "France leads."}], "history": [], "title": "How much revenue did each country bring this year"}  # noqa: E731
+            with mock.patch.object(server.agent, "model", model), mock.patch.object(server.agent, "ask", side_effect=answer):
+                titled = client.post("/api/ask", headers=ana, json={"question": "How much revenue did each country bring this year?", "title": True}).json()
+                self.assertEqual(titled["title"], "Revenue by country, 2026")
+                self.assertEqual((seen[0]["tools"], seen[0]["system"]), ([], agent_module.TITLE_PROMPT))
+                self.assertIn("France leads.", seen[0]["messages"][0]["content"])
+                # Not asked again for the next questions
+                self.assertEqual(client.post("/api/ask", headers=ana, json={"question": "And orders?"}).json()["title"], "How much revenue did each country bring this year")
+                self.assertEqual(len(seen), 1)
+            # The call is counted in the spend of the user; a model that fails gives the question cut short
+            self.assertEqual([item["calls"] for item in usage.report()["questions"]], [1])   # the title's call (the answer is a stand-in)
+            with mock.patch.object(server.agent, "model", mock.Mock(side_effect=RuntimeError("down"))), mock.patch.object(server.agent, "ask", side_effect=answer):
+                cut = client.post("/api/ask", headers=ana, json={"question": "How much revenue did each country bring this year?", "title": True}).json()
+                self.assertEqual(cut["title"], "How much revenue did each country bring…")
+
+    def test_titles_are_short_and_clean(self):
+        self.assertEqual(agent_module.cleaned_title("**Title: Monthly sales trend for Western Europe and beyond.**"), "Monthly sales trend for Western Europe")
+        self.assertEqual(agent_module.cleaned_title("  \n« Orders »\n"), "Orders")
+        self.assertEqual(agent_module.cleaned_title(""), "")
+        self.assertEqual(agent_module.short_question("Revenue?"), "Revenue?")
+        self.assertEqual(agent_module.short_question("How are our sales doing this year? Revenue and orders"), "How are our sales doing this year?…")
+
     def test_the_api_gives_what_the_model_is_given_and_the_saved_artifacts(self):
         given = CLIENT.get("/api/model-input").json()
         self.assertEqual(given["system_prompt"], server.agent.system_prompt())

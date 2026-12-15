@@ -8,7 +8,9 @@ sign-in is not configured, 401 without a valid token.
     POST   api/me/destinations/{id}/test    a sample card, sent to it
     GET    api/me/conversations             their conversations (summaries)
     GET    api/me/conversations/{id}
-    PUT    api/me/conversations/{id}        {title, messages, history, engine}: kept after each answer
+    PUT    api/me/conversations/{id}        {title, messages, history, engine, source}: kept after each answer, under
+                                            the id the page chose (the same id again replaces it: never a copy)
+    PATCH  api/me/conversations/{id}        {title}: renamed
     DELETE api/me/conversations/{id}
     GET    api/admin                        the sends and the questions to the model (the admins of settings.yaml)
 """
@@ -58,6 +60,11 @@ class SavedConversation(BaseModel):
     messages: list[Any] = []
     history: list[Any] = []
     engine: str | None = None
+    source: str | None = None    # the title of the recorded example it went on from, if any
+
+
+class NewTitle(BaseModel):
+    title: str
 
 
 def http_error(error: Exception) -> HTTPException:
@@ -139,7 +146,8 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
     @router.get("/api/me/conversations")
     def conversations(account: tuple = Depends(signed_in)) -> dict:
         _, space = account
-        return {"conversations": [summary.to_dict() for summary in space.conversations.list(limit=100)]}
+        sources = space.sources()
+        return {"conversations": [{**summary.to_dict(), "source": sources.get(summary.id)} for summary in space.conversations.list(limit=100)]}
 
     @router.get("/api/me/conversations/{conversation}")
     def conversation(conversation: str, account: tuple = Depends(signed_in)) -> dict:
@@ -151,7 +159,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         if found is None:
             raise HTTPException(status_code=404, detail="No such conversation")
         return {"id": found.id, "title": found.title, "messages": found.messages, "history": found.metadata.get("history", []),
-                "engine": found.metadata.get("engine"), "mine": True}
+                "engine": found.metadata.get("engine"), "source": space.sources().get(found.id), "mine": True}
 
     @router.put("/api/me/conversations/{conversation}")
     def save_conversation(conversation: str, body: SavedConversation, account: tuple = Depends(signed_in)) -> dict:
@@ -166,7 +174,25 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         space.conversations.save(kept)
+        if previous is None and body.source:
+            space.set_source(kept.id, body.source.strip()[:200])
         return {"id": kept.id, "updated_at": kept.updated_at}
+
+    @router.patch("/api/me/conversations/{conversation}")
+    def rename_conversation(conversation: str, body: NewTitle, account: tuple = Depends(signed_in)) -> dict:
+        _, space = account
+        title = " ".join(body.title.split())[:200]
+        if not title:
+            raise HTTPException(status_code=422, detail="A title cannot be empty")
+        try:
+            found = space.conversations.get(conversation)
+        except ValueError:
+            found = None
+        if found is None:
+            raise HTTPException(status_code=404, detail="No such conversation")
+        found.title = title
+        space.conversations.save(found)
+        return {"id": found.id, "title": title}
 
     @router.delete("/api/me/conversations/{conversation}")
     def delete_conversation(conversation: str, account: tuple = Depends(signed_in)) -> dict:
@@ -177,6 +203,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
             deleted = False
         if not deleted:
             raise HTTPException(status_code=404, detail="No such conversation")
+        space.set_source(conversation, None)
         return {"deleted": True}
 
     # --- the Admin view ---
