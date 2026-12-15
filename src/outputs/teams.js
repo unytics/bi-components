@@ -79,8 +79,25 @@ function chartElement(block, lang, locale) {
       if (block.horizontal && block.stacked === 'percent' && main.length > 1) {
         return { type: 'Chart.HorizontalBar.Stacked', ...base, data: block.categories.map((category, index) => ({ title: label(category), data: main.map((series, at) => ({ legend: label(series.name), value: amount(series.values[index]), color: colorOf(at) })) })) };
       }
-      // Several series: vertical bars on one scale, stacked or side by side. (Horizontal ones too: the stacked
-      // horizontal bars of Teams are always shares of their row, their lengths not comparable)
+      // Several series, horizontal: the stacked horizontal bars of Teams are always shares of their row (their
+      // displayMode is not honoured), their lengths not comparable. So horizontal bars on one scale of the total of
+      // each row (of the first series, side by side), then the value of each series, a line per row
+      if (block.horizontal && main.length > 1) {
+        const total = Boolean(block.stacked);
+        const lengths = block.categories.map((_, index) => (total ? main.reduce((sum, series) => sum + (series.values[index] ?? 0), 0) : main[0].values[index]));
+        const format = main[0].format;
+        // The split, one line per row: lighter than a table (28 KB a card)
+        const facts = block.categories.map((category, index) => ({
+          title: escapeTeams(plainText(category, 40)),
+          value: escapeTeams([...main.map((series) => `${plainText(series.name, 30)} ${cellText(series.values[index], series.format, locale)}`),
+            ...(total ? [`${msg('output.total', {}, lang)} ${cellText(lengths[index], format, locale)}`] : [])].join(' · ')),
+        }));
+        return [
+          { type: 'Chart.HorizontalBar', ...base, ...(unit ? { yAxisTitle: plainText(total ? `${msg('output.total', {}, lang)} (${unit})` : `${main[0].name} (${unit})`, 60) } : {}), color: colorOf(0), data: block.categories.map((category, index) => ({ x: label(category), y: amount(lengths[index]) })) },
+          { type: 'FactSet', spacing: 'Small', facts },
+        ];
+      }
+      // Several series, vertical: bars on one scale, stacked or side by side
       if (main.length > 1 || block.stacked) {
         return { type: 'Chart.VerticalBar.Grouped', ...base, ...axis, ...(block.stacked ? { stacked: true } : {}), data: main.map((series, at) => ({ legend: label(series.name), color: colorOf(at), values: points(series) })) };
       }
@@ -184,7 +201,7 @@ export function teamsCard(content) {
       else if (block.type === 'chart') {
         const chart = chartElement(block, lang, locale);
         if (chart) {
-          out.push(chart);
+          out.push(...[chart].flat());
         }
         else if (block.tag === 'waterfall-chart') {
           const columns = [{ key: 'label', label: block.categoryLabel || msg('output.title', {}, lang) }, { key: 'value', label: block.series[0].name, numeric: true, format: block.series[0].format }];
