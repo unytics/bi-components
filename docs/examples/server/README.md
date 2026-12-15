@@ -63,7 +63,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `auth.py`, `accounts.py`, `account_api.py`, `usage.py` | Sign-in, each user's folder, `api/me`, the quotas and logs |
 | `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `Agent` of `bi_components.agent` |
 | `record.py`, `data/` | The recordings, and the files it writes |
-| `migrate_measures.py` | Rewrites one stored artifact, conversation or answers file of before 1.18.0 (`metrics`) with `measures`; run by hand, never by the server |
+| `migrate_measures.py` | Stored files to `measures` |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
 | `sending.py` | **Schedule** and **Send now**, with `bi_components.channels` |

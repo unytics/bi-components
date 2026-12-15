@@ -14,6 +14,7 @@ ROOT = SERVER.parents[2]
 sys.path.insert(0, str(SERVER))
 
 from bi_components import Artifact, DuckDBEngine  # noqa: E402
+from bi_components.outputs import RenderError  # noqa: E402
 from bi_components.outputs._key import query_key  # noqa: E402
 from bi_components.spec import sanitize_spec  # noqa: E402
 
@@ -120,6 +121,15 @@ class AnswersTest(unittest.TestCase):
 
     HTML = (ROOT / "tests" / "fixtures" / "outputs" / "weekly.html").read_text(encoding="utf-8")
     NOW = json.loads((ROOT / "tests" / "fixtures" / "outputs" / "weekly.answers.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def setUpClass(cls):
+        # The plan runs the renderer of the package: a package built without it (the pure wheel without Node)
+        # cannot plan, and so cannot re-key
+        try:
+            Artifact(html=cls.HTML).plan(today=cls.NOW["as_of"])
+        except RenderError as error:
+            raise unittest.SkipTest(f"no renderer: {error}") from None
 
     def before(self) -> dict:
         """The same file as 1.17.0 wrote it: the keys of the queries with `metrics`."""
