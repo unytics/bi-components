@@ -292,13 +292,14 @@ class OutlineTest(unittest.TestCase):
     def test_the_rows_of_a_dashboard(self):
         from stores import outline
 
-        html = """<period-filter></period-filter><score-card></score-card><score-card></score-card><score-card></score-card>
-        <tab-group><section><h2>A</h2><bar-chart></bar-chart></section><section><pie-chart></pie-chart></section></tab-group>
-        <bi-row><line-chart></line-chart><data-table></data-table></bi-row><output-email include="#a"></output-email>"""
+        kpi = '<score-card measure="revenue"></score-card>'
+        html = f"""<period-filter></period-filter>{kpi}{kpi}{kpi}
+        <tab-group id="detail"><section><h2>A</h2><bar-chart measure="revenue" by="country"></bar-chart></section><section><h2>B</h2><pie-chart measure="revenue" by="channel"></pie-chart></section></tab-group>
+        <bi-row><line-chart measure="revenue" time="month"></line-chart><data-table by="country" measure="revenue"></data-table></bi-row>"""
         self.assertEqual(outline(html), [["kpi", "kpi", "kpi"], ["bar"], ["line", "table"]])
-        self.assertEqual(outline("<score-card></score-card><p>x</p><score-card></score-card>"), [["kpi"], ["kpi"]])
+        self.assertEqual(outline(f"{kpi}<p>x</p>{kpi}"), [["kpi"], ["kpi"]])
         self.assertEqual(outline("no tags <"), [])
-        self.assertEqual(len(outline("<bar-chart></bar-chart>" * 9)), 4)
+        self.assertEqual(len(outline('<bar-chart measure="revenue" by="country"></bar-chart>' * 9)), 4)
 
 
 class SettingsTest(unittest.TestCase):
