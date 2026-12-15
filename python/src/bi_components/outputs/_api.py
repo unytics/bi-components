@@ -145,7 +145,7 @@ def _day(value: date | str | None) -> str | None:
 
 def plan(html: str, output: str | Iterable[str] | None = None, *, today: date | str | None = None, timezone: str | None = None) -> Plan:
     """The plan of a document: the queries its outputs need, once each. ``output``: only this one, or these (an
-    id, or a kind: email, teams, slack, chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
+    id, or a kind: email, teams, slack, google_chat, xlsx, png); all by default. ``today`` (today in ``timezone`` by
     default) is the day the periods are computed from."""
     options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": _asked(output)}.items() if value}
     raw = _call({"command": "plan", "html": html, "options": options})["plan"]
@@ -385,8 +385,8 @@ class RenderResult:
         return self._kind("slack")
 
     @property
-    def chat(self) -> CardOutput | None:
-        return self._kind("chat")
+    def google_chat(self) -> CardOutput | None:
+        return self._kind("google_chat")
 
     @property
     def messages(self) -> list[dict]:
@@ -411,7 +411,7 @@ def _output(name: str, data: dict, files: dict[str, File]) -> Any:
             attachments=[Attachment(filename=item["filename"], type=item["type"], data=_bytes(item.get("bytes"))) for item in data.get("attachments", [])],
             eml=email_file.data if email_file else b"",
         )
-    if kind in ("teams", "slack", "chat"):
+    if kind in ("teams", "slack", "google_chat"):
         return CardOutput(name=name, kind=kind, card=data["card"], payload=data["payload"], size=data.get("size", 0))
     if kind == "xlsx":
         found = files.get(data["filename"])

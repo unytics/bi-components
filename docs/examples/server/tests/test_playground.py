@@ -922,7 +922,7 @@ class ModelTest(unittest.TestCase):
         self.assertIn(f"?artifact={artifact['id']}", self.calls[1]["messages"][-1]["content"])
 
     def test_the_outputs_of_a_saved_artifact_go_back_to_the_model(self):
-        html = '<bar-chart id="countries" measure="revenue" by="country"></bar-chart>\n<output-chat include="#countries"></output-chat>'
+        html = '<bar-chart id="countries" measure="revenue" by="country"></bar-chart>\n<output-google-chat include="#countries"></output-google-chat>'
         agent = self.connect({"calls": [{"name": "save_artifact", "arguments": {"title": "Revenue", "html": html}}]}, {"text": "Saved."})
         agent.ask("Save it", profile="global_hq")
         self.assertIn("Outputs:\nline 1: <bar-chart id=\"countries\"> is drawn as text bars in Google Chat", self.calls[1]["messages"][-1]["content"])

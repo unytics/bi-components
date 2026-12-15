@@ -40,7 +40,7 @@ PAGES = {
                                     "The Teams card of the monthly sales"),
     "examples/code/outputs-slack.md": ("2 · B", "examples/outputs-slack.jpg", LIVE + "playground/?c=outputs-slack",
                                     "The Slack message of the monthly sales"),
-    "examples/code/outputs-chat.md": ("2 · B", "examples/outputs-chat.jpg", LIVE + "playground/?c=outputs-chat",
+    "examples/code/outputs-google-chat.md": ("2 · B", "examples/outputs-google-chat.jpg", LIVE + "playground/?c=outputs-google-chat",
                                     "The Google Chat card of the monthly sales"),
     "examples/code/outputs-xlsx.md": ("2 · B", "examples/outputs-xlsx.jpg", LIVE + "playground/?c=outputs-xlsx",
                                     "The Excel file of the monthly sales"),

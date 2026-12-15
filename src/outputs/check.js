@@ -16,7 +16,7 @@ import {
 export const PLACEHOLDERS = ['period', 'as_of', 'title'];
 const TEMPLATE_ATTRIBUTES = ['subject', 'title', 'text', 'file-name', 'preheader'];
 const PLACES = new Set(['#root', 'html', 'body', 'bi-dashboard']);
-const CHANNEL = { email: 'the email', teams: 'Teams', slack: 'Slack', chat: 'Google Chat', xlsx: 'the Excel file', png: 'the PNG files' };
+const CHANNEL = { email: 'the email', teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat', xlsx: 'the Excel file', png: 'the PNG files' };
 
 function editDistance(a, b) {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);

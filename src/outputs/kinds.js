@@ -6,21 +6,21 @@ export const OUTPUT_TAGS = Object.freeze({
   'output-email': 'email',
   'output-teams': 'teams',
   'output-slack': 'slack',
-  'output-chat': 'chat',
+  'output-google-chat': 'google_chat',
   'output-xlsx': 'xlsx',
   'output-png': 'png',
 });
 // The order of the tab bar, and of the reports
-export const KINDS = ['email', 'teams', 'slack', 'chat', 'xlsx', 'png'];
+export const KINDS = ['email', 'teams', 'slack', 'google_chat', 'xlsx', 'png'];
 export const FILE_KINDS = ['xlsx', 'png'];
-export const ONE_PER_DOCUMENT = ['email', 'teams', 'slack', 'chat'];
-export const KIND_LABELS = Object.freeze({ dashboard: 'Dashboard', email: 'Email', teams: 'Teams', slack: 'Slack', chat: 'Chat', xlsx: 'Excel', png: 'PNG' });
+export const ONE_PER_DOCUMENT = ['email', 'teams', 'slack', 'google_chat'];
+export const KIND_LABELS = Object.freeze({ dashboard: 'Dashboard', email: 'Email', teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat', xlsx: 'Excel', png: 'PNG' });
 // The words of `for`: the kinds, and the live page
 export const FOR_WORDS = ['dashboard', ...KINDS];
 
 // Rows of each <data-table> per output, unless max-rows says otherwise (capped by the channel)
-export const DEFAULT_ROWS = Object.freeze({ email: 25, teams: 10, slack: 20, chat: 10 });
-export const CHANNEL_ROWS = Object.freeze({ email: 500, teams: 50, slack: 100, chat: 50 });
+export const DEFAULT_ROWS = Object.freeze({ email: 25, teams: 10, slack: 20, google_chat: 10 });
+export const CHANNEL_ROWS = Object.freeze({ email: 500, teams: 50, slack: 100, google_chat: 50 });
 
 export const LIMITS = Object.freeze({
   emailHtmlWarning: 90 * 1024,
@@ -40,10 +40,10 @@ export const LIMITS = Object.freeze({
   slackTableCharacters: 10000,
   slackText: 3000,
   slackFields: 10,
-  chatBytes: 32000,
-  chatWidgets: 100,
-  chatGridColumns: 3,
-  chatBars: 10,
+  googleChatBytes: 32000,
+  googleChatWidgets: 100,
+  googleChatGridColumns: 3,
+  googleChatBars: 10,
   pngMinWidth: 300,
   pngMaxWidth: 2000,
   graphAttachment: 3 * 1024 * 1024,
@@ -95,54 +95,54 @@ const TABLE = {
       has(attrs, 'horizontal') ? 'is drawn with vertical bars in Slack (its charts have no orientation)' : null,
       dropped(attrs, DROPPED, 'Slack'),
     ),
-    chat: textBars,
+    google_chat: textBars,
   }),
   'line-chart': (attrs) => ({
     ...ALL_FILES,
     teams: simplified(dropped(attrs, DROPPED, 'Teams')),
     slack: simplified(dropped(attrs, DROPPED, 'Slack')),
-    chat: sparklineText,
+    google_chat: sparklineText,
   }),
   'area-chart': (attrs) => ({
     ...ALL_FILES,
     teams: simplified('is drawn as a line in Teams (no filled areas)', dropped(attrs, DROPPED, 'Teams')),
     slack: simplified(dropped(attrs, DROPPED, 'Slack')),
-    chat: sparklineText,
+    google_chat: sparklineText,
   }),
-  'pie-chart': () => ({ ...ALL_FILES, teams: pass, slack: pass, chat: simplified('is drawn as text bars of shares in Google Chat') }),
-  'doughnut-chart': () => ({ ...ALL_FILES, teams: pass, slack: simplified('is drawn as a pie in Slack'), chat: simplified('is drawn as text bars of shares in Google Chat') }),
-  'scatter-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), chat: CANNOT('Google Chat', 'a data-table') }),
-  'heatmap-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), chat: CANNOT('Google Chat', 'a data-table') }),
+  'pie-chart': () => ({ ...ALL_FILES, teams: pass, slack: pass, google_chat: simplified('is drawn as text bars of shares in Google Chat') }),
+  'doughnut-chart': () => ({ ...ALL_FILES, teams: pass, slack: simplified('is drawn as a pie in Slack'), google_chat: simplified('is drawn as text bars of shares in Google Chat') }),
+  'scatter-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), google_chat: CANNOT('Google Chat', 'a data-table') }),
+  'heatmap-chart': () => ({ ...ALL_FILES, teams: CANNOT('Teams', 'a data-table'), slack: CANNOT('Slack', 'a data-table'), google_chat: CANNOT('Google Chat', 'a data-table') }),
   'histogram-chart': () => ({
     ...ALL_FILES,
     teams: simplified('is drawn as vertical bars in Teams, its bins as categories'),
     slack: simplified('is drawn as bars in Slack, its bins as categories (20 at most)'),
-    chat: textBars,
+    google_chat: textBars,
   }),
   'funnel-chart': () => ({
     ...ALL_FILES,
     teams: simplified('is drawn as horizontal bars of its steps in Teams'),
     slack: simplified('is drawn as bars of its steps in Slack'),
-    chat: simplified('is drawn as text bars with shares in Google Chat'),
+    google_chat: simplified('is drawn as text bars with shares in Google Chat'),
   }),
   'waterfall-chart': () => ({
     ...ALL_FILES,
     teams: simplified('is written as a table of its steps in Teams'),
     slack: simplified('is written as a table of its steps in Slack'),
-    chat: simplified('is written as a grid of its steps in Google Chat'),
+    google_chat: simplified('is written as a grid of its steps in Google Chat'),
   }),
   'score-card': (attrs) => ({
     email: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in the email' : null),
     teams: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Teams' : null),
     slack: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Slack' : null),
-    chat: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Google Chat' : null),
+    google_chat: simplified(has(attrs, 'sparkline') ? 'loses its sparkline in Google Chat' : null),
     xlsx: pass,
     png: refused('is not a chart: <output-png> draws charts only'),
   }),
-  'bi-value': () => ({ email: pass, teams: pass, slack: pass, chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
+  'bi-value': () => ({ email: pass, teams: pass, slack: pass, google_chat: pass, xlsx: pass, png: refused('is not a chart: <output-png> draws charts only') }),
   // Commentary: its text in every message, its values only in the file
   'bi-markdown': () => ({
-    email: pass, teams: pass, slack: pass, chat: pass,
+    email: pass, teams: pass, slack: pass, google_chat: pass,
     xlsx: simplified('leaves its text out of the file: its values are in "Key figures"'),
     png: refused('is not a chart: <output-png> draws charts only'),
   }),
@@ -153,7 +153,7 @@ const TABLE = {
       email: simplified(flat),
       teams: simplified(flat),
       slack: simplified(flat),
-      chat: simplified('is written as a grid of 10 rows and 3 columns at most in Google Chat'),
+      google_chat: simplified('is written as a grid of 10 rows and 3 columns at most in Google Chat'),
       xlsx: simplified(has(attrs, 'subtotals') ? 'is written without its subtotals' : null),
       png: refused('is not a chart: <output-png> draws charts only'),
     };
@@ -162,7 +162,7 @@ const TABLE = {
     email: pass, xlsx: pass, png: pass,
     teams: CANNOT('Teams', 'a bar-chart per dimension'),
     slack: CANNOT('Slack', 'a bar-chart per dimension'),
-    chat: CANNOT('Google Chat', 'a bar-chart per dimension'),
+    google_chat: CANNOT('Google Chat', 'a bar-chart per dimension'),
   }),
   'metrics-explorer': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('is an exploration of the live page: a static output cannot draw it')])),
   'tables-list': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('describes the tables of the page: a static output cannot draw it')])),
@@ -170,7 +170,7 @@ const TABLE = {
   'tab-group': () => ({
     email: simplified('is drawn as stacked sections in the email'),
     slack: simplified('is drawn as stacked sections in Slack'),
-    teams: pass, chat: pass, xlsx: pass, png: pass,
+    teams: pass, google_chat: pass, xlsx: pass, png: pass,
   }),
 };
 

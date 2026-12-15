@@ -1,5 +1,5 @@
 // The tabs of the outputs in the page (dist/bi-components-outputs.js), loaded by src/components/outputs.js when a
-// page declares two outputs or more: Dashboard · Email · Teams · Slack · Chat · Excel · PNG.
+// page declares two outputs or more: Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG.
 //
 // Each output tab renders what a render on a server would write, from the same translators (render.js), with the
 // default selection of the page (its filters at their defaults, as sent) and the answers of the page's engine. It
@@ -22,11 +22,11 @@ import { cellText } from './content.js';
 import { base64 } from './mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
 
-const ORDER = ['email', 'teams', 'slack', 'chat', 'xlsx', 'png'];
-const CHANNELS = { teams: 'Teams', slack: 'Slack', chat: 'Google Chat' };
+const ORDER = ['email', 'teams', 'slack', 'google_chat', 'xlsx', 'png'];
+const CHANNELS = { teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat' };
 const UI = 'bic-outputs';
 // The outputs sent as a message, the others are files
-const MESSAGES = ['email', 'teams', 'slack', 'chat'];
+const MESSAGES = ['email', 'teams', 'slack', 'google_chat'];
 
 const CSS = `
 .${UI} { font-family: var(--bic-font, system-ui, sans-serif); color: var(--bic-fg, #141413); margin: 0 0 var(--bic-gap, 1rem); }
@@ -160,28 +160,28 @@ const CSS = `
 .${UI}-mock[data-kind="slack"] a { color: #1264a3; text-decoration: none; }
 
 /* Google Chat: a message from an app, a rounded card with its header, sections, "Show more", Material buttons */
-.${UI}-mock[data-kind="chat"] { background: #fff; color: #1f1f1f; font: 14px/20px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
-.${UI}-mock[data-kind="chat"] .${UI}-avatar { width: 32px; height: 32px; border-radius: 50%; }
-.${UI}-mock[data-kind="chat"] .${UI}-name { font-weight: 500; font-size: 14px; }
-.${UI}-mock[data-kind="chat"] .${UI}-badge { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 4px; border: 1px solid #c4c7c5; color: #444746; align-self: center; }
-.${UI}-mock[data-kind="chat"] .${UI}-time { font-size: 12px; color: #444746; }
-.${UI}-mock[data-kind="chat"] .${UI}-card { max-width: 600px; background: #fff; border: 1px solid #c4c7c5; border-radius: 16px; overflow: hidden; }
-.${UI}-mock[data-kind="chat"] .${UI}-card-header { padding: 16px; display: grid; gap: 2px; }
-.${UI}-mock[data-kind="chat"] .${UI}-card-title { font-size: 16px; line-height: 24px; font-weight: 500; }
-.${UI}-mock[data-kind="chat"] .${UI}-card-subtitle { font-size: 14px; color: #444746; }
-.${UI}-mock[data-kind="chat"] .${UI}-section { border-top: 1px solid #e1e3e1; padding: 12px 16px; display: grid; gap: 12px; }
-.${UI}-mock[data-kind="chat"] .${UI}-section-title { font-size: 14px; font-weight: 500; color: #1f1f1f; }
-.${UI}-mock[data-kind="chat"] .${UI}-label { font-size: 12px; line-height: 16px; color: #444746; }
-.${UI}-mock[data-kind="chat"] .${UI}-cols { gap: 16px; }
-.${UI}-mock[data-kind="chat"] .${UI}-grid { display: grid; gap: 0; font-size: 13px; border: 1px solid #c4c7c5; border-radius: 4px; overflow: hidden; }
-.${UI}-mock[data-kind="chat"] .${UI}-grid > div { padding: 4px 6px; border-bottom: 1px solid #e1e3e1; }
-.${UI}-mock[data-kind="chat"] .${UI}-grid > div.${UI}-head { font-weight: 500; background: #f0f4f9; }
-.${UI}-mock[data-kind="chat"] .${UI}-divider { border: 0; border-top: 1px solid #e1e3e1; margin: 0; width: 100%; }
-.${UI}-mock[data-kind="chat"] .${UI}-button { display: inline-flex; align-items: center; height: 40px; padding: 0 24px; border: 0; border-radius: 20px; background: #0b57d0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
-.${UI}-mock[data-kind="chat"] .${UI}-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px 6px 0; border: 0; background: none; color: #0b57d0; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.${UI}-mock[data-kind="chat"] .${UI}-more::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
-.${UI}-mock[data-kind="chat"] .${UI}-more[aria-expanded="true"]::after { transform: rotate(-135deg) translate(-2px, -2px); }
-.${UI}-mock[data-kind="chat"] a { color: #0b57d0; }
+.${UI}-mock[data-kind="google_chat"] { background: #fff; color: #1f1f1f; font: 14px/20px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-avatar { width: 32px; height: 32px; border-radius: 50%; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-name { font-weight: 500; font-size: 14px; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-badge { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 4px; border: 1px solid #c4c7c5; color: #444746; align-self: center; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-time { font-size: 12px; color: #444746; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-card { max-width: 600px; background: #fff; border: 1px solid #c4c7c5; border-radius: 16px; overflow: hidden; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-card-header { padding: 16px; display: grid; gap: 2px; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-card-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-card-subtitle { font-size: 14px; color: #444746; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-section { border-top: 1px solid #e1e3e1; padding: 12px 16px; display: grid; gap: 12px; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-section-title { font-size: 14px; font-weight: 500; color: #1f1f1f; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-label { font-size: 12px; line-height: 16px; color: #444746; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-cols { gap: 16px; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-grid { display: grid; gap: 0; font-size: 13px; border: 1px solid #c4c7c5; border-radius: 4px; overflow: hidden; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-grid > div { padding: 4px 6px; border-bottom: 1px solid #e1e3e1; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-grid > div.${UI}-head { font-weight: 500; background: #f0f4f9; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-divider { border: 0; border-top: 1px solid #e1e3e1; margin: 0; width: 100%; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-button { display: inline-flex; align-items: center; height: 40px; padding: 0 24px; border: 0; border-radius: 20px; background: #0b57d0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-more { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px 6px 0; border: 0; background: none; color: #0b57d0; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.${UI}-mock[data-kind="google_chat"] .${UI}-more::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.${UI}-mock[data-kind="google_chat"] .${UI}-more[aria-expanded="true"]::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.${UI}-mock[data-kind="google_chat"] a { color: #0b57d0; }
 
 @media (max-width: 480px) {
   .${UI}-mock { padding: 12px 8px; border-radius: 0; border-left: 0; border-right: 0; }
@@ -467,7 +467,7 @@ function messageChrome(doc, kind, card, lang) {
   const time = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(new Date());
   const meta = el(doc, 'div', { class: `${UI}-meta` },
     el(doc, 'span', { class: `${UI}-name`, text: msg('output.bot_name', {}, lang) }),
-    kind === 'slack' ? el(doc, 'span', { class: `${UI}-badge`, text: 'APP' }) : kind === 'chat' ? el(doc, 'span', { class: `${UI}-badge`, text: 'App' }) : null,
+    kind === 'slack' ? el(doc, 'span', { class: `${UI}-badge`, text: 'APP' }) : kind === 'google_chat' ? el(doc, 'span', { class: `${UI}-badge`, text: 'App' }) : null,
     el(doc, 'span', { class: `${UI}-time`, text: time }));
   return el(doc, 'figure', { class: `${UI}-mock`, 'data-kind': kind, 'aria-label': msg('output.approximate', { channel: CHANNELS[kind] }, lang), style: 'margin:0' },
     el(doc, 'div', { class: `${UI}-msg` }, avatar(doc), el(doc, 'div', {}, meta, card)));
@@ -660,7 +660,7 @@ function chatText(doc, html) {
 
 function chatMock(doc, message, lang = 'en') {
   const card = message.cardsV2[0].card;
-  const box = el(doc, 'div', { class: `${UI}-card`, 'data-kind': 'chat' });
+  const box = el(doc, 'div', { class: `${UI}-card`, 'data-kind': 'google_chat' });
   box.append(el(doc, 'div', { class: `${UI}-card-header` },
     el(doc, 'div', { class: `${UI}-card-title`, text: card.header.title }),
     card.header.subtitle ? el(doc, 'div', { class: `${UI}-card-subtitle`, text: card.header.subtitle }) : null));
@@ -730,7 +730,7 @@ export function cardJson(kind, data) {
 
 // What the Code view of a card shows, in two forms: what the official tool takes (cardJson: the Adaptive Card, the
 // blocks, the card of cardsV2), and the whole message a webhook or an API takes (teams.message.json, slack.json,
-// chat.json). The first is shown first.
+// google_chat.json). The first is shown first.
 export function codeForms(kind, data) {
   return [
     { id: 'card', label: kind === 'slack' ? 'output.code_blocks' : 'output.code_card', note: `output.code_${kind}_card`, json: cardJson(kind, data) },
@@ -945,7 +945,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     const canSave = !embedded || typeof dashboard()?.download === 'function';
     const saveButton = (label, action) => (canSave ? button(label, action) : null);
     if (report.ok && data) {
-      if (['teams', 'slack', 'chat'].includes(output.kind)) {
+      if (['teams', 'slack', 'google_chat'].includes(output.kind)) {
         // Preview | Code at the top, the card under it; the JSON in Code (to copy: no file to download)
         const card = output.kind === 'teams' ? await teamsMock(doc, data.card, draw) : output.kind === 'slack' ? await slackMock(doc, data.payload, draw) : chatMock(doc, data.payload, lang);
         const mock = messageChrome(doc, output.kind, card, lang);
@@ -1005,7 +1005,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
       out.push(el(doc, 'p', { class: `${UI}-error`, role: 'alert', text: msg('output.not_rendered', {}, lang) }));
     }
     // What the preview is: approximate (a card drawn here), as sent (the email), or the file; for which period
-    const shows = ['teams', 'slack', 'chat'].includes(output.kind) ? 'output.approximate_short' : output.kind === 'email' ? 'output.as_sent' : 'output.preview';
+    const shows = ['teams', 'slack', 'google_chat'].includes(output.kind) ? 'output.approximate_short' : output.kind === 'email' ? 'output.as_sent' : 'output.preview';
     const selection = period ? msg('output.period_default', { period }, lang) : msg('output.default_only', {}, lang);
     out.push(el(doc, 'p', { class: `${UI}-caption`, text: [msg(shows, {}, lang), what, selection].filter(Boolean).join(' · ') }));
     if (row.childNodes.length) {

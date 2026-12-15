@@ -8,7 +8,7 @@ import { frozenState, componentRef, askedOutputs } from './plan.js';
 import { buildContent } from './content.js';
 import { renderTeams } from './teams.js';
 import { renderSlack } from './slack.js';
-import { renderChat } from './chat.js';
+import { renderGoogleChat } from './google_chat.js';
 import { renderEmail } from './email.js';
 import { toEml } from './mime.js';
 import { renderXlsx, XLSX_TYPE } from './xlsx_output.js';
@@ -105,12 +105,12 @@ export async function renderOutputs(html, answers = {}, options = {}) {
           Object.assign(out, { size: slack.size });
           results[output.name] = { kind: 'slack', card: slack.payload, payload: slack.payload, size: slack.size };
         }
-        else if (output.kind === 'chat') {
-          const chat = renderChat(content);
-          own.push({ name: 'chat.json', type: 'application/json', bytes: json(chat.payload) });
+        else if (output.kind === 'google_chat') {
+          const chat = renderGoogleChat(content);
+          own.push({ name: 'google_chat.json', type: 'application/json', bytes: json(chat.payload) });
           messages.push(...chat.problems.map((problem) => message(output, problem)));
-          Object.assign(out, { size: chat.size, limit: LIMITS.chatBytes });
-          results[output.name] = { kind: 'chat', card: chat.payload, payload: chat.payload, size: chat.size };
+          Object.assign(out, { size: chat.size, limit: LIMITS.googleChatBytes });
+          results[output.name] = { kind: 'google_chat', card: chat.payload, payload: chat.payload, size: chat.size };
         }
         else if (output.kind === 'xlsx') {
           const base = fileName(fill(output.attrs['file-name'] || '') || content.title || output.id || 'data', 'xlsx');

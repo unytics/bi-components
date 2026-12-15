@@ -348,7 +348,7 @@ function outputProperties(descriptions) {
   const text = (description) => ({ type: 'string', ...(descriptions ? { description } : {}) });
   return {
     id: text('A name of the element, unique in the page: the outputs name it (include="#kpis", attach="#data").'),
-    for: text('The outputs this element is for, and no other: kinds (dashboard, email, teams, slack, chat, xlsx, png) or #ids of outputs, separated by spaces or commas.'),
+    for: text('The outputs this element is for, and no other: kinds (dashboard, email, teams, slack, google_chat, xlsx, png) or #ids of outputs, separated by spaces or commas.'),
   };
 }
 

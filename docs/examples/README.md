@@ -46,7 +46,7 @@ The same document gives a dashboard, an email, a Teams card, a Slack message, a 
 
 --8<-- "docs/examples/_cards/outputs-slack.md"
 
---8<-- "docs/examples/_cards/outputs-chat.md"
+--8<-- "docs/examples/_cards/outputs-google-chat.md"
 
 --8<-- "docs/examples/_cards/outputs-xlsx.md"
 

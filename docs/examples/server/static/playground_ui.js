@@ -302,9 +302,9 @@ function create(root, data, { api = "api", loadReference }) {
   // dashboard; POST api/run-schedules runs those that are due. "Send now" runs the same render and sends at once
   // (POST api/artifacts/{id}/send). Both need an account: the page never sees an address.
   const FREQUENCIES = { "": "Off", daily: "Every day", weekly: "Every week", monthly: "Every month" };
-  const OUTPUTS = { email: "Email", teams: "Teams", slack: "Slack", chat: "Google Chat", xlsx: "Excel", png: "PNG" };
+  const OUTPUTS = { email: "Email", teams: "Teams", slack: "Slack", google_chat: "Google Chat", xlsx: "Excel", png: "PNG" };
   // The kind of destination of each output: a card to a webhook of its channel, the files to an email destination
-  const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", chat: "chat", xlsx: "email", png: "email" };
+  const DESTINATION_KIND = { email: "email", teams: "teams", slack: "slack", google_chat: "chat", xlsx: "email", png: "email" };
   async function scheduleArtifact() {
     const artifact = chat.panel.artifact;
     if (!artifact) { chat.toast("Open a dashboard first"); return; }

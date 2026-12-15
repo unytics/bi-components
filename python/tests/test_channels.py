@@ -108,7 +108,7 @@ class WebhookTest(unittest.TestCase):
             with self.assertRaises(ChannelError, msg=f"{cls.__name__} {url}") as caught:
                 cls(url)
             self.assertNotIn("notarealtoken", str(caught.exception))
-        self.assertIsInstance(webhook("chat", CHAT), GoogleChatWebhook)
+        self.assertIsInstance(webhook("google_chat", CHAT), GoogleChatWebhook)
         with self.assertRaises(ChannelError):
             webhook("email", SLACK)
 
@@ -274,7 +274,7 @@ class GoogleChatAppTest(unittest.TestCase):
         opener = FakeOpener(self.answers)
         app = GoogleChatApp(info, "spaces/FAKE", thread_key="weekly", opener=opener)
         payload = {"text": "Sales", "cardsV2": [{"cardId": "x", "card": {}}]}
-        self.assertEqual(app.send(CardOutput(name="chat", kind="chat", card={}, payload=payload, size=0)), SendResult(True, "Sent to Google Chat"))
+        self.assertEqual(app.send(CardOutput(name="google_chat", kind="google_chat", card={}, payload=payload, size=0)), SendResult(True, "Sent to Google Chat"))
         token, message = opener.requests
         form = dict(item.split("=", 1) for item in token["body"].decode().split("&"))
         claims = jwt.decode(form["assertion"], key.public_key(), algorithms=["RS256"], audience="https://oauth2.googleapis.com/token")
@@ -418,14 +418,14 @@ class DeliveriesTest(unittest.TestCase):
         done = send_outputs(self.result(), [
             Delivery("slack", FailingChannel(SLACK, name="broken")),
             ("teams", TeamsWebhook(TEAMS, name="ops")),
-            {"output": "chat", "channel": GoogleChatWebhook(CHAT)},
+            {"output": "google_chat", "channel": GoogleChatWebhook(CHAT)},
             Delivery("slack", SlackWebhook(SLACK, name="sales", opener=slack)),
             Delivery("email", SendGridEmail(KEY, "reports@example.com", "a@example.com", name="me", opener=mail)),
         ])
         self.assertEqual([item.to_dict() for item in done], [
             {"output": "slack", "channel": "broken", "kind": "slack", "ok": False, "message": "Could not send (RuntimeError)"},
             {"output": "teams", "channel": "ops", "kind": "teams", "ok": False, "message": "The teams output was not rendered: A query failed"},
-            {"output": "chat", "channel": "Google Chat", "kind": "chat", "ok": False, "message": "This dashboard has no chat output"},
+            {"output": "google_chat", "channel": "Google Chat", "kind": "google_chat", "ok": False, "message": "This dashboard has no google_chat output"},
             {"output": "slack", "channel": "sales", "kind": "slack", "ok": True, "message": "Sent to Slack"},
             {"output": "email", "channel": "me", "kind": "email", "ok": True, "message": "Sent by email to 1 recipient"},
         ])

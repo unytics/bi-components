@@ -14,19 +14,19 @@ OUTPUT_TAGS = {
     "output-email": "email",
     "output-teams": "teams",
     "output-slack": "slack",
-    "output-chat": "chat",
+    "output-google-chat": "google_chat",
     "output-xlsx": "xlsx",
     "output-png": "png",
 }
-KINDS = ["email", "teams", "slack", "chat", "xlsx", "png"]
+KINDS = ["email", "teams", "slack", "google_chat", "xlsx", "png"]
 FILE_KINDS = ["xlsx", "png"]
-ONE_PER_DOCUMENT = ["email", "teams", "slack", "chat"]
-KIND_LABELS = {"dashboard": "Dashboard", "email": "Email", "teams": "Teams", "slack": "Slack", "chat": "Chat", "xlsx": "Excel", "png": "PNG"}
+ONE_PER_DOCUMENT = ["email", "teams", "slack", "google_chat"]
+KIND_LABELS = {"dashboard": "Dashboard", "email": "Email", "teams": "Teams", "slack": "Slack", "google_chat": "Google Chat", "xlsx": "Excel", "png": "PNG"}
 FOR_WORDS = ["dashboard", *KINDS]
 
 # Rows of each <data-table> per output, unless max-rows says otherwise (capped by the channel)
-DEFAULT_ROWS = {"email": 25, "teams": 10, "slack": 20, "chat": 10}
-CHANNEL_ROWS = {"email": 500, "teams": 50, "slack": 100, "chat": 50}
+DEFAULT_ROWS = {"email": 25, "teams": 10, "slack": 20, "google_chat": 10}
+CHANNEL_ROWS = {"email": 500, "teams": 50, "slack": 100, "google_chat": 50}
 
 LIMITS = {
     "emailHtmlWarning": 90 * 1024,
@@ -46,10 +46,10 @@ LIMITS = {
     "slackTableCharacters": 10000,
     "slackText": 3000,
     "slackFields": 10,
-    "chatBytes": 32000,
-    "chatWidgets": 100,
-    "chatGridColumns": 3,
-    "chatBars": 10,
+    "googleChatBytes": 32000,
+    "googleChatWidgets": 100,
+    "googleChatGridColumns": 3,
+    "googleChatBars": 10,
     "pngMinWidth": 300,
     "pngMaxWidth": 2000,
     "graphAttachment": 3 * 1024 * 1024,
@@ -115,7 +115,7 @@ def _bar(attrs: dict) -> dict:
             "is drawn with vertical bars in Slack (its charts have no orientation)" if _has(attrs, "horizontal") else None,
             _dropped(attrs, _DROPPED, "Slack"),
         ),
-        "chat": _TEXT_BARS,
+        "google_chat": _TEXT_BARS,
     }
 
 
@@ -130,7 +130,7 @@ def _data_table(attrs: dict) -> dict:
         "email": _simplified(flat),
         "teams": _simplified(flat),
         "slack": _simplified(flat),
-        "chat": _simplified("is written as a grid of 10 rows and 3 columns at most in Google Chat"),
+        "google_chat": _simplified("is written as a grid of 10 rows and 3 columns at most in Google Chat"),
         "xlsx": _simplified("is written without its subtotals" if _has(attrs, "subtotals") else None),
         "png": _NOT_A_CHART,
     }
@@ -142,47 +142,47 @@ def _everywhere(reason: str) -> Callable[[dict], dict]:
 
 _TABLE: dict[str, Callable[[dict], dict]] = {
     "bar-chart": _bar,
-    "line-chart": lambda attrs: {**_ALL_FILES, "teams": _simplified(_dropped(attrs, _DROPPED, "Teams")), "slack": _simplified(_dropped(attrs, _DROPPED, "Slack")), "chat": _SPARKLINE_TEXT},
+    "line-chart": lambda attrs: {**_ALL_FILES, "teams": _simplified(_dropped(attrs, _DROPPED, "Teams")), "slack": _simplified(_dropped(attrs, _DROPPED, "Slack")), "google_chat": _SPARKLINE_TEXT},
     "area-chart": lambda attrs: {
         **_ALL_FILES,
         "teams": _simplified("is drawn as a line in Teams (no filled areas)", _dropped(attrs, _DROPPED, "Teams")),
         "slack": _simplified(_dropped(attrs, _DROPPED, "Slack")),
-        "chat": _SPARKLINE_TEXT,
+        "google_chat": _SPARKLINE_TEXT,
     },
-    "pie-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": PASS, "chat": _simplified("is drawn as text bars of shares in Google Chat")},
-    "doughnut-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": _simplified("is drawn as a pie in Slack"), "chat": _simplified("is drawn as text bars of shares in Google Chat")},
-    "scatter-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "chat": _cannot("Google Chat", "a data-table")},
-    "heatmap-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "chat": _cannot("Google Chat", "a data-table")},
+    "pie-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": PASS, "google_chat": _simplified("is drawn as text bars of shares in Google Chat")},
+    "doughnut-chart": lambda attrs: {**_ALL_FILES, "teams": PASS, "slack": _simplified("is drawn as a pie in Slack"), "google_chat": _simplified("is drawn as text bars of shares in Google Chat")},
+    "scatter-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "google_chat": _cannot("Google Chat", "a data-table")},
+    "heatmap-chart": lambda attrs: {**_ALL_FILES, "teams": _cannot("Teams", "a data-table"), "slack": _cannot("Slack", "a data-table"), "google_chat": _cannot("Google Chat", "a data-table")},
     "histogram-chart": lambda attrs: {
         **_ALL_FILES,
         "teams": _simplified("is drawn as vertical bars in Teams, its bins as categories"),
         "slack": _simplified("is drawn as bars in Slack, its bins as categories (20 at most)"),
-        "chat": _TEXT_BARS,
+        "google_chat": _TEXT_BARS,
     },
     "funnel-chart": lambda attrs: {
         **_ALL_FILES,
         "teams": _simplified("is drawn as horizontal bars of its steps in Teams"),
         "slack": _simplified("is drawn as bars of its steps in Slack"),
-        "chat": _simplified("is drawn as text bars with shares in Google Chat"),
+        "google_chat": _simplified("is drawn as text bars with shares in Google Chat"),
     },
     "waterfall-chart": lambda attrs: {
         **_ALL_FILES,
         "teams": _simplified("is written as a table of its steps in Teams"),
         "slack": _simplified("is written as a table of its steps in Slack"),
-        "chat": _simplified("is written as a grid of its steps in Google Chat"),
+        "google_chat": _simplified("is written as a grid of its steps in Google Chat"),
     },
     "score-card": lambda attrs: {
         "email": _simplified(_sparkline(attrs, "the email")),
         "teams": _simplified(_sparkline(attrs, "Teams")),
         "slack": _simplified(_sparkline(attrs, "Slack")),
-        "chat": _simplified(_sparkline(attrs, "Google Chat")),
+        "google_chat": _simplified(_sparkline(attrs, "Google Chat")),
         "xlsx": PASS,
         "png": _NOT_A_CHART,
     },
-    "bi-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
+    "bi-value": lambda attrs: {"email": PASS, "teams": PASS, "slack": PASS, "google_chat": PASS, "xlsx": PASS, "png": _NOT_A_CHART},
     # Commentary: its text in every message, its values only in the file
     "bi-markdown": lambda attrs: {
-        "email": PASS, "teams": PASS, "slack": PASS, "chat": PASS,
+        "email": PASS, "teams": PASS, "slack": PASS, "google_chat": PASS,
         "xlsx": _simplified('leaves its text out of the file: its values are in "Key figures"'),
         "png": _NOT_A_CHART,
     },
@@ -191,7 +191,7 @@ _TABLE: dict[str, Callable[[dict], dict]] = {
         "email": PASS, "xlsx": PASS, "png": PASS,
         "teams": _cannot("Teams", "a bar-chart per dimension"),
         "slack": _cannot("Slack", "a bar-chart per dimension"),
-        "chat": _cannot("Google Chat", "a bar-chart per dimension"),
+        "google_chat": _cannot("Google Chat", "a bar-chart per dimension"),
     },
     "metrics-explorer": _everywhere("is an exploration of the live page: a static output cannot draw it"),
     "tables-list": _everywhere("describes the tables of the page: a static output cannot draw it"),
@@ -199,7 +199,7 @@ _TABLE: dict[str, Callable[[dict], dict]] = {
     "tab-group": lambda attrs: {
         "email": _simplified("is drawn as stacked sections in the email"),
         "slack": _simplified("is drawn as stacked sections in Slack"),
-        "teams": PASS, "chat": PASS, "xlsx": PASS, "png": PASS,
+        "teams": PASS, "google_chat": PASS, "xlsx": PASS, "png": PASS,
     },
 }
 

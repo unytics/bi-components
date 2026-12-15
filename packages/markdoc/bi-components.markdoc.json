@@ -2125,7 +2125,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [
@@ -2189,7 +2189,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [
@@ -2232,7 +2232,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [
@@ -2257,8 +2257,8 @@
         }
       }
     },
-    "output-chat": {
-      "render": "output-chat",
+    "output-google-chat": {
+      "render": "output-google-chat",
       "selfClosing": true,
       "description": "A Google Chat card: key figures, charts as text bars, tables as grids.",
       "attributes": {
@@ -2282,7 +2282,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [
@@ -2325,7 +2325,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [
@@ -2375,7 +2375,7 @@
         },
         "max-rows": {
           "type": "Number",
-          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default)."
+          "description": "The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default)."
         },
         "lang": {
           "type": [

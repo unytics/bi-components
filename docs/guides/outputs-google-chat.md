@@ -1,6 +1,6 @@
 # Google Chat: post an output in a space
 
-`<output-chat>` writes `chat.json`: `{ text, cardsV2 }`, the body a webhook of a Google Chat space takes. Google Chat draws no chart, and a card from a webhook shows no image of yours: the key figures are `decoratedText`, a bar chart becomes text bars (`▇▇▇▇▇▇ €19,114`, ten at most), a line a short text of its trend, a table a grid of 10 rows and 3 columns, a tab group collapsible sections.
+`<output-google-chat>` writes `google_chat.json`: `{ text, cardsV2 }`, the body a webhook of a Google Chat space takes. Google Chat draws no chart, and a card from a webhook shows no image of yours: the key figures are `decoratedText`, a bar chart becomes text bars (`▇▇▇▇▇▇ €19,114`, ten at most), a line a short text of its trend, a table a grid of 10 rows and 3 columns, a tab group collapsible sections.
 
 ## Two ways to deliver it
 
@@ -24,8 +24,8 @@ import os
 from bi_components.channels import GoogleChatWebhook
 from bi_components.outputs import render_with_engine
 
-result = render_with_engine(html, engine, "chat", rights=rights_of_the_space)
-print(GoogleChatWebhook(os.environ["CHAT_WEBHOOK_URL"]).send(result.chat))   # SendResult(ok=True, message='Sent to Google Chat')
+result = render_with_engine(html, engine, "google_chat", rights=rights_of_the_space)
+print(GoogleChatWebhook(os.environ["CHAT_WEBHOOK_URL"]).send(result.google_chat))   # SendResult(ok=True, message='Sent to Google Chat')
 ```
 
 ## A Chat app
@@ -45,7 +45,7 @@ import json, os
 from bi_components.channels import GoogleChatApp
 
 app = GoogleChatApp(json.loads(os.environ["CHAT_SERVICE_ACCOUNT"]), "spaces/AAAA…", thread_key="weekly-sales", name="sales")
-print(app.send(result.chat))   # a token for the scope chat.bot, then spaces.messages.create
+print(app.send(result.google_chat))   # a token for the scope chat.bot, then spaces.messages.create
 ```
 
 `thread_key` posts each week in the same thread. With google-auth or workload identity, give `token=` a function that returns an access token instead of the key.
@@ -66,8 +66,8 @@ Send once by hand from your server, then schedule it. The message of `SendResult
 - 32,000 bytes and 100 widgets at most: the render refuses a larger card.
 - Texts of the data are escaped for the HTML subset of Google Chat; a link is a button when it is an `https` address.
 
-Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `chat.json`). Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
+Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builder): the Google Chat tab of a page draws an approximate preview of the message; its **Code** view copies the `card` of `cardsV2`, what the Builder takes (or, under **Message**, `google_chat.json`). Paste the card there for the exact rendering. The [reference](../reference/outputs.md#limits) lists every limit.
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`render_with_engine`](../reference/python.md) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.
+BI Components renders and never sends: your server renders with [`render_with_engine`](../reference/python.md) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.

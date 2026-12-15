@@ -166,10 +166,10 @@ ${outputs}`;
   assert.equal(refused.score, 0.5);
   assert.deepEqual(scoreOutputs({}, '<h1>x</h1>'), { score: 1, expected: [] });
   // In the result of a case: one mean over the expected queries and outputs
-  const testCase = { id: 'en-99', question: 'q', expect: { queries: [{ measures: ['revenue'] }], outputs: [{ kind: 'chat' }] } };
+  const testCase = { id: 'en-99', question: 'q', expect: { queries: [{ measures: ['revenue'] }], outputs: [{ kind: 'google_chat' }] } };
   const row = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: '', answer: '', validation: { errors: [], warnings: [] }, queries: [{ metrics: ['revenue'] }] });
   assert.equal(row.correctness, 0.5);
-  assert.deepEqual(row.expected[1], { label: 'output chat', score: 0, missed: ['declared', 'accepted'] });
+  assert.deepEqual(row.expected[1], { label: 'output google_chat', score: 0, missed: ['declared', 'accepted'] });
 });
 
 test('the expected commentary of a case: a valid <bi-markdown>, its values, no figure typed by hand', () => {

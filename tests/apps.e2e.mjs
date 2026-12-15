@@ -250,7 +250,7 @@ if (API_URL && !SITE) {
     const me = { email: 'ana@example.com', admin: false, destinations: [{ id: 'email', name: 'My email', kind: 'email', channel: 'Email', address: 'ana@example.com' }, { id: 'd1', name: 'Sales', kind: 'slack', channel: 'Slack', address: 'hooks.slack.com/…oken' }] };
     await page.route('**/api/me', (route) => { tokens.push(route.request().headers().authorization); return route.fulfill({ json: me }); });
     await page.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
-    await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'chat'], destinations: [
+    await page.route('**/api/artifacts/*/schedule', (route) => route.fulfill({ json: { schedule: null, outputs: ['email', 'teams', 'slack', 'google_chat'], destinations: [
       { id: 'email', name: 'My email', kind: 'email', off: 'Email is off on this server' }, { id: 'd1', name: 'Sales', kind: 'slack' }] } }));
     const posted = [];
     await page.route('**/api/artifacts/*/send', (route) => {
@@ -268,7 +268,7 @@ if (API_URL && !SITE) {
     await dialog.waitFor({ timeout: 10000 });
     assert.match(await dialog.locator('h2').textContent(), /^Schedule “/);
     const rows = dialog.locator('.pg-delivery');
-    assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'chat']);
+    assert.deepEqual(await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.output)), ['email', 'teams', 'slack', 'google_chat']);
     assert.equal(await rows.nth(0).locator('select').isDisabled(), true);  // My email, off on this server
     assert.match(await rows.nth(0).textContent(), /Email is off on this server/);
     assert.match(await rows.nth(1).textContent(), /add a webhook in My destinations/);

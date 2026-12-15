@@ -540,7 +540,7 @@ OUTPUTS_COMPLETE = """\
 <output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #detail" attach="#data, #chart"></output-email>
 <output-teams title="Monthly sales" include="#kpis, #countries"></output-teams>
 <output-slack title="Monthly sales" include="#kpis, #countries"></output-slack>
-<output-chat title="Monthly sales" include="#kpis, #countries"></output-chat>
+<output-google-chat title="Monthly sales" include="#kpis, #countries"></output-google-chat>
 """
 
 OUTPUTS_EMAIL = """\
@@ -600,7 +600,7 @@ OUTPUTS_SLACK = """\
 <output-slack title="Monthly sales" include="#kpis, #charts, #countries"></output-slack>
 """
 
-OUTPUTS_CHAT = """\
+OUTPUTS_GOOGLE_CHAT = """\
 <period-filter default="last_month"></period-filter>
 <bi-row id="kpis">
   <score-card title="Revenue" measure="revenue" compare="previous"></score-card>
@@ -618,7 +618,7 @@ OUTPUTS_CHAT = """\
   </section>
 </tab-group>
 
-<output-chat title="Monthly sales" include="#kpis, #detail"></output-chat>
+<output-google-chat title="Monthly sales" include="#kpis, #detail"></output-google-chat>
 """
 
 OUTPUTS_XLSX = """\
@@ -677,7 +677,7 @@ Revenue reached **<bi-value measure="revenue" compare="previous" compare-label="
 <output-email title="Monthly sales" subject="Monthly sales · {period}" include="#kpis, #comment, #charts"></output-email>
 <output-teams title="Monthly sales" include="#kpis, #comment, #channels"></output-teams>
 <output-slack title="Monthly sales" include="#kpis, #comment, #channels"></output-slack>
-<output-chat title="Monthly sales" include="#kpis, #comment, #channels"></output-chat>
+<output-google-chat title="Monthly sales" include="#kpis, #comment, #channels"></output-google-chat>
 """
 
 CONVERSATIONS = [
@@ -901,13 +901,13 @@ CONVERSATIONS = [
         ],
     },
     {
-        "id": "outputs-chat",
+        "id": "outputs-google-chat",
         "title": "Monthly sales in Google Chat",
         "messages": [
             user("A Google Chat card with last month's key figures, the countries and the channels."),
             assistant(
-                step("", REFERENCE, call("save_artifact", title="Monthly sales in Google Chat", html=OUTPUTS_CHAT)),
-                step("The Chat tab shows the card: Google Chat draws no chart, so the bars are written as text, and each section can be folded."),
+                step("", REFERENCE, call("save_artifact", title="Monthly sales in Google Chat", html=OUTPUTS_GOOGLE_CHAT)),
+                step("The Google Chat tab shows the card: Google Chat draws no chart, so the bars are written as text, and each section can be folded."),
             ),
         ],
     },

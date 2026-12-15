@@ -42,7 +42,7 @@ Write the dashboard once, then one output tag per channel. Your server renders t
 <output-email subject="Monthly sales · {period}" include="#revenue, #countries" attach="#data"></output-email>
 <output-teams include="#revenue, #countries"></output-teams>
 <output-slack include="#revenue, #countries"></output-slack>
-<output-chat include="#revenue, #countries"></output-chat>
+<output-google-chat include="#revenue, #countries"></output-google-chat>
 ```
 
 - **Native in each channel**: charts in Teams and Slack, images in the email, every row in Excel.
@@ -55,7 +55,7 @@ Write the dashboard once, then one output tag per channel. Your server renders t
 <a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-email" title="Open the Email tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-email.jpg#only-light" alt="The email: key figures and a chart image" loading="lazy"><img src="assets/examples/outputs-email-dark.jpg#only-dark" alt="The email: key figures and a chart image" loading="lazy"></span><span>Email</span></a>
 <a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-teams" title="Open the Teams tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-teams.jpg#only-light" alt="The Teams card: three key figures and revenue by country" loading="lazy"><img src="assets/examples/outputs-teams-dark.jpg#only-dark" alt="The Teams card: three key figures and revenue by country" loading="lazy"></span><span>Teams</span></a>
 <a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-slack" title="Open the Slack tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-slack.jpg#only-light" alt="The Slack message: key figures and a chart" loading="lazy"><img src="assets/examples/outputs-slack-dark.jpg#only-dark" alt="The Slack message: key figures and a chart" loading="lazy"></span><span>Slack</span></a>
-<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-chat" title="Open the Google Chat tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-chat.jpg#only-light" alt="The Google Chat card: key figures and text bars" loading="lazy"><img src="assets/examples/outputs-chat-dark.jpg#only-dark" alt="The Google Chat card: key figures and text bars" loading="lazy"></span><span>Google Chat</span></a>
+<a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat" title="Open the Google Chat tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-google-chat.jpg#only-light" alt="The Google Chat card: key figures and text bars" loading="lazy"><img src="assets/examples/outputs-google-chat-dark.jpg#only-dark" alt="The Google Chat card: key figures and text bars" loading="lazy"></span><span>Google Chat</span></a>
 <a class="outputs-demo__shot" href="https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx" title="Open the Excel tab, live"><span class="outputs-demo__frame"><img src="assets/examples/outputs-xlsx.jpg#only-light" alt="The Excel file, drawn as a spreadsheet" loading="lazy"><img src="assets/examples/outputs-xlsx-dark.jpg#only-dark" alt="The Excel file, drawn as a spreadsheet" loading="lazy"></span><span>Excel</span></a>
 </div>
 </div>

@@ -37,7 +37,7 @@ nav:
       - Email · 2 · B: examples/code/outputs-email.md
       - Teams · 2 · B: examples/code/outputs-teams.md
       - Slack · 2 · B: examples/code/outputs-slack.md
-      - Google Chat · 2 · B: examples/code/outputs-chat.md
+      - Google Chat · 2 · B: examples/code/outputs-google-chat.md
       - Excel · 2 · B: examples/code/outputs-xlsx.md
       - PNG · 2 · B: examples/code/outputs-png.md
     - A complete app:
@@ -183,7 +183,8 @@ plugins:
         examples/outputs/email/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-email
         examples/outputs/teams/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-teams
         examples/outputs/slack/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-slack
-        examples/outputs/chat/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-chat
+        examples/outputs/chat/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat
+        examples/code/outputs-chat.md: examples/code/outputs-google-chat.md
         examples/outputs/xlsx/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx
         examples/outputs/png/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-png
         # Merged guides of the engine: their page leads to the section that holds them

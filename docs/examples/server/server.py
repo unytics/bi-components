@@ -138,7 +138,7 @@ class Batch(BaseModel):
 
 
 class Delivery(BaseModel):
-    """One output of a dashboard (email, teams, slack, chat, xlsx, png) and where it goes: the id of a destination of
+    """One output of a dashboard (email, teams, slack, google_chat, xlsx, png) and where it goes: the id of a destination of
     the signed-in user (« email »: their own address)."""
     output: str
     destination: str | None = None

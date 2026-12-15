@@ -34,8 +34,8 @@ from bi_components.channels import SendGridEmail
 
 # The outputs of a dashboard (the output tags), by their name, and the kind of destination each goes to: a card to a
 # webhook of its channel, the email, the Excel file and the PNG images to an email
-OUTPUTS = {"email": "Email", "teams": "Teams", "slack": "Slack", "chat": "Google Chat", "xlsx": "Excel", "png": "PNG"}
-DESTINATION_KIND = {"teams": "teams", "slack": "slack", "chat": "chat", "email": "email", "xlsx": "email", "png": "email"}
+OUTPUTS = {"email": "Email", "teams": "Teams", "slack": "Slack", "google_chat": "Google Chat", "xlsx": "Excel", "png": "PNG"}
+DESTINATION_KIND = {"teams": "teams", "slack": "slack", "google_chat": "google_chat", "email": "email", "xlsx": "email", "png": "email"}
 FREQUENCIES = {"daily": 1, "weekly": 7, "monthly": 30}   # days between two runs
 MY_EMAIL = "email"   # the id of the user's own address among their destinations
 
@@ -46,7 +46,7 @@ class SendError(ValueError):
 
 @dataclass(frozen=True)
 class Destination:
-    """A destination of a user: its id, the name they gave it, its kind (slack, teams, chat, email), and how to make
+    """A destination of a user: its id, the name they gave it, its kind (slack, teams, google_chat, email), and how to make
     its channel (`channel()`, the address decrypted for this send only), or why it is off."""
     id: str
     name: str
@@ -119,7 +119,7 @@ class RateLimit:
 
 def outputs_of(html: str) -> list[str]:
     """The outputs a dashboard declares (its output tags), in the order of OUTPUTS, once each."""
-    found = set(re.findall(r"<output-(email|teams|slack|chat|xlsx|png)\b", re.sub(r"<!--.*?-->", "", html or "", flags=re.S)))
+    found = {tag.replace("-", "_") for tag in re.findall(r"<output-(email|teams|slack|google-chat|xlsx|png)\b", re.sub(r"<!--.*?-->", "", html or "", flags=re.S))}
     return [output for output in OUTPUTS if output in found]
 
 
@@ -175,7 +175,7 @@ def is_due(schedule: dict, now: datetime.datetime) -> bool:
 
 def rendered_output(result: Any, output: str) -> Any:
     """One output of a RenderResult of the package, by its kind: None when the dashboard does not declare it."""
-    if output in ("email", "teams", "slack", "chat"):
+    if output in ("email", "teams", "slack", "google_chat"):
         return getattr(result, output, None)
     files = {"xlsx": "XlsxOutput", "png": "PngOutput"}[output]
     return next((one for one in getattr(result, "outputs", {}).values() if type(one).__name__ == files), None)

@@ -156,7 +156,7 @@ const filterLabel = { type: 'text', description: 'The text before the control. l
 const include = { type: 'text', description: 'What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page.' };
 const outputTitle = { type: 'text', description: 'The heading of the card or mail, the name of the file: the first <h1> by default.' };
 const outputLink = { type: 'url', description: 'The https address of "Open the dashboard". No button without it (the render may give it).' };
-const maxRows = { type: 'integer', description: 'The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default).' };
+const maxRows = { type: 'integer', description: 'The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default).' };
 const outputLang = { type: 'text', description: 'The language of its texts and formats (en, fr): the lang of the page by default.' };
 const timezone = { type: 'text', description: 'The IANA time zone of today, of the period and of "Data at" (UTC by default).' };
 const fileName = { type: 'text', description: 'The name of the file, without extension: the title by default.' };
@@ -522,10 +522,10 @@ export const MANIFEST = {
       example: '<output-slack include="#kpis, #countries"></output-slack>',
       attributes: { ...OUTPUT, text: { type: 'text', description: 'The notification text: the title and the first key figure by default.' } },
     },
-    'output-chat': {
+    'output-google-chat': {
       kind: 'output',
       summary: 'A Google Chat card: key figures, charts as text bars, tables as grids.',
-      example: '<output-chat include="#kpis, #countries"></output-chat>',
+      example: '<output-google-chat include="#kpis, #countries"></output-google-chat>',
       attributes: { ...OUTPUT },
     },
     'output-xlsx': {
@@ -556,7 +556,7 @@ const KINDS = [
 ];
 
 // The words of the Outputs group, before its tags
-const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.';
+const OUTPUTS_INTRO = 'One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. They draw nothing in the dashboard. Filters are frozen at their default. for="xlsx" (or dashboard, email, teams, slack, google_chat, png, an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are replaced: never write a figure there.';
 
 const shown = (item) => !item.internal;
 

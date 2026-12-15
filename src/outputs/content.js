@@ -1,5 +1,5 @@
 // What an output shows, whatever its channel: the selection of the output, its components read from their answers,
-// as a list of blocks. Each translator (teams.js, slack.js, chat.js, email.js, xlsx_output.js, png.js) writes these
+// as a list of blocks. Each translator (teams.js, slack.js, google_chat.js, email.js, xlsx_output.js, png.js) writes these
 // blocks in its own channel. Pure module, browser and Node.
 //
 // A block: heading { level, text } · paragraph { parts } · list { ordered, start, items, sub } · quote { blocks } ·

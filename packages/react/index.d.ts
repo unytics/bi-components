@@ -51,7 +51,7 @@ export declare const TableColumns: Tag<A.TableColumnsAttributes>;
 export declare const OutputEmail: Tag<A.OutputEmailAttributes>;
 export declare const OutputTeams: Tag<A.OutputTeamsAttributes>;
 export declare const OutputSlack: Tag<A.OutputSlackAttributes>;
-export declare const OutputChat: Tag<A.OutputChatAttributes>;
+export declare const OutputGoogleChat: Tag<A.OutputGoogleChatAttributes>;
 export declare const OutputXlsx: Tag<A.OutputXlsxAttributes>;
 export declare const OutputPng: Tag<A.OutputPngAttributes>;
 

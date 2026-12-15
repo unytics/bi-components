@@ -106,13 +106,13 @@ class RenderTest(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertEqual([one.name for one in result.files], [
             "weekly-sales.xlsx", "countries.png", "countries.alt.txt", "email.eml", "email.html", "email/chart-1.png", "email/chart-2.png",
-            "teams.json", "teams.message.json", "slack.json", "chat.json", "report.json",
+            "teams.json", "teams.message.json", "slack.json", "google_chat.json", "report.json",
         ])
         self.assertEqual(json.loads(result.file("report.json").data), result.report)
         self.assertEqual(result.teams.payload["attachments"][0]["content"], result.teams.card)
         self.assertEqual(result.teams.card["version"], "1.5")
         self.assertIn("blocks", result.slack.payload)
-        self.assertIn("cardsV2", result.chat.payload)
+        self.assertIn("cardsV2", result.google_chat.payload)
         self.assertEqual(json.loads(result.file("slack.json").data), result.slack.payload)
         self.assertTrue(result.file("countries.png").data.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(result.outputs["chart"].images[0].filename, "countries.png")
@@ -240,9 +240,9 @@ class RenderTest(unittest.TestCase):
             page.write_text(WEEKLY, encoding="utf-8")
             command = [sys.executable, "-m", "bi_components", "render"]
             env = {**os.environ, "PYTHONPATH": str(HERE.parent / "src")}
-            done = subprocess.run([*command, str(page), "--answers", str(answers), "--output", "chat", "--out", folder], env=env, capture_output=True, check=False)
+            done = subprocess.run([*command, str(page), "--answers", str(answers), "--output", "google_chat", "--out", folder], env=env, capture_output=True, check=False)
             self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertIn("cardsV2", (Path(folder) / "chat.json").read_text(encoding="utf-8"))
+            self.assertIn("cardsV2", (Path(folder) / "google_chat.json").read_text(encoding="utf-8"))
             wrong = subprocess.run([*command, "plan", str(page), "--nope"], env=env, capture_output=True, check=False)
             self.assertEqual(wrong.returncode, 2)
 

@@ -15,14 +15,14 @@ export const USAGE = `Usage: bi-components render plan <file.html | -> [--today 
        bi-components render <file.html | -> --answers answers.json [options]
        bi-components render --stdin
 
-Renders the outputs a document declares (<output-email>, <output-teams>, <output-slack>, <output-chat>,
+Renders the outputs a document declares (<output-email>, <output-teams>, <output-slack>, <output-google-chat>,
 <output-xlsx>, <output-png>) from the answers of its queries. It sends nothing: the host delivers.
 
 1. "plan" prints the queries of the outputs, with the filters frozen at their defaults, as JSON.
 2. The host runs plan.queries with its own engine and credentials, and writes the answers file
    ({ "version": 1, "computed_at", "as_of", "answers": { key: { "rows", "meta" } }, "errors": { key: { "message" } } }).
 3. Without "plan", the outputs are written: email.eml, email.html, teams.json, teams.message.json, slack.json,
-   chat.json, <file-name>.xlsx, <file-name>.png, report.json.
+   google_chat.json, <file-name>.xlsx, <file-name>.png, report.json.
 
 Options:
   --today YYYY-MM-DD     The day the periods are computed from (plan: today in --timezone; render: as_of of the answers)

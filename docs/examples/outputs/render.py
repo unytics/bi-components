@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
 RECORDED = HERE.parent / "server" / "data"   # the recorded conversations of the playground and their artifacts
 
-EXAMPLES = ("complete", "commentary", "email", "teams", "slack", "chat", "xlsx", "png")
+EXAMPLES = ("complete", "commentary", "email", "teams", "slack", "google-chat", "xlsx", "png")
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("example", choices=EXAMPLES, help="the conversation outputs-<example> of the playground")

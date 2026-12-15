@@ -17,7 +17,7 @@ export const TAGS = [
   'tab-group', 'bi-row', 'bi-dashboard', 'bi-markdown',
   'source-table', 'source-view', 'source-api', 'source-cube', 'source-supabase',
   'bar-chart-grid', 'metrics-explorer', 'tables-list', 'table-columns',
-  'output-email', 'output-teams', 'output-slack', 'output-chat', 'output-xlsx', 'output-png',
+  'output-email', 'output-teams', 'output-slack', 'output-google-chat', 'output-xlsx', 'output-png',
 ];
 
 // 'bar-chart' -> 'BarChart'

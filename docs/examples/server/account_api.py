@@ -41,7 +41,7 @@ def sample_card(kind: str) -> CardOutput:
             "$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4",
             "body": [{"type": "TextBlock", "text": "BI Components playground", "weight": "Bolder", "size": "Medium"},
                      {"type": "TextBlock", "text": text, "wrap": True}]}}]},
-        "chat": {"text": text, "cardsV2": [{"cardId": "test", "card": {"header": {"title": "BI Components playground"},
+        "google_chat": {"text": text, "cardsV2": [{"cardId": "test", "card": {"header": {"title": "BI Components playground"},
                                                                          "sections": [{"widgets": [{"textParagraph": {"text": text}}]}]}}]},
     }
     return CardOutput(name=kind, kind=kind, card={}, payload=payloads[kind], size=0)

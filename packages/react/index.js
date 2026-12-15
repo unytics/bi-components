@@ -118,7 +118,7 @@ export const {
   TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
   BarChartGrid, MetricsExplorer, TablesList, TableColumns,
-  OutputEmail, OutputTeams, OutputSlack, OutputChat, OutputXlsx, OutputPng,
+  OutputEmail, OutputTeams, OutputSlack, OutputGoogleChat, OutputXlsx, OutputPng,
 } = COMPONENTS;
 export { SourceApi, SourceCube, SourceSupabase, SourceTable };
 

@@ -87,7 +87,7 @@ export const EXAMPLES = {
   'outputs-email': outputTab('outputs-email', 'Email'),
   'outputs-teams': outputTab('outputs-teams', 'Teams'),
   'outputs-slack': outputTab('outputs-slack', 'Slack'),
-  'outputs-chat': outputTab('outputs-chat', 'Chat'),
+  'outputs-google-chat': outputTab('outputs-google-chat', 'Google Chat'),
   'outputs-xlsx': outputTab('outputs-xlsx', 'Excel'),
   'outputs-png': outputTab('outputs-png', 'PNG'),
   'outputs-dashboard': outputTab('outputs-complete', 'Dashboard'),   // the home page: the Dashboard tab of every output

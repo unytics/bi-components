@@ -20,7 +20,7 @@ from ._tree import JS_SPACE, Node, elements
 PLACEHOLDERS = ["period", "as_of", "title"]
 _TEMPLATE_ATTRIBUTES = ["subject", "title", "text", "file-name", "preheader"]
 _PLACES = {"#root", "html", "body", "bi-dashboard"}
-_CHANNEL = {"email": "the email", "teams": "Teams", "slack": "Slack", "chat": "Google Chat", "xlsx": "the Excel file", "png": "the PNG files"}
+_CHANNEL = {"email": "the email", "teams": "Teams", "slack": "Slack", "google_chat": "Google Chat", "xlsx": "the Excel file", "png": "the PNG files"}
 # A figure written in a subject or a title: digits with a unit or a currency ("1.2 M€", "4 %", "$5k")
 _LITERAL_FIGURE = re.compile(f"(?:[\u20ac$\u00a3][{JS_SPACE}]?[0-9])|(?:[0-9][0-9.,\u00a0 ]*[{JS_SPACE}]?(?:%|\u20ac|\\$|\u00a3|k\u20ac|M\u20ac|\\bk\\b|\\bM\\b))", re.ASCII)
 

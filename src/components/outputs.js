@@ -1,4 +1,4 @@
-// The output tags: <output-email>, <output-teams>, <output-slack>, <output-chat>, <output-xlsx>, <output-png>. In the
+// The output tags: <output-email>, <output-teams>, <output-slack>, <output-google-chat>, <output-xlsx>, <output-png>. In the
 // dashboard they draw nothing and query nothing: they say what a render (bi-components render, the Python package)
 // writes for each channel, from the same page (src/outputs/).
 //
@@ -10,7 +10,7 @@
 // playground): the messages come first, the first tab opens (src/outputs/ui.js).
 import { loadLibrary } from './libraries.js';
 
-const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-chat', 'output-xlsx', 'output-png'];
+const TAGS = ['output-email', 'output-teams', 'output-slack', 'output-google-chat', 'output-xlsx', 'output-png'];
 
 let scheduled = false;
 let mounted = null;
@@ -112,6 +112,6 @@ const define = (name, define_) => customElements.get(name) || define_();
 define('output-email', () => customElements.define('output-email', class extends OutputTag {}));
 define('output-teams', () => customElements.define('output-teams', class extends OutputTag {}));
 define('output-slack', () => customElements.define('output-slack', class extends OutputTag {}));
-define('output-chat', () => customElements.define('output-chat', class extends OutputTag {}));
+define('output-google-chat', () => customElements.define('output-google-chat', class extends OutputTag {}));
 define('output-xlsx', () => customElements.define('output-xlsx', class extends OutputTag {}));
 define('output-png', () => customElements.define('output-png', class extends OutputTag {}));

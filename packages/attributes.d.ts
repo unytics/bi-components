@@ -696,7 +696,7 @@ export interface OutputEmailAttributes {
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -718,7 +718,7 @@ export interface OutputTeamsAttributes {
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -734,7 +734,7 @@ export interface OutputSlackAttributes {
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -744,15 +744,15 @@ export interface OutputSlackAttributes {
   text?: string;
 }
 
-/** <output-chat>: A Google Chat card: key figures, charts as text bars, tables as grids. */
-export interface OutputChatAttributes {
+/** <output-google-chat>: A Google Chat card: key figures, charts as text bars, tables as grids. */
+export interface OutputGoogleChatAttributes {
   /** What the output takes: selectors separated by commas (a tag, #id, .class, [attr], and descendants: "#detail bar-chart"), in the order of the page. Without it, the whole page. */
   include?: string;
   /** The heading of the card or mail, the name of the file: the first <h1> by default. */
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -768,7 +768,7 @@ export interface OutputXlsxAttributes {
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -786,7 +786,7 @@ export interface OutputPngAttributes {
   title?: string;
   /** The https address of "Open the dashboard". No button without it (the render may give it). */
   link?: string;
-  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Chat 10 by default). */
+  /** The rows of each <data-table> (email 25, Teams 10, Slack 20, Google Chat 10 by default). */
   maxRows?: number | string;
   /** The language of its texts and formats (en, fr): the lang of the page by default. */
   lang?: string;
@@ -833,7 +833,7 @@ export interface TagAttributes {
   'output-email': OutputEmailAttributes;
   'output-teams': OutputTeamsAttributes;
   'output-slack': OutputSlackAttributes;
-  'output-chat': OutputChatAttributes;
+  'output-google-chat': OutputGoogleChatAttributes;
   'output-xlsx': OutputXlsxAttributes;
   'output-png': OutputPngAttributes;
 }

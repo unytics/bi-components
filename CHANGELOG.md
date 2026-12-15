@@ -4,6 +4,11 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: `<output-chat>` is now `<output-google-chat>`
+
+- **Breaking:** the Google Chat output is named after its channel, so that it is never mistaken for the chat kit. The tag `<output-chat>` becomes `<output-google-chat>`, with no alias: a page that still writes `<output-chat>` gets the warning of an unknown tag and renders no Google Chat card. Its kind, in `for`, `render(..., output=...)`, the reports, the results and the channels, is `google_chat` (`for="google_chat"`, `result.google_chat`, `RenderResult.google_chat`, `GoogleChatWebhook.kind`), its file `google_chat.json`, its tab « Google Chat ». In React and Vue, `OutputChat` becomes `OutputGoogleChat`. The conversation of the playground is `outputs-google-chat`.
+  **From 1.17.0:** replace `<output-chat` with `<output-google-chat` (and `</output-chat>`), `for="chat"` with `for="google_chat"`, `result.chat` with `result.google_chat`, `"chat"` with `"google_chat"` where you name the output or the kind of a channel, and `chat.json` with `google_chat.json`.
+
 ### Added: the playground, open, with sign-in on demand
 
 - The demo stays open: the recorded conversations and their dashboards need no account. **Asking the model**, **Send now** and **Schedule** open a sign-in dialog (Firebase Auth: an email link, Google, Microsoft, with the Firebase JS SDK loaded only then), then go on. The server checks the ID token (the keys of `securetoken`, the audience of the project). Without `FIREBASE_PROJECT_ID`, nothing changes and those actions say that sign-in is not configured.

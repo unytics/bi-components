@@ -6120,7 +6120,7 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   await settle(page);
   await page.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
   // A preview (content="preview"): the messages in the order of the page, the dashboard, the files; the first opens
-  assert.deepEqual(await page.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel', 'PNG']);
+  assert.deepEqual(await page.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Google Chat', 'Dashboard', 'Excel', 'PNG']);
   assert.equal(await page.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Email');
   // for="xlsx": in the Excel file, not in the dashboard
   assert.equal(await page.locator('#annex').isVisible(), false);
@@ -6172,7 +6172,7 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
   const cards = {
     Teams: { tool: 'Adaptive Cards Designer', valid: (json) => json.type === 'message' && json.attachments[0].content.type === 'AdaptiveCard' && json.attachments[0].content.version === '1.5', copied: (json) => json.attachments[0].content, url: /^https:\/\/adaptivecards\.microsoft\.com\/designer$/ },
     Slack: { tool: 'Block Kit Builder', valid: (json) => Array.isArray(json.blocks) && typeof json.text === 'string', copied: (json) => ({ blocks: json.blocks }), url: /^https:\/\/app\.slack\.com\/block-kit-builder\/#%7B%22blocks%22/ },
-    Chat: { tool: 'Card Builder', valid: (json) => Array.isArray(json.cardsV2), copied: (json) => json.cardsV2[0].card, url: /^https:\/\/addons\.gsuite\.google\.com\/uikit\/builder$/ },
+    'Google Chat': { tool: 'Card Builder', valid: (json) => Array.isArray(json.cardsV2), copied: (json) => json.cardsV2[0].card, url: /^https:\/\/addons\.gsuite\.google\.com\/uikit\/builder$/ },
   };
   for (const [name, card] of Object.entries(cards)) {
     step(name);
@@ -6188,13 +6188,13 @@ await check('outputs · the complete dashboard of the playground: a tab per outp
     // Every button as high as the Preview | Code control
     const heights = await panel.evaluate((node) => [node.querySelector('.bic-outputs-views'), ...node.querySelectorAll('.bic-outputs-row > *')].map((one) => Math.round(one.getBoundingClientRect().height)));
     assert.deepEqual([...new Set(heights)], [30], String(heights));
-    if (name !== 'Chat') {
+    if (name !== 'Google Chat') {
       // The experimental charts: a warning, in Details
       assert.match(await panel.locator('.bic-outputs-status').textContent(), /^⚠ /);
       assert.match(await panel.locator('details.bic-outputs-details .bic-outputs-messages').textContent(), /experimental/);
     }
-    const mock = panel.locator(`.bic-outputs-mock[data-kind="${name.toLowerCase()}"]`);
-    assert.match(await mock.locator('.bic-outputs-meta').textContent(), name === 'Slack' ? /^BI reportsAPP\d/ : name === 'Chat' ? /^BI reportsApp\d/ : /^BI reports\d/);
+    const mock = panel.locator(`.bic-outputs-mock[data-kind="${name.toLowerCase().replace(" ", "_")}"]`);
+    assert.match(await mock.locator('.bic-outputs-meta').textContent(), name === 'Slack' ? /^BI reportsAPP\d/ : name === 'Google Chat' ? /^BI reportsApp\d/ : /^BI reports\d/);
     assert.match(await mock.locator('.bic-outputs-card').textContent(), /Monthly sales/);
     // Code, Message: the whole message; Card (Blocks): what the tool takes, the default form
     const message = await copiedJson(page, panel, 'message');
@@ -6396,7 +6396,7 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   frame = await dashboardFrame(page);
   await settle(frame);
   await frame.locator('.bic-outputs-bar [role="tab"]').first().waitFor({ timeout: 30000 });
-  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Chat', 'Dashboard', 'Excel']);
+  assert.deepEqual(await frame.locator('.bic-outputs-bar [role="tab"]').allTextContents(), ['Email', 'Teams', 'Slack', 'Google Chat', 'Dashboard', 'Excel']);
   assert.equal(await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').textContent(), 'Email');
   await frame.locator('.bic-outputs-panel:not([hidden]) .bic-outputs-preview').waitFor({ timeout: 60000 });
   await frame.locator('.bic-outputs-bar [role="tab"][aria-selected="true"]').focus();
@@ -6413,8 +6413,8 @@ await check('outputs · in a sandboxed frame: the Host saves the .eml and the .x
   assert.deepEqual(await page.evaluate(() => window.errors.splice(0)), ['Rejected COPY_REQ: no click of the viewer just before']);
   // Markup in the data stays text in each mock-up; nothing runs. Copy JSON: the frame may not write the clipboard,
   // the Host copies for the click; Teams then Slack (the order of the tabs) leaves the Slack blocks, never the card
-  const kinds = { Teams: (json) => json.type === 'AdaptiveCard', Slack: (json) => Array.isArray(json.blocks) && Object.keys(json).length === 1, Chat: (json) => Array.isArray(json.sections) };
-  for (const name of ['Teams', 'Slack', 'Chat']) {
+  const kinds = { Teams: (json) => json.type === 'AdaptiveCard', Slack: (json) => Array.isArray(json.blocks) && Object.keys(json).length === 1, 'Google Chat': (json) => Array.isArray(json.sections) };
+  for (const name of ['Teams', 'Slack', 'Google Chat']) {
     step(`${name}: the data as text, Copy JSON through the Host`);
     panel = await outputTab(frame, name);
     const mock = panel.locator('.bic-outputs-mock');
@@ -6485,7 +6485,7 @@ await check('outputs · never send: no Send… nor Open in in any tab, and the f
   const frame = await dashboardFrame(page);
   await settle(frame);
   assert.equal(await frame.evaluate(() => typeof window.dashboard.sendOutput), 'undefined');
-  for (const name of ['Teams', 'Slack', 'Chat', 'Email', 'Excel']) {
+  for (const name of ['Teams', 'Slack', 'Google Chat', 'Email', 'Excel']) {
     step(name);
     const panel = await outputTab(frame, name);
     await panel.locator('.bic-outputs-caption').waitFor({ timeout: 60000 });

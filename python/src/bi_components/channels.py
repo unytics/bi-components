@@ -150,7 +150,7 @@ def _error_of(body: str) -> str:
 
 class Channel:
     """A destination of the outputs. ``name`` is what a person sees (``sales-slack``), ``kind`` the kind of output it
-    takes (``slack``, ``teams``, ``chat``, ``email``), ``label`` the name of the channel (``Slack``). ``send(output)``
+    takes (``slack``, ``teams``, ``google_chat``, ``email``), ``label`` the name of the channel (``Slack``). ``send(output)``
     answers a ``SendResult`` and raises nothing for a refusal of the channel."""
 
     kind: str = ""
@@ -175,7 +175,7 @@ class Channel:
 
 
 class ChatChannel(Channel):
-    """The base of the channels that deliver a card of ``kind`` (``slack``, ``teams``, ``chat``). ``send(output)``
+    """The base of the channels that deliver a card of ``kind`` (``slack``, ``teams``, ``google_chat``). ``send(output)``
     takes the card of a render (``CardOutput``) or its payload as a dict, checks its kind and size, then calls
     ``post_card(payload)``; other outputs (PNG images, an Excel file) go to ``post_files(output)``, which a channel
     that cannot send files leaves refusing."""
@@ -296,7 +296,7 @@ class TeamsWebhook(ChatWebhook):
 class GoogleChatWebhook(ChatWebhook):
     """A webhook of a Google Chat space (``https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…``)."""
 
-    kind, label = "chat", "Google Chat"
+    kind, label = "google_chat", "Google Chat"
     hosts = ("chat.googleapis.com",)
     example = "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…"
 
@@ -305,7 +305,7 @@ WEBHOOKS: dict[str, type[ChatWebhook]] = {cls.kind: cls for cls in (TeamsWebhook
 
 
 def webhook(kind: str, url: str, **options: Any) -> ChatWebhook:
-    """The webhook channel of ``kind`` (``slack``, ``teams``, ``chat``) at ``url``."""
+    """The webhook channel of ``kind`` (``slack``, ``teams``, ``google_chat``) at ``url``."""
     if kind not in WEBHOOKS:
         raise ChannelError(f"No webhook for {kind!r}: one of {', '.join(WEBHOOKS)}")
     return WEBHOOKS[kind](url, **options)
@@ -515,7 +515,7 @@ class GoogleChatApp(ChatChannel):
     (``pip install "bi-components[google]"``); or give ``token``, a function that returns an access token (google-auth,
     workload identity). Files are not sent: an app uploads a file with the rights of a user only."""
 
-    kind, label = "chat", "Google Chat"
+    kind, label = "google_chat", "Google Chat"
     SCOPE = "https://www.googleapis.com/auth/chat.bot"
     API = "https://chat.googleapis.com/v1/"
 

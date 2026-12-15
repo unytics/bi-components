@@ -86,7 +86,7 @@ class FakeResult:
 
     def __init__(self, **cards):
         self.outputs = {kind: CardOutput(name=kind, kind=kind, card={}, payload=payload, size=0) for kind, payload in cards.items()}
-        for kind in ("email", "teams", "slack", "chat"):
+        for kind in ("email", "teams", "slack", "google_chat"):
             setattr(self, kind, self.outputs.get(kind))
 
 
@@ -100,7 +100,7 @@ def fake_destinations():
         Destination("email", "My email", "email", lambda: FakeChannel("My email", "email", "ana@example.com")),
         Destination("d-sales", "Sales", "slack", lambda: FakeChannel("Sales", "slack", SLACK)),
         Destination("d-ops", "Ops", "teams", lambda: FakeChannel("Ops", "teams", TEAMS)),
-        Destination("d-off", "Off", "chat", None, "Email is off"),
+        Destination("d-off", "Off", "google_chat", None, "Email is off"),
     ])
 
 
@@ -129,7 +129,7 @@ class DeliverTest(unittest.TestCase):
             [("slack", "Sales"), ("teams", "Ops"), ("xlsx", "My email")])
         for deliveries in ([], None, [{"output": "slack", "destination": "d-ops"}], [{"output": "sms", "destination": "d-sales"}],
                            [{"output": "slack", "destination": "d-sales"}, {"output": "slack", "destination": "d-sales"}],
-                           [{"output": "slack", "destination": "nobody"}], [{"output": "chat", "destination": "d-off"}],
+                           [{"output": "slack", "destination": "nobody"}], [{"output": "google_chat", "destination": "d-off"}],
                            [{"output": "slack", "destination": "d-sales"}, {"output": "teams", "url": TEAMS}]):
             with self.assertRaises(SendError, msg=deliveries):
                 check_deliveries(deliveries, mine)
@@ -306,7 +306,7 @@ class RouteTest(unittest.TestCase):
 
     def test_schedule_routes(self):
         answer = self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA).json()
-        self.assertEqual((answer["schedule"], answer["outputs"]), (None, ["email", "teams", "slack", "chat"]))
+        self.assertEqual((answer["schedule"], answer["outputs"]), (None, ["email", "teams", "slack", "google_chat"]))
         self.assertEqual([(item["name"], item["kind"], item.get("off", "")[:12]) for item in answer["destinations"]],
                          [("My email", "email", "Email is off"), ("Sales", "slack", ""), ("Ops", "teams", "")])
         self.assertNotIn("notarealtoken", json.dumps(answer))
@@ -319,7 +319,7 @@ class RouteTest(unittest.TestCase):
         self.assertIsNone(self.client.get(f"/api/artifacts/{WITH_SLACK}/schedule", headers=BOB).json()["schedule"])
         # Bob cannot send to Ana's destinations
         self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=BOB, json={"frequency": "weekly", "deliveries": deliveries}).status_code, 422)
-        self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": [{"output": "chat", "destination": "email"}]}).status_code, 422)
+        self.assertEqual(self.client.post(f"/api/artifacts/{WITH_SLACK}/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": [{"output": "google_chat", "destination": "email"}]}).status_code, 422)
         self.assertEqual(self.client.post("/api/artifacts/0000000000000000/schedule", headers=ANA, json={"frequency": "weekly", "deliveries": deliveries}).status_code, 404)
 
     def test_run_schedules_needs_the_shared_token(self):

@@ -10,7 +10,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Email](https://unytics.io/bi-components/examples/playground/?c=outputs-email) | Tables, two charts as images, the Excel file and a chart attached | [Code](../code/outputs-email.md) |
 | [Teams](https://unytics.io/bi-components/examples/playground/?c=outputs-teams) | An Adaptive Card with native charts, a tab group as buttons | [Code](../code/outputs-teams.md) |
 | [Slack](https://unytics.io/bi-components/examples/playground/?c=outputs-slack) | Key figures, two native charts, a table | [Code](../code/outputs-slack.md) |
-| [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-chat.md) |
+| [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-google-chat.md) |
 | [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
 | [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../components.md#text) |

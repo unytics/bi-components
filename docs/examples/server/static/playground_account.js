@@ -175,9 +175,9 @@ function createAccount({ data, api, openDialog, toast, onChange }) {
 const WEBHOOK_EXAMPLES = {
   slack: "https://hooks.slack.com/services/…",
   teams: "https://….environment.api.powerplatform.com/powerautomate/…",
-  chat: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…",
+  google_chat: "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…",
 };
-const CHANNEL_NAMES = { slack: "Slack", teams: "Teams", chat: "Google Chat" };
+const CHANNEL_NAMES = { slack: "Slack", teams: "Teams", google_chat: "Google Chat" };
 
 function openDestinations(account, openDialog) {
   const list = () => (account.state.me?.destinations || []).map((item) => `<li class="pg-destination">

@@ -27,7 +27,7 @@ export function escapeSlack(value) {
 
 // Google Chat (textParagraph, decoratedText): <, > and & escaped (its formatting is a few HTML tags), *, _ and ~
 // neutralised. No <users/...> mention can be formed.
-export function escapeChat(value) {
+export function escapeGoogleChat(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/[*_~`]/g, (char) => `${char}${ZWJ}`);

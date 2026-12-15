@@ -4,14 +4,14 @@ The guide: [One dashboard, every output](../guides/outputs.md). This page holds 
 
 ## The tags
 
-An output tag is a direct child of the page (or of `<bi-dashboard>`), after the content. It draws nothing in the dashboard and has no content. One `<output-email>`, `<output-teams>`, `<output-slack>` and `<output-chat>` per page; as many `<output-xlsx>` and `<output-png>` as you like, each with its `id`.
+An output tag is a direct child of the page (or of `<bi-dashboard>`), after the content. It draws nothing in the dashboard and has no content. One `<output-email>`, `<output-teams>`, `<output-slack>` and `<output-google-chat>` per page; as many `<output-xlsx>` and `<output-png>` as you like, each with its `id`.
 
 | Tag | Gives | Files of a render |
 |---|---|---|
 | `<output-email>` | An email: key figures and tables as text, charts as PNG images by `cid:`, files of other outputs attached. | `email.eml`, `email.html`, `email/chart-N.png` |
 | `<output-teams>` | A Microsoft Teams card: Adaptive Card 1.5, with the charts Teams draws (`Chart.*`). | `teams.json` (the card), `teams.message.json` (for a Workflows webhook) |
 | `<output-slack>` | A Slack message for a bot: Block Kit, with the charts (`data_visualization`) and tables (`table`) Slack draws. No image. | `slack.json` (`{ text, blocks }`) |
-| `<output-chat>` | A Google Chat card (`cardsV2`): key figures, charts as text bars, tables as grids. No image. | `chat.json` (`{ text, cardsV2 }`) |
+| `<output-google-chat>` | A Google Chat card (`cardsV2`): key figures, charts as text bars, tables as grids. No image. | `google_chat.json` (`{ text, cardsV2 }`) |
 | `<output-xlsx>` | An Excel file: a sheet per chart or table, with every row, the key figures, an About sheet. | `<file-name>.xlsx` |
 | `<output-png>` | A PNG image per chart. | `<name>.png` and `<name>.alt.txt` |
 
@@ -22,7 +22,7 @@ An output tag is a direct child of the page (or of `<bi-dashboard>`), after the 
 | `include` | What the output takes: selectors separated by commas, in the order of the page. A tag (`bar-chart`), `#id`, `.class`, `[attr]`, `[attr="value"]`, compounds (`section.kpi`), and descendants (`#detail bar-chart`). No `>`, `+`, `~`, `*` nor pseudo-classes. Without it, the whole page. A selector that matches nothing is an error. |
 | `title` | The heading of the card or mail, the name of the file: the first `<h1>` by default. |
 | `link` | The https address of "Open the dashboard". No button without it; `--link` of the render wins over it. |
-| `max-rows` | The rows of each `<data-table>`: email 25, Teams 10, Slack 20, Chat 10 by default, at most 500, 50, 100 and 50. The Excel file takes every row. |
+| `max-rows` | The rows of each `<data-table>`: email 25, Teams 10, Slack 20, Google Chat 10 by default, at most 500, 50, 100 and 50. The Excel file takes every row. |
 | `lang` | The language of its texts and formats (`en`, `fr`): the `lang` of the page by default. |
 | `timezone` | The IANA time zone of today, of the period and of "Data at" (`UTC` by default). |
 | `id` | Names the output in `attach`, `for` and `--output`; required when a page has two outputs of one kind. |
@@ -42,13 +42,13 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 
 ### `for`
 
-`for="xlsx"` on any element keeps it, and what it holds, to those outputs: the kinds (`email`, `teams`, `slack`, `chat`, `xlsx`, `png`), `dashboard` (the live page), or the `#id` of an output. An element with `for` and without `dashboard` is hidden in the dashboard. `<label for>` and `<output for>` keep their HTML meaning.
+`for="xlsx"` on any element keeps it, and what it holds, to those outputs: the kinds (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`), `dashboard` (the live page), or the `#id` of an output. An element with `for` and without `dashboard` is hidden in the dashboard. `<label for>` and `<output for>` keep their HTML meaning.
 
 ## What each channel does with each component
 
 `yes`: drawn as in the dashboard. `simplified`: drawn another way, with a warning that says how. `no`: refused, an error: take it out of `include`.
 
-| Component | Email | Teams | Slack | Chat | Excel | PNG |
+| Component | Email | Teams | Slack | Google Chat | Excel | PNG |
 |---|---|---|---|---|---|---|
 | `<bar-chart>` | yes | yes | yes | simplified | yes | yes |
 | `<line-chart>` | yes | yes | yes | simplified | yes | yes |
@@ -91,7 +91,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 | Code | Level | When |
 |---|---|---|
 | `output-placement` | error | An output tag inside a section, or with content. |
-| `output-duplicate` | error | Two `<output-email>` (or Teams, Slack, Chat). |
+| `output-duplicate` | error | Two `<output-email>` (or Teams, Slack, Google Chat). |
 | `output-id` | error | Two `<output-xlsx>` (or PNG) without an id, or one id for two outputs. |
 | `output-selector` | error | A selector of `include` that is not supported. |
 | `output-selector-empty` | error | A selector that matches nothing (with the closest id: did you mean `#kpis`?). |
@@ -127,9 +127,9 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 ## In the browser
 
 - **0 or 1 output**: the page is the dashboard, unchanged; the output tags draw nothing.
-- **2 outputs or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: first the preview (the email in a 600 px frame, an approximate mock-up of each card, the Excel file as a spreadsheet with its sheet tabs, the images); under it a line with the period of the default selection; one row of actions (the official tool, the files); a status line (the checks, the size against the limit), the errors in view, the warnings and each check in **Details**, open when something is refused. Its code, `bi-components-outputs.js`, loads only then.
+- **2 outputs or more**: a tab bar at the top, **Dashboard · Email · Teams · Slack · Google Chat · Excel · PNG**, only those declared. Each tab renders from the answers of the page, through the same code as `render`: first the preview (the email in a 600 px frame, an approximate mock-up of each card, the Excel file as a spreadsheet with its sheet tabs, the images); under it a line with the period of the default selection; one row of actions (the official tool, the files); a status line (the checks, the size against the limit), the errors in view, the warnings and each check in **Details**, open when something is refused. Its code, `bi-components-outputs.js`, loads only then.
 - `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
-- A Teams, Slack or Chat tab: **Preview | Code** at its top, Preview first. **Code** shows the JSON, pretty-printed, with **Copy** in its corner, in two forms: **Card** (the Adaptive Card alone, for the Designer; the `blocks` for the Block Kit Builder; the `card` of `cardsV2` for the Card Builder) and **Message** (what a webhook or an API takes: `teams.message.json`, `slack.json`, `chat.json`). These tabs offer no download: copy from Code, and paste in the official tool for the exact rendering. In a sandboxed frame the Host copies for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C.
+- A Teams, Slack or Google Chat tab: **Preview | Code** at its top, Preview first. **Code** shows the JSON, pretty-printed, with **Copy** in its corner, in two forms: **Card** (the Adaptive Card alone, for the Designer; the `blocks` for the Block Kit Builder; the `card` of `cardsV2` for the Card Builder) and **Message** (what a webhook or an API takes: `teams.message.json`, `slack.json`, `google_chat.json`). These tabs offer no download: copy from Code, and paste in the official tool for the exact rendering. In a sandboxed frame the Host copies for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C.
 - The files keep their buttons: the `.eml`, the `.xlsx`, the `.png`. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
 - No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). The playground's **Schedule** and its **Send now** render on its server with `render_with_engine` and post each output.
 - An element whose `for` does not name `dashboard` is hidden in the dashboard.
@@ -212,7 +212,7 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 | `plan(html, output=None, *, today, timezone)` | The `Plan`: `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
 | `answers_from(plan, run, *, frozen_by, computed_at)` | The answers file: `run(spec)` answers each query; an exception is written in `errors`. |
 | `answers(plan, results, *, computed_at, errors)` | The answers file from your own runs, by key. |
-| `render(html, answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `chat`. `write(folder)` writes every file. |
+| `render(html, answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file. |
 | `render_with_engine(html, engine, output=None, *, rights, ...)` | Plan, answer and render. Each query takes the path of a query of a page: `validate_spec`, `restrict_filters` with `rights`, then the engine. |
 
 `EmailOutput`: `subject`, `html`, `text`, `images` (with their `content_id`), `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(to=, cc=)` (the JSON of Microsoft Graph `sendMail`). `CardOutput`: `card`, `payload` (what to post), `size`. `XlsxOutput`: `filename`, `data`, `sheets`. `PngOutput`: `images`.

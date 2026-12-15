@@ -94,7 +94,7 @@ _KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("
 # The words of the Outputs group, before its tags (OUTPUTS_INTRO of src/manifest.js)
 _OUTPUTS_INTRO = (
     "One page, several outputs: the content first, ids on what an output takes, then one output tag per channel at the end of the page. "
-    "They draw nothing in the dashboard. Filters are frozen at their default. for=\"xlsx\" (or dashboard, email, teams, slack, chat, png, "
+    "They draw nothing in the dashboard. Filters are frozen at their default. for=\"xlsx\" (or dashboard, email, teams, slack, google_chat, png, "
     "an output #id) on any element keeps it to those outputs. In subject, title, text and file-name, {period}, {as_of} and {title} are "
     "replaced: never write a figure there."
 )

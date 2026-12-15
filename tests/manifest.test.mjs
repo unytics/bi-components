@@ -162,8 +162,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // page, every output): a group "Outputs" of six tags, their six shared attributes once, 2,650 more (21,082); a host
 // that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/components.md):
 // commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
-// an earlier tag is printed "as <tag>".
-const REFERENCE_BUDGET = 21850;
+// an earlier tag is printed "as <tag>". <output-chat> renamed <output-google-chat>, its kind google_chat: 29 more (21,879).
+const REFERENCE_BUDGET = 21880;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });

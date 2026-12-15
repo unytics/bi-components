@@ -937,7 +937,7 @@
       ],
       "outputs": [
         {
-          "kind": "chat"
+          "kind": "google_chat"
         }
       ]
     }

@@ -12,7 +12,7 @@ import { readOutputs, selection, parseFor } from '../src/outputs/select.js';
 import { checkOutputs } from '../src/outputs/check.js';
 import { verdictTable, KINDS, LIMITS } from '../src/outputs/kinds.js';
 import { planOutputs, renderOutputs, handleRequest, queryKey, canonicalJson } from '../src/outputs/index.js';
-import { escapeHtml, escapeTeams, escapeSlack, escapeChat, safeUrl, clip } from '../src/outputs/escape.js';
+import { escapeHtml, escapeTeams, escapeSlack, escapeGoogleChat, safeUrl, clip } from '../src/outputs/escape.js';
 import { withText, pngSize } from '../src/outputs/png.js';
 import { encodeWord } from '../src/outputs/mime.js';
 import { fillPlaceholders, periodText } from '../src/outputs/text.js';
@@ -76,7 +76,7 @@ test('selectors: types, ids, classes, attributes and descendants; what is not su
 test('selection: include picks in document order, an ancestor brings its descendants, for keeps an element out', () => {
   const root = parseTree(WEEKLY);
   const outputs = readOutputs(root);
-  assert.deepEqual(outputs.map((one) => one.name), ['data', 'chart', 'email', 'teams', 'slack', 'chat']);
+  assert.deepEqual(outputs.map((one) => one.name), ['data', 'chart', 'email', 'teams', 'slack', 'google_chat']);
   const email = outputs.find((one) => one.kind === 'email');
   assert.deepEqual(selection(root, email).nodes.map((node) => node.attrs.id), ['kpis', 'detail']);
   // Without include: the whole page, minus what `for` keeps for other outputs (#annex is for xlsx)
@@ -107,7 +107,7 @@ test('the verdict table: every component, every output, the refusals the spec na
 
 test('the verdict table of docs/reference/outputs.md is the one of src/outputs/kinds.js', () => {
   const markdown = read('docs/reference/outputs.md');
-  const start = markdown.indexOf('| Component | Email | Teams | Slack | Chat | Excel | PNG |');
+  const start = markdown.indexOf('| Component | Email | Teams | Slack | Google Chat | Excel | PNG |');
   assert.ok(start !== -1, 'the table is in the reference');
   const rows = markdown.slice(start).split('\n').slice(2).filter((line) => line.startsWith('| `<'));
   const words = { pass: 'yes', simplified: 'simplified', refused: 'no' };
@@ -158,9 +158,9 @@ test('render: every output of the weekly document, with a report', async () => {
   assert.equal(ok, true);
   assert.deepEqual(files.map((one) => one.name), [
     'weekly-sales.xlsx', 'countries.png', 'countries.alt.txt', 'email.eml', 'email.html', 'email/chart-1.png', 'email/chart-2.png',
-    'teams.json', 'teams.message.json', 'slack.json', 'chat.json', 'report.json',
+    'teams.json', 'teams.message.json', 'slack.json', 'google_chat.json', 'report.json',
   ]);
-  assert.deepEqual(report.outputs.map((one) => [one.name, one.ok]), [['data', true], ['chart', true], ['email', true], ['teams', true], ['slack', true], ['chat', true]]);
+  assert.deepEqual(report.outputs.map((one) => [one.name, one.ok]), [['data', true], ['chart', true], ['email', true], ['teams', true], ['slack', true], ['google_chat', true]]);
   assert.equal(report.verdicts.refused, 0);
   assert.equal(report.computed_at, '2026-12-01T06:58:00Z');
   assert.deepEqual(JSON.parse(text((await file('report.json')).bytes)), report);
@@ -177,10 +177,10 @@ test('a query that failed: the output is not rendered, unless allowErrors', asyn
   const key = Object.keys(ANSWERS.answers)[0];
   const failing = { ...ANSWERS, answers: { ...ANSWERS.answers }, errors: { [key]: { message: 'Access denied on store' } } };
   delete failing.answers[key];
-  const refused = await renderOutputs(WEEKLY, failing, { now: NOW, outputs: ['teams', 'slack', 'chat', 'data'] });
+  const refused = await renderOutputs(WEEKLY, failing, { now: NOW, outputs: ['teams', 'slack', 'google_chat', 'data'] });
   assert.equal(refused.ok, false);
   assert.ok(refused.report.outputs.some((one) => !one.ok && one.messages.some((message) => /Access denied on store/.test(message.message))));
-  const allowed = await renderOutputs(WEEKLY, failing, { now: NOW, outputs: ['teams', 'slack', 'chat', 'data'], allowErrors: true });
+  const allowed = await renderOutputs(WEEKLY, failing, { now: NOW, outputs: ['teams', 'slack', 'google_chat', 'data'], allowErrors: true });
   assert.equal(allowed.ok, true);
   assert.match(text(allowed.files.find((one) => one.name === 'teams.json').bytes), /Not available/);
 });
@@ -228,11 +228,11 @@ test('Slack: blocks with a notification text, two charts at most, tables in the 
 });
 
 test('Google Chat: a cardsV2 card, under 32,000 bytes, no image', async () => {
-  const message = JSON.parse(text((await file('chat.json')).bytes));
+  const message = JSON.parse(text((await file('google_chat.json')).bytes));
   assert.equal(message.cardsV2.length, 1);
   const card = message.cardsV2[0].card;
   assert.ok(card.header.title);
-  assert.ok(Buffer.byteLength(JSON.stringify(message)) < LIMITS.chatBytes);
+  assert.ok(Buffer.byteLength(JSON.stringify(message)) < LIMITS.googleChatBytes);
   assert.doesNotMatch(JSON.stringify(message), /"image"/);
 });
 
@@ -293,7 +293,7 @@ test('escaping: what the data writes is inert text in every channel', () => {
   assert.equal(escapeTeams('**big** [link](javascript:alert(1)) # title'), '\\*\\*big\\*\\* \\[link\\](javascript:alert(1)) \\# title');
   assert.equal(escapeTeams('- item\n1. first'), '\\- item\n1\\. first');
   assert.equal(escapeSlack('<!channel> <@U123> *bold*'), '&lt;!channel&gt; &lt;@U123&gt; *‍bold*‍');
-  assert.equal(escapeChat('<users/all> _x_'), '&lt;users/all&gt; _‍x_‍');
+  assert.equal(escapeGoogleChat('<users/all> _x_'), '&lt;users/all&gt; _‍x_‍');
   assert.equal(safeUrl('javascript:alert(1)'), null);
   assert.equal(safeUrl('https://user:pass@example.com/'), null);
   assert.equal(safeUrl('http://example.com/'), null);
@@ -308,7 +308,7 @@ test('an injection in the data and the titles reaches no channel as markup', asy
 <output-email include="#countries"></output-email>
 <output-teams include="#countries"></output-teams>
 <output-slack include="#countries"></output-slack>
-<output-chat include="#countries"></output-chat>`;
+<output-google-chat include="#countries"></output-google-chat>`;
   const plan = planOutputs(html, { today: '2026-12-01' });
   const evil = ['<script>alert(1)</script>', '<!channel>', '[x](javascript:alert(1))', '<users/all>', '*bold*'];
   const answers = { computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
@@ -340,7 +340,7 @@ test('an injection in the data and the titles reaches no channel as markup', asy
   const teams = marked(JSON.parse(out['teams.json']).body, (item) => item.type === 'TextBlock' || item.type === 'TextRun');
   assert.ok(!teams.includes('[x](javascript'));
   assert.match(teams, /\\\*now\\\*/);
-  const chat = marked(JSON.parse(out['chat.json']).cardsV2, () => true);
+  const chat = marked(JSON.parse(out['google_chat.json']).cardsV2, () => true);
   assert.doesNotMatch(chat, /<users\/all>|<script|<!channel>/);
   // In a chart, a label is plain text: Slack and Teams draw it as it is
 });
@@ -372,7 +372,7 @@ test('the command line: plan, render into a folder, exit codes', () => {
   assert.equal(usage.status, 2);
   const missing = spawnSync(process.execPath, [cli, 'render', fixture]);
   assert.equal(missing.status, 2);
-  const request = JSON.stringify({ command: 'render', html: WEEKLY, answers: ANSWERS, options: { outputs: ['chat'] } });
+  const request = JSON.stringify({ command: 'render', html: WEEKLY, answers: ANSWERS, options: { outputs: ['google_chat'] } });
   const done = spawnSync(process.execPath, [cli, 'render', '--stdin'], { input: request });
   assert.equal(done.status, 0);
   assert.equal(JSON.parse(done.stdout).ok, true);
@@ -416,10 +416,10 @@ test('every component in every output: tests/fixtures/outputs/every.html, with t
   assert.ok(tables.reduce((sum, block) => sum + block.rows.flat().reduce((n, cell) => n + cell.text.length, 0), 0) <= LIMITS.slackTableCharacters);
   assert.equal(slack.text, 'Every component: November 2026');
   // Google Chat: text bars, sparklines, grids, the tabs as sections; under its limits
-  const chat = JSON.parse(text(out['chat.json'].bytes));
-  assert.ok(out['chat.json'].bytes.length < LIMITS.chatBytes);
+  const chat = JSON.parse(text(out['google_chat.json'].bytes));
+  assert.ok(out['google_chat.json'].bytes.length < LIMITS.googleChatBytes);
   const widgets = chat.cardsV2[0].card.sections.flatMap((section) => section.widgets);
-  assert.ok(widgets.length <= LIMITS.chatWidgets);
+  assert.ok(widgets.length <= LIMITS.googleChatWidgets);
   assert.ok(widgets.some((widget) => widget.grid));
   assert.match(JSON.stringify(widgets), /█/);
   // The email: its 16 charts by cid, a link, the KPIs side by side at the same width
@@ -450,9 +450,9 @@ test('the Code view: what each official tool takes, then the whole message', asy
   assert.equal(cardJson('teams', teams), teams.card);
   assert.deepEqual(cardJson('slack', slack), { blocks: slack.payload.blocks });
   assert.deepEqual(Object.keys(cardJson('slack', slack)), ['blocks']);  // what the Block Kit Builder takes, nothing else
-  assert.equal(cardJson('chat', chat), chat.payload.cardsV2[0].card);
+  assert.equal(cardJson('google_chat', chat), chat.payload.cardsV2[0].card);
   // Code: the form the official tool takes first (Card | Blocks), then the whole message a webhook takes (Message)
-  for (const [kind, data] of [['teams', teams], ['slack', slack], ['chat', chat]]) {
+  for (const [kind, data] of [['teams', teams], ['slack', slack], ['google_chat', chat]]) {
     const forms = codeForms(kind, data);
     assert.deepEqual(forms.map((form) => form.id), ['card', 'message']);
     assert.deepEqual(forms[0].json, cardJson(kind, data));
@@ -481,7 +481,7 @@ test('the mock-ups write the data as text: innerHTML only for the cleaned email,
   }
   // Each form of the Code view says, in one line, what it is for, in each language
   for (const lang of Object.keys(MESSAGES)) {
-    for (const kind of ['teams', 'slack', 'chat']) {
+    for (const kind of ['teams', 'slack', 'google_chat']) {
       for (const form of ['card', 'message']) {
         assert.ok(MESSAGES[lang][`output.code_${kind}_${form}`], `${lang}: ${kind} ${form}`);
       }
@@ -507,7 +507,7 @@ const COMMENTARY = `<h1>Weekly sales</h1>
 <output-email include="#card, #comment"></output-email>
 <output-teams include="#comment"></output-teams>
 <output-slack include="#comment"></output-slack>
-<output-chat include="#comment"></output-chat>
+<output-google-chat include="#comment"></output-google-chat>
 <output-xlsx include="#comment"></output-xlsx>`;
 
 const commentaryAnswers = (plan, values = {}) => ({
@@ -553,7 +553,7 @@ test('commentary: one query per distinct value, the text in every message, the v
   assert.match(mrkdwn, /^> Read x &lt;!channel&gt; &lt;@U123&gt; \*‍bold\*‍ &lt;https:\/\/x\|y&gt; &lt;script&gt;$/m);
   assert.doesNotMatch(mrkdwn, /<!channel>|<@U123>|<https:\/\/x\|y>|javascript/);
 
-  const chat = out['chat.json'];
+  const chat = out['google_chat.json'];
   assert.match(chat, /<font color=\\"#15803d\\"><b>\+4\.2%<\/b><\/font>/);
   assert.match(chat, /write \(team@example\.com\)/);
   assert.doesNotMatch(chat, /<!channel>|<script|javascript/);

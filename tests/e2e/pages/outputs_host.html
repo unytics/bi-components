@@ -33,7 +33,7 @@
       html = html.replace(/<output-email[^>]*><\/output-email>/, '');
     }
     if (params.get('cards')) {
-      html += ['teams', 'slack', 'chat'].map((kind) => `<output-${kind} title="Stores <img src=x onerror=window.pwned=1>" include="#revenue, #stores"></output-${kind}>`).join('');
+      html += ['teams', 'slack', 'google-chat'].map((kind) => `<output-${kind} title="Stores <img src=x onerror=window.pwned=1>" include="#revenue, #stores"></output-${kind}>`).join('');
     }
     window.opened = [];
     window.errors = [];
