@@ -82,6 +82,10 @@ jobs:
       BIC_QUESTIONS_PER_DAY: "20"
       BIC_SENDS_PER_DAY: "10"
       BIC_DAILY_SPEND_USD: "5"
+      BIC_GEMINI_MODEL: gemini-3.8-flash
+      BIC_GEMINI_LOCATION: global
+      BIC_GEMINI_USD_PER_M_INPUT: "1.50"
+      BIC_GEMINI_USD_PER_M_OUTPUT: "7.50"
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
     steps:
@@ -130,7 +134,10 @@ jobs:
       #     Manager handed to the service as BIC_DESTINATIONS_KEY, SCHEDULE_TOKEN, SENDGRID_API_KEY (the SendGrid key is
       #     a secret of another project, by its full name). Cloud Scheduler (unytics/terraform) calls
       #     api/run-schedules every hour with the same token.
-      # No model is connected (no BIC_MODEL): the playground shows that the assistant is off; sign-in and sends work.
+      # The assistant: Gemini on Vertex AI (docs/examples/server/gemini_vertex.py), called as the runtime account of the
+      # service (roles/aiplatform.user, given by unytics/terraform), no API key. Until Vertex AI accepts that account,
+      # a question answers that the assistant is off; sign-in and sends work. Its cost counts against the daily cap at
+      # the standard price of the model on the global endpoint (https://cloud.google.com/vertex-ai/generative-ai/pricing).
       # --set-secrets replaces the secrets of the server: a secret no longer named here is removed from it.
       - name: Deploy to Cloud Run
         env:
@@ -169,6 +176,8 @@ jobs:
           fi
           # The accounts of the playground (see above)
           accounts="|BIC_ADMINS=$BIC_ADMINS|BIC_QUESTIONS_PER_DAY=$BIC_QUESTIONS_PER_DAY|BIC_SENDS_PER_DAY=$BIC_SENDS_PER_DAY|BIC_DAILY_SPEND_USD=$BIC_DAILY_SPEND_USD"
+          accounts="$accounts|BIC_MODEL=gemini_vertex:ask|BIC_GEMINI_PROJECT=$PROJECT_ID|BIC_GEMINI_LOCATION=$BIC_GEMINI_LOCATION|BIC_GEMINI_MODEL=$BIC_GEMINI_MODEL"
+          accounts="$accounts|BIC_GEMINI_USD_PER_M_INPUT=$BIC_GEMINI_USD_PER_M_INPUT|BIC_GEMINI_USD_PER_M_OUTPUT=$BIC_GEMINI_USD_PER_M_OUTPUT"
           account_secrets=""
           if [ -n "$FIREBASE_API_KEY" ]; then
             accounts="$accounts|FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID|FIREBASE_API_KEY=$FIREBASE_API_KEY|FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN|FIREBASE_PROVIDERS=$FIREBASE_PROVIDERS"

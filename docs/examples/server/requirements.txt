@@ -15,5 +15,7 @@ PyJWT[crypto]>=2.8
 cryptography>=42
 # What the signed-in users keep, when DATASTORE_PROJECT is set (cloud_store.py): Firestore in Datastore mode
 google-cloud-datastore>=2.20
+# The model of the online playground (gemini_vertex.py): Gemini on Vertex AI
+google-genai>=1.50
 # fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04 (TypeError in get_logger)
 opentelemetry-api<1.46
