@@ -35,7 +35,7 @@ from bi_components import Conversation, ConversationStore
 from bi_components.mcp import MODEL_TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
-from stores import seeded_conversation_store, store_folder
+from stores import seeded_conversation_store, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -137,8 +137,8 @@ class Playground:
         settings = settings or {}
         quotas = settings.get("quotas") or {}
         self.auth = auth if auth is not None else Auth()
-        self.spaces = spaces if spaces is not None else Spaces(store_folder("users"), Vault.from_env(), max_destinations=int(quotas.get("destinations_per_user") or 10))
-        self.usage = usage if usage is not None else Usage(store_folder("admin"), limits=quotas, prices=settings.get("prices"))
+        self.spaces = spaces if spaces is not None else user_spaces(Vault.from_env(), max_destinations=int(quotas.get("destinations_per_user") or 10))
+        self.usage = usage if usage is not None else usage_log(limits=quotas, prices=settings.get("prices"))
         self.email = email
 
     @cached_property

@@ -13,6 +13,9 @@ A webhook address is a secret: whoever has it posts to the channel. It is encryp
 HMAC-SHA256, from `cryptography`) under BIC_DESTINATIONS_KEY, a key of the environment
 (`Fernet.generate_key()`), never written beside the data. It goes back to the browser never: the page sees a name,
 a channel and a masked address. Without the key, « My destinations » is off.
+
+With DATASTORE_PROJECT set, the same is kept in a database instead (Firestore in Datastore mode, cloud_store.py): the
+folders are lost when a Cloud Run instance restarts, the database is not. `Spaces(db=...)`; nothing else changes.
 """
 
 from __future__ import annotations
@@ -80,33 +83,50 @@ class Vault:
         return self._fernet.decrypt(token.encode("ascii")).decode()
 
 
-class Space:
-    """The folder of one user: their stores, their address, their destinations."""
+class FileDocuments:
+    """The small JSON documents of one user (account, destinations), a file each in their folder: <name>.json."""
 
-    def __init__(self, root: Path, vault: Vault | None, *, limit: int = 100, max_destinations: int = 10):
+    def __init__(self, root: Path):
         self.root = root
+
+    def read(self, name: str, default: Any) -> Any:
+        return _read(self.root / f"{name}.json", default)
+
+    def write(self, name: str, data: Any) -> None:
+        _write(self.root / f"{name}.json", data)
+
+
+class Space:
+    """What one user keeps: their stores, their address, their destinations. In their folder (`root`), or, given
+    `key`, `documents`, `artifacts` and `conversations`, wherever those are (cloud_store.py)."""
+
+    def __init__(self, root: Path | None, vault: Vault | None, *, limit: int = 100, max_destinations: int = 10, key: str | None = None,
+                 documents: Any = None, artifacts: Any = None, conversations: Any = None):
+        self.root = root
+        self.key = key or (root.name if root is not None else "")
         self.vault = vault
         self.max_destinations = max_destinations
         self.lock = threading.Lock()
-        self.artifacts = FileSystemArtifactStore(root / "artifacts", limit=limit)
-        self.conversations = FileSystemConversationStore(root / "conversations")
+        self.documents = documents if documents is not None else FileDocuments(root)
+        self.artifacts = artifacts if artifacts is not None else FileSystemArtifactStore(root / "artifacts", limit=limit)
+        self.conversations = conversations if conversations is not None else FileSystemConversationStore(root / "conversations")
 
     # --- the account ---
 
     @property
     def account(self) -> dict:
-        return _read(self.root / "account.json", {})
+        return self.documents.read("account", {})
 
     def remember(self, user: User) -> None:
         """Keeps their verified address (for their schedules, which run without them), when it changed."""
         account = {"email": user.verified_email, "name": user.name}
         if self.account != account:
-            _write(self.root / "account.json", account)
+            self.documents.write("account", account)
 
     # --- their destinations ---
 
     def _entries(self) -> list[dict]:
-        return _read(self.root / "destinations.json", [])
+        return self.documents.read("destinations", [])
 
     def destinations(self) -> list[dict]:
         """What the page sees: id, name, kind, channel, the address masked. Never the address."""
@@ -131,7 +151,7 @@ class Space:
             if any(entry["name"].lower() == name.strip().lower() for entry in entries):
                 raise DestinationError("You already have a destination of that name")
             entry = {"id": secrets.token_hex(8), "name": name.strip(), "kind": kind, "url": self.vault.seal(url), "masked": masked(url)}
-            _write(self.root / "destinations.json", [*entries, entry])
+            self.documents.write("destinations", [*entries, entry])
         return next(item for item in self.destinations() if item["id"] == entry["id"])
 
     def delete_destination(self, destination_id: Any) -> bool:
@@ -140,7 +160,7 @@ class Space:
             kept = [entry for entry in entries if entry["id"] != destination_id]
             if len(kept) == len(entries):
                 return False
-            _write(self.root / "destinations.json", kept)
+            self.documents.write("destinations", kept)
             return True
 
     def channel(self, destination_id: Any) -> Any:
@@ -158,11 +178,15 @@ class Space:
 
 
 class Spaces:
-    """The folders of the users, under `root` (STORE_DIR/users)."""
+    """The folders of the users, under `root` (STORE_DIR/users); or, with `db` (cloud_store.Datastore), their
+    entities in that database."""
 
-    def __init__(self, root: Path, vault: Vault | None = None, **options: Any):
-        self.root = Path(root)
+    def __init__(self, root: Path | None = None, vault: Vault | None = None, *, db: Any = None, **options: Any):
+        if root is None and db is None:
+            raise ValueError("A folder or a database")
+        self.root = Path(root) if root is not None else None
         self.vault = vault
+        self.db = db
         self.options = options
         self._spaces: dict[str, Space] = {}
         self._lock = threading.Lock()
@@ -177,10 +201,23 @@ class Spaces:
             raise ValueError("Not the key of a user")
         with self._lock:
             if key not in self._spaces:
-                self._spaces[key] = Space(self.root / key, self.vault, **self.options)
+                self._spaces[key] = self._space(key)
             return self._spaces[key]
 
+    def _space(self, key: str) -> Space:
+        if self.db is None:
+            return Space(self.root / key, self.vault, **self.options)
+        from cloud_store import DatastoreArtifactStore, DatastoreConversationStore, DatastoreDocuments
+
+        options = dict(self.options)
+        limit = options.pop("limit", 100)
+        return Space(None, self.vault, key=key, documents=DatastoreDocuments(self.db, key),
+                     artifacts=DatastoreArtifactStore(self.db, ("User", key, "Store", "artifacts"), limit=limit),
+                     conversations=DatastoreConversationStore(self.db, ("User", key, "Store", "conversations")), **options)
+
     def keys(self) -> list[str]:
+        if self.db is not None:
+            return sorted(name for name in self.db.names("User") if re.fullmatch(r"[0-9a-f]{32}", name or ""))
         if not self.root.is_dir():
             return []
         return sorted(path.name for path in self.root.iterdir() if path.is_dir() and re.fullmatch(r"[0-9a-f]{32}", path.name))

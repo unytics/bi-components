@@ -1,6 +1,7 @@
 """What the signed-in users spend and send: a quota of questions per user and day, a cap on what the model costs in
 a day for everyone, and the logs the Admin view reads (who sent what, when, to which destination, with which
-result; the questions to the model and their cost). Kept in files, STORE_DIR/admin/, one JSON line per event.
+result; the questions to the model and their cost). Kept in files, STORE_DIR/admin/, one JSON line per event; or,
+given `log` (cloud_store.DatastoreLog, when DATASTORE_PROJECT is set), in a database, one entity per event.
 
 The limits are in settings.yaml (`quotas`), the environment wins: BIC_QUESTIONS_PER_DAY, BIC_SENDS_PER_DAY,
 BIC_DAILY_SPEND_USD. The cost of a question is what the model function says it cost (`usage` in its reply:
@@ -39,18 +40,35 @@ class Usage:
     """The counters of the day and the logs. `limits`: questions_per_day, sends_per_day, daily_spend_usd;
     `prices`: cost_per_call, usd_per_million_input_tokens, usd_per_million_output_tokens."""
 
-    def __init__(self, root: Path, *, limits: dict, prices: dict | None = None):
-        self.root = Path(root)
+    def __init__(self, root: Path | None = None, *, limits: dict, prices: dict | None = None, log: Any = None, report_days: int = 7):
+        if root is None and log is None:
+            raise ValueError("A folder or a log")
+        self.root = Path(root) if root is not None else None
+        self.log = log
+        self.report_days = report_days
         self.limits = limits
         self.prices = prices or {}
         self.lock = threading.Lock()
-        self.root.mkdir(parents=True, exist_ok=True)
+        if self.root is not None and log is None:
+            self.root.mkdir(parents=True, exist_ok=True)
 
     # --- the logs ---
 
     def _append(self, name: str, entry: dict) -> None:
+        entry = {"at": stamp(), **entry}
+        if self.log is not None:
+            self.log.append(name, entry)
+            return
         with self.lock, (self.root / name).open("a", encoding="utf-8") as file:
-            file.write(json.dumps({"at": stamp(), **entry}, ensure_ascii=False) + "\n")
+            file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def _recent(self, name: str) -> list[dict]:
+        """The events of a log, the oldest first: all of the file; the last `report_days` days of the database."""
+        if self.log is None:
+            return self._read(name)
+        first = datetime.datetime.now(datetime.timezone.utc).date()
+        days = [(first - datetime.timedelta(days=back)).isoformat() for back in reversed(range(self.report_days))]
+        return [entry for day in days for entry in self.log.day(name, day)]
 
     def _read(self, name: str) -> list[dict]:
         try:
@@ -67,6 +85,8 @@ class Usage:
 
     def _today(self, name: str) -> list[dict]:
         day = today()
+        if self.log is not None:
+            return self.log.day(name, day)
         return [entry for entry in self._read(name) if str(entry.get("at", "")).startswith(day)]
 
     def log_send(self, *, uid: str, user: str | None, artifact: str | None, title: str | None, output: str, destination: str, kind: str,
@@ -138,7 +158,7 @@ class Usage:
 
     def report(self, limit: int = 200) -> dict:
         """What the Admin view shows: the last sends and questions, and the totals of the day."""
-        sends, model = self._read("sends.jsonl"), self._read("model.jsonl")
+        sends, model = self._recent("sends.jsonl"), self._recent("model.jsonl")
         day = today()
         todays = [entry for entry in model if str(entry.get("at", "")).startswith(day)]
         return {

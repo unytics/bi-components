@@ -42,15 +42,15 @@ from engines.dbt_semantic_layer import dbt_semantic_layer_engine
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
 from engines.metricflow import metricflow_engine
 from account_api import account_router, http_error, user_dependency
-from accounts import Spaces, Vault
+from accounts import Vault
 from auth import Auth
 from identity import SETTINGS, DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
 from sending import RateLimit, SendError, check_deliveries, dashboard_renderer, deliver, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
-from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store, store_folder
+from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store, usage_log, user_spaces
 from tools import mcp_server
-from usage import QuotaError, Usage
+from usage import QuotaError
 
 HERE = Path(__file__).resolve().parent
 # The public address of the MCP endpoint: its path is where the endpoint is served, and the interface of the MCP App
@@ -116,10 +116,12 @@ agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=p
 #    BIC_DESTINATIONS_KEY; their quotas and the logs of the Admin view are in STORE_DIR/admin (settings.yaml).
 #    A user sends only to themselves: their verified address (SendGrid: SENDGRID_API_KEY, SENDGRID_FROM) and their
 #    own webhooks (sending.py). The schedules run when POST /api/run-schedules is called with the header
-#    X-Schedule-Token set to SCHEDULE_TOKEN (off without it).
+#    X-Schedule-Token set to SCHEDULE_TOKEN (off without it). With DATASTORE_PROJECT (and DATASTORE_DATABASE), the
+#    users' data, the quotas and the logs are kept in that database instead (Firestore in Datastore mode,
+#    cloud_store.py): they outlive the instance.
 auth = Auth.from_env()
-spaces = Spaces(store_folder("users"), Vault.from_env(), max_destinations=int(SETTINGS["quotas"].get("destinations_per_user") or 10))
-usage = Usage(store_folder("admin"), limits=SETTINGS["quotas"], prices=SETTINGS.get("prices"))
+spaces = user_spaces(Vault.from_env(), max_destinations=int(SETTINGS["quotas"].get("destinations_per_user") or 10))
+usage = usage_log(limits=SETTINGS["quotas"], prices=SETTINGS.get("prices"))
 
 
 # ==================================================================================================== The app
@@ -400,7 +402,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 return destinations_of(space, space.account.get("email"), playground.email)
 
             def log(space: Any, saved: Any, output: str, target: Any, status: dict) -> None:
-                logger(space.account.get("email") or "?", f"key:{space.root.name}", saved, scheduled=True)(output, target, status)
+                logger(space.account.get("email") or "?", f"key:{space.key}", saved, scheduled=True)(output, target, status)
 
             return {"runs": run_schedules(playground.spaces, render=renderer, destinations=destinations, send=send, log=log)}
 

@@ -13,5 +13,7 @@ duckdb>=2.0.1
 # of its users (accounts.py: Fernet)
 PyJWT[crypto]>=2.8
 cryptography>=42
+# What the signed-in users keep, when DATASTORE_PROJECT is set (cloud_store.py): Firestore in Datastore mode
+google-cloud-datastore>=2.20
 # fastapi 0.165.1 fails on every request with opentelemetry-api 1.46.0, seen on 2026-12-04 (TypeError in get_logger)
 opentelemetry-api<1.46

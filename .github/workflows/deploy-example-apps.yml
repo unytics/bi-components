@@ -71,6 +71,17 @@ jobs:
       CONTACT_URL: https://www.linkedin.com/in/paul-marcombes
       CONTACT_LABEL: Contact me on LinkedIn
       SITE: https://unytics.io
+      # The sign-in of the playground: Firebase Authentication of the project unytics-cloud (its API key: the secret
+      # FIREBASE_API_KEY, below). The sender of « My email », a verified sender of the SendGrid account. Who sees the
+      # Admin view, and the quotas: questions and sends per person and day, what the model may cost in a day.
+      FIREBASE_PROJECT_ID: unytics-cloud
+      FIREBASE_AUTH_DOMAIN: unytics-cloud.firebaseapp.com
+      FIREBASE_PROVIDERS: email,google
+      SENDGRID_FROM: bi-components@unytics.io
+      BIC_ADMINS: paul.marcombes@unytics.io
+      BIC_QUESTIONS_PER_DAY: "20"
+      BIC_SENDS_PER_DAY: "10"
+      BIC_DAILY_SPEND_USD: "5"
       PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
       REGION: ${{ secrets.GCP_REGION }}
     steps:
@@ -108,6 +119,19 @@ jobs:
       # bi-components-runtime, never a plain variable of the service. Until that secret has a version, the repository
       # secret DBT_SL_TOKEN, if any, is still passed as a plain variable (with a warning).
       # --set-env-vars replaces every variable, so a secret removed from the repository is removed from the service too.
+      #
+      # The accounts of the playground (sign-in, « My destinations », Send now, schedules), each part on only once
+      # unytics/terraform has made what it needs and written the repository secret that names it (its name, never a
+      # secret value): the deploy works before and after that apply.
+      #   FIREBASE_API_KEY: the public API key of the Firebase web app of the playground: sign-in on;
+      #   DATASTORE_DATABASE: the database (Firestore in Datastore mode, project of the service) where the users' data,
+      #     the quotas and the logs last (docs/examples/server/cloud_store.py); without it, the folder of the instance;
+      #   DESTINATIONS_KEY_SECRET, SCHEDULE_TOKEN_SECRET, SENDGRID_API_KEY_SECRET: the names of the secrets of Secret
+      #     Manager handed to the service as BIC_DESTINATIONS_KEY, SCHEDULE_TOKEN, SENDGRID_API_KEY (the SendGrid key is
+      #     a secret of another project, by its full name). Cloud Scheduler (unytics/terraform) calls
+      #     api/run-schedules every hour with the same token.
+      # No model is connected (no BIC_MODEL): the playground shows that the assistant is off; sign-in and sends work.
+      # --set-secrets replaces the secrets of the server: a secret no longer named here is removed from it.
       - name: Deploy to Cloud Run
         env:
           DBT_SL_TOKEN: ${{ secrets.DBT_SL_TOKEN }}
@@ -115,6 +139,11 @@ jobs:
           DBT_SL_HOST: ${{ secrets.DBT_SL_HOST }}
           ORIGIN_AUTH_SECRET: ${{ secrets.ORIGIN_AUTH_SECRET }}
           DBT_SL_TOKEN_SECRET: bi-components-runtime-dbt-sl-token
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          DATASTORE_DATABASE: ${{ secrets.DATASTORE_DATABASE }}
+          DESTINATIONS_KEY_SECRET: ${{ secrets.DESTINATIONS_KEY_SECRET }}
+          SCHEDULE_TOKEN_SECRET: ${{ secrets.SCHEDULE_TOKEN_SECRET }}
+          SENDGRID_API_KEY_SECRET: ${{ secrets.SENDGRID_API_KEY_SECRET }}
         run: |
           # Does the secret of Secret Manager have an enabled version? (its metadata only, never its value)
           has_version() { [ -n "$(gcloud secrets versions list "$1" --project "$PROJECT_ID" --filter 'state:ENABLED' --limit 1 --format 'value(name)' 2>/dev/null)" ]; }
@@ -138,6 +167,31 @@ jobs:
           else
             echo "No dbt token and no DBT_SL_ENVIRONMENT_ID secret: the dbt Semantic Layer is off in the playground"
           fi
+          # The accounts of the playground (see above)
+          accounts="|BIC_ADMINS=$BIC_ADMINS|BIC_QUESTIONS_PER_DAY=$BIC_QUESTIONS_PER_DAY|BIC_SENDS_PER_DAY=$BIC_SENDS_PER_DAY|BIC_DAILY_SPEND_USD=$BIC_DAILY_SPEND_USD"
+          account_secrets=""
+          if [ -n "$FIREBASE_API_KEY" ]; then
+            accounts="$accounts|FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID|FIREBASE_API_KEY=$FIREBASE_API_KEY|FIREBASE_AUTH_DOMAIN=$FIREBASE_AUTH_DOMAIN|FIREBASE_PROVIDERS=$FIREBASE_PROVIDERS"
+            echo "Sign-in is on in the playground"
+          else
+            echo "::notice::No FIREBASE_API_KEY yet (unytics/terraform): sign-in is off in the playground"
+          fi
+          if [ -n "$DATASTORE_DATABASE" ]; then
+            accounts="$accounts|DATASTORE_PROJECT=$PROJECT_ID|DATASTORE_DATABASE=$DATASTORE_DATABASE"
+            echo "The users' data of the playground last in the database $DATASTORE_DATABASE"
+          else
+            echo "::notice::No DATASTORE_DATABASE yet (unytics/terraform): the users' data of the playground is lost when the instance restarts"
+          fi
+          for pair in BIC_DESTINATIONS_KEY=DESTINATIONS_KEY_SECRET SCHEDULE_TOKEN=SCHEDULE_TOKEN_SECRET SENDGRID_API_KEY=SENDGRID_API_KEY_SECRET; do
+            name=$(printenv "${pair#*=}" || true)
+            if [ -n "$name" ]; then
+              account_secrets="$account_secrets,${pair%%=*}=$name:latest"
+              echo "${pair%%=*}: from Secret Manager"
+            else
+              echo "::notice::No ${pair#*=} yet (unytics/terraform): ${pair%%=*} is not set, its part of the playground is off"
+            fi
+          done
+          [ -z "$SENDGRID_API_KEY_SECRET" ] || accounts="$accounts|SENDGRID_FROM=$SENDGRID_FROM"
           deploy() {  # service, image, max instances, more flags
             service=$1; image=$2; max=$3; shift 3
             gcloud run deploy "$service" \
@@ -150,13 +204,14 @@ jobs:
               --min-instances 0 --max-instances "$max" --timeout 60 \
               --quiet "$@"
           }
-          # The secrets of each service, from Secret Manager, in one --update-secrets (none: no flag)
-          server_secrets=$(printf '%s,%s' "$origin_auth" "$dbt_secret" | sed 's/^,//; s/,$//')
+          # The secrets of each service, from Secret Manager: --update-secrets for the chat, --set-secrets for the server
+          # (none: no flag)
+          server_secrets=$(printf '%s,%s%s' "$origin_auth" "$dbt_secret" "$account_secrets" | sed 's/^,*//; s/,,*/,/g; s/,$//')
           deploy "$AI_SDK_SERVICE" ai-sdk 2 ${origin_auth:+--update-secrets "$origin_auth"}
           # --cpu-boost: more CPU while an instance starts (no instance runs without visitors: a visitor waits for it)
           deploy "$SERVER_SERVICE" server 1 --cpu-boost \
-            --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more" \
-            ${server_secrets:+--update-secrets "$server_secrets"}
+            --set-env-vars "^|^PUBLIC_URL=$SITE$MCP_APP_PATH|PLAYGROUND_PATH=${PLAYGROUND_PATH#/}|CONTACT_URL=$CONTACT_URL|CONTACT_LABEL=$CONTACT_LABEL$more$accounts" \
+            ${server_secrets:+--set-secrets "$server_secrets"}
 
       # Each service, through the Worker on unytics.io, as visitors call it: a new revision takes a while to start (up
       # to 3 minutes). Then, at its Cloud Run address, with ORIGIN_AUTH: a call without the header of the Worker is refused.

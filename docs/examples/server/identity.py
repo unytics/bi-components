@@ -27,7 +27,7 @@ SETTINGS_FILE = Path(__file__).with_name("settings.yaml")
 
 def load_settings(path: Path = SETTINGS_FILE, environ: Any = os.environ) -> dict:
     """settings.yaml: the configuration as code (admins, quotas, prices, profiles), the limits of the
-    environment over those of the file."""
+    environment over those of the file, and so are the admins (BIC_ADMINS)."""
     settings = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     quotas = dict(settings.get("quotas") or {})
     for name, variable, kind in (("questions_per_day", "BIC_QUESTIONS_PER_DAY", int), ("sends_per_day", "BIC_SENDS_PER_DAY", int),
@@ -35,7 +35,10 @@ def load_settings(path: Path = SETTINGS_FILE, environ: Any = os.environ) -> dict
         if (environ.get(variable) or "").strip():
             quotas[name] = kind(environ[variable])
     settings["quotas"] = quotas
-    settings["admins"] = [str(address).strip().lower() for address in settings.get("admins") or []]
+    admins = settings.get("admins") or []
+    if (environ.get("BIC_ADMINS") or "").strip():   # the addresses of the deployment, comma-separated: they win
+        admins = environ["BIC_ADMINS"].split(",")
+    settings["admins"] = [str(address).strip().lower() for address in admins if str(address).strip()]
     return settings
 
 

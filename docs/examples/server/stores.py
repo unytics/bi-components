@@ -1,6 +1,9 @@
 """Where the server keeps what it must find again: the results of query_data, and the artifacts saved by
 save_artifact and the conversations of the playground.
 
+What the signed-in users keep, and the quotas and logs of usage.py, are elsewhere: the folders of accounts.py, or a
+database when DATASTORE_PROJECT is set (`user_spaces`, `usage_log` below; cloud_store.py).
+
 The results are kept in memory, by `MemoryResultStore` of the Python package (server.py). The artifacts and the
 conversations are kept by `FileSystemArtifactStore` and `FileSystemConversationStore` (bi_components.store), in a folder:
 STORE_DIR, or a temporary folder. On Cloud Run that folder is in the memory of the instance: lost when it restarts,
@@ -77,6 +80,39 @@ def rebuild_seed_indexes(seed: Path = SEED) -> None:
     starting on an empty folder copies an index that matches the files, and reads none of them."""
     FileSystemArtifactStore(seed / "artifacts").rebuild_index()
     FileSystemConversationStore(seed / "conversations").rebuild_index()
+
+
+def database() -> Any:
+    """The database of the users' data (cloud_store.py) when DATASTORE_PROJECT is set, None otherwise (once)."""
+    global _DATABASE
+    if _DATABASE is False:
+        from cloud_store import Datastore
+
+        _DATABASE = Datastore.from_env()
+    return _DATABASE
+
+
+_DATABASE: Any = False
+
+
+def user_spaces(vault: Any, **options: Any) -> Any:
+    """What the signed-in users keep (accounts.py): in the database when there is one, in STORE_DIR/users otherwise."""
+    from accounts import Spaces
+
+    db = database()
+    return Spaces(db=db, vault=vault, **options) if db is not None else Spaces(store_folder("users"), vault, **options)
+
+
+def usage_log(*, limits: dict, prices: dict | None = None) -> Any:
+    """The quotas and the logs of the Admin view (usage.py): in the database when there is one, STORE_DIR/admin otherwise."""
+    from usage import Usage
+
+    db = database()
+    if db is not None:
+        from cloud_store import DatastoreLog
+
+        return Usage(limits=limits, prices=prices, log=DatastoreLog(db))
+    return Usage(store_folder("admin"), limits=limits, prices=prices)
 
 
 def find_artifact(store: Any, artifact: str, version: int | None = None) -> Any:

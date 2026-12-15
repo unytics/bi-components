@@ -2,6 +2,7 @@
 # when it starts. Secrets are never here: they come from the environment (README.md, « Environment variables »).
 
 # The sign-in addresses (verified) that see the Admin view: the sends and the questions to the model. Read only.
+# The environment wins: BIC_ADMINS, comma-separated (the online playground sets it in its deployment).
 admins: []
 
 # The limits of a signed-in user, and of everyone. The environment wins: BIC_QUESTIONS_PER_DAY, BIC_SENDS_PER_DAY,
