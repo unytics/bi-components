@@ -158,10 +158,10 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp)) and the loop ([`run_turn`](python.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp)) and the loop ([`Agent`](python.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
 
 ``` python
-from bi_components.agent import run_turn_sync
+from bi_components.agent import Agent
 from bi_components.mcp import create_mcp_server
 
 def ask(*, system, messages, tools):
@@ -169,13 +169,14 @@ def ask(*, system, messages, tools):
     reply = my_client.complete(system=system, messages=messages, tools=tools)   # your provider
     return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
 
-turn = run_turn_sync(ask, [*history, {"role": "user", "content": "Revenue by country"}], create_mcp_server(engine))
+agent = Agent(ask, create_mcp_server(engine, rights=lambda: None))   # rights: those of the user; None, every row
+turn = agent.turn_sync([*history, {"role": "user", "content": "Revenue by country"}])
 # turn.parts: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); turn.history: for the next question
 ```
 
 The playground of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) runs this loop (`agent.py` adds its viewer and its engine), and so does the [chat kit](../guides/chat-kit.md), served by `python -m bi_components chat`.
 
-The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: [`HtmlPrompt`](python.md#html-prompt) of `bi_components.conversation` (`HtmlPrompt.for_engine(engine).system()`, then `extract(reply)` and `correction(problems)`), and the validator, [`Artifact(html=html).validate(engine)`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (The loop with tools, above, tells its model the instructions of the MCP server.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
+The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: [`HtmlPrompt`](python.md#html-prompt) of `bi_components.prompt` (`HtmlPrompt.for_engine(engine).system()`, then `extract(reply)` and `correction(problems)`), and the validator, [`Artifact(html=html).validate(engine)`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (The loop with tools, above, tells its model the instructions of the MCP server.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 
@@ -188,10 +189,10 @@ for part in answer["parts"]:
     elif part["type"] == "visual":          # show_dashboard: frozen figures, a frame of its own
         visual(part["html"], title=part["title"], key=f"visual-{number}")
     elif part["type"] == "artifact":        # save_artifact: a live dashboard, asked with the rights of the viewer
-        dashboard(part["html"], resolve_query=resolve, key=f"artifact-{part['id']}")
+        dashboard(part["html"], engine=engine, rights=rights, key=f"artifact-{part['id']}")
 ```
 
-`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries your `resolve_query` answers. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries `engine` answers with `rights`, those of the viewer. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 

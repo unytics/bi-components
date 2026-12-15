@@ -150,7 +150,7 @@ import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-co
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
 
-One `POST` per query, in the protocol of [`<source-api>`](../components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { rows, meta } | { error } } }`, which `engine.answer(body, user=...)` of the Python package answers. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
+One `POST` per query, in the protocol of [`<source-api>`](../components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { rows, meta } | { error } } }`, which `engine.answer(body, rights=...)` of the Python package answers. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
 
 ### DuckDB-WASM: dashboards with `<source-table>`
 

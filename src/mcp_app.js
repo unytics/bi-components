@@ -13,7 +13,7 @@
 // it has the messages of iframe-bridge.js only.
 //
 // The server (docs/examples/server/tools.py, in Python with FastMCP) writes the resource of the interface
-// (ui://..., bi_components.mcp_app). On the page of that resource, `showMcpDashboard(element)` shows the dashboard
+// (ui://..., bi_components._mcp_app). On the page of that resource, `showMcpDashboard(element)` shows the dashboard
 // of each result of the tool `show_dashboard` (its `structuredContent.html`, which the server checked): frozen
 // figures only. A tag that cites a result of query_data (table="q_...") reads the rows the server wrote in that HTML
 // (src/state_results.js). No query leaves the conversation: a tag that cites none is refused with a message. A live

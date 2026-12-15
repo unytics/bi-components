@@ -67,7 +67,7 @@ def metricflow_where(filters: dict[str, Any], params: dict[str, Any], dimensions
             fail(f"Unknown dimension in filters: {str(name)[:100]}")
         column = "{{ Dimension('" + dimensions[name] + "') }}"
         as_text = f"CAST({column} AS {text_type})"
-        if isinstance(value, dict):  # a condition, checked by validate_spec: {"between": [a, b]} or {"contains": "text"}
+        if isinstance(value, dict):  # a condition, checked by sanitize_spec: {"between": [a, b]} or {"contains": "text"}
             if "contains" in value:
                 needle = f"LOWER({text_literal(filter_text(value['contains']), dialect)})"
                 haystack = f"LOWER({as_text})"

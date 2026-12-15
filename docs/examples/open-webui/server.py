@@ -40,8 +40,8 @@ import time
 from pathlib import Path
 
 import duckdb
-from bi_components import Artifact, QueryError, duckdb_engine, load_measures, static_dir
-from bi_components.conversation import MODEL_WARNINGS
+from bi_components import Artifact, QueryError, duckdb_engine, Measures, static_dir
+from bi_components.prompt import MODEL_WARNINGS
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
@@ -61,7 +61,7 @@ STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.
 # The data of the examples: 3,836 orders, and the measures that answer on them
 _connection = duckdb.connect(":memory:")
 _connection.execute("create table orders as select * from read_csv(?, header = true)", [str(DATA / "orders.csv")])
-MODEL = load_measures({**json.loads((DATA / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
+MODEL = Measures.load({**json.loads((DATA / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
 ENGINE = duckdb_engine(MODEL, _connection)
 _engine_lock = threading.Lock()  # one DuckDB connection, queries from several threads of FastAPI
 
@@ -211,14 +211,14 @@ def queries_preflight():
 @app.post("/queries", include_in_schema=False)
 async def queries(request: Request):
     """The queries of a dashboard on screen, from the page in the conversation: `{token, queries, options}`.
-    Each query passes the checks of the engine (validate_spec, the names of the file, restrict_filters with the
+    Each query passes the checks of the engine (sanitize_spec, the names of the file, restrict_filters with the
     rights in the token); one refused query does not refuse the others."""
     try:
         body = await request.json()
         rights = verify(body.get("token") if isinstance(body, dict) else None)
         options = body.get("options") if isinstance(body.get("options"), dict) else None
         with _engine_lock:
-            answers = ENGINE.answer(body, user=rights, options=options)
+            answers = ENGINE.answer(body, rights=rights, options=options)
         return JSONResponse(answers, headers=CORS)
     except HTTPException as error:
         return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=CORS)

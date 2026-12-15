@@ -67,9 +67,9 @@ def semantic(**fields) -> dict:
     return {"mode": "semantic", "metrics": ["revenue"], **fields}
 
 
-def validate_spec(raw) -> dict:
+def sanitize_spec(raw) -> dict:
     """The query as the engine checks it, before it runs."""
-    return server.engines.get(None)[1].check(raw)
+    return server.engines.get(None)[1]._check(raw)
 
 
 def answer_of(queries: dict, profile, engine=None) -> tuple[dict, dict]:
@@ -204,7 +204,7 @@ class InterfaceTest(unittest.TestCase):
 class ValidationTest(unittest.TestCase):
 
     def test_clean_spec(self):
-        spec = validate_spec(semantic(
+        spec = sanitize_spec(semantic(
             dimensions=["country"], date_granularity="month", date_range=["2026-01-01", "2026-11-30"], filters={"channel": ["Web", "Store"]},
             period_comparison_method="yoy", sort_by="date", sort_ascending=True, limit=10, params={"exclude_discounts": True},
         ))
@@ -227,14 +227,14 @@ class ValidationTest(unittest.TestCase):
         ]
         for spec in bad:
             with self.subTest(spec=spec), self.assertRaises((ValueError, TypeError)):
-                validate_spec(spec)
+                sanitize_spec(spec)
 
     def test_sort_on_the_time_column_needs_a_granularity(self):
-        self.assertEqual(validate_spec(semantic(date_granularity="month", sort_by="date"))["sort_by"], "date")
-        self.assertEqual(validate_spec(semantic(dimensions=["country"], sort_by="country"))["sort_by"], "country")
+        self.assertEqual(sanitize_spec(semantic(date_granularity="month", sort_by="date"))["sort_by"], "date")
+        self.assertEqual(sanitize_spec(semantic(dimensions=["country"], sort_by="country"))["sort_by"], "country")
 
     def test_values_of_a_dimension(self):
-        self.assertEqual(validate_spec({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["metrics"], [])
+        self.assertEqual(sanitize_spec({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["metrics"], [])
 
 
 class RowLevelSecurityTest(unittest.TestCase):
@@ -820,7 +820,7 @@ class ExplorationEvalsTest(unittest.TestCase):
                     self.assertEqual(caught.exception.code, refused)
                     continue
                 self.assertEqual((result["errors"], result["warnings"]), ([], []))
-                checked = explore.registry.resolve(explore.registry.register(views))
+                checked = explore.registry._resolve(explore.registry.register(views))
                 self.assertEqual(set(checked), set(case["expect"]["views"]))
                 for name, reference in case["expect"]["views"].items():
                     written = self.rows(explore.connection.cursor().execute(checked[name]["sql"]))

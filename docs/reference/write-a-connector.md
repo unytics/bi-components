@@ -6,9 +6,9 @@ In Python:
 
 ``` python
 from bi_components import Engine
-from bi_components.contract import capabilities
+from bi_components.contract import build_capabilities
 from bi_components.engine_layer import EngineLayer
-from bi_components.spec import restrict_filters, validate_spec
+from bi_components.spec import restrict_filters, sanitize_spec
 
 LAYER = EngineLayer(
     name="My engine",
@@ -33,12 +33,12 @@ def run(simple: dict) -> list[dict]:
 
 class MyEngine(Engine):
     def capabilities(self) -> dict:
-        return capabilities(modes=["semantic"], comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+        return build_capabilities(modes=["semantic"], comparisons=["yoy", "mom", "prev_period", "yoy_364"])
 
     def query(self, spec: dict, user: dict | None = None, *, options: dict | None = None) -> dict:
-        spec = validate_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+        spec = sanitize_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
         spec["filters"] = restrict_filters(spec["filters"], user)   # the rights of the viewer
-        return LAYER.answer(spec, run)
+        return LAYER.query(spec, run)
 ```
 
 In JavaScript, the same with `answerQuery` of `bi-components/engine-layer`, and `run` returning a promise:
@@ -49,7 +49,7 @@ import { answerQuery } from 'bi-components/engine-layer';
 const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
 ```
 
-`LAYER.answer(spec, run)` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](query-contract.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+`LAYER.query(spec, run)` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](query-contract.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
 
 ## A simple query
 
@@ -142,7 +142,7 @@ installDashboard(dashboard);
 
 ## Test it
 
-Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`MyEngine().answer(body, user=rights)` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
+Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`MyEngine().answer(body, rights=rights)` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
 
 ``` bash
 npx bi-components test-engine http://localhost:8000/api/queries

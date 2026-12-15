@@ -6,7 +6,7 @@ reads when it starts (stores.py). Run it again after changing a conversation bel
 No language model runs behind the online playground: these exchanges are examples, written as a model writes them
 when it is given the system prompt (system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
 a text, and the calls of the tools it makes. This script runs them through the same loop and the same tools as a
-connected model (agent.py, `run_turn` of bi_components.agent and `recorded_model` of bi_components.testing), on the generated orders up to
+connected model (agent.py, `Agent` of bi_components.agent and `recorded_model` of bi_components.testing), on the generated orders up to
 UNTIL (demo_data.py): query_data reads the figures, show_dashboard writes them in each visual of the conversation,
 frozen, and save_artifact keeps the live dashboards of the panel. In the arguments, "$q1" is the name of the first
 result of query_data of the conversation and "$a1" the id of its first saved artifact, as the model reads them in

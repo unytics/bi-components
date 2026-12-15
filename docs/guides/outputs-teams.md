@@ -29,7 +29,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import TeamsWebhook
 
-result = Artifact(html=html).render(engine, "teams", user=rights_of_the_channel)
+result = Artifact(html=html).render(engine, "teams", rights=rights_of_the_channel)
 print(TeamsWebhook(os.environ["TEAMS_WORKFLOW_URL"]).send(result.teams))   # Accepted by Teams: the workflow runs, then posts
 ```
 
@@ -80,4 +80,4 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.

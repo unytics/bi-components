@@ -69,7 +69,7 @@ class ChatAppTest(unittest.TestCase):
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
     def app(self, model):
-        return create_chat_app(self.engine, model, artifacts=self.store, name="Recorded")
+        return create_chat_app(self.engine, model, rights=lambda: None, artifacts=self.store, name="Recorded")
 
     def test_the_page_mounts_the_kit_with_the_library_of_the_package(self):
         status, _, body = call(self.app(None), "GET", "/")

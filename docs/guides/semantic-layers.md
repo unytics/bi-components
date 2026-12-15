@@ -34,7 +34,7 @@ engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
 def queries(body: dict, user = Depends(current_user)):
-    return engine.answer(body, user={"country": user.countries})
+    return engine.answer(body, rights={"country": user.countries})
 ```
 
 An empty list of countries means no access, never no filter. The dbt Semantic Layer bills each metric queried: give it an allowlist. Install, arguments and names: [MetricFlow](../reference/semantic-layers.md#metricflow), [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer).

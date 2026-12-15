@@ -1,4 +1,4 @@
-"""`load_measures`: the checks of a file, the command, and the DuckDB engine. The cases shared with the
+"""`Measures.load`: the checks of a file, the command, and the DuckDB engine. The cases shared with the
 JavaScript (tests/fixtures/measures.json) run in test_fixtures.py.
 
     python3 -m unittest discover python/tests
@@ -22,8 +22,8 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
-from bi_components.measures import MeasuresError, combine_engines  # noqa: E402
+from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
+from bi_components.measures import MeasuresError, DuckDBEngine  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
 from bi_components import Engine  # noqa: E402
 
@@ -83,7 +83,7 @@ class LoaderTest(unittest.TestCase):
 
     def refused(self, data) -> list[str]:
         with self.assertRaises(MeasuresError) as refused:
-            load_measures(data)
+            Measures.load(data)
         return refused.exception.errors
 
     def test_every_error_at_once(self):
@@ -138,7 +138,7 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual(str(MeasuresError(["a", "b"])), "The file of measures is refused:\n- a\n- b")
 
     def test_derived_measures_are_expanded_in_place(self):
-        model = load_measures(MODEL)
+        model = Measures.load(MODEL)
         self.assertEqual(model.expand("avg_order_value"), "(sum(revenue)) / nullif((count(*)), 0)")
         self.assertEqual(model.expand("web_share"), "(sum(revenue) filter (where channel = 'Web')) / (sum(revenue))")
         self.assertEqual(model.dictionary, {
@@ -152,13 +152,13 @@ class LoaderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "measures.json"
             path.write_text(json.dumps(MODEL), encoding="utf-8")
-            self.assertEqual(load_measures(path).dictionary, load_measures(MODEL).dictionary)
-            self.assertEqual(load_measures(str(path)).to_json(), MODEL)
+            self.assertEqual(Measures.load(path).dictionary, Measures.load(MODEL).dictionary)
+            self.assertEqual(Measures.load(str(path)).to_json(), MODEL)
             wrong = Path(folder) / "wrong.json"
             wrong.write_text(json.dumps({**MODEL, "version": 3}), encoding="utf-8")
             with self.assertRaisesRegex(MeasuresError, r"^wrong\.json is refused:\n- file: version is 1$"):
-                load_measures(wrong)
-        playground = load_measures(PLAYGROUND)  # PyYAML is installed with the examples
+                Measures.load(wrong)
+        playground = Measures.load(PLAYGROUND)  # PyYAML is installed with the examples
         self.assertEqual(playground.dictionary["dimensions"], ["country", "channel", "category", "order_amount"])
 
     def test_yaml_without_pyyaml(self):
@@ -170,7 +170,7 @@ class LoaderTest(unittest.TestCase):
             return real_import(name, *args, **kwargs)
 
         with mock.patch.object(builtins, "__import__", no_yaml), self.assertRaisesRegex(ImportError, r'measures\.yaml is YAML: install PyYAML \(pip install "bi-components\[yaml\]"\), or write the file in JSON'):
-            load_measures(PLAYGROUND)
+            Measures.load(PLAYGROUND)
 
     def test_the_command(self):
         def run(*args):
@@ -180,9 +180,9 @@ class LoaderTest(unittest.TestCase):
             return code, out.getvalue(), err.getvalue()
 
         code, out, _ = run("measures", str(PLAYGROUND), "--json")
-        self.assertEqual((code, json.loads(out)), (0, load_measures(PLAYGROUND).to_json()))
+        self.assertEqual((code, json.loads(out)), (0, Measures.load(PLAYGROUND).to_json()))
         code, out, _ = run("measures", str(PLAYGROUND))
-        self.assertEqual((code, out), (0, load_measures(PLAYGROUND).prompt_text() + "\n"))
+        self.assertEqual((code, out), (0, Measures.load(PLAYGROUND).prompt_text() + "\n"))
         with tempfile.TemporaryDirectory() as folder:
             wrong = Path(folder) / "wrong.json"
             wrong.write_text('{"version": 1, "table": "t", "measures": [{"name": "n", "sql": "{x}"}]}', encoding="utf-8")
@@ -372,7 +372,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(self.rows("by_store")), 4)
 
     def test_a_model_without_time_column_and_on_a_select(self):
-        model = load_measures({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
+        model = Measures.load({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
         engine = duckdb_engine(model, self.connection)
         self.assertEqual(engine.query(semantic(dimensions=["country"]))["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
         for spec in (semantic(date_range=["2026-01-01", "2026-01-31"]), semantic(date_granularity="month")):
@@ -383,8 +383,8 @@ class EngineTest(unittest.TestCase):
 
     def test_several_files(self):
         self.connection.execute("create table visits as select * from (values (date '2026-01-05', 'France', 10), (date '2026-01-06', 'Spain', 5)) v(date, country, visits)")
-        visits = load_measures({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
-        engines = combine_engines(self.engine, duckdb_engine(visits, self.connection))
+        visits = Measures.load({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
+        engines = DuckDBEngine.combine(self.engine, duckdb_engine(visits, self.connection))
         self.assertEqual(engines.query(semantic(metrics=["sessions"], dimensions=["country"]))["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
         self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1))["rows"], [{"country": "France", "revenue": 450.0}])
         self.assertEqual(engines.query("by_store")["rows"][0]["store"], "M01")

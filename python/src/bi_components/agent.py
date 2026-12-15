@@ -1,10 +1,11 @@
 """The loop of a conversation whose model calls the tools of an MCP server of dashboards: `pip install "bi-components[mcp]"`.
 
-    from bi_components.agent import run_turn
+    from bi_components.agent import Agent
     from bi_components.mcp import create_mcp_server
 
-    server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
-    turn = await run_turn(ask, [{"role": "user", "content": "Revenue by country?"}], server)
+    server = create_mcp_server(engine, rights=lambda: None, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+    agent = Agent(ask, server)
+    turn = await agent.turn([{"role": "user", "content": "Revenue by country?"}])   # or agent.turn_sync(...)
     turn.parts      # what a page shows: texts, tool calls, frozen visuals, live artifacts
     turn.history    # the messages to send back with the next question
 
@@ -32,16 +33,17 @@ your own React page): a list of dicts, in the order of the answer.
 
     {"type": "thinking", "text": str}                                          # what the model thought, when it says it
 
-`run_turn_stream` gives the same turn as events, as they happen (the parts are the fold of the events: consecutive
+`Agent.stream` gives the same turn as events, as they happen (the parts are the fold of the events: consecutive
 deltas of one kind make one part; the texts are stripped at the end and the empty ones dropped):
 
     {"type": "thinking", "text": delta}     {"type": "text", "text": delta}
     {"type": "tool_call", "id", "name", "input"}                                # a call starts
     {"type": "part", "part": Part}                                              # a call ended: its tool part, then its visual or artifact
-    {"type": "done", "parts", "history", "title"}                               # the turn, as run_turn returns it
+    {"type": "done", "parts", "history", "title"}                               # the turn, as Agent.turn returns it
 
-`sse(event)` writes one event as Server-Sent Events: the endpoint of the kit answers them when asked
-`Accept: text/event-stream` (an error during the turn: `{"type": "error", "message"}`, written by the endpoint).
+`sse(event)` writes one event as Server-Sent Events, to answer with `STREAM_HEADERS`: the endpoint of the kit answers
+them when asked `Accept: text/event-stream` (an error during the turn: `{"type": "error", "message"}`, written by the
+endpoint).
 
 A `visual` is shown with `mountVisual` of `bi-components-host.js` (a sandboxed frame that asks nothing), an
 `artifact` with `mountArtifactPanel` (its queries go to your server, with the rights of whoever looks at it).
@@ -63,12 +65,15 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 if TYPE_CHECKING:
     from fastmcp import Client
 
-from .state import _without_state
+from ._state import _without_state
 
 __all__ = [
-    "run_turn", "run_turn_stream", "run_turn_sync", "sse", "Turn",
-    "TextPart", "ThinkingPart", "ToolPart", "VisualPart", "ArtifactPart", "Part", "MAX_STEPS", "HIDDEN_TOOLS",
+    "Agent", "Turn", "sse", "STREAM_HEADERS",
+    "TextPart", "ThinkingPart", "ToolPart", "VisualPart", "ArtifactPart", "Part",
 ]
+
+# What an answer of Server-Sent Events goes with: kept by no cache, buffered by no proxy (nginx reads X-Accel-Buffering)
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 MAX_STEPS = 12              # calls of the model for one question
 MAX_HISTORY = 200           # messages: the questions, the calls of the model and their results
@@ -78,16 +83,19 @@ HIDDEN_TOOLS = ("run_queries",)   # for the dashboards themselves (a Claude arti
 
 
 class TextPart(TypedDict):
+    """Extension points: none (a value)."""
     type: Literal["text"]
     text: str
 
 
 class ThinkingPart(TypedDict):
+    """Extension points: none (a value)."""
     type: Literal["thinking"]
     text: str
 
 
 class ToolPart(TypedDict):
+    """Extension points: none (a value)."""
     type: Literal["tool"]
     name: str
     input: str
@@ -96,6 +104,7 @@ class ToolPart(TypedDict):
 
 
 class VisualPart(TypedDict):
+    """Extension points: none (a value)."""
     type: Literal["visual"]
     title: str | None
     html: str
@@ -103,6 +112,7 @@ class VisualPart(TypedDict):
 
 
 class ArtifactPart(TypedDict):
+    """Extension points: none (a value)."""
     type: Literal["artifact"]
     id: str
     version: int
@@ -112,13 +122,14 @@ class ArtifactPart(TypedDict):
 
 
 Part = Union[TextPart, ThinkingPart, ToolPart, VisualPart, ArtifactPart]
-Model = Callable[..., Union[str, dict, Awaitable[Union[str, dict]]]]
+_Ask = Callable[..., Union[str, dict, Awaitable[Union[str, dict]]]]
 
 
 @dataclass
 class Turn:
     """The answer to one question: `parts` (what a page shows), `history` (every message, the new ones included:
-    send it back with the next question) and `title` (of the first visual or artifact, or the question)."""
+    send it back with the next question) and `title` (of the first visual or artifact, or the question).
+    Extension points: none (a value)."""
 
     parts: list[Part] = field(default_factory=list)
     history: list[dict] = field(default_factory=list)
@@ -148,7 +159,7 @@ class Turn:
             if role == "tool" and keys == {"role", "tool_call_id", "name", "content", "is_error"} and isinstance(message["tool_call_id"], str) \
                     and isinstance(message["name"], str) and isinstance(message["is_error"], bool):
                 continue
-            raise ValueError('each message of history is {"role": "user" | "assistant" | "tool", ...}, as run_turn gave it')
+            raise ValueError('each message of history is {"role": "user" | "assistant" | "tool", ...}, as Agent.turn gave it')
         return history
 
 
@@ -173,7 +184,7 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
 
 
 def _system_prompt(server: Any) -> str:
-    """What the model is told when `run_turn` gets no `system`: the instructions of the MCP server
+    """What the model is told when the `Agent` has no `system`: the instructions of the MCP server
     (`create_mcp_server(..., instructions=...)`)."""
     return (getattr(server, "instructions", None) or "") if server is not None else ""
 
@@ -200,40 +211,60 @@ async def _called(client: Client, call: dict, offered: list[str], parts: list[Pa
     return {"role": "tool", "tool_call_id": call["id"], "name": name, "content": text, "is_error": error}
 
 
-async def run_turn(model: Model, messages: list[dict], tools: Any, *, system: str | None = None,
-                   max_steps: int = MAX_STEPS, hidden: tuple[str, ...] = HIDDEN_TOOLS) -> Turn:
-    """The answer to the last message of `messages` (a question: `{"role": "user", "content": text}`).
+class Agent:
+    """A model and the MCP server whose tools it calls: the loop of a conversation, one question at a time.
 
-    - `model`: `ask(*, system, messages, tools)`, see above;
-    - `messages`: the history (`Turn.validate_history` when a browser sent it back), then the question. Not changed;
-    - `tools`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
-      or a `fastmcp.Client` already open. The model gets every tool but `hidden`;
-    - `system`: what the model is told; the instructions of the server by default, when `tools` is the server;
-    - `max_steps`: the calls of the model, at most, for this question.
+    - `model`: `ask(*, system, messages, tools)`, see above (and `ask.stream` for a model that streams);
+    - `server`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
+      or a `fastmcp.Client` already open;
+    - `system`: what the model is told; the instructions of the server by default, when `server` is the server;
+    - `hidden`: the tools the model never gets (`run_queries`: for the dashboards themselves);
+    - `max_steps`: the calls of the model, at most, for one question.
 
-    The last event of `run_turn_stream`, with the same arguments."""
-    async for event in run_turn_stream(model, messages, tools, system=system, max_steps=max_steps, hidden=hidden):
-        if event["type"] == "done":
-            return Turn(parts=event["parts"], history=event["history"], title=event["title"])
-    raise RuntimeError("the turn ended without its last event")  # pragma: no cover - run_turn_stream always ends with it
+    `turn(messages)` answers the last message of `messages` (a question, `{"role": "user", "content": text}`, after
+    the history: `Turn.validate_history` when a browser sent it back), `stream(messages)` gives the same turn as
+    events, `turn_sync(messages)` outside an event loop. `messages` is not changed.
+    Extension points: none; the model and the server are yours."""
 
+    def __init__(self, model: _Ask, server: Any, *, system: str | None = None, hidden: tuple[str, ...] = HIDDEN_TOOLS,
+                 max_steps: int = MAX_STEPS) -> None:
+        from fastmcp import Client
 
-async def run_turn_stream(model: Model, messages: list[dict], tools: Any, *, system: str | None = None,
-                          max_steps: int = MAX_STEPS, hidden: tuple[str, ...] = HIDDEN_TOOLS) -> AsyncIterator[dict]:
-    """`run_turn`, as events, as they happen (see above): the thinking and the text of the model as it writes them
-    (with `model.stream`; at once otherwise), each call as it starts and ends, then `done` with the turn. What the
-    model or a tool raises is raised. Closing the iterator stops the turn."""
-    from fastmcp import Client
+        if not callable(model):
+            raise TypeError("model is a function ask(*, system, messages, tools)")
+        if not isinstance(server, (FastMCP, Client)):
+            raise TypeError("server is the MCP server (create_mcp_server) or an open fastmcp.Client")
+        self.model = model
+        self.server = server
+        self.system = system
+        self.hidden = tuple(hidden)
+        self.max_steps = max_steps
 
-    if isinstance(tools, Client):
-        async for event in _events(model, list(messages), tools, system, max_steps, hidden):
-            yield event
-        return
-    if not isinstance(tools, FastMCP):
-        raise TypeError("tools is the MCP server (create_mcp_server) or an open fastmcp.Client")
-    async with Client(tools) as client:
-        async for event in _events(model, list(messages), client, system if system is not None else _system_prompt(tools), max_steps, hidden):
-            yield event
+    async def turn(self, messages: list[dict]) -> Turn:
+        """The answer to the last message of `messages`: the last event of `stream`, as a `Turn`."""
+        async for event in self.stream(messages):
+            if event["type"] == "done":
+                return Turn(parts=event["parts"], history=event["history"], title=event["title"])
+        raise RuntimeError("the turn ended without its last event")  # pragma: no cover - stream always ends with it
+
+    async def stream(self, messages: list[dict]) -> AsyncIterator[dict]:
+        """The turn as events, as they happen (see above): the thinking and the text of the model as it writes them
+        (with `model.stream`; at once otherwise), each call as it starts and ends, then `done` with the turn. What the
+        model or a tool raises is raised. Closing the iterator stops the turn."""
+        from fastmcp import Client
+
+        if isinstance(self.server, Client):
+            async for event in _events(self.model, list(messages), self.server, self.system, self.max_steps, self.hidden):
+                yield event
+            return
+        system = self.system if self.system is not None else _system_prompt(self.server)
+        async with Client(self.server) as client:
+            async for event in _events(self.model, list(messages), client, system, self.max_steps, self.hidden):
+                yield event
+
+    def turn_sync(self, messages: list[dict]) -> Turn:
+        """`turn` outside an event loop (a script, a Streamlit app, a sync endpoint)."""
+        return asyncio.run(self.turn(messages))
 
 
 async def _chunks(chunks: Any) -> AsyncIterator[Any]:
@@ -256,7 +287,7 @@ def _folded(parts: list[Part], kind: str, text: str) -> None:
         parts.append({"type": kind, "text": text})
 
 
-async def _events(model: Model, messages: list[dict], client: Client, system: str | None, max_steps: int, hidden: tuple[str, ...]) -> AsyncIterator[dict]:
+async def _events(model: _Ask, messages: list[dict], client: Client, system: str | None, max_steps: int, hidden: tuple[str, ...]) -> AsyncIterator[dict]:
     parts: list[Part] = []
     listed = [tool for tool in await client.list_tools() if tool.name not in hidden]
     tools = [{"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in listed]
@@ -306,10 +337,5 @@ async def _events(model: Model, messages: list[dict], client: Client, system: st
 
 
 def sse(event: dict) -> str:
-    """One event of `run_turn_stream` (or `{"type": "error", "message"}`) as Server-Sent Events: `data: <json>`."""
+    """One event of `Agent.stream` (or `{"type": "error", "message"}`) as Server-Sent Events: `data: <json>`."""
     return f"data: {json.dumps(event, ensure_ascii=False, separators=(',', ':'))}\n\n"
-
-
-def run_turn_sync(model: Model, messages: list[dict], tools: Any, **options: Any) -> Turn:
-    """`run_turn` outside an event loop (a script, a Streamlit app, a sync endpoint)."""
-    return asyncio.run(run_turn(model, messages, tools, **options))

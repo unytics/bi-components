@@ -30,10 +30,9 @@ import secrets
 import threading
 import time
 from typing import Any, Callable
-from dataclasses import replace
 
-from bi_components import ArtifactStore, ConversationStore
-from bi_components.store import Artifact, ArtifactSummary, Conversation, ConversationSummary, Page, _check_id, _checked_page, _json_object, _new_id, _now, _paged, _with_library_version
+from bi_components import Artifact, ArtifactStore, Conversation, ConversationStore
+from bi_components.store import ArtifactSummary, ConversationSummary
 
 
 class Datastore:
@@ -101,7 +100,9 @@ def _seq() -> int:
 # ==================================================================================================== Artifacts
 
 class DatastoreArtifactStore(ArtifactStore):
-    """The artifacts of one user, with their versions: same behaviour as FileSystemArtifactStore."""
+    """The artifacts of one user, with their versions: same behaviour as FileSystemArtifactStore. The base class of
+    the package does the work (new ids, version numbers, dates, the order of `list`, its pages, `limit`); this one
+    reads and writes its primitives, with the ids already checked."""
 
     def __init__(self, db: Datastore, parent: tuple, *, limit: int | None = None):
         self.db = db
@@ -110,126 +111,75 @@ class DatastoreArtifactStore(ArtifactStore):
         self._lock = threading.Lock()
 
     def _artifact(self, artifact_id: str) -> tuple:
-        return (*self.parent, "Artifact", _check_id(artifact_id))
+        return (*self.parent, "Artifact", artifact_id)
 
     def _version_path(self, artifact_id: str, version: int) -> tuple:
         return (*self._artifact(artifact_id), "Version", str(version))
 
-    @staticmethod
-    def _version(values: dict) -> Artifact:
-        return Artifact.from_dict({**values, "metadata": json.loads(values.get("metadata") or "{}")})
+    def _read(self, artifact_id: str, version: int) -> Artifact | None:
+        values = self.db.get(self._version_path(artifact_id, version))
+        return Artifact.from_dict({**values, "metadata": json.loads(values.get("metadata") or "{}")}) if values else None
 
-    def _write_version(self, saved: Artifact) -> None:
-        self.db.put(self._version_path(saved.id, saved.version), {**saved.to_dict(), "metadata": json.dumps(saved.metadata)},
-                    unindexed=("html", "metadata", "title"))
+    def _numbers(self, artifact_id: str) -> list[int]:
+        return sorted(int(name) for name, _ in self.db.children(self._artifact(artifact_id), "Version"))
 
-    def _write_summary(self, summary: ArtifactSummary, seq: int) -> None:
-        self.db.put(self._artifact(summary.id), {**summary.to_dict(), "metadata": json.dumps(summary.metadata), "seq": seq},
+    def _write(self, artifact: Artifact, *, replace: bool = False) -> bool:
+        path = self._version_path(artifact.id, artifact.version)
+        with self._lock:
+            if not replace and self.db.get(path) is not None:
+                return False
+            self.db.put(path, {**artifact.to_dict(), "metadata": json.dumps(artifact.metadata)}, unindexed=("html", "metadata", "title"))
+            return True
+
+    def _entries(self) -> list[tuple[int, ArtifactSummary]]:
+        return [(int(values.get("seq") or 0), ArtifactSummary.from_dict({**values, "id": name, "metadata": json.loads(values.get("metadata") or "{}")}))
+                for name, values in self.db.children(self.parent, "Artifact")]
+
+    def _index(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
+        if summary is None:
+            self.db.delete(self._artifact(artifact_id))
+            return
+        current = self.db.get(self._artifact(artifact_id)) if keep_order else None
+        seq = int(current.get("seq") or 0) if current else _seq()
+        self.db.put(self._artifact(artifact_id), {**summary.to_dict(), "metadata": json.dumps(summary.metadata), "seq": seq},
                     unindexed=("metadata", "title"))
 
-    def save(self, html: str, *, title: str, artifact_id: str | None = None, author: str | None = None,
-             metadata: dict | None = None) -> Artifact:
-        if not isinstance(html, str) or not isinstance(title, str):
-            raise TypeError("html and title are texts")
-        metadata = _with_library_version(_json_object(metadata, "metadata"))
-        with self._lock:
-            new = artifact_id is None
-            if new:
-                artifact_id = _new_id()
-                while self.db.get(self._artifact(artifact_id)) is not None:
-                    artifact_id = _new_id()
-            current = self.db.get(self._artifact(artifact_id))
-            number = int(current["version"]) + 1 if current else 1
-            saved = Artifact(html=html, title=title, id=_check_id(artifact_id), version=number, author=author, created_at=_now(), metadata=metadata)
-            self._write_version(saved)
-            created = (current or {}).get("created_at") or saved.created_at
-            self._write_summary(ArtifactSummary(saved.id, title, number, author, created, saved.created_at, metadata), _seq())
-        if new and self.limit is not None:
-            for old in self.list()[self.limit:]:
-                self.delete(old.id)
-        return saved
-
-    def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
-        if version is None:
-            current = self.db.get(self._artifact(artifact_id))
-            if current is None:
-                return None
-            version = int(current["version"])
-        if not isinstance(version, int) or isinstance(version, bool) or version < 1:
-            return None
-        values = self.db.get(self._version_path(artifact_id, version))
-        return self._version(values) if values else None
-
-    def versions(self, artifact_id: str) -> list[Artifact]:
-        found = [self._version(values) for _, values in self.db.children(self._artifact(artifact_id), "Version")]
-        return sorted(found, key=lambda saved: saved.version)
-
-    def list(self, *, limit: int | None = None, cursor: str | None = None, author: str | None = None) -> Page:
-        _checked_page(limit, cursor)
-        entries = []
-        for name, values in self.db.children(self.parent, "Artifact"):
-            summary = ArtifactSummary.from_dict({**values, "id": name, "metadata": json.loads(values.get("metadata") or "{}")})
-            if author is None or summary.author == author:
-                entries.append((int(values.get("seq") or 0), summary))
-        entries.sort(key=lambda item: item[0], reverse=True)
-        return _paged(entries, limit, cursor)
-
-    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
-        changes = _json_object(changes, "changes")
-        with self._lock:
-            current = self.get(artifact_id, version)
-            if current is None:
-                raise KeyError(f"{artifact_id} has no version {version}")
-            metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
-            updated = replace(current, metadata=metadata)
-            self._write_version(updated)
-            summary = self.db.get(self._artifact(artifact_id))
-            if summary is not None and int(summary["version"]) == version:
-                self.db.put(self._artifact(artifact_id), {**summary, "metadata": json.dumps(metadata)}, unindexed=("metadata", "title"))
-            return updated
-
-    def delete(self, artifact_id: str) -> bool:
-        with self._lock:
-            if self.db.get(self._artifact(artifact_id)) is None:
-                return False
-            self.db.delete_under(self._artifact(artifact_id), "Version")
-            self.db.delete(self._artifact(artifact_id))
-            return True
+    def _remove(self, artifact_id: str) -> bool:
+        if self.db.get(self._artifact(artifact_id)) is None and not self._numbers(artifact_id):
+            return False
+        self.db.delete_under(self._artifact(artifact_id), "Version")
+        return True
 
 
 # ==================================================================================================== Conversations
 
 class DatastoreConversationStore(ConversationStore):
-    """The conversations of one user: same behaviour as FileSystemConversationStore."""
+    """The conversations of one user: same behaviour as FileSystemConversationStore (the base class of the package
+    checks the ids, dates and pages them)."""
 
     def __init__(self, db: Datastore, parent: tuple):
         self.db = db
         self.parent = tuple(parent)
 
     def _path(self, conversation_id: str) -> tuple:
-        return (*self.parent, "Conversation", _check_id(conversation_id))
+        return (*self.parent, "Conversation", conversation_id)
 
-    def save(self, conversation: Conversation) -> Conversation:
-        conversation.updated_at = _now()
+    def _read(self, conversation_id: str) -> Conversation | None:
+        values = self.db.get(self._path(conversation_id))
+        return Conversation.from_dict(json.loads(values["body"])) if values else None
+
+    def _write(self, conversation: Conversation) -> None:
         summary = ConversationSummary.of(conversation).to_dict()
         self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "seq": _seq(),
                                                   "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},
                     unindexed=("body", "artifacts", "title"))
-        return conversation
 
-    def get(self, conversation_id: str) -> Conversation | None:
-        values = self.db.get(self._path(conversation_id))
-        return Conversation.from_dict(json.loads(values["body"])) if values else None
+    def _entries(self) -> list[tuple[int, ConversationSummary]]:
+        return [(int(values.get("seq") or 0), ConversationSummary.from_dict({key: value for key, value in values.items() if key != "body"}
+                                                                             | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]")}))
+                for name, values in self.db.children(self.parent, "Conversation")]
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None) -> Page:
-        _checked_page(limit, cursor)
-        entries = [(int(values.get("seq") or 0), ConversationSummary.from_dict({key: value for key, value in values.items() if key != "body"}
-                                                                                  | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]")}))
-                   for name, values in self.db.children(self.parent, "Conversation")]
-        entries.sort(key=lambda item: item[0], reverse=True)
-        return _paged(entries, limit, cursor)
-
-    def delete(self, conversation_id: str) -> bool:
+    def _remove(self, conversation_id: str) -> bool:
         path = self._path(conversation_id)
         if self.db.get(path) is None:
             return False

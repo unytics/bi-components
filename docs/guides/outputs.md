@@ -4,7 +4,7 @@ budget: guide
 
 # One dashboard, every output
 
-The dashboard you wrote is also the weekly email, the card in Teams, the message in Slack and Google Chat, the Excel file and the chart for the slides. One document holds the content once; after it, one output tag per channel says what that channel gets. BI Components renders each one. It never sends anything: your server does, with its own secrets and schedule.
+The dashboard you wrote is also the weekly email, the card in Teams, the message in Slack and Google Chat, the Excel file and the chart for the slides. One document holds the content once; after it, one output tag per channel says what that channel gets. BI Components renders each one, and rendering never touches the network. Your server sends, with its own secrets and schedule; `bi_components.channels` is an optional sending brick for it, stateless, with no scheduling.
 
 <figure class="dg-figure">
 --8<-- "docs/assets/diagrams/outputs.svg"
@@ -74,7 +74,7 @@ In Python, the package carries the renderer: no Node to install.
 ```python
 from bi_components import Artifact
 
-result = Artifact(html=html).render(engine, ["email", "teams"], user={"country": ["France"]})
+result = Artifact(html=html).render(engine, ["email", "teams"], rights={"country": ["France"]})
 message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
 post_to_teams(result.teams.payload)          # your workflow URL, your secret
 ```

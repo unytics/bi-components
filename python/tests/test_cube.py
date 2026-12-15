@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
 from bi_components.cube import _http_transport as http_transport, cube_engine  # noqa: E402
 
 try:
@@ -373,7 +373,7 @@ class CubeEngineTest(unittest.TestCase):
         # A function: the claims of each query, from the rights of its viewer (the `user` of query, answer, Artifact.render)
         cube = cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET,
                            security_context=lambda user: {"countries": user["country"]} if user else {})
-        answer = cube.answer({"q": {"mode": "semantic", "metrics": ["revenue"]}}, user={"country": ["France"]})["answers"]["q"]
+        answer = cube.answer({"q": {"mode": "semantic", "metrics": ["revenue"]}}, rights={"country": ["France"]})["answers"]["q"]
         self.assertEqual(answer["rows"], [{"revenue": 1.5}])
         self.assertEqual(seen[-1]["countries"], ["France"])
         self.assertNotIn("countries", seen[0])  # /meta: no viewer

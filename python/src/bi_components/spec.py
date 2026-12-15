@@ -1,7 +1,7 @@
 """The query of a component, checked: a port of `sanitizeSpec`, `sanitizeFilters`, `sanitizeDateRange` and
 `restrictFilters` of `src/connectors/host-bridge.js`.
 
-A page runs in the browser of a visitor: what it sends is untrusted, whoever wrote the page. `validate_spec`
+A page runs in the browser of a visitor: what it sends is untrusted, whoever wrote the page. `sanitize_spec`
 rebuilds a clean query from it, `restrict_filters` applies the rights of the user. Both refuse with a
 `QueryError`, whose message is the one of the JavaScript.
 
@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from ._js import QueryError, as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 
-__all__ = ["QueryError", "validate_spec", "restrict_filters"]
+__all__ = ["QueryError", "sanitize_spec", "restrict_filters"]
 
 DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 IDENTIFIER = pattern(r"\w{1,100}")
@@ -176,7 +176,7 @@ def _sanitize_params(params: Any, sanitize_params: Callable[[dict], dict | None]
 # Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: a page cannot
 # add arguments to the query. What depends on the user (rights, cache keys...) is added by
 # the code that calls this function, which is yours.
-def validate_spec(
+def sanitize_spec(
     raw: Any,
     *,
     max_limit: int = 10000,
@@ -186,7 +186,8 @@ def validate_spec(
     sanitize_params: Callable[[dict], dict | None] | None = None,
     state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """A clean query, rebuilt from what a page sent. Raises `QueryError` when it is refused.
+    """A clean query, rebuilt from what a page sent (`sanitizeSpec` of the JavaScript): a new dict, never the one
+    given. Raises `QueryError` when it is refused.
 
     The result has a `mode`, and the fields of that mode:
 
@@ -234,7 +235,7 @@ def validate_spec(
         }
 
     if raw.get("mode") == "table":
-        from .sql import validate_bins, validate_table_spec  # sql.py imports this module's errors
+        from .sql import _validate_bins, validate_table_spec  # sql.py imports this module's errors
 
         # SQL expressions on a table. Refuse them if your engine does not take them.
         spec = {
@@ -266,9 +267,9 @@ def validate_spec(
             spec["breakdown_limit"] = _sanitize_limit(raw["breakdown_limit"], 100)
         if raw.get("normalized") is True:
             spec["normalized"] = True
-        # A histogram: one dimension cut into bins of a width above 0 (validate_bins)
+        # A histogram: one dimension cut into bins of a width above 0 (_validate_bins)
         if raw.get("bins") is not None:
-            spec["bins"] = validate_bins(raw["bins"], spec["dimensions"])
+            spec["bins"] = _validate_bins(raw["bins"], spec["dimensions"])
         if truthy(raw.get("where")):
             fail('Raw "where" clauses are not allowed from an iframe')
         spec.update(_sanitize_params(raw.get("params"), sanitize_params))
@@ -278,7 +279,7 @@ def validate_spec(
 
     if raw.get("mode") != "semantic":
         fail(f"Unsupported query mode: {text(raw.get('mode'), 'mode' not in raw)[:50]}")
-    from .sql import validate_bins
+    from .sql import _validate_bins
 
     # Names are checked for their shape only: which ones exist is for your engine to say.
     dimensions = _names(raw.get("dimensions"), None, "dimensions")
@@ -306,6 +307,6 @@ def validate_spec(
         "sort_ascending": raw.get("sort_ascending") is True,
         "limit": _sanitize_limit(raw.get("limit"), max_limit),
         # A histogram: one dimension cut into bins, by an engine that says so in `meta.bins`
-        **({"bins": validate_bins(raw["bins"], dimensions)} if raw.get("bins") is not None else {}),
+        **({"bins": _validate_bins(raw["bins"], dimensions)} if raw.get("bins") is not None else {}),
         **_sanitize_params(raw.get("params"), sanitize_params),
     }

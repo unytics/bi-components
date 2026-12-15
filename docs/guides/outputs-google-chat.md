@@ -24,7 +24,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import GoogleChatWebhook
 
-result = Artifact(html=html).render(engine, "google_chat", user=rights_of_the_space)
+result = Artifact(html=html).render(engine, "google_chat", rights=rights_of_the_space)
 print(GoogleChatWebhook(os.environ["CHAT_WEBHOOK_URL"]).send(result.google_chat))   # SendResult(ok=True, message='Sent to Google Chat')
 ```
 
@@ -70,4 +70,4 @@ Check a card in the [Card Builder](https://addons.gsuite.google.com/uikit/builde
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the webhook of a space you paste (step 1), used for that send only.

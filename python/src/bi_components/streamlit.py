@@ -3,8 +3,8 @@
     import streamlit as st
     from bi_components.streamlit import dashboard, visual
 
-    dashboard(html, resolve_query=resolve, height=600, key="sales")   # live: its queries are answered by resolve
-    visual(shown_html, title="Revenue by country", key="answer-3")  # frozen: the HTML show_dashboard returned
+    dashboard(html, engine=engine, rights={"country": ["France"]}, key="sales")   # live: the engine answers its queries
+    visual(shown_html, title="Revenue by country", key="answer-3")              # frozen: the HTML show_dashboard returned
 
 A conversation in the playground's way (docs/examples/streamlit): the model calls the tools of an MCP server
 (query_data, show_dashboard, save_artifact); each visual of `show_dashboard` is a `visual`, in a frame of its own,
@@ -18,11 +18,11 @@ Streamlit page (trusted)                         Sandboxed iframe (untrusted das
   st.components.v2 component  -- embedDashboard --> BI Components / custom scripts
         |  pending_queries (one batch)                      ^
         v                                                   |  settled_queries
-  Python: resolve_query(spec) for each query  --------------+
+  Python: engine.query(spec, rights) for each query  -------+
 
 The component (`frontend/dashboard_component.js`) gathers the queries of the dashboard and gives them to
-Python as one value. `dashboard` answers them with `resolve_query`, then reruns the script once: that
-rerun hands the answers to the component, and the loop stops there.
+Python as one value. `dashboard` answers them with the engine (or `resolve_query`), then reruns the script once:
+that rerun hands the answers to the component, and the loop stops there.
 """
 
 from __future__ import annotations
@@ -88,10 +88,15 @@ def _host_state(state: dict[str, Any] | None, theme: str | None) -> dict[str, An
     return state
 
 
+_REQUIRED: Any = object()
+
+
 def dashboard(
     html: str,
     *,
-    resolve_query: Callable[[Any], Any],
+    engine: Any = None,
+    rights: Any = _REQUIRED,
+    resolve_query: Callable[[Any], Any] | None = None,
     height: int = 600,
     theme: str | None = None,
     state: dict[str, Any] | None = None,
@@ -101,13 +106,14 @@ def dashboard(
     """Shows a dashboard written by someone else (a user, a model) and answers its queries.
 
     - `html`: the dashboard. It is untrusted: it only ever runs in a sandboxed frame, with no network.
-    - `resolve_query(spec)`: your function. It gets each query as the page sent it and returns
-      `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the query there
-      (`validate_spec`) and apply the rights of the user (`restrict_filters`); an engine of the package does both,
-      `resolve_query=lambda spec: engine.query(spec, user)`. Errors are handled as by
-      `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
-      When the dashboard has options (`<option-filter option="with_tax" type="toggle">`), the query holds them
-      under `"options"`: `validate_spec` drops that key, so read it before, as any input of the page.
+    - `engine` (an `Engine`) answers each query with `rights`, the rights of the viewer (`{dimension: allowed
+      values}`; required with an engine, `rights=None` reads every row): `engine.query(spec, rights)`. Errors are
+      handled as by `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
+    - `resolve_query(spec)`, instead of `engine`, for advanced uses: your function. It gets each query as the page
+      sent it and returns `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the
+      query there (`sanitize_spec`) and apply the rights of the user (`restrict_filters`). When the dashboard has
+      options (`<option-filter option="with_tax" type="toggle">`), the query holds them under `"options"`:
+      `sanitize_spec` drops that key, so read it before, as any input of the page.
     - `height`: in pixels.
     - `theme`: `"light"` or `"dark"`.
     - `state`: what the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...},
@@ -119,19 +125,26 @@ def dashboard(
       a download. Plain dicts with `type`, `time` and `dashboard` (the `key`), never a data row. See the guide
       "Evaluations and observability". Without it, the browser sends no event.
 
-    Whatever the answers depend on besides the query (who is looking, a widget of the page) goes in
-    `state["variables"]`: answers computed before it changed are then never shown.
+    Whatever the answers depend on besides the query and `rights` (a widget of the page; who is looking, with
+    `resolve_query`) goes in `state["variables"]`: answers computed before it changed are then never shown.
     """
     import streamlit as st
 
-    if not callable(resolve_query):
-        raise TypeError("dashboard needs resolve_query(spec), which returns {'rows': [...], 'meta': {...}}")
+    if (engine is None) == (resolve_query is None):
+        raise TypeError("dashboard needs engine= and rights=, or resolve_query(spec) (one of the two)")
+    if engine is not None:
+        if rights is _REQUIRED:
+            raise TypeError("dashboard(engine=...) needs rights=: the rights of the viewer (rights=None reads every row)")
+        resolve_query = lambda spec: engine.query(spec, rights)  # noqa: E731
+    elif not callable(resolve_query):
+        raise TypeError("resolve_query is a function resolve_query(spec), which returns {'rows': [...], 'meta': {...}}")
     if on_event is not None and not callable(on_event):
         raise TypeError("on_event is a function, called with each event")
     host_state = _host_state(state, theme)
     # rpc id -> {"spec", "answer"}: the answers of the batch being served. "pending": the batch seen during the previous run.
     memory = st.session_state.setdefault(f"bi_components.dashboard.{key}", {"answers": {}, "pending": {}, "given": None, "event": 0})
-    given = json.dumps([html, host_state], sort_keys=True, default=str)
+    # The rights given with an engine count too: answers computed for other rights are never shown
+    given = json.dumps([html, host_state] + ([rights] if engine is not None else []), sort_keys=True, default=str)
     if memory["given"] != given:
         memory["answers"] = {}  # computed for another dashboard, state or viewer: never served again
         memory["given"] = given

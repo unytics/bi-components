@@ -53,15 +53,15 @@ The app is [`bi_components/chat.py`](https://github.com/unytics/bi-components/bl
 Open WebUI, the AI SDK or your React app keep their thread. They need three pieces of the library, not the kit.
 
 ``` python
-from bi_components.agent import run_turn
+from bi_components.agent import Agent
 from bi_components.mcp import create_mcp_server
 
-server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
-turn = await run_turn(ask, [*history, {"role": "user", "content": question}], server)
+server = create_mcp_server(engine, rights=rights_of_the_user, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
+turn = await Agent(ask, server).turn([*history, {"role": "user", "content": question}])
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
 
-`run_turn_stream`, with the same arguments, gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
+`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
 
 ``` js
 import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js

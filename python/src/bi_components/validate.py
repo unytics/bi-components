@@ -14,7 +14,7 @@ Two levels, `checks=`:
   src/manifest.js and carried in the package), so the two never drift apart.
 - "engine" (the default): the same, then each query the dashboard would send as it loads is checked as the
   server checks it, so a dashboard the engine would refuse is refused here:
-  - `validate_spec` on each query (the limit, the sort, the comparisons and params the engine knows);
+  - `sanitize_spec` on each query (the limit, the sort, the comparisons and params the engine knows);
   - with `measures` (a file of measures): the check of its engine, `DuckDBEngine.check` (an attribute needs its
     dimension, a file without a time column has no time series...);
   - the SQL expressions of the tags with `table` on their syntax tree, with sqlglot when it is installed
@@ -41,14 +41,14 @@ from typing import Any
 from . import _attributes as A
 from ._js import SPACE, QueryError, trim
 from .comparisons import COMPARISON_METHODS
-from .measures import DuckDBEngine, Model, load_measures, _sanitize_params
+from .measures import DuckDBEngine, Measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
-from .spec import validate_spec
+from .spec import sanitize_spec
 from .sql import _table_expressions, validate_expression, validate_table_spec
-from .state import _is_state_result
+from ._state import _is_state_result
 from .views import ViewError, _check_view, extract_views, _view_problems
 
-__all__ = ["static_dir", "SETUPS", "CHECKS"]
+__all__ = ["static_dir"]
 
 SETUPS = ("page", "backend", "sandbox")
 CHECKS = ("engine", "browser")
@@ -539,8 +539,8 @@ def _suggest_attribute(name: str, tag: dict) -> str | None:
     return mistaken or _closest(name, [attribute for attribute, _ in current])
 
 
-def _model(measures: Any) -> Model:
-    return measures if isinstance(measures, Model) else load_measures(measures if isinstance(measures, (dict, str, Path)) else str(measures))
+def _model(measures: Any) -> Measures:
+    return Measures.load(measures if isinstance(measures, (Measures, dict, str, Path)) else str(measures))
 
 
 def _has_sqlglot() -> bool:
@@ -575,13 +575,13 @@ def _validate_dashboard(
 
     - `setup`: "page", "backend" or "sandbox". With "sandbox", what a sandboxed frame refuses is reported.
     - `dictionary`: `{"metrics", "dimensions", "attributes", "synonyms"}`, the names the server knows.
-    - `measures`: a file of measures (a `Model`, its JSON or its path), for the dictionary, the capabilities and
+    - `measures`: a file of measures (a `Measures`, its JSON or its path), for the dictionary, the capabilities and
       the checks of its engine.
     - `tables`: `{table: [columns]}` for the SQL expressions; `date_columns`: `{table: column}`.
     - `capabilities`: what the engine answers to `{"mode": "capabilities"}`.
     - `checks`: "engine" (the default) also checks the queries the dashboard sends as the server would;
       "browser" says exactly what the JavaScript validator says.
-    - `max_limit`: the biggest `limit` the engine accepts (`validate_spec`).
+    - `max_limit`: the biggest `limit` the engine accepts (`sanitize_spec`).
     - `views`: the `ViewRegistry` of the server, when the engine takes `<source-view>` (`capabilities.views`, which
       it gives when `capabilities` is not): each view is checked as the server will check it, with its columns.
     - `frozen_only`: every component that shows data reads a result of query_data (`table="q_..."`), and no
@@ -892,7 +892,7 @@ def _validate_dashboard(
             if spec is None:
                 return
             if has_table:
-                validate_spec(spec, max_limit=max_limit)
+                sanitize_spec(spec, max_limit=max_limit)
                 # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
                 if spec["table"] in view_tables and not (tables is not None and spec["table"] in tables):
                     validate_table_spec(spec, view_tables, check=sql_check)
@@ -905,10 +905,10 @@ def _validate_dashboard(
                         _parse_expression(expression)
                 return
             if engine_of_measures is not None:
-                engine_of_measures.check(spec)
+                engine_of_measures._check(spec)
                 return
             definitions = (engine or {}).get("params")
-            validate_spec(
+            sanitize_spec(
                 spec, max_limit=max_limit, comparisons=comparison_names or None,
                 sanitize_params=(lambda params: _sanitize_params(definitions, params)) if isinstance(definitions, dict) else None,
             )
@@ -937,7 +937,7 @@ def _validate_dashboard(
                     continue
                 try:
                     if views is not None:
-                        checked = views.check_one(view, taken=taken)
+                        checked = views._check_one(view, taken=taken)
                         if checked["columns"] is not None:
                             view_tables[view["name"]] = checked["columns"]
                     else:
@@ -1052,7 +1052,7 @@ def _validate_dashboard(
             if sandbox and current == "where":
                 error("not-allowed-in-sandbox", at, name, attribute, '"where" is refused in a sandboxed dashboard: it is free SQL. Use a <value-filter>, or put the condition in the measure: sum(case when ... then revenue end).')
             if sandbox and current == "date-column" and trim(value) and not _COLUMN_NAME.fullmatch(trim(value)):
-                # The Host takes a column name only (validate_spec): an expression would fail every query of the component
+                # The Host takes a column name only (sanitize_spec): an expression would fail every query of the component
                 error("not-allowed-in-sandbox", at, name, attribute, f'date-column="{trim(value)}" is refused in a sandboxed dashboard: write the name of a column (letters, digits and _), not an expression.')
             kind = trim(attrs.get("type") or "select")
             if definition.get("types") and kind not in definition["types"]:

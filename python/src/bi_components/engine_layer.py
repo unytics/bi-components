@@ -5,7 +5,7 @@ MetricFlow engines use it. Guide: https://unytics.io/bi-components/reference/wri
     from bi_components.engine_layer import EngineLayer
 
     layer = EngineLayer(name="My engine", time_column="date", measures={...}, dimensions={...})
-    layer.answer(spec, run)                   # the answer, with run(simple_query) -> rows
+    layer.query(spec, run)                    # the answer, with run(simple_query) -> rows
     plan = layer.plan(spec)                   # or step by step: the simple queries,
     answer = layer.compose(plan, rows_of_each)    # {"rows", "meta"}, or {"period"}: plan again with it
 
@@ -385,7 +385,8 @@ class EngineLayer:
     - `dimensions`: `{name: {"label"}}`; and optionally `row_limit`, `ratio_hint`, `native` (`{"comparisons",
       "bins"}` the engine answers itself) and `values_measure` (for an engine that cannot ask without a measure).
 
-    Guide: https://unytics.io/bi-components/reference/write-a-connector/"""
+    Guide: https://unytics.io/bi-components/reference/write-a-connector/
+    Extension points: none; your engine gives `run(simple_query)`, or runs the queries of `plan` itself."""
 
     def __init__(self, **engine: Any) -> None:
         unknown = [key for key in engine if key not in _KEYS]
@@ -395,7 +396,7 @@ class EngineLayer:
             raise TypeError("EngineLayer needs time_column (a name) and measures ({name: {parts, label, format}})")
         self.engine = engine
 
-    def answer(self, spec: dict, run: Callable[[dict], list]) -> dict:
+    def query(self, spec: dict, run: Callable[[dict], list]) -> dict:
         """The answer of a query of the components (`spec`, checked, the rights of the viewer applied: the layer
         trusts it): `{"rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
         plan run one after the other, in order."""

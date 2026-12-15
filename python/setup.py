@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
 # The files of bi_components/streamlit.py; components-reference.txt, the reference of the tags for a prompt
-# (`HtmlPrompt`, bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `Artifact.validate` checks
+# (`HtmlPrompt`, bi_components/prompt.py); bi-components.manifest.json, the tags and attributes `Artifact.validate` checks
 # bi-components-chat.js and chat.css: the chat kit, which `python -m bi_components chat` serves (bi_components/chat.py)
 BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css", "bi-components-chat.js", "chat.css", "components-reference.txt", "bi-components.manifest.json")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"

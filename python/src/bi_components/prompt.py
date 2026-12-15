@@ -1,6 +1,6 @@
 """What a model that writes a dashboard in its answer is told, and how its answer is read: `HtmlPrompt`.
 
-    from bi_components.conversation import HtmlPrompt
+    from bi_components.prompt import HtmlPrompt
 
     prompt = HtmlPrompt.for_engine(engine, setup="sandbox")     # the instructions, the tags, the names of the engine
     reply = ask(system=prompt.system(), messages=messages)        # your model, any provider
@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .measures import Model, load_measures, _measures_text
+from .measures import Measures, _measures_text
 from .validate import _built_file, _load_manifest
 
 __all__ = ["HtmlPrompt", "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS"]
@@ -49,8 +49,8 @@ NO_HTML = {"code": "no-html", "line": None, "message": "The answer has no HTML b
 _BLOCK = re.compile(r"```[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:```|\Z)")
 
 
-def _model(measures: Any) -> Model:
-    return measures if isinstance(measures, Model) else load_measures(measures if isinstance(measures, (dict, str, Path)) else str(measures))
+def _measures(measures: Any) -> Measures:
+    return Measures.load(measures if isinstance(measures, (Measures, dict, str, Path)) else str(measures))
 
 
 def _names(values: Any) -> list[str]:
@@ -58,10 +58,10 @@ def _names(values: Any) -> list[str]:
 
 
 def _dictionary_text(*, measures: Any = None, capabilities: dict | None = None, dictionary: dict | None = None) -> str:
-    """The data dictionary as text, from a file of measures (a `Model`, its JSON, or a path), the capabilities of
+    """The data dictionary as text, from a file of measures (a `Measures`, its JSON, or a path), the capabilities of
     an engine, or a dictionary of names `{"metrics", "dimensions", "attributes", "synonyms"}`."""
     if measures:
-        return _model(measures).prompt_text()
+        return _measures(measures).prompt_text()
     if capabilities:
         found = capabilities.get("dictionary") if isinstance(capabilities.get("dictionary"), dict) else {}
         return _measures_text({
@@ -93,7 +93,7 @@ def _html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: 
 
 
 # The reference of the tags for a model: a port of componentsReference (src/manifest.js), for the capabilities of an
-# engine. Without them, it is `components-reference.txt`. python/tests/test_conversation.py compares the two.
+# engine. Without them, it is `components-reference.txt`. python/tests/test_prompt.py compares the two.
 _KINDS = (("chart", "Charts"), ("value", "Key figures"), ("table", "Tables"), ("filter", "Filters"), ("layout", "Layout"), ("source", "Data sources"), ("explore", "Explore a table"), ("output", "Outputs"))
 # The words of the Outputs group, before its tags (OUTPUTS_INTRO of src/manifest.js)
 _OUTPUTS_INTRO = (
@@ -274,10 +274,11 @@ class HtmlPrompt:
     """What a model that writes a dashboard as one block of HTML in its answer, without tools, is told
     (`system()`), and how its answer is read (`extract`) and corrected (`correction`).
 
-    - `dictionary`: the names the model may write, as text (`engine.prompt_text()`, `model.prompt_text()`).
+    - `dictionary`: the names the model may write, as text (`engine.prompt_text()`, `measures.prompt_text()`).
     - `instructions`: what it is told besides the tags and the names (`DEFAULT_INSTRUCTIONS`).
     - `reference`: the tags and attributes (`engine.reference(setup=...)`); all of them by default
-      (components-reference.txt)."""
+      (components-reference.txt).
+    Extension points: none (data); `for_engine` builds it."""
 
     dictionary: str = ""
     instructions: str = DEFAULT_INSTRUCTIONS

@@ -25,7 +25,7 @@ classifiers = [
 [project.optional-dependencies]
 # `bi_components.streamlit.dashboard`. The rest of the package needs nothing.
 streamlit = ["streamlit>=1.56"]
-# `load_measures` of a file in YAML. A file in JSON needs nothing.
+# `Measures.load` of a file in YAML. A file in JSON needs nothing.
 yaml = ["PyYAML>=6"]
 # `compile_sql(..., check="ast")`, the check of each expression on its syntax tree, and `dialect="snowflake"`;
 # `Artifact.validate` reads the SQL expressions of a dashboard on their syntax tree too; `bi_components.views`

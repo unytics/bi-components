@@ -20,6 +20,8 @@ sys.path.insert(0, str(HERE.parent))
 
 from cryptography.fernet import Fernet  # noqa: E402
 
+from bi_components import Artifact  # noqa: E402
+
 import auth  # noqa: E402
 from accounts import DestinationError, Spaces, Vault, masked  # noqa: E402
 from auth import Auth, AuthError, User  # noqa: E402
@@ -270,9 +272,9 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/me/artifacts").status_code, 401)
         space = self.spaces.by_key(auth.User(uid="a1", email="alice@example.com", email_verified=True, name="", provider="password").key)
         html = '<score-card measure="revenue"></score-card><score-card measure="orders"></score-card><bi-row><line-chart measure="revenue" time="month"></line-chart><bar-chart measure="revenue" by="country"></bar-chart></bi-row>'
-        first = space.artifacts.save(html, title="Revenue", author="alice@example.com")
-        second = space.artifacts.save(html + '<data-table by="country" measure="revenue"></data-table>', title="Revenue", artifact_id=first.id, author="alice@example.com")
-        alone = space.artifacts.save("<bar-chart measure=\"orders\" by=\"channel\"></bar-chart>", title="Orders", author="alice@example.com")
+        first = space.artifacts.save(Artifact(html=html, title="Revenue", author="alice@example.com"))
+        second = space.artifacts.save(Artifact(html=html + '<data-table by="country" measure="revenue"></data-table>', title="Revenue", id=first.id, author="alice@example.com"))
+        alone = space.artifacts.save(Artifact(html="<bar-chart measure=\"orders\" by=\"channel\"></bar-chart>", title="Orders", author="alice@example.com"))
         part = lambda saved: {"type": "artifact", "id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html}
         kept = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [{"type": "text", "text": "Here."}, part(first)]},
                                                            {"role": "assistant", "parts": [part(second)]}], "history": []}

@@ -69,7 +69,7 @@ function oneCall(sql) {
 
 const references = (sql) => Array.from(sql.matchAll(REFERENCE)).map((match) => match[1]);
 
-// Reads and checks a file of measures (its JSON), as `load_measures` does in Python. Throws MeasuresError with
+// Reads and checks a file of measures (its JSON), as `Measures.load` does in Python. Throws MeasuresError with
 // every problem found. `defaults` fills what a <source-table> knows: { table, time_column }.
 export function loadMeasures(data, { source = 'The file of measures', defaults = {} } = {}) {
   const errors = [];

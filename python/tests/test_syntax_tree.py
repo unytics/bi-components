@@ -16,9 +16,9 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, sql, syntax_tree  # noqa: E402
+from bi_components import QueryError, sql, _syntax_tree as syntax_tree  # noqa: E402
 from bi_components.sql import compile_sql, validate_expression, validate_table_spec  # noqa: E402
-from bi_components.syntax_tree import validate_expression_tree  # noqa: E402
+from bi_components._syntax_tree import validate_expression_tree  # noqa: E402
 
 try:
     import sqlglot

@@ -1,12 +1,13 @@
 """A file of measures: the names of your data, written once, for the engine, the validator and a model.
 
-    from bi_components import duckdb_engine, load_measures
+    from bi_components import duckdb_engine
+    from bi_components.measures import Measures
 
-    model = load_measures("measures.yaml")       # or .json, or a dict
-    engine = duckdb_engine(model, connection)    # any DuckDB connection with the table (or the path of the file)
-    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
-    model.dictionary                             # for the validator of dashboards
-    model.prompt_text()                          # the text a model reads
+    measures = Measures.load("measures.yaml")    # or .json, or a dict
+    engine = duckdb_engine(measures, connection) # any DuckDB connection with the table (or the path of the file)
+    engine.query(spec, {"country": ["France"]})  # {"rows": [...], "meta": {...}}, with the rights of the viewer
+    measures.dictionary                          # for the validator of dashboards
+    measures.prompt_text()                       # the text a model reads
 
 The file is trusted: its SQL goes into the queries as written. What comes from a page never does: names
 are looked up in the file, values are query parameters.
@@ -28,9 +29,9 @@ from ._js import QueryError, fail
 from .batch import _plain
 from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
 from .engine import Engine
-from .spec import restrict_filters, validate_spec
+from .spec import restrict_filters, sanitize_spec
 
-__all__ = ["MeasuresError", "Model", "DuckDBEngine", "duckdb_engine", "load_measures", "combine_engines"]
+__all__ = ["MeasuresError", "Measures", "DuckDBEngine", "CombinedEngine", "duckdb_engine"]
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}")
 TABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}")
@@ -98,18 +99,6 @@ def _read(path: Path) -> Any:
     return json.loads(text)
 
 
-def load_measures(source: str | Path | dict) -> "Model":
-    """Reads and checks a file of measures (YAML or JSON), or its content as a dict.
-
-    Raises `MeasuresError` with every problem found: unknown keys, names that are not identifiers or are
-    used twice, references to no measure, cycles, a `filter` on a derived measure, an `attribute_of` that
-    names no dimension, an unknown `format`."""
-    if not isinstance(source, (str, Path)):
-        return Model(source)
-    path = Path(source)
-    return Model(_read(path), source=path.name)
-
-
 def _sentence(text: str) -> str:
     text = text.strip()
     return text if not text or text[-1] in ".!?" else f"{text}."
@@ -131,8 +120,24 @@ def _one_call(sql: str) -> bool:
     return depth == 1
 
 
-class Model:
-    """A file of measures, checked. Build it with `load_measures`."""
+class Measures:
+    """A file of measures, checked: its measures, dimensions, params, the text a model reads. Build it with
+    `Measures.load(path or dict)`.
+    Extension points: none (data); `DuckDBEngine` answers its queries."""
+
+    @classmethod
+    def load(cls, source: "str | Path | dict | Measures") -> "Measures":
+        """Reads and checks a file of measures (YAML or JSON), or its content as a dict.
+
+        Raises `MeasuresError` with every problem found: unknown keys, names that are not identifiers or are
+        used twice, references to no measure, cycles, a `filter` on a derived measure, an `attribute_of` that
+        names no dimension, an unknown `format`."""
+        if isinstance(source, Measures):
+            return source
+        if not isinstance(source, (str, Path)):
+            return cls(source)
+        path = Path(source)
+        return cls(_read(path), source=path.name)
 
     def __init__(self, data: Any, source: str = "The file of measures"):
         errors: list[str] = []
@@ -407,7 +412,7 @@ def _line(name: str, head: list[Any], item: dict) -> str:
 
 
 def _measures_text(data: dict) -> str:
-    """The text of `Model.prompt_text`, from the JSON of a file. A port of `measuresText` (src/measures.js)."""
+    """The text of `Measures.prompt_text`, from the JSON of a file. A port of `measuresText` (src/measures.js)."""
     sections = []
     dimensions = data.get("dimensions") or []
     measures = [_line(item["name"], [item.get("label"), item.get("format")], item) for item in data.get("measures") or []]
@@ -445,51 +450,59 @@ def _quote(name: str) -> str:
     return f'"{name}"'
 
 
-def duckdb_engine(measures: "str | Path | dict | Model", connection: Any, *, max_limit: int = 10_000,
+def duckdb_engine(measures: "str | Path | dict | Measures", connection: Any, *, max_limit: int = 10_000,
                   named_queries: dict | None = None) -> "DuckDBEngine":
     """An engine answering the semantic queries of the components with a file of measures, on DuckDB.
 
-    - `measures`: the file of measures (a `Model` of `load_measures`, its path, or its content as a dict).
+    - `measures`: the file of measures (a `Measures`, its path, or its content as a dict).
     - `connection`: any DuckDB connection with the table the file names.
     - `max_limit`: the biggest `limit` a query may ask.
     - `named_queries`: `{name: semantic query}`, the queries a page may only ask by name (`{"mode": "named"}`)."""
-    model = measures if isinstance(measures, Model) else load_measures(measures)
-    return DuckDBEngine(model, connection, max_limit=max_limit, named_queries=named_queries)
+    return DuckDBEngine(Measures.load(measures), connection, max_limit=max_limit, named_queries=named_queries)
 
 
 class DuckDBEngine(Engine):
     """Answers the semantic queries of the components with the measures of a file, on DuckDB. Build it with
-    `duckdb_engine`.
+    `duckdb_engine`; `DuckDBEngine.combine(a, b)` answers with several files.
 
-    Every query is checked by `validate_spec`, its names are looked up in the file, the rights of the
-    viewer are applied by `restrict_filters`, and every value is a query parameter."""
+    Every query is checked by `sanitize_spec`, its names are looked up in the file, the rights of the
+    viewer are applied by `restrict_filters`, and every value is a query parameter.
+    Extension points: those of `Engine`; `_resolve` (a named query), `_check` (a query against the file)."""
 
-    def __init__(self, model: Model, connection: Any, *, max_limit: int = 10_000, named_queries: dict | None = None):
-        self.model = model
+    def __init__(self, measures: Measures, connection: Any, *, max_limit: int = 10_000, named_queries: dict | None = None):
+        self.measures = measures
         self.connection = connection
         self.max_limit = max_limit
         self.named_queries = named_queries or {}
 
+    @staticmethod
+    def combine(*engines: "DuckDBEngine") -> "CombinedEngine":
+        """One engine over several files: a query goes to the file that has all its names, or is refused
+        ("revenue and sessions come from two models")."""
+        if not engines:
+            raise ValueError("DuckDBEngine.combine needs one engine or more")
+        return CombinedEngine(list(engines))
+
     @property
     def dictionary(self) -> dict[str, Any]:
-        return self.model.dictionary
+        return self.measures.dictionary
 
     def capabilities(self) -> dict[str, Any]:
-        """What this engine answers to `{"mode": "capabilities"}` (see `Model.capabilities`)."""
-        return self.model.capabilities(named=bool(self.named_queries))
+        """What this engine answers to `{"mode": "capabilities"}` (see `Measures.capabilities`)."""
+        return self.measures.capabilities(named=bool(self.named_queries))
 
     def prompt_text(self) -> str:
-        """The text a model reads: the names of the file of measures (`Model.prompt_text`)."""
-        return self.model.prompt_text()
+        """The text a model reads: the names of the file of measures (`Measures.prompt_text`)."""
+        return self.measures.prompt_text()
 
     def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
         """`Artifact.validate(engine)`, with the checks of the file of measures: each query of the page as this
         engine checks it (a sort on a measure the chart does not ask for, a `limit` above `max_limit`...)."""
         from .validate import _validate_dashboard
 
-        return _validate_dashboard(html, **{"measures": self.model, "capabilities": self.capabilities(), "max_limit": self.max_limit, **options})
+        return _validate_dashboard(html, **{"measures": self.measures, "capabilities": self.capabilities(), "max_limit": self.max_limit, **options})
 
-    def resolve(self, payload: Any) -> Any:
+    def _resolve(self, payload: Any) -> Any:
         """A named query (`{"mode": "named", "name": id, ...}`) becomes the query stored on the server,
         with the filters, period and params sent next to its name."""
         if isinstance(payload, str):
@@ -502,10 +515,10 @@ class DuckDBEngine(Engine):
             return {"mode": "semantic", **context, **named}
         return payload
 
-    def check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
+    def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
         """The query, rebuilt and checked against the file. Raises `QueryError`."""
-        model = self.model
-        raw = self.resolve(payload)
+        model = self.measures
+        raw = self._resolve(payload)
         if not isinstance(raw, dict) or raw.get("mode") != "semantic":
             fail("Only semantic queries are accepted")
         extra = set(raw) - QUERY_KEYS
@@ -519,7 +532,7 @@ class DuckDBEngine(Engine):
             fail("params must be an object")
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
-        spec = validate_spec(
+        spec = sanitize_spec(
             raw, max_limit=self.max_limit, comparisons=list(COMPARISONS) if model.time_column else [""],
             time_column=model.time_column or "date", sanitize_params=model.sanitize_params,
         )
@@ -554,19 +567,19 @@ class DuckDBEngine(Engine):
             "params": spec.get("params", {}),
         }
 
-    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`.
 
-        - `user`: the rights of the viewer, `{dimension: allowed values}`, as `restrict_filters` takes them.
+        - `rights`: the rights of the viewer, `{dimension: allowed values}`, as `restrict_filters` takes them.
         - `options`: the options of the page (`<option-filter>`). Those named in `params` of the file are
           applied as params; the others are ignored. An `options` key of the query is read the same way.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
-        if _is_capabilities_query(payload):
+        if _is_capabilities_query(spec):
             return {"capabilities": self.capabilities()}
-        model = self.model
-        spec = self.check(payload, options)
-        filters = restrict_filters(spec["filters"], user)
+        model = self.measures
+        spec = self._check(spec, options)
+        filters = restrict_filters(spec["filters"], rights)
         metrics, dimensions, attributes = spec["metrics"], spec["dimensions"], spec["attributes"]
         granularity, comparison = spec["date_granularity"], spec["period_comparison_method"]
         time_column = model.time_column
@@ -577,7 +590,7 @@ class DuckDBEngine(Engine):
             if name not in model.dimensions:  # a dimension of the rights of the viewer
                 fail(f"Unknown dimension in filters: {str(name)[:100]}")
             column = f"({model.dimensions[name]['sql']})"
-            if isinstance(value, dict):  # a condition, checked by validate_spec: {"between": [a, b]} or {"contains": "text"}
+            if isinstance(value, dict):  # a condition, checked by sanitize_spec: {"between": [a, b]} or {"contains": "text"}
                 if "contains" in value:
                     values[f"filter_{index}"] = value["contains"]
                     conditions.append(f"contains(lower(cast({column} as varchar)), lower($filter_{index}))")
@@ -608,7 +621,7 @@ class DuckDBEngine(Engine):
             values["start"], values["end"] = start, end
 
         columns = [*([time_column] if granularity else []), *dimensions, *attributes]
-        # A histogram (`bins`, checked by validate_spec): the dimension named is cut into bins of this width
+        # A histogram (`bins`, checked by sanitize_spec): the dimension named is cut into bins of this width
         bins = spec.get("bins") or {}
         for name, width in bins.items():
             values[f"bin_{name}"] = width
@@ -673,8 +686,10 @@ class DuckDBEngine(Engine):
         return {"rows": rows, "meta": meta}
 
 
-class _Engines(Engine):
-    """Several engines behind one `query`: each query goes to the one whose file has all its names."""
+class CombinedEngine(Engine):
+    """Several `DuckDBEngine` behind one `query`: each query goes to the one whose file has all its names, or is
+    refused ("revenue and sessions come from two models"). Build it with `DuckDBEngine.combine(a, b)`.
+    Extension points: those of `Engine`."""
 
     def __init__(self, engines: list[DuckDBEngine]):
         self.engines = engines
@@ -708,33 +723,26 @@ class _Engines(Engine):
             "params": {name: item for one in reversed(each) for name, item in one["params"].items()},
         }
 
-    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """The query, answered by the engine whose file has all its names (see `DuckDBEngine.query`)."""
+        payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         named = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         if named is not None:
             engine = next((engine for engine in self.engines if named in engine.named_queries), self.engines[0])
-            return engine.query(payload, user, options=options)
+            return engine.query(payload, rights, options=options)
         asked = []
         if isinstance(payload, dict):
             for key in ("metrics", "dimensions", "attributes"):
                 if isinstance(payload.get(key), list):
                     asked += [name for name in payload[key] if isinstance(name, str)]
-        owners = [engine for engine in self.engines if all(name in engine.model.measures or name in engine.model.dimensions for name in asked)]
+        owners = [engine for engine in self.engines if all(name in engine.measures.measures or name in engine.measures.dimensions for name in asked)]
         if owners:
-            return owners[0].query(payload, user, options=options)
-        homes = {name: next((index for index, engine in enumerate(self.engines) if name in engine.model.measures or name in engine.model.dimensions), None) for name in asked}
+            return owners[0].query(payload, rights, options=options)
+        homes = {name: next((index for index, engine in enumerate(self.engines) if name in engine.measures.measures or name in engine.measures.dimensions), None) for name in asked}
         found = {name: index for name, index in homes.items() if index is not None}
         if len(set(found.values())) > 1:
             first, second = (next(name for name, index in found.items() if index == one) for one in sorted(set(found.values()))[:2])
             fail(f"{first} and {second} come from two models")
-        return self.engines[0].query(payload, user, options=options)  # refused with the unknown names
-
-
-def combine_engines(*engines: DuckDBEngine) -> _Engines:
-    """One engine over several files: a query goes to the file that has all its names, or is refused
-    ("revenue and sessions come from two models")."""
-    if not engines:
-        raise ValueError("combine_engines needs one engine or more")
-    return _Engines(list(engines))
+        return self.engines[0].query(payload, rights, options=options)  # refused with the unknown names

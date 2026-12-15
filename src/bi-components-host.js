@@ -85,7 +85,7 @@ export { mountVisual, mountArtifactPanel, FROZEN_MESSAGE } from './conversation_
 export { fetchCapabilities } from './capabilities.js';
 
 // MCP Apps: the interface of a dashboard in the conversation of an assistant. On the page of its resource (written
-// by the server, bi_components.mcp_app in Python), showMcpDashboard shows each dashboard of the tool show_dashboard.
+// by the server, bi_components._mcp_app in Python), showMcpDashboard shows each dashboard of the tool show_dashboard.
 export function showMcpDashboard(container, options = {}) {
   return showMcp(container, { components: COMPONENTS, ...options });
 }

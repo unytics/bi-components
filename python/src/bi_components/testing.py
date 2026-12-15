@@ -1,15 +1,16 @@
 """A model for demos and tests, without a key: it answers with recorded steps, through the same loop
-(`bi_components.agent.run_turn`) and the same tools as a connected model.
+(`bi_components.agent.Agent`) and the same tools as a connected model.
 
-    from bi_components.agent import run_turn_sync
+    from bi_components.agent import Agent
     from bi_components.testing import recorded_model
 
     model = recorded_model([
         {"text": "", "calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]},
-        {"text": "Revenue by country.", "calls": [{"name": "show_dashboard", "arguments": {"html": '<bar-chart table="$q1" ...>'}}]},
+        {"text": "Revenue by country.", "calls": [{"name": "show_dashboard", "arguments": {
+            "html": '<bar-chart table="$q1" by="country" measure="revenue"></bar-chart>'}}]},
         {"text": "Here it is."},
     ])
-    turn = run_turn_sync(model, [{"role": "user", "content": "Revenue by country?"}], server)
+    turn = Agent(model, server).turn_sync([{"role": "user", "content": "Revenue by country?"}])
 """
 
 from __future__ import annotations

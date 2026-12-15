@@ -27,7 +27,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import SlackWebhook
 
-result = Artifact(html=html).render(engine, "slack", user=rights_of_the_channel)
+result = Artifact(html=html).render(engine, "slack", rights=rights_of_the_channel)
 print(SlackWebhook(os.environ["SLACK_WEBHOOK_URL"]).send(result.slack))   # SendResult(ok=True, message='Sent to Slack')
 ```
 
@@ -62,8 +62,9 @@ from bi_components import Artifact
 from bi_components.channels import Delivery, SlackBot
 
 bot = lambda: SlackBot(os.environ["SLACK_BOT_TOKEN"], "C0123456789", name="sales")
-for done in Artifact(html=html).send(engine, [Delivery("slack", bot()), Delivery("png", bot())], user=rights_of_the_channel):
-    print(done.output, done.ok, done.message)       # one render, then the card and the images
+result = Artifact(html=html).render(engine, rights=rights_of_the_channel)       # one render
+for done in result.send([Delivery("slack", bot()), Delivery("png", bot())]):     # then the card and the images
+    print(done.output, done.ok, done.message)
 ```
 
 ## Test it, and what goes wrong
@@ -87,4 +88,4 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.

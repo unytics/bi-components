@@ -269,7 +269,7 @@ def queries(body: dict, user = Depends(current_user)):
     def log(event):
         # `dashboard`: given by the page, <source-api url="/api/queries" body='{"dashboard": "sales"}'>
         logger.info(json.dumps({**event, "dashboard": body.get("dashboard"), "user": pseudonym(user.id)}))
-    return engine.answer(body, user=rights_of(user), on_event=log)
+    return engine.answer(body, rights=rights_of(user), on_event=log)
 
 @app.post("/api/events")       # the bic:event of the page, sent with navigator.sendBeacon
 async def browser_event(request: Request):
@@ -293,7 +293,7 @@ def log(event):
     with open("events.jsonl", "a", encoding="utf-8") as file:   # or a table, your log collector
         file.write(json.dumps(event) + "\n")
 
-dashboard(html, resolve_query=resolve, key="sales", on_event=log)
+dashboard(html, engine=engine, rights=rights, key="sales", on_event=log)
 ```
 
 The events of the browser reach Python with the next rerun of the script, a quarter of a second after they happen. Without `on_event`, the browser sends none, and causes no rerun. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) logs every event as one line of JSON.

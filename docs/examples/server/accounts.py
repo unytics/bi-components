@@ -155,7 +155,8 @@ class Space:
         if kind not in WEBHOOKS:
             raise DestinationError(f"A destination is one of {', '.join(CHANNELS.values())}")
         try:
-            url = WEBHOOKS[kind].check(url)
+            ChatWebhook.of(kind, url)  # checks the address: https, a host of the channel
+            url = url.strip()
         except ChannelError as error:
             raise DestinationError(str(error)) from None
         with self.lock:

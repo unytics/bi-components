@@ -48,7 +48,7 @@ def saved_dashboard(example: str) -> Artifact:
 
 artifact = Artifact(html=Path(args.page).read_text(encoding="utf-8")) if args.page else saved_dashboard(args.example)
 # user: what the recipients of the delivery may see, as for a viewer of the page ({} : everything)
-result = artifact.render(engine, user={}, today=args.today, frozen_by="examples/outputs/render.py")
+result = artifact.render(engine, rights={}, today=args.today, frozen_by="examples/outputs/render.py")
 for message in result.messages:
     print(f"{message['level']}: {message['message']}")
 folder = Path(args.out) / args.example

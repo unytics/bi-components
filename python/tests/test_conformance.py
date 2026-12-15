@@ -103,12 +103,12 @@ class ConformanceTest(unittest.TestCase):
 
     def test_a_mistake_of_the_engine_fails_its_case(self):
         class IgnoresLimit(type(engine())):
-            def query(self, spec, user=None, *, options=None):
+            def query(self, spec, rights=None, *, options=None):
                 spec = {key: value for key, value in spec.items() if key != "limit"} if isinstance(spec, dict) else spec
-                return super().query(spec, user, options=options)
+                return super().query(spec, rights, options=options)
 
         right = engine()
-        status, report, _ = self.run_suite(IgnoresLimit(right.model, right.connection))
+        status, report, _ = self.run_suite(IgnoresLimit(right.measures, right.connection))
         self.assertEqual(status, 1)
         self.assertFalse(report["ok"])
         failed = {case["id"]: case["reason"] for case in report["results"] if case["status"] == "fail"}

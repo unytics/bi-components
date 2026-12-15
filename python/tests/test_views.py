@@ -16,12 +16,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
-from bi_components.contract import capabilities  # noqa: E402
+from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
+from bi_components.contract import build_capabilities  # noqa: E402
 from bi_components import Artifact  # noqa: E402
 from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
-from bi_components.conversation import _components_reference as components_reference  # noqa: E402
-from bi_components.views import ViewError, ViewRegistry, _check_view as check_view, extract_views, _view_problems, views_engine  # noqa: E402
+from bi_components.prompt import _components_reference as components_reference  # noqa: E402
+from bi_components.views import ViewError, ViewRegistry, _check_view as check_view, extract_views, _view_problems  # noqa: E402
 
 try:
     import sqlglot
@@ -92,15 +92,15 @@ class CheckTest(unittest.TestCase):
                 view = {"name": name, "sql": "select country from orders", "date_column": None}
                 if code:
                     with self.assertRaises(ViewError) as caught:
-                        registry.check_one(view)
+                        registry._check_one(view)
                     self.assertEqual(caught.exception.code, code)
                 else:
-                    self.assertEqual(registry.check_one(view)["name"], name)
+                    self.assertEqual(registry._check_one(view)["name"], name)
         with self.assertRaises(ViewError) as caught:
-            registry.check([{"name": "v", "sql": "select 1 as x"}] * 2)
+            registry._check([{"name": "v", "sql": "select 1 as x"}] * 2)
         self.assertEqual(caught.exception.code, "view-name")
         with self.assertRaises(ViewError) as caught:
-            registry.check([{"name": f"v{index}", "sql": "select 1 as x"} for index in range(9)])
+            registry._check([{"name": f"v{index}", "sql": "select 1 as x"} for index in range(9)])
         self.assertEqual(caught.exception.code, "view-limit")
         with self.assertRaises(ValueError):
             ViewRegistry(TABLES, secret="short")
@@ -108,15 +108,15 @@ class CheckTest(unittest.TestCase):
     def test_a_token_is_the_server_s_only(self):
         registry = ViewRegistry(TABLES, secret=SECRET)
         token = registry.register([{"name": "v", "sql": "select country, revenue from orders -- all", "date_column": None}])
-        self.assertEqual(list(registry.resolve(token)), ["v"])
-        self.assertNotIn("--", registry.resolve(token)["v"]["sql"])
-        self.assertEqual(registry.resolve(None), {})
+        self.assertEqual(list(registry._resolve(token)), ["v"])
+        self.assertNotIn("--", registry._resolve(token)["v"]["sql"])
+        self.assertEqual(registry._resolve(None), {})
         payload, signature = token.split(".")
         forged = json.dumps([{"name": "v", "sql": "select * from secrets", "date_column": None, "columns": None}]).encode()
         import base64
         for wrong in (f"{payload}.{signature[:-2]}AA", f"{base64.urlsafe_b64encode(forged).decode().rstrip('=')}.{signature}", "x", 42, "a.b.c"):
             with self.subTest(wrong=wrong), self.assertRaises(ViewError) as caught:
-                registry.resolve(wrong)
+                registry._resolve(wrong)
             self.assertEqual(caught.exception.code, "view-token")
         # Signed with the key of the server (a leaked key): the views are checked again, so no more than a model may write
         import hashlib
@@ -125,21 +125,21 @@ class CheckTest(unittest.TestCase):
             payload = base64.urlsafe_b64encode(json.dumps([{"name": "v", "sql": sql, "date_column": None, "columns": None}]).encode()).decode().rstrip("=")
             signed = f"{payload}.{base64.urlsafe_b64encode(hmac.new(registry._key, payload.encode(), hashlib.sha256).digest()).decode().rstrip('=')}"
             with self.subTest(sql=sql), self.assertRaises(ViewError) as caught:
-                registry.resolve(signed)
+                registry._resolve(signed)
             self.assertNotEqual(caught.exception.code, "view-token")
         # Another secret, another allow-list or another dialect: not the same server
         for other in (ViewRegistry(TABLES, secret=SECRET + "!"), ViewRegistry({"orders": TABLES["orders"]}, secret=SECRET), ViewRegistry(TABLES, secret=SECRET, dialect="postgres")):
             with self.assertRaises(ViewError):
-                other.resolve(token)
+                other._resolve(token)
 
     def test_the_capabilities_of_an_engine_with_views(self):
         registry = ViewRegistry(TABLES, secret=SECRET)
-        found = capabilities(modes=["semantic", "table"], views=registry.capabilities)
+        found = build_capabilities(modes=["semantic", "table"], views=registry.capabilities)
         self.assertEqual(found["views"]["dialect"], "duckdb")
         with self.assertRaisesRegex(TypeError, "views needs \"table\" in modes"):
-            capabilities(modes=["semantic"], views=registry.capabilities)
+            build_capabilities(modes=["semantic"], views=registry.capabilities)
         with self.assertRaisesRegex(TypeError, "views is"):
-            capabilities(modes=["table"], views={"dialect": "duckdb"})
+            build_capabilities(modes=["table"], views={"dialect": "duckdb"})
 
 
 @unittest.skipIf(sqlglot is None or duckdb is None, "sqlglot and duckdb are needed")
@@ -148,15 +148,15 @@ class EngineTest(unittest.TestCase):
     def setUp(self):
         self.database = connection()
         self.registry = ViewRegistry.for_duckdb(self.database, TABLES, secret=SECRET)
-        self.model = load_measures({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
-        self.engine = views_engine(duckdb_engine(self.model, self.database), self.database, self.registry)
+        self.model = Measures.load({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
+        self.engine = self.registry.engine(duckdb_engine(self.model, self.database), self.database)
         self.token = self.registry.register([
             {"name": "by_region", "sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"},
             {"name": "top_categories", "sql": "select country, category, sum(revenue) as revenue from orders group by 1, 2 qualify row_number() over (partition by country order by sum(revenue) desc) <= 2", "date_column": None},
         ])
 
     def query(self, spec, rights=None, token=None):
-        return self.engine.query({"mode": "table", **spec}, rights or {}, views=self.token if token is None else token)
+        return self.engine.query({"mode": "table", **spec}, rights or {}, options={"views": self.token if token is None else token})
 
     def test_a_view_is_a_table_for_the_components(self):
         answer = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)"})
@@ -203,7 +203,7 @@ class EngineTest(unittest.TestCase):
         answer = self.engine.query(spec, {"country": ["France"]})
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France"])
-        self.assertEqual(self.engine.answer({"queries": {"q1": spec}}, user={})["answers"]["q1"]["meta"]["view"], "by_region")
+        self.assertEqual(self.engine.answer({"queries": {"q1": spec}}, rights={})["answers"]["q1"]["meta"]["view"], "by_region")
         refused = (
             ({"sql": "select * from information_schema.tables"}, "may not read"),
             ({"sql": "select * from read_parquet('s3://bucket/x.parquet')"}, "table function"),
@@ -214,11 +214,11 @@ class EngineTest(unittest.TestCase):
         for bad, message in refused:
             with self.subTest(view=bad), self.assertRaisesRegex(QueryError, message):
                 self.engine.query({**spec, "view": bad}, {})
-        answers = self.engine.answer({"queries": {"q1": {**spec, "view": {"sql": "drop table orders"}}}}, user={})["answers"]
+        answers = self.engine.answer({"queries": {"q1": {**spec, "view": {"sql": "drop table orders"}}}}, rights={})["answers"]
         self.assertIn("not one SELECT", answers["q1"]["error"])
 
     def test_other_queries_go_to_the_engine(self):
-        answer = self.engine.query({"mode": "semantic", "metrics": ["revenue"]}, {}, views=self.token)
+        answer = self.engine.query({"mode": "semantic", "metrics": ["revenue"]}, {}, options={"views": self.token})
         self.assertNotIn("certified", answer["meta"])
         found = self.engine.query({"mode": "capabilities"})["capabilities"]
         self.assertIn("table", found["modes"])

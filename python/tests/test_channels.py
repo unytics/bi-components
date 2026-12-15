@@ -449,7 +449,7 @@ class Answers(Engine):
     def capabilities(self):
         return {"contract": "1", "modes": ["semantic"]}
 
-    def query(self, spec, user=None, *, options=None):
+    def query(self, spec, rights=None, *, options=None):
         return self.answer_of(spec)
 
 
@@ -461,19 +461,20 @@ class RenderAndSendTest(unittest.TestCase):
         rows = answers["answers"]
 
         slack, mail = FakeOpener((200, "ok")), FakeOpener((202, ""))
-        done = Artifact(html=html).send(Answers(lambda spec: rows[query_key(spec)]), [
+        result = Artifact(html=html).render(Answers(lambda spec: rows[query_key(spec)]), rights=None, today=answers["as_of"], timezone="UTC")
+        done = result.send([
             Delivery("slack", SlackWebhook(SLACK, opener=slack)),
+            Delivery("missing", SlackWebhook(SLACK, opener=slack)),  # the page has no such output: the others are sent
             Delivery("email", SendGridEmail(KEY, "reports@example.com", "a@example.com", opener=mail)),
-        ], today=answers["as_of"], timezone="UTC")
-        self.assertEqual([(item.output, item.ok) for item in done], [("slack", True), ("email", True)])
+        ])
+        self.assertEqual([(item.output, item.ok) for item in done], [("slack", True), ("missing", False), ("email", True)])
+        self.assertEqual(len(slack.requests), 1)
         self.assertIn("blocks", slack.requests[0]["body"])
         inline = [item for item in mail.requests[0]["body"]["attachments"] if item["disposition"] == "inline"]
         self.assertTrue(inline and all(f'cid:{item["content_id"]}' in mail.requests[0]["body"]["content"][1]["value"] for item in inline))
 
-    def test_a_render_that_fails_says_so_for_each(self):
-        done = Artifact(html="<p>no outputs</p>").send(Answers(lambda spec: {"rows": []}), [Delivery("slack", SlackWebhook(SLACK))])
-        self.assertFalse(done[0].ok)
-        self.assertTrue(done[0].message.startswith("The dashboard could not be rendered"))
+    def test_artifact_has_a_single_path_render_then_send(self):
+        self.assertFalse(hasattr(Artifact, "send"))
 
 
 if __name__ == "__main__":

@@ -24,10 +24,12 @@ from bi_components import (  # noqa: E402
     ConversationStore,
     FileSystemArtifactStore,
     FileSystemConversationStore,
+    MemoryArtifactStore,
+    MemoryConversationStore,
     MemoryResultStore,
     ResultStore,
 )
-from bi_components.mcp_app import _library_version as library_version  # noqa: E402
+from bi_components._mcp_app import _library_version as library_version  # noqa: E402
 from bi_components.store import ArtifactSummary, ConversationSummary, _check_id as check_id  # noqa: E402
 
 
@@ -44,10 +46,10 @@ class ArtifactStoreTest(Folder):
     def test_versions(self):
         store = FileSystemArtifactStore(self.root / "artifacts")
         self.assertIsInstance(store, ArtifactStore)
-        first = store.save("<h1>A</h1>", title="Sales", author="hq")
+        first = store.save(Artifact(html="<h1>A</h1>", title="Sales", author="hq"))
         self.assertRegex(first.id, r"^[0-9a-f]{16}$")
         self.assertEqual((first.version, first.title, first.html, first.author, first.metadata), (1, "Sales", "<h1>A</h1>", "hq", {"library_version": library_version()}))
-        second = store.save("<h1>B</h1>", title="Sales 2", artifact_id=first.id, metadata={"status": "draft"})
+        second = store.save(Artifact(html="<h1>B</h1>", title="Sales 2", id=first.id, metadata={"status": "draft"}))
         self.assertEqual(second.version, 2)
         self.assertEqual(store.get(first.id), second)
         self.assertEqual(store.get(first.id, 1), first)
@@ -64,23 +66,23 @@ class ArtifactStoreTest(Folder):
 
     def test_each_version_records_the_version_of_the_library(self):
         store = FileSystemArtifactStore(self.root / "artifacts")
-        saved = store.save("<p>x</p>", title="X")
-        self.assertEqual(saved.metadata["library_version"], bi_components.mcp_app._library_version())
+        saved = store.save(Artifact(html="<p>x</p>", title="X"))
+        self.assertEqual(saved.metadata["library_version"], bi_components._mcp_app._library_version())
         self.assertRegex(saved.metadata["library_version"], r"^\d+\.\d+\.\d+")
         # What the caller gives is kept: an artifact imported from elsewhere, written for another version
-        kept = store.save("<p>y</p>", title="Y", artifact_id=saved.id, metadata={"library_version": "1.9.0", "status": "draft"})
+        kept = store.save(Artifact(html="<p>y</p>", title="Y", id=saved.id, metadata={"library_version": "1.9.0", "status": "draft"}))
         self.assertEqual(kept.metadata, {"library_version": "1.9.0", "status": "draft"})
 
     def test_a_given_id_starts_an_artifact(self):
         store = FileSystemArtifactStore(self.root)
-        saved = store.save("<p>x</p>", title="CO2", artifact_id="co2-emissions-world")
+        saved = store.save(Artifact(html="<p>x</p>", title="CO2", id="co2-emissions-world"))
         self.assertEqual((saved.id, saved.version), ("co2-emissions-world", 1))
 
     def test_list_and_delete(self):
         store = FileSystemArtifactStore(self.root)
-        a = store.save("a", title="A", artifact_id="a", author="ana")
-        b = store.save("b", title="B", artifact_id="b", author="bob")
-        a2 = store.save("a2", title="A2", artifact_id="a", author="ana", metadata={"status": "draft"})
+        a = store.save(Artifact(html="a", title="A", id="a", author="ana"))
+        b = store.save(Artifact(html="b", title="B", id="b", author="bob"))
+        a2 = store.save(Artifact(html="a2", title="A2", id="a", author="ana", metadata={"status": "draft"}))
         self.assertEqual([summary.id for summary in store.list()], ["a", "b"])
         summary = store.list()[0]
         # A summary, without the HTML: get() reads it
@@ -99,7 +101,7 @@ class ArtifactStoreTest(Folder):
     def test_list_reads_an_index_not_the_files(self):
         store = FileSystemArtifactStore(self.root)
         for name in "abc":
-            store.save(f"<p>{name}</p>", title=name.upper(), artifact_id=name)
+            store.save(Artifact(html=f"<p>{name}</p>", title=name.upper(), id=name))
         index = json.loads((self.root / ".index.json").read_text())
         self.assertEqual(set(index["artifacts"]), {"a", "b", "c"})
         self.assertNotIn("html", json.dumps(index))
@@ -129,7 +131,7 @@ class ArtifactStoreTest(Folder):
     def test_pages(self):
         store = FileSystemArtifactStore(self.root)
         for number in range(5):
-            store.save(str(number), title=str(number), artifact_id=f"a{number}", author="even" if number % 2 == 0 else "odd")
+            store.save(Artifact(html=str(number), title=str(number), id=f"a{number}", author="even" if number % 2 == 0 else "odd"))
         first = store.list(limit=2)
         self.assertEqual([summary.id for summary in first], ["a4", "a3"])
         second = store.list(limit=2, cursor=first.next_cursor)
@@ -145,12 +147,12 @@ class ArtifactStoreTest(Folder):
 
     def test_limit(self):
         store = FileSystemArtifactStore(self.root, limit=2)
-        ids = [store.save(str(n), title=str(n)).id for n in range(4)]
+        ids = [store.save(Artifact(html=str(n), title=str(n))).id for n in range(4)]
         self.assertEqual({saved.id for saved in store.list()}, set(ids[2:]))
 
     def test_update_metadata(self):
         store = FileSystemArtifactStore(self.root)
-        saved = store.save("<p>x</p>", title="X", metadata={"status": "draft", "branch": "b"})
+        saved = store.save(Artifact(html="<p>x</p>", title="X", metadata={"status": "draft", "branch": "b"}))
         updated = store.update_metadata(saved.id, 1, {"status": "proposed", "branch": None, "pr": "https://example.com/1"})
         self.assertEqual(updated.metadata, {"status": "proposed", "library_version": library_version(), "pr": "https://example.com/1"})
         self.assertEqual(updated.html, saved.html)
@@ -165,16 +167,16 @@ class ArtifactStoreTest(Folder):
         for bad in ("../x", "..", ".", "a/b", "a\\b", "", "A", "x" * 65, "-a", 3, "a.json", "a\x00"):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
-                    store.save("x", title="x", artifact_id=bad)
+                    store.save(Artifact(html="x", title="x", id=bad))
                 with self.assertRaises(ValueError):
                     store.get(bad)
         self.assertEqual(list((self.root).iterdir()), [self.root / "artifacts"])
 
     def test_two_writers_get_two_versions(self):
         store = FileSystemArtifactStore(self.root)
-        store.save("0", title="0", artifact_id="race")
+        store.save(Artifact(html="0", title="0", id="race"))
         other = FileSystemArtifactStore(self.root)
-        threads = [threading.Thread(target=(store if n % 2 else other).save, args=(str(n),), kwargs={"title": "t", "artifact_id": "race"})
+        threads = [threading.Thread(target=(store if n % 2 else other).save, args=(Artifact(html=str(n), title="t", id="race"),))
                    for n in range(20)]
         for thread in threads:
             thread.start()
@@ -183,6 +185,52 @@ class ArtifactStoreTest(Folder):
         self.assertEqual([saved.version for saved in store.versions("race")], list(range(1, 22)))
         self.assertEqual(store.list()[0].version, 21)  # the index follows the latest version on disk
         self.assertEqual(sorted(path.name for path in (self.root / "race").iterdir() if path.name.startswith(".")), [])
+
+
+class MemoryStoresTest(unittest.TestCase):
+    """The stores in memory: the public methods of the base classes, on the few methods a subclass writes."""
+
+    def test_artifacts(self):
+        store = MemoryArtifactStore(limit=2)
+        self.assertIsInstance(store, ArtifactStore)
+        first = store.save(Artifact(html="<h1>A</h1>", title="Sales", author="ana"))
+        second = store.save(Artifact(html="<h1>B</h1>", title="Sales", id=first.id, author="bob"))
+        self.assertEqual((first.version, second.version, second.id), (1, 2, first.id))
+        self.assertEqual(first.metadata, {"library_version": library_version()})
+        self.assertEqual(store.get(first.id), second)
+        self.assertEqual(store.versions(first.id), [first, second])
+        self.assertEqual([summary.author for summary in store.list()], ["bob"])
+        self.assertEqual(store.list(author="ana"), [])   # the author of the latest version
+        other = store.save(Artifact(html="x", title="X"))
+        self.assertEqual([summary.id for summary in store.list(limit=1)], [other.id])
+        self.assertEqual(store.update_metadata(first.id, 1, {"status": "draft"}).metadata["status"], "draft")
+        self.assertEqual([summary.id for summary in store.list()], [other.id, first.id])   # a change of metadata keeps the order
+        store.save(Artifact(html="y", title="Y"))   # beyond the limit: the least recent goes
+        self.assertEqual(len(store.list()), 2)
+        self.assertIsNone(store.get(first.id))
+        self.assertTrue(store.delete(other.id))
+        self.assertFalse(store.delete(other.id))
+        with self.assertRaises(TypeError):
+            store.save("<p>html alone</p>")
+        with self.assertRaises(ValueError):
+            store.get("../x")
+
+    def test_conversations(self):
+        store = MemoryConversationStore()
+        self.assertIsInstance(store, ConversationStore)
+        a, b = Conversation(id="a", title="A"), Conversation(id="b", title="B")
+        a.add_message({"role": "user", "content": "Sales?"})
+        store.save(a)
+        store.save(b)
+        a.add_message({"role": "assistant", "content": "not saved"})
+        self.assertEqual(len(store.get("a").messages), 1)   # kept as it was saved
+        self.assertEqual([summary.id for summary in store.list()], ["b", "a"])
+        page = store.list(limit=1)
+        self.assertEqual([summary.id for summary in store.list(limit=1, cursor=page.next_cursor)], ["a"])
+        self.assertTrue(store.delete("b"))
+        self.assertIsNone(store.get("b"))
+        with self.assertRaises(ValueError):
+            store.delete("../b")
 
 
 class ArtifactTest(Folder):
@@ -216,7 +264,7 @@ class ArtifactTest(Folder):
         self.assertFalse(hasattr(bi_components.Engine, "render_outputs"))
 
     def test_a_store_gives_artifacts(self):
-        saved = FileSystemArtifactStore(self.root).save(self.PAGE, title="Sales")
+        saved = FileSystemArtifactStore(self.root).save(Artifact(html=self.PAGE, title="Sales"))
         self.assertIsInstance(saved, Artifact)
         self.assertEqual(saved.version, 1)
         self.assertEqual(saved.outputs[1]["name"], "team")
@@ -231,7 +279,7 @@ class ConversationStoreTest(Folder):
         self.assertRegex(conversation.id, r"^[0-9a-f]{16}$")
         conversation.add_message({"role": "user", "content": "How are sales?"})
         conversation.add_message({"role": "assistant", "content": "", "tool_calls": [{"id": "1", "name": "save_artifact", "arguments": {}}]})
-        saved = artifacts.save("<h1>Sales</h1>", title="Sales")
+        saved = artifacts.save(Artifact(html="<h1>Sales</h1>", title="Sales"))
         conversation.add_artifact(saved)
         conversation.add_artifact(saved)
         store.save(conversation)

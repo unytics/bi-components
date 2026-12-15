@@ -51,7 +51,7 @@ app = FastAPI()
 @app.post("/api/queries")
 async def queries(request: Request) -> dict:
     rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
-    return engine.answer(await request.json(), user=rights)
+    return engine.answer(await request.json(), rights=rights)
 ```
 
 Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a subclass of `Engine`, a method from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).

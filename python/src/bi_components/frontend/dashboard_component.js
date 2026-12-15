@@ -45,7 +45,7 @@ const EVENTS_WINDOW_MS = 250;  // events of the browser go to Python together
 const MAX_EVENTS = 50;          // kept until Python has read them (it skips those it has, by their id)
 const instances = new WeakMap();  // parentElement -> state of one mounted dashboard
 
-// `param-*` attributes travel to Python, which decides what they mean (`validate_spec(sanitize_params=...)`).
+// `param-*` attributes travel to Python, which decides what they mean (`sanitize_spec(sanitize_params=...)`).
 // Here they are only bounded: plain values under plain names, as the filters are.
 const isPlain = (value) => ["number", "boolean"].includes(typeof value) || (typeof value === "string" && value.length <= 256);
 const plainParams = (params) => Object.fromEntries(Object.entries(params).filter(([name, value]) => /^\w{1,100}$/.test(name) && isPlain(value)).slice(0, 50));

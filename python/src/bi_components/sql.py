@@ -5,7 +5,7 @@ Pure functions, no dependency. The functions come in the order of the JavaScript
 so the two can be read side by side. The cases of `tests/fixtures/` run in both languages: the same query
 gives the same SQL, character for character, and is refused with the same message.
 
-Two options need sqlglot (`pip install "bi-components[sqlglot]"`, see syntax_tree.py): `check="ast"` checks each
+Two options need sqlglot (`pip install "bi-components[sqlglot]"`, see _syntax_tree.py): `check="ast"` checks each
 expression on its syntax tree as well, and `dialect="snowflake"` writes the SQL for another database than DuckDB.
 """
 
@@ -19,7 +19,7 @@ from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_te
 from .spec import _is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec", "validate_bins", "CHECKS",
+    "QueryError", "compile_sql", "validate_expression", "validate_table_spec",
 ]
 
 
@@ -68,7 +68,7 @@ _DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 _WORD = pattern(r"\w+")
 
 
-# A spec that went through `validate_spec` holds lists and a dict where they are expected. One written by hand
+# A spec that went through `sanitize_spec` holds lists and a dict where they are expected. One written by hand
 # may not: where the JavaScript stops on a TypeError, or reads a text as a list of letters, this port refuses.
 def _list(spec: dict, key: str) -> list:
     value = spec.get(key)
@@ -157,7 +157,7 @@ def _time_column(spec: dict, date_columns: dict[str, str] | None = None) -> dict
 # bins: { amount: 50 } (a histogram): the dimension named is grouped by bins of this width, `floor(amount / 50) * 50`,
 # its value in a row being the start of its bin. One dimension of the query, and a number above 0: anything else is
 # refused. (A tiny width makes millions of groups: the `limit` of the query, capped by the Host, bounds the answer.)
-def validate_bins(bins: Any, dimensions: Any) -> dict | None:
+def _validate_bins(bins: Any, dimensions: Any) -> dict | None:
     """`bins` of a query (`{dimension: width}`), checked against its `dimensions`: None when there is none. Raises
     `QueryError` otherwise (`checkBins` of src/connectors/sql_compiler.js)."""
     if bins is None:
@@ -175,7 +175,7 @@ def _order_clause(spec: dict, fallback: str | None = None) -> str:
 
 
 # How the expressions of a query are checked against `tables`: "words" (no dependency), or "ast", the words and
-# then the syntax tree (sqlglot, see syntax_tree.py).
+# then the syntax tree (sqlglot, see _syntax_tree.py).
 CHECKS = ("words", "ast")
 
 
@@ -213,7 +213,7 @@ def compile_sql(
     if check == "ast" and tables is None:
         raise ValueError('check="ast" needs tables: the columns an expression may use')
     if dialect != "duckdb" or check == "ast":
-        from .syntax_tree import _sqlglot
+        from ._syntax_tree import _sqlglot
         _sqlglot()  # a missing sqlglot is said before the query is read, whatever the query
     if not isinstance(spec, dict) or spec.get("mode") != "table" or not truthy(spec.get("table")):
         fail('compileSQL only accepts a QuerySpec with mode "table"')
@@ -224,7 +224,7 @@ def compile_sql(
     sql = _compile(spec, date_columns)
     if dialect == "duckdb" and check == "words":
         return sql
-    from .syntax_tree import _check_statement
+    from ._syntax_tree import _check_statement
     return _check_statement(sql, table=spec["table"] if check == "ast" else None, dialect=dialect)
 
 
@@ -236,7 +236,7 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
     metrics = _list(spec, "metrics")
     by = _list(spec, "dimensions")
     time = _time_column(spec, date_columns)
-    bins = validate_bins(spec.get("bins"), by)
+    bins = _validate_bins(spec.get("bins"), by)
 
     if truthy(spec.get("breakdown")):
         if bins:
@@ -335,7 +335,7 @@ _FILTER_WORD = pattern(r"[A-Za-z_]\w*(?!\w*\s*\()")
 
 # Global filters are shared by every component of a page, whatever its table.
 # Keeps the filters this table can answer: those whose columns all exist in the table.
-def applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> dict[str, Any]:
+def _applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> dict[str, Any]:
     """The filters of a page that a table can answer: those whose expression names only `columns` of the table (and
     SQL keywords), the others left out. `{"country": ["France"], "region": [...]}` on a table without `region` keeps
     `country`. The filters of a page are shared by every component, whatever its table."""
@@ -357,7 +357,7 @@ def applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> di
 # which rules out sub-queries, table functions (read_csv, ...), attach, pragma, etc.
 # ---------------------------------------------------------------------------
 
-# Three lists, one allow-list: the word check takes their union, the syntax-tree check (syntax_tree.py) reads
+# Three lists, one allow-list: the word check takes their union, the syntax-tree check (_syntax_tree.py) reads
 # each one in its place: a function where a call is, a type in a cast, the rest is syntax it reads by itself.
 SAFE_FUNCTIONS = frozenset("""
   sum avg min max count median mode any_value first last
@@ -410,8 +410,8 @@ def validate_expression(expression: str, columns: list[str] | tuple[str, ...] | 
     - `columns`: the columns of the table. Every word of the expression must be one of them or a safe keyword or
       function (strict: for a server that runs it as SQL without checking it itself). None: the obvious checks only,
       without a list of columns: no statement, sub-query, comment or unsafe function, any other word taken as a
-      column the engine knows or refuses (what `validate_spec` does to a table-mode query).
-    - `check="ast"` checks it on its syntax tree too, after its words (sqlglot: see syntax_tree.py). Needs `columns`."""
+      column the engine knows or refuses (what `sanitize_spec` does to a table-mode query).
+    - `check="ast"` checks it on its syntax tree too, after its words (sqlglot: see _syntax_tree.py). Needs `columns`."""
     _check_option(check)
     if columns is None:
         if check == "ast":
@@ -420,7 +420,7 @@ def validate_expression(expression: str, columns: list[str] | tuple[str, ...] | 
         return expression
     _validate_words(expression, columns)
     if check == "ast":
-        from .syntax_tree import validate_expression_tree
+        from ._syntax_tree import validate_expression_tree
         validate_expression_tree(expression, columns)
     return expression
 
@@ -438,7 +438,7 @@ def _validate_words(expression: str, columns: list[str] | tuple[str, ...]) -> No
             fail(f'Unknown column or forbidden keyword "{match[0]}" in expression: {expression}')
 
 
-# Obvious checks, without a list of columns: what `validate_spec` does to a table-mode query.
+# Obvious checks, without a list of columns: what `sanitize_spec` does to a table-mode query.
 # Each expression stays one expression over the columns of the table: no statement, no sub-query, no
 # comment, no call to a function outside SAFE_WORDS. Any other word is taken as the name of a column, which
 # the engine knows, or refuses.

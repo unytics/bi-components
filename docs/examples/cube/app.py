@@ -101,7 +101,7 @@ async def queries(request: Request) -> dict:
         raise HTTPException(403, "Unknown profile")
     rights = PROFILES[profile]
     try:
-        return engine.answer(body, user=rights)
+        return engine.answer(body, rights=rights)
     except QueryError as error:  # not a batch
         raise HTTPException(400, str(error)) from None
 

@@ -27,7 +27,7 @@ In Claude? [Add one connector](guides/claude-chatgpt.md). On public data: [Open 
 
 <span class="home-badge">New in 1.15</span>
 
-Write the dashboard once, then one output tag per channel. Your server renders them, in Node or in Python, and sends them with its own scheduler and secrets: BI Components never sends.
+Write the dashboard once, then one output tag per channel. Your server renders them, in Node or in Python, and sends them with its own scheduler and secrets: rendering never touches the network.
 
 <div class="outputs-demo" markdown>
 <div markdown>
@@ -169,7 +169,7 @@ Click a bar: the rest of the page is filtered.
 - **What a model writes runs sealed**, in a frame or the sandbox of Claude: no network, no cookies, no tokens. It can only ask for figures.
 - **No generated SQL runs unless you opt in**: your server receives names and values and writes the query.
 - **Your engine is the boundary**, with the rights of the person looking.
-- **Outputs carry no secret**: BI Components never sends; your server holds the webhook, the token and the recipients. Texts are escaped; Excel files hold values, never formulas.
+- **Outputs carry no secret**: rendering is offline; your server holds the webhook, the token and the recipients. Texts are escaped; Excel files hold values, never formulas.
 
 [Security model](guides/security.md){ .md-button }
 

@@ -19,8 +19,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, duckdb_engine, load_measures  # noqa: E402
-from bi_components.mcp_app import _library_version as library_version  # noqa: E402
+from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, duckdb_engine, Measures  # noqa: E402
+from bi_components._mcp_app import _library_version as library_version  # noqa: E402
 from bi_components.measures import DuckDBEngine  # noqa: E402
 
 try:
@@ -44,12 +44,12 @@ class Recording(DuckDBEngine):
         connection = duckdb.connect(":memory:")
         connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
         engine = duckdb_engine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
-        super().__init__(engine.model, connection)
+        super().__init__(engine.measures, connection)
         self.rights = []
 
-    def query(self, spec, user=None, *, options=None):
-        self.rights.append(user)
-        return super().query(spec, user, options=options)
+    def query(self, spec, rights=None, *, options=None):
+        self.rights.append(rights)
+        return super().query(spec, rights, options=options)
 
 
 def run(mcp, steps):
@@ -74,6 +74,7 @@ class ServerTest(unittest.TestCase):
     def server(self, **options):
         options.setdefault("artifacts", self.artifacts)
         options.setdefault("artifact_url", lambda saved: f"https://example.com/artifacts/{saved.id}")
+        options.setdefault("rights", lambda: None)
         return create_mcp_server(self.engine, **options)
 
     def query(self, mcp, **arguments):
@@ -95,7 +96,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(resource.meta["ui"]["csp"], {"resourceDomains": ["https://cdn.jsdelivr.net"]})
 
     def test_tools_left_out_and_tools_of_the_application(self):
-        mcp = create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
+        mcp = create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"], name="sales", instructions="Sales.")
 
         @mcp.tool
         def search_sources(text: str = "") -> str:
@@ -109,13 +110,17 @@ class ServerTest(unittest.TestCase):
         # Without save_artifact, the reference does not tell the model of it
         self.assertNotIn("save_artifact", call(mcp, "bi_components_reference", {}).content[0].text)
         # No artifacts: no save_artifact; asked for without them, or without their address, or unknown: refused
-        self.assertNotIn("save_artifact", [tool.name for tool in run(create_mcp_server(self.engine), lambda client: client.list_tools())])
+        self.assertNotIn("save_artifact", [tool.name for tool in run(create_mcp_server(self.engine, rights=lambda: None), lambda client: client.list_tools())])
         with self.assertRaisesRegex(ValueError, "needs artifacts"):
-            create_mcp_server(self.engine, tools=["save_artifact"])
+            create_mcp_server(self.engine, rights=lambda: None, tools=["save_artifact"])
         with self.assertRaisesRegex(ValueError, "artifact_url"):
-            create_mcp_server(self.engine, artifacts=self.artifacts)
+            create_mcp_server(self.engine, rights=lambda: None, artifacts=self.artifacts)
         with self.assertRaisesRegex(ValueError, "Unknown tools: query"):
-            create_mcp_server(self.engine, tools=["query"])
+            create_mcp_server(self.engine, rights=lambda: None, tools=["query"])
+        with self.assertRaisesRegex(TypeError, "rights"):
+            create_mcp_server(self.engine)  # rights are required: rights=lambda: None reads every row
+        with self.assertRaisesRegex(TypeError, "rights"):
+            create_mcp_server(self.engine, rights=None)
 
     def test_run_queries_names_no_tool_the_server_does_not_have(self):
         def described(mcp):
@@ -124,7 +129,7 @@ class ServerTest(unittest.TestCase):
         # With query_data on the same server, run_queries sends the model there
         self.assertIn("to read figures, call query_data", described(self.server())["run_queries"])
         # Without it (a host with its own tool to read figures), no tool is named: only what run_queries is not for
-        alone = create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"])
+        alone = create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"])
         description = described(alone)["run_queries"]
         self.assertNotIn("query_data", description)
         self.assertIn("not by the model: do not call it to read figures.", description)
@@ -138,11 +143,11 @@ class ServerTest(unittest.TestCase):
         full = described(self.server())["bi_components_reference"]
         self.assertTrue(full.startswith("Read this before query_data and show_dashboard: "), full)
         self.assertIn("what query_data may read", full)
-        alone = described(create_mcp_server(self.engine, tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
+        alone = described(create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "run_queries"]))["bi_components_reference"]
         self.assertTrue(alone.startswith("Read this before writing a dashboard: "), alone)
         for name in set(TOOLS) - {"bi_components_reference"}:
             self.assertNotIn(name, alone)
-        shown = described(create_mcp_server(self.engine, tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
+        shown = described(create_mcp_server(self.engine, rights=lambda: None, tools=["bi_components_reference", "show_dashboard"]))["bi_components_reference"]
         self.assertTrue(shown.startswith("Read this before show_dashboard: "), shown)
         self.assertNotIn("query_data", shown)
 
@@ -215,10 +220,10 @@ class ServerTest(unittest.TestCase):
 
         proposals = []
 
-        def propose(html, *, title, artifact_id, author):
-            if "Draft" in title:
+        def propose(artifact):
+            if "Draft" in artifact.title:
                 raise ValueError("A draft is not proposed: give the final title.")
-            proposals.append((title, artifact_id, author))
+            proposals.append((artifact.title, artifact.id, artifact.author))
             return Proposed()
 
         mcp = self.server(artifacts=propose, artifact_url=lambda saved: f"https://github.com/example/pulls/{saved.version}", author=None)

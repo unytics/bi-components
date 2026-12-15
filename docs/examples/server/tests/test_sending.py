@@ -23,7 +23,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from bi_components import FileSystemArtifactStore  # noqa: E402
+from bi_components import Artifact, FileSystemArtifactStore  # noqa: E402
 from bi_components.channels import CardOutput, ChatWebhook  # noqa: E402
 from cryptography.fernet import Fernet  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -204,7 +204,7 @@ class ScheduleTest(unittest.TestCase):
         self.spaces = Spaces(Path(folder.name), Vault(Fernet.generate_key()))
         self.space = self.spaces.by_key("a" * 32)
         self.store = self.space.artifacts
-        self.saved = self.store.save("<h1>Sales</h1>", title="Sales")
+        self.saved = self.store.save(Artifact(html="<h1>Sales</h1>", title="Sales"))
 
     def test_kept_in_the_metadata(self):
         deliveries = [{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}]
@@ -232,9 +232,9 @@ class ScheduleTest(unittest.TestCase):
         set_schedule(self.store, self.saved.id, frequency="daily", destinations=fake_destinations(),
                      deliveries=[{"output": "slack", "destination": "d-sales"}, {"output": "teams", "destination": "d-ops"}])
         other_space = self.spaces.by_key("b" * 32)
-        other = other_space.artifacts.save("<h1>Costs</h1>", title="Costs")
+        other = other_space.artifacts.save(Artifact(html="<h1>Costs</h1>", title="Costs"))
         set_schedule(other_space.artifacts, other.id, frequency="daily", deliveries=[{"output": "slack", "destination": "d-sales"}], destinations=fake_destinations())
-        self.store.save("<h1>Unscheduled</h1>", title="Unscheduled")
+        self.store.save(Artifact(html="<h1>Unscheduled</h1>", title="Unscheduled"))
         sent, rendered, logged = [], [], []
         now = datetime.datetime(2026, 12, 14, 8, 0, tzinfo=datetime.timezone.utc)
 
@@ -272,7 +272,7 @@ class RouteTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         store = FileSystemArtifactStore(root / "shared")
-        store.save(json.loads((SEED / WITH_SLACK / "1.json").read_text())["html"], title="With Slack", artifact_id=WITH_SLACK)
+        store.save(Artifact(html=json.loads((SEED / WITH_SLACK / "1.json").read_text())["html"], title="With Slack", id=WITH_SLACK))
         self.store = store
         self.spaces = Spaces(root / "users", Vault(Fernet.generate_key()))
         self.usage = Usage(root / "admin", limits={"sends_per_day": 5, "schedules_per_user": 2})

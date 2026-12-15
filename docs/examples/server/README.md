@@ -61,7 +61,7 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `stores.py` | Dashboards, conversations |
 | `identity.py`, `settings.yaml` | The viewer profiles, the admins, the quotas |
 | `auth.py`, `accounts.py`, `account_api.py`, `usage.py` | Sign-in, each user's folder, `api/me`, the quotas and logs |
-| `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `run_turn` of `bi_components.agent` |
+| `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `Agent` of `bi_components.agent` |
 | `record.py`, `data/` | The recordings, and the files it writes |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |

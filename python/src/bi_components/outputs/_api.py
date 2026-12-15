@@ -1,13 +1,14 @@
 """Plan, answer and render the outputs of a dashboard from Python: the renderer of the package (``bic-render``) does
-the rendering, so that a Python render and a Node render cannot differ. BI Components renders and never sends: the
-host delivers (SMTP, Microsoft Graph, a Slack bot, a Teams workflow, a Google Chat webhook).
+the rendering, so that a Python render and a Node render cannot differ. Rendering never touches the network: the host
+sends (SMTP, Microsoft Graph, a Slack bot, a Teams workflow, a Google Chat webhook), with ``bi_components.channels``
+(optional, stateless) or its own code.
 
     from bi_components import Artifact
 
     plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
-    answers = plan.answer(engine, user=rights)               # your engine, your credentials
+    answers = plan.answers(engine, rights=rights)            # your engine, your credentials
     result = plan.render(answers, link="https://example.com/dashboards/sales")
-    # the same in one call: Artifact(html=html).render(engine, user=rights, ...)
+    # the same in one call: Artifact(html=html).render(engine, rights=rights, ...)
     result.email.to_eml(sender="reports@example.com", to=["team@example.com"])
     result.teams.payload                                     # POST it to a Teams workflow
 """
@@ -113,7 +114,8 @@ def _call(request: dict) -> dict:
 
 @dataclass(frozen=True)
 class Query:
-    """One query of the plan: its key, the query (the spec your engine answers), the components that show it."""
+    """One query of the plan: its key, the query (the spec your engine answers), the components that show it.
+    Extension points: none (a value)."""
 
     key: str
     spec: dict
@@ -123,7 +125,8 @@ class Query:
 @dataclass(frozen=True)
 class Plan:
     """The queries of the outputs of a dashboard, with the filters frozen at their defaults (``Artifact.plan``).
-    ``raw`` is the JSON of the plan. ``answer`` gives the answers file, ``render`` the outputs."""
+    ``raw`` is the JSON of the plan. ``answers`` gives the answers file, ``render`` the outputs.
+    Extension points: none (a value)."""
 
     version: int
     as_of: str
@@ -135,12 +138,12 @@ class Plan:
     raw: dict = field(repr=False)
     html: str = field(default="", repr=False)
 
-    def answer(self, source: Any, *, user: dict | None = None, errors: dict[str, str] | None = None,
+    def answers(self, source: Any, *, rights: dict | None = None, errors: dict[str, str] | None = None,
                frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
         """The answers file of the plan (the JSON ``render`` reads), from ``source``:
 
-        - an ``Engine``: each query answered by ``engine.query(spec, user)``, with the rights of ``user`` (whoever the
-          outputs are for);
+        - an ``Engine``: each query answered by ``engine.query(spec, rights)``, with ``rights`` (those of whoever the
+          outputs are for; None: every row);
         - a function ``run(spec) -> {"rows", "meta"}``: your own;
         - a dict ``{key: {"rows", "meta"}}``: the results of your own runs, by the key of each query, and ``errors``
           by key (a message).
@@ -151,21 +154,21 @@ class Plan:
             return _answers(self, source, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
         if hasattr(source, "query") and callable(source.query):
             engine = source
-            run: Callable[[dict], Any] = lambda spec: engine.query(spec, user)  # noqa: E731
+            run: Callable[[dict], Any] = lambda spec: engine.query(spec, rights)  # noqa: E731
         elif callable(source):
             run = source
         else:
-            raise TypeError("plan.answer takes an Engine, a function run(spec), or the results by key")
+            raise TypeError("plan.answers takes an Engine, a function run(spec), or the results by key")
         return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)
 
-    def render(self, answers: dict, output: str | Iterable[str] | None = None, **options: Any) -> RenderResult:
-        """The outputs of the dashboard of the plan, rendered from ``answers`` (``answer``, or the answers file a host
-        wrote): a ``RenderResult``. ``output``: only this one, or these; all by default. ``options``: ``link``,
+    def render(self, answers: dict, only: str | Iterable[str] | None = None, **options: Any) -> RenderResult:
+        """The outputs of the dashboard of the plan, rendered from ``answers`` (``answers``, or the answers file a host
+        wrote): a ``RenderResult``. ``only``: this output, or these; all by default. ``options``: ``link``,
         ``link_hosts``, ``allow_errors``, ``lang``, ``now``; ``timezone`` and ``today`` default to the plan's."""
         if not self.html:
             raise RenderError("This plan has no dashboard: make it with Artifact(html=...).plan()")
         options.setdefault("timezone", self.timezone)
-        return _render(self.html, answers, output, **options)
+        return _render(self.html, answers, only, **options)
 
 
 def _asked(output: str | Iterable[str] | None) -> list[str] | None:
@@ -256,7 +259,8 @@ def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str 
 
 @dataclass(frozen=True)
 class File:
-    """A file of the render: its name (``teams.json``, ``email/chart-1.png``), its type, its bytes."""
+    """A file of the render: its name (``teams.json``, ``email/chart-1.png``), its type, its bytes.
+    Extension points: none (a value)."""
 
     name: str
     type: str
@@ -265,6 +269,7 @@ class File:
 
 @dataclass(frozen=True)
 class Image:
+    """Extension points: none (a value)."""
     filename: str
     data: bytes
     alt: str
@@ -275,6 +280,7 @@ class Image:
 
 @dataclass(frozen=True)
 class Attachment:
+    """Extension points: none (a value)."""
     filename: str
     type: str
     data: bytes
@@ -289,7 +295,8 @@ def _recipients(value: str | Iterable[str] | None) -> list[str]:
 @dataclass(frozen=True)
 class EmailOutput:
     """The email: subject, preheader, HTML (table layout, inline styles), text, the images of the charts (by
-    Content-ID) and the attachments. ``eml`` is the MIME message the renderer wrote, without From or To."""
+    Content-ID) and the attachments. ``eml`` is the MIME message the renderer wrote, without From or To.
+    Extension points: none (a value)."""
 
     name: str
     subject: str
@@ -351,7 +358,8 @@ class EmailOutput:
 class CardOutput:
     """A card for Teams, Slack or Google Chat. ``payload`` is what the host posts: for Teams the message a Workflows
     webhook takes (``card`` is the Adaptive Card alone), for Slack ``{text, blocks}`` (add the channel), for Google
-    Chat ``{text, cardsV2}``."""
+    Chat ``{text, cardsV2}``.
+    Extension points: none (a value)."""
 
     name: str
     kind: str
@@ -365,6 +373,7 @@ class CardOutput:
 
 @dataclass(frozen=True)
 class XlsxOutput:
+    """Extension points: none (a value)."""
     name: str
     filename: str
     data: bytes = field(repr=False)
@@ -373,6 +382,7 @@ class XlsxOutput:
 
 @dataclass(frozen=True)
 class PngOutput:
+    """Extension points: none (a value)."""
     name: str
     images: list[Image]
 
@@ -380,7 +390,8 @@ class PngOutput:
 @dataclass(frozen=True)
 class RenderResult:
     """What a render gives: ``ok`` (False when an asked output has an error), the files, the report (verdicts,
-    sizes, messages) and each output by its name (``email``, ``teams``, or its id)."""
+    sizes, messages) and each output by its name (``email``, ``teams``, or its id).
+    Extension points: none (a value)."""
 
     ok: bool
     files: list[File]
@@ -431,7 +442,7 @@ class RenderResult:
     def send(self, deliveries: Iterable[Any]) -> list[Any]:
         """Sends these outputs, each to its channel (``bi_components.channels``: ``Delivery(output, channel)``, a pair,
         or ``{"output", "channel"}``), in order: one ``DeliveryResult`` per delivery. An output that is missing or a
-        channel that fails does not stop the others. The library renders; this is the host's side."""
+        channel that fails does not stop the others. The optional brick that sends: stateless, no scheduling."""
         from ..channels import _send_outputs
 
         return _send_outputs(self, deliveries)
@@ -468,7 +479,7 @@ def _output(name: str, data: dict, files: dict[str, File]) -> Any:
 def _render(html: str, answers: dict, output: str | Iterable[str] | None = None, *, link: str | None = None, link_hosts: Iterable[str] | None = None,
            allow_errors: bool = False, today: date | str | None = None, timezone: str | None = None, lang: str | None = None,
            now: datetime | str | None = None) -> RenderResult:
-    """Renders the outputs of a document from the answers of its plan (``Plan.answer``, or the answers file a host
+    """Renders the outputs of a document from the answers of its plan (``Plan.answers``, or the answers file a host
     wrote). ``output``: only this one, or these; all by default. ``link``: the address of "Open the dashboard"; ``link_hosts``: the hosts a link may go to;
     ``allow_errors``: render an output whose queries failed, with "Not available" in their place; ``now``: the
     time of the render (ISO 8601), for files that do not change between two runs."""

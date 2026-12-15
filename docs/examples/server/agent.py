@@ -1,6 +1,6 @@
 """The model of the playground (POST /api/ask): a question in, an answer out, written with the tools of the MCP server.
 
-The loop is the one of the Python package (`bi_components.agent.run_turn`): the model calls the same tools as a model
+The loop is the one of the Python package (`bi_components.agent.Agent`): the model calls the same tools as a model
 in Claude or ChatGPT, with the same descriptions and the same reference: bi_components_reference, query_data,
 show_dashboard and save_artifact (bi_components.mcp, wired in tools.py). There is no second set of tools. This file
 adds what is the playground's own: each engine of the page gets its own server of tools (`tools`, on that engine,
@@ -37,7 +37,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from bi_components import MemoryResultStore
-from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn, run_turn, run_turn_stream  # noqa: F401 - HIDDEN_TOOLS: for the tests
+from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn  # noqa: F401 - HIDDEN_TOOLS: for the tests
+from bi_components.agent import Agent as Loop  # the loop of the package; Agent, below, is the playground's
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 
 from engines.cube import CubeForTheTools
@@ -157,7 +158,7 @@ class Agent:
         return self._prompt
 
     def model_tools(self) -> list[dict]:
-        """The tools the model is given with each question, as run_turn lists them (tools/list of the MCP server,
+        """The tools the model is given with each question, as Agent lists them (tools/list of the MCP server,
         without HIDDEN_TOOLS): their names and descriptions. Shown in « How it works »."""
         if not hasattr(self, "_model_tools"):
             # The client of FastMCP: imported when « How it works » first asks, not when the server starts (most of a second)
@@ -182,7 +183,7 @@ class Agent:
 
     def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
                artifacts: Any = None) -> Iterator[dict]:
-        """`ask`, as the events of run_turn_stream, as they happen: checked at once (LookupError, ValueError, before
+        """`ask`, as the events of Agent.stream, as they happen: checked at once (LookupError, ValueError, before
         anything is sent), then run in a thread of its own, with its own event loop, as `ask` runs (the tools may
         block). Closing the iterator (the page went away, or pressed Stop) stops the turn."""
         messages = self.messages(question, history)
@@ -193,7 +194,7 @@ class Agent:
 
         async def run() -> None:
             state["task"] = asyncio.current_task()
-            async for event in run_turn_stream(model or self.model, messages, tools, system=self.system_prompt(), max_steps=MAX_STEPS):
+            async for event in Loop(model or self.model, tools, system=self.system_prompt(), max_steps=MAX_STEPS).stream(messages):
                 events.put(event)
 
         def thread() -> None:
@@ -254,8 +255,8 @@ class Agent:
 
     async def turn(self, model: Callable[..., Any], messages: list[dict], engine_id: Any = None, profile: Any = None, *,
                    artifacts: Any = None) -> dict:
-        """The answer to the last message of `messages` (run_turn of the package), with the tools of the engine and the
+        """The answer to the last message of `messages` (Agent.turn of the package), with the tools of the engine and the
         rights of `profile`: `{"parts", "history", "title"}`."""
         tools = self.tools(engine_id, profile, artifacts)
-        turn = await run_turn(model, messages, tools, system=self.system_prompt(), max_steps=MAX_STEPS)
+        turn = await Loop(model, tools, system=self.system_prompt(), max_steps=MAX_STEPS).turn(messages)
         return turn.as_dict()

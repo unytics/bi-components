@@ -62,5 +62,5 @@ class CubeForTheTools(Engine):
     def capabilities(self) -> dict:
         return self.cube.capabilities()
 
-    def query(self, spec, user=None, *, options=None):
-        return self.rows.query(spec, user)
+    def query(self, spec, rights=None, *, options=None):
+        return self.rows.query(spec, rights, options=options)

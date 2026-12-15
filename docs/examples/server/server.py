@@ -31,9 +31,8 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Stre
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from bi_components import MemoryResultStore, static_dir
-from bi_components.agent import sse
-from bi_components.chat import STREAM_HEADERS
+from bi_components import Artifact, MemoryResultStore, static_dir
+from bi_components.agent import STREAM_HEADERS, sse
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -235,7 +234,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         function, engine and rights as run_queries."""
         rights = identity.session_rights()
         try:
-            return engine.answer(body.get("queries"), user=rights)
+            return engine.answer(body.get("queries"), rights=rights)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from None
 
@@ -294,7 +293,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             rights = identity.rights(batch.profile)
             started = time.perf_counter()
             try:
-                answers = chosen.answer(batch.queries, user=rights)["answers"]
+                answers = chosen.answer(batch.queries, rights=rights)["answers"]
             except ValueError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
             figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}
@@ -386,7 +385,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
                 scheduled = sum(1 for item in space.artifacts.list(limit=500) if item.metadata.get("schedule"))
                 if limit and scheduled >= limit:
                     raise HTTPException(status_code=429, detail=f"{limit} schedules at most: turn one off first")
-                space.artifacts.save(saved.html, title=saved.title, artifact_id=saved.id, author=user.email)
+                space.artifacts.save(Artifact(html=saved.html, title=saved.title, id=saved.id, author=user.email))
             try:
                 return {"schedule": set_schedule(space.artifacts, artifact, frequency=body.frequency, deliveries=[item.model_dump() for item in body.deliveries],
                                                  destinations=mine(user, space), profile=body.profile, engine=body.engine)}
@@ -418,7 +417,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             questions and the spend of the day are checked first; the dashboards it saves go to their store.
 
             Asked with `Accept: text/event-stream` (the page does), the answer is streamed as it is written: the events
-            of run_turn_stream as Server-Sent Events (the thinking, the text, each call as it starts and ends), the last
+            of Agent.stream (bi_components.agent) as Server-Sent Events (the thinking, the text, each call as it starts and ends), the last
             one `done` with the JSON of the answer (and its title). The refusals (401, 404, 422, 429) come before, as
             plain answers; an error once it has started is an event `error`. Nothing buffers it: GZipMiddleware leaves
             text/event-stream alone, Cloud Run streams HTTP/1.1, the Worker passes the body on as it comes."""

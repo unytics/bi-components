@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, load_measures  # noqa: E402
+from bi_components import QueryError, Measures  # noqa: E402
 from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
 from bi_components.validate import _built_file, _scan_html  # noqa: E402
 
@@ -188,8 +188,8 @@ class EngineTest(unittest.TestCase):
         del no_time["time_column"]
         self.assertEqual(self.message('<line-chart measure="revenue" time="month"></line-chart>', measures=no_time),
                          "The engine refuses the query of <line-chart>: These measures have no time column: no period, no time series.")
-        # A Model, its JSON or its path; its names and capabilities are those of the browser checks too
-        model = load_measures(MEASURES)
+        # A Measures, its JSON or its path; its names and capabilities are those of the browser checks too
+        model = Measures.load(MEASURES)
         for measures in (model, MEASURES):
             self.assertEqual(self.errors('<score-card measure="turnover"></score-card>', measures=measures), [("unknown-measure", 1, "score-card")])
         self.assertEqual(self.errors('<bar-chart table="orders" measure="sum(amount)" by="country"></bar-chart>', measures=model), [("mode-not-accepted", 1, "bar-chart")])

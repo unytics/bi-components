@@ -1,5 +1,6 @@
-"""Channels: where a host sends the outputs that ``bi_components.outputs`` renders. The library renders and never
-sends; these classes are the host's side, on your server, with your secrets.
+"""Channels: an optional brick that sends the outputs ``bi_components.outputs`` renders. Rendering never touches the
+network; these classes do, on your server, with your secrets. Stateless: no queue, no retry, no scheduling (when to
+send is the host's).
 
     from bi_components import Artifact
     from bi_components.channels import Delivery, SendGridEmail, SlackWebhook
@@ -8,7 +9,8 @@ sends; these classes are the host's side, on your server, with your secrets.
         Delivery("slack", SlackWebhook(os.environ["SLACK_WEBHOOK"], name="sales-slack")),
         Delivery("email", SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["team@example.com"])),
     ]
-    for done in Artifact(html=html).send(engine, deliveries, user=rights, today="2026-12-14"):
+    result = Artifact(html=html).render(engine, rights=rights, today="2026-12-14")
+    for done in result.send(deliveries):
         print(done.output, done.channel, done.ok, done.message)
 
 A channel is a destination: its address, its key, its recipients are given once, when it is made, and never come
@@ -24,8 +26,7 @@ own words when it refuses), without the address, the key or the recipients. Noth
   of the charts inline by Content-ID, the attachments. ``SmtpEmail`` hands the MIME message to an SMTP server.
   Subclass ``EmailChannel`` (``deliver``) for another provider.
 - ``RenderResult.send(deliveries)`` sends the outputs of one render, each to its channel: one result per
-  delivery, and one that fails does not stop the others. ``Artifact.send(engine, deliveries)`` renders once, then
-  sends. ``ChatWebhook.of(kind, url)`` makes the webhook channel of a kind; ``TeamsBot.conversation_of(activity)``
+  delivery, and one that is missing or fails does not stop the others. ``ChatWebhook.of(kind, url)`` makes the webhook channel of a kind; ``TeamsBot.conversation_of(activity)``
   reads where a Teams bot posts.
 
 No dependency: urllib and smtplib of the standard library; ``GoogleChatBot`` signs its token with ``cryptography``
@@ -51,8 +52,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from .outputs import Attachment, CardOutput, EmailOutput, PngOutput, RenderResult, XlsxOutput
 
 __all__ = [
-    "WEBHOOKS",
-    "Channel",
+        "Channel",
     "ChannelError",
     "ChatChannel",
     "ChatWebhook",
@@ -84,7 +84,8 @@ class ChannelError(ValueError):
 
 @dataclass(frozen=True)
 class SendResult:
-    """What a send gives: ``ok``, and a message for a person (``Sent to Slack``, ``Slack refused the message: …``)."""
+    """What a send gives: ``ok``, and a message for a person (``Sent to Slack``, ``Slack refused the message: …``).
+    Extension points: none (a value)."""
 
     ok: bool
     message: str
@@ -150,7 +151,8 @@ def _error_of(body: str) -> str:
 class Channel:
     """A destination of the outputs. ``name`` is what a person sees (``sales-slack``), ``kind`` the kind of output it
     takes (``slack``, ``teams``, ``google_chat``, ``email``), ``label`` the name of the channel (``Slack``). ``send(output)``
-    answers a ``SendResult`` and raises nothing for a refusal of the channel."""
+    answers a ``SendResult`` and raises nothing for a refusal of the channel.
+    Extension points: ``send``, ``kind``, ``label``; prefer ``ChatChannel`` or ``EmailChannel``."""
 
     kind: str = ""
     label: str = ""
@@ -177,9 +179,10 @@ class ChatChannel(Channel):
     """The base of the channels that deliver a card of ``kind`` (``slack``, ``teams``, ``google_chat``). ``send(output)``
     takes the card of a render (``CardOutput``) or its payload as a dict, checks its kind and size, then calls
     ``post_card(payload)``; other outputs (PNG images, an Excel file) go to ``post_files(output)``, which a channel
-    that cannot send files leaves refusing."""
+    that cannot send files leaves refusing.
+    Extension points: ``post_card``, ``post_files``, ``_secrets`` (what a message must never show)."""
 
-    def payload(self, output: Any) -> dict:
+    def _payload(self, output: Any) -> dict:
         """The JSON of the card: the ``payload`` of a card of this kind, or a payload given as a dict."""
         if isinstance(output, CardOutput):
             if output.kind != self.kind:
@@ -195,12 +198,12 @@ class ChatChannel(Channel):
         try:
             if isinstance(output, (PngOutput, XlsxOutput)):
                 return self.post_files(output)
-            return self.post_card(self.payload(output))
+            return self.post_card(self._payload(output))
         except ChannelError as error:
-            return SendResult(False, _clean(error, self.secrets))
+            return SendResult(False, _clean(error, self._secrets))
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         """What a message of this channel must never show (its address, its token)."""
         return []
 
@@ -220,26 +223,27 @@ def _unanswered(label: str, answer: str, timeout: float) -> SendResult:
 
 class ChatWebhook(ChatChannel):
     """A card posted to a webhook. A subclass names the channel (``kind``, ``label``) and the hosts of its webhooks
-    (``hosts``: a host, or ``.suffix`` for its subdomains); ``accepted(status, body)`` says whether an answer means
+    (``hosts``: a host, or ``.suffix`` for its subdomains); ``_accepted(status, body)`` says whether an answer means
     the card was taken. The address is checked when the channel is made: https, port 443, no user, no fragment, a
-    host of the channel."""
+    host of the channel.
+    Extension points: ``kind``, ``label``, ``hosts``, ``_accepted(status, body)``, ``_secrets``."""
 
     hosts: tuple[str, ...] = ()
     example: str = ""
 
     def __init__(self, url: str, *, name: str | None = None, timeout: float = TIMEOUT, opener: Any = None):
         super().__init__(name=name)
-        self._url = self.check(url)
+        self._url = self._check(url)
         self.timeout = timeout
         self._opener = opener
 
     @classmethod
-    def allows(cls, host: str) -> bool:
+    def _allows(cls, host: str) -> bool:
         host = host.lower().rstrip(".")
         return any(host == allowed or (allowed.startswith(".") and host.endswith(allowed)) for allowed in cls.hosts)
 
     @classmethod
-    def check(cls, url: Any) -> str:
+    def _check(cls, url: Any) -> str:
         """``url`` when it is the address of a webhook of this channel; ChannelError otherwise, without the address."""
         if not isinstance(url, str) or not url.strip() or len(url) > 2048 or any(char.isspace() for char in url.strip()):
             raise ChannelError(f"Not the address of a {cls.label} webhook")
@@ -249,23 +253,24 @@ class ChatWebhook(ChatChannel):
             port = parts.port
         except ValueError:
             raise ChannelError(f"Not the address of a {cls.label} webhook") from None
-        if parts.scheme != "https" or port not in (None, 443) or parts.username or parts.password or parts.fragment or not cls.allows(parts.hostname or ""):
+        if parts.scheme != "https" or port not in (None, 443) or parts.username or parts.password or parts.fragment or not cls._allows(parts.hostname or ""):
             hosts = ", ".join(f"*{host}" if host.startswith(".") else host for host in cls.hosts)
             raise ChannelError(f"Not the address of a {cls.label} webhook (https://{hosts}/…)")
         return url
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         parts = urlsplit(self._url)
         return [self._url, parts.path, parts.query]
 
-    def accepted(self, status: int, body: str) -> bool:
+    def _accepted(self, status: int, body: str) -> bool:
         return 200 <= status < 300
 
     @staticmethod
     def of(kind: str, url: str, **options: Any) -> ChatWebhook:
         """The webhook channel of ``kind`` (``slack``, ``teams``, ``google_chat``) at ``url``: ``SlackWebhook``,
-        ``TeamsWebhook`` or ``GoogleChatWebhook`` (``WEBHOOKS``)."""
+        ``TeamsWebhook`` or ``GoogleChatWebhook`` (``WEBHOOKS``, by kind). Raises ``ChannelError`` for an address
+        that is not one of its webhooks."""
         if kind not in WEBHOOKS:
             raise ChannelError(f"No webhook for {kind!r}: one of {', '.join(WEBHOOKS)}")
         return WEBHOOKS[kind](url, **options)
@@ -274,26 +279,28 @@ class ChatWebhook(ChatChannel):
         status, answer = _post(self._url, json.dumps(payload).encode(), {"Content-Type": "application/json; charset=UTF-8"}, opener=self._opener, timeout=self.timeout)
         if status is None:
             return _unanswered(self.label, answer, self.timeout)
-        if self.accepted(status, answer):
+        if self._accepted(status, answer):
             return SendResult(True, f"Accepted by {self.label}" if status == 202 else f"Sent to {self.label}")
-        error = _clean(_error_of(answer), self.secrets) or f"HTTP {status}"
+        error = _clean(_error_of(answer), self._secrets) or f"HTTP {status}"
         return SendResult(False, f"{self.label} refused the message: {error} (HTTP {status})")
 
 
 class SlackWebhook(ChatWebhook):
-    """An incoming webhook of Slack (``https://hooks.slack.com/services/…``): the Slack card, to its one channel."""
+    """An incoming webhook of Slack (``https://hooks.slack.com/services/…``): the Slack card, to its one channel.
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "slack", "Slack"
     hosts = ("hooks.slack.com",)
     example = "https://hooks.slack.com/services/…"
 
-    def accepted(self, status: int, body: str) -> bool:
+    def _accepted(self, status: int, body: str) -> bool:
         return 200 <= status < 300 and body in ("", "ok")
 
 
 class TeamsWebhook(ChatWebhook):
     """A workflow of Teams that takes a card: Power Automate (``….environment.api.powerplatform.com``) or Azure Logic
-    Apps (``….logic.azure.com``). The workflow answers 202: the card is accepted, then posted."""
+    Apps (``….logic.azure.com``). The workflow answers 202: the card is accepted, then posted.
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "teams", "Teams"
     hosts = (".logic.azure.com", ".environment.api.powerplatform.com")
@@ -301,13 +308,15 @@ class TeamsWebhook(ChatWebhook):
 
 
 class GoogleChatWebhook(ChatWebhook):
-    """A webhook of a Google Chat space (``https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…``)."""
+    """A webhook of a Google Chat space (``https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…``).
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "google_chat", "Google Chat"
     hosts = ("chat.googleapis.com",)
     example = "https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…"
 
 
+# The webhook channel of each kind: ChatWebhook.of(kind, url) makes one, `label` names it for a person
 WEBHOOKS: dict[str, type[ChatWebhook]] = {cls.kind: cls for cls in (TeamsWebhook, SlackWebhook, GoogleChatWebhook)}
 
 
@@ -320,7 +329,8 @@ class SlackBot(ChatChannel):
     """A Slack app with a bot token (``xoxb-…``, the scopes ``chat:write`` and, for files, ``files:write``), posting
     to ``channel`` (an id, ``C0123…``; the bot must be in it), in the thread ``thread_ts`` when given. A card goes
     with ``chat.postMessage`` (its blocks, its text as the fallback of notifications); PNG images or an Excel file
-    are uploaded (``files.getUploadURLExternal``, the bytes, ``files.completeUploadExternal``), not linked."""
+    are uploaded (``files.getUploadURLExternal``, the bytes, ``files.completeUploadExternal``), not linked.
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "slack", "Slack"
     API = "https://slack.com/api/"
@@ -338,7 +348,7 @@ class SlackBot(ChatChannel):
         self._opener = opener
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         return [self._token]
 
     def _call(self, method: str, body: bytes, content_type: str) -> dict:
@@ -353,7 +363,7 @@ class SlackBot(ChatChannel):
             detail = {}
         if status >= 300 or not isinstance(detail, dict) or detail.get("ok") is not True:
             error = detail.get("error") if isinstance(detail, dict) else None
-            raise ChannelError(f"Slack refused the message: {_clean(error or answer, self.secrets) or f'HTTP {status}'}")
+            raise ChannelError(f"Slack refused the message: {_clean(error or answer, self._secrets) or f'HTTP {status}'}")
         return detail
 
     def _json(self, method: str, data: dict) -> dict:
@@ -426,7 +436,8 @@ class TeamsBot(ChatChannel):
     ``service_url`` say where (``TeamsBot.conversation_of(activity)`` reads them from what Teams sends the bot; for a channel,
     the id is in its link, ``19:…@thread.tacv2``). A token from login.microsoftonline.com (client credentials, the
     scope of the Bot Framework), kept until it expires, then ``POST {service_url}/v3/conversations/{id}/activities``.
-    Files are not sent: a bot shares a file in a personal chat only, after the user agrees."""
+    Files are not sent: a bot shares a file in a personal chat only, after the user agrees.
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "teams", "Teams"
     SCOPE = "https://api.botframework.com/.default"
@@ -451,7 +462,7 @@ class TeamsBot(ChatChannel):
         self._token = _TokenCache()
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         return [self._app_secret, self._token.token or ""]
 
     @staticmethod
@@ -471,9 +482,9 @@ class TeamsBot(ChatChannel):
                 words = detail.get("error_description") or detail.get("error") if isinstance(detail, dict) else answer
             except ValueError:
                 words = answer
-            words = _clean(str(words).split(" Trace ID")[0], self.secrets)
+            words = _clean(str(words).split(" Trace ID")[0], self._secrets)
             raise ChannelError(f"Microsoft refused the app of the bot: {words or 'no reason given'} (HTTP {status})")
-        detail = _json_answer(status, answer, "Microsoft", self.timeout, self.secrets)
+        detail = _json_answer(status, answer, "Microsoft", self.timeout, self._secrets)
         if not isinstance(detail.get("access_token"), str):
             raise ChannelError("Microsoft gave no token")
         return detail["access_token"], float(detail.get("expires_in") or 3600)
@@ -491,7 +502,7 @@ class TeamsBot(ChatChannel):
             self._token.token = None
             if status == 403:
                 return SendResult(False, "Teams refused the bot: is it installed in this team or chat? (HTTP 403)")
-        _json_answer(status, answer, "Teams", self.timeout, self.secrets)
+        _json_answer(status, answer, "Teams", self.timeout, self._secrets)
         return SendResult(True, "Sent to Teams")
 
 
@@ -522,7 +533,8 @@ class GoogleChatBot(ChatChannel):
     in the thread ``thread_key`` when given. Its service account signs a token (the scope ``chat.bot``):
     ``service_account_info`` is the JSON key of that account, read from your secrets. Signing needs ``cryptography``
     (``pip install "bi-components[google]"``); or give ``token``, a function that returns an access token (google-auth,
-    workload identity). Files are not sent: an app uploads a file with the rights of a user only."""
+    workload identity). Files are not sent: an app uploads a file with the rights of a user only.
+    Extension points: those of ``ChatChannel``."""
 
     kind, label = "google_chat", "Google Chat"
     SCOPE = "https://www.googleapis.com/auth/chat.bot"
@@ -546,7 +558,7 @@ class GoogleChatBot(ChatChannel):
         self._token = _TokenCache()
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         return [str(self._info.get("private_key") or ""), self._token.token or ""]
 
     def _assertion(self) -> str:
@@ -581,8 +593,8 @@ class GoogleChatBot(ChatChannel):
                 words = (detail.get("error_description") or detail.get("error")) if isinstance(detail, dict) else answer
             except ValueError:
                 words = answer
-            raise ChannelError(f"Google refused the service account: {_clean(words, self.secrets) or 'no reason given'} (HTTP {status})")
-        detail = _json_answer(status, answer, "Google", self.timeout, self.secrets)
+            raise ChannelError(f"Google refused the service account: {_clean(words, self._secrets) or 'no reason given'} (HTTP {status})")
+        detail = _json_answer(status, answer, "Google", self.timeout, self._secrets)
         if not isinstance(detail.get("access_token"), str):
             raise ChannelError("Google gave no token")
         return detail["access_token"], float(detail.get("expires_in") or 3600)
@@ -596,7 +608,7 @@ class GoogleChatBot(ChatChannel):
                                opener=self._opener, timeout=self.timeout)
         if status in (401, 403):
             self._token.token = None
-        _json_answer(status, answer, "Google Chat", self.timeout, self.secrets)
+        _json_answer(status, answer, "Google Chat", self.timeout, self._secrets)
         return SendResult(True, "Sent to Google Chat")
 
 
@@ -635,7 +647,8 @@ def _file_email(output: XlsxOutput | PngOutput, subject: str | None) -> EmailOut
 class EmailChannel(Channel):
     """An email to ``to`` (one address or a list). ``send`` takes the email of a render (``EmailOutput``: subject,
     HTML, text, the images by Content-ID, the attachments), or an Excel or PNG output, sent as attachments under
-    ``subject``. A subclass implements ``deliver(email, to)`` for its provider."""
+    ``subject``. A subclass implements ``deliver(email, to)`` for its provider.
+    Extension points: ``deliver``, ``_secrets`` (add the key of the provider)."""
 
     kind, label = "email", "Email"
 
@@ -645,11 +658,11 @@ class EmailChannel(Channel):
         self.subject = subject
 
     @property
-    def secrets(self) -> list[str]:
+    def _secrets(self) -> list[str]:
         """What a message of this channel must never show: the recipients, and a subclass adds its own."""
         return list(self._to)
 
-    def email(self, output: Any) -> EmailOutput:
+    def _email(self, output: Any) -> EmailOutput:
         if isinstance(output, EmailOutput):
             return output
         if isinstance(output, (XlsxOutput, PngOutput)):
@@ -658,19 +671,19 @@ class EmailChannel(Channel):
 
     def send(self, output: Any) -> SendResult:
         try:
-            email = self.email(output)
+            email = self._email(output)
             size = len(email.html.encode()) + len(email.text.encode()) + sum(len(file.data) for file in [*email.images, *email.attachments])
             if size > MAX_EMAIL:
                 raise ChannelError(f"The email is over {MAX_EMAIL // (1024 * 1024)} MB")
             result = self.deliver(email, list(self._to))
         except ChannelError as error:
-            return SendResult(False, _clean(error, self.secrets))
-        return SendResult(result.ok, _clean(result.message, self.secrets))
+            return SendResult(False, _clean(error, self._secrets))
+        return SendResult(result.ok, _clean(result.message, self._secrets))
 
     def deliver(self, email: EmailOutput, to: list[str]) -> SendResult:
         raise NotImplementedError
 
-    def recipients_text(self) -> str:
+    def _recipients_text(self) -> str:
         count = len(self._to)
         return f"{count} recipient{'s' if count > 1 else ''}"
 
@@ -679,7 +692,8 @@ class SendGridEmail(EmailChannel):
     """An email sent with the v3 HTTP API of SendGrid (``POST /v3/mail/send``), from ``from_address`` (a verified
     sender of the account) with ``api_key`` (a key with the Mail Send permission). HTML and text, the images of the
     charts inline (``disposition: inline`` and their Content-ID, which the HTML names as ``cid:``), the attachments.
-    No SDK: urllib."""
+    No SDK: urllib.
+    Extension points: those of ``EmailChannel``."""
 
     URL = "https://api.sendgrid.com/v3/mail/send"
 
@@ -695,10 +709,10 @@ class SendGridEmail(EmailChannel):
         self._opener = opener
 
     @property
-    def secrets(self) -> list[str]:
-        return [*super().secrets, self._api_key, self._from]
+    def _secrets(self) -> list[str]:
+        return [*super()._secrets, self._api_key, self._from]
 
-    def message(self, email: EmailOutput, to: list[str]) -> dict:
+    def _message(self, email: EmailOutput, to: list[str]) -> dict:
         """The JSON body of ``/v3/mail/send``."""
         content = [{"type": "text/plain", "value": email.text}] if email.text else []
         if email.html:
@@ -723,20 +737,21 @@ class SendGridEmail(EmailChannel):
         return body
 
     def deliver(self, email: EmailOutput, to: list[str]) -> SendResult:
-        body = json.dumps(self.message(email, to)).encode()
+        body = json.dumps(self._message(email, to)).encode()
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self._api_key}"}
         status, answer = _post(self.URL, body, headers, opener=self._opener, timeout=self.timeout)
         if status is None:
             return SendResult(False, f"No answer from SendGrid in {self.timeout:g} s" if answer == "timeout" else "Could not reach SendGrid")
         if 200 <= status < 300:
-            return SendResult(True, f"Sent by email to {self.recipients_text()}")
-        return SendResult(False, f"SendGrid refused the email: {_clean(_error_of(answer), self.secrets) or 'no reason given'} (HTTP {status})")
+            return SendResult(True, f"Sent by email to {self._recipients_text()}")
+        return SendResult(False, f"SendGrid refused the email: {_clean(_error_of(answer), self._secrets) or 'no reason given'} (HTTP {status})")
 
 
 class SmtpEmail(EmailChannel):
     """An email handed to an SMTP server as it was rendered (the MIME message, ``EmailOutput.to_mime``), from
     ``from_address``: STARTTLS on port 587 by default, TLS from the start with ``tls="ssl"`` (port 465), and a login
-    when ``username`` is given."""
+    when ``username`` is given.
+    Extension points: those of ``EmailChannel``."""
 
     def __init__(self, host: str, from_address: str, to: str | Iterable[str], *, port: int | None = None, username: str | None = None,
                  password: str | None = None, tls: str = "starttls", name: str | None = None, subject: str | None = None,
@@ -754,8 +769,8 @@ class SmtpEmail(EmailChannel):
         self._smtp = smtp
 
     @property
-    def secrets(self) -> list[str]:
-        return [*super().secrets, self._from, self._username or "", self._password or ""]
+    def _secrets(self) -> list[str]:
+        return [*super()._secrets, self._from, self._username or "", self._password or ""]
 
     def deliver(self, email: EmailOutput, to: list[str]) -> SendResult:
         message = email.to_mime(sender=formataddr((self.from_name, self._from)) if self.from_name else self._from, to=to)
@@ -778,13 +793,13 @@ class SmtpEmail(EmailChannel):
             return SendResult(False, "The SMTP server refused every recipient")
         except smtplib.SMTPResponseException as error:
             detail = error.smtp_error.decode("utf-8", "replace") if isinstance(error.smtp_error, bytes) else str(error.smtp_error)
-            return SendResult(False, f"The SMTP server refused the email: {_clean(detail, self.secrets)} ({error.smtp_code})")
+            return SendResult(False, f"The SMTP server refused the email: {_clean(detail, self._secrets)} ({error.smtp_code})")
         except (smtplib.SMTPException, OSError) as error:
             late = isinstance(error, TimeoutError)
             return SendResult(False, f"No answer from the SMTP server in {self.timeout:g} s" if late else "Could not reach the SMTP server")
         if refused:
             return SendResult(True, f"Sent by email; {len(refused)} of {len(to)} recipients refused")
-        return SendResult(True, f"Sent by email to {self.recipients_text()}")
+        return SendResult(True, f"Sent by email to {self._recipients_text()}")
 
 
 # ---------------------------------------------------------------------------------------------------- Deliveries
@@ -792,7 +807,8 @@ class SmtpEmail(EmailChannel):
 
 @dataclass(frozen=True)
 class Delivery:
-    """An output of the dashboard (its name, ``slack``, or an id of its output tags) and the channel it goes to."""
+    """An output of the dashboard (its name, ``slack``, or an id of its output tags) and the channel it goes to.
+    Extension points: none (a value)."""
 
     output: str
     channel: Channel
@@ -800,7 +816,8 @@ class Delivery:
 
 @dataclass(frozen=True)
 class DeliveryResult:
-    """What became of a delivery: the output, the name of the channel, its kind, ``ok`` and the message."""
+    """What became of a delivery: the output, the name of the channel, its kind, ``ok`` and the message.
+    Extension points: none (a value)."""
 
     output: str
     channel: str
@@ -853,19 +870,3 @@ def _send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | 
                 sent = SendResult(False, f"Could not send ({type(error).__name__})")
         done.append(DeliveryResult(delivery.output, channel.name, channel.kind, sent.ok, sent.message))
     return done
-
-
-def _render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tuple | dict], **options: Any) -> list[DeliveryResult]:
-    """Renders the outputs the deliveries name, once (``Artifact(html=html).render(engine, outputs, **options)``: ``user``,
-    ``today``, ``timezone``, ``link``…), then sends each (``RenderResult.send``). When the render fails, every delivery
-    says why."""
-    items = [_delivery(item) for item in deliveries]
-    asked = list(dict.fromkeys(item.output for item in items))
-    try:
-        from .store import Artifact
-
-        result = Artifact(html=html).render(engine, asked, **options)
-    except Exception as error:  # noqa: BLE001 - the render of the dashboard failed: each delivery says so
-        message = f"The dashboard could not be rendered: {_clean(error)}"
-        return [DeliveryResult(item.output, item.channel.name, item.channel.kind, False, message) for item in items]
-    return _send_outputs(result, items)

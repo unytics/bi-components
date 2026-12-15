@@ -75,7 +75,7 @@ Written in December 2026, from the source of nao (commit `884cafe`), `nao-core` 
 |---|---|---|
 | You want | An analytics agent for your company, ready to use | Bricks for your own product or agent |
 | Who reads the dashboards | The people of your company, in nao | Anyone your app signs in, and your people in Claude |
-| The agent | nao's, on the model of your choice | Claude, ChatGPT, or yours, with `run_turn` |
+| The agent | nao's, on the model of your choice | Claude, ChatGPT, or yours, with `Agent` of the Python package |
 | A dashboard is | Markdown with tags that name stored query results, or a React app the agent writes | HTML tags that each ask a question |
 | Engines | Many warehouses; dbt MetricFlow as semantic layer | Any engine, Cube and the dbt Semantic Layer included |
 | Who runs the queries | nao's server, as the owner of the story; as the viewer with Enterprise passthrough | Your server, as the viewer |

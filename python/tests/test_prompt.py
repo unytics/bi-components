@@ -1,4 +1,4 @@
-"""The helpers of a conversation (`bi_components.conversation`) and `validate_dashboard`: no model, no network.
+"""The helpers of a conversation (`bi_components.prompt`) and `validate_dashboard`: no model, no network.
 
     python3 -m unittest discover python/tests
 
@@ -25,11 +25,11 @@ REPOSITORY = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
-from bi_components import load_measures  # noqa: E402
-from bi_components.conversation import HtmlPrompt, _correction_message as correction_message, _dictionary_text as dictionary_text, _extract_html as extract_html, _html_system_prompt as system_prompt  # noqa: E402
+from bi_components import Measures  # noqa: E402
+from bi_components.prompt import HtmlPrompt, _correction_message as correction_message, _dictionary_text as dictionary_text, _extract_html as extract_html, _html_system_prompt as system_prompt  # noqa: E402
 from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
-from bi_components.conversation import _components_reference as components_reference  # noqa: E402
-from bi_components import conversation as module  # noqa: E402
+from bi_components.prompt import _components_reference as components_reference  # noqa: E402
+from bi_components import prompt as module  # noqa: E402
 from bi_components import validate as validate_module  # noqa: E402
 
 FIXTURES = json.loads((REPOSITORY / "tests" / "fixtures" / "conversation.json").read_text(encoding="utf-8"))
@@ -83,7 +83,7 @@ class ConversationTest(unittest.TestCase):
 
     @needs_built
     def test_the_default_system_prompt(self):
-        model = load_measures(MEASURES)
+        model = Measures.load(MEASURES)
         # The dashboard runs in a sandboxed frame (setup): the reference of a sandbox
         reference = components_reference(setup="sandbox").strip()
         prompt = system_prompt(reference=reference, dictionary=dictionary_text(measures=model))
@@ -134,7 +134,7 @@ class ConversationTest(unittest.TestCase):
         prompt = HtmlPrompt.for_engine(engine, setup="sandbox")
         self.assertEqual(prompt.reference, engine.reference(setup="sandbox"))
         self.assertEqual(prompt.reference, components_reference(capabilities=engine.capabilities(), setup="sandbox"))
-        self.assertEqual(prompt.dictionary, load_measures(MEASURES).prompt_text())
+        self.assertEqual(prompt.dictionary, Measures.load(MEASURES).prompt_text())
         self.assertEqual(prompt.system(), system_prompt(reference=prompt.reference, dictionary=prompt.dictionary))
         self.assertEqual(HtmlPrompt().system(), system_prompt())
         self.assertEqual(prompt.extract("Here.\n```html\n<p>x</p>\n```"), ("<p>x</p>", "Here."))
@@ -143,7 +143,7 @@ class ConversationTest(unittest.TestCase):
         named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales", "label": "Sales"}], "dimensions": [{"name": "shop"}]}}
 
         class Mine(bi_components.Engine):
-            def query(self, spec, user=None, *, options=None):
+            def query(self, spec, rights=None, *, options=None):
                 return {"rows": [], "meta": {}}
 
             def capabilities(self):

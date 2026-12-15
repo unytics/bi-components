@@ -69,7 +69,7 @@ function howDiagram(model) {
 <rect class="dg-box" x="80" y="8" width="180" height="40" rx="20"/><text class="dg-title" x="170" y="33" text-anchor="middle">You ask a question</text>
 <path class="dg-arrow" d="M170 48V76" marker-end="url(#pg-how-a)"/><text class="dg-note dg-mono" x="178" y="68">POST /api/ask</text>
 <rect class="dg-box" x="30" y="80" width="280" height="40" rx="10"/><text class="dg-title" x="46" y="105">FastAPI server</text><text class="dg-note" x="294" y="105" text-anchor="end">sign-in, quotas</text>
-<path class="dg-arrow" d="M170 120V148" marker-end="url(#pg-how-a)"/><text class="dg-note" x="178" y="140">run_turn</text>
+<path class="dg-arrow" d="M170 120V148" marker-end="url(#pg-how-a)"/><text class="dg-note" x="178" y="140">Agent</text>
 <rect class="dg-box" x="30" y="152" width="280" height="40" rx="10"/><text class="dg-title" x="170" y="177" text-anchor="middle">${escapeHtml(model)}</text>
 <path class="dg-arrow" d="M170 192V220" marker-end="url(#pg-how-a)"/><text class="dg-note" x="178" y="212">calls tools, in memory</text>
 <rect class="dg-yours" x="1" y="224" width="338" height="124" rx="12"/><text class="dg-title" x="16" y="248">MCP server</text><text class="dg-note" x="16" y="266">the same server Claude reaches at /mcp</text>

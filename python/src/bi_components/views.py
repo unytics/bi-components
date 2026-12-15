@@ -1,13 +1,13 @@
 """Views written by a model, checked and run by your server: `<source-view>` in a sandboxed dashboard.
 
-    from bi_components.views import ViewRegistry, extract_views, views_engine
+    from bi_components.views import ViewRegistry, extract_views
 
     registry = ViewRegistry({"orders": ["date", "country", "revenue"]}, secret=os.environ["BIC_VIEWS_SECRET"])
     # or ViewRegistry.for_duckdb(connection, tables, secret=...): the columns of each view, from DuckDB
     html, views = extract_views(dashboard_html)   # the <source-view> elements, taken out of the dashboard
     token = registry.register(views)              # checked (sqlglot), then signed: nothing runs yet
-    engine = views_engine(measures_engine, connection, registry)
-    engine.query({"mode": "table", "table": "top_stores", ...}, user, views=token)
+    engine = registry.engine(measures_engine, connection)   # a ViewsEngine
+    engine.query({"mode": "table", "table": "top_stores", "dimensions": ["store"]}, rights, options={"views": token})
 
 A model writes `<source-view name="top_stores" date-column="date">select ...</source-view>` in its dashboard.
 The server takes the view out before the dashboard is shown, checks its SQL, and keeps it for that dashboard.
@@ -26,10 +26,10 @@ These checks are a first line. The barrier is the role your server runs the view
 of the allow-list, without any external function, integration or UDF (see docs/reference/security-controls.md).
 
 `ViewRegistry.register` gives a token: the checked views, signed with your secret (HMAC-SHA256). Your page sends
-it with each batch; `resolve` gives the views back only when the signature is yours. Nothing is stored on the
+it with each batch; the engine reads the views back only when the signature is yours. Nothing is stored on the
 server, so several instances answer the same dashboard (they share the secret).
 
-`views_engine` answers the queries of a dashboard on DuckDB: the table-mode queries on its views, the view as a
+`ViewRegistry.engine` answers the queries of a dashboard on DuckDB (a `ViewsEngine`): the table-mode queries on its views, the view as a
 CTE of the query (`with top_stores as (<view>) select ...`), with the rights of the viewer applied to each table
 the view reads; every other query goes to your engine. Its answers carry `meta.certified: false`: the components
 show them as exploratory. Materializing views on a warehouse (Snowflake, BigQuery, Postgres) is planned.
@@ -50,10 +50,10 @@ from ._js import QueryError, fail, truthy
 from .batch import _plain as _json_plain
 from .contract import _is_capabilities_query
 from .engine import Engine
-from .spec import restrict_filters, validate_spec
-from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, applicable_filters, compile_sql
+from .spec import restrict_filters, sanitize_spec
+from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, _applicable_filters, compile_sql
 
-__all__ = ["ViewError", "extract_views", "ViewRegistry", "views_engine", "VIEW_ERRORS", "MAX_VIEWS", "MAX_VIEW_SQL"]
+__all__ = ["ViewError", "extract_views", "ViewRegistry", "ViewsEngine"]
 
 MAX_VIEWS = 8
 MAX_VIEW_SQL = 20_000
@@ -308,14 +308,16 @@ class ViewRegistry:
     """The views of the dashboards: checked when a model writes them, signed, and given back to the queries.
 
     - `tables`: the allow-list, `{table: [columns]}`: what a view may read. The columns say which rights of the
-      viewer apply to each table (`views_engine`).
+      viewer apply to each table (`engine`).
     - `secret`: the key of the signatures (bytes or text, 32 characters or more). Keep it on the server; give
       the same one to every instance.
     - `dialect`: the SQL of your database, which the model writes the views in.
     - `describe(sql)`: optional, returns the columns of a checked view (a dry run: `limit 0`, an `EXPLAIN`). With
       it, the columns are checked (the date column) and given to the validator, and the database refuses what it
       would refuse at the first query.
-    - `max_views`: views per dashboard (8)."""
+    - `max_views`: views per dashboard (8).
+
+    Extension points: `describe`; `check_sql` and `register` are its public methods, `engine` its engine on DuckDB."""
 
     def __init__(
         self,
@@ -340,11 +342,11 @@ class ViewRegistry:
         # A token signed for another allow-list or dialect is not valid here
         settings = json.dumps([dialect, sorted((name.lower(), sorted(columns)) for name, columns in self.tables.items())])
         self._key = hmac.new(secret, settings.encode(), hashlib.sha256).digest()
-        self._resolve = lru_cache(maxsize=256)(self._resolve_uncached)
+        self._resolve_cached = lru_cache(maxsize=256)(self._resolve_uncached)
 
     @classmethod
     def for_duckdb(cls, connection: Any, tables: dict[str, list[str]], *, secret: bytes | str, **options: Any) -> ViewRegistry:
-        """A registry for views run on DuckDB (`views_engine`): its dialect, and the columns of each view read by
+        """A registry for views run on DuckDB (`engine`): its dialect, and the columns of each view read by
         `connection` without reading its rows (`describe`). `options`: `max_views`, `max_sql`."""
         return cls(tables, secret=secret, dialect="duckdb", describe=_duckdb_describe(connection), **options)
 
@@ -359,7 +361,7 @@ class ViewRegistry:
         """`capabilities.views`: what the validator and the reference of the tags read."""
         return {"dialect": self.dialect, "tables": {name: list(columns) for name, columns in self.tables.items()}, "max_views": self.max_views}
 
-    def check_one(self, view: dict, *, taken: Iterable[str] = (), describe: bool = True) -> dict[str, Any]:
+    def _check_one(self, view: dict, *, taken: Iterable[str] = (), describe: bool = True) -> dict[str, Any]:
         """One view `{"name", "sql", "date_column"}`, checked: `{"name", "sql", "date_column", "columns"}`, its SQL as
         it will run. `columns` is None without `describe`. Raises `ViewError`."""
         if not isinstance(view, dict):
@@ -387,43 +389,49 @@ class ViewRegistry:
                 _refuse("view-date-column", f'<source-view name="{name}">: date-column="{date_column}" is not a column of the view. Its columns: {", ".join(columns)}.')
         return {"name": name, "sql": checked["sql"], "date_column": date_column or None, "columns": columns}
 
-    def problems(self, views: list[dict]) -> list[dict[str, Any]]:
+    def _problems(self, views: list[dict]) -> list[dict[str, Any]]:
         """Every problem of the views of a dashboard: `[{"code", "name", "line", "message"}]`, for the validator."""
         found, taken = [], []
         if len(views) > self.max_views:
             found.append({"code": "view-limit", "name": None, "line": views[self.max_views].get("line"), "message": f"A dashboard has at most {self.max_views} views: this one has {len(views)}."})
         for view in views:
             try:
-                self.check_one(view, taken=taken)
+                self._check_one(view, taken=taken)
             except ViewError as error:
                 found.append({"code": error.code, "name": view.get("name"), "line": view.get("line"), "message": str(error)})
             taken.append(str(view.get("name") or ""))
         return found
 
-    def check(self, views: list[dict]) -> list[dict[str, Any]]:
-        """The views of a dashboard, all checked (see `check_one`). Raises `ViewError` at the first problem."""
+    def _check(self, views: list[dict]) -> list[dict[str, Any]]:
+        """The views of a dashboard, all checked (see `_check_one`). Raises `ViewError` at the first problem."""
         if not isinstance(views, list):
             raise TypeError("views is a list of { name, sql, date_column }, as extract_views gives them")
         if len(views) > self.max_views:
             _refuse("view-limit", f"A dashboard has at most {self.max_views} views: this one has {len(views)}.")
         checked: list[dict] = []
         for view in views:
-            checked.append(self.check_one(view, taken=[item["name"] for item in checked]))
+            checked.append(self._check_one(view, taken=[item["name"] for item in checked]))
         return checked
 
     def register(self, views: list[dict]) -> str:
         """The views of a dashboard, checked and signed: the token the page sends with each batch. Nothing runs."""
-        checked = self.check(views)
+        checked = self._check(views)
         payload = _b64(json.dumps(checked, separators=(",", ":"), ensure_ascii=False).encode())
         return f"{payload}.{_b64(hmac.new(self._key, payload.encode(), hashlib.sha256).digest())}"
 
-    def resolve(self, token: Any) -> dict[str, dict[str, Any]]:
+    def engine(self, engine: Any, connection: Any, *, max_limit: int = 10_000) -> "ViewsEngine":
+        """An engine that answers the views of a dashboard on DuckDB (`connection`) and sends every other query to
+        `engine` (your engine: a file of measures, MetricFlow...): a `ViewsEngine`, whose
+        `query(spec, rights, options={"views": token})` reads the views of `token`."""
+        return ViewsEngine(engine, connection, self, max_limit=max_limit)
+
+    def _resolve(self, token: Any) -> dict[str, dict[str, Any]]:
         """`{name: view}` of a token given by `register`. Raises `ViewError` for any other text."""
         if token is None or token == "":
             return {}
         if not isinstance(token, str) or len(token) > MAX_TOKEN or token.count(".") != 1:
             _refuse("view-token", "The views of this dashboard are not the server's: open the dashboard again.")
-        return self._resolve(token)
+        return self._resolve_cached(token)
 
     def _resolve_uncached(self, token: str) -> dict[str, dict[str, Any]]:
         payload, signature = token.split(".")
@@ -438,7 +446,7 @@ class ViewRegistry:
         # then gives no more than a model could write.
         resolved: dict[str, dict[str, Any]] = {}
         for view in views if isinstance(views, list) else [None]:
-            checked = self.check_one(view, taken=resolved, describe=False)
+            checked = self._check_one(view, taken=resolved, describe=False)
             columns = view.get("columns")
             checked["columns"] = [str(column) for column in columns] if isinstance(columns, list) else None
             resolved[checked["name"]] = checked
@@ -512,8 +520,16 @@ def _plain(value: Any) -> Any:
     return _json_plain(value)
 
 
-class _ViewsEngine(Engine):
-    """Your engine, and the views of a dashboard on DuckDB: see `views_engine`."""
+class ViewsEngine(Engine):
+    """Your engine, and the views of a dashboard on DuckDB. Build it with `registry.engine(engine, connection)`.
+
+    The table-mode queries read the views of the dashboard: its token (`registry.register`) comes in `options`
+    (`query(spec, rights, options={"views": token})`, as `Engine.answer(batch, options=...)` gives the options of a
+    request), or the view comes with the query (`"view": {"sql", "date_column"}`). Every other query goes to your
+    engine, with the other options. The rights of the viewer (`{column: allowed values}`, as `restrict_filters` takes
+    them) apply to each table a view reads, by the columns `registry.tables` gives it. Run the views with a connection
+    that only reads the tables of the allow-list. `check_select` and `select` take one SELECT (`query_data(sql=...)`).
+    Extension points: those of `Engine`."""
 
     def __init__(self, engine: Any, connection: Any, registry: ViewRegistry, *, max_limit: int) -> None:
         self.engine = engine
@@ -545,13 +561,30 @@ class _ViewsEngine(Engine):
         options = {"capabilities": self.capabilities(), "views": self.registry, **options}
         return inner(html, **options) if inner is not None else super()._validate_dashboard(html, **options)
 
-    def query(self, payload: Any, user: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
-        """A query of the dashboard. `views`: the token of its views (`ViewRegistry.register`). A table-mode query
-        reads one of them; any other query goes to your engine.
+    def check_select(self, sql: Any) -> str:
+        """One SELECT on the tables of the registry, checked (`registry.check_sql`) and written by sqlglot: the SQL
+        as it runs. Raises `ViewError` (a `ValueError`)."""
+        return self.registry.check_sql(sql)["sql"]
+
+    def select(self, sql: Any, rights: dict | None = None) -> tuple[list[str], list[tuple]]:
+        """`(columns, rows)` of one checked SELECT, `max_limit` rows at most, each table it reads replaced by the rows
+        `rights` lets the viewer see (by the columns `registry.tables` gives it)."""
+        restrict_filters(None, rights)  # an empty scope is "nothing": refused, as for a view
+        relation = _secured(self.check_select(sql), self.registry, rights)
+        cursor = self.connection.cursor().execute(f"select * from (\n{relation}\n) as result limit {int(self.max_limit)}")
+        return [column[0] for column in cursor.description], cursor.fetchall()
+
+    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+        """A query of the dashboard. `options["views"]`: the token of its views (`ViewRegistry.register`). A
+        table-mode query reads one of them; any other query goes to your engine, with the other options.
 
         A table-mode query may also carry its view: `{"mode": "table", "table": "top_stores", ...,
         "view": {"sql", "date_column"}}`, as `<source-api>` and a Claude artifact send a `<source-view>` of their
         page. It is checked here (`_check_view`, then the database), at each run, before it runs."""
+        payload = spec
+        options = dict(options) if isinstance(options, dict) else options
+        views = options.pop("views", None) if isinstance(options, dict) else None
+        options = options or None
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         if isinstance(payload, dict) and payload.get("mode") == "table" and "view" in payload:
@@ -567,10 +600,10 @@ class _ViewsEngine(Engine):
                 dictionary = self.engine.dictionary
                 known = {*dictionary.get("dimensions", []), *dictionary.get("attributes", [])}
                 payload = {**payload, "filters": {name: value for name, value in payload["filters"].items() if name in known}}
-            return self.engine.query(payload, user) if options is None else self.engine.query(payload, user, options=options)
-        spec = validate_spec(payload, max_limit=self.max_limit)
-        restrict_filters(None, user)  # an empty scope is "nothing": refused, as your engine refuses it
-        known = self.registry.resolve(views)
+            return self.engine.query(payload, rights) if options is None else self.engine.query(payload, rights, options=options)
+        spec = sanitize_spec(payload, max_limit=self.max_limit)
+        restrict_filters(None, rights)  # an empty scope is "nothing": refused, as your engine refuses it
+        known = self.registry._resolve(views)
         view = known.get(spec["table"])
         if view is None:
             names = ", ".join(known) or "none"
@@ -580,9 +613,9 @@ class _ViewsEngine(Engine):
             columns = _duckdb_describe(self.connection)(view["sql"])
         name = view["name"]
         # The filters of the page this view can answer: those on its columns (a click on a dimension it lacks is not)
-        spec = {**spec, "filters": applicable_filters(spec.get("filters"), columns)}
+        spec = {**spec, "filters": _applicable_filters(spec.get("filters"), columns)}
         compiled = compile_sql(spec, tables={name: columns}, date_columns={name: view["date_column"]} if view.get("date_column") else None, check="ast")
-        relation = _secured(view["sql"], self.registry, user)
+        relation = _secured(view["sql"], self.registry, rights)
         if compiled.startswith("with\n"):
             sql = f"with {name} as (\n{relation}\n),\n{compiled[len('with') + 1:]}"
         else:
@@ -594,13 +627,3 @@ class _ViewsEngine(Engine):
         if truthy(spec.get("bins")):
             meta["bins"] = dict(spec["bins"])
         return {"rows": rows, "meta": meta}
-
-
-def views_engine(engine: Any, connection: Any, registry: ViewRegistry, *, max_limit: int = 10_000) -> _ViewsEngine:
-    """An engine that answers the views of a dashboard on DuckDB (`connection`) and sends every other query to
-    `engine` (your engine: a file of measures, MetricFlow...). `.query(payload, user, views=token)`.
-
-    The rights of the viewer (`user`, `{column: allowed values}`, as `restrict_filters` takes them)
-    apply to each table a view reads, by the columns `registry.tables` gives it. Run the views with a connection
-    that only reads the tables of the allow-list."""
-    return _ViewsEngine(engine, connection, registry, max_limit=max_limit)

@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
 
 try:
     import pyarrow as pa
@@ -314,7 +314,7 @@ class QueryTest(unittest.TestCase):
             "mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "date_granularity": "month",
             "date_range": ["2026-01-15", "2026-03-31"], "filters": {"country": ["France", "Spain"], "order_amount": {"between": [10, None]}},
             "params": {"exclude_discounts": True}, "sort_by": "revenue", "limit": 20,
-        }, user={"category": ["Glasses"]})
+        }, rights={"category": ["Glasses"]})
         self.assertEqual(transport.created, [{
             "savedQuery": None,
             "metrics": [{"name": "revenue"}, {"name": "orders"}],

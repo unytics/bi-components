@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import sys
 
-from .measures import MeasuresError, load_measures
+from .measures import Measures, MeasuresError
 
 USAGE = """Usage: python -m bi_components measures <file.yaml | file.json> [--json]
        python -m bi_components render plan <file.html> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
@@ -66,11 +66,11 @@ def main(argv: list[str]) -> int:
         print(f"{'Unknown option: ' + unknown[0] if unknown else 'One file at a time'}\n\n{USAGE}", file=sys.stderr)
         return 2
     try:
-        model = load_measures(files[0])
+        measures = Measures.load(files[0])
     except (OSError, ImportError, ValueError) as error:  # a MeasuresError lists every problem
         print(error if isinstance(error, (MeasuresError, ImportError)) else f"Cannot read {files[0]}: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(model.to_json(), indent=2, ensure_ascii=False) if "--json" in argv else model.prompt_text())
+    print(json.dumps(measures.to_json(), indent=2, ensure_ascii=False) if "--json" in argv else measures.prompt_text())
     return 0
 
 

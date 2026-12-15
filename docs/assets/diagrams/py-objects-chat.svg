@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="374" viewBox="0 0 340 374" role="img" aria-label="The objects of a conversation. run_turn_stream(model, messages, server) yields the events thinking, text, tool_call, part and done; run_turn returns a Turn, and Turn.validate_history checks a history sent back by a browser. It calls the tools of the server made by create_mcp_server(engine, ...), a FastMCP with five tools: bi_components_reference, query_data, show_dashboard, run_queries and save_artifact. The tools call the engine (answer), the ResultStore (the results of query_data) and the ArtifactStore (save returns an Artifact).">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="374" viewBox="0 0 340 374" role="img" aria-label="The objects of a conversation. Agent(model, server).stream(messages) yields the events thinking, text, tool_call, part and done; agent.turn returns a Turn, and Turn.validate_history checks a history sent back by a browser. It calls the tools of the server made by create_mcp_server(engine, ...), a FastMCP with five tools: bi_components_reference, query_data, show_dashboard, run_queries and save_artifact. The tools call the engine (answer), the ResultStore (the results of query_data) and the ArtifactStore (save returns an Artifact).">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -27,9 +27,9 @@
 </style>
 <defs><marker id="py-objects-chat-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0L10,5L0,10z"/></marker><marker id="py-objects-chat-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head dg-back" d="M0,0L10,5L0,10z"/></marker></defs>
 <rect class="dg-box" x="1" y="4" width="338" height="104" rx="10"/>
-<text class="dg-title dg-mono" x="14" y="26">run_turn_stream(model, messages, server)</text>
+<text class="dg-title dg-mono" x="14" y="26">Agent(model, server).stream(messages)</text>
 <text class="dg-note" x="14" y="47">yields thinking, text, tool_call, part, done</text>
-<text class="dg-mono" x="14" y="70">run_turn(…) → Turn</text>
+<text class="dg-mono" x="14" y="70">agent.turn(messages) → Turn</text>
 <text class="dg-mono" x="14" y="92">Turn.validate_history(h) → list</text>
 <path class="dg-arrow" d="M60 108V136" marker-end="url(#py-objects-chat-a)"/>
 <text class="dg-note" x="70" y="127">calls its tools, in memory</text>

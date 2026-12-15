@@ -12,7 +12,7 @@
 //
 // No provider is built in. `model({ system, messages })` is yours: it calls the model of your choice and returns
 // its text. `messages` is a list of { role: 'user' | 'assistant', content: text }, the shape every chat API takes.
-// The Python package does the same (bi_components.conversation): the cases of tests/fixtures/conversation.json
+// The Python package does the same (bi_components.prompt): the cases of tests/fixtures/conversation.json
 // run in both languages. Pure: no DOM.
 import { validateDashboard } from './validate.js';
 import { MANIFEST, componentsReference } from './manifest.js';

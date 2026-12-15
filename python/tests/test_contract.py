@@ -3,7 +3,7 @@
     uv run --with jsonschema --with pyyaml python -m unittest discover python/tests
 
 The checks against the schemas need `jsonschema`: without it they are skipped, the others run. They are those of
-tests/contract.test.mjs, with `validate_spec` as the checker; test_measures.py checks every answer of the engine.
+tests/contract.test.mjs, with `sanitize_spec` as the checker; test_measures.py checks every answer of the engine.
 """
 
 from __future__ import annotations
@@ -16,14 +16,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
 from bi_components.batch import _answer_batch as answer_batch  # noqa: E402
 from bi_components import Engine  # noqa: E402
-from bi_components.contract import CONTRACT, _is_capabilities_query as is_capabilities_query, capabilities  # noqa: E402
+from bi_components.contract import CONTRACT, _is_capabilities_query as is_capabilities_query, build_capabilities  # noqa: E402
 
 schema = Engine.schema
-from bi_components.measures import combine_engines  # noqa: E402
-from bi_components.spec import validate_spec  # noqa: E402
+from bi_components.measures import DuckDBEngine  # noqa: E402
+from bi_components.spec import sanitize_spec  # noqa: E402
 from bi_components.spec import _sanitize_filters  # noqa: E402
 
 try:
@@ -47,11 +47,11 @@ def validator(name: str, definition: str | None = None):
 
 
 def accepted_as_written(raw) -> bool:
-    """A valid query: `validate_spec` accepts it and keeps every field as it was written."""
+    """A valid query: `sanitize_spec` accepts it and keeps every field as it was written."""
     if not isinstance(raw, dict):
         return False
     try:
-        clean = validate_spec(raw, sanitize_params=lambda params: params)
+        clean = sanitize_spec(raw, sanitize_params=lambda params: params)
     except QueryError:
         return False
     return all(key in clean and json.dumps(clean[key]) == json.dumps(value) for key, value in raw.items())
@@ -142,20 +142,20 @@ class SchemaTest(unittest.TestCase):
     def test_capabilities_of_files_of_measures_follow_the_schema(self):
         answer = validator("answer")
         for fixture in fixtures("measures"):
-            model = load_measures(fixture["model"])
+            model = Measures.load(fixture["model"])
             for named in (False, True):
                 with self.subTest(fixture["name"], named=named):
                     answer.validate({"capabilities": model.capabilities(named=named)})
-        answer.validate({"capabilities": capabilities(modes=["table"], dialect="duckdb", tables={"orders": ("date", "revenue")})})
+        answer.validate({"capabilities": build_capabilities(modes=["table"], dialect="duckdb", tables={"orders": ("date", "revenue")})})
         answer.validate({"capabilities": RETAIL})
 
 
 class CapabilitiesTest(unittest.TestCase):
 
     def test_capabilities_are_checked(self):
-        self.assertEqual(capabilities(modes=["semantic", "semantic"]), {"contract": "1", "modes": ["semantic"]})
-        self.assertEqual(capabilities(**{key: value for key, value in RETAIL.items() if key != "contract"}), RETAIL)
-        self.assertEqual(capabilities(modes=["named"], time_column="date")["time_column"], "date")  # an engine may say more
+        self.assertEqual(build_capabilities(modes=["semantic", "semantic"]), {"contract": "1", "modes": ["semantic"]})
+        self.assertEqual(build_capabilities(**{key: value for key, value in RETAIL.items() if key != "contract"}), RETAIL)
+        self.assertEqual(build_capabilities(modes=["named"], time_column="date")["time_column"], "date")  # an engine may say more
         for arguments, message in (
             ({"modes": ["sql"]}, "modes is a list of semantic, table, named"),
             ({"modes": "semantic"}, "modes is a list"),
@@ -167,26 +167,26 @@ class CapabilitiesTest(unittest.TestCase):
             ({"modes": [], "tables": {"orders": "date"}}, "tables is"),
         ):
             with self.subTest(arguments), self.assertRaisesRegex(TypeError, f"^capabilities: {message}"):
-                capabilities(**arguments)
+                build_capabilities(**arguments)
 
     def test_answer_batch_answers_capabilities_or_passes_them_to_resolve(self):
         asked = []
 
         def resolve(spec):
             asked.append(spec)
-            return validate_spec(spec)  # an engine of before: "Unsupported query mode: capabilities"
+            return sanitize_spec(spec)  # an engine of before: "Unsupported query mode: capabilities"
 
         body = {"queries": {"c": {"mode": "capabilities"}}}
         self.assertEqual(answer_batch(body, resolve), {"answers": {"c": {"error": "Unsupported query mode: capabilities"}}})
-        self.assertEqual(answer_batch(body, resolve, capabilities=lambda: capabilities(modes=["semantic"])), {"answers": {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}}})
+        self.assertEqual(answer_batch(body, resolve, capabilities=lambda: build_capabilities(modes=["semantic"])), {"answers": {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}}})
         self.assertEqual(len(asked), 1)  # answered without `resolve`
         self.assertTrue(is_capabilities_query({"mode": "capabilities"}))
         self.assertFalse(is_capabilities_query("capabilities"))
 
     def test_several_files_answer_together(self):
-        first = load_measures({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
-        second = load_measures({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
-        engine = combine_engines(duckdb_engine(first, None), duckdb_engine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
+        first = Measures.load({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
+        second = Measures.load({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
+        engine = DuckDBEngine.combine(duckdb_engine(first, None), duckdb_engine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
         answer = engine.query({"mode": "capabilities"})
         self.assertEqual(answer["capabilities"]["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in answer["capabilities"]["dictionary"]["measures"]], ["revenue", "sessions"])

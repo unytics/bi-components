@@ -32,7 +32,7 @@ from typing import Any, Iterable
 from ._js import fail, is_blank, length
 from .sql import SAFE_FUNCTIONS, SAFE_TYPES, _split_alias
 
-__all__ = ["validate_expression_tree", "INSTALL"]
+__all__: list[str] = []
 
 INSTALL = 'pip install "bi-components[sqlglot]"'
 

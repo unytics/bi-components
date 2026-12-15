@@ -31,8 +31,8 @@ from bi_components.outputs._api import _render as render, _renderer_command as r
 from bi_components.outputs._key import canonical_json, query_key  # noqa: E402
 
 
-def plan(html, output=None, **options):
-    return Artifact(html=html).plan(output, **options)
+def plan(html, only=None, **options):
+    return Artifact(html=html).plan(only, **options)
 
 ROOT = HERE.parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -169,7 +169,7 @@ class RenderTest(unittest.TestCase):
             key = query_key(spec)
             return {**ANSWERS["answers"][key], "meta": {**ANSWERS["answers"][key].get("meta", {}), "sql": "select 1"}}
 
-        answers = the_plan.answer(run, frozen_by="service:weekly", computed_at=NOW)
+        answers = the_plan.answers(run, frozen_by="service:weekly", computed_at=NOW)
         self.assertEqual(list(answers["errors"].values()), [{"message": "Access denied on store"}])
         self.assertTrue(all("sql" not in answer.get("meta", {}) for answer in answers["answers"].values()))
         self.assertEqual(answers["frozen_by"], "service:weekly")
@@ -183,11 +183,11 @@ class RenderTest(unittest.TestCase):
     def test_answers_from_your_own_runs(self):
         the_plan = plan(WEEKLY, "teams", today="2026-12-01")
         keys = [query.key for query in the_plan.queries]
-        file = the_plan.answer({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
+        file = the_plan.answers({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
         self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
         self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
-            the_plan.answer({"0000000000000000": {"rows": []}})
+            the_plan.answers({"0000000000000000": {"rows": []}})
 
     def test_with_an_engine(self):
         try:
@@ -200,11 +200,11 @@ class RenderTest(unittest.TestCase):
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
         engine = duckdb_engine({**measures, "table": "orders"}, connection)
-        result = Artifact(html=WEEKLY).render(engine, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
+        result = Artifact(html=WEEKLY).render(engine, ["teams", "data"], rights=None, today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
         self.assertTrue(result.ok, result.messages)
         self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
         # The rights of whoever the output is for: a filter they may not see is refused, as on a page
-        denied = Artifact(html=WEEKLY).render(engine, "teams", user={"channel": ["Store"]}, today="2026-12-01", now=NOW)
+        denied = Artifact(html=WEEKLY).render(engine, "teams", rights={"channel": ["Store"]}, today="2026-12-01", now=NOW)
         self.assertFalse(denied.ok)
         self.assertIn("Access denied", json.dumps(denied.messages))
 
@@ -228,7 +228,7 @@ class RenderTest(unittest.TestCase):
             '<output-slack></output-slack><output-email></output-email>'
         )
         self.assertEqual(len(plan(page, today="2026-12-01").queries), 2)
-        result = Artifact(html=page).render(engine, today="2026-12-01", computed_at=NOW, now=NOW)
+        result = Artifact(html=page).render(engine, rights=None, today="2026-12-01", computed_at=NOW, now=NOW)
         self.assertTrue(result.ok, result.messages)
         texts = [block["text"]["text"] for block in result.slack.payload["blocks"] if block.get("text", {}).get("type") == "mrkdwn"]
         self.assertIn("*What happened*", texts)

@@ -168,7 +168,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-goog
 | A figure the engine did not answer, in a subject or a card | Placeholders only (`{period}`, `{as_of}`, `{title}`); digits next to a measure in `subject`, `title` or `text` are refused (`output-literal-figure`) |
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
-| Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, user=...)` applies `restrict_filters`, as for a viewer) |
+| Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, rights=...)` applies `restrict_filters`, as for a viewer) |
 | Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. Your server renders and sends ([Sending](#sending)) |
 
 ### Copy the code of a card

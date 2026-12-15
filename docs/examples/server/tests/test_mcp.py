@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from bi_components.mcp import ToolLimits
-from bi_components.mcp_app import _library_version as library_version
+from bi_components._mcp_app import _library_version as library_version
 from fastmcp import Client
 
 # The server reads the orders generated up to yesterday (demo_data.py): the figures below are those of closed periods

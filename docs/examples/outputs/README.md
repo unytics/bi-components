@@ -1,6 +1,6 @@
 # One dashboard, every output
 
-One HTML document holds a dashboard and, after it, one output tag per channel: an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file, PNG images. Each example below is a conversation of the playground: its panel shows the dashboard and a tab per output, with what each would send. On a server, `bi-components render` writes the same files. BI Components renders them and never sends them: your server does, with its own secrets.
+One HTML document holds a dashboard and, after it, one output tag per channel: an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file, PNG images. Each example below is a conversation of the playground: its panel shows the dashboard and a tab per output, with what each would send. On a server, `bi-components render` writes the same files. Rendering never touches the network: your server sends, with its own secrets (`bi_components.channels` is an optional, stateless brick for it, with no scheduling).
 
 ![One document, its plan, your engine, the render, six outputs](../../assets/diagrams/outputs.svg)
 

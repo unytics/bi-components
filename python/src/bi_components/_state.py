@@ -1,8 +1,7 @@
-"""Results kept in the document: the entries of state a server writes in the result of `show_dashboard`.
+"""Results kept in the document: the entries of state a server writes in the result of `show_dashboard`. Private:
+`bi_components.mcp` uses it.
 
-    from bi_components.state import cited_results, with_state
-
-    html = with_state(html, {result_id: {"columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
+    html = _with_state(html, {result_id: {"columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
 
 A component whose `table` names a result of the tool `query_data` (`q_` and eight hexadecimal digits) reads its
 rows in the page, in `<script type="application/json" data-bi-state="q_...">`, never from the engine: the client
@@ -17,7 +16,7 @@ import json
 import re
 from typing import Any, Iterable
 
-__all__ = ["STATE_RESULT"]
+__all__: list[str] = []
 
 # The name of a result of query_data, as table="..." cites it
 STATE_RESULT = re.compile(r"q_[0-9a-f]{8}")

@@ -5,9 +5,9 @@
 //   import { createChat } from 'bi-components/chat';            // dist/bi-components-chat.js, next to bi-components-host.js
 //   const chat = createChat(document.getElementById('chat'), { api: '/api' });
 //
-// It renders the parts of bi_components.agent (`run_turn`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
+// It renders the parts of bi_components.agent (`Agent`): { type: 'text' | 'thinking' | 'tool' | 'visual' | 'artifact', ... },
 // as they come: with `api`, it asks POST <api>/ask { question, history } with `Accept: text/event-stream`, and shows
-// the events of `run_turn_stream` as the server sends them (the thinking in a block that folds once the answer starts,
+// the events of `Agent.stream` as the server sends them (the thinking in a block that folds once the answer starts,
 // the text as it is written, each call as it starts and ends, each visual and dashboard when it is ready); the last
 // one is { parts, history, title }. A server that answers JSON is read as before. The panel asks POST <api>/queries,
 // one request per query; `python -m bi_components chat` serves both. Or give `ask(request, { onEvent, signal })` and
@@ -314,7 +314,7 @@ export function createChat(root, settings = {}) {
     </div>`;
   }
 
-  // An answer as it streams: the parts so far (the fold of the events, as run_turn_stream makes them), written in an
+  // An answer as it streams: the parts so far (the fold of the events, as Agent.stream makes them), written in an
   // element as they come. The text grows in its last block only (the blocks before it are written once): no
   // flicker. attach(element) writes it all in a new element (the conversation was shown again meanwhile).
   function liveAnswer(conversation) {

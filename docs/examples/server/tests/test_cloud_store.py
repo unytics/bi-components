@@ -23,7 +23,7 @@ from google.cloud import datastore  # noqa: E402
 import stores  # noqa: E402
 from accounts import DestinationError, Spaces, Vault  # noqa: E402
 from auth import User  # noqa: E402
-from bi_components import Conversation  # noqa: E402
+from bi_components import Artifact, Conversation  # noqa: E402
 from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog  # noqa: E402
 from identity import load_settings  # noqa: E402
 from sending import destinations_of, run_schedules, set_schedule  # noqa: E402
@@ -103,16 +103,16 @@ class DatastoreTest(unittest.TestCase):
 
     def test_artifacts(self):
         store = DatastoreArtifactStore(self.db, ("User", "k", "Store", "artifacts"), limit=2)
-        first = store.save("<h1>A</h1>" + "x" * 5000, title="A", author="alice@example.com")
+        first = store.save(Artifact(html="<h1>A</h1>" + "x" * 5000, title="A", author="alice@example.com"))
         self.assertEqual(first.version, 1)
-        second = store.save("<h1>A2</h1>", title="A, again", artifact_id=first.id, author="alice@example.com")
+        second = store.save(Artifact(html="<h1>A2</h1>", title="A, again", id=first.id, author="alice@example.com"))
         self.assertEqual((second.id, second.version), (first.id, 2))
         self.assertEqual(store.get(first.id).title, "A, again")
         self.assertEqual(store.get(first.id, 1).html[:10], "<h1>A</h1>")
         self.assertIsNone(store.get(first.id, 3))
         self.assertIsNone(store.get("nope"))
         self.assertEqual([saved.version for saved in store.versions(first.id)], [1, 2])
-        other = store.save("<h1>B</h1>", title="B", author="bob@example.com")
+        other = store.save(Artifact(html="<h1>B</h1>", title="B", author="bob@example.com"))
         page = store.list()
         self.assertEqual([summary.id for summary in page], [other.id, first.id])
         self.assertEqual((page[1].version, page[1].created_at), (2, first.created_at))
@@ -130,7 +130,7 @@ class DatastoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.get("../x")
         # beyond the limit, the least recently saved goes
-        third = store.save("<h1>C</h1>", title="C")
+        third = store.save(Artifact(html="<h1>C</h1>", title="C"))
         self.assertEqual({summary.id for summary in store.list()}, {third.id, other.id})
         self.assertTrue(store.delete(other.id))
         self.assertFalse(store.delete(other.id))
@@ -182,7 +182,7 @@ class DatastoreTest(unittest.TestCase):
         spaces = Spaces(db=self.db, vault=Vault(Fernet.generate_key()))
         space = spaces.of(ALICE)
         destination = space.add_destination("Sales", "slack", SLACK)
-        saved = space.artifacts.save("<output-slack></output-slack>", title="Sales")
+        saved = space.artifacts.save(Artifact(html="<output-slack></output-slack>", title="Sales"))
         mine = destinations_of(space, ALICE.verified_email, None)
         set_schedule(space.artifacts, saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": destination["id"]}], destinations=mine)
         sent = []

@@ -60,14 +60,14 @@ class FixturesTest(unittest.TestCase):
 
     def test_applicable_filters(self):
         for fixture in fixtures("applicable_filters"):
-            self.check(fixture, lambda: sql.applicable_filters(fixture["filters"], fixture["columns"]), fixture["result"])
+            self.check(fixture, lambda: sql._applicable_filters(fixture["filters"], fixture["columns"]), fixture["result"])
 
-    def test_validate_spec(self):
+    def test_sanitize_spec(self):
         for fixture in fixtures("validate_spec"):
             # In JavaScript a named query gets the selection the Host holds, and none when the Host holds none.
             # `state={}` says the same here (without `state`, Python keeps the selection sent with the name).
             config = {"state": {}, **fixture.get("config", {})}
-            self.check(fixture, lambda: spec_module.validate_spec(fixture["raw"], **config), fixture.get("spec"))
+            self.check(fixture, lambda: spec_module.sanitize_spec(fixture["raw"], **config), fixture.get("spec"))
 
     def test_filters(self):
         for fixture in fixtures("filters"):
@@ -87,7 +87,7 @@ class FixturesTest(unittest.TestCase):
         # The dictionary, the text and the capabilities of a file of measures, as src/measures.js writes them
         for fixture in fixtures("measures"):
             with self.subTest(fixture["name"]):
-                model = measures.load_measures(fixture["model"])
+                model = measures.Measures.load(fixture["model"])
                 self.assertEqual(model.dictionary, fixture["dictionary"])
                 self.assertEqual(model.prompt_text(), fixture["text"])
                 self.assertEqual(model.capabilities(), fixture["capabilities"])
@@ -99,10 +99,10 @@ class FixturesTest(unittest.TestCase):
         model = lambda fmt: {"version": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
         for fmt in data["measure_formats"]["valid"]:
             with self.subTest(fmt):
-                measures.load_measures(model(fmt))
+                measures.Measures.load(model(fmt))
         for fmt in data["measure_formats"]["invalid"]:
             with self.subTest(fmt), self.assertRaisesRegex(measures.MeasuresError, "is not eur, pct, int, dec, a currency"):
-                measures.load_measures(model(fmt))
+                measures.Measures.load(model(fmt))
         self.assertEqual(measures._currency_of("Currency : usd"), "USD")
         self.assertIsNone(measures._currency_of("currency:XYZ"))
 
@@ -113,7 +113,7 @@ class FixturesTest(unittest.TestCase):
                 self.assertEqual(batch._describe_query(fixture["spec"]), fixture["event"])
 
     def test_every_file_is_read(self):
-        # conversation.json: python/tests/test_conversation.py; validate_dashboard.json: python/tests/test_validate.py;
+        # conversation.json: python/tests/test_prompt.py; validate_dashboard.json: python/tests/test_validate.py;
         # cube_answers.json and cube_cases.json: python/tests/test_cube.py; comparison_ranges.json: test_comparisons.py;
         # engine_layer.json: test_engine_layer.py; cube_playground.json: docs/examples/server/tests/test_playground.py;
         # views.json: test_views.py; frozen_keys.json: test_outputs.py; markdown.json: test_markdown.py

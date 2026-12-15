@@ -1,15 +1,15 @@
 """The contract between the components and an engine: its version, its two JSON Schemas, and capabilities.
 
     from bi_components import Engine
-    from bi_components.contract import capabilities
+    from bi_components.contract import build_capabilities
 
     class MyEngine(Engine):
         def capabilities(self):    # the answer to {"mode": "capabilities"}, which Engine.answer gives
-            return capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
+            return build_capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
                                 dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [...]})
 
 The schemas are the files of the `schema/` folder of the repository (`Engine.schema("query-spec")`, `Engine.schema("answer")`),
-carried by the package. `capabilities` is the port of `checkCapabilities` of `src/capabilities.js`.
+carried by the package. `build_capabilities` is the port of `checkCapabilities` of `src/capabilities.js`.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["CONTRACT", "MODES", "COMPARISON_LABELS", "capabilities"]
+__all__ = ["CONTRACT", "build_capabilities"]
 
 CONTRACT = "1"
 MODES = ("semantic", "table", "named")
@@ -38,7 +38,7 @@ def _refuse(message: str):
     raise TypeError(f"capabilities: {message}")
 
 
-def capabilities(
+def build_capabilities(
     *,
     modes: list[str],
     comparisons: list[str | dict] | None = None,

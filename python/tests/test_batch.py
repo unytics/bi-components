@@ -6,7 +6,10 @@ python/README.md run as it is written.
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import datetime
+import io
 import json
 import re
 import sys
@@ -16,12 +19,13 @@ from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import Engine, Limits, QueryError  # noqa: E402
 from bi_components.batch import _answer_batch as answer_batch, _answer_queries as answer_queries, _plain as plain  # noqa: E402
-from bi_components.contract import capabilities  # noqa: E402
-from bi_components.spec import restrict_filters, validate_spec  # noqa: E402
+from bi_components.contract import build_capabilities  # noqa: E402
+from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 
 TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"], "dimensions": ["region"]}
@@ -182,20 +186,20 @@ class Echo(Engine):
     """An engine of the test: each query answered with the rights it was asked with."""
 
     def capabilities(self):
-        return capabilities(modes=["semantic"])
+        return build_capabilities(modes=["semantic"])
 
-    def query(self, spec, user=None, *, options=None):
+    def query(self, spec, rights=None, *, options=None):
         if spec == "refused":
             raise QueryError("Refused")
-        return {"rows": [{"user": user}], "meta": {}}
+        return {"rows": [{"rights": rights}], "meta": {}}
 
 
 class EngineAnswerTest(unittest.TestCase):
     """`Engine.answer`: the batch, the rights of the viewer, the capabilities, the limits."""
 
     def test_each_query_with_the_rights_of_the_viewer(self):
-        answers = Echo().answer({"queries": {"a": {}, "b": "refused"}}, user={"region": ["Bretagne"]})["answers"]
-        self.assertEqual(answers["a"]["rows"], [{"user": {"region": ["Bretagne"]}}])
+        answers = Echo().answer({"queries": {"a": {}, "b": "refused"}}, rights={"region": ["Bretagne"]})["answers"]
+        self.assertEqual(answers["a"]["rows"], [{"rights": {"region": ["Bretagne"]}}])
         self.assertRegex(answers["a"]["meta"]["computed_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(answers["b"], {"error": "Refused"})
 
@@ -229,7 +233,7 @@ class GoalTest(unittest.TestCase):
             return [dict(zip(names, row)) for row in cursor.fetchall()]
 
         def resolve(spec):
-            spec = validate_spec(spec, max_limit=5000)
+            spec = sanitize_spec(spec, max_limit=5000)
             spec["filters"] = restrict_filters(spec["filters"], {"region": ["Bretagne", "Normandie"]})
             sql = compile_sql(spec, tables={"sales": ["date", "region", "revenue"]}, date_columns={"sales": "date"})
             return {"rows": run(sql), "meta": {}}
@@ -261,7 +265,7 @@ class GoalTest(unittest.TestCase):
         except ImportError:
             self.skipTest("FastAPI, httpx or DuckDB is not installed")
         readme = (HERE.parent / "README.md").read_text(encoding="utf-8")
-        example = re.search(r"```python\n(import duckdb\n.*?)```", readme, re.DOTALL)[1]
+        example = re.search(r"```python\n(import duckdb\nfrom fastapi .*?)```", readme, re.DOTALL)[1]
         self.assertLessEqual(len(example.strip().splitlines()), 30)
         scope: dict = {}
         exec(compile(example, "python/README.md", "exec"), scope)  # noqa: S102 - the example of this repository
@@ -273,6 +277,24 @@ class GoalTest(unittest.TestCase):
         self.assertEqual(answers["q1"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}])
         self.assertEqual(answers["q2"], {"error": "Unknown table: users"})
         self.assertEqual(client.post("/api/queries", json={"queries": "select 1"}).status_code, 400)
+
+
+    def test_the_hello_world_of_the_readme_and_of_the_guide(self):
+        try:
+            import duckdb  # noqa: F401
+        except ImportError:
+            self.skipTest("DuckDB is not installed")
+        for path in (HERE.parent / "README.md", ROOT / "docs" / "reference" / "python.md"):
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                example = re.search(r"```python\n(import duckdb\nfrom bi_components import Artifact, duckdb_engine\n.*?)```", text, re.DOTALL)[1]
+                printed = io.StringIO()
+                with contextlib.redirect_stdout(printed):
+                    exec(compile(example, str(path), "exec"), {})  # noqa: S102 - the example of this repository
+                validated, answered = printed.getvalue().splitlines()
+                self.assertEqual(validated, "True")
+                answers = ast.literal_eval(answered)["answers"]
+                self.assertEqual([row["country"] for row in answers["q1"]["rows"]], ["France"])
 
 
 if __name__ == "__main__":

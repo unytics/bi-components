@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="607" viewBox="0 0 340 607" role="img" aria-label="The objects of a report. Engine: query(spec, user) returns rows, answer(batch, user, limits) returns a dict, reference() and prompt_text() return text, Engine.schema(name) a JSON Schema. Artifact, an HTML document written by anyone: validate(engine) returns ok and errors, plan(output) returns a Plan, render(engine, user) returns a RenderResult, send(engine, deliveries) returns the results; it calls the engine. Plan: answer(engine, user) returns the answers, calling the engine; render(answers) returns a RenderResult. RenderResult: ok, files, email, slack, teams, write(folder), send(deliveries), which calls a Channel. A Channel, such as SlackWebhook or SmtpEmail: send(output) returns a SendResult.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="607" viewBox="0 0 340 607" role="img" aria-label="The objects of a report. Engine: query(spec, rights) returns rows, answer(batch, rights, limits) returns a dict, reference() and prompt_text() return text, Engine.schema(name) a JSON Schema. Artifact, an HTML document written by anyone: validate(engine) returns ok and errors, plan(only) returns a Plan, render(engine, rights) returns a RenderResult, outputs lists its output tags; it calls the engine. Plan: answers(engine, rights) returns the answers, calling the engine; render(answers) returns a RenderResult. RenderResult: ok, files, email, slack, teams, write(folder), send(deliveries), which calls a Channel. A Channel, such as SlackWebhook or SmtpEmail: send(output) returns a SendResult.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -29,8 +29,8 @@
 <rect class="dg-yours" x="26" y="4" width="313" height="112" rx="10"/>
 <text class="dg-title" x="39" y="26">Engine</text>
 <text class="dg-note" x="326" y="26" text-anchor="end">you write query</text>
-<text class="dg-mono" x="39" y="47">query(spec, user) → rows</text>
-<text class="dg-mono" x="39" y="66">answer(batch, user=) → dict</text>
+<text class="dg-mono" x="39" y="47">query(spec, rights) → rows</text>
+<text class="dg-mono" x="39" y="66">answer(batch, rights=) → dict</text>
 <text class="dg-mono" x="39" y="85">reference() · prompt_text() → str</text>
 <text class="dg-mono" x="39" y="104">Engine.schema(name) → dict</text>
 <path class="dg-arrow" d="M120 146V120" marker-end="url(#py-objects-report-a)"/>
@@ -38,15 +38,15 @@
 <rect class="dg-untrusted" x="26" y="150" width="313" height="112" rx="10"/>
 <text class="dg-title" x="39" y="172">Artifact(html=…)</text>
 <text class="dg-mono" x="39" y="193">validate(engine) → {ok, errors}</text>
-<text class="dg-mono" x="39" y="212">plan(output) → Plan</text>
-<text class="dg-mono" x="39" y="231">render(engine, user=) → RenderResult</text>
-<text class="dg-mono" x="39" y="250">send(engine, deliveries) → results</text>
+<text class="dg-mono" x="39" y="212">plan(only) → Plan</text>
+<text class="dg-mono" x="39" y="231">render(engine, rights=) → RenderResult</text>
+<text class="dg-mono" x="39" y="250">outputs → the output tags</text>
 <path class="dg-arrow dg-back" d="M120 262V288" marker-end="url(#py-objects-report-b)"/>
 <text class="dg-label" x="130" y="280">plan() returns</text>
 <rect class="dg-box" x="26" y="292" width="313" height="74" rx="10"/>
 <text class="dg-title" x="39" y="314">Plan</text>
 <text class="dg-note" x="326" y="314" text-anchor="end">queries, frozen filters</text>
-<text class="dg-mono" x="39" y="335">answer(engine, user=) → answers</text>
+<text class="dg-mono" x="39" y="335">answers(engine, rights=) → answers</text>
 <text class="dg-mono" x="39" y="354">render(answers) → RenderResult</text>
 <path class="dg-arrow" d="M26 330H12V40H24" marker-end="url(#py-objects-report-a)"/>
 <path class="dg-arrow dg-back" d="M120 366V392" marker-end="url(#py-objects-report-b)"/>

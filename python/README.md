@@ -8,16 +8,43 @@ pip install bi-components
 
 It has no dependency. Python 3.10 or later. Full guide: <https://unytics.io/bi-components/reference/python/>.
 
-## FastAPI
+## Hello world
 
-A page with `<source-api url="/api/queries">` sends the queries of its components in one request. This server answers them from DuckDB, with an engine of its own (a subclass of `Engine`: `query` and `capabilities`):
+A file of measures on DuckDB is an engine: it checks a dashboard, and answers its queries with the rights of the viewer.
+
+```python
+import duckdb
+from bi_components import Artifact, duckdb_engine
+
+db = duckdb.connect()
+db.execute("create table sales as select * from (values (date '2026-01-05', 'France', 120.0), (date '2026-01-06', 'Spain', 80.0)) t(date, country, revenue)")
+engine = duckdb_engine({"version": 1, "table": "sales", "time_column": "date",
+                        "dimensions": [{"name": "country"}],
+                        "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
+
+print(Artifact(html='<bar-chart measure="revenue" by="country"></bar-chart>').validate(engine)["ok"])  # True
+print(engine.answer({"queries": {"q1": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}},
+                    rights={"country": ["France"]}))  # France only: the rights of the viewer
+```
+
+A page with `<source-api url="/api/queries">` sends the queries of its components in one request. With FastAPI, the endpoint is four lines (`rights_of` is yours: the rights of the signed-in user, `None` for every row):
+
+```python
+@app.post("/api/queries")
+def queries(body: dict):
+    return engine.answer(body, rights=rights_of(current_user()))
+```
+
+## Your own engine
+
+Any data an engine of the package does not read: subclass `Engine`, with `query` and `capabilities`. This one reads a table of DuckDB, in table mode:
 
 ```python
 import duckdb
 from fastapi import FastAPI, HTTPException
 from bi_components import Engine, QueryError
-from bi_components.contract import capabilities
-from bi_components.spec import restrict_filters, validate_spec
+from bi_components.contract import build_capabilities
+from bi_components.spec import restrict_filters, sanitize_spec
 from bi_components.sql import compile_sql
 
 app = FastAPI()
@@ -27,11 +54,11 @@ TABLES = {"sales": ["date", "region", "revenue"]}  # what a page may read
 
 class Sales(Engine):
     def capabilities(self):
-        return capabilities(modes=["table"], tables=TABLES)
+        return build_capabilities(modes=["table"], tables=TABLES)
 
-    def query(self, spec, user=None, *, options=None):
-        spec = validate_spec(spec, max_limit=5000)
-        spec["filters"] = restrict_filters(spec["filters"], user)
+    def query(self, spec, rights=None, *, options=None):
+        spec = sanitize_spec(spec, max_limit=5000)
+        spec["filters"] = restrict_filters(spec["filters"], rights)
         cursor = db.cursor().execute(compile_sql(spec, tables=TABLES, date_columns={"sales": "date"}))
         names = [column[0] for column in cursor.description]
         return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
@@ -39,12 +66,10 @@ class Sales(Engine):
 @app.post("/api/queries")
 def queries(body: dict):
     try:  # in your application, the rights of the signed-in user
-        return Sales().answer(body, user={"region": ["Bretagne", "Normandie"]})
+        return Sales().answer(body, rights={"region": ["Bretagne", "Normandie"]})
     except QueryError as error:  # the body is not a batch of queries
         raise HTTPException(400, str(error))
 ```
-
-With a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures), the engine is written: `duckdb_engine("measures.yaml", db)`.
 
 ## Streamlit
 
@@ -53,35 +78,56 @@ pip install "bi-components[streamlit]"
 ```
 
 ```python
-import streamlit as st
+import duckdb
+from bi_components import duckdb_engine
 from bi_components.streamlit import dashboard
 
-dashboard(html, resolve_query=lambda spec: engine.query(spec, rights), height=600, key="sales")
+engine = duckdb_engine("measures.yaml", duckdb.connect("sales.duckdb"))
+html = '<bar-chart measure="revenue" by="country"></bar-chart>'  # a dashboard, written by a user or a model
+dashboard(html, engine=engine, rights={"country": ["France"]}, height=600, key="sales")
 ```
 
-`html` is a dashboard written by someone else, a user or a model. It runs in a sandboxed frame, with no network: all it can do is ask queries, which `resolve_query` answers. The JavaScript of the components is in the package: no CDN.
+`html` runs in a sandboxed frame, with no network: all it can do is ask queries, which `engine` answers with `rights` (`rights=None` reads every row). For an advanced use, `resolve_query=lambda spec: ...` answers instead of an engine. The JavaScript of the components is in the package: no CDN.
 
 ## What it holds
+
+One line per object:
+
+| Object | What it is for | The typical call |
+|---|---|---|
+| `Engine` | Answers the queries of the components, with the rights of the viewer. | `engine.answer(body, rights=...)` |
+| `duckdb_engine`, `cube_engine`, `metricflow_engine`, `dbt_semantic_layer_engine` | The engines of the package: a file of measures on DuckDB, Cube, MetricFlow, the dbt Semantic Layer. | `duckdb_engine("measures.yaml", db)` |
+| `Measures` | A file of measures, read and checked. | `Measures.load("measures.yaml")` |
+| `Artifact` | A dashboard (HTML): check it, render it into an email, cards, Excel or PNG. | `Artifact(html=h).validate(engine)`, `.render(engine, rights=...)` |
+| `Plan`, `RenderResult` | The steps of a render, when you run the queries yourself. | `plan = artifact.plan(); plan.render(plan.answers(engine, rights=...))` |
+| `Channel`, `Delivery` | Optional: sends a `RenderResult` to Slack, Teams, Google Chat or email. Stateless, no scheduling. | `result.send([Delivery("slack", SlackWebhook(url))])` |
+| `ArtifactStore`, `ConversationStore`, `ResultStore` | Where the versions, the conversations and the results of `query_data` live (on files, in memory, or yours). | `store.save(Artifact(html=h, title="Sales"))` |
+| `create_mcp_server` | The engine as MCP tools, for a model. | `create_mcp_server(engine, rights=lambda: None)` |
+| `Agent` | The loop of a model that calls these tools. | `await Agent(ask, server).turn(messages)` |
+| `HtmlPrompt` | For a model without tools: the prompt, the HTML of its answer, the correction. | `HtmlPrompt.for_engine(engine).system()` |
+| `streamlit.dashboard`, `streamlit.visual` | A sandboxed dashboard, or a frozen visual, in Streamlit. | `dashboard(html, engine=engine, rights=rights)` |
 
 At the root of `bi_components`:
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine: `query(spec, user)` and `capabilities()` to write, then `answer(batch, user=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `Artifact(html=html).render(engine, user=...)` renders the outputs of a dashboard. `user` is the rights of the viewer, `{dimension: allowed values}`. |
-| `duckdb_engine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or `load_measures(...)`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
+| `Engine` | The base of every engine: `query(spec, rights)` and `capabilities()` to write, then `answer(batch, rights=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is the rights of the viewer, `{dimension: allowed values}`, or `None` for every row. |
+| `duckdb_engine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
 | `cube_engine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
-| `metricflow_engine(dbt_project, connection)` | The same engine, on the metrics of a dbt project: [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
-| `dbt_semantic_layer_engine(environment_id=..., token=..., metrics=[...])` | The same engine, on the metrics of the [dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer) of a dbt account. The token stays on your server; the engine adds the rights of the viewer to each query and lets a page ask only the metrics of `metrics=`. Needs `pip install "bi-components[dbt]"` (Python 3.13 at most). |
-| `load_measures("measures.yaml")` | Reads and checks a file of measures: `.dictionary` is for the validator, `.prompt_text()` for a model. |
+| `metricflow_engine(manifest, connection)` | The same engine, on the metrics of a dbt project (its folder or its semantic manifest): [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
+| `dbt_semantic_layer_engine(environment_id, token, metrics=[...])` | The same engine, on the metrics of the [dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer) of a dbt account. The token stays on your server; the engine adds the rights of the viewer to each query and lets a page ask only the metrics of `metrics=`. Needs `pip install "bi-components[dbt]"` (Python 3.13 at most). |
+| `Measures.load("measures.yaml")` | Reads and checks a file of measures: `.dictionary` is for the validator, `.prompt_text()` for a model. |
 | `Limits` | What an answer and a batch may hold: rows, bytes, queries. |
 | `QueryError` | A refused query: a `ValueError` whose message is shown where the chart would be. |
-| `Artifact(html=..., title=...)` | A dashboard: `validate(engine)`, `outputs`, `render(engine, user=...)` (an email, cards, Excel, PNG). |
-| `ArtifactStore`, `FileSystemArtifactStore` | Where the versions of the artifacts are kept: `save`, `get`, `versions`, `list` give `Artifact`s. |
-| `Conversation`, `ConversationStore`, `FileSystemConversationStore` | Where the conversations are kept. |
+| `Artifact(html=..., title=...)` | A dashboard: `validate(engine)`, `outputs`, `render(engine, rights=...)` (an email, cards, Excel, PNG). |
+| `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore` | Where the versions of the artifacts are kept: `save(artifact)`, `get`, `versions`, `list` give `Artifact`s. |
+| `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore` | Where the conversations are kept. |
 | `ResultStore`, `MemoryResultStore` | Where the results of `query_data` (the MCP tools) are kept. |
-| `static_dir()` | The folder of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
+| `static_dir()` | The folder (a `Path`) of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
 
-The rest is public in its module: `bi_components.spec` (`validate_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`, `validate_table_spec`, `validate_bins`), `bi_components.contract` (`capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.conversation` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent`, `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. A dashboard is checked with `Artifact(html=html).validate(engine)`.
+The rest is public in its module: `bi_components.spec` (`sanitize_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`, `validate_table_spec`), `bi_components.contract` (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent` (`Agent`), `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. What is not in the `__all__` of its module, or starts with `_`, is private and may change.
+
+Rendering never touches the network. `bi_components.channels` is an optional brick that sends: stateless, no scheduling.
 
 A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `Engine.answer` shows it where the chart would be. Any other exception is logged and answered with "Query failed".
 
@@ -89,7 +135,7 @@ A refused query raises `bi_components.QueryError`, a `ValueError`. Its message i
 
 ## The same rules as the JavaScript
 
-`validate_spec`, `restrict_filters` and `compile_sql` are ports of `sanitizeSpec`, `restrictFilters` and `compileSQL`, in [`src/connectors/`](https://github.com/unytics/bi-components/tree/main/src/connectors) of the repository. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures): both languages read the same files, so the same query gives the same SQL, or is refused with the same message.
+`sanitize_spec`, `restrict_filters` and `compile_sql` are ports of `sanitizeSpec`, `restrictFilters` and `compileSQL`, in [`src/connectors/`](https://github.com/unytics/bi-components/tree/main/src/connectors) of the repository. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures): both languages read the same files, so the same query gives the same SQL, or is refused with the same message.
 
 Three things differ, on purpose:
 
@@ -113,4 +159,4 @@ pip install "./python[streamlit]"
 python3 -m unittest discover python/tests
 ```
 
-The tests of the checks and of the compiler need nothing installed. Those of the FastAPI example are skipped without `fastapi`, `httpx` and `duckdb`.
+The tests of the checks and of the compiler need nothing installed. Those of the examples of this README are skipped without `fastapi`, `httpx` and `duckdb`.

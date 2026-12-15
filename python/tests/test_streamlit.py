@@ -28,7 +28,7 @@ PYTHON = HERE.parent
 sys.path.insert(0, str(PYTHON / "src"))
 
 import bi_components  # noqa: E402
-import bi_components.mcp_app  # noqa: E402
+import bi_components._mcp_app  # noqa: E402
 import bi_components.streamlit as module  # noqa: E402
 
 PACKAGE = Path(bi_components.__file__).resolve().parent
@@ -63,9 +63,34 @@ class DashboardTest(unittest.TestCase):
 
     def test_signature(self):
         parameters = inspect.signature(module.dashboard).parameters
-        self.assertEqual(list(parameters), ["html", "resolve_query", "height", "theme", "state", "key", "on_event"])
-        self.assertEqual({name: parameter.default for name, parameter in parameters.items() if name not in ("html", "resolve_query")}, {"height": 600, "theme": None, "state": None, "key": None, "on_event": None})
+        self.assertEqual(list(parameters), ["html", "engine", "rights", "resolve_query", "height", "theme", "state", "key", "on_event"])
+        self.assertEqual({name: parameter.default for name, parameter in parameters.items() if name not in ("html", "rights")}, {"engine": None, "resolve_query": None, "height": 600, "theme": None, "state": None, "key": None, "on_event": None})
         self.assertTrue(all(parameter.kind is inspect.Parameter.KEYWORD_ONLY for name, parameter in parameters.items() if name != "html"))
+
+    def test_an_engine_answers_with_the_rights_given_which_are_required(self):
+        asked = []
+
+        class Engine:
+            def query(self, spec, rights=None):
+                asked.append((spec, rights))
+                return {"rows": [{"revenue": 1}], "meta": {}}
+
+        html = "<score-card measure='revenue'></score-card>"
+        with mock.patch.dict(sys.modules, {"streamlit": fake_streamlit([None])[0]}):
+            with self.assertRaisesRegex(TypeError, "rights="):
+                module.dashboard(html, engine=Engine())
+            with self.assertRaisesRegex(TypeError, "one of the two"):
+                module.dashboard(html)
+            with self.assertRaisesRegex(TypeError, "one of the two"):
+                module.dashboard(html, engine=Engine(), rights=None, resolve_query=lambda spec: {})
+        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "metrics": ["revenue"]}}}
+        st, component = fake_streamlit([batch, batch])
+        with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
+            with self.assertRaises(Rerun):
+                module.dashboard(html, engine=Engine(), rights={"country": ["France"]}, key="sales")
+            module.dashboard(html, engine=Engine(), rights={"country": ["France"]}, key="sales")
+        self.assertEqual(asked, [({"mode": "semantic", "metrics": ["revenue"]}, {"country": ["France"]})])
+        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"rows": [{"revenue": 1}], "meta": {}}})
 
     def run_script(self, st, component, resolve, **options):
         with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
@@ -303,7 +328,7 @@ class PackagingTest(unittest.TestCase):
         # The files a page and its frames load, at the version of the package: the copy in the package, else dist/
         for name in ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2", "conversation.css"):
             self.assertTrue((folder / name).is_file(), name)
-        self.assertEqual(json.loads((folder / "bi-components.manifest.json").read_text(encoding="utf-8"))["version"], bi_components.mcp_app._library_version())
+        self.assertEqual(json.loads((folder / "bi-components.manifest.json").read_text(encoding="utf-8"))["version"], bi_components._mcp_app._library_version())
         with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as dist:
             (Path(dist) / "bi-components-host.js").write_text("// dist", encoding="utf-8")
             with mock.patch.object(validate, "PLACES", (Path(empty), Path(dist))):

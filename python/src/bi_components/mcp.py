@@ -2,7 +2,8 @@
 
     from bi_components.mcp import create_mcp_server
 
-    mcp = create_mcp_server(engine, artifacts=FileSystemArtifactStore("artifacts"),
+    mcp = create_mcp_server(engine, rights=lambda: rights_of(current_user()),   # lambda: None reads every row
+                            artifacts=FileSystemArtifactStore("artifacts"),
                             artifact_url=lambda saved: f"https://example.com/artifacts/{saved.id}")
     app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # an ASGI app
 
@@ -21,9 +22,10 @@ The tools, which `bi_components_reference` teaches to the model by these names:
   new version of an artifact, and gives its address (`artifact_url`);
 
 and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
-calls it. The engine is an `Engine` (`bi_components.engine`: one of this package, or yours with `query(spec, user)` and
-`capabilities()`; see `docs/examples/server/engines/`); with `check_select(sql)` and `select(sql)`, `query_data` also
-takes a SELECT. A dashboard is checked by `Artifact(html=html).validate(engine)`.
+calls it. The engine is an `Engine` (`bi_components.engine`: one of this package, or yours with `query(spec, rights)`
+and `capabilities()`; see `docs/examples/server/engines/`); when it implements `Engine.check_select(sql)` and
+`Engine.select(sql, rights)`, `query_data` also takes a SELECT. A dashboard is checked by
+`Artifact(html=html).validate(engine)`.
 
 The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
 (`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
@@ -49,11 +51,11 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 
 from .batch import Limits
 from .engine import Engine
-from .mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
-from .state import _cited_results, _with_state, _without_state
+from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
+from ._state import _cited_results, _with_state, _without_state
 from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS"]
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "INSTRUCTIONS"]
 
 TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
@@ -74,7 +76,8 @@ class ToolLimits(Limits):
     - `max_shown`: the characters of a result of show_dashboard (its text and structuredContent, as JSON). Claude
       shows no widget whose tool result is more than about 150,000;
     - `max_state_bytes`: the characters of one result of query_data, which show_dashboard writes in the dashboard;
-    - `extract_rows`: the rows of a result the model reads."""
+    - `extract_rows`: the rows of a result the model reads.
+    Extension points: none (a value)."""
 
     max_html: int = 200_000
     max_shown: int = 120_000
@@ -108,9 +111,13 @@ def _token_author() -> str | None:
 def _normalized(engine: Any, request: dict) -> dict:
     """The query of query_data as the server runs it: a SELECT checked by the engine, or a query of named measures."""
     if request.get("sql"):
-        if not hasattr(engine, "check_select"):
-            raise ValueError("This server answers named measures only: give measures, not sql.")
-        return {"sql": engine.check_select(request["sql"])}
+        check = getattr(engine, "check_select", None)
+        try:
+            if check is None:
+                raise NotImplementedError
+            return {"sql": check(request["sql"])}
+        except NotImplementedError:
+            raise ValueError("This server answers named measures only: give measures, not sql.") from None
     spec = {"mode": "semantic", "metrics": list(request.get("measures") or [])}
     for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
         if request.get(name):
@@ -148,7 +155,7 @@ def _plain(value: Any) -> Any:
 def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
     """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
     if "sql" in spec:
-        names, found = engine.select(spec["sql"])
+        names, found = engine.select(spec["sql"], rights)
         rows = [dict(zip(names, (_plain(value) for value in row))) for row in found]
         columns = [{"name": name, "type": _column_type(next((row[name] for row in rows if row[name] is not None), None))} for name in names]
         meta: dict[str, Any] = {"certified": False}
@@ -194,7 +201,7 @@ def _problem_lines(problems: list[dict]) -> list[str]:
 def create_mcp_server(
     engine: Engine,
     *,
-    rights: Callable[[], Any] | None = None,
+    rights: Callable[[], Any],
     author: Callable[[], str | None] | None = _token_author,
     results: ResultStore | None = None,
     artifacts: ArtifactStore | Callable[..., Any] | None = None,
@@ -210,13 +217,14 @@ def create_mcp_server(
 ) -> FastMCP:
     """A FastMCP server with the tools of dashboards on `engine`, and the ui:// resource of their interface.
 
-    - `rights()`: the rights of whoever calls a tool (`{dimension: [allowed values]}`; None: every row), read at each
-      call: from the token of the session (`fastmcp.server.dependencies.get_access_token()`). None: every row.
+    - `rights()`: the rights of whoever calls a tool (`{dimension: [allowed values]}`), read at each call: from the
+      token of the session (`fastmcp.server.dependencies.get_access_token()`). Required: `rights=lambda: None` reads
+      every row.
     - `author()`: who saves an artifact; the email or subject of the OAuth token by default.
     - `results`: where the results of query_data are kept (a `ResultStore`); a `MemoryResultStore` by default.
-    - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function
-      `save(html, *, title, artifact_id, author)` that returns what was saved (its `id` and `version`) and raises
-      `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
+    - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function `save(artifact)` (as
+      `ArtifactStore.save`: an `Artifact`, whose `id` is None for a new one) that returns what was saved (its `id`
+      and `version`) and raises `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
       None: no save_artifact.
     - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
       by default; your server's (`static_dir()`) to load it from your origin.
@@ -237,7 +245,9 @@ def create_mcp_server(
         chosen.discard("save_artifact")
     elif "save_artifact" in chosen and artifact_url is None:
         raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
-    session_rights = rights or (lambda: None)
+    if not callable(rights):
+        raise TypeError("rights is a function: rights() gives the rights of whoever calls a tool (lambda: None: every row)")
+    session_rights = rights
     results = results if results is not None else MemoryResultStore()
     script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{_library_version()}/dist/bi-components-host.js"
     current = _library_version()   # the version of the library of this package: script, unless given another
@@ -391,7 +401,7 @@ def create_mcp_server(
             """The queries of a live dashboard, answered with the rights of the caller (description: above)."""
             caller = session_rights()
             try:
-                answers = engine.answer(queries, user=caller, limits=limits)["answers"]
+                answers = engine.answer(queries, rights=caller, limits=limits)["answers"]
             except ValueError as error:
                 return _refused(str(error))
             refused_count = sum(1 for answer in answers.values() if "error" in answer)
@@ -435,7 +445,7 @@ def create_mcp_server(
                 if not known:
                     return _refused(f"No artifact {str(artifact)[:40]} was saved on this server: leave artifact out to save a new one.")
             try:
-                saved = save(written, title=title, author=author() if author else None, artifact_id=artifact)
+                saved = save(Artifact(html=written, title=title, author=author() if author else None, id=artifact))
             except ValueError as error:
                 return _refused(f"The artifact was not saved: {str(error)[:1000]}")
             url = artifact_url(saved)

@@ -4,7 +4,7 @@
     from bi_components.metricflow import metricflow_engine
 
     engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))  # reads target/semantic_manifest.json
-    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.query(spec, {"country": ["France"]})   # {"rows": [...], "meta": {...}}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[metricflow]"` (MetricFlow 0.214, Apache-2.0). No dbt at run time: `dbt parse` writes
@@ -12,7 +12,7 @@ the semantic manifest once, this module reads it. The metrics of the manifest ar
 components, its categorical dimensions are their dimensions (`order__country` is `country` when no other
 dimension has that name), and `metric_time` is the time column.
 
-A query from a page is checked as the measures engine checks it (`validate_spec`, the names of the manifest,
+A query from a page is checked as the measures engine checks it (`sanitize_spec`, the names of the manifest,
 `restrict_filters`), then MetricFlow writes the SQL. Filter values become SQL literals, escaped here, in the
 `where` of MetricFlow: never SQL from the page. What MetricFlow cannot answer is refused with a `QueryError`.
 
@@ -36,7 +36,7 @@ from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
-from .spec import restrict_filters, validate_spec
+from .spec import restrict_filters, sanitize_spec
 
 try:
     from metricflow.data_table.mf_table import MetricFlowDataTable
@@ -51,7 +51,7 @@ try:
 except ImportError as error:  # pragma: no cover - said once, when the module is imported
     raise ImportError('bi_components.metricflow needs MetricFlow: pip install "bi-components[metricflow]"') from error
 
-__all__ = ["MetricFlowEngine", "metricflow_engine", "QUERY_KEYS"]
+__all__ = ["MetricFlowEngine", "metricflow_engine"]
 
 log = logging.getLogger("bi_components")
 
@@ -151,6 +151,7 @@ class MetricFlowEngine(Engine):
       its full name (`order__country`).
     - `named_queries`: `{name: semantic query}`, as for the measures engine.
     - `sql_client`: a MetricFlow `SqlClient`, for a warehouse that is not DuckDB. It runs the queries.
+    Extension points: those of `Engine`; `_resolve` and `_check` (a query against the manifest).
     """
 
     def __init__(
@@ -289,7 +290,7 @@ class MetricFlowEngine(Engine):
         }
 
     def prompt_text(self) -> str:
-        """The text a model reads, written as for a file of measures (`Model.prompt_text`)."""
+        """The text a model reads, written as for a file of measures (`Measures.prompt_text`)."""
 
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
             return {key: item[key] for key in keys if item.get(key) is not None}
@@ -303,7 +304,7 @@ class MetricFlowEngine(Engine):
 
     # ------------------------------------------------------------------------------------- checking
 
-    def resolve(self, payload: Any) -> Any:
+    def _resolve(self, payload: Any) -> Any:
         """A named query becomes the query stored on the server, with the filters, period and params sent
         next to its name (as `DuckDBEngine.resolve`)."""
         if isinstance(payload, str):
@@ -316,9 +317,9 @@ class MetricFlowEngine(Engine):
             return {"mode": "semantic", **context, **named}
         return payload
 
-    def check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
+    def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
         """The query, rebuilt and checked against the manifest. Raises `QueryError`."""
-        raw = self.resolve(payload)
+        raw = self._resolve(payload)
         if not isinstance(raw, dict) or raw.get("mode") != "semantic":
             fail("Only semantic queries are accepted")
         extra = set(raw) - QUERY_KEYS
@@ -331,7 +332,7 @@ class MetricFlowEngine(Engine):
             fail("params must be an object")
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
-        spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
+        spec = sanitize_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
                              sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
@@ -367,7 +368,7 @@ class MetricFlowEngine(Engine):
     # ------------------------------------------------------------------------------------- running
 
     @property
-    def layer(self) -> dict[str, Any]:
+    def _layer(self) -> dict[str, Any]:
         """MetricFlow as the layer of the engines reads it (`bi_components.engine_layer`)."""
         return {"name": "MetricFlow", "time_column": self.time_column, "measures": self.metrics, "dimensions": self.dimensions}
 
@@ -415,16 +416,17 @@ class MetricFlowEngine(Engine):
             rows.append(out)
         return rows
 
-    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What
         MetricFlow does not answer in one query (comparisons, weeks a year before, bins) is
         `bi_components.engine_layer`."""
+        payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
-        spec = self.check(payload, options)
-        spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
+        spec = self._check(payload, options)
+        spec = {**spec, "filters": restrict_filters(spec["filters"], rights)}
         self._where(spec["filters"], spec["params"])  # a value refused before any query
-        return _answer_query(spec, self.layer, self._rows)
+        return _answer_query(spec, self._layer, self._rows)

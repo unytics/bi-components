@@ -7,19 +7,20 @@
 Or in Python, an ASGI app (Starlette, which FastMCP brings):
 
     from bi_components.chat import create_chat_app
-    app = create_chat_app(engine, ask)          # uvicorn my_app:app
+    app = create_chat_app(engine, ask, rights=lambda: None)   # every row: give the rights of whoever asks; uvicorn my_app:app
 
 One page and three endpoints, all small: the page of the kit (`createChat` of bi-components-chat.js, chat.css), the
 library at the version of this package (`static_dir()`, under static/), and
 
-- POST api/ask {question, history} -> {parts, history, title}: `run_turn` of `bi_components.agent`, the model calling
-  the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the page
-  does), the events of `run_turn_stream` as Server-Sent Events, the last one `done` with the same JSON;
+- POST api/ask {question, history} -> {parts, history, title}: `Agent.turn` of `bi_components.agent`, the model
+  calling the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the
+  page does), the events of `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
 - GET api/artifacts/{id}: a saved dashboard, as JSON.
 
-What it leaves to you: who is looking (every query reads every row: give `rights`), where artifacts are kept (a
-folder; `artifacts=` an ArtifactStore of yours), the prompt (`system`), and a sign-in. The playground of the
+What it leaves to you: who is looking (`rights`, required: `lambda: None` reads every row), where artifacts are kept
+(a folder; `artifacts=` an ArtifactStore of yours), the prompt (`system`), and a sign-in. An example to copy, not a
+stable API. The playground of the
 documentation is this kit with all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
 """
 
@@ -42,15 +43,12 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
-from .agent import Turn, run_turn, run_turn_stream, sse
+from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .mcp import create_mcp_server
 from .store import FileSystemArtifactStore
 from .validate import static_dir
 
-__all__ = ["create_chat_app", "STREAM_HEADERS"]
-
-# What an answer of Server-Sent Events goes with: kept by no cache, buffered by no proxy (nginx reads X-Accel-Buffering)
-STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+__all__ = ["create_chat_app"]
 
 MAX_QUESTION = 2_000
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -79,22 +77,25 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
 """
 
 
-def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts: Any = None, rights: Callable[[], Any] | None = None,
+def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Callable[[], Any], artifacts: Any = None,
                     context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
                     **server_options: Any) -> Starlette:
-    """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, user)` and `capabilities()`).
+    """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`); None: api/ask answers 404;
     - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`); a temporary folder by default;
-    - `rights()`: the rights of whoever asks (`{dimension: [values]}`), for the tools and the queries; every row by default;
+    - `rights()`: the rights of whoever asks (`{dimension: [values]}`), for the tools and the queries. Required:
+      `rights=lambda: None` reads every row;
     - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
     - `name`: the name of the model the page shows; `title`: the title of the page;
     - `server_options` go to `create_mcp_server` (limits, tools...)."""
     if artifacts is None:
         artifacts = FileSystemArtifactStore(tempfile.mkdtemp(prefix="bi-components-chat-"))
-    rights = rights or (lambda: None)
+    if not callable(rights):
+        raise TypeError("rights is a function: rights() gives the rights of whoever asks (lambda: None: every row)")
     server = create_mcp_server(engine, rights=rights, artifacts=artifacts, artifact_url=lambda saved: f"api/artifacts/{saved.id}",
                                context=context, **server_options)
+    agent = Agent(model, server, system=system, max_steps=max_steps) if model is not None else None
     status = f"<i></i>{html.escape(name or getattr(model, '__name__', 'model'))}" if model else "<i></i>No model connected"
     page = _page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
 
@@ -116,19 +117,19 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
         if "text/event-stream" in request.headers.get("accept", ""):
             async def events():
                 try:
-                    async for event in run_turn_stream(model, messages, server, system=system, max_steps=max_steps):
+                    async for event in agent.stream(messages):
                         yield sse(event)
                 except Exception:  # noqa: BLE001 - the answer has started: the page is told in the stream
                     yield sse({"type": "error", "message": "The model could not answer. Try again in a moment."})
             return StreamingResponse(events(), media_type="text/event-stream", headers=STREAM_HEADERS)
-        turn = await run_turn(model, messages, server, system=system, max_steps=max_steps)
+        turn = await agent.turn(messages)
         return JSONResponse(turn.as_dict())
 
     async def queries_endpoint(request: Request) -> JSONResponse:
         body = await request.json()
         caller = rights()
         try:
-            answers = engine.answer(body.get("queries") if isinstance(body, dict) else None, user=caller)
+            answers = engine.answer(body.get("queries") if isinstance(body, dict) else None, rights=caller)
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
         return JSONResponse(answers)
@@ -198,9 +199,9 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
         return found() if callable(found) and not hasattr(found, "query") else found
     import duckdb  # the extra chat
 
-    from .measures import duckdb_engine, load_measures
+    from .measures import Measures, duckdb_engine
 
-    model = load_measures(measures).data if measures else None
+    model = Measures.load(measures).data if measures else None
     connection = duckdb.connect(":memory:")
     tables = []
     for item in data:
@@ -213,7 +214,7 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
         if len(tables) != 1:
             raise ValueError("Give --measures, or one --data file whose measures are guessed")
         model = _guess_measures(connection, tables[0])
-    return duckdb_engine(load_measures(model), connection)
+    return duckdb_engine(Measures.load(model), connection)
 
 
 USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]
@@ -244,7 +245,8 @@ def _main(argv: list[str]) -> int:
         return 1
     import uvicorn
 
-    app = create_chat_app(engine, model, context=options.context, title=options.title, name=options.model)
+    # The command serves one person, on their own machine: every row
+    app = create_chat_app(engine, model, rights=lambda: None, context=options.context, title=options.title, name=options.model)
     print(f"The chat: http://{options.host}:{options.port}/")
     uvicorn.run(app, host=options.host, port=options.port, log_level="warning")
     return 0

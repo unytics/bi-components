@@ -202,7 +202,7 @@ const { ok, files, report, results } = await renderOutputs(html, answers, { link
 from bi_components import Artifact
 
 result = Artifact(html=html).render(engine, today="2026-12-14", timezone="Europe/Paris",
-                                    user={"store": ["M001", "M002"]}, link="https://example.com/dashboards/sales")
+                                    rights={"store": ["M001", "M002"]}, link="https://example.com/dashboards/sales")
 smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
 requests.post(teams_workflow_url, json=result.teams.payload)
 ```
@@ -211,16 +211,16 @@ The steps one by one, for a host that runs the queries itself:
 
 ```python
 plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
-answers = plan.answer(engine, user=rights)        # or plan.answer(run), or plan.answer({key: result}, errors={key: message})
+answers = plan.answers(engine, rights=rights)        # or plan.answers(run), or plan.answers({key: result}, errors={key: message})
 result = plan.render(answers, link="https://example.com/dashboards/sales")
 ```
 
 | Method | |
 |---|---|
-| `artifact.plan(output=None, *, today, timezone)` | The `Plan`: `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
-| `plan.answer(source, *, user, errors, frozen_by, computed_at)` | The answers file. `source`: an `Engine` (each query answered by `engine.query(spec, user)`), a function `run(spec)`, or your own results by key; a query that raises is written in `errors`. |
-| `plan.render(answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file; `send(deliveries)` sends them ([channels](python.md#channels)). |
-| `Artifact(html=html).render(engine, output=None, *, user, ...)` | Plan, answer with the engine and render. Each query takes the path of a query of a page: `engine.query(spec, user)`, which checks it (`validate_spec`) and applies the rights of `user` (`restrict_filters`). `artifact.outputs` lists the outputs it declares. |
+| `artifact.plan(only=None, *, today, timezone)` | The `Plan` (the outputs named in `only`, or all): `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
+| `plan.answers(source, *, rights=None, errors, frozen_by, computed_at)` | The answers file. `source`: an `Engine` (each query answered by `engine.query(spec, rights)`), a function `run(spec)`, or your own results by key; a query that raises is written in `errors`. |
+| `plan.render(answers, only=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file; `send(deliveries)` sends them ([channels](python.md#channels)). |
+| `Artifact(html=html).render(engine, only=None, *, rights, ...)` | Plan, answer with the engine and render. `rights` is required (`rights=None`: every row). Each query takes the path of a query of a page: `engine.query(spec, rights)`, which checks it (`sanitize_spec`) and applies `rights` (`restrict_filters`). `artifact.outputs` lists the outputs it declares. |
 
 `EmailOutput`: `subject`, `html`, `text`, `images` (with their `content_id`), `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(to=, cc=)` (the JSON of Microsoft Graph `sendMail`). `CardOutput`: `card`, `payload` (what to post), `size`. `XlsxOutput`: `filename`, `data`, `sheets`. `PngOutput`: `images`.
 
@@ -234,4 +234,4 @@ A value of the data, a label or a title becomes inert text in every channel; eac
 - **Google Chat**: `<`, `>` and `&` escaped (its format is a few HTML tags); no `<users/...>` mention can be formed.
 - **Links**: `link` and `--link` must be https; `--link-host` limits them to your hosts.
 
-BI Components renders and never sends: the host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. The host delivers, with its own credentials (SMTP or Microsoft Graph, a Slack bot token, a Teams workflow, a Google Chat webhook). The queries of a render are those of the dashboard with its default filters, asked once, by the host, with the rights of whoever the output is for (`rights` in Python, `restrictFilters` in JavaScript).

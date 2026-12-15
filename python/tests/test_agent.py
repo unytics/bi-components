@@ -24,7 +24,7 @@ try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.agent import MAX_STEPS, Turn, _reply_of as reply_of, _system_prompt as system_prompt, run_turn, run_turn_stream, run_turn_sync, sse
+    from bi_components.agent import MAX_STEPS, STREAM_HEADERS, Agent, Turn, _reply_of as reply_of, _system_prompt as system_prompt, sse
     from bi_components.testing import recorded_model
     checked_history = Turn.validate_history
     from bi_components.mcp import MODEL_TOOLS, create_mcp_server
@@ -43,15 +43,15 @@ def engine():
 
 
 @unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
-class RunTurnTest(unittest.TestCase):
+class TurnTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.server = create_mcp_server(engine(), artifacts=FileSystemArtifactStore(folder.name),
+        self.server = create_mcp_server(engine(), rights=lambda: None, artifacts=FileSystemArtifactStore(folder.name),
                                         artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
 
     def turn(self, model, question="Revenue by country?", history=(), **options) -> Turn:
-        return run_turn_sync(model, [*history, {"role": "user", "content": question}], self.server, **options)
+        return Agent(model, self.server, **options).turn_sync([*history, {"role": "user", "content": question}])
 
     def test_parts_of_a_visual_and_an_artifact(self):
         seen = []
@@ -98,16 +98,18 @@ class RunTurnTest(unittest.TestCase):
     def test_an_async_model_and_a_system_of_ones_own(self):
         async def model(*, system, messages, tools):  # noqa: ARG001
             return f"{system}: {len(messages)}"
-        turn = asyncio.run(run_turn(model, [{"role": "user", "content": "Hi"}], self.server, system="Page.\n" + system_prompt(self.server)))
+        turn = asyncio.run(Agent(model, self.server, system="Page.\n" + system_prompt(self.server)).turn([{"role": "user", "content": "Hi"}]))
         self.assertEqual(turn.parts, [{"type": "text", "text": "Page.\nBe brief.: 1"}])
 
     def test_an_open_client(self):
         async def main():
             async with Client(self.server) as client:
-                return await run_turn(lambda **_: "Hello", [{"role": "user", "content": "Hi"}], client)
+                return await Agent(lambda **_: "Hello", client).turn([{"role": "user", "content": "Hi"}])
         self.assertEqual(asyncio.run(main()).parts, [{"type": "text", "text": "Hello"}])
         with self.assertRaises(TypeError):
-            run_turn_sync(lambda **_: "x", [], object())
+            Agent(lambda **_: "x", object())
+        with self.assertRaises(TypeError):
+            Agent("not a model", self.server)
 
     def test_the_steps_are_bounded(self):
         def forever(*, system, messages, tools):  # noqa: ARG001
@@ -145,13 +147,13 @@ def collected(stream) -> list[dict]:
 
 
 @unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
-class RunTurnStreamTest(unittest.TestCase):
-    """run_turn_stream: the thinking and the text as the model writes them, each call as it starts and ends, then the turn."""
+class StreamTest(unittest.TestCase):
+    """Agent.stream: the thinking and the text as the model writes them, each call as it starts and ends, then the turn."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.server = create_mcp_server(engine(), artifacts=FileSystemArtifactStore(folder.name), artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
+        self.server = create_mcp_server(engine(), rights=lambda: None, artifacts=FileSystemArtifactStore(folder.name), artifact_url=lambda saved: f"/artifacts/{saved.id}", instructions="Be brief.")
         self.question = [{"role": "user", "content": "Revenue by country?"}]
 
     def streaming(self, steps, *, asynchronous=False):
@@ -181,7 +183,7 @@ class RunTurnStreamTest(unittest.TestCase):
     def test_the_events_as_they_happen_and_the_turn_their_fold(self):
         for asynchronous in (False, True):
             with self.subTest(asynchronous=asynchronous):
-                events = collected(run_turn_stream(self.streaming(self.STEPS, asynchronous=asynchronous), self.question, self.server))
+                events = collected(Agent(self.streaming(self.STEPS, asynchronous=asynchronous), self.server).stream(self.question))
                 kinds = [event["type"] for event in events]
                 self.assertEqual(kinds, ["thinking", "thinking", "text", "text", "tool_call", "part", "thinking", "text", "text", "done"])
                 self.assertEqual(events[4], {"type": "tool_call", "id": "c1", "name": "query_data", "input": '{"measures": ["revenue"], "by": ["country"]}'})
@@ -196,9 +198,9 @@ class RunTurnStreamTest(unittest.TestCase):
                                  [("assistant", "Let me look."), ("assistant", " France leads. ")])
                 self.assertEqual(done["title"], "Revenue by country?")
 
-    def test_run_turn_is_the_last_event(self):
-        turn = run_turn_sync(self.streaming(self.STEPS), self.question, self.server)
-        events = collected(run_turn_stream(self.streaming(self.STEPS), self.question, self.server))
+    def test_the_turn_is_the_last_event(self):
+        turn = Agent(self.streaming(self.STEPS), self.server).turn_sync(self.question)
+        events = collected(Agent(self.streaming(self.STEPS), self.server).stream(self.question))
         self.assertEqual(turn.as_dict(), {key: value for key, value in events[-1].items() if key != "type"})
 
     def test_a_model_without_stream_gives_its_text_at_once(self):
@@ -206,7 +208,7 @@ class RunTurnStreamTest(unittest.TestCase):
             {"text": "Reading.", "calls": [{"name": "show_dashboard", "arguments": {"title": "By country", "html": "<bar-chart></bar-chart>"}}]},
             {"text": "Done."},
         ])
-        events = collected(run_turn_stream(model, self.question, self.server))
+        events = collected(Agent(model, self.server).stream(self.question))
         self.assertEqual([event["type"] for event in events], ["text", "tool_call", "part", "text", "done"])
         self.assertEqual(events[0]["text"], "Reading.")
         self.assertEqual(events[1]["input"], '{"title": "By country"}')   # never the HTML
@@ -220,7 +222,7 @@ class RunTurnStreamTest(unittest.TestCase):
             {"calls": [{"name": "show_dashboard", "arguments": {"title": "By country", "html": FROZEN}}]},
             {"text": "Here."},
         ])
-        events = collected(run_turn_stream(model, self.question, self.server))
+        events = collected(Agent(model, self.server).stream(self.question))
         self.assertEqual([(event["type"], event.get("part", {}).get("type")) for event in events],
                          [("tool_call", None), ("part", "tool"), ("tool_call", None), ("part", "tool"), ("part", "visual"), ("text", None), ("done", None)])
 
@@ -229,9 +231,9 @@ class RunTurnStreamTest(unittest.TestCase):
             raise LookupError("off")
         model.stream = lambda **_: iter([{"text": "Half"}, 3])
         with self.assertRaises(TypeError):
-            collected(run_turn_stream(model, self.question, self.server))
+            collected(Agent(model, self.server).stream(self.question))
         with self.assertRaises(LookupError):
-            run_turn_sync(lambda **_: (_ for _ in ()).throw(LookupError("off")), self.question, self.server)
+            Agent(lambda **_: (_ for _ in ()).throw(LookupError("off")), self.server).turn_sync(self.question)
 
     def test_closing_the_stream_stops_the_turn(self):
         asked = []
@@ -241,7 +243,7 @@ class RunTurnStreamTest(unittest.TestCase):
             return {"text": "", "tool_calls": [{"name": "query_data", "arguments": {"measures": ["revenue"]}}]}
 
         async def first_events():
-            stream = run_turn_stream(model, self.question, self.server)
+            stream = Agent(model, self.server).stream(self.question)
             seen = [await stream.__anext__(), await stream.__anext__()]
             await stream.aclose()
             return seen
@@ -250,6 +252,7 @@ class RunTurnStreamTest(unittest.TestCase):
 
     def test_sse(self):
         self.assertEqual(sse({"type": "text", "text": "Été\n"}), 'data: {"type":"text","text":"Été\\n"}\n\n')
+        self.assertEqual(STREAM_HEADERS, {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 if __name__ == "__main__":

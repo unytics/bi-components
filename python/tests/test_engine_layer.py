@@ -79,7 +79,7 @@ class EngineLayerTest(unittest.TestCase):
             asked.append(query["role"])
             return copy.deepcopy(rows[len(asked) - 1])
 
-        self.close(EngineLayer(**engine_of(case)).answer(case["spec"], run), case["answer"])
+        self.close(EngineLayer(**engine_of(case)).query(case["spec"], run), case["answer"])
         self.assertEqual(asked, ["first_day", "last_day", "rows", "compared"])
 
     def test_dates_and_datetimes_of_a_warehouse_are_days(self):

@@ -1,4 +1,4 @@
-"""bi_components.mcp_app (the page of the MCP App, the reference of the model) and bi_components.state (the entries
+"""bi_components._mcp_app (the page of the MCP App, the reference of the model) and bi_components._state (the entries
 of state show_dashboard writes). The server itself, with FastMCP: docs/examples/server/tests/test_mcp.py."""
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
-from bi_components.state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
+from bi_components._mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
+from bi_components._state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
 CAPABILITIES = {

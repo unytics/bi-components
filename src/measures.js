@@ -70,7 +70,7 @@ function line(name, head, item) {
 }
 
 // The text a model reads: one line per measure, dimension, attribute and param, the time column.
-// The same as `Model.prompt_text()` in Python.
+// The same as `Measures.prompt_text()` in Python.
 export function measuresText(model) {
   checkShape(model);
   const sections = [];
@@ -98,7 +98,7 @@ const pick = (item, keys) => Object.fromEntries(keys.filter((key) => item[key] !
 // What an engine on this file answers to { "mode": "capabilities" } (schema/answer.schema.json): semantic queries,
 // and named ones when it has some (`named`); the three comparisons when the file has a time column; the names of
 // the file with their labels, formats, descriptions and synonyms, never their SQL; its params, without their where.
-// The same as `Model.capabilities()` in Python.
+// The same as `Measures.capabilities()` in Python.
 export function measuresCapabilities(model, { named = false } = {}) {
   checkShape(model);
   return {

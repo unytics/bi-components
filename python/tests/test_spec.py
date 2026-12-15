@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bi_components import QueryError  # noqa: E402
-from bi_components.spec import restrict_filters, validate_spec  # noqa: E402
+from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 from bi_components._js import number_text, parse_int, same, text, truthy  # noqa: E402
 
@@ -28,52 +28,52 @@ class ValidateSpecTest(unittest.TestCase):
             return {"scope": params["scope"]}
 
         raw = {"mode": "semantic", "metrics": ["revenue"], "params": {"scope": "like_for_like", "debug": True}}
-        self.assertNotIn("params", validate_spec(raw))
-        self.assertEqual(validate_spec(raw, sanitize_params=sanitize_params)["params"], {"scope": "like_for_like"})
-        self.assertEqual(validate_spec({**TABLE, "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
-        self.assertEqual(validate_spec({"mode": "named", "name": "top", "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
+        self.assertNotIn("params", sanitize_spec(raw))
+        self.assertEqual(sanitize_spec(raw, sanitize_params=sanitize_params)["params"], {"scope": "like_for_like"})
+        self.assertEqual(sanitize_spec({**TABLE, "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
+        self.assertEqual(sanitize_spec({"mode": "named", "name": "top", "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
         with self.assertRaisesRegex(QueryError, "Invalid scope"):
-            validate_spec({**raw, "params": {"scope": "everything"}}, sanitize_params=sanitize_params)
+            sanitize_spec({**raw, "params": {"scope": "everything"}}, sanitize_params=sanitize_params)
         with self.assertRaisesRegex(QueryError, "params must be an object"):
-            validate_spec({**raw, "params": ["scope"]}, sanitize_params=sanitize_params)
-        self.assertNotIn("params", validate_spec({**raw, "params": {"scope": "all"}}, sanitize_params=lambda params: {}))
-        self.assertNotIn("params", validate_spec({"mode": "semantic", "metrics": ["revenue"]}, sanitize_params=sanitize_params))
+            sanitize_spec({**raw, "params": ["scope"]}, sanitize_params=sanitize_params)
+        self.assertNotIn("params", sanitize_spec({**raw, "params": {"scope": "all"}}, sanitize_params=lambda params: {}))
+        self.assertNotIn("params", sanitize_spec({"mode": "semantic", "metrics": ["revenue"]}, sanitize_params=sanitize_params))
 
     def test_a_named_query_keeps_the_selection_sent_with_it_once_checked(self):
         # <source-api> and the Streamlit component send the selection of the page with the name
         sent = {"mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "sql": "select 1"}
-        self.assertEqual(validate_spec(sent), {"mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
-        self.assertEqual(validate_spec("top"), {"mode": "named", "name": "top", "filters": None, "date_range": None})
+        self.assertEqual(sanitize_spec(sent), {"mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
+        self.assertEqual(sanitize_spec("top"), {"mode": "named", "name": "top", "filters": None, "date_range": None})
         with self.assertRaisesRegex(QueryError, "Filter values must be primitives"):
-            validate_spec({**sent, "filters": {"channel": {"$ne": None}}})
+            sanitize_spec({**sent, "filters": {"channel": {"$ne": None}}})
         with self.assertRaisesRegex(QueryError, "date_range must be"):
-            validate_spec({**sent, "date_range": ["2026-01-01", "tomorrow"]})
+            sanitize_spec({**sent, "date_range": ["2026-01-01", "tomorrow"]})
 
     def test_with_a_state_a_named_query_gets_that_selection_as_in_javascript(self):
         held = {"filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]}
-        spec = validate_spec({"mode": "named", "name": "top", "filters": {"channel": "Store"}}, state=held)
+        spec = sanitize_spec({"mode": "named", "name": "top", "filters": {"channel": "Store"}}, state=held)
         self.assertEqual(spec, {"mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
         spec["filters"]["channel"] = "changed"  # a copy: the state of the application does not change
         self.assertEqual(held["filters"], {"channel": "Web"})
-        self.assertEqual(validate_spec("top", state={"filters": {}, "dateRange": ["2026-01-01", "2026-01-31"]})["date_range"], ["2026-01-01", "2026-01-31"])
+        self.assertEqual(sanitize_spec("top", state={"filters": {}, "dateRange": ["2026-01-01", "2026-01-31"]})["date_range"], ["2026-01-01", "2026-01-31"])
 
     def test_a_refusal_is_a_value_error(self):
         with self.assertRaises(ValueError):
-            validate_spec({"mode": "sql", "sql": "select 1"})
-        self.assertEqual(validate_spec({"mode": "semantic", "metrics": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
+            sanitize_spec({"mode": "sql", "sql": "select 1"})
+        self.assertEqual(sanitize_spec({"mode": "semantic", "metrics": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
 
 
     def test_date_column_is_kept_and_checked_against_the_columns(self):
         # date-column on a component in a sandbox: dropped, the period would apply to another column, silently
         tables = {"orders": ["ordered_at", "shipped_at", "revenue"]}
         raw = {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
-        spec = validate_spec(raw)
+        spec = sanitize_spec(raw)
         self.assertEqual(spec["date_column"], "shipped_at")
         sql = compile_sql(spec, tables=tables, date_columns={"orders": "ordered_at"})
         self.assertIn("cast(shipped_at as date) between date '2026-01-01' and date '2026-01-31'", sql)
         self.assertIn("date_trunc('month', shipped_at)", sql)
         self.assertNotIn("ordered_at", sql)
-        unknown = validate_spec({**raw, "date_column": "salary", "date_granularity": None})
+        unknown = sanitize_spec({**raw, "date_column": "salary", "date_granularity": None})
         with self.assertRaisesRegex(QueryError, "salary"):
             compile_sql(unknown, tables=tables)
 

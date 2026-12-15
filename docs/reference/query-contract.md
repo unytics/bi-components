@@ -75,16 +75,16 @@ The tags never say how a figure is computed. Your rules stay where they are, and
 A small engine that routes by measure:
 
 ``` python
-ENGINES = {"revenue": snowflake_engine, "orders": snowflake_engine, "footfall": duckdb_engine}
+ENGINES = {"revenue": warehouse, "orders": warehouse, "footfall": stores_db}   # two engines of yours
 
-def answer(query, user):
-    engines = {ENGINES[name] for name in query["metrics"]} or {snowflake_engine}
+def answer(query, rights):
+    engines = {ENGINES[name] for name in query["metrics"]} or {warehouse}
     if len(engines) > 1:
         raise QueryError("These measures come from two sources: ask for them in two components")
-    return engines.pop().query(query, rights_of(user))
+    return engines.pop().query(query, rights)
 ```
 
-Each engine can be one of the Python package (`duckdb_engine(measures, connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `combine_engines` does the routing for several files of measures.
+Each engine can be one of the Python package (`duckdb_engine(measures, connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `DuckDBEngine.combine` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -233,7 +233,7 @@ So a card sends up to three queries: its value, the comparison and the sparkline
 { "rows": [{ "basket_amount": 0, "orders": 412 }, { "basket_amount": 50, "orders": 980 }], "meta": { "bins": { "basket_amount": 50 } } }
 ```
 
-`bins` names one dimension of the query and a number above 0; refuse anything else. A server that ignores the field answers one row per value: without `meta.bins`, the chart says the server does not compute bins instead of drawing them. If your engine cannot cut a dimension into bins, refuse the query with a message. With `table`, `compileSQL` and `compile_sql` write the expression, and `sanitizeSpec` and `validate_spec` check the field. A tiny width makes many groups: keep a cap on `limit`.
+`bins` names one dimension of the query and a number above 0; refuse anything else. A server that ignores the field answers one row per value: without `meta.bins`, the chart says the server does not compute bins instead of drawing them. If your engine cannot cut a dimension into bins, refuse the query with a message. With `table`, `compileSQL` and `compile_sql` write the expression, and `sanitizeSpec` and `sanitize_spec` check the field. A tiny width makes many groups: keep a cap on `limit`.
 
 With `table` and `bins="20"` instead of a width, the chart first sends `metrics: ["min(amount) as min", "max(amount) as max"]` with no dimension and the filters of the chart, then picks a round width.
 
@@ -297,7 +297,7 @@ A switch for the whole page is an *option*: `<option-filter option="exclude_disc
     @app.post("/api/queries")
     def queries(body: dict):
         options = body.get("options") or {}
-        return engine.answer(body, user=rights, options=options)   # each query: engine.query(spec, rights, options=options)
+        return engine.answer(body, rights=rights, options=options)   # each query: engine.query(spec, rights, options=options)
     ```
 
 ## A complete server
@@ -438,13 +438,13 @@ def named(spec: dict, countries: list[str]) -> dict:
 === "Python"
 
     ``` python
-    from bi_components.spec import restrict_filters, validate_spec
+    from bi_components.spec import restrict_filters, sanitize_spec
     from bi_components.sql import compile_sql
 
     TABLES = {"orders": ["date", "country", "channel", "category", "quantity", "revenue"]}
 
     def expressions(spec: dict, countries: list[str]) -> dict:
-        spec = validate_spec(spec, max_limit=1000)                                    # a clean copy, or a QueryError
+        spec = sanitize_spec(spec, max_limit=1000)                                    # a clean copy, or a QueryError
         spec["filters"] = restrict_filters(spec["filters"], {"country": countries})   # the viewer's rights
         sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"})       # raises for anything else
         cursor = db.cursor().execute(sql)
@@ -471,9 +471,9 @@ def named(spec: dict, countries: list[str]) -> dict:
 
 It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
 
-The loop of that endpoint is in the package too: `engine.answer(body, user=rights)` of an `Engine` calls its `query` for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
+The loop of that endpoint is in the package too: `engine.answer(body, rights=rights)` of an `Engine` calls its `query` for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
 
-A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`ViewRegistry`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `engine.answer(body, user=rights)`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `ViewRegistry.engine` of `bi_components.views`, which checks its SQL (`ViewRegistry`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `engine.answer(body, rights=rights)`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
 
 ## How queries travel
 
@@ -493,7 +493,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `validate_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 
@@ -528,7 +528,7 @@ They are published with the packages too: `bi-components/schema/query-spec.schem
     validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
     ```
 
-The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `validate_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays on this page: which names exist, what a comparison means, the rights of the viewer.
+The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `sanitize_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays on this page: which names exist, what a comparison means, the rights of the viewer.
 
 **Versions.** Both files follow contract `"1"`: `#/$defs/contract` holds it, and an engine says the one it follows in its capabilities. A new optional field keeps the version. A field removed or changed in a way an engine or a page would notice gives a new version, said in the changelog.
 
@@ -582,15 +582,15 @@ Everything but `contract` and `modes` can be left out, and what is left out is n
 
 ### Answering it
 
-The engines of the library answer it: `duckdb_engine(measures, connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+The engines of the library answer it: `duckdb_engine(measures, connection)` and `DuckDBEngine.combine` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
 
 For an engine of your own, its `capabilities()` method returns what it accepts. `engine.answer` answers `{"mode": "capabilities"}` with it and sends the other queries to `query`:
 
 ``` python
 from bi_components import Engine
-from bi_components.contract import capabilities
+from bi_components.contract import build_capabilities
 
-CAPABILITIES = capabilities(
+CAPABILITIES = build_capabilities(
     modes=["semantic"],
     comparisons=["yoy", {"name": "comparable_445", "label": "Comparable period (4-4-5 calendar)"}],
     dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [{"name": "store"}]},
@@ -601,15 +601,15 @@ class Stores(Engine):
     def capabilities(self):
         return CAPABILITIES
 
-    def query(self, spec, user=None, *, options=None):
+    def query(self, spec, rights=None, *, options=None):
         ...
 
 @app.post("/api/queries")
 def queries(body: dict):
-    return Stores().answer(body, user=rights)
+    return Stores().answer(body, rights=rights)
 ```
 
-`capabilities(...)` checks the shape and adds `contract`. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
+`build_capabilities(...)` checks the shape and adds `contract`. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
 
 ### Reading it
 

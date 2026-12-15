@@ -17,14 +17,14 @@ from urllib.parse import urlsplit
 
 from ._attributes import COMPARISONS, split_list
 from .comparisons import COMPARISON_METHODS
-from .conversation import _components_reference
+from .prompt import _components_reference
 from .measures import _measures_text
 from .sql import _split_alias
-from .state import _is_state_result
+from ._state import _is_state_result
 from .validate import _load_manifest, _scan_html
 from .views import extract_views
 
-__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE"]
+__all__: list[str] = []
 
 RESOURCE_URI = "ui://bi-components/dashboard.html"
 # Where the published versions of the library are: a result of show_dashboard is shown with the version that checked

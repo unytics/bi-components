@@ -7,7 +7,7 @@
         environment_id=os.environ["DBT_SL_ENVIRONMENT_ID"], token=os.environ["DBT_SL_TOKEN"],
         metrics=["revenue", "orders", "avg_order_value"],     # the metrics a page may ask (each one is billed)
     )
-    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.query(spec, {"country": ["France"]})   # {"rows": [...], "meta": {...}}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[dbt]"`: the Python client of dbt Labs (`dbt-sl-sdk`), on the GraphQL API of the dbt
@@ -17,7 +17,7 @@ time column, and its saved queries are named queries.
 
 The token stays on your server. The dbt Semantic Layer has no rights per viewer: the warehouse credential of the
 token is its only access control, and its filters are SQL written by the caller. So this engine is the security
-boundary: a query from a page is checked as the measures engine checks it (`validate_spec`, the names of the
+boundary: a query from a page is checked as the measures engine checks it (`sanitize_spec`, the names of the
 metadata, `restrict_filters`), only the metrics of `metrics=` may be asked, and each filter is written here from
 the structured filters of the query, values as escaped literals: never SQL from the page.
 
@@ -44,7 +44,7 @@ from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
-from .spec import restrict_filters, validate_spec
+from .spec import restrict_filters, sanitize_spec
 
 try:
     from dbtsl.api.shared.query_params import GroupByParam, GroupByType, OrderByGroupBy, OrderByMetric
@@ -55,7 +55,7 @@ try:
 except ImportError as error:  # pragma: no cover - said once, when the module is imported
     raise ImportError('bi_components.dbt_semantic_layer needs the client of dbt Labs: pip install "bi-components[dbt]"') from error
 
-__all__ = ["DbtSemanticLayerEngine", "dbt_semantic_layer_engine", "QUERY_KEYS", "HOSTS"]
+__all__ = ["DbtSemanticLayerEngine", "dbt_semantic_layer_engine"]
 
 log = logging.getLogger("bi_components")
 
@@ -151,6 +151,7 @@ class DbtSemanticLayerEngine(Engine):
     - `row_limit`: the most rows asked for one query (50,000). A query that reaches it is refused rather than cut.
     - `timeout`: seconds a query may run before it is refused (60).
     - `transport`: a transport of gql, to call the API another way (or a recording, in tests).
+    Extension points: those of `Engine`; `_resolve` and `_check` (a query against the layer).
     """
 
     def __init__(
@@ -193,7 +194,7 @@ class DbtSemanticLayerEngine(Engine):
 
     # ------------------------------------------------------------------------------------- calling dbt
 
-    def client(self) -> _GraphQLClient:
+    def _client(self) -> _GraphQLClient:
         """A client of the GraphQL API of dbt (dbt-sl-sdk). One per call: a client holds one session at a time."""
         return _GraphQLClient(server_host=self.host, environment_id=self.environment_id, auth_token=self.__token,
                               timeout=self.timeout, lazy=False, transport=self.transport)
@@ -228,7 +229,7 @@ class DbtSemanticLayerEngine(Engine):
         with self._lock:
             if self._loaded:
                 return
-            client = self.client()
+            client = self._client()
             with client.session():
                 found = self._call("the metrics", client.metrics)
                 saved = self._call("the saved queries", client.saved_queries) if self._use_saved_queries else []
@@ -364,7 +365,7 @@ class DbtSemanticLayerEngine(Engine):
         return self._named_queries
 
     @property
-    def grains(self) -> list[str]:
+    def _grains(self) -> list[str]:
         """The time grains every metric of the engine can be asked by."""
         self._load()
         grains = [grain for grain in GRAINS if all(grain in item["grains"] for item in self.metrics.values() if item["grains"])]
@@ -399,16 +400,16 @@ class DbtSemanticLayerEngine(Engine):
             "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_METHODS.items()],
             "dictionary": {"measures": described["measures"], "dimensions": described["dimensions"]},
             "params": described["params"],
-            "granularities": self.grains,
+            "granularities": self._grains,
         }
 
     def prompt_text(self) -> str:
-        """The text a model reads, written as for a file of measures (`Model.prompt_text`)."""
+        """The text a model reads, written as for a file of measures (`Measures.prompt_text`)."""
         return _measures_text({**self._described(), "time_column": self.time_column})
 
     # ------------------------------------------------------------------------------------- checking
 
-    def resolve(self, payload: Any) -> Any:
+    def _resolve(self, payload: Any) -> Any:
         """A named query becomes the query stored on the server, with the filters, period and params sent
         next to its name (as `DuckDBEngine.resolve`)."""
         if isinstance(payload, str):
@@ -422,10 +423,10 @@ class DbtSemanticLayerEngine(Engine):
             return {"mode": "semantic", **context, **named}
         return payload
 
-    def check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
+    def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
         """The query, rebuilt and checked against the metadata and `metrics=`. Raises `QueryError`."""
         self._load()
-        raw = self.resolve(payload)
+        raw = self._resolve(payload)
         if not isinstance(raw, dict) or raw.get("mode") != "semantic":
             fail("Only semantic queries are accepted")
         extra = set(raw) - QUERY_KEYS
@@ -438,7 +439,7 @@ class DbtSemanticLayerEngine(Engine):
             fail("params must be an object")
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
-        spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
+        spec = sanitize_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
                              sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
@@ -470,7 +471,7 @@ class DbtSemanticLayerEngine(Engine):
             "params": spec.get("params", {}),
         }
 
-    def where(self, filters: dict[str, Any], params: dict[str, Any]) -> list[str]:
+    def _where(self, filters: dict[str, Any], params: dict[str, Any]) -> list[str]:
         """The filters and params of a query (the rights of the viewer applied) as filters of dbt: names from the
         metadata, values as literals (`bi_components._metricflow_where`). Never a text of the page as SQL."""
         self._load()
@@ -480,17 +481,17 @@ class DbtSemanticLayerEngine(Engine):
     # ------------------------------------------------------------------------------------- running
 
     @property
-    def layer(self) -> dict[str, Any]:
+    def _layer(self) -> dict[str, Any]:
         """The dbt Semantic Layer as the layer of the engines reads it (`bi_components.engine_layer`)."""
         self._load()
         return {"name": "The dbt Semantic Layer", "time_column": self.time_column, "measures": self.metrics,
                 "dimensions": self.dimensions, "row_limit": self.row_limit, "ratio_hint": " (parts in metrics=)"}
 
-    def query_parameters(self, simple: dict, trusted_where: list[str] | None = None) -> dict[str, Any]:
+    def _query_parameters(self, simple: dict, trusted_where: list[str] | None = None) -> dict[str, Any]:
         """A simple query of the layer as the parameters of `createQuery` (those of dbt-sl-sdk): metrics,
         `group_by`, `where`, `order_by`, `limit`. Its period is a filter on the day of `metric_time`."""
         grain = simple["date_granularity"]
-        where = self.where(simple["filters"], simple["params"]) + list(trusted_where or [])
+        where = self._where(simple["filters"], simple["params"]) + list(trusted_where or [])
         if simple["date_range"]:
             where += [f"{{{{ TimeDimension('{METRIC_TIME}', 'day') }}}} {operator} '{datetime.date.fromisoformat(str(day)).isoformat()}'"
                       for day, operator in zip(simple["date_range"], (">=", "<="))]
@@ -519,7 +520,7 @@ class DbtSemanticLayerEngine(Engine):
     def _fetch(self, parameters: dict) -> list[dict]:
         """`createQuery`, then `query` until it is done, then its pages: the rows as dicts, by the names of the
         columns of dbt."""
-        client = self.client()
+        client = self._client()
         with client.session():
             query_id = self._call("a query", lambda: client.create_query(**parameters))
             deadline = time.monotonic() + self.timeout
@@ -548,7 +549,7 @@ class DbtSemanticLayerEngine(Engine):
     def _rows(self, simple: dict, trusted_where: list[str] | None = None) -> list[dict]:
         """The rows of a simple query, by the names of the components. The names of the columns are compared in
         lower case: Snowflake writes them in upper case."""
-        found = self._fetch(self.query_parameters(simple, trusted_where))
+        found = self._fetch(self._query_parameters(simple, trusted_where))
         grain = simple["date_granularity"]
         time_key = f"{METRIC_TIME}__{grain}" if grain else None
         rows = []
@@ -560,21 +561,22 @@ class DbtSemanticLayerEngine(Engine):
             rows.append(out)
         return rows
 
-    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
-        - `user`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`) and
+        - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`) and
           sent as filters of dbt with every query. An empty list means no access.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What dbt
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
+        payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         self._load()
         name = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         trusted_where = self._saved_where.get(name) if isinstance(name, str) else None
-        spec = self.check(payload, options)
-        spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
-        self.where(spec["filters"], spec["params"])  # a value refused before any query
-        return _answer_query(spec, self.layer, lambda simple: self._rows(simple, trusted_where))
+        spec = self._check(payload, options)
+        spec = {**spec, "filters": restrict_filters(spec["filters"], rights)}
+        self._where(spec["filters"], spec["params"])  # a value refused before any query
+        return _answer_query(spec, self._layer, lambda simple: self._rows(simple, trusted_where))

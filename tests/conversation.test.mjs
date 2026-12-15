@@ -1,5 +1,5 @@
 // The conversation loop (src/conversation.js), with a fake model: no key, no network.
-// The cases of tests/fixtures/conversation.json also run in Python (python/tests/test_conversation.py).
+// The cases of tests/fixtures/conversation.json also run in Python (python/tests/test_prompt.py).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

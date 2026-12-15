@@ -95,7 +95,7 @@ Names are letters, digits and `_`. Measures, dimensions, params and the time col
 
 **The file is trusted.** Its SQL goes into the queries as written: keep it with your code, not where a page or a viewer can change it. What comes from a page never becomes SQL: names are looked up in the file, values are query parameters.
 
-`load_measures` refuses a file with every problem at once: unknown keys, a name used twice, a reference to no measure, a cycle, a `filter` on a formula, a param of an unknown type, a format it does not know.
+`Measures.load` refuses a file with every problem at once: unknown keys, a name used twice, a reference to no measure, a cycle, a `filter` on a formula, a param of an unknown type, a format it does not know.
 
 ```
 measures.yaml is refused:
@@ -144,20 +144,20 @@ engine = duckdb_engine("measures.yaml", duckdb.connect("shop.duckdb"))  # any Du
 @app.post("/api/queries")
 def queries(body: dict):
     rights = {"country": ["France", "Spain"]}  # what the signed-in viewer may see
-    return engine.answer(body, user=rights, options=body.get("options"))
+    return engine.answer(body, rights=rights, options=body.get("options"))
 ```
 
-`engine.query(spec, user=None, *, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `validate_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer (`user`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
+`engine.query(spec, rights=None, *, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `duckdb_engine(model, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `duckdb_engine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
-A server may load several files, one per table. `combine_engines(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
+A server may load several files, one per table. `DuckDBEngine.combine(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
 
-For another database than DuckDB, write your engine (a subclass of `Engine`) with the model, `load_measures("measures.yaml")`: `model.measures`, `model.dimensions`, `model.params`, and `model.expand(name)` for the SQL of a measure with its formula and filter written in place.
+For another database than DuckDB, write your engine (a subclass of `Engine`) with the file read, `measures = Measures.load("measures.yaml")`: `measures.measures`, `measures.dimensions`, `measures.params`, and `measures.expand(name)` for the SQL of a measure with its formula and filter written in place.
 
 ### The validator
 
-`model.dictionary` is `{ metrics, dimensions, attributes, synonyms }`, what `validateDashboard` takes. A name of the file under another word gets its name suggested:
+`measures.dictionary` is `{ metrics, dimensions, attributes, synonyms }`, what `validateDashboard` takes. A name of the file under another word gets its name suggested:
 
 ```
 "turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, web_revenue, orders, avg_order_value.
@@ -310,16 +310,16 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 
 ``` python
 from bi_components import Artifact, duckdb_engine
-from bi_components.views import ViewRegistry, extract_views, views_engine
+from bi_components.views import ViewRegistry, extract_views
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
 registry = ViewRegistry.for_duckdb(connection, tables, secret=os.environ["BIC_VIEWS_SECRET"])
-engine = views_engine(duckdb_engine("measures.yaml", connection), connection, registry)
+engine = registry.engine(duckdb_engine("measures.yaml", connection), connection)
 
 checked = Artifact(html=html).validate(engine, setup="sandbox")   # with its views; its problems go back to the model
 _, views = extract_views(html)
 token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
-engine.query(query, rights, views=token)
+engine.query(query, rights, options={"views": token})
 ```
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.

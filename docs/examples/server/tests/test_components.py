@@ -30,8 +30,8 @@ class FakeEngine(Engine):
     def capabilities(self):
         return {"modes": ["semantic"], "measures": [{"name": "visits"}], "dimensions": [{"name": "page"}]}
 
-    def query(self, spec, user=None, *, options=None):
-        self.asked.append((spec, user))
+    def query(self, spec, rights=None, *, options=None):
+        self.asked.append((spec, rights))
         if spec.get("metrics") != ["visits"]:
             raise ValueError("Unknown measure: only visits")
         return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}

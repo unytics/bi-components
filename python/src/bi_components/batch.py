@@ -181,7 +181,8 @@ class Limits:
     - `max_rows`: the rows of one result (of `Engine.answer`, and of `query_data` of `bi_components.mcp`);
     - `max_bytes`: the size of one answer, as JSON;
     - `max_batch_bytes`: the size of the answers of one batch, as JSON;
-    - `max_queries`: the queries of one batch; a bigger batch is refused as a whole."""
+    - `max_queries`: the queries of one batch; a bigger batch is refused as a whole.
+    Extension points: none (a value)."""
 
     max_rows: int | None = 2000
     max_bytes: int | None = 256 * 1024

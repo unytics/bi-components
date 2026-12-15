@@ -56,7 +56,7 @@ The client's sandbox runs what the model writes; a visual of the thread holds it
 
 ## Outputs: what a delivery sends
 
-An email, a card or a file shows what its queries returned, to everyone who receives it. Run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, user=...)` applies them as for a viewer), keep its secrets (SMTP, the Slack token, the Teams and Google Chat URLs) on your server, and send aggregates: a detail table goes to whoever may read each row. The render escapes every text of the data for its channel, keeps only `https` links, and writes values, never formulas, in Excel. [Security controls](../reference/security-controls.md#outputs) has the detail.
+An email, a card or a file shows what its queries returned, to everyone who receives it. Run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, rights=...)` applies them as for a viewer), keep its secrets (SMTP, the Slack token, the Teams and Google Chat URLs) on your server, and send aggregates: a detail table goes to whoever may read each row. The render escapes every text of the data for its channel, keeps only `https` links, and writes values, never formulas, in Excel. [Security controls](../reference/security-controls.md#outputs) has the detail.
 
 ## What your application must do
 

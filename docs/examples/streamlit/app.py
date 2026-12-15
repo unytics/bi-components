@@ -16,9 +16,9 @@ Streamlit page (trusted)                                  Sandboxed iframes (unt
      | parts: texts, tool calls, visuals, artifacts    |
      v                                                 |
   bi_components.streamlit.visual(html) ------------------> a frozen visual: asks nothing
-  bi_components.streamlit.dashboard(html, resolve) ------> a live dashboard: its queries
+  bi_components.streamlit.dashboard(html, engine, rights) -> a live dashboard: its queries
      ^                                                          |
-     +-- resolve_query: the engine, with the rights of the viewer
+     +-- the engine, with the rights of the viewer (resolve_query adds the views of a saved one)
 
 The model is `toy_model.py`, which needs no key: it calls the tools as a real model does. BIC_MODEL="module:function"
 names your own, with the signature of the playground's: `ask(*, system, messages, tools)` (see the README).
@@ -265,7 +265,7 @@ def show_panel(opened: dict) -> None:
     with preview:
         dashboard(
             saved.html,
-            resolve_query=lambda spec: resolve_query(spec, views),
+            resolve_query=lambda spec: resolve_query(spec, views),   # advanced: the views of the dashboard, added in Python
             height=760,
             theme=theme,
             state={"date_range": date_range, "variables": {"profile": profile}},
@@ -307,7 +307,8 @@ with dashboard_tab:
     # --8<-- [start:dashboard] (a part shown by docs/examples/assemble.md)
     dashboard(
         dashboard_html(),
-        resolve_query=resolve_query,
+        engine=engine,
+        rights=rights,   # the engine validates each query, applies these rights and runs it
         height=720,
         theme=theme,
         state={
