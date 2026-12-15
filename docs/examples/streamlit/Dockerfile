@@ -35,7 +35,7 @@ RUN pip install --no-cache-dir -r docs/examples/streamlit/requirements.txt
 COPY docs/examples/examples.css docs/examples/examples.css
 COPY docs/examples/data/orders.csv docs/examples/data/orders.csv
 # The modules of the example server the app imports (its tools, the loop of the model, the engine, the data), not its app
-COPY docs/examples/server/*.py docs/examples/server/system_prompt.md docs/examples/server/
+COPY docs/examples/server/*.py docs/examples/server/system_prompt.md docs/examples/server/settings.yaml docs/examples/server/
 COPY docs/examples/server/engines/ docs/examples/server/engines/
 COPY docs/examples/streamlit/ docs/examples/streamlit/
 RUN useradd --create-home app && chown -R app /app
