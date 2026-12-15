@@ -15,12 +15,15 @@ or wrap one of the package's, as duckdb.py does, and instantiate it in server.py
 - cube.py: Cube, which the playground page asks itself (this server only reads its data model)
 
 An engine whose library takes long to import (MetricFlow, the SDK of dbt) is given as `LazyEngine(build)`: offered at
-once, built at its first query, so the server starts without it.
+once, so the server starts without it, and built in the background once the server listens (`warm_up`), or at its
+first query if that comes first.
 """
 
 from __future__ import annotations
 
+import logging
 import threading
+import time
 from typing import Any, Callable
 
 
@@ -83,6 +86,20 @@ class LazyEngine:
                         raise ValueError(self._why_not) from error
         return self._engine
 
+    @property
+    def built(self) -> bool:
+        return self._engine is not None
+
+    def warm(self) -> bool:
+        """Builds the engine now, if it is not built: True once built. A failure is logged, never raised: the first
+        query tries again and says why."""
+        try:
+            self.engine
+        except ValueError as error:
+            logging.getLogger("bi_components").warning("Warm-up: %s (%s)", self._why_not, error.__cause__ or error)
+            return False
+        return True
+
     def query(self, spec: Any, rights: Any) -> dict:
         return self.engine.query(spec, rights)
 
@@ -94,3 +111,25 @@ class LazyEngine:
         if name.startswith("_"):
             raise AttributeError(name)
         return getattr(self.engine, name)
+
+
+def warm_up(engines: Engines) -> threading.Thread:
+    """Builds the lazy engines of `engines` one after the other, in a thread of their own, and returns it at once:
+    the server calls it once it started, so that it listens first and its first query rarely pays the import of
+    MetricFlow or of the SDK of dbt. A query that comes during the build waits for that build (the lock of
+    LazyEngine), never builds a second engine. A failure is logged; the other engines are built all the same."""
+    log = logging.getLogger("bi_components")
+
+    def run() -> None:
+        for engine_id, engine in list(engines.running.items()):
+            if isinstance(engine, LazyEngine) and not engine.built:
+                started = time.monotonic()
+                try:
+                    if engine.warm():
+                        log.info("Warm-up: %s built in %.1f s", engine_id, time.monotonic() - started)
+                except Exception:  # noqa: BLE001 - a warm-up never stops the server
+                    log.exception("Warm-up of %s failed", engine_id)
+
+    thread = threading.Thread(target=run, name="warm-up", daemon=True)
+    thread.start()
+    return thread

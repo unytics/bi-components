@@ -18,8 +18,9 @@ import json
 import mimetypes
 import os
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Callable
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Body, Depends, FastAPI, Header, HTTPException, Request, Response
@@ -35,7 +36,7 @@ from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
 from artifact_page import artifact_page
 from demo_data import contexts, data_dates, file_orders_connection, orders_connection
-from engines import Engines
+from engines import Engines, warm_up
 from engines.cube import CubeFromThePage
 from engines.dbt_semantic_layer import dbt_semantic_layer_engine
 from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
@@ -170,14 +171,24 @@ class Question(BaseModel):
 
 def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, playground: Playground | None = None,
                public_url: str = PUBLIC_URL, playground_path: str = PLAYGROUND_PATH, context: str = "",
-               origin_auth: str | None = None, send: Any = send_to, render: Any = None) -> FastAPI:
+               origin_auth: str | None = None, send: Any = send_to, render: Any = None,
+               on_start: Callable[[], Any] | None = None) -> FastAPI:
     """The ASGI app: the MCP endpoint at the path of `public_url`, the files of the library and the page of the saved
     artifacts under it, and the playground page at `playground_path` (none without `playground`). With `origin_auth`
-    (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered."""
+    (ORIGIN_AUTH by default), only the proxy in front of it, which sends it in X-Origin-Auth, is answered.
+    `on_start()` is called as the server starts, before it listens: it must return at once (warm_up starts a thread)."""
     mcp_path = urlsplit(public_url).path or "/mcp"
     mcp = mcp_server(engine=engine, results=results, artifacts=artifacts, identity=identity, public_url=public_url, context=context)
     mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
-    app = FastAPI(lifespan=mcp_app.lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with mcp_app.lifespan(app):
+            if on_start is not None:
+                on_start()
+            yield
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.mcp = mcp
     app.state.playground = playground
     app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -438,4 +449,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
 
 playground = Playground(engines=engines, identity=identity, agent=agent, cube=cube, last_day=data_dates(orders)[1],
                         conversations=playground_conversations, auth=auth, spaces=spaces, usage=usage, email=email_sender(), settings=SETTINGS)
-app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT)
+# The lazy engines (MetricFlow, dbt Semantic Layer) are built in a thread as the server starts: it listens at once, and
+# the first query of MetricFlow on a new instance rarely waits for its import (a query during the build waits for it)
+app = create_app(engine=engine, results=results, artifacts=artifacts, identity=identity, playground=playground, context=CONTEXT,
+                 on_start=lambda: warm_up(engines))
