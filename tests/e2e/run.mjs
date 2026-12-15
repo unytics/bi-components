@@ -5159,6 +5159,28 @@ await check('layout.css: no sideways scroll at 400 and 1200 px, score cards in o
   assert.ok(seen.row[1].top >= seen.row[0].bottom, JSON.stringify(seen.row));
   assert.equal(seen.row[0].left, seen.row[1].left);
 
+  step('700 px, three filters then three score cards: the cards in one row of their own, never next to the last filter');
+  await page.evaluate(() => {
+    document.querySelector('body > score-card:last-of-type').remove();
+    document.querySelector('body > value-filter').insertAdjacentHTML('afterend', '<value-filter dimension="channel" type="select"></value-filter>');
+  });
+  await page.setViewportSize({ width: 700, height: 900 });
+  await settle(page);
+  seen = await boxes();
+  assert.equal(seen.cards.length, 3);
+  assert.equal(new Set(seen.cards.map((card) => card.top)).size, 1, JSON.stringify(seen.cards));
+  assert.equal(new Set(seen.cards.map((card) => card.width)).size, 1, 'equal columns');
+  assert.ok(seen.cards[0].top >= Math.max(...seen.filters.map((filter) => filter.bottom)), JSON.stringify(seen));
+  assert.equal(seen.cards[0].left, seen.filters[0].left);
+  // A <bi-row> of three score cards, in a column of 640 px: one row of equal cards too
+  const kpis = await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div style="width: 640px; container-type: inline-size"><bi-row id="kpis"><score-card measure="revenue"></score-card><score-card measure="revenue"></score-card><score-card measure="revenue"></score-card></bi-row></div>');
+    const cards = [...document.querySelectorAll('#kpis > score-card')].map((card) => card.getBoundingClientRect());
+    document.getElementById('kpis').parentElement.remove();
+    return { tops: new Set(cards.map((card) => Math.round(card.top))).size, widths: new Set(cards.map((card) => Math.round(card.width))).size };
+  });
+  assert.deepEqual(kpis, { tops: 1, widths: 1 });
+
   step('<bi-dashboard> in a page of your own: the grid of 12 columns of a dashboard');
   const own = await page.evaluate(() => {
     const element = document.createElement('bi-dashboard');
