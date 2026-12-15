@@ -6,7 +6,8 @@ An engine is a `bi_components.Engine`, with
   viewer (`user`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row);
 - `capabilities()`: what it answers (bi_components.contract.capabilities), for {"mode": "capabilities"} and the validator;
 and from the class `answer(batch, user=..., limits=...)` (the queries of a page), `reference()` and `prompt_text()` (for a
-model) and `render_outputs(html, user=...)`; `Artifact(html=html).validate(engine)` checks a dashboard against it.
+model); `Artifact(html=html).validate(engine)` checks a dashboard against it and `Artifact(html=html).render(engine,
+user=...)` renders its outputs.
 
 The engines of the Python package are made by `duckdb_engine(measures, connection)`, `metricflow_engine`,
 `dbt_semantic_layer_engine` and `cube_engine`. To plug your own (a warehouse, an API): subclass `Engine` with these

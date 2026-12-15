@@ -8,9 +8,9 @@ Semantic Layer, or your own.
     engine.capabilities()                                             # the answer to {"mode": "capabilities"}
     engine.reference(setup="sandbox")                                 # the tags it accepts, for a model
     engine.prompt_text()                                              # its names, for a model
-    engine.render_outputs(html, user=rights, today="2026-12-14")      # the email, the cards, Excel, PNG
 
-A dashboard is checked against an engine with `Artifact(html=html).validate(engine)`.
+A dashboard is checked against an engine with `Artifact(html=html).validate(engine)`, and its outputs (the email,
+the cards, Excel, PNG) rendered with `Artifact(html=html).render(engine, user=rights)`.
 
 An engine of your own is a subclass of `Engine` with two methods: `query(spec, user)`, one query of a component,
 and `capabilities()`, what it accepts. The others come with the class.
@@ -22,12 +22,9 @@ takes them (None: every row). The engine applies them to every query.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, Callable, Iterable
+from typing import Any, Callable
 
 from .batch import Limits, _answer_queries
-
-if TYPE_CHECKING:
-    from .outputs import RenderResult
 
 __all__ = ["Engine"]
 
@@ -35,8 +32,8 @@ __all__ = ["Engine"]
 class Engine(ABC):
     """An engine: it answers the queries of the components, with the rights of the viewer (`user`).
 
-    Subclass it with `query` and `capabilities`; `answer`, `reference`, `prompt_text` and `render_outputs` use them,
-    and so does `Artifact.validate(engine)` (through `_validate_dashboard`, which an engine with checks of its own
+    Subclass it with `query` and `capabilities`; `answer`, `reference` and `prompt_text` use them, and so do
+    `Artifact.render(engine)` and `Artifact.validate(engine)` (through `_validate_dashboard`, which an engine with checks of its own
     overrides)."""
 
     @abstractmethod
@@ -109,23 +106,3 @@ class Engine(ABC):
         from .contract import _schema
 
         return _schema(name)
-
-    def render_outputs(self, html: str, output: str | Iterable[str] | None = None, *, user: dict | None = None,
-                       **options: Any) -> "RenderResult":
-        """The outputs a dashboard declares (an email with its images and attachments, the cards of Teams, Slack and
-        Google Chat, Excel, PNG), their queries answered by this engine with the rights of `user` (whoever the output
-        is for), the filters frozen at their defaults. It renders, the host sends (`bi_components.channels`).
-
-        - `output`: only this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
-        - `options`: `today`, `timezone`, `frozen_by`, `computed_at`, and those of `Plan.render` (`link`,
-          `link_hosts`, `allow_errors`, `lang`, `now`).
-
-        The same as `Artifact(html=html).render(self, ...)`; the steps one by one: `Artifact.plan`, `Plan.answer`,
-        `Plan.render`."""
-        from .outputs._api import _plan
-
-        today, timezone = options.pop("today", None), options.pop("timezone", None)
-        frozen_by, computed_at = options.pop("frozen_by", None), options.pop("computed_at", None)
-        plan = _plan(html, output, today=today, timezone=timezone)
-        answers = plan.answer(self, user=user, frozen_by=frozen_by, computed_at=computed_at)
-        return plan.render(answers, output, timezone=timezone, **options)

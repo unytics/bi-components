@@ -51,7 +51,7 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine. Write `query(spec, user=None, *, options=None)` and `capabilities()`; it gives `answer(batch, *, user, limits, options, on_event)` (a request of `<source-api>`, `{"answers": ...}`), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `render_outputs(html, output=None, *, user, **options)`, `dictionary`, and `Engine.schema(name)` (the JSON Schemas of the contract). `user` is always the rights of the viewer, `{dimension: [allowed values]}` (`None`: every row). |
+| `Engine` | The base of every engine. Write `query(spec, user=None, *, options=None)` and `capabilities()`; it gives `answer(batch, *, user, limits, options, on_event)` (a request of `<source-api>`, `{"answers": ...}`), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary`, and `Engine.schema(name)` (the JSON Schemas of the contract). `user` is always the rights of the viewer, `{dimension: [allowed values]}` (`None`: every row). |
 | `duckdb_engine(measures, connection, *, max_limit=10000, named_queries=None)` | The engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (a path, a dict or `load_measures(...)`) on DuckDB. |
 | `cube_engine(url, *, api_secret, security_context, ...)` | [Cube](semantic-layers.md#cube), through its REST API. |
 | `metricflow_engine(dbt_project, connection)`, `dbt_semantic_layer_engine(*, environment_id, token, metrics)` | [MetricFlow](semantic-layers.md#metricflow) and the [dbt Semantic Layer](semantic-layers.md#dbt-semantic-layer). Imported when first used: their extras are optional. |
@@ -247,7 +247,6 @@ One difference matters. A named query (`dashboard.query('category_mix')`) arrive
 from bi_components import Artifact
 
 result = Artifact(html=html).render(engine, user={"store": ["M001"]}, today="2026-12-14", timezone="Europe/Paris")
-# the same: engine.render_outputs(html, user={"store": ["M001"]}, today=..., timezone=...)
 result.write("out/")                       # email.eml, teams.json, slack.json, google_chat.json, *.xlsx, *.png
 message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
 ```
@@ -257,7 +256,7 @@ message = result.email.to_mime(sender="reports@example.com", to=["team@example.c
 | `artifact.plan(output=None, *, today, timezone)` | A `Plan`: the queries of the outputs and the frozen selection. |
 | `plan.answer(engine, *, user)` | The answers file; or `plan.answer(run)`, a function that runs a query, or `plan.answer(results, errors=...)`, your own results by key. |
 | `plan.render(answers, ...)` | `RenderResult`: `ok`, `files`, `report`, `messages`, and `email`, `teams`, `slack`, `google_chat` by name; `send(deliveries)`. |
-| `engine.render_outputs(html, output=None, *, user, ...)`, `artifact.render(engine, ...)` | Plan, answer with the engine and the rights of `user` (whoever the output is for), and render. `artifact.outputs` lists the outputs a dashboard declares. |
+| `artifact.render(engine, output=None, *, user, ...)` | Plan, answer with the engine and the rights of `user` (whoever the output is for), and render. `artifact.outputs` lists the outputs a dashboard declares. |
 | `result.email` | `to_mime(...)` (an `EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(...)` (Microsoft Graph `sendMail`). |
 | `python -m bi_components render` | The command line of `bi-components render`, with the same arguments. |
 

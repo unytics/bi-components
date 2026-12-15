@@ -7,7 +7,7 @@ host delivers (SMTP, Microsoft Graph, a Slack bot, a Teams workflow, a Google Ch
     plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
     answers = plan.answer(engine, user=rights)               # your engine, your credentials
     result = plan.render(answers, link="https://example.com/dashboards/sales")
-    # the same in one call: Artifact(html=html).render(engine, user=rights, ...), or engine.render_outputs(html, ...)
+    # the same in one call: Artifact(html=html).render(engine, user=rights, ...)
     result.email.to_eml(sender="reports@example.com", to=["team@example.com"])
     result.teams.payload                                     # POST it to a Teams workflow
 """

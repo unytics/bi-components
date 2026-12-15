@@ -24,9 +24,10 @@ The message is the same; only the way it travels changes. `bi_components.channel
 
 ```python
 import os
+from bi_components import Artifact
 from bi_components.channels import SlackWebhook
 
-result = engine.render_outputs(html, "slack", user=rights_of_the_channel)
+result = Artifact(html=html).render(engine, "slack", user=rights_of_the_channel)
 print(SlackWebhook(os.environ["SLACK_WEBHOOK_URL"]).send(result.slack))   # SendResult(ok=True, message='Sent to Slack')
 ```
 
@@ -86,4 +87,4 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`engine.render_outputs`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
+BI Components renders and never sends: your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.

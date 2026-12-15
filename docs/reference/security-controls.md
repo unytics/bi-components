@@ -168,7 +168,7 @@ The outputs (`<output-email>`, `<output-teams>`, `<output-slack>`, `<output-goog
 | A figure the engine did not answer, in a subject or a card | Placeholders only (`{period}`, `{as_of}`, `{title}`); digits next to a measure in `subject`, `title` or `text` are refused (`output-literal-figure`) |
 | A formula in a cell (`=HYPERLINK(...)`) | The Excel file holds values; a text that starts with `=`, `+`, `-` or `@` stays text |
 | A file from a sandboxed dashboard | The frame sends the parts (the HTML and images of the email, the tables of the Excel file, the bytes of a PNG, a card as JSON); the Host cleans the HTML (`sanitizeSnapshot`, `cid:` of its own parts only), checks each image and card, and builds the `.eml` and the `.xlsx` itself. It never takes a ZIP or a MIME message from the frame |
-| Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`engine.render_outputs(html, user=...)` applies `restrict_filters`, as for a viewer) |
+| Who sees what | An output shows what its queries returned: run a delivery with an identity scoped to its recipients (`Artifact(html=html).render(engine, user=...)` applies `restrict_filters`, as for a viewer) |
 | Secrets | The SMTP password, the Slack token, the URLs of a Teams workflow and of a Google Chat webhook are your server's: never in the document, the page, the files or a prompt. Your server renders and sends ([Sending](#sending)) |
 
 ### Copy the code of a card
@@ -182,7 +182,7 @@ A sandboxed frame may not write the clipboard. **Copy**, in the Code view of a c
 
 ### Sending
 
-The library renders the outputs and never sends them: no option of `embedDashboard` sends, no message of the frame asks the Host to send, and the tabs show no button to send. A frame has no network, and holds no address, token or recipient. Sending is your server's job: it renders the outputs again with the [Python package](outputs.md) (`engine.render_outputs`, with the rights of whoever the output is for) and posts them with its own secrets, on a schedule or when a viewer asks. The playground's server does it from **Schedule** and its **Send now**: one render on the server, then each output to its destination; a pasted webhook address must be on `hooks.slack.com`, `*.environment.api.powerplatform.com`, `*.logic.azure.com` or `chat.googleapis.com` (the checks of `bi_components.channels`), is used for that send only, and is never stored or logged (`docs/examples/server/sending.py`).
+The library renders the outputs and never sends them: no option of `embedDashboard` sends, no message of the frame asks the Host to send, and the tabs show no button to send. A frame has no network, and holds no address, token or recipient. Sending is your server's job: it renders the outputs again with the [Python package](outputs.md) (`Artifact.render`, with the rights of whoever the output is for) and posts them with its own secrets, on a schedule or when a viewer asks. The playground's server does it from **Schedule** and its **Send now**: one render on the server, then each output to its destination; a pasted webhook address must be on `hooks.slack.com`, `*.environment.api.powerplatform.com`, `*.logic.azure.com` or `chat.googleapis.com` (the checks of `bi_components.channels`), is used for that send only, and is never stored or logged (`docs/examples/server/sending.py`).
 
 ## Links
 

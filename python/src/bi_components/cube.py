@@ -144,7 +144,7 @@ class CubeEngine(Engine):
       request, with `security_context` as its claims: what Cube's `query_rewrite` and `access_policy` read. Or
       give `token`, a token you signed.
     - `security_context`: the claims of every token (a dict), or a function `security_context(user) -> claims`
-      called for each query with the rights of its viewer (the `user` of `query`, `answer`, `render_outputs`): the
+      called for each query with the rights of its viewer (the `user` of `query`, `answer`, `Artifact.render`): the
       rules Cube applies itself, per viewer. Needs `api_secret`.
     - `time_dimension`: the Cube time dimension of the time series and periods (`orders.order_date`). By
       default the only time dimension of `/meta`; with several, name one.

@@ -201,9 +201,20 @@ class Artifact:
 
     def render(self, engine: Any, output: Any = None, *, user: dict | None = None, **options: Any) -> Any:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
-        Google Chat, Excel, PNG), their queries answered by `engine` with the rights of `user`: `engine.render_outputs`.
-        Returns a `bi_components.outputs.RenderResult`. It renders, the host sends (`bi_components.channels`)."""
-        return engine.render_outputs(self.html, output, user=user, **options)
+        Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with the rights of `user` (whoever
+        the output is for), the filters frozen at their defaults. Returns a `bi_components.outputs.RenderResult`. It
+        renders, the host sends (`send`, `bi_components.channels`).
+
+        - `output`: only this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
+        - `options`: `today`, `timezone`, `frozen_by`, `computed_at`, and those of `Plan.render` (`link`,
+          `link_hosts`, `allow_errors`, `lang`, `now`).
+
+        The steps one by one: `plan`, `Plan.answer`, `Plan.render`."""
+        today, timezone = options.pop("today", None), options.pop("timezone", None)
+        frozen_by, computed_at = options.pop("frozen_by", None), options.pop("computed_at", None)
+        plan = self.plan(output, today=today, timezone=timezone)
+        answers = plan.answer(engine, user=user, frozen_by=frozen_by, computed_at=computed_at)
+        return plan.render(answers, output, timezone=timezone, **options)
 
     def to_dict(self) -> dict:
         """The artifact as JSON: `{"id", "version", "title", "html", "author", "created_at", "metadata"}`."""

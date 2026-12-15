@@ -82,7 +82,7 @@ class FakeOpener:
 
 
 class FakeResult:
-    """What Engine.render_outputs gives, for the outputs a test needs: a card per channel, by its name."""
+    """What Artifact.render gives, for the outputs a test needs: a card per channel, by its name."""
 
     def __init__(self, **cards):
         self.outputs = {kind: CardOutput(name=kind, kind=kind, card={}, payload=payload, size=0) for kind, payload in cards.items()}

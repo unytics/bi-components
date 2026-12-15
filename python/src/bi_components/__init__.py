@@ -13,7 +13,7 @@
   `{dimension: allowed values}`): `duckdb_engine` on a file of measures (`load_measures`), `cube_engine` with Cube,
   `metricflow_engine` with MetricFlow (`pip install "bi-components[metricflow]"`), `dbt_semantic_layer_engine` with the
   dbt Semantic Layer (`pip install "bi-components[dbt]"`). Your own: a subclass of `Engine` with `query` and
-  `capabilities`. Each has `answer`, `capabilities`, `reference` and `prompt_text` (for a model), `render_outputs`.
+  `capabilities`. Each has `answer`, `capabilities`, `reference` and `prompt_text` (for a model).
 - `Artifact` is a dashboard (its HTML, title, id, version): `validate`, `outputs`, `render`. `ArtifactStore` keeps
   their versions and `ConversationStore` the conversations (`Conversation`), `FileSystemArtifactStore` and
   `FileSystemConversationStore` in a folder; `ResultStore` and `MemoryResultStore` the results of `query_data`.

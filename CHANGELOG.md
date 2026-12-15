@@ -32,6 +32,11 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
   | `bi_components.mcp` | `result_id` |
   | `bi_components.mcp_app` | `rules_text`, `artifact_text`, `engine_text`, `result_problems` |
 
+### Changed: one way to render the outputs of a dashboard
+
+- **Breaking:** `Engine.render_outputs` is removed (no alias): `Artifact.render(engine)` is the one way, as `Artifact.validate(engine)` checks.
+  **From 1.17.0:** `engine.render_outputs(html, output, user=..., **options)` → `Artifact(html=html).render(engine, output, user=..., **options)` (the same options).
+
 ### Changed: the Python API, methods of their objects
 
 - **Breaking:** what acts on an object is a method of it; a module exports its classes, its constructors and its stateless utilities, the rest is private (no alias). One public way to check a dashboard: `Artifact(html=html).validate(engine=None, **options)`.

@@ -22,9 +22,10 @@
 
 ```python
 import os
+from bi_components import Artifact
 from bi_components.channels import SendGridEmail
 
-result = engine.render_outputs(html, "email", user=rights_of_the_list)
+result = Artifact(html=html).render(engine, "email", user=rights_of_the_list)
 mail = SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["sales@example.com"])
 print(mail.send(result.email))   # SendResult(ok=True, message='Sent by email to 1 recipient')
 ```

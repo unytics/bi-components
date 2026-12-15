@@ -1,7 +1,7 @@
 """Sending the outputs of a dashboard, from this server: the library renders, the host sends.
 
 The library never sends: the page shows the outputs, this server renders them again with the Python package
-(`Engine.render_outputs`) and sends them with the channels of the package (bi_components.channels). Sending needs an
+(`Artifact.render`) and sends them with the channels of the package (bi_components.channels). Sending needs an
 account (auth.py), and a user sends only to themselves: to their verified address (SendGridEmail), and to the
 webhooks of their own Slack, Teams and Google Chat (« Destinations » in the account menu, accounts.py, kept encrypted).
 
@@ -30,6 +30,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from bi_components import Artifact
 from bi_components.channels import SendGridEmail
 
 # The outputs of a dashboard (the output tags), by their name, and the kind of destination each goes to: a card to a
@@ -247,6 +248,6 @@ def dashboard_renderer(engines: Any, identity: Any) -> Callable[[str, dict], Any
     package in one call, its queries answered by the engine of the schedule with the rights of its viewer."""
     def render(html: str, schedule: dict) -> Any:
         _, engine = engines.get(schedule.get("engine"))
-        return engine.render_outputs(html, user=identity.rights(schedule.get("profile")))
+        return Artifact(html=html).render(engine, user=identity.rights(schedule.get("profile")))
 
     return render

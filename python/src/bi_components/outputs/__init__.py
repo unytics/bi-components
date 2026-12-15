@@ -2,8 +2,8 @@
 
 A document declares them with output tags (<output-email>, <output-teams>...). Three steps: ``Artifact.plan`` gives
 the queries with the filters frozen at their defaults (a ``Plan``), ``plan.answer(engine)`` answers them,
-``plan.render(answers)`` writes the outputs (a ``RenderResult``). ``Artifact.render(engine)`` (and
-``Engine.render_outputs``) does the three in one call. BI Components renders; the host delivers
+``plan.render(answers)`` writes the outputs (a ``RenderResult``). ``Artifact.render(engine)`` does the three in
+one call. BI Components renders; the host delivers
 (``result.send(deliveries)``, ``bi_components.channels``).
 
     result = Artifact(html=html).render(engine, user=rights, today="2026-12-14", timezone="Europe/Paris")

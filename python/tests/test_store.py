@@ -202,7 +202,7 @@ class ArtifactTest(Folder):
         with self.assertRaisesRegex(ValueError, "save it first"):
             Conversation().add_artifact(artifact)
 
-    def test_validate_and_render_go_to_the_engine(self):
+    def test_validate_goes_to_the_engine(self):
         asked = []
 
         class Recorder:
@@ -210,14 +210,10 @@ class ArtifactTest(Folder):
                 asked.append(("validate", html, options))
                 return {"ok": True, "errors": [], "warnings": []}
 
-            def render_outputs(self, html, output=None, *, user=None, **options):
-                asked.append(("render", output, user, options))
-                return "rendered"
-
-        artifact = Artifact(html=self.PAGE)
-        artifact.validate(Recorder(), setup="sandbox")
-        self.assertEqual(artifact.render(Recorder(), "email", user={"country": ["France"]}, today="2026-12-01"), "rendered")
-        self.assertEqual(asked, [("validate", self.PAGE, {"setup": "sandbox"}), ("render", "email", {"country": ["France"]}, {"today": "2026-12-01"})])
+        Artifact(html=self.PAGE).validate(Recorder(), setup="sandbox")
+        self.assertEqual(asked, [("validate", self.PAGE, {"setup": "sandbox"})])
+        # One public way to render: Artifact.render (python/tests/test_outputs.py)
+        self.assertFalse(hasattr(bi_components.Engine, "render_outputs"))
 
     def test_a_store_gives_artifacts(self):
         saved = FileSystemArtifactStore(self.root).save(self.PAGE, title="Sales")

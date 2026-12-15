@@ -856,13 +856,15 @@ def _send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | 
 
 
 def _render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tuple | dict], **options: Any) -> list[DeliveryResult]:
-    """Renders the outputs the deliveries name, once (``engine.render_outputs(html, output, **options)``: ``user``,
+    """Renders the outputs the deliveries name, once (``Artifact(html=html).render(engine, outputs, **options)``: ``user``,
     ``today``, ``timezone``, ``link``…), then sends each (``RenderResult.send``). When the render fails, every delivery
     says why."""
     items = [_delivery(item) for item in deliveries]
     asked = list(dict.fromkeys(item.output for item in items))
     try:
-        result = engine.render_outputs(html, asked, **options)
+        from .store import Artifact
+
+        result = Artifact(html=html).render(engine, asked, **options)
     except Exception as error:  # noqa: BLE001 - the render of the dashboard failed: each delivery says so
         message = f"The dashboard could not be rendered: {_clean(error)}"
         return [DeliveryResult(item.output, item.channel.name, item.channel.kind, False, message) for item in items]

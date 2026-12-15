@@ -200,7 +200,7 @@ class RenderTest(unittest.TestCase):
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
         engine = duckdb_engine({**measures, "table": "orders"}, connection)
-        result = engine.render_outputs(WEEKLY, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
+        result = Artifact(html=WEEKLY).render(engine, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
         self.assertTrue(result.ok, result.messages)
         self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
         # The rights of whoever the output is for: a filter they may not see is refused, as on a page
@@ -228,7 +228,7 @@ class RenderTest(unittest.TestCase):
             '<output-slack></output-slack><output-email></output-email>'
         )
         self.assertEqual(len(plan(page, today="2026-12-01").queries), 2)
-        result = engine.render_outputs(page, today="2026-12-01", computed_at=NOW, now=NOW)
+        result = Artifact(html=page).render(engine, today="2026-12-01", computed_at=NOW, now=NOW)
         self.assertTrue(result.ok, result.messages)
         texts = [block["text"]["text"] for block in result.slack.payload["blocks"] if block.get("text", {}).get("type") == "mrkdwn"]
         self.assertIn("*What happened*", texts)

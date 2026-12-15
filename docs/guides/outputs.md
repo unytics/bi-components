@@ -74,7 +74,7 @@ In Python, the package carries the renderer: no Node to install.
 ```python
 from bi_components import Artifact
 
-result = Artifact(html=html).render(engine, ["email", "teams"], user={"country": ["France"]})   # or engine.render_outputs(html, ...)
+result = Artifact(html=html).render(engine, ["email", "teams"], user={"country": ["France"]})
 message = result.email.to_mime(sender="reports@example.com", to=["team@example.com"])
 post_to_teams(result.teams.payload)          # your workflow URL, your secret
 ```

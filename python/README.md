@@ -67,7 +67,7 @@ At the root of `bi_components`:
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine: `query(spec, user)` and `capabilities()` to write, then `answer(batch, user=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model) and `render_outputs(html, user=...)`. `user` is the rights of the viewer, `{dimension: allowed values}`. |
+| `Engine` | The base of every engine: `query(spec, user)` and `capabilities()` to write, then `answer(batch, user=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `Artifact(html=html).render(engine, user=...)` renders the outputs of a dashboard. `user` is the rights of the viewer, `{dimension: allowed values}`. |
 | `duckdb_engine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or `load_measures(...)`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
 | `cube_engine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
 | `metricflow_engine(dbt_project, connection)` | The same engine, on the metrics of a dbt project: [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
