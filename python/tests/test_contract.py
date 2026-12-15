@@ -18,7 +18,10 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 from bi_components.batch import _answer_batch as answer_batch  # noqa: E402
-from bi_components.contract import CONTRACT, capabilities, is_capabilities_query, schema  # noqa: E402
+from bi_components import Engine  # noqa: E402
+from bi_components.contract import CONTRACT, _is_capabilities_query as is_capabilities_query, capabilities  # noqa: E402
+
+schema = Engine.schema
 from bi_components.measures import combine_engines  # noqa: E402
 from bi_components.spec import validate_spec  # noqa: E402
 from bi_components.spec import _sanitize_filters  # noqa: E402

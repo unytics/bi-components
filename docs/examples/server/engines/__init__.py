@@ -5,8 +5,8 @@ An engine is a `bi_components.Engine`, with
   e.g. bi_components.QueryError, to refuse it: its message is shown in the component), with the rights of the
   viewer (`user`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row);
 - `capabilities()`: what it answers (bi_components.contract.capabilities), for {"mode": "capabilities"} and the validator;
-and from the class `answer(batch, user=..., limits=...)` (the queries of a page), `validate_dashboard(html)` and
-`render_outputs(html, user=...)`.
+and from the class `answer(batch, user=..., limits=...)` (the queries of a page), `reference()` and `prompt_text()` (for a
+model) and `render_outputs(html, user=...)`; `Artifact(html=html).validate(engine)` checks a dashboard against it.
 
 The engines of the Python package are made by `duckdb_engine(measures, connection)`, `metricflow_engine`,
 `dbt_semantic_layer_engine` and `cube_engine`. To plug your own (a warehouse, an API): subclass `Engine` with these
@@ -110,8 +110,11 @@ class LazyEngine(Engine):
     def capabilities(self) -> dict:
         return self.engine.capabilities()
 
-    def validate_dashboard(self, html: Any, **options: Any) -> dict:
-        return self.engine.validate_dashboard(html, **options)
+    def _validate_dashboard(self, html: Any, **options: Any) -> dict:
+        return self.engine._validate_dashboard(html, **options)
+
+    def prompt_text(self) -> str:
+        return self.engine.prompt_text()
 
     @property
     def dictionary(self) -> dict:

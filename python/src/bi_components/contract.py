@@ -8,7 +8,7 @@
             return capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
                                 dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [...]})
 
-The schemas are the files of the `schema/` folder of the repository (`schema("query-spec")`, `schema("answer")`),
+The schemas are the files of the `schema/` folder of the repository (`Engine.schema("query-spec")`, `Engine.schema("answer")`),
 carried by the package. `capabilities` is the port of `checkCapabilities` of `src/capabilities.js`.
 """
 
@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["CONTRACT", "MODES", "COMPARISON_LABELS", "capabilities", "is_capabilities_query", "schema"]
+__all__ = ["CONTRACT", "MODES", "COMPARISON_LABELS", "capabilities"]
 
 CONTRACT = "1"
 MODES = ("semantic", "table", "named")
@@ -29,7 +29,7 @@ COMPARISON_LABELS = {"yoy": "Same period, a year before", "mom": "Same period, a
 SCHEMAS = ("query-spec", "answer", "answers")
 
 
-def is_capabilities_query(spec: Any) -> bool:
+def _is_capabilities_query(spec: Any) -> bool:
     """Whether a query asks what the engine accepts: `{"mode": "capabilities"}`."""
     return isinstance(spec, dict) and spec.get("mode") == "capabilities"
 
@@ -100,7 +100,7 @@ def capabilities(
     return {**result, **more}
 
 
-def schema(name: str) -> dict[str, Any]:
+def _schema(name: str) -> dict[str, Any]:
     """The JSON Schema `query-spec`, `answer` or `answers` (the answers file of the outputs) of the contract, as a dict (for `jsonschema`, a test of your engine)."""
     if name not in SCHEMAS:
         raise ValueError(f"The schemas are {', '.join(SCHEMAS)}")

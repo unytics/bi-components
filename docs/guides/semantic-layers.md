@@ -48,7 +48,7 @@ Through your server, `cube_engine(url, api_secret=...)` is the engine above. Fro
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
 
-The browser never holds the secret: your backend signs `cube_token(api_secret, {"countries": user.countries})`, once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
+The browser never holds the secret: your backend signs `engine.page_token({"countries": user.countries})` (a `cube_engine` with its `api_secret`), once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
 
 --8<-- "docs/examples/_cards/cube.md"
 

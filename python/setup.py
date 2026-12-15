@@ -6,11 +6,11 @@
   dist/bi-components-outputs.js: src/libraries.js), with
   layout.css, Inter (inter.woff2, its licence) and conversation.css, are copied into the package, with the chat kit
   (bi-components-chat.js, chat.css)
-  (src/bi_components/frontend/), where Streamlit serves them. `validate_dashboard` reads its rules from
-  dist/bi-components.manifest.json, and `components_reference` gives dist/components-reference.txt for a prompt:
+  (src/bi_components/frontend/), where Streamlit serves them. `Artifact.validate` reads its rules from
+  dist/bi-components.manifest.json, and `HtmlPrompt` reads dist/components-reference.txt for a prompt:
   both are copied there too. The build fails when dist/ is missing: run `npm ci && npm run build` at the root first.
 - The JSON Schemas of the contract, schema/*.schema.json, are copied into src/bi_components/schema/, where
-  `bi_components.contract.schema()` reads them.
+  `Engine.schema()` reads them.
 
 - The renderer of `bi_components.outputs` (scripts/build_renderer.mjs), when BIC_RENDERER says which one to carry:
   `js` copies build/renderer/bic-render.cjs into src/bi_components/_bin/ (the pure wheel: it runs with the system's
@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent
 FRONTEND = HERE / "src" / "bi_components" / "frontend"
 # The files of bi_components/streamlit.py; components-reference.txt, the reference of the tags for a prompt
-# (`components_reference`, bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `validate_dashboard` checks
+# (`HtmlPrompt`, bi_components/conversation.py); bi-components.manifest.json, the tags and attributes `Artifact.validate` checks
 # bi-components-chat.js and chat.css: the chat kit, which `python -m bi_components chat` serves (bi_components/chat.py)
 BUILT_FILES = ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "bi-components-outputs.js", "layout.css", "inter.woff2", "inter-LICENSE.txt", "conversation.css", "bi-components-chat.js", "chat.css", "components-reference.txt", "bi-components.manifest.json")
 SCHEMAS = HERE / "src" / "bi_components" / "schema"

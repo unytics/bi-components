@@ -30,7 +30,7 @@ render: the outputs of a dashboard (python -m bi_components render --help).
 chat: the chat kit on your data, served (python -m bi_components chat --help)."""
 
 
-def render_command(argv: list[str]) -> int:
+def _render_command(argv: list[str]) -> int:
     """`render`: the arguments go to the renderer as they are; its output and exit code are this command's."""
     import subprocess
 
@@ -46,10 +46,10 @@ def render_command(argv: list[str]) -> int:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["render"]:
-        return render_command(argv[1:])
+        return _render_command(argv[1:])
     if argv[:1] == ["chat"]:
         try:
-            from .chat import main as chat_main
+            from .chat import _main as chat_main
         except ImportError as error:
             print(error, file=sys.stderr)
             return 1

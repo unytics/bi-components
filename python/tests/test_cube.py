@@ -37,7 +37,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
-from bi_components.cube import cube_engine, cube_token, http_transport  # noqa: E402
+from bi_components.cube import _http_transport as http_transport, cube_engine  # noqa: E402
 
 try:
     import duckdb
@@ -45,7 +45,8 @@ except ImportError:  # pragma: no cover - the parity tests are skipped
     duckdb = None
 try:  # `--with jsonschema`: the answers are checked against the contract
     import jsonschema
-    from bi_components.contract import schema
+    from bi_components import Engine
+    schema = Engine.schema
 except ImportError:
     jsonschema = None
 
@@ -380,13 +381,15 @@ class CubeEngineTest(unittest.TestCase):
             cube_engine("http://cube.invalid", transport=transport, token="t", security_context={"x": 1})
 
     def test_a_token_for_a_page(self):
-        answer = cube_token(SECRET, {"countries": ["France"]}, expires_in=60)
+        answer = cube_engine("http://cube.invalid", api_secret=SECRET, transport=lambda *args: {}).page_token({"countries": ["France"]}, expires_in=60)
         self.assertEqual(answer["expires_in"], 60)
         head, body, signature = answer["token"].split(".")
         expected = hmac.new(SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
         self.assertEqual(base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4)), expected)
         claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
         self.assertEqual((claims["countries"], claims["exp"] - claims["iat"]), (["France"], 60))
+        with self.assertRaisesRegex(TypeError, "api_secret"):
+            cube_engine("http://cube.invalid", token="t", transport=lambda *args: {}).page_token()
 
     def test_continue_wait_is_asked_again(self):
         meta = cube_meta()

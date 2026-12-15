@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from bi_components import MemoryResultStore
-from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, checked_history, reply_of, run_turn, run_turn_stream, system_prompt  # noqa: F401 - reply_of: for the tests
+from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn, run_turn, run_turn_stream  # noqa: F401 - HIDDEN_TOOLS: for the tests
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
 
 from engines.cube import CubeForTheTools
@@ -153,7 +153,7 @@ class Agent:
     def system_prompt(self) -> str:
         """What a model is told before the conversation: the instructions of the MCP server, and the page."""
         if not hasattr(self, "_prompt"):
-            self._prompt = system_prompt(self.tools(), template=self.template)
+            self._prompt = self.template.replace("{{instructions}}", self.tools().instructions or "")
         return self._prompt
 
     def model_tools(self) -> list[dict]:
@@ -178,7 +178,7 @@ class Agent:
             raise LookupError("No model is connected: set BIC_MODEL")
         if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
             raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-        return [*checked_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
+        return [*Turn.validate_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
 
     def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
                artifacts: Any = None) -> Iterator[dict]:
@@ -245,7 +245,7 @@ class Agent:
                                           messages=[{"role": "user", "content": f"Question: {question.strip()}\n\nAnswer: {said}"}])
             if asyncio.iscoroutine(reply) or hasattr(reply, "__await__"):
                 reply = await reply
-            return cleaned_title(reply_of(reply)["text"])
+            return cleaned_title(reply if isinstance(reply, str) else str((reply or {}).get("text") or ""))
 
         try:
             return asyncio.run(ask()) or short_question(question)

@@ -103,8 +103,8 @@ class FixturesTest(unittest.TestCase):
         for fmt in data["measure_formats"]["invalid"]:
             with self.subTest(fmt), self.assertRaisesRegex(measures.MeasuresError, "is not eur, pct, int, dec, a currency"):
                 measures.load_measures(model(fmt))
-        self.assertEqual(measures.currency_of("Currency : usd"), "USD")
-        self.assertIsNone(measures.currency_of("currency:XYZ"))
+        self.assertEqual(measures._currency_of("Currency : usd"), "USD")
+        self.assertIsNone(measures._currency_of("currency:XYZ"))
 
     def test_events(self):
         # What an event says of a query (`describeQuery` of src/events.js): its names, never its values

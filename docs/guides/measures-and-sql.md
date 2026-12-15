@@ -309,14 +309,14 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
 
 ``` python
-from bi_components import duckdb_engine
-from bi_components.views import ViewRegistry, duckdb_describe, extract_views, views_engine
+from bi_components import Artifact, duckdb_engine
+from bi_components.views import ViewRegistry, extract_views, views_engine
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
-registry = ViewRegistry(tables, secret=os.environ["BIC_VIEWS_SECRET"], dialect="duckdb", describe=duckdb_describe(connection))
+registry = ViewRegistry.for_duckdb(connection, tables, secret=os.environ["BIC_VIEWS_SECRET"])
 engine = views_engine(duckdb_engine("measures.yaml", connection), connection, registry)
 
-checked = engine.validate_dashboard(html, setup="sandbox")   # with its views; its problems go back to the model
+checked = Artifact(html=html).validate(engine, setup="sandbox")   # with its views; its problems go back to the model
 _, views = extract_views(html)
 token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
 engine.query(query, rights, views=token)

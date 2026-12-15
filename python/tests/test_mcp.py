@@ -20,7 +20,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, duckdb_engine, load_measures  # noqa: E402
-from bi_components.mcp_app import library_version  # noqa: E402
+from bi_components.mcp_app import _library_version as library_version  # noqa: E402
 from bi_components.measures import DuckDBEngine  # noqa: E402
 
 try:

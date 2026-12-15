@@ -18,9 +18,10 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 from bi_components.contract import capabilities  # noqa: E402
-from bi_components.validate import validate_dashboard  # noqa: E402
-from bi_components.conversation import components_reference  # noqa: E402
-from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, _view_problems, views_engine  # noqa: E402
+from bi_components import Artifact  # noqa: E402
+from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
+from bi_components.conversation import _components_reference as components_reference  # noqa: E402
+from bi_components.views import ViewError, ViewRegistry, _check_view as check_view, extract_views, _view_problems, views_engine  # noqa: E402
 
 try:
     import sqlglot
@@ -146,7 +147,7 @@ class EngineTest(unittest.TestCase):
 
     def setUp(self):
         self.database = connection()
-        self.registry = ViewRegistry(TABLES, secret=SECRET, describe=duckdb_describe(self.database))
+        self.registry = ViewRegistry.for_duckdb(self.database, TABLES, secret=SECRET)
         self.model = load_measures({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
         self.engine = views_engine(duckdb_engine(self.model, self.database), self.database, self.registry)
         self.token = self.registry.register([
@@ -254,6 +255,20 @@ class EngineTest(unittest.TestCase):
         checked = validate_dashboard(wrong, setup="sandbox", capabilities=capabilities, views=self.registry)
         self.assertIn("view-table", [error["code"] for error in checked["errors"]])
         self.assertTrue(validate_dashboard(right, setup="sandbox", capabilities=capabilities, views=self.registry)["ok"])
+        # The public way: the engine checks its views and its queries (Artifact.validate), and tells its tags
+        self.assertTrue(Artifact(html=right).validate(self.engine, setup="sandbox")["ok"])
+        self.assertIn("view-table", [error["code"] for error in Artifact(html=wrong).validate(self.engine, setup="sandbox")["errors"]])
+        self.assertIn("<source-view>: A view", self.engine.reference(setup="sandbox"))
+
+    def test_a_select_checked_as_a_view(self):
+        self.assertEqual(self.registry.dialect, "duckdb")
+        self.assertEqual(self.registry.describe("select country from orders"), ["country"])
+        checked = self.registry.check_sql("select country, sum(revenue) as revenue from orders group by 1")
+        self.assertEqual(checked, check_view("select country, sum(revenue) as revenue from orders group by 1", tables=TABLES))
+        with self.assertRaises(ViewError):
+            self.registry.check_sql("select * from customers")
+        with self.assertRaises(ViewError):
+            self.registry.check_sql("select * from read_csv('x.csv')")
 
 
 if __name__ == "__main__":

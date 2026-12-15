@@ -26,6 +26,7 @@ sys.path.insert(0, str(SERVER))
 
 import bi_components  # noqa: E402
 import bi_components.agent  # noqa: E402
+import bi_components.testing  # noqa: E402
 from bi_components import Engine, FileSystemConversationStore, Limits, QueryError  # noqa: E402
 from bi_components.spec import restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -437,7 +438,7 @@ class ConversationsTest(unittest.TestCase):
                 # The history a model reads to go on: the questions, the calls and their results
                 roles = {message["role"] for message in conversation["history"]}
                 self.assertEqual(roles, {"user", "assistant", "tool"})
-                self.assertEqual(agent_module.checked_history(conversation["history"]), conversation["history"])
+                self.assertEqual(agent_module.Turn.validate_history(conversation["history"]), conversation["history"])
 
     def test_the_artifacts_view_lists_every_dashboard_of_the_examples(self):
         """api/config gives a card per dashboard of the recorded conversations: the conversation it comes from, its
@@ -799,7 +800,7 @@ class ExplorationEvalsTest(unittest.TestCase):
     def test_the_cases(self):
         if "explore" not in server.engines:
             self.skipTest("the exploration engine needs sqlglot")
-        from bi_components.validate import validate_dashboard
+        from bi_components import Artifact
         from bi_components.views import ViewError, extract_views
 
         explore = server.engines.running["explore"]
@@ -808,7 +809,7 @@ class ExplorationEvalsTest(unittest.TestCase):
         for case in cases:
             with self.subTest(case=case["id"]):
                 html = (EXPLORE_EVALS / "answers" / f"{case['id']}.html").read_text(encoding="utf-8")
-                result = validate_dashboard(html, setup="sandbox", capabilities=explore.capabilities(), views=explore.registry)
+                result = Artifact(html=html).validate(explore, setup="sandbox")
                 views = extract_views(html)[1]
                 refused = case["expect"].get("refused")
                 if refused:
@@ -842,7 +843,7 @@ class ModelTest(unittest.TestCase):
 
     def connect(self, *steps) -> agent_module.Agent:
         self.calls = []
-        replay = bi_components.agent.recorded_model(list(steps))
+        replay = bi_components.testing.recorded_model(list(steps))
 
         def fake(*, system, messages, tools):
             self.calls.append({"system": system, "messages": messages, "tools": tools})
@@ -902,7 +903,7 @@ class ModelTest(unittest.TestCase):
                          ["user", "assistant", "user", "assistant", "tool", "tool", "assistant", "tool", "assistant"])
         self.assertEqual(answer["history"][2]["content"], "Revenue?")
         # The history goes back as it came: the page sends it with the next question
-        agent_module.checked_history(json.loads(json.dumps(answer["history"])))
+        agent_module.Turn.validate_history(json.loads(json.dumps(answer["history"])))
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_refusal_goes_back_to_the_model(self):
@@ -1002,7 +1003,7 @@ class ModelTest(unittest.TestCase):
 
     def test_the_recorded_artifacts_pass_the_validator(self):
         """The live dashboards of the recorded conversations, as save_artifact checked them."""
-        from bi_components.validate import validate_dashboard
+        from bi_components import Artifact
 
         for conversation, engine, html in recorded_artifacts():
             with self.subTest(conversation=conversation):
@@ -1010,7 +1011,7 @@ class ModelTest(unittest.TestCase):
                 if engine == "explore":
                     explore = server.engines.running["explore"]
                     checks = {"capabilities": explore.capabilities(), "views": explore.registry}
-                result = validate_dashboard(html, setup="sandbox", **checks)
+                result = Artifact(html=html).validate(setup="sandbox", **checks)
                 self.assertTrue(result["ok"], result)
 
     @unittest.skipUnless((playground.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").is_file(), "needs the repository (not in the image)")
@@ -1312,7 +1313,7 @@ class CubeTest(unittest.TestCase):
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_an_artifact_with_cube_is_checked_against_cube(self):
         def save(engine_id, html):
-            agent = fake_agent(bi_components.agent.recorded_model([{"calls": [{"name": "save_artifact", "arguments": {"title": "Weekdays", "html": html}}]}, {"text": ""}]), "Fake model")
+            agent = fake_agent(bi_components.testing.recorded_model([{"calls": [{"name": "save_artifact", "arguments": {"title": "Weekdays", "html": html}}]}, {"text": ""}]), "Fake model")
             answer = agent.ask("The same weekdays last year", engine_id=engine_id, profile="global_hq")
             return next(part for part in answer["parts"] if part["type"] == "tool")
 

@@ -47,7 +47,7 @@
     const view = document.getElementById('view');
     const mcp = window.mcp = { calls: [], sizes: [], contexts: [], messages: [], strangers: [], notifications: [] };
 
-    // The page of the ui:// resource, as the server writes it (bi_components.mcp_app.mcp_app_page)
+    // The page of the ui:// resource, as the server writes it (_mcp_app_page of bi_components.mcp_app)
     const resourcePage = (script) => [
       '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
       '<style>html, body { margin: 0; background: transparent; } #dashboard { min-height: 2rem; border-radius: 12px; overflow: hidden; }</style>',

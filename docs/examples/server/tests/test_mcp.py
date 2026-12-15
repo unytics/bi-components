@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from bi_components.mcp import ToolLimits
-from bi_components.mcp_app import library_version
+from bi_components.mcp_app import _library_version as library_version
 from fastmcp import Client
 
 # The server reads the orders generated up to yesterday (demo_data.py): the figures below are those of closed periods
@@ -133,7 +133,7 @@ def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
     assert len(server.results.get(daily)["rows"]) == 30
 
 
-def test_query_data_with_sql_checked_by_check_view():
+def test_query_data_with_sql_checked_as_a_view():
     name, extract = query(sql="select c.region, sum(o.revenue) / count(*) as basket from orders o join countries c using (country) "
                                 "where o.date between '2026-11-01' and '2026-11-30' group by c.region order by c.region")
     assert [row["region"] for row in extract["rows"]] == ["Central", "North-West", "South"]

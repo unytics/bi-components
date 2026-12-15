@@ -52,7 +52,8 @@ except ImportError:
     MetricFlowEngine = None
 try:  # `--with jsonschema`: the answers are checked against the contract
     import jsonschema
-    from bi_components.contract import schema
+    from bi_components import Engine
+    schema = Engine.schema
 except ImportError:
     jsonschema = None
 

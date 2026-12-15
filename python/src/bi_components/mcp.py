@@ -12,7 +12,7 @@ The tools, which `bi_components_reference` teaches to the model by these names:
 - `query_data` (the model): a query of named measures, or one SELECT the engine checks; the model reads an extract
   (`ToolLimits.extract_rows` rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The whole
   result stays on the server, in a `ResultStore`;
-- `show_dashboard` (the model, and the interface of the MCP App): checks the HTML (`validate_dashboard`, frozen
+- `show_dashboard` (the model, and the interface of the MCP App): checks the HTML (`Artifact.validate`, frozen
   figures only), then writes in it one entry of state per result it cites: the visual shows those figures, with no
   query, now and when the conversation is reopened;
 - `run_queries` (the dashboards of Claude artifacts, not the model): the queries of a live dashboard, answered by
@@ -20,10 +20,10 @@ The tools, which `bi_components_reference` teaches to the model by these names:
 - `save_artifact` (the model, only when the person asks), with `artifacts`: keeps the HTML of a Claude artifact, a
   new version of an artifact, and gives its address (`artifact_url`);
 
-and the `ui://` resource of the interface (`mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
+and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
 calls it. The engine is an `Engine` (`bi_components.engine`: one of this package, or yours with `query(spec, user)` and
 `capabilities()`; see `docs/examples/server/engines/`); with `check_select(sql)` and `select(sql)`, `query_data` also
-takes a SELECT. A dashboard is checked by `engine.validate_dashboard`.
+takes a SELECT. A dashboard is checked by `Artifact(html=html).validate(engine)`.
 
 The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
 (`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
@@ -49,11 +49,11 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 
 from .batch import Limits
 from .engine import Engine
-from .mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, _result_problems
+from .mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from .state import _cited_results, _with_state, _without_state
-from .store import ArtifactStore, MemoryResultStore, ResultStore, now
+from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS", "token_author"]
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS"]
 
 TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
@@ -82,7 +82,7 @@ class ToolLimits(Limits):
     extract_rows: int = 20
 
 
-def token_author() -> str | None:
+def _token_author() -> str | None:
     """Who calls the tool, from the OAuth token of the MCP session when the server checks one: its email, its
     subject or its client; None without one."""
     from fastmcp.server.dependencies import get_access_token
@@ -164,7 +164,7 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
         meta = {"certified": True}
     if len(rows) > limits.max_rows:
         raise ValueError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
-    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": now(), "row_count": len(rows)}}
+    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": _now(), "row_count": len(rows)}}
     if len(json.dumps(entry, ensure_ascii=False)) > limits.max_state_bytes:
         raise ValueError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
     return entry
@@ -195,7 +195,7 @@ def create_mcp_server(
     engine: Engine,
     *,
     rights: Callable[[], Any] | None = None,
-    author: Callable[[], str | None] | None = token_author,
+    author: Callable[[], str | None] | None = _token_author,
     results: ResultStore | None = None,
     artifacts: ArtifactStore | Callable[..., Any] | None = None,
     artifact_url: Callable[[Any], str] | None = None,
@@ -212,7 +212,7 @@ def create_mcp_server(
 
     - `rights()`: the rights of whoever calls a tool (`{dimension: [allowed values]}`; None: every row), read at each
       call: from the token of the session (`fastmcp.server.dependencies.get_access_token()`). None: every row.
-    - `author()`: who saves an artifact; the email or subject of the OAuth token by default (`token_author`).
+    - `author()`: who saves an artifact; the email or subject of the OAuth token by default.
     - `results`: where the results of query_data are kept (a `ResultStore`); a `MemoryResultStore` by default.
     - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function
       `save(html, *, title, artifact_id, author)` that returns what was saved (its `id` and `version`) and raises
@@ -239,8 +239,8 @@ def create_mcp_server(
         raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
     session_rights = rights or (lambda: None)
     results = results if results is not None else MemoryResultStore()
-    script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
-    current = library_version()   # the version of the library of this package: script, unless given another
+    script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{_library_version()}/dist/bi-components-host.js"
+    current = _library_version()   # the version of the library of this package: script, unless given another
     capabilities = engine.capabilities()
     # What a refusal of query_data says of the data: the names the engine declares, and the tables its SQL may read
     dictionary = capabilities.get("dictionary") or {}
@@ -262,12 +262,12 @@ def create_mcp_server(
     if "show_dashboard" in chosen:
         @mcp.resource(
             RESOURCE_URI, name="dashboard", title="Dashboard",
-            app=AppConfig(csp=ResourceCSP(resource_domains=resource_domains(script, versions=True)), prefers_border=False),
+            app=AppConfig(csp=ResourceCSP(resource_domains=_resource_domains(script, versions=True)), prefers_border=False),
         )
         def dashboard_page() -> str:
             """The interface of the visuals of the conversation: it shows the result of show_dashboard, frozen figures with
             their rows. The look of the library (host_styles=False): layout.css and Inter, in the theme of the client."""
-            return mcp_app_page(script, host_styles=False, version=current)
+            return _mcp_app_page(script, host_styles=False, version=current)
 
     if "bi_components_reference" in chosen:
         # As run_queries: its description names only the tools this server registers
@@ -281,7 +281,7 @@ def create_mcp_server(
         )
         def bi_components_reference() -> str:
             """The reference of the tags for the model (description: above)."""
-            return reference_text(engine.capabilities(), context=context, artifact=True, save_tool=save_tool)
+            return _reference_text(engine.capabilities(), context=context, artifact=True, save_tool=save_tool)
 
     if "query_data" in chosen:
         @mcp.tool(title="Read figures", annotations=read_only)
@@ -341,7 +341,7 @@ def create_mcp_server(
             # Only the server writes the entries of state: any written in the HTML is removed, and said
             written = _without_state(html)
             removed = written != html
-            checked = engine.validate_dashboard(written, setup="sandbox", frozen_only=True, figures=True)
+            checked = Artifact(html=written).validate(engine, setup="sandbox", frozen_only=True, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
             cited = _cited_results(written)
             entries: dict[str, dict] = {}
@@ -423,8 +423,8 @@ def create_mcp_server(
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
             written = _without_state(html)
-            checked = engine.validate_dashboard(written, setup="sandbox", figures=True)
-            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
+            checked = Artifact(html=written).validate(engine, setup="sandbox", figures=True)
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *_artifact_problems(written)]
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))
             if store is not None:

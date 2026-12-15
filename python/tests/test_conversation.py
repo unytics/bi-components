@@ -26,9 +26,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
 from bi_components import load_measures  # noqa: E402
-from bi_components.conversation import correction_message, dictionary_text, extract_html, html_system_prompt as system_prompt  # noqa: E402
-from bi_components.validate import validate_dashboard  # noqa: E402
-from bi_components.conversation import components_reference  # noqa: E402
+from bi_components.conversation import HtmlPrompt, _correction_message as correction_message, _dictionary_text as dictionary_text, _extract_html as extract_html, _html_system_prompt as system_prompt  # noqa: E402
+from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
+from bi_components.conversation import _components_reference as components_reference  # noqa: E402
 from bi_components import conversation as module  # noqa: E402
 from bi_components import validate as validate_module  # noqa: E402
 
@@ -118,13 +118,40 @@ class ConversationTest(unittest.TestCase):
                 self.assertEqual(components_reference(manifest, capabilities=capabilities, setup=setup), result.stdout)
 
     def test_exported_by_the_package(self):
-        for name in ("html_system_prompt", "dictionary_text", "extract_html", "correction_message"):
-            self.assertIn(name, module.__all__)
-        self.assertIn("validate_dashboard", validate_module.__all__)
+        # One object for a model without tools; its parts are private
+        self.assertEqual(module.__all__, ["HtmlPrompt", "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS"])
+        # One public way to check a dashboard: Artifact.validate
+        self.assertNotIn("validate_dashboard", validate_module.__all__)
+        self.assertFalse(hasattr(bi_components.Engine, "validate_dashboard"))
         # The loop of a conversation is the one of an MCP server (docs/examples/server/agent.py): `Conversation` is
         # what is kept of one (bi_components.store), it asks no model
         self.assertIn("Conversation", bi_components.__all__)
         self.assertFalse(any(hasattr(bi_components.Conversation, name) for name in ("ask", "turn", "run")))
+
+    @needs_built
+    def test_the_prompt_of_an_engine(self):
+        engine = bi_components.duckdb_engine(MEASURES, __import__("duckdb").connect())
+        prompt = HtmlPrompt.for_engine(engine, setup="sandbox")
+        self.assertEqual(prompt.reference, engine.reference(setup="sandbox"))
+        self.assertEqual(prompt.reference, components_reference(capabilities=engine.capabilities(), setup="sandbox"))
+        self.assertEqual(prompt.dictionary, load_measures(MEASURES).prompt_text())
+        self.assertEqual(prompt.system(), system_prompt(reference=prompt.reference, dictionary=prompt.dictionary))
+        self.assertEqual(HtmlPrompt().system(), system_prompt())
+        self.assertEqual(prompt.extract("Here.\n```html\n<p>x</p>\n```"), ("<p>x</p>", "Here."))
+        self.assertEqual(prompt.correction(["a refused query"]), correction_message(["a refused query"]))
+        # An engine of yours: its names from its capabilities
+        named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales", "label": "Sales"}], "dimensions": [{"name": "shop"}]}}
+
+        class Mine(bi_components.Engine):
+            def query(self, spec, user=None, *, options=None):
+                return {"rows": [], "meta": {}}
+
+            def capabilities(self):
+                return named
+
+        self.assertEqual(Mine().prompt_text(), dictionary_text(capabilities=named))
+        self.assertIn("sales", Mine().prompt_text())
+        self.assertNotIn("<source-table", Mine().reference())
 
 
 class ValidateDashboardTest(unittest.TestCase):

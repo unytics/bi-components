@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError  # noqa: E402
-from bi_components.engine_layer import answer_query, compose_answer, _join_comparison, plan_queries, _regroup, _sort_rows  # noqa: E402
+from bi_components.engine_layer import EngineLayer, _join_comparison, _regroup, _sort_rows  # noqa: E402
 
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "engine_layer.json").read_text(encoding="utf-8"))
 
@@ -45,17 +45,17 @@ class EngineLayerTest(unittest.TestCase):
     def test_every_case_of_the_shared_fixture(self):
         for case in FIXTURE["cases"]:
             with self.subTest(case["name"]):
-                engine = engine_of(case)
+                layer = EngineLayer(**engine_of(case))
 
                 def run():
-                    plan = plan_queries(case["spec"], engine)
+                    plan = layer.plan(case["spec"])
                     for step in case["steps"]:
                         self.assertEqual(plan["queries"], step["queries"])
-                        answer = compose_answer(plan, copy.deepcopy(step["rows"]))
+                        answer = layer.compose(plan, copy.deepcopy(step["rows"]))
                         if "period" not in answer:
                             return answer
                         self.assertEqual(list(answer["period"]) if answer["period"] else None, step["period"])
-                        plan = plan_queries(case["spec"], engine, answer["period"])
+                        plan = layer.plan(case["spec"], answer["period"])
                     self.fail("more steps than the fixture has")
 
                 if "error" in case:
@@ -63,6 +63,12 @@ class EngineLayerTest(unittest.TestCase):
                         run()
                 else:
                     self.close(run(), case["answer"])
+
+    def test_the_layer_takes_the_keys_of_an_engine(self):
+        with self.assertRaisesRegex(TypeError, "not unknown"):
+            EngineLayer(**engine_of({}), unknown=1)
+        with self.assertRaisesRegex(TypeError, "time_column"):
+            EngineLayer(name="x", measures={})
 
     def test_answer_query_runs_the_queries_of_each_plan_then_composes(self):
         case = next(one for one in FIXTURE["cases"] if len(one["steps"]) == 2 and "answer" in one)
@@ -73,16 +79,16 @@ class EngineLayerTest(unittest.TestCase):
             asked.append(query["role"])
             return copy.deepcopy(rows[len(asked) - 1])
 
-        self.close(answer_query(case["spec"], engine_of(case), run), case["answer"])
+        self.close(EngineLayer(**engine_of(case)).answer(case["spec"], run), case["answer"])
         self.assertEqual(asked, ["first_day", "last_day", "rows", "compared"])
 
     def test_dates_and_datetimes_of_a_warehouse_are_days(self):
-        engine = engine_of({})
+        layer = EngineLayer(**engine_of({}))
         spec = {"metrics": ["revenue"], "date_granularity": "month", "period_comparison_method": "yoy",
                 "date_range": [datetime.date(2026, 1, 1), datetime.date(2026, 2, 28)]}
-        plan = plan_queries(spec, engine)
+        plan = layer.plan(spec)
         self.assertEqual([query["date_range"] for query in plan["queries"]], [["2026-01-01", "2026-02-28"], ["2025-01-01", "2025-02-28"]])
-        answer = compose_answer(plan, [[{"date": datetime.datetime(2026, 1, 1), "revenue": 2}], [{"date": datetime.date(2025, 1, 1), "revenue": 1}]])
+        answer = layer.compose(plan, [[{"date": datetime.datetime(2026, 1, 1), "revenue": 2}], [{"date": datetime.date(2025, 1, 1), "revenue": 1}]])
         self.assertEqual(answer["rows"], [{"date": "2026-01-01", "revenue": 2, "revenue_prev": 1, "revenue_variation": 1.0}])
 
     def test_rows_grouped_again_joined_with_the_period_before_sorted(self):

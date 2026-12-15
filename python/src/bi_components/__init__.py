@@ -13,7 +13,7 @@
   `{dimension: allowed values}`): `duckdb_engine` on a file of measures (`load_measures`), `cube_engine` with Cube,
   `metricflow_engine` with MetricFlow (`pip install "bi-components[metricflow]"`), `dbt_semantic_layer_engine` with the
   dbt Semantic Layer (`pip install "bi-components[dbt]"`). Your own: a subclass of `Engine` with `query` and
-  `capabilities`. Each has `answer`, `capabilities`, `validate_dashboard` and `render_outputs`.
+  `capabilities`. Each has `answer`, `capabilities`, `reference` and `prompt_text` (for a model), `render_outputs`.
 - `Artifact` is a dashboard (its HTML, title, id, version): `validate`, `outputs`, `render`. `ArtifactStore` keeps
   their versions and `ConversationStore` the conversations (`Conversation`), `FileSystemArtifactStore` and
   `FileSystemConversationStore` in a folder; `ResultStore` and `MemoryResultStore` the results of `query_data`.
@@ -21,11 +21,13 @@
   (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin.
 
 The rest is public in its module and documented in the reference: `bi_components.spec` (`validate_spec`,
-`restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`), `bi_components.validate`
-(`validate_dashboard`), `bi_components.conversation` (the helpers of a conversation loop), `bi_components.contract`
-(`capabilities`), `bi_components.outputs`, `bi_components.channels` (the host's side: it renders, the host sends),
-`bi_components.mcp.create_mcp_server` (`pip install "bi-components[mcp]"`), `bi_components.agent`,
-`bi_components.streamlit`. See https://unytics.io/bi-components/reference/python/
+`restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`), `bi_components.contract`
+(`capabilities`), `bi_components.engine_layer` (`EngineLayer`, for a connector of yours), `bi_components.views`
+(`ViewRegistry`), `bi_components.conversation` (`HtmlPrompt`, for a model without tools), `bi_components.outputs`,
+`bi_components.channels` (the host's side: it renders, the host sends), `bi_components.mcp.create_mcp_server`
+(`pip install "bi-components[mcp]"`), `bi_components.agent` (the loop of a model with the tools),
+`bi_components.testing` (`recorded_model`), `bi_components.streamlit`. See
+https://unytics.io/bi-components/reference/python/
 """
 
 from importlib.metadata import PackageNotFoundError, version as _version

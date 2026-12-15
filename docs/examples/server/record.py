@@ -6,7 +6,7 @@ reads when it starts (stores.py). Run it again after changing a conversation bel
 No language model runs behind the online playground: these exchanges are examples, written as a model writes them
 when it is given the system prompt (system_prompt.md) and the tools of the MCP server. Each answer is a list of steps:
 a text, and the calls of the tools it makes. This script runs them through the same loop and the same tools as a
-connected model (agent.py, `run_turn` and `recorded_model` of bi_components.agent), on the generated orders up to
+connected model (agent.py, `run_turn` of bi_components.agent and `recorded_model` of bi_components.testing), on the generated orders up to
 UNTIL (demo_data.py): query_data reads the figures, show_dashboard writes them in each visual of the conversation,
 frozen, and save_artifact keeps the live dashboards of the panel. In the arguments, "$q1" is the name of the first
 result of query_data of the conversation and "$a1" the id of its first saved artifact, as the model reads them in
@@ -960,7 +960,7 @@ def recorded(start: str):
     def name(conversation_id: str) -> None:
         clock.update(conversation=conversation_id, artifacts=0)
 
-    with mock.patch("bi_components.store.now", now), mock.patch("bi_components.mcp.now", now), mock.patch("bi_components.store.new_id", new_id):
+    with mock.patch("bi_components.store._now", now), mock.patch("bi_components.mcp._now", now), mock.patch("bi_components.store._new_id", new_id):
         yield name, now
 
 
@@ -969,7 +969,7 @@ def record(agent, conversation: dict, now) -> "Conversation":
     recorded model. Its messages are what the page shows of each answer; its metadata keeps the history a model reads
     to go on (`history`), and the engine; its artifacts, those save_artifact saved."""
     from bi_components import Conversation
-    from bi_components.agent import recorded_model
+    from bi_components.testing import recorded_model
 
     written = Conversation(id=conversation["id"], title=conversation["title"], created_at=now(),
                            metadata={key: value for key, value in conversation.items() if key not in ("id", "title", "messages")})

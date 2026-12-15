@@ -39,9 +39,9 @@ class Node:
 
 
 def _decode(value: str) -> str:
-    from ..validate import decode_entities
+    from ..validate import _decode_entities
 
-    return decode_entities(value)
+    return _decode_entities(value)
 
 
 def parse_tree(html: str | None) -> Node:

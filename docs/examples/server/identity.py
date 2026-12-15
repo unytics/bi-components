@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from bi_components.mcp import token_author
 
 NO_ACCESS = {"country": []}  # an empty list of allowed values means "access denied", never "no restriction"
 
@@ -70,8 +69,16 @@ class DemoIdentity:
         return self._session_rights
 
     def author(self) -> str | None:
-        """Who calls the tool, from the token of the session when the server checks one (OAuth); none here."""
-        return token_author()
+        """Who calls the tool, from the token of the session when the server checks one (OAuth): its email, its
+        subject or its client; none here."""
+        from fastmcp.server.dependencies import get_access_token
+
+        try:
+            token = get_access_token()
+        except Exception:  # noqa: BLE001 - no request, no authentication
+            return None
+        claims = (getattr(token, "claims", None) or {}) if token is not None else {}
+        return claims.get("email") or claims.get("sub") or getattr(token, "client_id", None)
 
     def public_profiles(self) -> list[dict]:
         """What the page shows of each viewer: never their rules (they stay on the server). The Cube token of each is

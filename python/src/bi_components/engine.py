@@ -6,8 +6,11 @@ Semantic Layer, or your own.
     engine = duckdb_engine("measures.yaml", connection)              # or cube_engine, metricflow_engine, ...
     engine.answer(body, user={"country": ["France"]})                # a request of <source-api> -> {"answers": ...}
     engine.capabilities()                                             # the answer to {"mode": "capabilities"}
-    engine.validate_dashboard(html, setup="sandbox")                  # {"ok", "errors", "warnings"}
+    engine.reference(setup="sandbox")                                 # the tags it accepts, for a model
+    engine.prompt_text()                                              # its names, for a model
     engine.render_outputs(html, user=rights, today="2026-12-14")      # the email, the cards, Excel, PNG
+
+A dashboard is checked against an engine with `Artifact(html=html).validate(engine)`.
 
 An engine of your own is a subclass of `Engine` with two methods: `query(spec, user)`, one query of a component,
 and `capabilities()`, what it accepts. The others come with the class.
@@ -32,7 +35,9 @@ __all__ = ["Engine"]
 class Engine(ABC):
     """An engine: it answers the queries of the components, with the rights of the viewer (`user`).
 
-    Subclass it with `query` and `capabilities`; `answer`, `validate_dashboard` and `render_outputs` use them."""
+    Subclass it with `query` and `capabilities`; `answer`, `reference`, `prompt_text` and `render_outputs` use them,
+    and so does `Artifact.validate(engine)` (through `_validate_dashboard`, which an engine with checks of its own
+    overrides)."""
 
     @abstractmethod
     def query(self, spec: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
@@ -74,14 +79,36 @@ class Engine(ABC):
         return {"answers": _answer_queries(batch, resolve, limits=limits, on_event=on_event,
                                           capabilities=self.capabilities)}
 
-    def validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
-        """`validate_dashboard` of `bi_components.validate` against what this engine accepts: the names of its
-        dictionary, its comparisons and params, and each query of the page as the engine would check it.
-        `options`: those of `validate_dashboard` (`setup="sandbox"`, `checks`, `frozen_only`, `figures`...).
-        Returns `{"ok", "errors", "warnings"}`."""
-        from .validate import validate_dashboard
+    def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+        """What `Artifact(html=html).validate(self, **options)` says: the validator, against what this engine
+        accepts. An engine with checks of its own (a file of measures, views) overrides it and adds them."""
+        from .validate import _validate_dashboard
 
-        return validate_dashboard(html, **{"capabilities": self.capabilities(), **options})
+        return _validate_dashboard(html, **{"capabilities": self.capabilities(), **options})
+
+    def reference(self, *, setup: str | None = None, outputs: bool = True) -> str:
+        """The reference of the tags for the prompt of a model, without what this engine refuses (with named measures
+        only: no table, where, date-column, bins, sources, <tables-list> or <table-columns>). With `setup="sandbox"`,
+        without what a sandboxed frame refuses or ignores too (sources, where, <url-state>). With `outputs=False`,
+        without the output tags (<output-email>...). The port of `componentsReference` (src/manifest.js)."""
+        from .conversation import _components_reference
+
+        return _components_reference(capabilities=self.capabilities(), setup=setup, outputs=outputs)
+
+    def prompt_text(self) -> str:
+        """The names a model may write, as text: the measures, the dimensions and the params of `capabilities()`.
+        The engines of this package write those of their file or semantic layer, with their descriptions."""
+        from .conversation import _dictionary_text
+
+        return _dictionary_text(capabilities=self.capabilities())
+
+    @staticmethod
+    def schema(name: str) -> dict[str, Any]:
+        """The JSON Schema `query-spec`, `answer` or `answers` (the answers file of the outputs) of the contract, as a
+        dict: for `jsonschema`, in a test of your engine."""
+        from .contract import _schema
+
+        return _schema(name)
 
     def render_outputs(self, html: str, output: str | Iterable[str] | None = None, *, user: dict | None = None,
                        **options: Any) -> "RenderResult":

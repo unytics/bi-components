@@ -1,8 +1,8 @@
 """The validator of dashboards, in Python: the rules of `src/validate.js`, and the checks of the engine.
 
-    from bi_components import validate_dashboard
+    from bi_components import Artifact
 
-    result = validate_dashboard(html, setup="sandbox", measures=model)
+    result = Artifact(html=html).validate(engine, setup="sandbox")   # or validate(measures=model), without an engine
     if not result["ok"]:
         print(result["errors"])        # [{"code", "line", "tag", "attribute", "message"}]
 
@@ -41,14 +41,14 @@ from typing import Any
 from . import _attributes as A
 from ._js import SPACE, QueryError, trim
 from .comparisons import COMPARISON_METHODS
-from .measures import DuckDBEngine, Model, load_measures, sanitize_params
+from .measures import DuckDBEngine, Model, load_measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
 from .sql import _table_expressions, validate_expression, validate_table_spec
 from .state import _is_state_result
-from .views import ViewError, check_view, extract_views, _view_problems
+from .views import ViewError, _check_view, extract_views, _view_problems
 
-__all__ = ["validate_dashboard", "static_dir", "SETUPS", "CHECKS"]
+__all__ = ["static_dir", "SETUPS", "CHECKS"]
 
 SETUPS = ("page", "backend", "sandbox")
 CHECKS = ("engine", "browser")
@@ -78,7 +78,7 @@ def static_dir() -> Path:
         from bi_components import static_dir
 
         app.mount("/bi", StaticFiles(directory=static_dir()), name="bi")
-        page = mcp_app_page("https://example.com/bi/bi-components-host.js")    # or <script src="/bi/bi-components.js">
+        # every page then loads /bi/bi-components.js (or bi-components-host.js) from your own origin
 
     The sandboxed frames of embedDashboard have no origin: they read layout.css and Inter with CORS, so answer the
     files of /bi/ with `Access-Control-Allow-Origin: *` (a middleware; docs/examples/server/server.py does it).
@@ -112,7 +112,7 @@ LIBRARY_SCRIPT = re.compile(r"(?:^|/)bi-components(?:\.min)?\.js(?:[?#].*)?$", r
 LAYOUT_STYLESHEET = re.compile(r"(?:^|/)layout(?:\.min)?\.css(?:[?#].*)?$", re.IGNORECASE)
 
 
-def is_page_tag(name: str, attributes: list[dict]) -> bool:
+def _is_page_tag(name: str, attributes: list[dict]) -> bool:
     """Whether the opening tag `name` loads the library: `<script src=".../bi-components.js">` or `<link
     rel="stylesheet" href=".../layout.css">` (isPageTag of src/page_tags.js)."""
     values = {str(attribute["name"]).lower(): attribute.get("value") or "" for attribute in attributes or []}
@@ -294,7 +294,7 @@ ENTITIES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": 
 _REFERENCE = re.compile(r"&(?:#([0-9]{1,7})|#x([0-9a-f]{1,6})|([a-z]+));", re.IGNORECASE)
 
 
-def decode_entities(value: str) -> str:
+def _decode_entities(value: str) -> str:
     """The value of an attribute as the browser gives it to the component: "a &gt; 1" -> "a > 1"."""
     if "&" not in value:
         return value
@@ -343,7 +343,7 @@ def _read_attributes(text: str, position: int, line: int) -> tuple[list[dict], b
             position += 1
             continue
         value = next((group for group in attribute.groups()[1:] if group is not None), None)  # a ">" inside quotes is part of the value
-        attributes.append({"name": attribute[1].lower(), "value": None if value is None else decode_entities(value), "line": line + text.count("\n", start, position)})
+        attributes.append({"name": attribute[1].lower(), "value": None if value is None else _decode_entities(value), "line": line + text.count("\n", start, position)})
         position = attribute.end()
     return attributes, self_closed, position
 
@@ -555,7 +555,7 @@ def _has_sqlglot() -> bool:
 # The validator
 # ---------------------------------------------------------------------------
 
-def validate_dashboard(
+def _validate_dashboard(
     html: Any,
     *,
     setup: str | None = None,
@@ -910,7 +910,7 @@ def validate_dashboard(
             definitions = (engine or {}).get("params")
             validate_spec(
                 spec, max_limit=max_limit, comparisons=comparison_names or None,
-                sanitize_params=(lambda params: sanitize_params(definitions, params)) if isinstance(definitions, dict) else None,
+                sanitize_params=(lambda params: _sanitize_params(definitions, params)) if isinstance(definitions, dict) else None,
             )
         except A.AttributeProblem:
             return  # reported by the checks of the browser
@@ -941,7 +941,7 @@ def validate_dashboard(
                         if checked["columns"] is not None:
                             view_tables[view["name"]] = checked["columns"]
                     else:
-                        check_view(view["sql"], tables=settings["tables"], dialect=settings.get("dialect") or "duckdb", name=view["name"])
+                        _check_view(view["sql"], tables=settings["tables"], dialect=settings.get("dialect") or "duckdb", name=view["name"])
                 except ViewError as exception:
                     error(exception.code, view["line"], "source-view", None, str(exception))
                 taken.append(view["name"])
@@ -960,7 +960,7 @@ def validate_dashboard(
                 continue
 
         if name in RESOURCES:
-            if element["type"] == "open" and not is_page_tag(name, element["attributes"]):
+            if element["type"] == "open" and not _is_page_tag(name, element["attributes"]):
                 address = next((attribute["value"] for attribute in element["attributes"] if attribute["name"] == RESOURCES[name]), None)
                 address = trim(address) if address is not None else None
                 if sandbox and address and not LOCAL_ADDRESS.match(address):

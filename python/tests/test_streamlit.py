@@ -303,7 +303,7 @@ class PackagingTest(unittest.TestCase):
         # The files a page and its frames load, at the version of the package: the copy in the package, else dist/
         for name in ("bi-components.js", "bi-components-host.js", "echarts.js", "ssf.js", "layout.css", "inter.woff2", "conversation.css"):
             self.assertTrue((folder / name).is_file(), name)
-        self.assertEqual(json.loads((folder / "bi-components.manifest.json").read_text(encoding="utf-8"))["version"], bi_components.mcp_app.library_version())
+        self.assertEqual(json.loads((folder / "bi-components.manifest.json").read_text(encoding="utf-8"))["version"], bi_components.mcp_app._library_version())
         with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as dist:
             (Path(dist) / "bi-components-host.js").write_text("// dist", encoding="utf-8")
             with mock.patch.object(validate, "PLACES", (Path(empty), Path(dist))):

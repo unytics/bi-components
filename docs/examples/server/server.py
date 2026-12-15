@@ -64,7 +64,7 @@ PLAYGROUND_PATH = os.environ.get("PLAYGROUND_PATH", "").strip("/")
 # The files of the library the pages load, from this origin: the copy the Python package carries, at its version
 # (dist/ of the repository when the package is used from it, not built). The MCP App, the page of a saved artifact
 # and the playground load them from here; only a result of show_dashboard written with another version is shown with
-# that version, from jsDelivr (mcp_app_page `version`), and an artifact saved in Claude loads artifact_script().
+# that version, from jsDelivr (the `version` of its result), and an artifact saved in Claude loads the library from jsDelivr.
 STATIC = static_dir()
 # The modules of src/ the playground imports to ask Cube itself (src/connectors/cube.js): in the repository and the image
 SOURCE = HERE.parents[2] / "src"

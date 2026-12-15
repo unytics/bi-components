@@ -67,7 +67,7 @@ At the root of `bi_components`:
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine: `query(spec, user)` and `capabilities()` to write, then `answer(batch, user=..., limits=...)` (a request of `<source-api>`), `validate_dashboard(html)` and `render_outputs(html, user=...)`. `user` is the rights of the viewer, `{dimension: allowed values}`. |
+| `Engine` | The base of every engine: `query(spec, user)` and `capabilities()` to write, then `answer(batch, user=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model) and `render_outputs(html, user=...)`. `user` is the rights of the viewer, `{dimension: allowed values}`. |
 | `duckdb_engine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or `load_measures(...)`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
 | `cube_engine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
 | `metricflow_engine(dbt_project, connection)` | The same engine, on the metrics of a dbt project: [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
@@ -81,7 +81,7 @@ At the root of `bi_components`:
 | `ResultStore`, `MemoryResultStore` | Where the results of `query_data` (the MCP tools) are kept. |
 | `static_dir()` | The folder of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
 
-The rest is public in its module: `bi_components.spec` (`validate_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`, `validate_table_spec`), `bi_components.validate` (`validate_dashboard`), `bi_components.contract` (`capabilities`), `bi_components.conversation`, `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent`, `bi_components.streamlit`.
+The rest is public in its module: `bi_components.spec` (`validate_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`, `validate_table_spec`, `validate_bins`), `bi_components.contract` (`capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.conversation` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent`, `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. A dashboard is checked with `Artifact(html=html).validate(engine)`.
 
 A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `Engine.answer` shows it where the chart would be. Any other exception is logged and answered with "Query failed".
 

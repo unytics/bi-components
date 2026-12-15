@@ -32,6 +32,40 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
   | `bi_components.mcp` | `result_id` |
   | `bi_components.mcp_app` | `rules_text`, `artifact_text`, `engine_text`, `result_problems` |
 
+### Changed: the Python API, methods of their objects
+
+- **Breaking:** what acts on an object is a method of it; a module exports its classes, its constructors and its stateless utilities, the rest is private (no alias). One public way to check a dashboard: `Artifact(html=html).validate(engine=None, **options)`.
+  **From 1.17.0:**
+
+  | Module | Before | Now |
+  |---|---|---|
+  | `bi_components.validate` | `validate_dashboard(html, **options)` | `Artifact(html=html).validate(**options)` (same options) |
+  | `bi_components` (`Engine`) | `engine.validate_dashboard(html, **options)` | `Artifact(html=html).validate(engine, **options)`; an engine with checks of its own overrides `_validate_dashboard` |
+  | `bi_components.conversation` | `components_reference(capabilities=engine.capabilities(), setup=...)` | `engine.reference(setup=..., outputs=...)` |
+  | | `dictionary_text(capabilities=...)`, `dictionary_text(measures=model)` | `engine.prompt_text()` (every `Engine`), `model.prompt_text()` |
+  | | `html_system_prompt(instructions=..., reference=..., dictionary=...)` | `HtmlPrompt(dictionary=..., instructions=..., reference=...).system()`, or `HtmlPrompt.for_engine(engine, setup=...)` |
+  | | `extract_html(answer)`, `correction_message(problems)` | `prompt.extract(answer)`, `prompt.correction(problems)` |
+  | `bi_components.agent` | `system_prompt(server, template=...)` | the instructions of the server are the default `system` of `run_turn`; in a text of yours: `template.replace("{{instructions}}", server.instructions)` |
+  | | `checked_history(history)` | `Turn.validate_history(history)` |
+  | | `recorded_model(steps)` | `bi_components.testing.recorded_model(steps)` |
+  | | `reply_of` | private |
+  | `bi_components.contract` | `schema(name)` | `Engine.schema(name)` |
+  | | `is_capabilities_query` | private |
+  | `bi_components.engine_layer` | `answer_query(spec, engine, run)` | `EngineLayer(**engine).answer(spec, run)` |
+  | | `plan_queries(spec, engine, period)`, `compose_answer(plan, rows)` | `layer.plan(spec, period)`, `layer.compose(plan, rows)` |
+  | `bi_components.cube` | `cube_token(api_secret, context, expires_in=...)` | `cube_engine(url, api_secret=...).page_token(context, expires_in=...)` |
+  | | `http_transport` | private (`cube_engine(..., transport=...)` takes your own) |
+  | `bi_components.views` | `check_view(sql, tables=..., dialect=...)` | `registry.check_sql(sql)` |
+  | | `ViewRegistry(tables, ..., describe=duckdb_describe(connection))` | `ViewRegistry.for_duckdb(connection, tables, secret=...)` |
+  | `bi_components.sql` | `check_bins(bins, dimensions)` | `validate_bins(bins, dimensions)` |
+  | `bi_components.store` | `check_id`, `new_id`, `now`, `with_library_version` | private (a store of your own: see `cloud_store.py` of the example server) |
+  | `bi_components.measures` | `currency_of`, `is_number_format`, `sanitize_params`, `measures_text` | private (`model.sanitize_params(params)` stays) |
+  | `bi_components.mcp` | `token_author` | private: the default `author` of `create_mcp_server` |
+  | `bi_components.mcp_app` | `mcp_app_page`, `resource_domains`, `library_version`, `artifact_script`, `reference_text`, `artifact_problems` | private: `create_mcp_server` serves the page, its policy and the reference |
+  | `bi_components.chat` | `page_html`, `guess_measures`, `load_engine`, `main` | private (`python -m bi_components chat`) |
+  | `bi_components.batch` | `plain` | private (`engine.answer` makes the values plain) |
+  | `bi_components.validate` | `is_page_tag`, `decode_entities` | private |
+
 ### Changed: outputs and channels of the Python package, methods of their objects
 
 - **Breaking:** the steps of a render and of a send are methods of what they act on, and the module-level functions are gone (no alias). `bi_components.outputs` exports its classes only.

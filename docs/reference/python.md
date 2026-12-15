@@ -51,7 +51,7 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine. Write `query(spec, user=None, *, options=None)` and `capabilities()`; it gives `answer(batch, *, user, limits, options, on_event)` (a request of `<source-api>`, `{"answers": ...}`), `validate_dashboard(html, **options)`, `render_outputs(html, output=None, *, user, **options)` and `dictionary`. `user` is always the rights of the viewer, `{dimension: [allowed values]}` (`None`: every row). |
+| `Engine` | The base of every engine. Write `query(spec, user=None, *, options=None)` and `capabilities()`; it gives `answer(batch, *, user, limits, options, on_event)` (a request of `<source-api>`, `{"answers": ...}`), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `render_outputs(html, output=None, *, user, **options)`, `dictionary`, and `Engine.schema(name)` (the JSON Schemas of the contract). `user` is always the rights of the viewer, `{dimension: [allowed values]}` (`None`: every row). |
 | `duckdb_engine(measures, connection, *, max_limit=10000, named_queries=None)` | The engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (a path, a dict or `load_measures(...)`) on DuckDB. |
 | `cube_engine(url, *, api_secret, security_context, ...)` | [Cube](semantic-layers.md#cube), through its REST API. |
 | `metricflow_engine(dbt_project, connection)`, `dbt_semantic_layer_engine(*, environment_id, token, metrics)` | [MetricFlow](semantic-layers.md#metricflow) and the [dbt Semantic Layer](semantic-layers.md#dbt-semantic-layer). Imported when first used: their extras are optional. |
@@ -82,7 +82,7 @@ async def library_cors(request, call_next):
     return response
 ```
 
-A page then loads `<script src="/bi/bi-components.js" defer></script>`, or imports `embedDashboard` from `/bi/bi-components-host.js`; an MCP App gets the full address, `mcp_app_page("https://example.com/bi/bi-components-host.js")`. Run from a clone of the repository without building the package, it is `dist/`. Two cases load another copy: a result of `show_dashboard` written with another version is shown with that version, from jsDelivr (`mcp_app_page(..., version=...)`), and an artifact saved in Claude loads `artifact_script()`, pinned on jsDelivr, since Claude serves no file of yours.
+A page then loads `<script src="/bi/bi-components.js" defer></script>`, or imports `embedDashboard` from `/bi/bi-components-host.js`; an MCP App gets the full address (`create_mcp_server(..., script="https://example.com/bi/bi-components-host.js")`). Run from a clone of the repository without building the package, it is `dist/`. Two cases load another copy: a result of `show_dashboard` written with another version is shown with that version, from jsDelivr, and an artifact saved in Claude loads the library pinned on jsDelivr, since Claude serves no file of yours.
 
 ## Streamlit in five lines { #streamlit }
 
@@ -157,13 +157,13 @@ A page runs in the browser of a visitor: anyone can send your endpoint any query
 
 Other arguments of `validate_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_metric` (a metric to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](../reference/query-contract.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
-`answer` also answers `{"mode": "capabilities"}` with `capabilities()`, what your engine accepts, built by `bi_components.contract.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](../reference/query-contract.md#capabilities). The two JSON Schemas of the contract are in the package: `bi_components.contract.schema("query-spec")` and `schema("answer")`.
+`answer` also answers `{"mode": "capabilities"}` with `capabilities()`, what your engine accepts, built by `bi_components.contract.capabilities(modes=[...], comparisons=[...], dictionary=...)`: see [The contract](../reference/query-contract.md#capabilities). The JSON Schemas of the contract are in the package: `Engine.schema("query-spec")`, `Engine.schema("answer")` and `Engine.schema("answers")`.
 
-For named measures, `duckdb_engine("measures.yaml", connection)` reads a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) and is an engine that makes all these checks and looks the names up in the file; `combine_engines(a, b)` of `bi_components.measures` answers with several files. When the measures are dbt metrics, `metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](../reference/semantic-layers.md#metricflow) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](../reference/semantic-layers.md#cube). When they are in dbt Cloud, `dbt_semantic_layer_engine(environment_id=..., token=...)` makes the same checks and sends each query to the [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer): `pip install "bi-components[dbt]"`. For another semantic layer, [write a connector](../reference/write-a-connector.md): it translates simple queries, and `bi_components.engine_layer` answers the rest.
+For named measures, `duckdb_engine("measures.yaml", connection)` reads a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) and is an engine that makes all these checks and looks the names up in the file; `combine_engines(a, b)` of `bi_components.measures` answers with several files. When the measures are dbt metrics, `metricflow_engine(dbt_project, connection)` makes the same checks and lets [MetricFlow](../reference/semantic-layers.md#metricflow) compute them: `pip install "bi-components[metricflow]"`. When they are in Cube, `cube_engine(url, api_secret=...)` makes the same checks and sends each query to [Cube](../reference/semantic-layers.md#cube). When they are in dbt Cloud, `dbt_semantic_layer_engine(environment_id=..., token=...)` makes the same checks and sends each query to the [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer): `pip install "bi-components[dbt]"`. For another semantic layer, [write a connector](../reference/write-a-connector.md): it translates simple queries, and `EngineLayer` of `bi_components.engine_layer` answers the rest.
 
-The parts of these functions are public in their modules: `validate_spec` and `restrict_filters` in `bi_components.spec`; `compile_sql`, `validate_table_spec(spec, tables=None)`, `validate_expression(expression, columns=None)` and `applicable_filters` in `bi_components.sql`; `validate_expression_tree` in `bi_components.syntax_tree`. Without `tables` or `columns`, the two `validate_*` check only the shape of the query or the words of the expression; with them, the names too.
+The parts of these functions are public in their modules: `validate_spec` and `restrict_filters` in `bi_components.spec`; `compile_sql`, `validate_table_spec(spec, tables=None)`, `validate_expression(expression, columns=None)`, `validate_bins(bins, dimensions)` and `applicable_filters` in `bi_components.sql`; `validate_expression_tree` in `bi_components.syntax_tree`. Without `tables` or `columns`, the two `validate_*` check only the shape of the query or the words of the expression; with them, the names too.
 
-`bi_components.views` checks and runs the [views a model writes](../guides/measures-and-sql.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect="duckdb", describe=duckdb_describe(connection))` checks them on their syntax tree and signs them, `views_engine(engine, connection, registry)` answers `table="name"` with them and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard, and `check_view(sql, tables=...)` checks one. A refused view raises `ViewError`, whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
+`bi_components.views` checks and runs the [views a model writes](../guides/measures-and-sql.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect=..., describe=...)` checks them on their syntax tree and signs them (`ViewRegistry.for_duckdb(connection, tables, secret=...)` on DuckDB: the columns of each view read by the database), `views_engine(engine, connection, registry)` answers `table="name"` with them and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard, and `registry.check_sql(sql)` checks one SELECT as a view. A refused view raises `ViewError`, whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
 
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
 
@@ -175,7 +175,7 @@ A dashboard written by a model, or by a person in a form, is checked before it i
 from bi_components import Artifact, duckdb_engine
 
 engine = duckdb_engine("measures.yaml", connection)
-result = Artifact(html=html).validate(engine, setup="sandbox")     # or engine.validate_dashboard(html, setup="sandbox")
+result = Artifact(html=html).validate(engine, setup="sandbox")
 if not result["ok"]:
     for error in result["errors"]:
         print(error["line"], error["code"], error["message"])
@@ -208,7 +208,7 @@ It says what [`validateDashboard`](../reference/generative-ai.md#check-before-yo
 
 Without sqlglot, the SQL expressions are checked word by word, as in the browser: `pip install "bi-components[sqlglot]"` adds the syntax tree. A query that depends on the viewer (an `*-option` attribute, a filter value) is not guessed. `checks="browser"` gives exactly what the JavaScript validator gives, without these checks.
 
-`engine.validate_dashboard(html, **options)` gives the engine's capabilities (and, for a file of measures, its checks); `validate_dashboard(html, **options)` of `bi_components.validate` takes them as arguments:
+`Artifact(html=html).validate(engine, **options)` is the one way to check a dashboard. With an engine, it gives the engine's capabilities (and, for a file of measures or views, their checks); without, `validate(**options)` takes them as arguments:
 
 | Argument | |
 |---|---|
@@ -219,6 +219,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | `tables`, `date_columns` | `{table: [columns]}` for the SQL expressions, `{table: column}` for their date column. |
 | `checks` | `"engine"` (the default) or `"browser"`. |
 | `max_limit` | The biggest `limit` your engine accepts, as given to `validate_spec` (10000). |
+| `frozen_only`, `figures` | Every component reads a result of `query_data` and no filter (a visual of a conversation); a figure typed in the text of a `<bi-markdown>` is a warning. |
 
 The [MCP tools](../reference/generative-ai.md#in-python) of the example server use it: `show_dashboard` and `save_artifact` refuse a dashboard with problems, and the model reads them and corrects it.
 
@@ -234,7 +235,7 @@ The expressions are still read as DuckDB, the language of the library: the dashb
 
 ## The same rules as the JavaScript
 
-`validate_spec`, `restrict_filters`, `compile_sql` and `validate_dashboard` (of `bi_components.spec`, `.sql` and `.validate`) are ports of `sanitizeSpec`, `restrictFilters`, `compileSQL` and `validateDashboard`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.
+`validate_spec`, `restrict_filters`, `compile_sql` and `Artifact.validate` (of `bi_components.spec`, `.sql` and `bi_components`) are ports of `sanitizeSpec`, `restrictFilters`, `compileSQL` and `validateDashboard`, which a JavaScript Host or a Node server uses. The test cases are data, in [`tests/fixtures/`](https://github.com/unytics/bi-components/tree/main/tests/fixtures), read by both test suites: the same query gives the same SQL, or is refused with the same message, and the same dashboard gets the same errors.
 
 One difference matters. A named query (`dashboard.query('category_mix')`) arrives with the filters and the period of the page. In JavaScript the Host replaces them with the selection it holds; a server holds none, so `validate_spec` checks and keeps the ones it received. They only narrow a result: the rights of the user are yours to add, as for any query.
 
@@ -333,7 +334,7 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 |---|---|
 | `engine` | An `Engine`: one of the package, or yours. With `check_select(sql)` and `select(sql)`, `query_data` also takes one `SELECT`. |
 | `rights()` | The rights of whoever calls a tool, read at each call (`{dimension: [values]}`; `None`: every row). |
-| `author()` | Who saves an artifact: the email or subject of the OAuth token by default (`token_author`). |
+| `author()` | Who saves an artifact: the email or subject of the OAuth token by default. |
 | `results` | Where the results of `query_data` are kept, a `ResultStore`: a `MemoryResultStore()` by default. Another storage (shared by the instances of a server) is a subclass with `save`, `get` and `spec`. |
 | `artifacts`, `artifact_url` | Where `save_artifact` saves: an `ArtifactStore`, or a function `save(html, *, title, artifact_id, author)` that returns what it saved (`id`, `version`) and raises `ValueError` to refuse (a review, a pull request); `artifact_url(saved)`, the address the tool gives. Without `artifacts`, no `save_artifact`. |
 | `script` | The address of `bi-components-host.js` the interface loads: jsDelivr at the version of the package by default, or your server's ([`static_dir()`](#static-dir)). |
@@ -349,10 +350,10 @@ The server is a `FastMCP`: mount `http_app` in FastAPI, or open it with the in-m
 `bi_components.agent` is the loop of a conversation whose model calls the tools of `create_mcp_server`: it asks the model, calls the tools it names through the in-memory client of FastMCP, gives it their results (a refusal too: the model corrects itself), and stops when it answers without a call. Behind the `mcp` extra; no provider SDK.
 
 ```python
-from bi_components.agent import checked_history, run_turn
+from bi_components.agent import Turn, run_turn
 
 server = create_mcp_server(engine, artifacts=store, artifact_url=lambda saved: f"/artifacts/{saved.id}")
-turn = await run_turn(ask, [*checked_history(history), {"role": "user", "content": question}], server)
+turn = await run_turn(ask, [*Turn.validate_history(history), {"role": "user", "content": question}], server)
 return turn.as_dict()            # {"parts", "history", "title"}
 ```
 
@@ -361,10 +362,10 @@ return turn.as_dict()            # {"parts", "history", "title"}
 | `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). A model that streams also has `ask.stream`, the same call as an iterable, sync or async, of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`; other keys (`usage`) are ignored. |
 | `messages` | The history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
 | `tools` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries`). |
-| `system` | What the model is told: the `instructions` of the server by default. `system_prompt(server, template="...{{instructions}}...")` of `bi_components.agent` puts them in a text of yours. (`html_system_prompt` of `bi_components.conversation` is the other model: one that writes HTML blocks in its text, without tools.) |
+| `system` | What the model is told: the `instructions` of the server by default (`server.instructions`, to put in a text of yours). (`HtmlPrompt` of `bi_components.conversation` is for the other model: one that writes HTML blocks in its text, without tools.) |
 | `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
 
-It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `checked_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
+It returns a `Turn`: `parts`, `history` and `title` (that of the first visual or artifact, or the question). `run_turn_sync` is the same outside an event loop. `Turn.validate_history(history)` checks a history a browser sent back (roles, keys, at most 200 messages and 2 MB): it raises `ValueError`. `recorded_model(steps)` of `bi_components.testing` is a model that answers recorded steps, `{"text", "calls": [{"name", "arguments"}]}`, where `"$q1"` is the first result of `query_data` and `"$a1"` the first saved artifact: a demo or a test with no key (`record.py` of the playground records its conversations with it).
 
 **Streaming.** `run_turn_stream(model, messages, tools, *, ...)`, with the same arguments, gives the turn as events, as they happen; `run_turn` is its last event. With `model.stream`, the thinking and the text come as the model writes them; without it, its text comes at once. What the model or a tool raises is raised; closing the iterator stops the turn.
 
@@ -404,11 +405,29 @@ return StreamingResponse(events(), media_type="text/event-stream", headers={"Cac
 | Option | |
 |---|---|
 | `--model module:function` | The model, as above. Without it, the page says no model is connected. |
-| `--measures file.yaml`, `--data [table=]file.csv` | The measures engine on DuckDB, with the files as tables (CSV, Parquet, JSON). Without `--measures`, the measures are guessed from the columns (`guess_measures`). |
+| `--measures file.yaml`, `--data [table=]file.csv` | The measures engine on DuckDB, with the files as tables (CSV, Parquet, JSON). Without `--measures`, the measures are guessed from the columns. |
 | `--engine module:attribute` | An engine of yours, or a function that returns one, instead. |
 | `--context`, `--title`, `--host`, `--port` | What the model is told of the data, the title of the page, where it listens (127.0.0.1:8000). |
 
 `create_chat_app(engine, model, *, artifacts=None, rights=None, context="", system=None, title=..., name=None)` is the ASGI app: `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`.
+
+### A model without tools { #html-prompt }
+
+A model that answers with one block of HTML in its text, and calls no tool, gets its prompt from `HtmlPrompt` of `bi_components.conversation`: the instructions, the tags the engine accepts and its names. Its answer is read and corrected with the same object:
+
+```python
+from bi_components import Artifact
+from bi_components.conversation import HtmlPrompt
+
+prompt = HtmlPrompt.for_engine(engine, setup="sandbox")      # engine.reference(setup=...) and engine.prompt_text()
+reply = ask(system=prompt.system(), messages=messages)
+html, text = prompt.extract(reply)                             # the ```html block, and the text a person reads
+result = Artifact(html=html).validate(engine, setup="sandbox")
+if not result["ok"]:
+    messages.append({"role": "user", "content": prompt.correction(result["errors"])})
+```
+
+`HtmlPrompt(dictionary="", instructions=DEFAULT_INSTRUCTIONS, reference=None)` takes the parts yourself (`reference=None`: every tag). `MODEL_WARNINGS` names the warnings of the validator that are mistakes when a model writes the page (an unknown tag or attribute, a figure typed in a `<bi-markdown>`). The cases of `tests/fixtures/conversation.json` run against `src/conversation.js` too.
 
 ## Keep artifacts and conversations { #store }
 
@@ -448,7 +467,7 @@ while page:
     page = artifacts.list(limit=20, author="ana", cursor=page.next_cursor) if page.next_cursor else []
 ```
 
-In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods: `now()` and `with_library_version(metadata)` of `bi_components.store` give the `created_at` and the `metadata` a version gets. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last. The methods are synchronous: call them from a thread in an async server. Another storage, a database or object storage, is a subclass with the same methods, which gives each version its `created_at` (UTC, to the second) and `library_version` in its `metadata`: the [Datastore store](https://github.com/unytics/bi-components/blob/main/docs/examples/server/cloud_store.py) of the example server is one. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
 
 ## Three examples, one engine
 

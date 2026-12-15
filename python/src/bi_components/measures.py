@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ._js import QueryError, fail
-from .batch import plain
-from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from .batch import _plain
+from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
 from .engine import Engine
 from .spec import restrict_filters, validate_spec
 
@@ -51,7 +51,7 @@ EXPLICIT_CURRENCY = re.compile(r"currency\s*:\s*([A-Za-z]+)", re.IGNORECASE)
 PARAM_TYPES = ("boolean", "string", "number")
 
 
-def currency_of(fmt):
+def _currency_of(fmt):
     """The currency a format names, as its ISO code ("usd", "currency:usd" -> "USD"), else None (as currencyOf)."""
     text = str(fmt or "").strip()
     match = EXPLICIT_CURRENCY.fullmatch(text)
@@ -59,9 +59,9 @@ def currency_of(fmt):
     return code if len(code) == 3 and code in CURRENCIES else None
 
 
-def is_number_format(fmt):
+def _is_number_format(fmt):
     """One of eur, pct, int, dec, or a currency (as isNumberFormat)."""
-    return fmt in NAMED_FORMATS or currency_of(fmt) is not None
+    return fmt in NAMED_FORMATS or _currency_of(fmt) is not None
 KEYS = {
     "file": ("version", "table", "sql", "time_column", "dimensions", "measures", "params"),
     "dimension": ("name", "sql", "label", "description", "synonyms", "attribute_of"),
@@ -225,7 +225,7 @@ class Model:
                 errors.append(f"{where}: sql is required: an aggregate, such as sum(revenue), or references to other measures, such as {{revenue}} / {{orders}}")
                 continue
             fmt = item.get("format")
-            if fmt is not None and not (isinstance(fmt, str) and (is_number_format(fmt) or ("0" in fmt or "#" in fmt))):
+            if fmt is not None and not (isinstance(fmt, str) and (_is_number_format(fmt) or ("0" in fmt or "#" in fmt))):
                 errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00")
             self.measures[name] = item
 
@@ -344,7 +344,7 @@ class Model:
     def prompt_text(self) -> str:
         """The text a model reads: one line per measure, dimension, attribute and param. `measuresText` of
         `src/measures.js` writes the same."""
-        return measures_text(self.data)
+        return _measures_text(self.data)
 
     def expand(self, name: str) -> str:
         """The SQL of a measure, with the measures it uses written in place and its filter applied:
@@ -361,10 +361,10 @@ class Model:
 
     def sanitize_params(self, params: dict) -> dict:
         """The `param-*` of a query, checked against `params` of the file. Unknown or wrong ones are refused."""
-        return sanitize_params(self.params, params)
+        return _sanitize_params(self.params, params)
 
 
-def sanitize_params(definitions: dict, params: dict) -> dict:
+def _sanitize_params(definitions: dict, params: dict) -> dict:
     """`params` of a query, checked against `{name: {type, ...}}`: unknown names and wrong values are refused,
     a boolean that is false is left out. Also used by the MetricFlow engine (`bi_components.metricflow`)."""
     unknown = [name for name in params if name not in definitions]
@@ -406,7 +406,7 @@ def _line(name: str, head: list[Any], item: dict) -> str:
     return line
 
 
-def measures_text(data: dict) -> str:
+def _measures_text(data: dict) -> str:
     """The text of `Model.prompt_text`, from the JSON of a file. A port of `measuresText` (src/measures.js)."""
     sections = []
     dimensions = data.get("dimensions") or []
@@ -482,12 +482,12 @@ class DuckDBEngine(Engine):
         """The text a model reads: the names of the file of measures (`Model.prompt_text`)."""
         return self.model.prompt_text()
 
-    def validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
-        """`Engine.validate_dashboard`, with the checks of the file of measures: each query of the page as this
+    def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+        """`Artifact.validate(engine)`, with the checks of the file of measures: each query of the page as this
         engine checks it (a sort on a measure the chart does not ask for, a `limit` above `max_limit`...)."""
-        from .validate import validate_dashboard
+        from .validate import _validate_dashboard
 
-        return validate_dashboard(html, **{"measures": self.model, "capabilities": self.capabilities(), "max_limit": self.max_limit, **options})
+        return _validate_dashboard(html, **{"measures": self.model, "capabilities": self.capabilities(), "max_limit": self.max_limit, **options})
 
     def resolve(self, payload: Any) -> Any:
         """A named query (`{"mode": "named", "name": id, ...}`) becomes the query stored on the server,
@@ -562,7 +562,7 @@ class DuckDBEngine(Engine):
           applied as params; the others are ignored. An `options` key of the query is read the same way.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts."""
-        if is_capabilities_query(payload):
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         model = self.model
         spec = self.check(payload, options)
@@ -656,7 +656,7 @@ class DuckDBEngine(Engine):
         used = {name: value for name, value in values.items() if re.search(rf"\${name}\b", sql)}
         cursor = self.connection.cursor().execute(sql, used)
         names = [column[0] for column in cursor.description]
-        rows = [{name: plain(value) for name, value in zip(names, row)} for row in cursor.fetchall()]
+        rows = [{name: _plain(value) for name, value in zip(names, row)} for row in cursor.fetchall()]
 
         described = [*metrics, *dimensions, *attributes]
         labels = {name: (model.measures.get(name) or model.dimensions.get(name)).get("label") for name in described}
@@ -710,7 +710,7 @@ class _Engines(Engine):
 
     def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """The query, answered by the engine whose file has all its names (see `DuckDBEngine.query`)."""
-        if is_capabilities_query(payload):
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         named = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         if named is not None:

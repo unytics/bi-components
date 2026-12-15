@@ -473,7 +473,7 @@ It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, anothe
 
 The loop of that endpoint is in the package too: `engine.answer(body, user=rights)` of an `Engine` calls its `query` for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
 
-A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `engine.answer(body, user=rights)`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`ViewRegistry`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `engine.answer(body, user=rights)`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
 
 ## How queries travel
 
@@ -506,16 +506,16 @@ The same contract is two files, [JSON Schema](https://json-schema.org/) 2020-12:
 | [`query-spec.schema.json`](https://unytics.io/bi-components/schema/query-spec.schema.json) | A query: the modes `semantic`, `table`, `named` and `capabilities`, filters and their conditions, the period, comparisons, bins, params, sort and limit. `#/$defs/batch` is the body of a request of `<source-api>`. |
 | [`answer.schema.json`](https://unytics.io/bi-components/schema/answer.schema.json) | An answer: `rows` and `meta` (formats, labels, time column, comparisons, bins), an error, or the capabilities of the engine. `#/$defs/batch` is the answer to a request of `<source-api>`. |
 
-They are published with the packages too: `bi-components/schema/query-spec.schema.json` in npm, `bi_components.contract.schema("query-spec")` in Python.
+They are published with the packages too: `bi-components/schema/query-spec.schema.json` in npm, `Engine.schema("query-spec")` in Python.
 
 === "Python"
 
     ``` python
     import jsonschema
-    from bi_components.contract import schema
+    from bi_components import Engine
 
     answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]})
-    jsonschema.validate(answer, schema("answer"))
+    jsonschema.validate(answer, Engine.schema("answer"))
     ```
 
 === "JavaScript"

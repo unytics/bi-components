@@ -24,7 +24,9 @@ try:
     import duckdb
     from fastmcp import Client
 
-    from bi_components.agent import MAX_STEPS, Turn, checked_history, recorded_model, reply_of, run_turn, run_turn_stream, run_turn_sync, sse, system_prompt
+    from bi_components.agent import MAX_STEPS, Turn, _reply_of as reply_of, _system_prompt as system_prompt, run_turn, run_turn_stream, run_turn_sync, sse
+    from bi_components.testing import recorded_model
+    checked_history = Turn.validate_history
     from bi_components.mcp import MODEL_TOOLS, create_mcp_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
@@ -96,7 +98,7 @@ class RunTurnTest(unittest.TestCase):
     def test_an_async_model_and_a_system_of_ones_own(self):
         async def model(*, system, messages, tools):  # noqa: ARG001
             return f"{system}: {len(messages)}"
-        turn = asyncio.run(run_turn(model, [{"role": "user", "content": "Hi"}], self.server, system=system_prompt(self.server, template="Page.\n{{instructions}}")))
+        turn = asyncio.run(run_turn(model, [{"role": "user", "content": "Hi"}], self.server, system="Page.\n" + system_prompt(self.server)))
         self.assertEqual(turn.parts, [{"type": "text", "text": "Page.\nBe brief.: 1"}])
 
     def test_an_open_client(self):

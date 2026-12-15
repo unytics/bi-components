@@ -3,7 +3,7 @@
 Open WebUI calls two tools of this server, described by its OpenAPI document (/openapi.json):
 
 - `bi_components_reference`: the tags a model may write, and the measures of the data;
-- `show_dashboard(html)`: the dashboard the model wrote. It is checked with `ENGINE.validate_dashboard`. Refused, the
+- `show_dashboard(html)`: the dashboard the model wrote. It is checked with `Artifact.validate(ENGINE)`. Refused, the
   problems go back to the model, which calls the tool again. Accepted, the answer is a page of HTML with
   `Content-Disposition: inline`: Open WebUI shows it in the conversation, in a sandboxed frame.
 
@@ -40,8 +40,8 @@ import time
 from pathlib import Path
 
 import duckdb
-from bi_components import QueryError, duckdb_engine, load_measures, static_dir
-from bi_components.conversation import MODEL_WARNINGS, components_reference
+from bi_components import Artifact, QueryError, duckdb_engine, load_measures, static_dir
+from bi_components.conversation import MODEL_WARNINGS
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
@@ -120,7 +120,7 @@ def reference_text(rights: dict) -> str:
     scope = "\n".join(f"- {dimension}: {', '.join(values)}" for dimension, values in rights.items())
     return "\n\n".join([
         INSTRUCTIONS,
-        components_reference(capabilities=MODEL.capabilities(), setup="sandbox").strip(),
+        ENGINE.reference(setup="sandbox").strip(),
         f"## Data dictionary\n\n{MODEL.prompt_text().strip()}",
         f"The user only sees these values (any other is filtered out):\n{scope}",
     ])
@@ -129,7 +129,7 @@ def reference_text(rights: dict) -> str:
 def check(html: str) -> list[dict]:
     """The problems of a dashboard: the errors of the validator, and the warnings that are mistakes when a model
     writes the page (a tag or an attribute that does not exist): `MODEL_WARNINGS` of the package."""
-    result = ENGINE.validate_dashboard(html, setup="sandbox")
+    result = Artifact(html=html).validate(ENGINE, setup="sandbox")
     return result["errors"] + [warning for warning in result["warnings"] if warning["code"] in MODEL_WARNINGS]
 
 

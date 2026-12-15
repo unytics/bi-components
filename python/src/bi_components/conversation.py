@@ -1,32 +1,34 @@
-"""What a model is told to write a dashboard, and how its answer is read: the helpers of a conversation loop.
+"""What a model that writes a dashboard in its answer is told, and how its answer is read: `HtmlPrompt`.
 
-- `components_reference`: the tags and attributes of BI Components, for a prompt (the MCP tool
-  bi_components_reference of the example server gives it to a model, bi_components.mcp_app);
-- `dictionary_text`: the names of the measures and dimensions, as text;
-- `html_system_prompt`: the instructions, the reference and the dictionary in one text, for a model that answers
-  with one block of HTML and calls no tool (`bi_components.agent.system_prompt` is the one of a model with tools);
-- `extract_html`: the HTML block of an answer written as text, and the text a person reads;
-- `correction_message`: the message that sends the problems of a dashboard back to a model;
-- `MODEL_WARNINGS`: the warnings of the validator that are mistakes when a model writes the page.
+    from bi_components.conversation import HtmlPrompt
 
-Ports of `src/conversation.js`: the cases of tests/fixtures/conversation.json run in both languages. The loop itself
-is the one of an MCP server: the model calls tools (query_data, show_dashboard, save_artifact), whose refusals it
-reads and corrects. See docs/examples/server (tools.py, agent.py) and the Streamlit example (docs/examples/streamlit).
+    prompt = HtmlPrompt.for_engine(engine, setup="sandbox")     # the instructions, the tags, the names of the engine
+    reply = ask(system=prompt.system(), messages=messages)        # your model, any provider
+    html, text = prompt.extract(reply)                            # the ```html block, and the text a person reads
+    result = Artifact(html=html).validate(engine, setup="sandbox")
+    if not result["ok"]:
+        messages.append({"role": "user", "content": prompt.correction(result["errors"])})
+
+For a model that answers with one block of HTML and calls no tool. A model that calls the tools of an MCP server
+(`bi_components.agent`) is told the instructions of the server instead (`create_mcp_server(..., instructions=...)`):
+it reads the tags with the tool bi_components_reference, and its mistakes in the refusals of the tools.
+`MODEL_WARNINGS`: the warnings of the validator that are mistakes when a model writes the page.
+
+Ports of `src/conversation.js`: the cases of tests/fixtures/conversation.json run in both languages.
+See docs/examples/server (tools.py, agent.py) and the Streamlit example (docs/examples/streamlit).
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .measures import Model, load_measures, measures_text
+from .measures import Model, load_measures, _measures_text
 from .validate import _built_file, _load_manifest
 
-__all__ = [
-    "html_system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
-    "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS",
-]
+__all__ = ["HtmlPrompt", "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS"]
 
 # What a model is told besides the tags and the names. The same text as in src/conversation.js.
 DEFAULT_INSTRUCTIONS = """You build dashboards with BI Components for people who do not code.
@@ -55,14 +57,14 @@ def _names(values: Any) -> list[str]:
     return [name for name in values if isinstance(name, str)] if isinstance(values, list) else []
 
 
-def dictionary_text(*, measures: Any = None, capabilities: dict | None = None, dictionary: dict | None = None) -> str:
+def _dictionary_text(*, measures: Any = None, capabilities: dict | None = None, dictionary: dict | None = None) -> str:
     """The data dictionary as text, from a file of measures (a `Model`, its JSON, or a path), the capabilities of
     an engine, or a dictionary of names `{"metrics", "dimensions", "attributes", "synonyms"}`."""
     if measures:
         return _model(measures).prompt_text()
     if capabilities:
         found = capabilities.get("dictionary") if isinstance(capabilities.get("dictionary"), dict) else {}
-        return measures_text({
+        return _measures_text({
             "measures": [item for item in found.get("measures") or [] if isinstance(item, dict)],
             "dimensions": [item for item in found.get("dimensions") or [] if isinstance(item, dict)],
             "params": capabilities.get("params") if isinstance(capabilities.get("params"), dict) else {},
@@ -74,17 +76,16 @@ def dictionary_text(*, measures: Any = None, capabilities: dict | None = None, d
             words = [word for word, target in synonyms.items() if target == name]
             return {"name": name, "synonyms": words} if words else {"name": name}
 
-        return measures_text({
+        return _measures_text({
             "measures": [item(name) for name in _names(dictionary.get("metrics"))],
             "dimensions": [item(name) for name in _names(dictionary.get("dimensions")) + _names(dictionary.get("attributes"))],
         })
     return ""
 
 
-def html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | None = None, dictionary: str = "") -> str:
-    """The system prompt of a model that answers with one block of HTML, without tools (`extract_html` reads its
-    answer): the instructions, the reference of the tags (`components-reference.txt`), the dictionary. A model that
-    calls the tools of an MCP server gets `bi_components.agent.system_prompt` instead."""
+def _html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | None = None, dictionary: str = "") -> str:
+    """`HtmlPrompt.system`: the instructions, the reference of the tags (`components-reference.txt` by default), the
+    dictionary (`htmlSystemPrompt` of src/conversation.js)."""
     if reference is None:
         reference = _built_file("components-reference.txt").read_text(encoding="utf-8")
     dictionary = dictionary.strip() or "No dictionary was given."
@@ -145,8 +146,8 @@ def _modes_text(engine: dict) -> str:
     return 'Without table, measure and by are names the server knows. With table="...", they are SQL expressions.'
 
 
-def components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True) -> str:
-    """The reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
+def _components_reference(manifest: dict | None = None, *, capabilities: dict | None = None, setup: str | None = None, version: str | None = None, outputs: bool = True) -> str:
+    """`Engine.reference`: the reference of the tags for the prompt of a model, as `componentsReference` writes it. With `capabilities`
     (what the engine answers to `{"mode": "capabilities"}`), it leaves out what the engine refuses: with named
     measures only, no table, where, date-column, bins, sources, <tables-list> or <table-columns>. With
     `setup="sandbox"`, what a sandboxed frame refuses or ignores: sources, where, <url-state>. With
@@ -233,7 +234,7 @@ def _tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def extract_html(text: Any) -> tuple[str | None, str]:
+def _extract_html(text: Any) -> tuple[str | None, str]:
     """`(html, reply)`: the HTML block of an answer, and the text a person reads. `html` is None when there is none.
     The last ```html block; else the last unlabeled block that starts with a tag; else the whole answer when it is
     HTML. A block cut by the end of the answer is taken to the end."""
@@ -252,7 +253,7 @@ def extract_html(text: Any) -> tuple[str | None, str]:
     return None, _tidy(answer)
 
 
-def correction_message(problems: Any) -> str:
+def _correction_message(problems: Any) -> str:
     """The message that sends the problems back: validator problems (`{"line", "message"}`) or texts (a refused
     query, a runtime error, shown by the dashboard)."""
     problems = problems if isinstance(problems, list) else [problems]
@@ -266,3 +267,39 @@ def correction_message(problems: Any) -> str:
             lines.append(f"- {where}{problem.get('message') or ''}")
     unique = list(dict.fromkeys(lines))[:MAX_PROBLEMS]  # each line once: two attributes can name the same unknown measure
     return "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n" + "\n".join(unique)
+
+
+@dataclass(frozen=True)
+class HtmlPrompt:
+    """What a model that writes a dashboard as one block of HTML in its answer, without tools, is told
+    (`system()`), and how its answer is read (`extract`) and corrected (`correction`).
+
+    - `dictionary`: the names the model may write, as text (`engine.prompt_text()`, `model.prompt_text()`).
+    - `instructions`: what it is told besides the tags and the names (`DEFAULT_INSTRUCTIONS`).
+    - `reference`: the tags and attributes (`engine.reference(setup=...)`); all of them by default
+      (components-reference.txt)."""
+
+    dictionary: str = ""
+    instructions: str = DEFAULT_INSTRUCTIONS
+    reference: str | None = None
+
+    @classmethod
+    def for_engine(cls, engine: Any, *, setup: str | None = None, instructions: str = DEFAULT_INSTRUCTIONS) -> HtmlPrompt:
+        """The prompt for the dashboards of `engine` (an `Engine`): the tags it accepts (`engine.reference(setup=...)`;
+        `setup="sandbox"` for a dashboard shown in a sandboxed frame) and its names (`engine.prompt_text()`)."""
+        return cls(dictionary=engine.prompt_text(), instructions=instructions, reference=engine.reference(setup=setup))
+
+    def system(self) -> str:
+        """The system prompt: the instructions, the reference of the tags, the data dictionary."""
+        return _html_system_prompt(instructions=self.instructions, reference=self.reference, dictionary=self.dictionary)
+
+    def extract(self, answer: Any) -> tuple[str | None, str]:
+        """`(html, reply)`: the HTML block of an answer, and the text a person reads. `html` is None when there is
+        none. The last ```html block; else the last unlabeled block that starts with a tag; else the whole answer
+        when it is HTML. A block cut by the end of the answer is taken to the end."""
+        return _extract_html(answer)
+
+    def correction(self, problems: Any) -> str:
+        """The message that sends the problems of a dashboard back to the model: those of `Artifact.validate`
+        (`{"line", "message"}`), or texts (a refused query, a runtime error, shown by the dashboard)."""
+        return _correction_message(problems)

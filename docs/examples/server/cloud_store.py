@@ -33,7 +33,7 @@ from typing import Any, Callable
 from dataclasses import replace
 
 from bi_components import ArtifactStore, ConversationStore
-from bi_components.store import Artifact, ArtifactSummary, Conversation, ConversationSummary, Page, _checked_page, _json_object, _paged, check_id, new_id, now, with_library_version
+from bi_components.store import Artifact, ArtifactSummary, Conversation, ConversationSummary, Page, _check_id, _checked_page, _json_object, _new_id, _now, _paged, _with_library_version
 
 
 class Datastore:
@@ -110,7 +110,7 @@ class DatastoreArtifactStore(ArtifactStore):
         self._lock = threading.Lock()
 
     def _artifact(self, artifact_id: str) -> tuple:
-        return (*self.parent, "Artifact", check_id(artifact_id))
+        return (*self.parent, "Artifact", _check_id(artifact_id))
 
     def _version_path(self, artifact_id: str, version: int) -> tuple:
         return (*self._artifact(artifact_id), "Version", str(version))
@@ -131,16 +131,16 @@ class DatastoreArtifactStore(ArtifactStore):
              metadata: dict | None = None) -> Artifact:
         if not isinstance(html, str) or not isinstance(title, str):
             raise TypeError("html and title are texts")
-        metadata = with_library_version(_json_object(metadata, "metadata"))
+        metadata = _with_library_version(_json_object(metadata, "metadata"))
         with self._lock:
             new = artifact_id is None
             if new:
-                artifact_id = new_id()
+                artifact_id = _new_id()
                 while self.db.get(self._artifact(artifact_id)) is not None:
-                    artifact_id = new_id()
+                    artifact_id = _new_id()
             current = self.db.get(self._artifact(artifact_id))
             number = int(current["version"]) + 1 if current else 1
-            saved = Artifact(html=html, title=title, id=check_id(artifact_id), version=number, author=author, created_at=now(), metadata=metadata)
+            saved = Artifact(html=html, title=title, id=_check_id(artifact_id), version=number, author=author, created_at=_now(), metadata=metadata)
             self._write_version(saved)
             created = (current or {}).get("created_at") or saved.created_at
             self._write_summary(ArtifactSummary(saved.id, title, number, author, created, saved.created_at, metadata), _seq())
@@ -207,10 +207,10 @@ class DatastoreConversationStore(ConversationStore):
         self.parent = tuple(parent)
 
     def _path(self, conversation_id: str) -> tuple:
-        return (*self.parent, "Conversation", check_id(conversation_id))
+        return (*self.parent, "Conversation", _check_id(conversation_id))
 
     def save(self, conversation: Conversation) -> Conversation:
-        conversation.updated_at = now()
+        conversation.updated_at = _now()
         summary = ConversationSummary.of(conversation).to_dict()
         self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "seq": _seq(),
                                                   "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},

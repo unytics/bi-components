@@ -260,7 +260,7 @@ browser                      your backend                      Cube
    |-- GET /cube-token (a minute before it expires) ->|           |
 ```
 
-- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `cube_token(api_secret, {"countries": user.countries})` returns `{"token", "expires_in"}` (15 minutes).
+- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `engine.page_token({"countries": user.countries})` of a `cube_engine(url, api_secret=...)` returns `{"token", "expires_in"}` (15 minutes).
 - **Cube** reads the claims of the token as its security context. A rule of your model applies them to every query; in the example, `queryRewrite` in `cube.js` adds the countries as a filter. A filter of the page cannot widen it: the page would need another token, and only the holder of the secret can sign one.
 - **CORS**: Cube must allow the address of your site: `http.cors` in `cube.js` (or `CUBEJS_CORS`). The token is the credential: the page sends no cookie to Cube.
 - **An app that already holds a token** gives it as a header: `document.querySelector('source-cube').headers = () => ({ authorization: token })`.
@@ -300,7 +300,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 - **The frame** keeps `connect-src 'none'`: no request leaves it. Every query goes through the checks of your page (`sanitizeSpec`, the comparisons it allows) before Cube sees it.
 - **The token** stays on your page. `token` can be a function (`tokenFetcher('/cube-token')`) to sign a short one for the signed-in viewer. Another viewer: build the engine with their token (one engine per token reads `/meta` once), and call `dashboard.setState(...)` so the frame asks again.
 - **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
-- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the reference and the validator (`components_reference(capabilities=...)`, `validate_dashboard(..., capabilities=...)`): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (`CubeForTheTools`).
+- **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the reference and the validator (`engine.reference()`, `Artifact(html=html).validate(engine)`): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (`CubeForTheTools`).
 
 The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu (**Metrics engine**), then change the viewer in the account menu. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
 

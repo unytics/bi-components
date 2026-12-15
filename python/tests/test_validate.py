@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, load_measures  # noqa: E402
-from bi_components.validate import validate_dashboard  # noqa: E402
+from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
 from bi_components.validate import _built_file, _scan_html  # noqa: E402
 
 ROOT = HERE.parents[1]

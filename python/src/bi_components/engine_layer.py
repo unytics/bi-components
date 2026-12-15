@@ -2,11 +2,12 @@
 src/connectors/engine_layer.js, the same rules (tests/fixtures/engine_layer.json checks both). The Cube and
 MetricFlow engines use it. Guide: https://unytics.io/bi-components/reference/write-a-connector/
 
-    from bi_components.engine_layer import answer_query, compose_answer, plan_queries
+    from bi_components.engine_layer import EngineLayer
 
-    plan = plan_queries(spec, engine)               # the simple queries
-    answer = compose_answer(plan, rows_of_each)     # {"rows", "meta"}, or {"period"}: plan again with it
-    answer_query(spec, engine, run)                 # both, with run(simple_query) -> rows
+    layer = EngineLayer(name="My engine", time_column="date", measures={...}, dimensions={...})
+    layer.answer(spec, run)                   # the answer, with run(simple_query) -> rows
+    plan = layer.plan(spec)                   # or step by step: the simple queries,
+    answer = layer.compose(plan, rows_of_each)    # {"rows", "meta"}, or {"period"}: plan again with it
 
 The components ask more than a semantic layer answers in one query. The layer asks the engine *simple* queries
 and makes the answer of their rows:
@@ -34,7 +35,7 @@ time column (a date, or text that starts with "YYYY-MM-DD"), the dimensions and 
 `compared` with no `date_granularity` and a `date_range` of a few days may follow the first one: a measure that
 cannot be added up, on days of the period compared with that move onto one day.
 
-The engine, as the layer reads it: `{"name", "time_column", "measures": {name: {"parts", "label", "format"}},
+The engine, as the layer reads it (the arguments of `EngineLayer`): `{"name", "time_column", "measures": {name: {"parts", "label", "format"}},
 "dimensions": {name: {"label"}}, "row_limit", "ratio_hint", "native": {"comparisons", "bins"},
 "values_measure"}`. `parts`: `{"add": "sum" | "min" | "max"}`, `{"ratio": [numerator, denominator]}`, or None.
 """
@@ -48,10 +49,10 @@ import math
 from typing import Any, Callable
 
 from ._js import fail
-from .batch import plain
+from .batch import _plain
 from .comparisons import _aligned_periods, _period_before, _shift_of, _truncate
 
-__all__ = ["answer_query", "compose_answer", "plan_queries"]
+__all__ = ["EngineLayer"]
 
 _UNSET = object()
 
@@ -72,7 +73,7 @@ def _as_day(value: Any) -> datetime.date | None:
 
 
 def _key(row: dict, columns: list[str]) -> tuple:
-    return tuple(json.dumps(plain(row.get(column))) for column in columns)
+    return tuple(json.dumps(_plain(row.get(column))) for column in columns)
 
 
 def _regroup(rows: list[dict], columns: list[str], asked: list[str], metrics: list[str], parts: dict) -> list[dict]:
@@ -204,8 +205,8 @@ def _rows_part(spec: dict, engine: dict, asked: dict, period: tuple | None, *, r
     return {"query": query, "regrouped": regrouped, "shift": shift}
 
 
-def plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
-    """The simple queries that answer a query of the components: `{"queries", ...}`, for `compose_answer` with
+def _plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
+    """The simple queries that answer a query of the components: `{"queries", ...}`, for `_compose_answer` with
     their rows. Raises `QueryError` for a query the engine cannot answer, before any query.
 
     `period`: the first and last days of the data, given back after a plan of `first_day` and `last_day` queries
@@ -316,7 +317,7 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
     return _regroup(rows, columns, query["metrics"], metrics, parts)
 
 
-def compose_answer(plan: dict, answers: list) -> dict:
+def _compose_answer(plan: dict, answers: list) -> dict:
     """The rows of each simple query of the plan, in order -> the answer of the components: `{"rows", "meta"}`.
     Or `{"period"}` after the queries of the first and last days: plan again with it."""
     spec, engine, asked = plan["spec"], plan["engine"], plan["asked"]
@@ -356,15 +357,58 @@ def compose_answer(plan: dict, answers: list) -> dict:
         meta["time_col"] = engine["time_column"]
     if spec.get("bins"):
         meta["bins"] = dict(spec["bins"])
-    return {"rows": [{key: plain(value) for key, value in row.items()} for row in rows], "meta": meta}
+    return {"rows": [{key: _plain(value) for key, value in row.items()} for row in rows], "meta": meta}
 
 
-def answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict:
-    """`plan_queries` and `compose_answer` around `run(simple_query)`, which returns its rows. The queries of a
+def _answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict:
+    """`_plan_queries` and `_compose_answer` around `run(simple_query)`, which returns its rows. The queries of a
     plan run one after the other, in order."""
-    plan = plan_queries(spec, engine)
+    plan = _plan_queries(spec, engine)
     while True:
-        answer = compose_answer(plan, [run(query) for query in plan["queries"]])
+        answer = _compose_answer(plan, [run(query) for query in plan["queries"]])
         if "period" not in answer:
             return answer
-        plan = plan_queries(spec, engine, answer["period"])
+        plan = _plan_queries(spec, engine, answer["period"])
+
+
+# The engine as the layer reads it: the keys of EngineLayer
+_KEYS = ("name", "time_column", "measures", "dimensions", "row_limit", "ratio_hint", "native", "values_measure")
+
+
+class EngineLayer:
+    """The layer of the engines for a connector of yours: it asks your engine simple queries and makes the answer of
+    the components from their rows. Its arguments describe the engine, as the layer reads it:
+
+    - `name`: the name of the engine, in its messages; `time_column`: the column of the time in its rows;
+    - `measures`: `{name: {"parts", "label", "format"}}`, `parts` being `{"add": "sum" | "min" | "max"}`,
+      `{"ratio": [numerator, denominator]}` or None (never added up again: a distinct count);
+    - `dimensions`: `{name: {"label"}}`; and optionally `row_limit`, `ratio_hint`, `native` (`{"comparisons",
+      "bins"}` the engine answers itself) and `values_measure` (for an engine that cannot ask without a measure).
+
+    Guide: https://unytics.io/bi-components/reference/write-a-connector/"""
+
+    def __init__(self, **engine: Any) -> None:
+        unknown = [key for key in engine if key not in _KEYS]
+        if unknown:
+            raise TypeError(f"EngineLayer takes {', '.join(_KEYS)}, not {', '.join(unknown)}")
+        if not isinstance(engine.get("time_column"), str) or not isinstance(engine.get("measures"), dict):
+            raise TypeError("EngineLayer needs time_column (a name) and measures ({name: {parts, label, format}})")
+        self.engine = engine
+
+    def answer(self, spec: dict, run: Callable[[dict], list]) -> dict:
+        """The answer of a query of the components (`spec`, checked, the rights of the viewer applied: the layer
+        trusts it): `{"rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
+        plan run one after the other, in order."""
+        return _answer_query(spec, self.engine, run)
+
+    def plan(self, spec: dict, period: Any = _UNSET) -> dict:
+        """The simple queries that answer a query of the components: `{"queries", ...}`, for `compose` with their
+        rows. Raises `QueryError` for a query the engine cannot answer, before any query. `period`: the first and
+        last days of the data, given back by `compose` after a plan of `first_day` and `last_day` queries (a
+        comparison without `date_range`); None when there is no data."""
+        return _plan_queries(spec, self.engine, period)
+
+    def compose(self, plan: dict, rows: list) -> dict:
+        """The rows of each simple query of `plan`, in order -> the answer of the components: `{"rows", "meta"}`. Or
+        `{"period"}` after the queries of the first and last days: `plan(spec, period)` again with it."""
+        return _compose_answer(plan, rows)

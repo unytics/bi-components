@@ -37,13 +37,13 @@ from typing import Any, Callable, Iterable
 
 from ._js import QueryError, fail
 from .comparisons import COMPARISON_METHODS
-from .contract import CONTRACT, is_capabilities_query
+from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
-from .engine_layer import answer_query
-from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
+from .engine_layer import _answer_query
+from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
 from .spec import restrict_filters, validate_spec
 
-__all__ = ["CubeEngine", "cube_engine", "cube_token", "http_transport", "QUERY_KEYS"]
+__all__ = ["CubeEngine", "cube_engine", "QUERY_KEYS"]
 
 log = logging.getLogger("bi_components")
 
@@ -73,7 +73,7 @@ def _api_url(url: str) -> str:
     return url + "/cubejs-api/v1"
 
 
-def http_transport(url: str, timeout: float = 30) -> Transport:
+def _http_transport(url: str, timeout: float = 30) -> Transport:
     """Calls the REST API of Cube at `url` with urllib: `transport(path, query, headers)` returns the JSON
     Cube answers. `path` is `meta` or `load`; `query` is the Cube query of `load`.
 
@@ -113,17 +113,6 @@ def _jwt(secret: str, claims: dict) -> str:
     body = part(json.dumps(claims, separators=(",", ":"), default=str).encode())
     signature = hmac.new(secret.encode("utf-8"), f"{head}.{body}".encode("ascii"), hashlib.sha256).digest()
     return f"{head}.{body}.{part(signature)}"
-
-
-def cube_token(api_secret: str, security_context: dict | None = None, *, expires_in: int = 900) -> dict:
-    """A token for a page that calls Cube itself (`<source-cube token-url="/cube-token">`): signed with the API
-    secret of Cube, carrying the security context of the viewer, valid `expires_in` seconds (15 minutes).
-
-    Returns `{"token", "expires_in"}`, what `token-url` reads. The secret stays on your server; the page gets a
-    token it cannot change: Cube checks its signature and applies its rules to the context it carries."""
-    now = int(time.time())
-    claims = {**(security_context or {}), "iat": now, "exp": now + expires_in}
-    return {"token": _jwt(api_secret, claims), "expires_in": expires_in}
 
 
 def cube_engine(url: str = "http://localhost:4000", **options: Any) -> "CubeEngine":
@@ -203,12 +192,25 @@ class CubeEngine(Engine):
         self.row_limit = row_limit
         self.timeout = timeout
         self.named_queries = named_queries or {}
-        self.transport = transport or http_transport(url, timeout)
+        self.transport = transport or _http_transport(url, timeout)
         self._time_dimension = time_dimension
         self._cubes = set(cubes) if cubes is not None else None
         self._chosen = (measures, dimensions)
         self.params = self._check_params(params or {})
         self._meta: dict | None = None
+
+    def page_token(self, security_context: dict | None = None, *, expires_in: int = 900) -> dict:
+        """A token for a page that calls Cube itself (`<source-cube token-url="/cube-token">`): signed with the API
+        secret of Cube (`api_secret`), carrying the security context of the viewer, valid `expires_in` seconds
+        (15 minutes).
+
+        Returns `{"token", "expires_in"}`, what `token-url` reads. The secret stays on your server; the page gets a
+        token it cannot change: Cube checks its signature and applies its rules to the context it carries."""
+        if not self.api_secret:
+            raise TypeError("page_token needs api_secret: the secret Cube checks the tokens with")
+        now = int(time.time())
+        claims = {**(security_context or {}), "iat": now, "exp": now + expires_in}
+        return {"token": _jwt(self.api_secret, claims), "expires_in": expires_in}
 
     # ------------------------------------------------------------------------------------- calling Cube
 
@@ -401,7 +403,7 @@ class CubeEngine(Engine):
 
     def prompt_text(self) -> str:
         """The text a model reads, written as for a file of measures (`Model.prompt_text`)."""
-        return measures_text({**self._described(), "time_column": self.time_column})
+        return _measures_text({**self._described(), "time_column": self.time_column})
 
     # ------------------------------------------------------------------------------------- checking
 
@@ -435,7 +437,7 @@ class CubeEngine(Engine):
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
         spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
-                             sanitize_params=lambda asked: sanitize_params(self.params, asked))
+                             sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
             allowed = set(allowed)
@@ -574,11 +576,11 @@ class CubeEngine(Engine):
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What Cube
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
-        if is_capabilities_query(payload):
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         claims = self.security_context(user) if callable(self.security_context) else None
         if claims is not None and not isinstance(claims, dict):
             raise TypeError("security_context(user) returns the claims of the token, a dict")
         spec = self.check(payload, options)
         spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
-        return answer_query(spec, self.layer, lambda simple: self._run(simple, claims))
+        return _answer_query(spec, self.layer, lambda simple: self._run(simple, claims))

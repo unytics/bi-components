@@ -86,7 +86,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 
 ## The validator
 
-`validateDashboard` (JavaScript) and `validate_dashboard` (Python) check the outputs of a page with the rest: same codes, same messages, with an `output` key naming the output (its id, else its kind). The checks that need the answers (sizes, rows) are made by the render.
+`validateDashboard` (JavaScript) and `Artifact.validate` (Python) check the outputs of a page with the rest: same codes, same messages, with an `output` key naming the output (its id, else its kind). The checks that need the answers (sizes, rows) are made by the render.
 
 | Code | Level | When |
 |---|---|---|

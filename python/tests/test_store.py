@@ -27,8 +27,8 @@ from bi_components import (  # noqa: E402
     MemoryResultStore,
     ResultStore,
 )
-from bi_components.mcp_app import library_version  # noqa: E402
-from bi_components.store import ArtifactSummary, ConversationSummary, check_id  # noqa: E402
+from bi_components.mcp_app import _library_version as library_version  # noqa: E402
+from bi_components.store import ArtifactSummary, ConversationSummary, _check_id as check_id  # noqa: E402
 
 
 class Folder(unittest.TestCase):
@@ -65,7 +65,7 @@ class ArtifactStoreTest(Folder):
     def test_each_version_records_the_version_of_the_library(self):
         store = FileSystemArtifactStore(self.root / "artifacts")
         saved = store.save("<p>x</p>", title="X")
-        self.assertEqual(saved.metadata["library_version"], bi_components.mcp_app.library_version())
+        self.assertEqual(saved.metadata["library_version"], bi_components.mcp_app._library_version())
         self.assertRegex(saved.metadata["library_version"], r"^\d+\.\d+\.\d+")
         # What the caller gives is kept: an artifact imported from elsewhere, written for another version
         kept = store.save("<p>y</p>", title="Y", artifact_id=saved.id, metadata={"library_version": "1.9.0", "status": "draft"})
@@ -206,7 +206,7 @@ class ArtifactTest(Folder):
         asked = []
 
         class Recorder:
-            def validate_dashboard(self, html, **options):
+            def _validate_dashboard(self, html, **options):
                 asked.append(("validate", html, options))
                 return {"ok": True, "errors": [], "warnings": []}
 

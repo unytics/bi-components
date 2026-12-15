@@ -24,8 +24,8 @@ try:
     import duckdb
 
     from bi_components import FileSystemArtifactStore
-    from bi_components.agent import recorded_model
-    from bi_components.chat import create_chat_app, guess_measures, load_engine, main
+    from bi_components.testing import recorded_model
+    from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
 

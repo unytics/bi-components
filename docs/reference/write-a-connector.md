@@ -7,20 +7,20 @@ In Python:
 ``` python
 from bi_components import Engine
 from bi_components.contract import capabilities
-from bi_components.engine_layer import answer_query
+from bi_components.engine_layer import EngineLayer
 from bi_components.spec import restrict_filters, validate_spec
 
-ENGINE = {
-    "name": "My engine",
-    "time_column": "date",
-    "measures": {
+LAYER = EngineLayer(
+    name="My engine",
+    time_column="date",
+    measures={
         "revenue": {"parts": {"add": "sum"}, "label": "Revenue", "format": "eur"},
         "orders": {"parts": {"add": "sum"}, "label": "Orders"},
         "avg_order_value": {"parts": {"ratio": ["revenue", "orders"]}, "label": "Average order value"},
         "customers": {"parts": None},  # a distinct count: never added up again
     },
-    "dimensions": {"country": {"label": "Country"}, "channel": {}},
-}
+    dimensions={"country": {"label": "Country"}, "channel": {}},
+)
 
 def run(simple: dict) -> list[dict]:
     """One simple query -> its rows, by the names of the components."""
@@ -38,7 +38,7 @@ class MyEngine(Engine):
     def query(self, spec: dict, user: dict | None = None, *, options: dict | None = None) -> dict:
         spec = validate_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
         spec["filters"] = restrict_filters(spec["filters"], user)   # the rights of the viewer
-        return answer_query(spec, ENGINE, run)
+        return LAYER.answer(spec, run)
 ```
 
 In JavaScript, the same with `answerQuery` of `bi-components/engine-layer`, and `run` returning a promise:
@@ -49,7 +49,7 @@ import { answerQuery } from 'bi-components/engine-layer';
 const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
 ```
 
-`answer_query` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](query-contract.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+`LAYER.answer(spec, run)` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](query-contract.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
 
 ## A simple query
 
@@ -115,7 +115,7 @@ Why not the comparison of the engine itself, such as Cube's `compareDateRange`? 
 
 ## Without `run`
 
-The layer is two pure functions, for a connector that sends its queries itself (in a batch, from a worker): `plan_queries(spec, engine)` gives `{"queries": [...]}`, and `compose_answer(plan, rows_of_each_query)` the answer. After `first_day` and `last_day`, `compose_answer` gives `{"period": [first, last]}`: plan again with `plan_queries(spec, engine, period)`. In JavaScript, `planQueries(spec, engine, { period })` and `composeAnswer(plan, rows)`; the Cube connector's `toCubeQueries` and `fromCubeResults` are built on them.
+The layer is two pure steps, for a connector that sends its queries itself (in a batch, from a worker): `LAYER.plan(spec)` gives `{"queries": [...]}`, and `LAYER.compose(plan, rows_of_each_query)` the answer. After `first_day` and `last_day`, `compose` gives `{"period": [first, last]}`: plan again with `LAYER.plan(spec, period)`. In JavaScript, `planQueries(spec, engine, { period })` and `composeAnswer(plan, rows)`; the Cube connector's `toCubeQueries` and `fromCubeResults` are built on them.
 
 The two languages give the same queries and the same answers: [`tests/fixtures/engine_layer.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/engine_layer.json) holds cases both run.
 

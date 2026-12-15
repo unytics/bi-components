@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, artifact_problems, artifact_script, _engine_text, library_version, mcp_app_page, reference_text, resource_domains, _result_problems  # noqa: E402
+from bi_components.mcp_app import MCP_APP_MIME_TYPE, RESOURCE_URI, _artifact_problems as artifact_problems, _artifact_script as artifact_script, _engine_text, _library_version as library_version, _mcp_app_page as mcp_app_page, _reference_text as reference_text, _resource_domains as resource_domains, _result_problems  # noqa: E402
 from bi_components.state import _cited_results, _is_state_result, _state_block, _with_state, _without_state  # noqa: E402
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
@@ -184,7 +184,7 @@ if __name__ == "__main__":
 
 class ArtifactHtmlTest(unittest.TestCase):
     def test_the_html_of_an_artifact_passes_the_checks_of_show_dashboard(self):
-        from bi_components.validate import validate_dashboard
+        from bi_components.validate import _validate_dashboard as validate_dashboard
 
         html = (
             '<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>\n'

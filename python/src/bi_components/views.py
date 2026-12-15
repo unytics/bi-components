@@ -3,6 +3,7 @@
     from bi_components.views import ViewRegistry, extract_views, views_engine
 
     registry = ViewRegistry({"orders": ["date", "country", "revenue"]}, secret=os.environ["BIC_VIEWS_SECRET"])
+    # or ViewRegistry.for_duckdb(connection, tables, secret=...): the columns of each view, from DuckDB
     html, views = extract_views(dashboard_html)   # the <source-view> elements, taken out of the dashboard
     token = registry.register(views)              # checked (sqlglot), then signed: nothing runs yet
     engine = views_engine(measures_engine, connection, registry)
@@ -46,16 +47,13 @@ from functools import lru_cache
 from typing import Any, Callable, Iterable
 
 from ._js import QueryError, fail, truthy
-from .batch import plain
-from .contract import is_capabilities_query
+from .batch import _plain as _json_plain
+from .contract import _is_capabilities_query
 from .engine import Engine
 from .spec import restrict_filters, validate_spec
 from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, applicable_filters, compile_sql
 
-__all__ = [
-    "ViewError", "check_view", "extract_views", "ViewRegistry", "views_engine", "VIEW_ERRORS",
-    "MAX_VIEWS", "MAX_VIEW_SQL",
-]
+__all__ = ["ViewError", "extract_views", "ViewRegistry", "views_engine", "VIEW_ERRORS", "MAX_VIEWS", "MAX_VIEW_SQL"]
 
 MAX_VIEWS = 8
 MAX_VIEW_SQL = 20_000
@@ -137,7 +135,7 @@ def _full_name(table) -> str:
     return ".".join(part.name for part in table.parts).lower()
 
 
-def check_view(sql: Any, *, tables: Any, dialect: str = "duckdb", name: str = "", max_length: int = MAX_VIEW_SQL) -> dict[str, Any]:
+def _check_view(sql: Any, *, tables: Any, dialect: str = "duckdb", name: str = "", max_length: int = MAX_VIEW_SQL) -> dict[str, Any]:
     """The SQL of a view, checked on its syntax tree. Returns `{"sql": the SQL to run, "tables": [what it reads]}`,
     the SQL written by sqlglot from the checked tree, without comments. Raises `ViewError`.
 
@@ -260,7 +258,7 @@ _STARTS_AS_QUERY = re.compile(r"[\s(]*(select|with)\b", re.IGNORECASE)
 
 def _view_problems(views: list[dict], *, tables: Any = None, max_views: int = MAX_VIEWS) -> list[dict[str, Any]]:
     """What can be said of the views of a dashboard without reading their SQL: `[{"code", "name", "line",
-    "message"}]`, as `viewProblems` of src/views.js says it (the validator of a browser). `check_view` reads it."""
+    "message"}]`, as `viewProblems` of src/views.js says it (the validator of a browser). `_check_view` reads it."""
     problems: list[dict] = []
 
     def report(code: str, view: dict | None, message: str) -> None:
@@ -344,6 +342,18 @@ class ViewRegistry:
         self._key = hmac.new(secret, settings.encode(), hashlib.sha256).digest()
         self._resolve = lru_cache(maxsize=256)(self._resolve_uncached)
 
+    @classmethod
+    def for_duckdb(cls, connection: Any, tables: dict[str, list[str]], *, secret: bytes | str, **options: Any) -> ViewRegistry:
+        """A registry for views run on DuckDB (`views_engine`): its dialect, and the columns of each view read by
+        `connection` without reading its rows (`describe`). `options`: `max_views`, `max_sql`."""
+        return cls(tables, secret=secret, dialect="duckdb", describe=_duckdb_describe(connection), **options)
+
+    def check_sql(self, sql: Any, *, name: str = "") -> dict[str, Any]:
+        """One SELECT, checked on its syntax tree as the SQL of a view (the tables of `tables` only, no table function,
+        nothing that writes): `{"sql": the SQL to run, "tables": [what it reads]}`, the SQL written by sqlglot from the
+        checked tree, without comments. Raises `ViewError`. For SQL a model writes elsewhere (`query_data(sql=...)`)."""
+        return _check_view(sql, tables=self.tables, dialect=self.dialect, name=name, max_length=self.max_sql)
+
     @property
     def capabilities(self) -> dict[str, Any]:
         """`capabilities.views`: what the validator and the reference of the tags read."""
@@ -362,7 +372,7 @@ class ViewRegistry:
             _refuse("view-name", f'<source-view name="{name}">: two views have this name. Give each its own.')
         if lower in _names(self.tables) or lower in _COMPILER_NAMES or lower.startswith("__") or not _is_plain_name(name):
             _refuse("view-name", f'<source-view name="{name}">: this name is taken (a table, or a word of SQL). Give the view another name.')
-        checked = check_view(view.get("sql"), tables=self.tables, dialect=self.dialect, name=name, max_length=self.max_sql)
+        checked = _check_view(view.get("sql"), tables=self.tables, dialect=self.dialect, name=name, max_length=self.max_sql)
         date_column = view.get("date_column")
         if date_column is not None and not (isinstance(date_column, str) and re.fullmatch(r"\w{1,100}", date_column)):
             _refuse("view-date-column", f'<source-view name="{name}">: date-column is the name of one column of the view (letters, digits and _), not an expression.')
@@ -455,7 +465,7 @@ def _is_plain_name(name: str) -> bool:
 # The engine: views on DuckDB, every other query to your engine
 # ---------------------------------------------------------------------------
 
-def duckdb_describe(connection: Any) -> Callable[[str], list[str]]:
+def _duckdb_describe(connection: Any) -> Callable[[str], list[str]]:
     """`describe` for `ViewRegistry` on DuckDB: the columns of a view, without reading its rows."""
     def describe(sql: str) -> list[str]:
         cursor = connection.cursor().execute(f"select * from (\n{sql}\n) as __view__ limit 0")
@@ -499,7 +509,7 @@ def _plain(value: Any) -> Any:
     """A value of a row: a day as "YYYY-MM-DD" (date_trunc gives a timestamp at midnight), the rest as `plain`."""
     if isinstance(value, datetime.datetime) and value.time() == datetime.time() and value.tzinfo is None:
         return value.date().isoformat()
-    return plain(value)
+    return _json_plain(value)
 
 
 class _ViewsEngine(Engine):
@@ -523,12 +533,17 @@ class _ViewsEngine(Engine):
         own["views"] = self.registry.capabilities
         return own
 
-    def validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
-        """`Engine.validate_dashboard`, each `<source-view>` checked as this engine will check it (`views=`), and the
-        checks of your engine (`validate_dashboard` of a `DuckDBEngine` checks its queries as it would)."""
-        inner = getattr(self.engine, "validate_dashboard", None)
+    def prompt_text(self) -> str:
+        """The names of your engine, as it writes them for a model."""
+        inner = getattr(self.engine, "prompt_text", None)
+        return inner() if inner is not None else super().prompt_text()
+
+    def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+        """`Artifact.validate(engine)`, each `<source-view>` checked as this engine will check it (`views=`), and the
+        checks of your engine (a `DuckDBEngine` checks its queries as it would)."""
+        inner = getattr(self.engine, "_validate_dashboard", None)
         options = {"capabilities": self.capabilities(), "views": self.registry, **options}
-        return inner(html, **options) if inner is not None else super().validate_dashboard(html, **options)
+        return inner(html, **options) if inner is not None else super()._validate_dashboard(html, **options)
 
     def query(self, payload: Any, user: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
         """A query of the dashboard. `views`: the token of its views (`ViewRegistry.register`). A table-mode query
@@ -536,8 +551,8 @@ class _ViewsEngine(Engine):
 
         A table-mode query may also carry its view: `{"mode": "table", "table": "top_stores", ...,
         "view": {"sql", "date_column"}}`, as `<source-api>` and a Claude artifact send a `<source-view>` of their
-        page. It is checked here (`check_view`, then the database), at each run, before it runs."""
-        if is_capabilities_query(payload):
+        page. It is checked here (`_check_view`, then the database), at each run, before it runs."""
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         if isinstance(payload, dict) and payload.get("mode") == "table" and "view" in payload:
             view = payload["view"]
@@ -562,7 +577,7 @@ class _ViewsEngine(Engine):
             fail(f"Unknown table: {spec['table']}. A query with table reads a <source-view> of this dashboard (its views: {names}).")
         columns = view.get("columns")
         if columns is None:
-            columns = duckdb_describe(self.connection)(view["sql"])
+            columns = _duckdb_describe(self.connection)(view["sql"])
         name = view["name"]
         # The filters of the page this view can answer: those on its columns (a click on a dimension it lacks is not)
         spec = {**spec, "filters": applicable_filters(spec.get("filters"), columns)}

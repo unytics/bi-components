@@ -40,7 +40,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
 
 from bi_components import QueryError  # noqa: E402
-from bi_components.cube import cube_engine, cube_token  # noqa: E402
+from bi_components.cube import cube_engine  # noqa: E402
 
 # The secret of Cube: on this server only, never in a page
 API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
@@ -90,7 +90,7 @@ def token(profile: str = "global_hq") -> dict:
         raise HTTPException(403, "Unknown profile")
     rights = PROFILES[profile]
     # No `countries`: every country (queryRewrite in cube.js); an empty list: Cube refuses every query
-    return cube_token(API_SECRET, {"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
+    return engine.page_token({"profile": profile, **({"countries": rights["country"]} if rights is not None else {})})
 
 
 @app.post("/api/queries")

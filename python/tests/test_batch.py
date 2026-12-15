@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import Engine, Limits, QueryError  # noqa: E402
-from bi_components.batch import _answer_batch as answer_batch, _answer_queries as answer_queries, plain  # noqa: E402
+from bi_components.batch import _answer_batch as answer_batch, _answer_queries as answer_queries, _plain as plain  # noqa: E402
 from bi_components.contract import capabilities  # noqa: E402
 from bi_components.spec import restrict_filters, validate_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402

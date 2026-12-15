@@ -31,11 +31,11 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ._js import QueryError, fail
-from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
 from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
-from .engine_layer import answer_query
-from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
+from .engine_layer import _answer_query
+from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
 from .spec import restrict_filters, validate_spec
 
 try:
@@ -294,7 +294,7 @@ class MetricFlowEngine(Engine):
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
             return {key: item[key] for key in keys if item.get(key) is not None}
 
-        return measures_text({
+        return _measures_text({
             "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.metrics.values()],
             "dimensions": [pick(item, ("name", "label", "description", "synonyms")) for item in self.dimensions.values()],
             "time_column": self.time_column,
@@ -332,7 +332,7 @@ class MetricFlowEngine(Engine):
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
         spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
-                             sanitize_params=lambda asked: sanitize_params(self.params, asked))
+                             sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
             allowed = set(allowed)
@@ -422,9 +422,9 @@ class MetricFlowEngine(Engine):
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What
         MetricFlow does not answer in one query (comparisons, weeks a year before, bins) is
         `bi_components.engine_layer`."""
-        if is_capabilities_query(payload):
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         spec = self.check(payload, options)
         spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
         self._where(spec["filters"], spec["params"])  # a value refused before any query
-        return answer_query(spec, self.layer, self._rows)
+        return _answer_query(spec, self.layer, self._rows)

@@ -42,12 +42,12 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
-from .agent import checked_history, run_turn, run_turn_stream, sse
+from .agent import Turn, run_turn, run_turn_stream, sse
 from .mcp import create_mcp_server
 from .store import FileSystemArtifactStore
 from .validate import static_dir
 
-__all__ = ["create_chat_app", "page_html", "guess_measures", "load_engine", "main", "STREAM_HEADERS"]
+__all__ = ["create_chat_app", "STREAM_HEADERS"]
 
 # What an answer of Server-Sent Events goes with: kept by no cache, buffered by no proxy (nginx reads X-Accel-Buffering)
 STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
@@ -56,7 +56,7 @@ MAX_QUESTION = 2_000
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
-def page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
+def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
     """The page of the kit: chat.css, and createChat on the endpoints next to it."""
     settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True}).replace("<", "\\u003c")
     return f"""<!doctype html>
@@ -96,7 +96,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
     server = create_mcp_server(engine, rights=rights, artifacts=artifacts, artifact_url=lambda saved: f"api/artifacts/{saved.id}",
                                context=context, **server_options)
     status = f"<i></i>{html.escape(name or getattr(model, '__name__', 'model'))}" if model else "<i></i>No model connected"
-    page = page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
+    page = _page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
 
     async def index(request: Request) -> HTMLResponse:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
@@ -109,7 +109,7 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
         try:
             if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
                 raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-            history = checked_history(body.get("history", []))
+            history = Turn.validate_history(body.get("history", []))
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
         messages = [*history, {"role": "user", "content": question.strip()}]
@@ -171,7 +171,7 @@ def _named(value: str) -> Any:
     return getattr(importlib.import_module(module), attribute)
 
 
-def guess_measures(connection: Any, table: str) -> dict:
+def _guess_measures(connection: Any, table: str) -> dict:
     """A file of measures for a table whose measures were not written: one measure per number column (its sum) and
     the rows, one dimension per text column, the first date as the time column. A start: write yours."""
     columns = connection.execute(f'describe "{table}"').fetchall()
@@ -189,7 +189,7 @@ def guess_measures(connection: Any, table: str) -> dict:
     return {"version": 1, "table": table, **({"time_column": time_column} if time_column else {}), "dimensions": dimensions, "measures": measures}
 
 
-def load_engine(*, engine: str = "measures", measures: str | None = None, data: list[str] = ()) -> Any:
+def _load_engine(*, engine: str = "measures", measures: str | None = None, data: list[str] = ()) -> Any:
     """The engine of the command: `module:attribute` (an engine, or a function that returns one), or the measures
     engine of this package on DuckDB, with the files of `data` as tables (`name=path`, or a path: the table is the
     one the file of measures names, or the name of the file)."""
@@ -212,7 +212,7 @@ def load_engine(*, engine: str = "measures", measures: str | None = None, data: 
     if model is None:
         if len(tables) != 1:
             raise ValueError("Give --measures, or one --data file whose measures are guessed")
-        model = guess_measures(connection, tables[0])
+        model = _guess_measures(connection, tables[0])
     return duckdb_engine(load_measures(model), connection)
 
 
@@ -223,7 +223,7 @@ Serves the chat kit: a thread, a composer, frozen visuals and a panel of live da
 of the MCP server of dashboards. A starting point, to copy and adapt (bi_components/chat.py)."""
 
 
-def main(argv: list[str]) -> int:
+def _main(argv: list[str]) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(prog="python -m bi_components chat", description=USAGE.split("\n\n", 1)[1])
@@ -238,7 +238,7 @@ def main(argv: list[str]) -> int:
     options = parser.parse_args(argv)
     try:
         model = _named(options.model) if options.model else None
-        engine = load_engine(engine=options.engine, measures=options.measures, data=options.data)
+        engine = _load_engine(engine=options.engine, measures=options.measures, data=options.data)
     except (ImportError, OSError, ValueError, AttributeError) as error:
         print(error, file=__import__("sys").stderr)
         return 1

@@ -40,10 +40,10 @@ from typing import Any, Iterable
 from ._js import QueryError, fail
 from ._metricflow_where import metricflow_where
 from .comparisons import COMPARISON_METHODS
-from .contract import CONTRACT, is_capabilities_query
+from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
-from .engine_layer import answer_query
-from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
+from .engine_layer import _answer_query
+from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
 from .spec import restrict_filters, validate_spec
 
 try:
@@ -404,7 +404,7 @@ class DbtSemanticLayerEngine(Engine):
 
     def prompt_text(self) -> str:
         """The text a model reads, written as for a file of measures (`Model.prompt_text`)."""
-        return measures_text({**self._described(), "time_column": self.time_column})
+        return _measures_text({**self._described(), "time_column": self.time_column})
 
     # ------------------------------------------------------------------------------------- checking
 
@@ -439,7 +439,7 @@ class DbtSemanticLayerEngine(Engine):
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
         spec = validate_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
-                             sanitize_params=lambda asked: sanitize_params(self.params, asked))
+                             sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
             allowed = set(allowed)
@@ -569,7 +569,7 @@ class DbtSemanticLayerEngine(Engine):
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What dbt
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
-        if is_capabilities_query(payload):
+        if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
         self._load()
         name = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
@@ -577,4 +577,4 @@ class DbtSemanticLayerEngine(Engine):
         spec = self.check(payload, options)
         spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
         self.where(spec["filters"], spec["params"])  # a value refused before any query
-        return answer_query(spec, self.layer, lambda simple: self._rows(simple, trusted_where))
+        return _answer_query(spec, self.layer, lambda simple: self._rows(simple, trusted_where))

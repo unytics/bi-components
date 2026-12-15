@@ -1,17 +1,11 @@
 """What an MCP server of dashboards writes, without any MCP library: the page of its MCP App and the reference
-its model reads.
+its model reads. `create_mcp_server` (bi_components.mcp) serves both; the functions here are its internals.
 
-    from bi_components.mcp_app import RESOURCE_URI, mcp_app_page, resource_domains, reference_text
-
-    page = mcp_app_page("https://example.com/mcp/static/bi-components-host.js")      # the ui:// resource
-    domains = resource_domains("https://example.com/mcp/static/bi-components-host.js")  # _meta.ui.csp.resourceDomains
-    text = reference_text(capabilities, artifact=True, save_tool="save_artifact")       # bi_components_reference
-
-The page of the interface loads `bi-components-host.js` and calls `showMcpDashboard`, which shows the dashboard
-of each result of `show_dashboard` (frozen figures, whose rows the server wrote in it) in the sandboxed frame of
-`embedDashboard` (src/mcp_app.js). A live dashboard is a Claude artifact (artifact_text, artifact_problems). The
-client lets the page load files from the origins of `resource_domains` only. docs/examples/server/tools.py serves
-both with FastMCP. Pure: no dependency.
+The page of the interface (`_mcp_app_page`, the `ui://` resource) loads `bi-components-host.js` and calls
+`showMcpDashboard`, which shows the dashboard of each result of `show_dashboard` (frozen figures, whose rows the
+server wrote in it) in the sandboxed frame of `embedDashboard` (src/mcp_app.js). A live dashboard is a Claude
+artifact (`_artifact_text`, `_artifact_problems`). The client lets the page load files from the origins of
+`_resource_domains` only. `_reference_text` is what the tool bi_components_reference answers. Pure: no dependency.
 """
 
 from __future__ import annotations
@@ -23,18 +17,18 @@ from urllib.parse import urlsplit
 
 from ._attributes import COMPARISONS, split_list
 from .comparisons import COMPARISON_METHODS
-from .conversation import components_reference
-from .measures import measures_text
+from .conversation import _components_reference
+from .measures import _measures_text
 from .sql import _split_alias
 from .state import _is_state_result
 from .validate import _load_manifest, _scan_html
 from .views import extract_views
 
-__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE", "mcp_app_page", "resource_domains", "library_version", "artifact_script", "reference_text", "artifact_problems"]
+__all__ = ["RESOURCE_URI", "CDN_ORIGIN", "MCP_APP_MIME_TYPE"]
 
 RESOURCE_URI = "ui://bi-components/dashboard.html"
 # Where the published versions of the library are: a result of show_dashboard is shown with the version that checked
-# it (mcp_app_page, version=...), loaded from there
+# it (_mcp_app_page, version=...), loaded from there
 CDN_ORIGIN = "https://cdn.jsdelivr.net"
 MCP_APP_MIME_TYPE = "text/html;profile=mcp-app"
 
@@ -48,12 +42,12 @@ def _origin(url: Any, label: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def resource_domains(script: str, resources: Iterable[str] = (), *, versions: bool = False) -> list[str]:
+def _resource_domains(script: str, resources: Iterable[str] = (), *, versions: bool = False) -> list[str]:
     """The origins the page of the interface loads from: `bi-components-host.js` (and the bi-components.js and
     layout.css next to it, which its frames load), and the stylesheets and fonts every dashboard gets. A client of
     MCP Apps lets the page load scripts, stylesheets, images and fonts from these origins (`resourceDomains`).
     `versions=True` adds jsDelivr, where the interface loads the version of the library a result was checked with
-    (`mcp_app_page(..., version=...)`)."""
+    (`_mcp_app_page(..., version=...)`)."""
     origins = [_origin(script, "script"), *(_origin(resource, "A resource") for resource in resources)]
     return list(dict.fromkeys([*origins, *([CDN_ORIGIN] if versions else [])]))
 
@@ -63,7 +57,7 @@ def _in_script(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True, version: str | None = None) -> str:
+def _mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", lang: str = "en", host_styles: bool = True, version: str | None = None) -> str:
     """The HTML of the `ui://` resource: a page that loads `script` (the address of bi-components-host.js, of a
     pinned version or served by your server) and shows the dashboard of each result of show_dashboard.
 
@@ -71,14 +65,14 @@ def mcp_app_page(script: str, *, resources: Iterable[str] = (), css: str = "", l
     layout.css. `host_styles=False` keeps the look of the library and of these resources rather than the colours and
     the font of the client; the theme of the client, light or dark, applies either way.
 
-    `version`: the version of the library `script` belongs to (library_version(), for the files the server serves).
+    `version`: the version of the library `script` belongs to (_library_version(), for the files the server serves).
     A result of show_dashboard that carries another version (`structuredContent.version`) is shown with that one,
-    from jsDelivr (give `resource_domains(..., versions=True)`), so that an old visual renders as it was written; with
+    from jsDelivr (give `_resource_domains(..., versions=True)`), so that an old visual renders as it was written; with
     the files of the server when it carries none, or when jsDelivr cannot give it."""
     if not isinstance(script, str) or not re.search(r"\.m?js$", urlsplit(script).path):
-        raise ValueError("mcp_app_page needs script: the address of bi-components-host.js")
+        raise ValueError("The page of the MCP App needs script: the address of bi-components-host.js")
     resources = list(resources)
-    resource_domains(script, resources)  # full http(s) addresses only
+    _resource_domains(script, resources)  # full http(s) addresses only
     options = {"resources": resources, "css": css, "lang": lang, **({} if host_styles else {"hostStyles": False}), **({"version": str(version)} if version else {})}
     language = re.sub(r"[^\w-]", "", str(lang))
     return "\n".join([
@@ -132,24 +126,24 @@ def _rules_text() -> str:
     ])
 
 
-def library_version() -> str:
+def _library_version() -> str:
     """The version of the library this package carries (its manifest, written from package.json at the build)."""
     return str(_load_manifest()["version"])
 
 
-def artifact_script(version: str | None = None) -> str:
+def _artifact_script(version: str | None = None) -> str:
     """The address of bi-components.js a Claude artifact loads: jsDelivr, at an exact version (this package's by
     default), so that a saved artifact keeps working when the library changes."""
-    return f"https://cdn.jsdelivr.net/npm/bi-components@{version or library_version()}/dist/bi-components.js"
+    return f"https://cdn.jsdelivr.net/npm/bi-components@{version or _library_version()}/dist/bi-components.js"
 
 
 def _artifact_text(script: str | None = None, tool: str = "run_queries", save_tool: str | None = None) -> str:
     """A live dashboard in a Claude artifact, for the model: a page whose figures this connector gives to whoever
     opens it, with their own rights, through the tool `tool`. The page is the tags and one script line (`script`,
-    artifact_script() by default): in Claude, bi-components.js asks the first connector of the page that has `tool`
+    _artifact_script() by default): in Claude, bi-components.js asks the first connector of the page that has `tool`
     (src/connectors/claude-mcp.js). `save_tool`: the tool that saves the artifact in the application, when the
     server has one."""
-    script = script or artifact_script()
+    script = script or _artifact_script()
     lines = [
         "## A live dashboard in a Claude artifact",
         "",
@@ -177,7 +171,7 @@ def _engine_text(capabilities: dict | None) -> str:
     dictionary = capabilities.get("dictionary") if isinstance(capabilities.get("dictionary"), dict) else {}
     params = capabilities.get("params") if isinstance(capabilities.get("params"), dict) else {}
     if dictionary.get("measures") or dictionary.get("dimensions"):
-        sections += ["## Measures and dimensions", "", measures_text({"measures": dictionary.get("measures") or [], "dimensions": dictionary.get("dimensions") or [], "params": params})]
+        sections += ["## Measures and dimensions", "", _measures_text({"measures": dictionary.get("measures") or [], "dimensions": dictionary.get("dimensions") or [], "params": params})]
     tables = capabilities.get("tables") if isinstance(capabilities.get("tables"), dict) else {}
     if tables:
         sections += ["", "## Tables", "", *(f"- {table}: {', '.join(columns)}" for table, columns in tables.items())]
@@ -196,13 +190,13 @@ def _engine_text(capabilities: dict | None) -> str:
     return "\n".join(sections).strip()
 
 
-def reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False, save_tool: str | None = None) -> str:
+def _reference_text(capabilities: dict | None, *, context: str = "", artifact: bool | str = False, save_tool: str | None = None) -> str:
     """The text of `bi_components_reference`: the tags the engine accepts in a sandbox, the rules of the frame and
     of the tools, the names of the engine, then `context` (the scope of the user, say). `artifact`: True (or the
     address of bi-components.js) adds how to write a live dashboard in a Claude artifact (artifact_text), and
     `save_tool` the tool that saves it in the application."""
     artifact_part = _artifact_text(artifact if isinstance(artifact, str) else None, save_tool=save_tool) if artifact else ""
-    parts = [components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(), artifact_part, _engine_text(capabilities), context.strip()]
+    parts = [_components_reference(capabilities=capabilities, setup="sandbox").rstrip(), _rules_text(), artifact_part, _engine_text(capabilities), context.strip()]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
@@ -252,9 +246,9 @@ def _result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]
 _DATE_LITERAL = re.compile(r"'(\d{4}-\d{2}(?:-\d{2})?(?:[ T][0-9:.]+)?)'")
 
 
-def artifact_problems(html: Any) -> list[dict[str, Any]]:
+def _artifact_problems(html: Any) -> list[dict[str, Any]]:
     """What a live dashboard (a Claude artifact, saved with save_artifact) may not hold, besides what
-    `validate_dashboard` says: `[{"line", "message"}]`. A tag that cites a result of query_data (`table="q_..."`):
+    `Artifact.validate` says: `[{"line", "message"}]`. A tag that cites a result of query_data (`table="q_..."`):
     frozen figures, whose rows an artifact does not have; a date written in the SQL of a `<source-view>`: its period
     would never move, a `<period-filter>` applies to its date column instead."""
     problems: list[dict[str, Any]] = []

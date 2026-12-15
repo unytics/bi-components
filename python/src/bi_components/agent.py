@@ -52,7 +52,6 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
-import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, AsyncIterator, Awaitable, Callable, Literal, TypedDict, Union
 
@@ -67,7 +66,7 @@ if TYPE_CHECKING:
 from .state import _without_state
 
 __all__ = [
-    "run_turn", "run_turn_stream", "run_turn_sync", "sse", "Turn", "reply_of", "checked_history", "recorded_model", "system_prompt",
+    "run_turn", "run_turn_stream", "run_turn_sync", "sse", "Turn",
     "TextPart", "ThinkingPart", "ToolPart", "VisualPart", "ArtifactPart", "Part", "MAX_STEPS", "HIDDEN_TOOLS",
 ]
 
@@ -76,7 +75,6 @@ MAX_HISTORY = 200           # messages: the questions, the calls of the model an
 MAX_HISTORY_BYTES = 2_000_000   # the conversation as JSON: a few dashboards of 200,000 characters
 SHOWN = 600                 # the characters of a call and of its result in a `tool` part
 HIDDEN_TOOLS = ("run_queries",)   # for the dashboards themselves (a Claude artifact), never the model
-DEFAULT_TEMPLATE = "{{instructions}}"
 
 
 class TextPart(TypedDict):
@@ -130,8 +128,31 @@ class Turn:
         """`{"parts", "history", "title"}`: the JSON an endpoint answers."""
         return {"parts": self.parts, "history": self.history, "title": self.title}
 
+    @staticmethod
+    def validate_history(history: Any, *, max_messages: int = MAX_HISTORY, max_bytes: int = MAX_HISTORY_BYTES) -> list[dict]:
+        """`history` as a page sent it back (the `history` of the turn before): it runs in the browser of the
+        visitor, so it is checked. A visitor who writes it changes their own conversation only: the tools check every
+        call, with the rights of the viewer. Returns it; raises ValueError."""
+        if not isinstance(history, list) or len(history) > max_messages or len(json.dumps(history, ensure_ascii=False)) > max_bytes:
+            raise ValueError(f"history is a list of at most {max_messages} messages")
+        for message in history:
+            if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+                raise ValueError("each message of history has a role and a text content")
+            role, keys = message.get("role"), set(message)
+            if role == "user" and keys == {"role", "content"}:
+                continue
+            if role == "assistant" and keys <= {"role", "content", "tool_calls"} and all(
+                    isinstance(call, dict) and set(call) == {"id", "name", "arguments"} and isinstance(call["id"], str)
+                    and isinstance(call["name"], str) and isinstance(call["arguments"], dict) for call in message.get("tool_calls", [])):
+                continue
+            if role == "tool" and keys == {"role", "tool_call_id", "name", "content", "is_error"} and isinstance(message["tool_call_id"], str) \
+                    and isinstance(message["name"], str) and isinstance(message["is_error"], bool):
+                continue
+            raise ValueError('each message of history is {"role": "user" | "assistant" | "tool", ...}, as run_turn gave it')
+        return history
 
-def reply_of(answer: Any) -> dict:
+
+def _reply_of(answer: Any) -> dict:
     """What the model function returned, as `{"text", "tool_calls"}`: a text alone is an answer without a call."""
     if isinstance(answer, str):
         return {"text": answer, "tool_calls": []}
@@ -151,36 +172,10 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
     return text if len(text) <= size else text[: size - 1] + "…"
 
 
-def system_prompt(server: Any = None, *, template: str = DEFAULT_TEMPLATE, instructions: str | None = None) -> str:
-    """What a model that calls the tools of an MCP server is told before the conversation: `template`, where
-    `{{instructions}}` is replaced by the instructions of the server (`create_mcp_server(..., instructions=...)`), or
-    by `instructions`. (A model that answers with one block of HTML, without tools: `conversation.html_system_prompt`.)"""
-    if instructions is None:
-        instructions = (getattr(server, "instructions", None) or "") if server is not None else ""
-    return template.replace("{{instructions}}", instructions)
-
-
-def checked_history(history: Any, *, max_messages: int = MAX_HISTORY, max_bytes: int = MAX_HISTORY_BYTES) -> list[dict]:
-    """The conversation as a page sent it back: it runs in the browser of the visitor, so it is checked. A visitor
-    who writes it changes their own conversation only: the tools check every call, with the rights of the viewer.
-    Raises ValueError."""
-    if not isinstance(history, list) or len(history) > max_messages or len(json.dumps(history, ensure_ascii=False)) > max_bytes:
-        raise ValueError(f"history is a list of at most {max_messages} messages")
-    for message in history:
-        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
-            raise ValueError("each message of history has a role and a text content")
-        role, keys = message.get("role"), set(message)
-        if role == "user" and keys == {"role", "content"}:
-            continue
-        if role == "assistant" and keys <= {"role", "content", "tool_calls"} and all(
-                isinstance(call, dict) and set(call) == {"id", "name", "arguments"} and isinstance(call["id"], str)
-                and isinstance(call["name"], str) and isinstance(call["arguments"], dict) for call in message.get("tool_calls", [])):
-            continue
-        if role == "tool" and keys == {"role", "tool_call_id", "name", "content", "is_error"} and isinstance(message["tool_call_id"], str) \
-                and isinstance(message["name"], str) and isinstance(message["is_error"], bool):
-            continue
-        raise ValueError('each message of history is {"role": "user" | "assistant" | "tool", ...}, as run_turn gave it')
-    return history
+def _system_prompt(server: Any) -> str:
+    """What the model is told when `run_turn` gets no `system`: the instructions of the MCP server
+    (`create_mcp_server(..., instructions=...)`)."""
+    return (getattr(server, "instructions", None) or "") if server is not None else ""
 
 
 async def _called(client: Client, call: dict, offered: list[str], parts: list[Part]) -> dict:
@@ -210,11 +205,10 @@ async def run_turn(model: Model, messages: list[dict], tools: Any, *, system: st
     """The answer to the last message of `messages` (a question: `{"role": "user", "content": text}`).
 
     - `model`: `ask(*, system, messages, tools)`, see above;
-    - `messages`: the history (`checked_history` when a browser sent it back), then the question. Not changed;
+    - `messages`: the history (`Turn.validate_history` when a browser sent it back), then the question. Not changed;
     - `tools`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
       or a `fastmcp.Client` already open. The model gets every tool but `hidden`;
-    - `system`: what the model is told; the instructions of the server by default, when `tools` is the server
-      (`system_prompt`);
+    - `system`: what the model is told; the instructions of the server by default, when `tools` is the server;
     - `max_steps`: the calls of the model, at most, for this question.
 
     The last event of `run_turn_stream`, with the same arguments."""
@@ -238,7 +232,7 @@ async def run_turn_stream(model: Model, messages: list[dict], tools: Any, *, sys
     if not isinstance(tools, FastMCP):
         raise TypeError("tools is the MCP server (create_mcp_server) or an open fastmcp.Client")
     async with Client(tools) as client:
-        async for event in _events(model, list(messages), client, system if system is not None else system_prompt(tools), max_steps, hidden):
+        async for event in _events(model, list(messages), client, system if system is not None else _system_prompt(tools), max_steps, hidden):
             yield event
 
 
@@ -282,10 +276,10 @@ async def _events(model: Model, messages: list[dict], client: Client, system: st
                         yield {"type": kind, "text": str(chunk[kind])}
                 text.append(str(chunk.get("text") or ""))
                 calls.extend(chunk.get("tool_calls") or [])
-            reply = reply_of({"text": "".join(text), "tool_calls": calls})
+            reply = _reply_of({"text": "".join(text), "tool_calls": calls})
         else:
             answer = model(**arguments)
-            reply = reply_of(await answer if inspect.isawaitable(answer) else answer)
+            reply = _reply_of(await answer if inspect.isawaitable(answer) else answer)
             if reply["text"].strip():
                 _folded(parts, "text", reply["text"])
                 yield {"type": "text", "text": reply["text"]}
@@ -319,40 +313,3 @@ def sse(event: dict) -> str:
 def run_turn_sync(model: Model, messages: list[dict], tools: Any, **options: Any) -> Turn:
     """`run_turn` outside an event loop (a script, a Streamlit app, a sync endpoint)."""
     return asyncio.run(run_turn(model, messages, tools, **options))
-
-
-# --- a recorded conversation: a model that says what was recorded, in the same loop ---
-
-_RESULT = re.compile(r'"id": "(q_[0-9a-f]{8})"')
-_SAVED = re.compile(r"\bsaved, version \d+: \S*?([0-9a-f]{16})\b")
-
-
-def recorded_model(steps: list[dict]) -> Callable[..., dict]:
-    """A model that answers with the recorded steps, one per call: `{"text", "calls": [{"name", "arguments"}]}`.
-    In the arguments, "$q1" is the name of the first result of query_data in the conversation, "$a1" the id of its
-    first saved artifact: read in the results of the tools, as a model reads them. For demos and tests: no key."""
-    pending = list(steps)
-
-    def model(*, system, messages, tools):  # noqa: ARG001 - the signature of a model
-        step = pending.pop(0)
-        found: dict[str, list[str]] = {"q": [], "a": []}
-        for message in messages:
-            if message["role"] == "tool" and not message["is_error"]:
-                for kind, pattern in (("q", _RESULT), ("a", _SAVED)):
-                    for name in pattern.findall(message["content"]):
-                        if name not in found[kind]:
-                            found[kind].append(name)
-
-        def filled(value: Any) -> Any:
-            if isinstance(value, str):
-                return re.sub(r"\$([qa])(\d+)", lambda match: found[match[1]][int(match[2]) - 1], value)
-            if isinstance(value, list):
-                return [filled(item) for item in value]
-            if isinstance(value, dict):
-                return {key: filled(item) for key, item in value.items()}
-            return value
-
-        calls = [{"id": f"call_{len(messages)}_{number}", "name": call["name"], "arguments": filled(call["arguments"])} for number, call in enumerate(step.get("calls", []))]
-        return {"text": step.get("text", ""), "tool_calls": calls}
-
-    return model

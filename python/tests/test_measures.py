@@ -25,7 +25,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 from bi_components.measures import MeasuresError, combine_engines  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
-from bi_components.contract import schema  # noqa: E402
+from bi_components import Engine  # noqa: E402
+
+schema = Engine.schema
 
 try:
     import duckdb

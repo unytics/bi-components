@@ -1,7 +1,7 @@
 """The static checks of the outputs of a document: src/outputs/check.js, message for message.
 
 Where the output tags are, their attributes, what their ``include`` selects, ``for``, ``attach``, the components a
-channel refuses or simplifies, the filters a static output cannot ask for. validate_dashboard adds what this
+channel refuses or simplifies, the filters a static output cannot ask for. Artifact.validate adds what this
 returns to its errors and warnings.
 """
 

@@ -21,15 +21,15 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from ._js import QueryError
-from .contract import is_capabilities_query
-from .store import now as _now_seconds
+from .contract import _is_capabilities_query
+from .store import _now as _now_seconds
 
-__all__ = ["Limits", "plain"]
+__all__ = ["Limits"]
 
 log = logging.getLogger("bi_components")
 
 
-def plain(value: Any) -> Any:
+def _plain(value: Any) -> Any:
     """A value JSON can hold, as the components read it: dates as ISO text, `Decimal` as a number.
 
     A number that is not finite (a division by zero in DuckDB gives `inf` or `nan`) becomes `None`:
@@ -43,9 +43,9 @@ def plain(value: Any) -> Any:
     if isinstance(value, (datetime.date, datetime.time)):  # a datetime is a date
         return value.isoformat()
     if isinstance(value, dict):
-        return {str(key): plain(item) for key, item in value.items()}
+        return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
-        return [plain(item) for item in value]
+        return [_plain(item) for item in value]
     if isinstance(value, uuid.UUID):
         return str(value)
     if isinstance(value, datetime.timedelta):
@@ -128,13 +128,13 @@ def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
         _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
         return {"error": "Query failed"}
     if isinstance(result, dict) and "capabilities" in result:  # the answer to {"mode": "capabilities"}
-        return {"capabilities": plain(result["capabilities"])}
+        return {"capabilities": _plain(result["capabilities"])}
     if isinstance(result, dict):
         rows, meta = result.get("rows"), result.get("meta")
     else:
         rows, meta = result, None  # the rows alone
     try:
-        answer = {"rows": [plain(row) for row in (rows or [])], "meta": plain(meta) or {}}
+        answer = {"rows": [_plain(row) for row in (rows or [])], "meta": _plain(meta) or {}}
     except Exception as error:  # noqa: BLE001 - what `resolve` returned is not rows
         log.exception("The answer of a query is not { rows, meta }")
         _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
@@ -168,7 +168,7 @@ def _answer_batch(
         answer_engine = resolve
 
         def resolve(spec: Any) -> Any:
-            if is_capabilities_query(spec):
+            if _is_capabilities_query(spec):
                 return {"capabilities": capabilities() if callable(capabilities) else capabilities}
             return answer_engine(spec)
     return {"answers": {str(query_id): _answer(spec, resolve, on_event) for query_id, spec in queries.items()}}

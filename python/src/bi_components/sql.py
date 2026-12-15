@@ -19,7 +19,7 @@ from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_te
 from .spec import _is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec", "CHECKS",
+    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec", "validate_bins", "CHECKS",
 ]
 
 
@@ -157,7 +157,9 @@ def _time_column(spec: dict, date_columns: dict[str, str] | None = None) -> dict
 # bins: { amount: 50 } (a histogram): the dimension named is grouped by bins of this width, `floor(amount / 50) * 50`,
 # its value in a row being the start of its bin. One dimension of the query, and a number above 0: anything else is
 # refused. (A tiny width makes millions of groups: the `limit` of the query, capped by the Host, bounds the answer.)
-def check_bins(bins: Any, dimensions: Any) -> dict | None:
+def validate_bins(bins: Any, dimensions: Any) -> dict | None:
+    """`bins` of a query (`{dimension: width}`), checked against its `dimensions`: None when there is none. Raises
+    `QueryError` otherwise (`checkBins` of src/connectors/sql_compiler.js)."""
     if bins is None:
         return None
     entries = list(bins.items()) if isinstance(bins, dict) else []
@@ -234,7 +236,7 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
     metrics = _list(spec, "metrics")
     by = _list(spec, "dimensions")
     time = _time_column(spec, date_columns)
-    bins = check_bins(spec.get("bins"), by)
+    bins = validate_bins(spec.get("bins"), by)
 
     if truthy(spec.get("breakdown")):
         if bins:

@@ -22,7 +22,7 @@ objects with a `role`, whatever their format (that of your model), and the artif
 `list()` gives summaries (`ArtifactSummary`, `ConversationSummary`), never the HTML or the messages: `get()` reads them.
 
 Another storage (a database, object storage): write a subclass of `ArtifactStore` or `ConversationStore` with the
-same methods. Ids are checked by `check_id` before they touch a path: lowercase letters, digits, `-` and `_`.
+same methods. Ids are checked before they touch a path: lowercase letters, digits, `-` and `_`.
 Synchronous: call them from a thread (`run_in_threadpool`) in an async server.
 """
 
@@ -46,7 +46,6 @@ __all__ = [
     "Artifact", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore",
     "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "Page",
     "ResultStore", "MemoryResultStore",
-    "check_id", "new_id", "now", "with_library_version",
 ]
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -63,7 +62,7 @@ def _folder_lock(root: Path) -> threading.Lock:
         return _LOCKS.setdefault(key, threading.Lock())
 
 
-def check_id(value: Any) -> str:
+def _check_id(value: Any) -> str:
     """`value` when it is a valid id: 1 to 64 lowercase letters, digits, `-` and `_`, starting with a letter or a digit
     (never `.`, `/` or `\\`: an id is a file name). Raises ValueError otherwise."""
     if not isinstance(value, str) or not ID.fullmatch(value):
@@ -71,12 +70,12 @@ def check_id(value: Any) -> str:
     return value
 
 
-def new_id() -> str:
+def _new_id() -> str:
     """A new random id: 16 hexadecimal digits."""
     return secrets.token_hex(8)
 
 
-def now() -> str:
+def _now() -> str:
     """The time, in UTC, to the second: `2026-12-13T09:30:00Z`."""
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -150,14 +149,27 @@ class Artifact:
     metadata: dict = field(default_factory=dict)
 
     def validate(self, engine: Any = None, **options: Any) -> dict:
-        """The problems of the dashboard: `{"ok", "errors", "warnings"}`. With `engine` (an `Engine`), against what it
-        accepts and as it checks each query (`engine.validate_dashboard`); without, the rules of the tags only.
-        `options`: those of `bi_components.validate.validate_dashboard` (`setup="sandbox"`...)."""
-        if engine is not None:
-            return engine.validate_dashboard(self.html, **options)
-        from .validate import validate_dashboard
+        """The problems of the dashboard: `{"ok", "errors", "warnings"}`, lists of `{"code", "line", "tag",
+        "attribute", "message"}`. With `engine` (an `Engine`), against what it accepts: the names of its dictionary,
+        its comparisons and params, and each query of the page as the engine would check it. Without, the rules of
+        the tags only, or against what the options give.
 
-        return validate_dashboard(self.html, **options)
+        - `setup`: "page", "backend" or "sandbox". With "sandbox", what a sandboxed frame refuses is reported.
+        - `checks`: "engine" (the default) also checks the queries the dashboard sends as the server would;
+          "browser" says exactly what `validateDashboard` of the JavaScript library says.
+        - `frozen_only`: every component reads a result of query_data (`table="q_..."`), and no filter of the page:
+          a visual of the conversation (`show_dashboard`).
+        - `figures`: warns of a figure typed in the text of a <bi-markdown> (`markdown-figure`), for a page a model wrote.
+        - Without an engine: `dictionary` (`{"metrics", "dimensions", "attributes", "synonyms"}`), `measures` (a file
+          of measures: a `Model`, its JSON or its path), `capabilities`, `tables` (`{table: [columns]}`),
+          `date_columns`, `max_limit`, `views` (a `ViewRegistry`).
+
+        Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
+        if engine is not None:
+            return engine._validate_dashboard(self.html, **options)
+        from .validate import _validate_dashboard
+
+        return _validate_dashboard(self.html, **options)
 
     @property
     def outputs(self) -> list[dict]:
@@ -201,7 +213,7 @@ class Artifact:
     @classmethod
     def from_dict(cls, data: dict) -> Artifact:
         """An artifact saved by a store (with its `id` and `version`), from `to_dict`."""
-        return cls(id=check_id(data["id"]), version=int(data["version"]), title=str(data.get("title") or ""),
+        return cls(id=_check_id(data["id"]), version=int(data["version"]), title=str(data.get("title") or ""),
                    html=str(data.get("html") or ""), author=data.get("author"), created_at=str(data.get("created_at") or ""),
                    metadata=dict(data.get("metadata") or {}))
 
@@ -225,19 +237,19 @@ class ArtifactSummary:
 
     @classmethod
     def from_dict(cls, data: dict) -> ArtifactSummary:
-        return cls(id=check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
+        return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), version=int(data["version"]),
                    author=data.get("author"), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), metadata=dict(data.get("metadata") or {}))
 
 
-def with_library_version(metadata: dict) -> dict:
+def _with_library_version(metadata: dict) -> dict:
     """The metadata of a new version, with the version of the library it was written for (the one this package
     carries), unless it has one: a later version of the library can tell what an artifact expects."""
     if "library_version" in metadata:
         return metadata
-    from .mcp_app import library_version  # imported late: mcp_app imports much of the package
+    from .mcp_app import _library_version  # imported late: mcp_app imports much of the package
 
-    return {**metadata, "library_version": library_version()}
+    return {**metadata, "library_version": _library_version()}
 
 
 class ArtifactStore(ABC):
@@ -248,7 +260,7 @@ class ArtifactStore(ABC):
              metadata: dict | None = None) -> Artifact:
         """Saves a new version of `artifact_id` (its first when the store has none), or a new artifact under a new id
         when `artifact_id` is None. Returns what was saved. Its metadata records the version of the library it was
-        written for, `library_version` (`library_version()`), unless the caller gives one."""
+        written for, `library_version` (the version this package carries), unless the caller gives one."""
 
     @abstractmethod
     def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
@@ -294,7 +306,7 @@ class FileSystemArtifactStore(ArtifactStore):
         self._lock = _folder_lock(self.root)
 
     def _folder(self, artifact_id: str) -> Path:
-        return self.root / check_id(artifact_id)
+        return self.root / _check_id(artifact_id)
 
     def _numbers(self, folder: Path) -> list[int]:
         if not folder.is_dir():
@@ -311,18 +323,18 @@ class FileSystemArtifactStore(ArtifactStore):
              metadata: dict | None = None) -> Artifact:
         if not isinstance(html, str) or not isinstance(title, str):
             raise TypeError("html and title are texts")
-        metadata = with_library_version(_json_object(metadata, "metadata"))
+        metadata = _with_library_version(_json_object(metadata, "metadata"))
         new = artifact_id is None
         if new:
-            artifact_id = new_id()
+            artifact_id = _new_id()
             while self._folder(artifact_id).exists():
-                artifact_id = new_id()
+                artifact_id = _new_id()
         folder = self._folder(artifact_id)
         folder.mkdir(exist_ok=True)
         numbers = self._numbers(folder)
         number = (numbers[-1] if numbers else 0) + 1
         while True:
-            saved = Artifact(html=html, title=title, id=artifact_id, version=number, author=author, created_at=now(), metadata=metadata)
+            saved = Artifact(html=html, title=title, id=artifact_id, version=number, author=author, created_at=_now(), metadata=metadata)
             if _write_new(folder / f"{number}.json", saved.to_dict()):
                 break
             number += 1
@@ -443,16 +455,16 @@ class Conversation:
     model), and the artifacts saved in it, `{"id", "version"}`, in order. `metadata`: what else the application keeps
     (an engine, a profile...)."""
 
-    id: str = field(default_factory=new_id)
+    id: str = field(default_factory=_new_id)
     title: str = ""
     messages: list[dict] = field(default_factory=list)
     artifacts: list[dict] = field(default_factory=list)
     metadata: dict = field(default_factory=dict)
-    created_at: str = field(default_factory=now)
+    created_at: str = field(default_factory=_now)
     updated_at: str = ""
 
     def __post_init__(self) -> None:
-        check_id(self.id)
+        _check_id(self.id)
         self.updated_at = self.updated_at or self.created_at
 
     def add_message(self, message: dict) -> dict:
@@ -479,7 +491,7 @@ class Conversation:
     def from_dict(cls, data: dict) -> Conversation:
         return cls(id=data["id"], title=str(data.get("title") or ""), messages=list(data.get("messages") or []),
                    artifacts=list(data.get("artifacts") or []), metadata=dict(data.get("metadata") or {}),
-                   created_at=str(data.get("created_at") or now()), updated_at=str(data.get("updated_at") or ""))
+                   created_at=str(data.get("created_at") or _now()), updated_at=str(data.get("updated_at") or ""))
 
 
 @dataclass(frozen=True)
@@ -500,7 +512,7 @@ class ConversationSummary:
 
     @classmethod
     def from_dict(cls, data: dict) -> ConversationSummary:
-        return cls(id=check_id(data["id"]), title=str(data.get("title") or ""), created_at=str(data.get("created_at") or ""),
+        return cls(id=_check_id(data["id"]), title=str(data.get("title") or ""), created_at=str(data.get("created_at") or ""),
                    updated_at=str(data.get("updated_at") or ""), message_count=int(data.get("message_count") or 0),
                    artifacts=list(data.get("artifacts") or []))
 
@@ -543,10 +555,10 @@ class FileSystemConversationStore(ConversationStore):
         self._lock = _folder_lock(self.root)
 
     def _path(self, conversation_id: str) -> Path:
-        return self.root / f"{check_id(conversation_id)}.json"
+        return self.root / f"{_check_id(conversation_id)}.json"
 
     def save(self, conversation: Conversation) -> Conversation:
-        conversation.updated_at = now()
+        conversation.updated_at = _now()
         _write(self._path(conversation.id), conversation.to_dict())
         with self._lock:
             index = self._load_index()

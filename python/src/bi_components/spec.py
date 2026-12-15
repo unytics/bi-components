@@ -234,7 +234,7 @@ def validate_spec(
         }
 
     if raw.get("mode") == "table":
-        from .sql import check_bins, validate_table_spec  # sql.py imports this module's errors
+        from .sql import validate_bins, validate_table_spec  # sql.py imports this module's errors
 
         # SQL expressions on a table. Refuse them if your engine does not take them.
         spec = {
@@ -266,9 +266,9 @@ def validate_spec(
             spec["breakdown_limit"] = _sanitize_limit(raw["breakdown_limit"], 100)
         if raw.get("normalized") is True:
             spec["normalized"] = True
-        # A histogram: one dimension cut into bins of a width above 0 (check_bins)
+        # A histogram: one dimension cut into bins of a width above 0 (validate_bins)
         if raw.get("bins") is not None:
-            spec["bins"] = check_bins(raw["bins"], spec["dimensions"])
+            spec["bins"] = validate_bins(raw["bins"], spec["dimensions"])
         if truthy(raw.get("where")):
             fail('Raw "where" clauses are not allowed from an iframe')
         spec.update(_sanitize_params(raw.get("params"), sanitize_params))
@@ -278,7 +278,7 @@ def validate_spec(
 
     if raw.get("mode") != "semantic":
         fail(f"Unsupported query mode: {text(raw.get('mode'), 'mode' not in raw)[:50]}")
-    from .sql import check_bins
+    from .sql import validate_bins
 
     # Names are checked for their shape only: which ones exist is for your engine to say.
     dimensions = _names(raw.get("dimensions"), None, "dimensions")
@@ -306,6 +306,6 @@ def validate_spec(
         "sort_ascending": raw.get("sort_ascending") is True,
         "limit": _sanitize_limit(raw.get("limit"), max_limit),
         # A histogram: one dimension cut into bins, by an engine that says so in `meta.bins`
-        **({"bins": check_bins(raw["bins"], dimensions)} if raw.get("bins") is not None else {}),
+        **({"bins": validate_bins(raw["bins"], dimensions)} if raw.get("bins") is not None else {}),
         **_sanitize_params(raw.get("params"), sanitize_params),
     }
