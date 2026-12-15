@@ -42,10 +42,8 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `CORS_ORIGINS` | Other origins allowed to call the API, e.g. `http://localhost:8000`. |
 | `DATA_DIR` | The example data. |
 | `STORE_DIR` | The folder of the stores, where the recordings are copied at start. |
-| `DATASTORE_PROJECT`, `DATASTORE_DATABASE` | What the signed-in users keep, and the quotas and logs, in that database of Firestore in Datastore mode (`cloud_store.py`; `(default)` when the database is unset) instead of `STORE_DIR`: it outlives the instance. |
-| `BIC_ADMINS` | The addresses that see the Admin view, comma-separated, over `admins` of `settings.yaml`. |
-| `BIC_QUESTIONS_PER_DAY`, `BIC_SENDS_PER_DAY`, `BIC_DAILY_SPEND_USD` | The quotas, over those of `settings.yaml`. |
-| `FIREBASE_PROVIDERS` | The ways to sign in the page offers: `email,google,microsoft` by default. |
+| `DATASTORE_PROJECT`, `DATASTORE_DATABASE` | `cloud_store.py` |
+| `BIC_ADMINS` | Over `settings.yaml`. |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` | Sign-in (`auth.py`); off when unset. The auth domain is the host of the page, its `/__/auth/` proxied to Firebase. |
 | `SENDGRID_API_KEY`, `SENDGRID_FROM` | The email of « My email ». |
 | `BIC_DESTINATIONS_KEY` | The Fernet key of the users' webhooks. |
@@ -61,7 +59,6 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `tools.py` | The MCP server: `create_mcp_server` of `bi_components.mcp`, wired |
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
 | `stores.py` | Dashboards, conversations |
-| `cloud_store.py` | The users' data, quotas and logs in Firestore in Datastore mode, when `DATASTORE_PROJECT` is set |
 | `identity.py`, `settings.yaml` | The viewer profiles, the admins, the quotas |
 | `auth.py`, `accounts.py`, `account_api.py`, `usage.py` | Sign-in, each user's folder, `api/me`, the quotas and logs |
 | `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `run_turn` of `bi_components.agent` |
