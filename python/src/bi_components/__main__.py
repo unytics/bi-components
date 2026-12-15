@@ -70,7 +70,7 @@ def main(argv: list[str]) -> int:
     except (OSError, ImportError, ValueError) as error:  # a MeasuresError lists every problem
         print(error if isinstance(error, (MeasuresError, ImportError)) else f"Cannot read {files[0]}: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(measures.to_json(), indent=2, ensure_ascii=False) if "--json" in argv else measures.prompt_text())
+    print(json.dumps(measures.to_dict(), indent=2, ensure_ascii=False) if "--json" in argv else measures.prompt_text())
     return 0
 
 

@@ -16,13 +16,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
+from bi_components import QueryError, DuckDBEngine, Measures  # noqa: E402
 from bi_components.batch import _answer_batch as answer_batch  # noqa: E402
 from bi_components import Engine  # noqa: E402
 from bi_components.contract import CONTRACT, _is_capabilities_query as is_capabilities_query, build_capabilities  # noqa: E402
 
 schema = Engine.schema
-from bi_components.measures import DuckDBEngine  # noqa: E402
 from bi_components.spec import sanitize_spec  # noqa: E402
 from bi_components.spec import _sanitize_filters  # noqa: E402
 
@@ -186,8 +185,8 @@ class CapabilitiesTest(unittest.TestCase):
     def test_several_files_answer_together(self):
         first = Measures.load({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
         second = Measures.load({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
-        engine = DuckDBEngine.combine(duckdb_engine(first, None), duckdb_engine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
-        answer = engine.query({"mode": "capabilities"})
+        engine = DuckDBEngine.combine(DuckDBEngine(first, None), DuckDBEngine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
+        answer = engine.query({"mode": "capabilities"}, rights=None)
         self.assertEqual(answer["capabilities"]["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in answer["capabilities"]["dictionary"]["measures"]], ["revenue", "sessions"])
         self.assertEqual(answer["capabilities"]["dictionary"]["dimensions"], [{"name": "country"}])  # the first file wins

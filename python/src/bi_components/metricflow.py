@@ -1,10 +1,10 @@
 """MetricFlow, the semantic layer of dbt, answering the queries of the components.
 
     import duckdb
-    from bi_components.metricflow import metricflow_engine
+    from bi_components import MetricFlowEngine
 
-    engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))  # reads target/semantic_manifest.json
-    engine.query(spec, {"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine = MetricFlowEngine("my_dbt_project", duckdb.connect("warehouse.duckdb"))  # reads target/semantic_manifest.json
+    engine.query(spec, rights={"country": ["France"]})   # {"rows": [...], "meta": {...}}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[metricflow]"` (MetricFlow 0.214, Apache-2.0). No dbt at run time: `dbt parse` writes
@@ -36,6 +36,7 @@ from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
+from ._rights import Rights, checked_rights, refuse_unknown_rights
 from .spec import restrict_filters, sanitize_spec
 
 try:
@@ -51,7 +52,7 @@ try:
 except ImportError as error:  # pragma: no cover - said once, when the module is imported
     raise ImportError('bi_components.metricflow needs MetricFlow: pip install "bi-components[metricflow]"') from error
 
-__all__ = ["MetricFlowEngine", "metricflow_engine"]
+__all__ = ["MetricFlowEngine"]
 
 log = logging.getLogger("bi_components")
 
@@ -120,16 +121,6 @@ def _bind(parameters: Any) -> dict[str, Any]:
     return {item.key: item.value.query_param_value if hasattr(item.value, "query_param_value") else item.value for item in parameters.param_items}
 
 
-def metricflow_engine(manifest: Any, connection: Any = None, **options: Any) -> "MetricFlowEngine":
-    """An engine answering the semantic queries of the components with MetricFlow.
-
-    - `manifest`: a dbt project folder, a `semantic_manifest.json`, or its content (`load_semantic_manifest`).
-    - `connection`: a DuckDB connection holding the tables the manifest names. For another warehouse, give
-      `sql_client=`, a MetricFlow `SqlClient` (the one of dbt-metricflow, for instance).
-    - The other options are those of `MetricFlowEngine`."""
-    return MetricFlowEngine(_load_semantic_manifest(manifest), connection, **options)
-
-
 # ---------------------------------------------------------------------------------------------- SQL literals
 
 # Written once for MetricFlow and the dbt Semantic Layer (bi_components._metricflow_where)
@@ -139,8 +130,13 @@ _text_literal, _number_literal = text_literal, number_literal
 # ---------------------------------------------------------------------------------------------- the engine
 
 class MetricFlowEngine(Engine):
-    """Answers the semantic queries of the components with MetricFlow. Build it with `metricflow_engine`.
+    """Answers the semantic queries of the components with MetricFlow.
 
+    - `manifest`: the semantic manifest of a dbt project (`dbt parse` writes it): the project folder (its
+      `target/semantic_manifest.json`), the path of the JSON file, its content as a dict, or the manifest MetricFlow
+      parsed.
+    - `connection`: a DuckDB connection holding the tables the manifest names. For another warehouse, give
+      `sql_client=`, a MetricFlow `SqlClient` (the one of dbt-metricflow, for instance).
     - `time_column`: the name of the time column for the components (`date` in the examples): the column
       of a time series in the answer, and the `sort_by` of one. MetricFlow calls it `metric_time`.
     - `params`: the `param-*` the engine reads, `{name: {type, where, label, description}}` as in a file of
@@ -151,12 +147,12 @@ class MetricFlowEngine(Engine):
       its full name (`order__country`).
     - `named_queries`: `{name: semantic query}`, as for the measures engine.
     - `sql_client`: a MetricFlow `SqlClient`, for a warehouse that is not DuckDB. It runs the queries.
-    Extension points: those of `Engine`; `_resolve` and `_check` (a query against the manifest).
+    Extension points: those of `Engine`.
     """
 
     def __init__(
         self,
-        manifest: Any,
+        manifest: str | Path | dict | Any,
         connection: Any = None,
         *,
         time_column: str = "date",
@@ -167,7 +163,9 @@ class MetricFlowEngine(Engine):
         sql_client: Any = None,
     ):
         if connection is None and sql_client is None:
-            raise TypeError("metricflow_engine needs a DuckDB connection, or sql_client=")
+            raise TypeError("MetricFlowEngine needs a DuckDB connection, or sql_client=")
+        if isinstance(manifest, (str, Path, dict)):
+            manifest = _load_semantic_manifest(manifest)
         self.connection = connection
         self.client = sql_client or _DuckDBClient(connection)
         self.manifest = manifest
@@ -183,11 +181,11 @@ class MetricFlowEngine(Engine):
     # ------------------------------------------------------------------------------------- the manifest
 
     def _read_metrics(self) -> None:
-        self.metrics: dict[str, dict] = {}
+        self.measures: dict[str, dict] = {}
         definitions = {metric.name: metric for metric in self.manifest.metrics}
         for metric in self.engine.list_metrics(include_dimensions=False):
             meta = (metric.config.meta if metric.config is not None else None) or {}
-            self.metrics[metric.name] = {
+            self.measures[metric.name] = {
                 "name": metric.name,
                 "label": metric.label,
                 "description": (metric.description or "").strip() or None,
@@ -233,14 +231,14 @@ class MetricFlowEngine(Engine):
             chosen = {}
             for dimension in categorical:
                 short = dimension.name
-                free = counts[short] == 1 and short not in self.metrics and short != self.time_column and NAME.fullmatch(short)
+                free = counts[short] == 1 and short not in self.measures and short != self.time_column and NAME.fullmatch(short)
                 chosen[short if free else dimension.dunder_name] = dimension.dunder_name
         self.dimensions: dict[str, dict] = {}
         for name, full_name in chosen.items():
             dimension = by_full_name.get(full_name)
             if dimension is None:
                 raise ValueError(f"dimensions: {full_name} is no categorical dimension of the semantic manifest")
-            if name in self.metrics or name == self.time_column:
+            if name in self.measures or name == self.time_column:
                 raise ValueError(f"dimensions: {name} is already the name of a metric or of the time column")
             meta = (dimension.config.meta if dimension.config is not None else None) or {}
             self.dimensions[name] = {
@@ -267,8 +265,8 @@ class MetricFlowEngine(Engine):
     @property
     def dictionary(self) -> dict[str, Any]:
         """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
-        synonyms = {word: name for name, item in [*self.metrics.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.metrics), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
+        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones when it has
@@ -283,7 +281,7 @@ class MetricFlowEngine(Engine):
             "modes": ["semantic", "named"] if self.named_queries else ["semantic"],
             "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()],
             "dictionary": {
-                "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.metrics.values()],
+                "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.measures.values()],
                 "dimensions": [pick(item, ("name", "label", "description", "synonyms")) for item in self.dimensions.values()],
             },
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
@@ -296,7 +294,7 @@ class MetricFlowEngine(Engine):
             return {key: item[key] for key in keys if item.get(key) is not None}
 
         return _measures_text({
-            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.metrics.values()],
+            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.measures.values()],
             "dimensions": [pick(item, ("name", "label", "description", "synonyms")) for item in self.dimensions.values()],
             "time_column": self.time_column,
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
@@ -342,7 +340,7 @@ class MetricFlowEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.metrics, "metrics")
+        metrics = known(spec["metrics"], self.measures, "metrics")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (MetricFlow has no attributes: ask for a dimension)")
@@ -370,7 +368,7 @@ class MetricFlowEngine(Engine):
     @property
     def _layer(self) -> dict[str, Any]:
         """MetricFlow as the layer of the engines reads it (`bi_components.engine_layer`)."""
-        return {"name": "MetricFlow", "time_column": self.time_column, "measures": self.metrics, "dimensions": self.dimensions}
+        return {"name": "MetricFlow", "time_column": self.time_column, "measures": self.measures, "dimensions": self.dimensions}
 
     def _run(self, metrics: list[str], group_by: list[str], where: list[str], order_by: list[str] | None = None, limit: int | None = None) -> list[dict]:
         """One MetricFlow query. Returns the rows by the names of MetricFlow."""
@@ -416,7 +414,7 @@ class MetricFlowEngine(Engine):
             rows.append(out)
         return rows
 
-    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
@@ -426,7 +424,9 @@ class MetricFlowEngine(Engine):
         payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
+        rights = checked_rights(rights)
         spec = self._check(payload, options)
+        refuse_unknown_rights(rights, self.dimensions, "a dimension of the semantic manifest")
         spec = {**spec, "filters": restrict_filters(spec["filters"], rights)}
         self._where(spec["filters"], spec["params"])  # a value refused before any query
         return _answer_query(spec, self._layer, self._rows)

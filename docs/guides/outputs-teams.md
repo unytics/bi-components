@@ -29,7 +29,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import TeamsWebhook
 
-result = Artifact(html=html).render(engine, "teams", rights=rights_of_the_channel)
+result = Artifact(html=html).render(engine, outputs="teams", rights=rights_of_the_channel)
 print(TeamsWebhook(os.environ["TEAMS_WORKFLOW_URL"]).send(result.teams))   # Accepted by Teams: the workflow runs, then posts
 ```
 

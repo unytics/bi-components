@@ -87,6 +87,13 @@ class RestrictFiltersTest(unittest.TestCase):
         for nothing in ((), set(), frozenset()):
             with self.subTest(allowed=nothing), self.assertRaisesRegex(QueryError, "Access denied: no access to any region"):
                 restrict_filters(None, {"region": nothing})
+        # With the names the engine knows, a right on any other name refuses: a typo never reads every row
+        self.assertEqual(restrict_filters({}, {"region": ["West"]}, dimensions=["region"]), {"region": ["West"]})
+        with self.assertRaisesRegex(QueryError, "^Access denied: the rights of the viewer name regoin"):
+            restrict_filters({}, {"regoin": ["West"]}, dimensions=["region"])
+        with self.assertRaisesRegex(TypeError, "rights"):
+            restrict_filters({}, [("region", "West")])
+        self.assertEqual(restrict_filters({"region": "West"}, {}, dimensions=["region"]), {"region": "West"})
 
     def test_the_filters_asked_are_not_changed(self):
         asked = {"region": ["Bretagne", "Corse"]}

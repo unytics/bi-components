@@ -130,7 +130,7 @@ class ConversationTest(unittest.TestCase):
 
     @needs_built
     def test_the_prompt_of_an_engine(self):
-        engine = bi_components.duckdb_engine(MEASURES, __import__("duckdb").connect())
+        engine = bi_components.DuckDBEngine(MEASURES, __import__("duckdb").connect())
         prompt = HtmlPrompt.for_engine(engine, setup="sandbox")
         self.assertEqual(prompt.reference, engine.reference(setup="sandbox"))
         self.assertEqual(prompt.reference, components_reference(capabilities=engine.capabilities(), setup="sandbox"))
@@ -143,7 +143,7 @@ class ConversationTest(unittest.TestCase):
         named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales", "label": "Sales"}], "dimensions": [{"name": "shop"}]}}
 
         class Mine(bi_components.Engine):
-            def query(self, spec, rights=None, *, options=None):
+            def query(self, spec, *, rights, options=None):
                 return {"rows": [], "meta": {}}
 
             def capabilities(self):

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -27,7 +28,13 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from .._js import QueryError
+from .._rights import Rights, checked_rights
 from ._key import query_key
+
+log = logging.getLogger("bi_components")
+# What an output says of a query that failed: never the text of the exception, which may hold a host, a user, a path
+FAILED = "Query failed"
 
 PACKAGE = Path(__file__).resolve().parents[1]
 REPOSITORY = PACKAGE.parents[2]
@@ -138,37 +145,43 @@ class Plan:
     raw: dict = field(repr=False)
     html: str = field(default="", repr=False)
 
-    def answers(self, source: Any, *, rights: dict | None = None, errors: dict[str, str] | None = None,
-               frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
-        """The answers file of the plan (the JSON ``render`` reads), from ``source``:
+    def answers(self, engine: Any, *, rights: Rights, frozen_by: str | None = None,
+                computed_at: datetime | str | None = None) -> dict:
+        """The answers file of the plan (the JSON ``render`` reads): each query answered by
+        ``engine.query(spec, rights=rights)`` (an ``Engine``), with ``rights``, those of whoever the outputs are for
+        (required: ``rights=None`` reads every row).
 
-        - an ``Engine``: each query answered by ``engine.query(spec, rights)``, with ``rights`` (those of whoever the
-          outputs are for; None: every row);
-        - a function ``run(spec) -> {"rows", "meta"}``: your own;
-        - a dict ``{key: {"rows", "meta"}}``: the results of your own runs, by the key of each query, and ``errors``
-          by key (a message).
+        A query that raises (a ``QueryError`` or any other exception) is written in ``errors`` as "Query failed",
+        never with the text of the exception, which goes to the log (logger ``bi_components``). The outputs that
+        need it are then not rendered, unless ``allow_errors``. ``frozen_by``: who froze the figures; ``computed_at``: when (now by
+        default). meta.sql is dropped. ``Artifact.render`` also gives the exceptions (``RenderResult.query_errors``)."""
+        return _answers_with_errors(self, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)[0]
 
-        A query that raises is written in ``errors``, with its message: the outputs that need it are then not
-        rendered, unless ``allow_errors``. meta.sql is dropped."""
-        if isinstance(source, dict):
-            return _answers(self, source, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
-        if hasattr(source, "query") and callable(source.query):
-            engine = source
-            run: Callable[[dict], Any] = lambda spec: engine.query(spec, rights)  # noqa: E731
-        elif callable(source):
-            run = source
-        else:
-            raise TypeError("plan.answers takes an Engine, a function run(spec), or the results by key")
-        return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)
+    def answers_from(self, run: Callable[[dict], Any], *, frozen_by: str | None = None,
+                     computed_at: datetime | str | None = None) -> dict:
+        """The answers file of the plan from your own function ``run(spec) -> {"rows", "meta"}`` (which applies the
+        rights itself). What it raises is written as ``answers`` writes it."""
+        return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)[0]
 
-    def render(self, answers: dict, only: str | Iterable[str] | None = None, **options: Any) -> RenderResult:
+    def answers_from_results(self, results: dict[str, dict], *, errors: dict[str, str] | None = None,
+                             frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
+        """The answers file of the plan from the results of your own runs: ``results`` by the key of each query
+        (``{"rows", "meta"}``), ``errors`` by key (the message the outputs show: write one a reader may see). A key
+        the plan does not have is refused."""
+        return _answers(self, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
+
+    def render(self, answers: dict, *, outputs: str | Iterable[str] | None = None, link: str | None = None,
+               link_hosts: Iterable[str] | None = None, allow_errors: bool = False, today: date | str | None = None,
+               timezone: str | None = None, lang: str | None = None, now: datetime | str | None = None) -> RenderResult:
         """The outputs of the dashboard of the plan, rendered from ``answers`` (``answers``, or the answers file a host
-        wrote): a ``RenderResult``. ``only``: this output, or these; all by default. ``options``: ``link``,
-        ``link_hosts``, ``allow_errors``, ``lang``, ``now``; ``timezone`` and ``today`` default to the plan's."""
+        wrote): a ``RenderResult``. ``outputs``: this output, or these; all by default. ``link``: the address of
+        "Open the dashboard"; ``link_hosts``: the hosts a link may go to; ``allow_errors``: render an output whose
+        queries failed, with "Not available" in their place; ``lang``; ``now``: the time of the render (ISO 8601),
+        for files that do not change between two runs. ``timezone`` defaults to the plan's."""
         if not self.html:
             raise RenderError("This plan has no dashboard: make it with Artifact(html=...).plan()")
-        options.setdefault("timezone", self.timezone)
-        return _render(self.html, answers, only, **options)
+        return _render(self.html, answers, outputs, link=link, link_hosts=link_hosts, allow_errors=allow_errors,
+                       today=today, timezone=timezone or self.timezone, lang=lang, now=now)
 
 
 def _asked(output: str | Iterable[str] | None) -> list[str] | None:
@@ -236,20 +249,38 @@ def _clean(answer: Any) -> dict:
     return json.loads(json.dumps(answer, default=str))
 
 
-def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
-    """The answers file of a plan: ``run(spec)`` answers each query (``engine.query`` of bi_components, or your own
-    function that returns ``{"rows": [...], "meta": {...}}``). A query that raises is written in ``errors``, with
-    its message: the outputs that need it are then not rendered, unless ``allow_errors``. meta.sql is dropped."""
+def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None,
+                  computed_at: datetime | str | None = None) -> tuple[dict, dict[str, Exception]]:
+    """The answers file of a plan, and the exceptions by key: ``run(spec)`` answers each query (``engine.query``, or
+    your own function that returns ``{"rows": [...], "meta": {...}}``). A query that raises is written in ``errors``
+    as "Query failed", whatever the exception (the outputs go to people who are not the author of the dashboard),
+    and the exception goes to the log. The outputs that need it are then not rendered, unless ``allow_errors``.
+    meta.sql is dropped."""
     results: dict[str, Any] = {}
     errors: dict[str, str] = {}
+    failures: dict[str, Exception] = {}
     for query in the_plan.queries:
         if query_key(query.spec) != query.key:
             raise RenderError(f"The key of a query of the plan is not its own ({query.key}): the plan was changed")
         try:
             results[query.key] = run(query.spec)
         except Exception as error:  # noqa: BLE001 - every refusal of the engine becomes an error of the file
-            errors[query.key] = str(error) or type(error).__name__
-    return _answers(the_plan, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
+            failures[query.key] = error
+            errors[query.key] = FAILED
+            if isinstance(error, QueryError):
+                log.info("A query of the outputs was refused (%s): %s", query.key, error)
+            else:
+                log.exception("A query of the outputs failed (%s)", query.key)
+    return _answers(the_plan, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by), failures
+
+
+def _answers_with_errors(the_plan: Plan, engine: Any, *, rights: Rights, frozen_by: str | None = None,
+                         computed_at: datetime | str | None = None) -> tuple[dict, dict[str, Exception]]:
+    """``Plan.answers``, and the exceptions of the queries that failed, by key."""
+    if not (hasattr(engine, "query") and callable(engine.query)):
+        raise TypeError("plan.answers takes an Engine: answers_from(run) for a function, answers_from_results(results) for your results")
+    rights = checked_rights(rights)
+    return _answers_from(the_plan, lambda spec: engine.query(spec, rights=rights), frozen_by=frozen_by, computed_at=computed_at)
 
 
 # ---------------------------------------------------------------------------
@@ -390,13 +421,16 @@ class PngOutput:
 @dataclass(frozen=True)
 class RenderResult:
     """What a render gives: ``ok`` (False when an asked output has an error), the files, the report (verdicts,
-    sizes, messages) and each output by its name (``email``, ``teams``, or its id).
+    sizes, messages), each output by its name (``outputs``; ``email``, ``teams``... by kind), and for the host only,
+    ``query_errors``: the exception of each query that failed, by its key (``Artifact.render``; the outputs only
+    say "Query failed").
     Extension points: none (a value)."""
 
     ok: bool
     files: list[File]
     report: dict
     outputs: dict[str, Any]
+    query_errors: dict[str, Exception] = field(default_factory=dict, repr=False)
 
     def file(self, name: str) -> File:
         for one in self.files:

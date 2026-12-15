@@ -23,7 +23,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Artifact, duckdb_engine, outputs  # noqa: E402
+from bi_components import Artifact, DuckDBEngine, outputs  # noqa: E402
 from datetime import date  # noqa: E402
 
 from bi_components.outputs import RenderError  # noqa: E402
@@ -32,7 +32,7 @@ from bi_components.outputs._key import canonical_json, query_key  # noqa: E402
 
 
 def plan(html, only=None, **options):
-    return Artifact(html=html).plan(only, **options)
+    return Artifact(html=html).plan(outputs=only, **options)
 
 ROOT = HERE.parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -169,13 +169,18 @@ class RenderTest(unittest.TestCase):
             key = query_key(spec)
             return {**ANSWERS["answers"][key], "meta": {**ANSWERS["answers"][key].get("meta", {}), "sql": "select 1"}}
 
-        answers = the_plan.answers(run, frozen_by="service:weekly", computed_at=NOW)
-        self.assertEqual(list(answers["errors"].values()), [{"message": "Access denied on store"}])
+        with self.assertLogs("bi_components", "ERROR") as logged:
+            answers = the_plan.answers_from(run, frozen_by="service:weekly", computed_at=NOW)
+        # What an output shows is generic: the text of the exception goes to the log, for the host only
+        self.assertEqual(list(answers["errors"].values()), [{"message": "Query failed"}])
+        self.assertNotIn("Access denied on store", json.dumps(answers))
+        self.assertIn("Access denied on store", "\n".join(logged.output))
         self.assertTrue(all("sql" not in answer.get("meta", {}) for answer in answers["answers"].values()))
         self.assertEqual(answers["frozen_by"], "service:weekly")
         refused = render(WEEKLY, answers, "teams", now=NOW)
         self.assertFalse(refused.ok)
-        self.assertIn("Access denied on store", json.dumps(refused.messages))
+        self.assertIn("Query failed", json.dumps(refused.messages))
+        self.assertNotIn("Access denied on store", json.dumps(refused.messages))
         allowed = render(WEEKLY, answers, "teams", allow_errors=True, now=NOW)
         self.assertTrue(allowed.ok)
         self.assertIn("Not available", json.dumps(allowed.teams.card))
@@ -183,11 +188,11 @@ class RenderTest(unittest.TestCase):
     def test_answers_from_your_own_runs(self):
         the_plan = plan(WEEKLY, "teams", today="2026-12-01")
         keys = [query.key for query in the_plan.queries]
-        file = the_plan.answers({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
+        file = the_plan.answers_from_results({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
         self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
         self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
-            the_plan.answers({"0000000000000000": {"rows": []}})
+            the_plan.answers_from_results({"0000000000000000": {"rows": []}})
 
     def test_with_an_engine(self):
         try:
@@ -199,14 +204,20 @@ class RenderTest(unittest.TestCase):
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = duckdb_engine({**measures, "table": "orders"}, connection)
-        result = Artifact(html=WEEKLY).render(engine, ["teams", "data"], rights=None, today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
+        engine = DuckDBEngine({**measures, "table": "orders"}, connection)
+        result = Artifact(html=WEEKLY).render(engine, outputs=["teams", "data"], rights=None, today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
         self.assertTrue(result.ok, result.messages)
         self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
         # The rights of whoever the output is for: a filter they may not see is refused, as on a page
-        denied = Artifact(html=WEEKLY).render(engine, "teams", rights={"channel": ["Store"]}, today="2026-12-01", now=NOW)
+        denied = Artifact(html=WEEKLY).render(engine, outputs="teams", rights={"channel": ["Store"]}, today="2026-12-01", now=NOW)
         self.assertFalse(denied.ok)
-        self.assertIn("Access denied", json.dumps(denied.messages))
+        # The output says "Query failed"; the host reads why in query_errors
+        self.assertIn("Query failed", json.dumps(denied.messages))
+        self.assertNotIn("Access denied", json.dumps(denied.messages))
+        self.assertTrue(denied.query_errors)
+        self.assertTrue(all("Access denied" in str(error) for error in denied.query_errors.values()))
+        with self.assertRaisesRegex(TypeError, "rights"):
+            Artifact(html=WEEKLY).render(engine, outputs="teams", today="2026-12-01")
 
     def test_commentary_with_an_engine(self):
         # A <bi-markdown> and its <bi-value>s through the same API: one query per distinct value, the text in each
@@ -220,7 +231,7 @@ class RenderTest(unittest.TestCase):
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = duckdb_engine({**measures, "table": "orders"}, connection)
+        engine = DuckDBEngine({**measures, "table": "orders"}, connection)
         page = (
             '<h1>Sales</h1>\n<score-card measure="revenue"></score-card>\n'
             '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue"></bi-value>** '

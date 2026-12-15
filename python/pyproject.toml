@@ -19,10 +19,20 @@ keywords = ["dashboard", "bi", "analytics", "web-components", "fastapi", "stream
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed",
 ]
 
 [project.optional-dependencies]
+# The bounds of the extras: a lower bound for each, the version the package is tested with; an upper bound only where
+# the API of the dependency changes between versions (MetricFlow, dbt-sl-sdk, FastMCP), up to the next major or minor
+# version that would break it.
+# `DuckDBEngine`, the engine of a file of measures, and `ViewRegistry.for_duckdb`.
+duckdb = ["duckdb>=1.1"]
 # `bi_components.streamlit.dashboard`. The rest of the package needs nothing.
 streamlit = ["streamlit>=1.56"]
 # `Measures.load` of a file in YAML. A file in JSON needs nothing.
@@ -38,7 +48,8 @@ metricflow = ["metricflow>=0.214,<0.215", "duckdb>=1.1"]
 # the Python client of dbt Labs on its GraphQL API. dbt-sl-sdk supports Python 3.9 to 3.13.
 dbt = ["dbt-sl-sdk[sync]>=0.13,<0.14"]
 # `bi_components.mcp`: an MCP server of dashboards (`create_mcp_server`). FastMCP follows the MCP SDK for Python, which
-# renames fields between its major versions: the server is tested with this one.
+# renames fields between its major versions: the server is tested with this one. It needs Python 3.11 or later, and so
+# do `bi_components.agent` and the extra chat.
 mcp = ["fastmcp>=4.2.8,<5"]
 # `python -m bi_components chat` and `bi_components.chat`: the chat kit, served by Starlette (which FastMCP brings),
 # on DuckDB with a file of measures in YAML.
@@ -61,4 +72,5 @@ where = ["src"]
 # pyproject.toml: read by Streamlit (see that file).
 # schema/: the JSON Schemas of the contract, copied from schema/ of the repository (setup.py).
 # _bin/: the renderer of bi_components.outputs, when the build carries one (setup.py, BIC_RENDERER).
-bi_components = ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"]
+# py.typed: the package is typed (PEP 561).
+bi_components = ["py.typed", "frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"]

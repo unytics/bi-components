@@ -22,8 +22,9 @@ objects with a `role`, whatever their format (that of your model), and the artif
 `list()` gives summaries (`ArtifactSummary`, `ConversationSummary`), never the HTML or the messages: `get()` reads them.
 
 Another storage (a database, object storage): a subclass of `ArtifactStore` or `ConversationStore` writes the few
-methods on stored records their docstrings list (`_read`, `_write`...); the public methods come with the base class.
-Ids are checked before they reach those methods: lowercase letters, digits, `-` and `_`.
+primitives on stored records their docstrings list (`read_version`, `write_version`... and `read`, `write`...); the
+methods of the store (`save`, `get`, `list`...) come with the base class and call them. Ids are checked before they
+reach a primitive: lowercase letters, digits, `-` and `_`.
 Synchronous: call them from a thread (`run_in_threadpool`) in an async server.
 """
 
@@ -41,12 +42,18 @@ from abc import ABC, abstractmethod
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Iterable
+
+from ._rights import Rights, canonical_rights
+
+if TYPE_CHECKING:  # imported for the annotations only: the engine and the outputs import this module
+    from .engine import Engine
+    from .outputs import Plan, RenderResult
 
 __all__ = [
     "Artifact", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore", "Page",
-    "ResultStore", "MemoryResultStore",
+    "ResultStore", "MemoryResultStore", "canonical_rights",
 ]
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -152,7 +159,7 @@ class Artifact:
     created_at: str = ""
     metadata: dict = field(default_factory=dict)
 
-    def validate(self, engine: Any = None, **options: Any) -> dict:
+    def validate(self, engine: Engine | None = None, **options: Any) -> dict:
         """The problems of the dashboard: `{"ok", "errors", "warnings"}`, lists of `{"code", "line", "tag",
         "attribute", "message"}`. With `engine` (an `Engine`), against what it accepts: the names of its dictionary,
         its comparisons and params, and each query of the page as the engine would check it. Without, the rules of
@@ -169,10 +176,10 @@ class Artifact:
           `date_columns`, `max_limit`, `views` (a `ViewRegistry`).
 
         Wrong options raise `TypeError` or `ValueError`, with the message of the JavaScript validator."""
-        if engine is not None:
-            return engine._validate_dashboard(self.html, **options)
         from .validate import _validate_dashboard
 
+        if engine is not None:
+            options = {**engine.validation_options(), **options}
         return _validate_dashboard(self.html, **options)
 
     @property
@@ -185,32 +192,41 @@ class Artifact:
         return [{key: output[key] for key in ("name", "kind", "id", "tag")} | {"attrs": dict(output["attrs"])}
                 for output in read_outputs(parse_tree(self.html))]
 
-    def plan(self, only: Any = None, *, today: Any = None, timezone: str | None = None) -> Any:
+    def plan(self, *, outputs: str | Iterable[str] | None = None, today: datetime.date | str | None = None,
+             timezone: str | None = None) -> Plan:
         """The plan of its outputs (a `bi_components.outputs.Plan`): the queries they need, once each, with the filters
-        frozen at their defaults. `only`: this output, or these (an id, or a kind); all by default. `today` (today
+        frozen at their defaults. `outputs`: this output, or these (an id, or a kind); all by default. `today` (today
         in `timezone` by default) is the day the periods are computed from. Then `plan.answers(engine, rights=...)` and
         `plan.render(answers)`: `render` does the three."""
         from .outputs._api import _plan
 
-        return _plan(self.html, only, today=today, timezone=timezone)
+        return _plan(self.html, outputs, today=today, timezone=timezone)
 
-    def render(self, engine: Any, only: Any = None, *, rights: dict | None, **options: Any) -> Any:
+    def render(self, engine: Engine, *, rights: Rights, outputs: str | Iterable[str] | None = None,
+               today: datetime.date | str | None = None, timezone: str | None = None, link: str | None = None,
+               link_hosts: Iterable[str] | None = None, allow_errors: bool = False, lang: str | None = None,
+               now: datetime.datetime | str | None = None, frozen_by: str | None = None,
+               computed_at: datetime.datetime | str | None = None) -> RenderResult:
         """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
         Google Chat, Excel, PNG), their queries answered by `engine` (an `Engine`) with `rights` (those of whoever
-        the outputs are for: `{dimension: allowed values}`; `rights=None` reads every row, and says so), the filters
+        the outputs are for: `{dimension: allowed values}`; required: `rights=None` reads every row), the filters
         frozen at their defaults. Returns a `bi_components.outputs.RenderResult`. Rendering never touches the
         network; `RenderResult.send` (`bi_components.channels`) is the optional brick that sends.
 
-        - `only`: this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
-        - `options`: `today`, `timezone`, `frozen_by`, `computed_at`, and those of `Plan.render` (`link`,
-          `link_hosts`, `allow_errors`, `lang`, `now`).
+        - `outputs`: this output, or these (an id, or a kind: email, teams, slack, google_chat, xlsx, png).
+        - `today`, `timezone`: as `plan`; `frozen_by`, `computed_at`: as `Plan.answers`; `link`, `link_hosts`,
+          `allow_errors`, `lang`, `now`: as `Plan.render`.
 
-        The steps one by one: `plan`, `Plan.answers`, `Plan.render`."""
-        today, timezone = options.pop("today", None), options.pop("timezone", None)
-        frozen_by, computed_at = options.pop("frozen_by", None), options.pop("computed_at", None)
-        plan = self.plan(only, today=today, timezone=timezone)
-        answers = plan.answers(engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
-        return plan.render(answers, only, timezone=timezone, **options)
+        A query that fails is "Not available" in the outputs, with a message that says nothing of the failure; the
+        exception itself is in `RenderResult.query_errors` (and the log). The steps one by one: `plan`,
+        `Plan.answers`, `Plan.render`."""
+        from .outputs._api import _answers_with_errors
+
+        plan = self.plan(outputs=outputs, today=today, timezone=timezone)
+        answers, failures = _answers_with_errors(plan, engine, rights=rights, frozen_by=frozen_by, computed_at=computed_at)
+        result = plan.render(answers, outputs=outputs, timezone=timezone, link=link, link_hosts=link_hosts,
+                             allow_errors=allow_errors, lang=lang, now=now)
+        return replace(result, query_errors=failures)
 
     def to_dict(self) -> dict:
         """The artifact as JSON: `{"id", "version", "title", "html", "author", "created_at", "metadata"}`."""
@@ -265,40 +281,43 @@ def _is_version(value: Any) -> bool:
 
 
 class ArtifactStore(ABC):
-    """The artifacts of an application and their versions. Its public methods are written once, here: they check
-    the ids, number the versions, page the summaries. Subclass it for another storage with five small methods on
-    stored records, never called with an unchecked id.
-    Extension points: `_read`, `_numbers`, `_write`, `_entries`, `_index`, `_remove`; `limit` (the most artifacts kept)."""
+    """The artifacts of an application and their versions. The methods of the store (`save`, `get`, `versions`,
+    `list`, `update_metadata`, `delete`) are written once, here: they check the ids, number the versions, page the
+    summaries. Subclass it for another storage with six primitives on stored records, never called with an unchecked
+    id, and never called by an application (they skip the checks of the methods of the store).
+
+    Extension points, the primitives a subclass writes: `read_version`, `version_numbers`, `write_version`,
+    `summaries`, `set_summary`, `remove`; and `limit` (the most artifacts kept)."""
 
     limit: int | None = None
 
-    # --- the storage: what a subclass writes ---
+    # --- the primitives: what a subclass writes ---
 
     @abstractmethod
-    def _read(self, artifact_id: str, version: int) -> Artifact | None:
+    def read_version(self, artifact_id: str, version: int) -> Artifact | None:
         """The version `version` of the artifact, or None."""
 
     @abstractmethod
-    def _numbers(self, artifact_id: str) -> list[int]:
+    def version_numbers(self, artifact_id: str) -> list[int]:
         """The numbers of its versions, the first first; empty when there is no such artifact."""
 
     @abstractmethod
-    def _write(self, artifact: Artifact, *, replace: bool = False) -> bool:
+    def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
         """Writes a version (its `id` and `version` set). Only if that number is free unless `replace`: False when
         another writer took it (`save` tries the next)."""
 
     @abstractmethod
-    def _entries(self) -> list[tuple[int, ArtifactSummary]]:
+    def summaries(self) -> list[tuple[int, ArtifactSummary]]:
         """`(order, summary)` of each artifact, in any order: a greater order is more recent (`list` sorts and pages
         them; the order of the last one of a page is its `next_cursor`)."""
 
     @abstractmethod
-    def _index(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
+    def set_summary(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
         """Keeps the summary of an artifact for `list` (None: it has no version left), the most recent unless
         `keep_order` (a change of metadata)."""
 
     @abstractmethod
-    def _remove(self, artifact_id: str) -> bool:
+    def remove(self, artifact_id: str) -> bool:
         """Deletes the artifact and its versions (not its summary: `delete` drops it). False when there was none."""
 
     # --- the methods of the store ---
@@ -315,16 +334,16 @@ class ArtifactStore(ABC):
         metadata = _with_library_version(_json_object(artifact.metadata, "metadata"))
         new = artifact.id is None
         artifact_id = _new_id() if new else _check_id(artifact.id)
-        while new and self._numbers(artifact_id):
+        while new and self.version_numbers(artifact_id):
             artifact_id = _new_id()
-        numbers = self._numbers(artifact_id)
+        numbers = self.version_numbers(artifact_id)
         number = (numbers[-1] if numbers else 0) + 1
         while True:
             saved = replace(artifact, id=artifact_id, version=number, created_at=_now(), metadata=metadata)
-            if self._write(saved):
+            if self.write_version(saved):
                 break
             number += 1
-        self._index(artifact_id, self._summary(artifact_id))
+        self.set_summary(artifact_id, self._summary(artifact_id))
         if new and self.limit is not None:
             for old in self.list()[self.limit:]:
                 self.delete(old.id)
@@ -334,23 +353,23 @@ class ArtifactStore(ABC):
         """The latest version, or `version`; None when there is none."""
         _check_id(artifact_id)
         if version is None:
-            numbers = self._numbers(artifact_id)
+            numbers = self.version_numbers(artifact_id)
             if not numbers:
                 return None
             version = numbers[-1]
-        return self._read(artifact_id, version) if _is_version(version) else None
+        return self.read_version(artifact_id, version) if _is_version(version) else None
 
     def versions(self, artifact_id: str) -> list[Artifact]:
         """Every version, the first first; empty when the store has no such artifact."""
         _check_id(artifact_id)
-        return [saved for saved in (self._read(artifact_id, number) for number in self._numbers(artifact_id)) if saved]
+        return [saved for saved in (self.read_version(artifact_id, number) for number in self.version_numbers(artifact_id)) if saved]
 
     def list(self, *, limit: int | None = None, cursor: str | None = None, author: str | None = None) -> Page:
         """A summary of each artifact (`ArtifactSummary`: no HTML), the most recently saved first: `limit` of them at
         most, after `cursor` (the `next_cursor` of the page before), only those whose latest version is by `author`
         when it is given. `get()` reads the HTML."""
         _checked_page(limit, cursor)
-        entries = sorted(self._entries(), key=lambda entry: entry[0], reverse=True)
+        entries = sorted(self.summaries(), key=lambda entry: entry[0], reverse=True)
         if author is not None:
             entries = [entry for entry in entries if entry[1].author == author]
         return _paged(entries, limit, cursor)
@@ -364,23 +383,23 @@ class ArtifactStore(ABC):
             raise KeyError(f"{artifact_id} has no version {version}")
         metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
         updated = replace(current, metadata=metadata)
-        self._write(updated, replace=True)
-        self._index(artifact_id, self._summary(artifact_id), keep_order=True)
+        self.write_version(updated, replace=True)
+        self.set_summary(artifact_id, self._summary(artifact_id), keep_order=True)
         return updated
 
     def delete(self, artifact_id: str) -> bool:
         """Deletes the artifact and its versions. False when there was none."""
-        found = self._remove(_check_id(artifact_id))
-        self._index(artifact_id, None)
+        found = self.remove(_check_id(artifact_id))
+        self.set_summary(artifact_id, None)
         return found
 
     def _summary(self, artifact_id: str) -> ArtifactSummary | None:
         """The summary of an artifact, read from its first version and its latest."""
-        numbers = self._numbers(artifact_id)
-        latest = self._read(artifact_id, numbers[-1]) if numbers else None
+        numbers = self.version_numbers(artifact_id)
+        latest = self.read_version(artifact_id, numbers[-1]) if numbers else None
         if latest is None:
             return None
-        first = self._read(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
+        first = self.read_version(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
         return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
                                (first or latest).created_at, latest.created_at, latest.metadata)
 
@@ -397,13 +416,13 @@ class MemoryArtifactStore(ArtifactStore):
         self._order = 0
         self._lock = threading.Lock()
 
-    def _read(self, artifact_id: str, version: int) -> Artifact | None:
+    def read_version(self, artifact_id: str, version: int) -> Artifact | None:
         return self._versions.get(artifact_id, {}).get(version)
 
-    def _numbers(self, artifact_id: str) -> list[int]:
+    def version_numbers(self, artifact_id: str) -> list[int]:
         return sorted(self._versions.get(artifact_id, {}))
 
-    def _write(self, artifact: Artifact, *, replace: bool = False) -> bool:
+    def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
         with self._lock:
             versions = self._versions.setdefault(artifact.id, {})
             if not replace and artifact.version in versions:
@@ -411,10 +430,10 @@ class MemoryArtifactStore(ArtifactStore):
             versions[artifact.version] = artifact
             return True
 
-    def _entries(self) -> list[tuple[int, ArtifactSummary]]:
+    def summaries(self) -> list[tuple[int, ArtifactSummary]]:
         return list(self._summaries.values())
 
-    def _index(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
+    def set_summary(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
         with self._lock:
             if summary is None:
                 self._summaries.pop(artifact_id, None)
@@ -424,7 +443,7 @@ class MemoryArtifactStore(ArtifactStore):
                 self._order += 1
                 self._summaries[artifact_id] = (self._order, summary)
 
-    def _remove(self, artifact_id: str) -> bool:
+    def remove(self, artifact_id: str) -> bool:
         with self._lock:
             return self._versions.pop(artifact_id, None) is not None
 
@@ -452,19 +471,19 @@ class FileSystemArtifactStore(ArtifactStore):
     def _folder(self, artifact_id: str) -> Path:
         return self.root / _check_id(artifact_id)
 
-    def _read(self, artifact_id: str, version: int) -> Artifact | None:
+    def read_version(self, artifact_id: str, version: int) -> Artifact | None:
         try:
             return Artifact.from_dict(json.loads((self._folder(artifact_id) / f"{version}.json").read_text(encoding="utf-8")))
         except FileNotFoundError:
             return None
 
-    def _numbers(self, artifact_id: str) -> list[int]:
+    def version_numbers(self, artifact_id: str) -> list[int]:
         folder = self._folder(artifact_id)
         if not folder.is_dir():
             return []
         return sorted(int(path.stem) for path in folder.glob("*.json") if path.stem.isdigit())
 
-    def _write(self, artifact: Artifact, *, replace: bool = False) -> bool:
+    def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
         folder = self._folder(artifact.id)
         path = folder / f"{artifact.version}.json"
         if replace:
@@ -474,12 +493,12 @@ class FileSystemArtifactStore(ArtifactStore):
         folder.mkdir(exist_ok=True)
         return _write_new(path, artifact.to_dict())
 
-    def _entries(self) -> list[tuple[int, ArtifactSummary]]:
+    def summaries(self) -> list[tuple[int, ArtifactSummary]]:
         with self._lock:
             entries = self._load_index()["artifacts"]
         return [(entry["seq"], ArtifactSummary.from_dict({**entry, "id": artifact_id})) for artifact_id, entry in entries.items()]
 
-    def _index(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
+    def set_summary(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
         with self._lock:
             index = self._load_index()
             entries = index["artifacts"]
@@ -494,7 +513,7 @@ class FileSystemArtifactStore(ArtifactStore):
                 entries[artifact_id] = {**summary.to_dict(), "seq": index["seq"]}
             _write(self.root / INDEX, index)
 
-    def _remove(self, artifact_id: str) -> bool:
+    def remove(self, artifact_id: str) -> bool:
         folder = self._folder(artifact_id)
         if not folder.is_dir():
             return False
@@ -605,28 +624,29 @@ class ConversationSummary:
 
 
 class ConversationStore(ABC):
-    """The conversations of an application. Its public methods are written once, here: they check the ids, set
-    `updated_at`, page the summaries. Subclass it for another storage with four small methods on stored records,
-    never called with an unchecked id.
-    Extension points: `_read`, `_write`, `_entries`, `_remove`."""
+    """The conversations of an application. The methods of the store (`save`, `get`, `list`, `delete`) are written
+    once, here: they check the ids, set `updated_at`, page the summaries. Subclass it for another storage with four
+    primitives on stored records, never called with an unchecked id, and never called by an application.
 
-    # --- the storage: what a subclass writes ---
+    Extension points, the primitives a subclass writes: `read`, `write`, `summaries`, `remove`."""
+
+    # --- the primitives: what a subclass writes ---
 
     @abstractmethod
-    def _read(self, conversation_id: str) -> Conversation | None:
+    def read(self, conversation_id: str) -> Conversation | None:
         """The conversation, or None."""
 
     @abstractmethod
-    def _write(self, conversation: Conversation) -> None:
+    def write(self, conversation: Conversation) -> None:
         """Writes the conversation (it replaces the one of the same id) and its summary
         (`ConversationSummary.of(conversation)`), the most recent for `list`."""
 
     @abstractmethod
-    def _entries(self) -> list[tuple[int, ConversationSummary]]:
+    def summaries(self) -> list[tuple[int, ConversationSummary]]:
         """`(order, summary)` of each conversation, in any order: a greater order is more recent."""
 
     @abstractmethod
-    def _remove(self, conversation_id: str) -> bool:
+    def remove(self, conversation_id: str) -> bool:
         """Deletes the conversation and its summary. False when there was none."""
 
     # --- the methods of the store ---
@@ -637,22 +657,22 @@ class ConversationStore(ABC):
             raise TypeError("save takes a Conversation")
         _check_id(conversation.id)
         conversation.updated_at = _now()
-        self._write(conversation)
+        self.write(conversation)
         return conversation
 
     def get(self, conversation_id: str) -> Conversation | None:
         """The conversation, or None."""
-        return self._read(_check_id(conversation_id))
+        return self.read(_check_id(conversation_id))
 
     def list(self, *, limit: int | None = None, cursor: str | None = None) -> Page:
         """A summary of each conversation (`ConversationSummary`: no message), the most recently saved first: `limit`
         of them at most, after `cursor` (the `next_cursor` of the page before). `get()` reads the messages."""
         _checked_page(limit, cursor)
-        return _paged(sorted(self._entries(), key=lambda entry: entry[0], reverse=True), limit, cursor)
+        return _paged(sorted(self.summaries(), key=lambda entry: entry[0], reverse=True), limit, cursor)
 
     def delete(self, conversation_id: str) -> bool:
         """Deletes the conversation (not its artifacts). False when there was none."""
-        return self._remove(_check_id(conversation_id))
+        return self.remove(_check_id(conversation_id))
 
 
 class MemoryConversationStore(ConversationStore):
@@ -665,19 +685,19 @@ class MemoryConversationStore(ConversationStore):
         self._order = 0
         self._lock = threading.Lock()
 
-    def _read(self, conversation_id: str) -> Conversation | None:
+    def read(self, conversation_id: str) -> Conversation | None:
         found = self._stored.get(conversation_id)
         return Conversation.from_dict(json.loads(json.dumps(found[1]))) if found else None
 
-    def _write(self, conversation: Conversation) -> None:
+    def write(self, conversation: Conversation) -> None:
         with self._lock:
             self._order += 1
             self._stored[conversation.id] = (self._order, json.loads(json.dumps(conversation.to_dict())))
 
-    def _entries(self) -> list[tuple[int, ConversationSummary]]:
+    def summaries(self) -> list[tuple[int, ConversationSummary]]:
         return [(order, ConversationSummary.of(Conversation.from_dict(data))) for order, data in list(self._stored.values())]
 
-    def _remove(self, conversation_id: str) -> bool:
+    def remove(self, conversation_id: str) -> bool:
         with self._lock:
             return self._stored.pop(conversation_id, None) is not None
 
@@ -697,13 +717,13 @@ class FileSystemConversationStore(ConversationStore):
     def _path(self, conversation_id: str) -> Path:
         return self.root / f"{_check_id(conversation_id)}.json"
 
-    def _read(self, conversation_id: str) -> Conversation | None:
+    def read(self, conversation_id: str) -> Conversation | None:
         try:
             return Conversation.from_dict(json.loads(self._path(conversation_id).read_text(encoding="utf-8")))
         except FileNotFoundError:
             return None
 
-    def _write(self, conversation: Conversation) -> None:
+    def write(self, conversation: Conversation) -> None:
         _write(self._path(conversation.id), conversation.to_dict())
         with self._lock:
             index = self._load_index()
@@ -711,12 +731,12 @@ class FileSystemConversationStore(ConversationStore):
             index["conversations"][conversation.id] = {**ConversationSummary.of(conversation).to_dict(), "seq": index["seq"]}
             _write(self.root / INDEX, index)
 
-    def _entries(self) -> list[tuple[int, ConversationSummary]]:
+    def summaries(self) -> list[tuple[int, ConversationSummary]]:
         with self._lock:
             entries = self._load_index()["conversations"]
         return [(entry["seq"], ConversationSummary.from_dict({**entry, "id": conversation_id})) for conversation_id, entry in entries.items()]
 
-    def _remove(self, conversation_id: str) -> bool:
+    def remove(self, conversation_id: str) -> bool:
         path = self._path(conversation_id)
         with self._lock:
             index = self._load_index()
@@ -734,7 +754,7 @@ class FileSystemConversationStore(ConversationStore):
         return index if index is not None else self._rebuilt()
 
     def _rebuilt(self) -> dict:
-        found = [self._read(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
+        found = [self.read(path.stem) for path in self.root.glob("*.json") if ID.fullmatch(path.stem)]
         ordered = sorted((ConversationSummary.of(c) for c in found if c is not None), key=lambda c: (c.updated_at, c.id))
         index = {"format": 1, "seq": len(ordered), "conversations": {summary.id: {**summary.to_dict(), "seq": seq}
                                                                      for seq, summary in enumerate(ordered, start=1)}}
@@ -752,21 +772,26 @@ class FileSystemConversationStore(ConversationStore):
 
 class ResultStore(ABC):
     """The results of `query_data` (`bi_components.mcp`), by name (`q_` and 8 hexadecimal digits): the whole result
-    `{columns, rows, meta}`, and its query, to compute it again when the result is forgotten. Subclass it to share
-    them between the instances of a server (Redis, a database).
-    Extension points: `save`, `get`, `spec`."""
+    `{columns, rows, meta}`, the rights it was computed with, and its query, to compute it again when the result is
+    forgotten. A result is bound to the rights of whoever asked it: `get` gives it only for the same rights. Subclass
+    it to share them between the instances of a server (Redis, a database): keep the rights with the result, and
+    compare them as `canonical_rights(rights)` writes them, the same text for `None` and `{}` (`MemoryResultStore` does).
+
+    Extension points, the methods a subclass writes: `save`, `get`, `spec`."""
 
     @abstractmethod
-    def save(self, name: str, spec: dict, result: dict) -> None:
-        """Keeps the result `name`, and its query `spec`."""
+    def save(self, name: str, spec: dict, result: dict, *, rights: Rights) -> None:
+        """Keeps the result `name`, its query `spec`, and the rights it was computed with. Raises `PermissionError`
+        when `name` is kept for other rights: a result is never replaced by another viewer's."""
 
     @abstractmethod
-    def get(self, name: str) -> dict | None:
-        """The result, or None when it is not kept (any more)."""
+    def get(self, name: str, *, rights: Rights) -> dict | None:
+        """The result, or None when it is not kept (any more), or was computed with other rights than `rights`."""
 
     @abstractmethod
     def spec(self, name: str) -> dict | None:
-        """The query of the result, or None when it is not kept."""
+        """The query of the result, or None when it is not kept. `bi_components.mcp` computes it again with the
+        rights of the caller only when the name is that caller's (it is a signature of the query and the rights)."""
 
 
 class MemoryResultStore(ResultStore):
@@ -776,8 +801,8 @@ class MemoryResultStore(ResultStore):
 
     def __init__(self, size: int = 200):
         self.size = size
-        self.results: OrderedDict[str, dict] = OrderedDict()   # name -> { columns, rows, meta }
-        self.specs: OrderedDict[str, dict] = OrderedDict()     # name -> the normalized query
+        self._results: OrderedDict[str, tuple[str, dict]] = OrderedDict()   # name -> (rights, { columns, rows, meta })
+        self._specs: OrderedDict[str, dict] = OrderedDict()                 # name -> the normalized query
         self._lock = threading.Lock()
 
     @staticmethod
@@ -787,21 +812,27 @@ class MemoryResultStore(ResultStore):
         while len(store) > size:
             store.popitem(last=False)
 
-    def save(self, name: str, spec: dict, result: dict) -> None:
+    def save(self, name: str, spec: dict, result: dict, *, rights: Rights) -> None:
+        bound = canonical_rights(rights)
         with self._lock:
-            self._remember(self.specs, name, spec, self.size * 10)
-            self._remember(self.results, name, result, self.size)
+            kept = self._results.get(name)
+            if kept is not None and kept[0] != bound:
+                raise PermissionError(f"{name} is the result of another viewer")
+            self._remember(self._specs, name, spec, self.size * 10)
+            self._remember(self._results, name, (bound, result), self.size)
 
-    def get(self, name: str) -> dict | None:
-        return self.results.get(name)
+    def get(self, name: str, *, rights: Rights) -> dict | None:
+        kept = self._results.get(name)
+        return kept[1] if kept is not None and kept[0] == canonical_rights(rights) else None
 
     def spec(self, name: str) -> dict | None:
-        return self.specs.get(name)
+        return self._specs.get(name)
 
     def forget(self, name: str) -> dict | None:
-        """Drops the result (not its query), as a restart would: for the tests."""
+        """Drops the result (not its query), as a restart would, and gives it (None when it was not kept)."""
         with self._lock:
-            return self.results.pop(name, None)
+            kept = self._results.pop(name, None)
+        return kept[1] if kept is not None else None
 
 
 # ==================================================================================================== Files

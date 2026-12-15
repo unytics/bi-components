@@ -19,9 +19,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, duckdb_engine, Measures  # noqa: E402
+from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, DuckDBEngine  # noqa: E402
 from bi_components._mcp_app import _library_version as library_version  # noqa: E402
-from bi_components.measures import DuckDBEngine  # noqa: E402
 
 try:
     import duckdb
@@ -43,13 +42,16 @@ class Recording(DuckDBEngine):
     def __init__(self):
         connection = duckdb.connect(":memory:")
         connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
-        engine = duckdb_engine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
+        engine = DuckDBEngine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
         super().__init__(engine.measures, connection)
         self.rights = []
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         self.rights.append(rights)
-        return super().query(spec, rights, options=options)
+        return super().query(spec, rights=rights, options=options)
+
+
+SECRET = "a key of thirty-two characters, at least"
 
 
 def run(mcp, steps):
@@ -163,21 +165,77 @@ class ServerTest(unittest.TestCase):
 
     def test_the_results_of_query_data_in_the_store_given_and_computed_again_when_forgotten(self):
         results = MemoryResultStore()
-        mcp = self.server(results=results)
+        mcp = self.server(results=results, result_secret=SECRET)
         extract = self.query(mcp, measures=["revenue", "orders"], by=["country"], sort="revenue desc")
         spec = {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
-        self.assertEqual(extract["id"], result_id(spec))
+        # The name of a result signs its query and the rights of the caller with the key of the server
+        self.assertEqual(extract["id"], result_id(spec, None, SECRET.encode()))
+        self.assertNotEqual(extract["id"], result_id(spec, {"country": ["France"]}, SECRET.encode()))
+        self.assertNotEqual(extract["id"], result_id(spec, None, b"another key of thirty-two bytes!"))
         self.assertEqual(results.spec(extract["id"]), spec)
-        self.assertEqual(extract["totals"]["orders"], sum(row["orders"] for row in results.get(extract["id"])["rows"]))
+        self.assertEqual(extract["totals"]["orders"], sum(row["orders"] for row in results.get(extract["id"], rights=None)["rows"]))
         kept = results.forget(extract["id"])
         shown = call(mcp, "show_dashboard", {"html": f'<bar-chart table="{extract["id"]}" by="country" measure="revenue"></bar-chart>'})
         self.assertFalse(shown.is_error, shown.content[0].text)
-        self.assertEqual(results.get(extract["id"])["rows"], kept["rows"])
+        self.assertEqual(results.get(extract["id"], rights=None)["rows"], kept["rows"])
+        with self.assertRaisesRegex(ValueError, "32 characters"):
+            self.server(result_secret="short")
         self.assertEqual(shown.structured_content["version"], library_version())
         # An engine with no select answers named measures only
         refused = call(mcp, "query_data", {"sql": "select 1"})
         self.assertTrue(refused.is_error)
         self.assertIn("named measures only", refused.content[0].text)
+
+    def test_the_result_of_one_viewer_is_never_shown_to_another(self):
+        # The exploit of the review: an admin queries every country; Bob, restricted to France, cites the id of the
+        # admin's result (seen in a shared conversation, or computed from the query) in show_dashboard. 1.17.0 named a
+        # result by the hash of its query alone and gave it to whoever cited it.
+        caller = {"rights": None}
+        results = MemoryResultStore()
+        mcp = self.server(rights=lambda: caller["rights"], results=results, result_secret=SECRET)
+        admin = self.query(mcp, measures=["revenue"], by=["country"])
+        self.assertGreater(len({row["country"] for row in results.get(admin["id"], rights=None)["rows"]}), 1)
+        caller["rights"] = {"country": ["France"]}
+        page = f'<data-table table="{admin["id"]}" by="country" measure="revenue"></data-table>'
+        for forgotten in (False, True):
+            if forgotten:  # computed again: only for the caller whose name it is
+                results.forget(admin["id"])
+            stolen = call(mcp, "show_dashboard", {"html": page})
+            self.assertTrue(stolen.is_error, stolen.content[0].text)
+            self.assertNotIn("Spain", json.dumps(stolen.structured_content or {}))
+            self.assertIn(admin["id"], stolen.content[0].text)
+        # Bob's own query has its own name, with his rows only; the admin's result stays the admin's
+        bob = self.query(mcp, measures=["revenue"], by=["country"])
+        self.assertNotEqual(bob["id"], admin["id"])
+        self.assertEqual({row["country"] for row in results.get(bob["id"], rights=caller["rights"])["rows"]}, {"France"})
+        shown = call(mcp, "show_dashboard", {"html": f'<data-table table="{bob["id"]}" by="country" measure="revenue"></data-table>'})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        self.assertIsNone(results.get(admin["id"], rights=caller["rights"]))
+
+    def test_rights_that_name_nothing_refuse_the_query(self):
+        # Fail closed: a rights key that is no dimension (a typo, a renamed column) refuses, it never reads every row
+        mcp = self.server(rights=lambda: {"contry": ["France"]})
+        refused = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})
+        self.assertTrue(refused.is_error)
+        self.assertIn("Access denied", refused.content[0].text)
+        answers = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["revenue"]}}}).structured_content["answers"]
+        self.assertIn("Access denied", answers["a"]["error"])
+        # {} restricts nothing, as None
+        everything = self.server(rights=lambda: {})
+        self.assertGreater(len(self.query(everything, measures=["revenue"], by=["country"])["rows"]), 1)
+
+    def test_an_error_of_the_engine_is_not_told_to_the_model(self):
+        class Broken(Recording):
+            def query(self, spec, *, rights, options=None):
+                raise RuntimeError("connection to postgres://admin:secret@db failed")
+
+        self.engine = Broken()
+        mcp = self.server()
+        with self.assertLogs("bi_components", "ERROR") as logged:
+            failed = call(mcp, "query_data", {"measures": ["revenue"]})
+        self.assertTrue(failed.is_error)
+        self.assertNotIn("secret", failed.content[0].text)
+        self.assertIn("secret", "\n".join(logged.output))
 
     def test_the_limits(self):
         self.assertEqual(ToolLimits(), ToolLimits(**{**vars(Limits()), "max_html": 200_000, "max_shown": 120_000, "max_state_bytes": 100_000, "extract_rows": 20}))

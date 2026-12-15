@@ -261,6 +261,13 @@ def service_account():
                  "private_key_id": "fake-key-id", "token_uri": "https://oauth2.googleapis.com/token"}
 
 
+def _installed(*modules: str) -> bool:
+    import importlib.util
+
+    return all(importlib.util.find_spec(module) is not None for module in modules)
+
+
+@unittest.skipUnless(_installed("cryptography", "jwt"), "needs cryptography and PyJWT (the extra google, and PyJWT to read the token)")
 class GoogleChatBotTest(unittest.TestCase):
     def answers(self, url):
         if url == "https://oauth2.googleapis.com/token":
@@ -295,7 +302,7 @@ class GoogleChatBotTest(unittest.TestCase):
 class SendGridTest(unittest.TestCase):
     def test_the_email_with_its_images_inline_and_its_attachments(self):
         opener = FakeOpener((202, ""))
-        channel = SendGridEmail(KEY, "reports@example.com", ["someone@example.com"], from_name="Reports", opener=opener)
+        channel = SendGridEmail(KEY, "reports@example.com", ["someone@example.com"], sender_name="Reports", opener=opener)
         self.assertEqual(channel.send(email_output()), SendResult(True, "Sent by email to 1 recipient"))
         request = opener.requests[0]
         self.assertEqual(request["url"], "https://api.sendgrid.com/v3/mail/send")
@@ -449,7 +456,7 @@ class Answers(Engine):
     def capabilities(self):
         return {"contract": "1", "modes": ["semantic"]}
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         return self.answer_of(spec)
 
 

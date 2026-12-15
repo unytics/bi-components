@@ -49,7 +49,7 @@ sys.path.insert(0, str(HERE.parent / "server"))  # the tools, the engine and the
 from agent import Agent, model_from_env  # noqa: E402
 from demo_data import contexts, data_dates, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
-from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine  # noqa: E402
+from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine  # noqa: E402
 from identity import PROFILES, DemoIdentity  # noqa: E402
 from origin_auth import allowed  # noqa: E402
 from playground import opening_range  # noqa: E402
@@ -103,7 +103,7 @@ def server():
     """What the example server gives its playground: the engine on the sample orders, generated up to yesterday,
     the rights of each viewer, the store of the saved dashboards, and the loop of the model on the tools."""
     orders = orders_connection()
-    engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
+    engine = PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
     first_day, last_day = data_dates(orders)
     context = (f"{contexts(first_day, last_day, (first_day, last_day))[0]} A period-filter of a live dashboard: presets and no "
                "default (the page opens on the last 26 weeks of the data).")
@@ -156,7 +156,7 @@ def resolve_query(spec, views: dict | None = None) -> dict:
     its SELECT, which the engine checks again before it runs, as the playground does."""
     if views and isinstance(spec, dict) and spec.get("mode") == "table" and spec.get("table") in views:
         spec = {**spec, "view": views[spec["table"]]}
-    return engine.query(spec, rights)
+    return engine.query(spec, rights=rights)
 
 
 ask_tab, dashboard_tab, source_tab = st.tabs(["Ask a question", "Dashboard", "Its HTML"])

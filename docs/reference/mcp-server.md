@@ -91,6 +91,7 @@ Add it in Claude or ChatGPT as a custom connector ([Connect it](#connect-it)), o
 One ASGI app serves the MCP endpoint and, under it, the files of the library the interface loads (`/mcp/static/bi-components-host.js`, and the `bi-components.js`, `layout.css`, `echarts.js` and `inter.woff2` its frames load: `embedDashboard` gives every frame the font of `layout.css`, [Inter](https://rsms.me/inter/), under the SIL Open Font License), with `Access-Control-Allow-Origin: *`, which a module imported from the frame of a client needs, and a font too:
 
 ``` python
+# From server.py: mcp is the server of tools.py, mcp_path "/mcp", STATIC the folder static_dir() of the package
 mcp_app = mcp.http_app(path=mcp_path, stateless_http=True, json_response=True)
 app = FastAPI(lifespan=mcp_app.lifespan)
 app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
@@ -98,6 +99,8 @@ app.mount("/", mcp_app)
 ```
 
 The parts that come from the package: `bi_components.mcp` (the tools, the resource, their limits: [An MCP server](python.md#mcp)), on `bi_components._mcp_app` (the page of the interface, its origins, the reference), `bi_components._state` (the entries of state), `Artifact.validate`, `Engine.answer`, `MemoryResultStore`, and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
+
+The two files below are those of the repository, included as they are, and run by the tests of the example server (`docs/examples/server/tests`).
 
 ??? example "`tools.py`: the MCP server, wired"
 

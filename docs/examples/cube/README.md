@@ -56,7 +56,7 @@ uvicorn app:app --app-dir docs/examples/cube --port 8000    # http://127.0.0.1:8
 The live page writes its tokens in the HTML. With another secret, sign them again:
 
 ```bash
-PYTHONPATH=python/src python -c "from bi_components.cube import cube_engine; print(cube_engine(api_secret='<secret>').page_token({'profile': 'global_hq'}, expires_in=5 * 365 * 86400)['token'])"
+PYTHONPATH=python/src python -c "from bi_components.cube import CubeEngine; print(CubeEngine('http://localhost:4000', api_secret='<secret>').page_token({'profile': 'global_hq'}, expires_in=5 * 365 * 86400)['token'])"
 ```
 
 ## Swap a piece

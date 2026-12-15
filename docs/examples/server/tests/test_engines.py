@@ -23,7 +23,7 @@ class Built:
         self.name = name
         self.capabilities = {"name": name}
 
-    def query(self, spec, rights):
+    def query(self, spec, *, rights, options=None):
         return {"rows": [{"engine": self.name}], "meta": {}}
 
 
@@ -54,7 +54,7 @@ class WarmUpTest(unittest.TestCase):
         self.assertEqual(calls, ["metricflow", "dbt_sl"])
         self.assertTrue(all(engine.built for engine in engines.running.values() if isinstance(engine, LazyEngine)))
         # Built once: the queries use the engine of the warm-up
-        self.assertEqual(engines.get("metricflow")[1].query({}, None)["rows"], [{"engine": "metricflow"}])
+        self.assertEqual(engines.get("metricflow")[1].query({}, rights=None)["rows"], [{"engine": "metricflow"}])
         self.assertEqual(calls, ["metricflow", "dbt_sl"])
 
     def test_a_query_during_the_warm_up_waits_for_the_same_build(self):
@@ -64,7 +64,7 @@ class WarmUpTest(unittest.TestCase):
         while not calls:   # the warm-up is building
             time.sleep(0.01)
         answers = []
-        query = threading.Thread(target=lambda: answers.append(lazy.query({}, None)))
+        query = threading.Thread(target=lambda: answers.append(lazy.query({}, rights=None)))
         query.start()
         time.sleep(0.1)
         self.assertEqual(answers, [])   # waiting for the build of the warm-up
@@ -86,7 +86,7 @@ class WarmUpTest(unittest.TestCase):
         self.assertTrue(dbt.built)
         # The query says why, as without a warm-up (and tries the build again)
         with self.assertRaisesRegex(ValueError, "MetricFlow could not load"):
-            broken.query({}, None)
+            broken.query({}, rights=None)
         self.assertEqual(calls, ["metricflow", "dbt_sl", "metricflow"])
 
     def test_the_server_starts_the_warm_up_as_it_starts(self):

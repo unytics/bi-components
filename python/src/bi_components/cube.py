@@ -1,9 +1,9 @@
 """Cube, the semantic layer, answering the queries of the components.
 
-    from bi_components.cube import cube_engine
+    from bi_components import CubeEngine
 
-    engine = cube_engine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
-    engine.query(spec, {"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine = CubeEngine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
+    engine.query(spec, rights={"country": ["France"]})   # {"rows": [...], "meta": {...}}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 No dependency: the engine calls the REST API of Cube (`/cubejs-api/v1/meta` and `/load`) with the standard
@@ -41,9 +41,10 @@ from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
+from ._rights import Rights, checked_rights, refuse_unknown_rights
 from .spec import restrict_filters, sanitize_spec
 
-__all__ = ["CubeEngine", "cube_engine"]
+__all__ = ["CubeEngine"]
 
 log = logging.getLogger("bi_components")
 
@@ -115,12 +116,15 @@ def _jwt(secret: str, claims: dict) -> str:
     return f"{head}.{body}.{part(signature)}"
 
 
-def cube_engine(url: str = "http://localhost:4000", **options: Any) -> "CubeEngine":
-    """An engine answering the semantic queries of the components with Cube.
-
-    - `url`: the Cube server (`http://localhost:4000`), or its REST API (`.../cubejs-api/v1`).
-    - The other options are those of `CubeEngine`: `api_secret` or `token`, `time_dimension`, `params`..."""
-    return CubeEngine(url, **options)
+def _describe_cube_query(query: dict) -> dict:
+    """A query of Cube by its members: what a log may hold. The values of its filters (a store, the rights of a
+    viewer) are left out."""
+    return {
+        "measures": query.get("measures"), "dimensions": query.get("dimensions"),
+        "filters": [item.get("member") for item in query.get("filters") or [] if isinstance(item, dict)],
+        "timeDimensions": [{key: item.get(key) for key in ("dimension", "granularity")} for item in query.get("timeDimensions") or [] if isinstance(item, dict)],
+        "limit": query.get("limit"),
+    }
 
 
 # ---------------------------------------------------------------------------------------------- dates
@@ -138,8 +142,9 @@ def _filter_text(item: Any) -> str:
 # ---------------------------------------------------------------------------------------------- the engine
 
 class CubeEngine(Engine):
-    """Answers the semantic queries of the components with Cube. Build it with `cube_engine`.
+    """Answers the semantic queries of the components with Cube.
 
+    - `url`: the Cube server (`http://localhost:4000`), or its REST API (`.../cubejs-api/v1`).
     - `api_secret`: the `CUBEJS_API_SECRET` of the Cube server. The engine signs a short token for each
       request, with `security_context` as its claims: what Cube's `query_rewrite` and `access_policy` read. Or
       give `token`, a token you signed.
@@ -160,12 +165,13 @@ class CubeEngine(Engine):
       that reaches it is refused rather than cut.
     - `transport`: a function `(path, query, headers) -> answer`, to call Cube another way (or a recording, in
       tests). By default urllib, with `timeout` seconds.
-    Extension points: those of `Engine`; `_resolve` and `_check` (a query against the layer).
+    The secret and the token are kept private: never in a message, a log or the repr.
+    Extension points: those of `Engine`.
     """
 
     def __init__(
         self,
-        url: str = "http://localhost:4000",
+        url: str,
         *,
         api_secret: str | None = None,
         token: str | None = None,
@@ -183,8 +189,8 @@ class CubeEngine(Engine):
         transport: Transport | None = None,
     ):
         self.url = url
-        self.api_secret = api_secret
-        self.token = token
+        self.__api_secret = api_secret  # never in a message, a log or the repr
+        self.__token = token
         if security_context is not None and not api_secret:
             raise TypeError("security_context needs api_secret: the engine signs the token of each query")
         self.security_context = security_context if callable(security_context) else dict(security_context or {})
@@ -207,22 +213,25 @@ class CubeEngine(Engine):
 
         Returns `{"token", "expires_in"}`, what `token-url` reads. The secret stays on your server; the page gets a
         token it cannot change: Cube checks its signature and applies its rules to the context it carries."""
-        if not self.api_secret:
+        if not self.__api_secret:
             raise TypeError("page_token needs api_secret: the secret Cube checks the tokens with")
         now = int(time.time())
         claims = {**(security_context or {}), "iat": now, "exp": now + expires_in}
-        return {"token": _jwt(self.api_secret, claims), "expires_in": expires_in}
+        return {"token": _jwt(self.__api_secret, claims), "expires_in": expires_in}
+
+    def __repr__(self) -> str:
+        return f"CubeEngine({self.url!r})"
 
     # ------------------------------------------------------------------------------------- calling Cube
 
     def _headers(self, security_context: dict | None) -> dict:
-        if self.api_secret:
+        if self.__api_secret:
             now = int(time.time())
             fixed = {} if callable(self.security_context) else self.security_context
             claims = {**fixed, **(security_context or {}), "iat": now, "exp": now + 300}
-            return {"Authorization": _jwt(self.api_secret, claims)}
-        if self.token:
-            return {"Authorization": self.token}
+            return {"Authorization": _jwt(self.__api_secret, claims)}
+        if self.__token:
+            return {"Authorization": self.__token}
         return {}
 
     def _call(self, path: str, query: dict | None = None, security_context: dict | None = None) -> dict:
@@ -237,7 +246,8 @@ class CubeEngine(Engine):
                 time.sleep(CONTINUE_WAIT)
                 continue
             message = error if isinstance(error, str) else json.dumps(error)
-            log.info("Cube refused a query: %s %s", message, json.dumps(query)[:500] if query else "")
+            # What the query asked, by its names: never a value of a filter (the rights of a viewer are some)
+            log.info("Cube refused a query: %s %s", message, json.dumps(_describe_cube_query(query)) if query else "")
             raise QueryError(f"Cube cannot answer this query: {message[:300]}")
 
     # ------------------------------------------------------------------------------------- /meta
@@ -302,11 +312,11 @@ class CubeEngine(Engine):
         if clash:
             raise ValueError(f"{', '.join(sorted(clash))}: the name of a measure, of a dimension or of the time column twice")
 
-        self.metrics = {}
+        self.measures = {}
         for name, full in measure_names.items():
             item = measures[full]
             info = item.get("meta") if isinstance(item.get("meta"), dict) else {}
-            self.metrics[name] = {
+            self.measures[name] = {
                 "name": name,
                 "member": full,
                 "label": item.get("shortTitle") or item.get("title"),
@@ -315,9 +325,9 @@ class CubeEngine(Engine):
                 "synonyms": [word for word in info.get("synonyms") or [] if isinstance(word, str) and NAME.fullmatch(word)] or None,
                 "integer": item.get("aggType") in ("count", "countDistinct", "countDistinctApprox"),
             }
-        by_member = {item["member"]: name for name, item in self.metrics.items()}
+        by_member = {item["member"]: name for name, item in self.measures.items()}
         for name, full in measure_names.items():
-            self.metrics[name]["parts"] = self._parts(measures[full], measures, by_member)
+            self.measures[name]["parts"] = self._parts(measures[full], measures, by_member)
         self.dimensions = {}
         for name, full in dimension_names.items():
             item = dimensions[full]
@@ -375,8 +385,8 @@ class CubeEngine(Engine):
     def dictionary(self) -> dict[str, Any]:
         """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         self._read_meta()
-        synonyms = {word: name for name, item in [*self.metrics.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.metrics), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
+        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def _described(self) -> dict[str, Any]:
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
@@ -384,7 +394,7 @@ class CubeEngine(Engine):
 
         self._read_meta()
         return {
-            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.metrics.values()],
+            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.measures.values()],
             "dimensions": [pick(item, ("name", "label", "description", "synonyms")) for item in self.dimensions.values()],
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
         }
@@ -447,7 +457,7 @@ class CubeEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.metrics, "metrics")
+        metrics = known(spec["metrics"], self.measures, "metrics")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (Cube has no attributes: ask for a dimension)")
@@ -518,7 +528,7 @@ class CubeEngine(Engine):
     def _layer(self) -> dict[str, Any]:
         """Cube as the layer of the engines reads it (`bi_components.engine_layer`)."""
         self._read_meta()
-        return {"name": "Cube", "time_column": self.time_column, "measures": self.metrics, "dimensions": self.dimensions,
+        return {"name": "Cube", "time_column": self.time_column, "measures": self.measures, "dimensions": self.dimensions,
                 "row_limit": self.row_limit, "ratio_hint": " (meta.ratio)"}
 
     def _cube_query(self, simple: dict) -> dict[str, Any]:
@@ -528,9 +538,9 @@ class CubeEngine(Engine):
         def member(column: str) -> str:
             if column == self.time_column:
                 return self.time_dimension
-            return (self.dimensions.get(column) or self.metrics[column])["member"]
+            return (self.dimensions.get(column) or self.measures[column])["member"]
 
-        query: dict[str, Any] = {"measures": [self.metrics[name]["member"] for name in simple["metrics"]]}
+        query: dict[str, Any] = {"measures": [self.measures[name]["member"] for name in simple["metrics"]]}
         if simple["role"] not in ("first_day", "last_day"):
             query["dimensions"] = [self.dimensions[name]["member"] for name in simple["dimensions"]]
         if simple["date_granularity"] or simple["date_range"]:
@@ -562,27 +572,29 @@ class CubeEngine(Engine):
                 value = row.get(item["member"])
                 out[name] = self._number(value, False) if item["type"] == "number" else value
             for name in simple["metrics"]:
-                out[name] = self._number(row.get(self.metrics[name]["member"]), self.metrics[name]["integer"])
+                out[name] = self._number(row.get(self.measures[name]["member"]), self.measures[name]["integer"])
             return out
 
         return [renamed(row) for row in found]
 
-    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`),
           and given to `security_context(rights)` when it is a function: the claims of the token of this query, for
-          the rules Cube applies itself (`query_rewrite`, `access_policy`).
+          the rules Cube applies itself (`query_rewrite`, `access_policy`). A right on no dimension: "Access denied".
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What Cube
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
         payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}
+        rights = checked_rights(rights)
         claims = self.security_context(rights) if callable(self.security_context) else None
         if claims is not None and not isinstance(claims, dict):
             raise TypeError("security_context(rights) returns the claims of the token, a dict")
         spec = self._check(payload, options)
+        refuse_unknown_rights(rights, self.dimensions, "a dimension of Cube")
         spec = {**spec, "filters": restrict_filters(spec["filters"], rights)}
         return _answer_query(spec, self._layer, lambda simple: self._run(simple, claims))

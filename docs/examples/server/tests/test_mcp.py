@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import datetime
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -130,7 +129,7 @@ def test_query_data_gives_an_extract_and_a_name_and_keeps_the_whole_result():
     # At most 20 rows for the model; the server keeps them all
     daily, extract = query(measures=["revenue"], time="day", period=["2026-11-01", "2026-11-30"])
     assert extract["row_count"] == 30 and len(extract["rows"]) == 20
-    assert len(server.results.get(daily)["rows"]) == 30
+    assert len(server.results.get(daily, rights=server.identity.session_rights())["rows"]) == 30
 
 
 def test_query_data_with_sql_checked_as_a_view():

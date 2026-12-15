@@ -22,8 +22,8 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
-from bi_components.measures import MeasuresError, DuckDBEngine  # noqa: E402
+from bi_components import QueryError, DuckDBEngine, Measures  # noqa: E402
+from bi_components.measures import MeasuresError  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
 from bi_components import Engine  # noqa: E402
 
@@ -153,7 +153,7 @@ class LoaderTest(unittest.TestCase):
             path = Path(folder) / "measures.json"
             path.write_text(json.dumps(MODEL), encoding="utf-8")
             self.assertEqual(Measures.load(path).dictionary, Measures.load(MODEL).dictionary)
-            self.assertEqual(Measures.load(str(path)).to_json(), MODEL)
+            self.assertEqual(Measures.load(str(path)).to_dict(), MODEL)
             wrong = Path(folder) / "wrong.json"
             wrong.write_text(json.dumps({**MODEL, "version": 3}), encoding="utf-8")
             with self.assertRaisesRegex(MeasuresError, r"^wrong\.json is refused:\n- file: version is 1$"):
@@ -180,7 +180,7 @@ class LoaderTest(unittest.TestCase):
             return code, out.getvalue(), err.getvalue()
 
         code, out, _ = run("measures", str(PLAYGROUND), "--json")
-        self.assertEqual((code, json.loads(out)), (0, Measures.load(PLAYGROUND).to_json()))
+        self.assertEqual((code, json.loads(out)), (0, Measures.load(PLAYGROUND).to_dict()))
         code, out, _ = run("measures", str(PLAYGROUND))
         self.assertEqual((code, out), (0, Measures.load(PLAYGROUND).prompt_text() + "\n"))
         with tempfile.TemporaryDirectory() as folder:
@@ -203,7 +203,7 @@ class EngineTest(unittest.TestCase):
         self.connection = duckdb.connect(":memory:")
         self.connection.execute("create table orders (date date, country varchar, channel varchar, store varchar, city varchar, revenue double, discount double)")
         self.connection.executemany("insert into orders values (?, ?, ?, ?, ?, ?, ?)", ROWS)
-        self.engine = duckdb_engine(MODEL, self.connection, named_queries={"by_store": {"metrics": ["revenue"], "dimensions": ["store"]}})
+        self.engine = DuckDBEngine(MODEL, self.connection, named_queries={"by_store": {"metrics": ["revenue"], "dimensions": ["store"]}})
         if jsonschema is not None:
             self.engine.query = self.follows_the_contract(self.engine.query)
 
@@ -225,10 +225,10 @@ class EngineTest(unittest.TestCase):
         return checked
 
     def rows(self, spec, rights=None, **options):
-        return self.engine.query(spec, rights, **options)["rows"]
+        return self.engine.query(spec, rights=rights, **options)["rows"]
 
     def test_a_key_figure_and_its_meta(self):
-        result = self.engine.query(semantic(metrics=["revenue", "orders", "avg_order_value", "web_revenue", "web_share"]))
+        result = self.engine.query(semantic(metrics=["revenue", "orders", "avg_order_value", "web_revenue", "web_share"]), rights=None)
         self.assertEqual(result["rows"], [{"revenue": 1060.0, "orders": 6, "avg_order_value": 1060 / 6, "web_revenue": 560.0, "web_share": 560 / 1060}])
         self.assertEqual(result["meta"], {
             "formats": {"revenue": "eur", "orders": "int", "avg_order_value": "eur", "web_revenue": "eur", "web_share": "pct"},
@@ -244,16 +244,16 @@ class EngineTest(unittest.TestCase):
         ])
         long = self.rows(semantic(dimensions=["country", "channel"], filters={"country": "France"}))
         self.assertEqual(long, [{"country": "France", "channel": "Store", "revenue": 300.0}, {"country": "France", "channel": "Web", "revenue": 150.0}])
-        result = self.engine.query(semantic(dimensions=["store"], attributes=["city"], sort_by="store", sort_ascending=True, limit=2))
+        result = self.engine.query(semantic(dimensions=["store"], attributes=["city"], sort_by="store", sort_ascending=True, limit=2), rights=None)
         self.assertEqual(result["rows"], [{"store": "M01", "city": "Madrid", "revenue": 600.0}, {"store": "P01", "city": "Paris", "revenue": 400.0}])
         self.assertEqual(result["meta"]["labels"], {"revenue": "Revenue", "city": "City"})
         self.assertEqual(self.rows(semantic(dimensions=["year"])), [{"year": 2025, "revenue": 400.0}, {"year": 2026, "revenue": 660.0}])
         self.assertEqual(self.rows(semantic(dimensions=["year"], filters={"year": [2025]})), [{"year": 2025, "revenue": 400.0}])
         with self.assertRaisesRegex(QueryError, "^city describes store: group by store to show it$"):
-            self.engine.query(semantic(dimensions=["country"], attributes=["city"]))
+            self.engine.query(semantic(dimensions=["country"], attributes=["city"]), rights=None)
 
     def test_time_series_and_comparisons(self):
-        result = self.engine.query(semantic(metrics=["revenue", "avg_order_value"], date_granularity="month", date_range=["2026-01-01", "2026-02-28"], period_comparison_method="yoy"))
+        result = self.engine.query(semantic(metrics=["revenue", "avg_order_value"], date_granularity="month", date_range=["2026-01-01", "2026-02-28"], period_comparison_method="yoy"), rights=None)
         self.assertEqual(result["rows"], [
             {"date": "2026-01-01", "revenue": 250.0, "avg_order_value": 125.0, "revenue_prev": 100.0, "revenue_variation": 1.5, "avg_order_value_prev": 100.0, "avg_order_value_variation": 0.25},
             {"date": "2026-02-01", "revenue": 410.0, "avg_order_value": 205.0, "revenue_prev": 300.0, "revenue_variation": 110 / 300, "avg_order_value_prev": 300.0, "avg_order_value_variation": (205 - 300) / 300},
@@ -289,7 +289,7 @@ class EngineTest(unittest.TestCase):
 
         def ask(index):
             spec = semantic(metrics=["revenue", "orders"], period_comparison_method="yoy", date_granularity="month" if index % 2 else None)
-            return self.engine.query(spec)["rows"][-1]["revenue"]
+            return self.engine.query(spec, rights=None)["rows"][-1]["revenue"]
 
         with ThreadPoolExecutor(8) as pool:
             answers = list(pool.map(ask, range(200)))
@@ -313,15 +313,23 @@ class EngineTest(unittest.TestCase):
         for params, message in (({"is_admin": True}, "Unknown params: is_admin"), ({"exclude_discounts": "yes"}, "Invalid value for param exclude_discounts"),
                                 ({"scope": "everything"}, "Invalid value for param scope"), ({"min_amount": True}, "Invalid value for param min_amount")):
             with self.subTest(params=params), self.assertRaisesRegex(QueryError, f"^{message}$"):
-                self.engine.query(semantic(params=params))
+                self.engine.query(semantic(params=params), rights=None)
 
     def test_rights_and_hostile_values(self):
         self.assertEqual({row["country"] for row in self.rows(semantic(dimensions=["country"]), {"country": ["France", "Italy"]})}, {"France", "Italy"})
         for rights in ({"country": []}, {"country": None}):
             with self.assertRaisesRegex(QueryError, "^Access denied"):
-                self.engine.query(semantic(), rights)
-        with self.assertRaisesRegex(QueryError, "^Unknown dimension in filters: password$"):
-            self.engine.query(semantic(), {"password": ["x"]})
+                self.engine.query(semantic(), rights=rights)
+        with self.assertRaisesRegex(QueryError, "^Access denied: the rights of the viewer name password, which is not a dimension"):
+            self.engine.query(semantic(), rights={"password": ["x"]})
+        # rights is required on every path that reads data: None (every row) is written, never implied
+        with self.assertRaisesRegex(TypeError, "rights"):
+            self.engine.query(semantic())
+        with self.assertRaisesRegex(TypeError, "rights"):
+            self.engine.answer({"a": semantic()})
+        with self.assertRaisesRegex(TypeError, "rights"):
+            self.engine.query(semantic(), rights=["country"])
+        self.assertEqual(self.rows(semantic(dimensions=["country"]), {}), self.rows(semantic(dimensions=["country"])))
         hostile = "x'); drop table orders; --"
         self.assertEqual(self.rows(semantic(dimensions=["country"], filters={"country": hostile})), [])
         self.assertEqual(self.connection.execute("select count(*) from orders").fetchone()[0], 6)
@@ -336,10 +344,10 @@ class EngineTest(unittest.TestCase):
         within = self.rows(semantic(dimensions=["country"], filters={"country": {"contains": "a"}}), {"country": ["France", "Italy"]})
         self.assertEqual({row["country"] for row in within}, {"France", "Italy"})
         with self.assertRaisesRegex(QueryError, "^Access denied: no access to the requested country$"):
-            self.engine.query(semantic(filters={"country": {"contains": "spa"}}), {"country": ["France", "Italy"]})
+            self.engine.query(semantic(filters={"country": {"contains": "spa"}}), rights={"country": ["France", "Italy"]})
         for value in ({"between": [None, None]}, {"gt": 1}, {"contains": ""}):
             with self.subTest(value=value), self.assertRaisesRegex(QueryError, "^Filter values must be primitives"):
-                self.engine.query(semantic(filters={"year": value}))
+                self.engine.query(semantic(filters={"year": value}), rights=None)
 
     def test_refusals(self):
         for spec, message in (
@@ -353,18 +361,18 @@ class EngineTest(unittest.TestCase):
             (semantic(sort_by="orders"), "Invalid sort_by: orders"),
         ):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, f"^{message}$"):
-                self.engine.query(spec)
+                self.engine.query(spec, rights=None)
 
     def test_capabilities(self):
-        answer = self.engine.query({"mode": "capabilities"})
+        answer = self.engine.query({"mode": "capabilities"}, rights=None)
         capabilities = answer["capabilities"]
         self.assertEqual(capabilities["modes"], ["semantic", "named"])
         self.assertEqual([comparison["name"] for comparison in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
         self.assertEqual(next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "store"), {"name": "store"})  # never its SQL
         self.assertEqual(capabilities["params"]["min_amount"], {"type": "number"})  # never its where
-        self.assertEqual(duckdb_engine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
+        self.assertEqual(DuckDBEngine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
         # Engine.answer gives it
-        self.assertEqual(self.engine.answer({"queries": {"c": {"mode": "capabilities"}}}), {"answers": {"c": answer}})
+        self.assertEqual(self.engine.answer({"queries": {"c": {"mode": "capabilities"}}}, rights=None), {"answers": {"c": answer}})
 
     def test_named_queries(self):
         rows = self.rows({"mode": "named", "name": "by_store", "filters": {"country": "Spain"}, "metrics": ["orders"]})
@@ -373,25 +381,25 @@ class EngineTest(unittest.TestCase):
 
     def test_a_model_without_time_column_and_on_a_select(self):
         model = Measures.load({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
-        engine = duckdb_engine(model, self.connection)
-        self.assertEqual(engine.query(semantic(dimensions=["country"]))["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
+        engine = DuckDBEngine(model, self.connection)
+        self.assertEqual(engine.query(semantic(dimensions=["country"]), rights=None)["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
         for spec in (semantic(date_range=["2026-01-01", "2026-01-31"]), semantic(date_granularity="month")):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, "^These measures have no time column: no period, no time series$"):
-                engine.query(spec)
+                engine.query(spec, rights=None)
         with self.assertRaisesRegex(QueryError, "^Invalid period_comparison_method: yoy$"):
-            engine.query(semantic(period_comparison_method="yoy"))
+            engine.query(semantic(period_comparison_method="yoy"), rights=None)
 
     def test_several_files(self):
         self.connection.execute("create table visits as select * from (values (date '2026-01-05', 'France', 10), (date '2026-01-06', 'Spain', 5)) v(date, country, visits)")
         visits = Measures.load({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
-        engines = DuckDBEngine.combine(self.engine, duckdb_engine(visits, self.connection))
-        self.assertEqual(engines.query(semantic(metrics=["sessions"], dimensions=["country"]))["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
-        self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1))["rows"], [{"country": "France", "revenue": 450.0}])
-        self.assertEqual(engines.query("by_store")["rows"][0]["store"], "M01")
+        engines = DuckDBEngine.combine(self.engine, DuckDBEngine(visits, self.connection))
+        self.assertEqual(engines.query(semantic(metrics=["sessions"], dimensions=["country"]), rights=None)["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
+        self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1), rights=None)["rows"], [{"country": "France", "revenue": 450.0}])
+        self.assertEqual(engines.query("by_store", rights=None)["rows"][0]["store"], "M01")
         with self.assertRaisesRegex(QueryError, "^revenue and sessions come from two models$"):
-            engines.query(semantic(metrics=["revenue", "sessions"]))
+            engines.query(semantic(metrics=["revenue", "sessions"]), rights=None)
         with self.assertRaisesRegex(QueryError, "^Unknown metrics: salary$"):
-            engines.query(semantic(metrics=["salary"]))
+            engines.query(semantic(metrics=["salary"]), rights=None)
         self.assertEqual(engines.dictionary["metrics"], ["revenue", "web_revenue", "orders", "avg_order_value", "web_share", "sessions"])
 
 

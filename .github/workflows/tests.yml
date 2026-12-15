@@ -83,13 +83,19 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # On the oldest Python the package supports and on the latest: the tests of the package on both, the examples on
+  # the latest only (FastMCP, MetricFlow and the example server need Python 3.11 or later; their tests skip on 3.10)
   python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python-version }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -104,7 +110,11 @@ jobs:
       # The requirements install the package from the repository (./python)
       # The example server has the MetricFlow and dbt extras: the playground offers the engines, and their parity
       # tests run. The dbt Semantic Layer engine is tested on a fake API, with MetricFlow computing the rows
-      - run: uv pip install --system -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
+      - if: matrix.python-version == '3.13'
+        run: uv pip install --system -r docs/examples/server/requirements.txt -r docs/examples/streamlit/requirements.txt httpx jsonschema pytest
+      # The oldest Python: the package with the extras that support it
+      - if: matrix.python-version == '3.10'
+        run: uv pip install --system "./python[duckdb,yaml,sqlglot,streamlit,google]" httpx jsonschema
       # With python/tests/test_conformance.py: `bi-components test-engine` (Node) against the Python engine, on the
       # orders of the examples. The browser jobs run the same cases against the engine of the browser.
       # LiveTest of python/tests/test_dbt_semantic_layer.py (a dbt account) is skipped here: no secret in this job.
@@ -112,10 +122,13 @@ jobs:
       - run: python -m unittest discover python/tests
       # The example server (docs/examples/server): its MCP tools with the in-memory client of FastMCP, the playground
       # page and its API. The job example-apps checks its image over HTTP.
-      - run: python -m pytest -v docs/examples/server
+      - if: matrix.python-version == '3.13'
+        run: python -m pytest -v docs/examples/server
       # The Streamlit example (docs/examples/streamlit): its conversation and its dashboards, in Streamlit's AppTest
-      - run: python -m pytest -v docs/examples/streamlit
-      - run: python -m unittest docs/examples/open-webui/test_open_webui.py
+      - if: matrix.python-version == '3.13'
+        run: python -m pytest -v docs/examples/streamlit
+      - if: matrix.python-version == '3.13'
+        run: python -m unittest docs/examples/open-webui/test_open_webui.py
 
   # The wheels of the Python package, built and tested (.github/workflows/wheels.yml): one per platform with the
   # renderer of bi_components.outputs inside, tested where no Node is installed, and the pure wheel

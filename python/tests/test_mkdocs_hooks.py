@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if sys.version_info < (3, 12):  # the hooks of the site run in the build of the docs, on a recent Python only
+    raise unittest.SkipTest("scripts/mkdocs_hooks.py is written for Python 3.12 or later")
 sys.path.insert(0, str(ROOT / "scripts"))
 
 # The hooks import mkdocs, which the Python tests do not install: the names they use are enough here

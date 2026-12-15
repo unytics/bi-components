@@ -61,7 +61,7 @@ class DemoIdentity:
 
     def rights(self, profile: Any) -> dict:
         """The rights of the viewer of the playground page, named by the request. Unknown or missing: nothing."""
-        return self.profiles[profile]["row_level_filters"] if isinstance(profile, str) and profile in self.profiles else NO_ACCESS
+        return self.profiles[profile]["rights"] if isinstance(profile, str) and profile in self.profiles else NO_ACCESS
 
     def session_rights(self) -> dict | None:
         """The rights of whoever calls an MCP tool or opens the page of a saved artifact. A real server reads them

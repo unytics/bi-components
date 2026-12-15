@@ -1,13 +1,13 @@
 """The dbt Semantic Layer (the metrics of a dbt project, served by dbt) answering the queries of the components.
 
     import os
-    from bi_components.dbt_semantic_layer import dbt_semantic_layer_engine
+    from bi_components import DbtSemanticLayerEngine
 
-    engine = dbt_semantic_layer_engine(
+    engine = DbtSemanticLayerEngine(
         environment_id=os.environ["DBT_SL_ENVIRONMENT_ID"], token=os.environ["DBT_SL_TOKEN"],
-        metrics=["revenue", "orders", "avg_order_value"],     # the metrics a page may ask (each one is billed)
+        measures=["revenue", "orders", "avg_order_value"],    # the metrics of dbt a page may ask (each one is billed)
     )
-    engine.query(spec, {"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.query(spec, rights={"country": ["France"]})   # {"rows": [...], "meta": {...}}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[dbt]"`: the Python client of dbt Labs (`dbt-sl-sdk`), on the GraphQL API of the dbt
@@ -18,7 +18,7 @@ time column, and its saved queries are named queries.
 The token stays on your server. The dbt Semantic Layer has no rights per viewer: the warehouse credential of the
 token is its only access control, and its filters are SQL written by the caller. So this engine is the security
 boundary: a query from a page is checked as the measures engine checks it (`sanitize_spec`, the names of the
-metadata, `restrict_filters`), only the metrics of `metrics=` may be asked, and each filter is written here from
+metadata, `restrict_filters`), only the metrics of `measures=` may be asked, and each filter is written here from
 the structured filters of the query, values as escaped literals: never SQL from the page.
 
 What the dbt Semantic Layer does not answer in one query (a comparison, weeks a year before, a histogram) is the
@@ -44,6 +44,7 @@ from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
+from ._rights import Rights, checked_rights, refuse_unknown_rights
 from .spec import restrict_filters, sanitize_spec
 
 try:
@@ -55,7 +56,7 @@ try:
 except ImportError as error:  # pragma: no cover - said once, when the module is imported
     raise ImportError('bi_components.dbt_semantic_layer needs the client of dbt Labs: pip install "bi-components[dbt]"') from error
 
-__all__ = ["DbtSemanticLayerEngine", "dbt_semantic_layer_engine"]
+__all__ = ["DbtSemanticLayerEngine"]
 
 log = logging.getLogger("bi_components")
 
@@ -99,23 +100,6 @@ class _GraphQLClient(SyncGraphQLClient):
         return self._given_transport if self._given_transport is not None else super()._create_transport(url, headers)
 
 
-def dbt_semantic_layer_engine(environment_id: int | str | None = None, token: str | None = None, host: str | None = None,
-                              **options: Any) -> "DbtSemanticLayerEngine":
-    """An engine answering the semantic queries of the components with the dbt Semantic Layer.
-
-    - `environment_id`: the id of the dbt environment (`DBT_SL_ENVIRONMENT_ID` when not given).
-    - `token`: a service token with the "Semantic Layer Only" and "Metadata Only" permissions, or a personal
-      access token (`DBT_SL_TOKEN` when not given). It never leaves your server.
-    - `host`: `us` (the default), `emea`, `au`, or the host of your account (`DBT_SL_HOST` when not given).
-    - The other options are those of `DbtSemanticLayerEngine`: `metrics`, `dimensions`, `params`..."""
-    environment_id = environment_id if environment_id is not None else os.environ.get("DBT_SL_ENVIRONMENT_ID")
-    token = token if token is not None else os.environ.get("DBT_SL_TOKEN")
-    host = host if host is not None else os.environ.get("DBT_SL_HOST")
-    if not environment_id or not token:
-        raise TypeError("dbt_semantic_layer_engine needs environment_id and token (or DBT_SL_ENVIRONMENT_ID and DBT_SL_TOKEN)")
-    return DbtSemanticLayerEngine(int(environment_id), token, host, **options)
-
-
 def _number(value: Any) -> Any:
     """A number of the answer as a number of Python: a decimal of the warehouse as a float."""
     if isinstance(value, decimal.Decimal):
@@ -128,12 +112,17 @@ def _number(value: Any) -> Any:
 # ---------------------------------------------------------------------------------------------- the engine
 
 class DbtSemanticLayerEngine(Engine):
-    """Answers the semantic queries of the components with the dbt Semantic Layer. Build it with
-    `dbt_semantic_layer_engine`. The metadata is read at the first query (`refresh()` reads it again).
+    """Answers the semantic queries of the components with the dbt Semantic Layer. The metadata is read at the
+    first query (`refresh()` reads it again).
 
-    - `metrics`: the metrics a page may ask: a list of names, or `{name: {label, format, description,
-      synonyms, parts}}` to add what the metadata does not say. None: every metric of the project. Each metric
-      queried is billed by dbt: list the ones your dashboards need.
+    - `environment_id`: the id of the dbt environment (`DBT_SL_ENVIRONMENT_ID` when not given).
+    - `token`: a service token with the "Semantic Layer Only" and "Metadata Only" permissions, or a personal
+      access token (`DBT_SL_TOKEN` when not given). It never leaves your server: never in a message, a log or the
+      repr.
+    - `host`: `us` (the default), `emea`, `au`, or the host of your account (`DBT_SL_HOST` when not given).
+    - `measures`: the metrics of dbt a page may ask, the measures of the components: a list of names, or
+      `{name: {label, format, description, synonyms, parts}}` to add what the metadata does not say. None: every
+      metric of the project. Each metric queried is billed by dbt: list the ones your dashboards need.
       `parts` says how a metric is added up again from days (`{"ratio": ["revenue", "orders"]}`); by default,
       a simple metric of a sum, count, minimum or maximum is, and no other.
     - `dimensions`: `{name: dbt name}` (`{"country": "order__country"}`) to choose the names of the components
@@ -151,16 +140,16 @@ class DbtSemanticLayerEngine(Engine):
     - `row_limit`: the most rows asked for one query (50,000). A query that reaches it is refused rather than cut.
     - `timeout`: seconds a query may run before it is refused (60).
     - `transport`: a transport of gql, to call the API another way (or a recording, in tests).
-    Extension points: those of `Engine`; `_resolve` and `_check` (a query against the layer).
+    Extension points: those of `Engine`.
     """
 
     def __init__(
         self,
-        environment_id: int,
-        token: str,
+        environment_id: int | str | None = None,
+        token: str | None = None,
         host: str | None = None,
         *,
-        metrics: Iterable[str] | dict[str, dict] | None = None,
+        measures: Iterable[str] | dict[str, dict] | None = None,
         dimensions: dict[str, str] | None = None,
         time_column: str = "date",
         params: dict | None = None,
@@ -172,6 +161,11 @@ class DbtSemanticLayerEngine(Engine):
         timeout: float = 60,
         transport: Any = None,
     ):
+        environment_id = environment_id if environment_id is not None else os.environ.get("DBT_SL_ENVIRONMENT_ID")
+        token = token if token is not None else os.environ.get("DBT_SL_TOKEN")
+        host = host if host is not None else os.environ.get("DBT_SL_HOST")
+        if not environment_id or not token:
+            raise TypeError("DbtSemanticLayerEngine needs environment_id and token (or DBT_SL_ENVIRONMENT_ID and DBT_SL_TOKEN)")
         self.environment_id = int(environment_id)
         self.host = _host(host)
         self.__token = token  # never in a message, a log or the repr
@@ -180,7 +174,7 @@ class DbtSemanticLayerEngine(Engine):
         self.row_limit = row_limit
         self.timeout = timeout
         self.transport = transport
-        self._chosen_metrics = (dict(metrics) if isinstance(metrics, dict) else {name: {} for name in metrics}) if metrics is not None else None
+        self._chosen_measures = (dict(measures) if isinstance(measures, dict) else {name: {} for name in measures}) if measures is not None else None
         self._chosen_dimensions = dict(dimensions) if dimensions is not None else None
         self._named = dict(named_queries or {})
         self._use_saved_queries = saved_queries
@@ -249,16 +243,16 @@ class DbtSemanticLayerEngine(Engine):
 
     def _read_metrics(self, found: list) -> None:
         by_name = {metric.name: metric for metric in found}
-        chosen = self._chosen_metrics if self._chosen_metrics is not None else {name: {} for name in by_name}
+        chosen = self._chosen_measures if self._chosen_measures is not None else {name: {} for name in by_name}
         missing = [name for name in chosen if name not in by_name]
         if missing:
-            raise ValueError(f"metrics: {', '.join(missing)} not in the dbt Semantic Layer")
-        self.metrics: dict[str, dict] = {}
+            raise ValueError(f"measures: {', '.join(missing)} not in the dbt Semantic Layer")
+        self.measures: dict[str, dict] = {}
         for name, extra in chosen.items():
             if not NAME.fullmatch(name) or name == self.time_column:
-                raise ValueError(f"metrics: {name} is not a name the components can use")
+                raise ValueError(f"measures: {name} is not a name the components can use")
             metric = by_name[name]
-            self.metrics[name] = {
+            self.measures[name] = {
                 "name": name,
                 "label": extra.get("label") or metric.label or None,
                 "description": extra.get("description") or (metric.description or "").strip() or None,
@@ -267,17 +261,17 @@ class DbtSemanticLayerEngine(Engine):
                 "parts": extra["parts"] if "parts" in extra else self._parts(metric),
                 "grains": [grain.lower() for grain in metric.queryable_time_granularities or []],
             }
-        for name, item in self.metrics.items():
+        for name, item in self.measures.items():
             ratio = (item["parts"] or {}).get("ratio")
-            if ratio and not all(part in self.metrics and (self.metrics[part]["parts"] or {}).get("add") for part in ratio):
-                raise ValueError(f"metrics: the parts of {name} are two metrics of metrics= that add up")
+            if ratio and not all(part in self.measures and (self.measures[part]["parts"] or {}).get("add") for part in ratio):
+                raise ValueError(f"measures: the parts of {name} are two metrics of measures= that add up")
 
     @staticmethod
     def _parts(metric: Any) -> dict | None:
         """How to add the metric up again from daily rows, or None when it cannot be. The metadata says the type
         of a metric and the aggregation of its measures: a simple metric of one sum, count, minimum or maximum
         adds up. A ratio does too, but the metadata does not say which measure is the numerator: declare it in
-        `metrics=` (`parts`)."""
+        `measures=` (`parts`)."""
         if metric.type.value != "SIMPLE" or len(metric.measures or []) != 1:
             return None
         how = ADDITIVE.get(metric.measures[0].agg.value)
@@ -286,7 +280,7 @@ class DbtSemanticLayerEngine(Engine):
     def _read_dimensions(self, found: list) -> None:
         categorical: dict[str, Any] = {}
         for metric in found:
-            if metric.name in self.metrics:
+            if metric.name in self.measures:
                 for dimension in metric.dimensions or []:
                     if dimension.type.value == "CATEGORICAL":
                         categorical.setdefault(dimension.qualified_name, dimension)
@@ -298,14 +292,14 @@ class DbtSemanticLayerEngine(Engine):
             chosen = {}
             for qualified, dimension in categorical.items():
                 short = dimension.name
-                free = counts[short] == 1 and short not in self.metrics and short != self.time_column and NAME.fullmatch(short)
+                free = counts[short] == 1 and short not in self.measures and short != self.time_column and NAME.fullmatch(short)
                 chosen[short if free else qualified] = qualified
         self.dimensions: dict[str, dict] = {}
         for name, qualified in chosen.items():
             dimension = categorical.get(qualified)
             if dimension is None:
                 raise ValueError(f"dimensions: {qualified} is no categorical dimension of the metrics")
-            if not NAME.fullmatch(name) or name in self.metrics or name == self.time_column:
+            if not NAME.fullmatch(name) or name in self.measures or name == self.time_column:
                 raise ValueError(f"dimensions: {name} is not a free name for the components")
             self.dimensions[name] = {
                 "name": name,
@@ -326,7 +320,7 @@ class DbtSemanticLayerEngine(Engine):
             params = item.query_params
             metrics = [metric.name for metric in params.metrics]
             query: dict[str, Any] = {"metrics": metrics, "dimensions": []}
-            usable = bool(metrics) and all(name in self.metrics for name in metrics) and NAME.fullmatch(item.name)
+            usable = bool(metrics) and all(name in self.measures for name in metrics) and NAME.fullmatch(item.name)
             for group_by in params.group_by:
                 grain = (group_by.time_granularity or "").lower() or None
                 if group_by.name == METRIC_TIME and grain in GRAINS and group_by.date_part is None and "date_granularity" not in query:
@@ -368,15 +362,15 @@ class DbtSemanticLayerEngine(Engine):
     def _grains(self) -> list[str]:
         """The time grains every metric of the engine can be asked by."""
         self._load()
-        grains = [grain for grain in GRAINS if all(grain in item["grains"] for item in self.metrics.values() if item["grains"])]
+        grains = [grain for grain in GRAINS if all(grain in item["grains"] for item in self.measures.values() if item["grains"])]
         return grains
 
     @property
     def dictionary(self) -> dict[str, Any]:
         """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         self._load()
-        synonyms = {word: name for name, item in [*self.metrics.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.metrics), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
+        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def _described(self) -> dict[str, Any]:
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
@@ -384,14 +378,14 @@ class DbtSemanticLayerEngine(Engine):
 
         self._load()
         return {
-            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.metrics.values()],
+            "measures": [pick(item, ("name", "label", "format", "description", "synonyms")) for item in self.measures.values()],
             "dimensions": [pick(item, ("name", "label", "description", "synonyms")) for item in self.dimensions.values()],
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
         }
 
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones: its saved
-        queries), the comparison methods, the metrics of `metrics=` and their dimensions with their labels, its
+        queries), the comparison methods, the metrics of `measures=` and their dimensions with their labels, its
         params without their where, and the time grains of its metrics (`granularities`, a key of this engine)."""
         described = self._described()
         return {
@@ -424,7 +418,7 @@ class DbtSemanticLayerEngine(Engine):
         return payload
 
     def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
-        """The query, rebuilt and checked against the metadata and `metrics=`. Raises `QueryError`."""
+        """The query, rebuilt and checked against the metadata and `measures=`. Raises `QueryError`."""
         self._load()
         raw = self._resolve(payload)
         if not isinstance(raw, dict) or raw.get("mode") != "semantic":
@@ -449,7 +443,7 @@ class DbtSemanticLayerEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.metrics, "metrics")
+        metrics = known(spec["metrics"], self.measures, "metrics")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (the dbt Semantic Layer has no attributes: ask for a dimension)")
@@ -458,7 +452,7 @@ class DbtSemanticLayerEngine(Engine):
                 fail(f"Unknown dimension in filters: {name[:100]}")
         grain = spec["date_granularity"]
         if grain:
-            refused = [name for name in metrics if self.metrics[name]["grains"] and grain not in self.metrics[name]["grains"]]
+            refused = [name for name in metrics if self.measures[name]["grains"] and grain not in self.measures[name]["grains"]]
             if refused:
                 fail(f"{', '.join(refused)[:100]} cannot be asked by {grain} in the dbt Semantic Layer")
         return {
@@ -484,8 +478,8 @@ class DbtSemanticLayerEngine(Engine):
     def _layer(self) -> dict[str, Any]:
         """The dbt Semantic Layer as the layer of the engines reads it (`bi_components.engine_layer`)."""
         self._load()
-        return {"name": "The dbt Semantic Layer", "time_column": self.time_column, "measures": self.metrics,
-                "dimensions": self.dimensions, "row_limit": self.row_limit, "ratio_hint": " (parts in metrics=)"}
+        return {"name": "The dbt Semantic Layer", "time_column": self.time_column, "measures": self.measures,
+                "dimensions": self.dimensions, "row_limit": self.row_limit, "ratio_hint": " (parts in measures=)"}
 
     def _query_parameters(self, simple: dict, trusted_where: list[str] | None = None) -> dict[str, Any]:
         """A simple query of the layer as the parameters of `createQuery` (those of dbt-sl-sdk): metrics,
@@ -561,12 +555,13 @@ class DbtSemanticLayerEngine(Engine):
             rows.append(out)
         return rows
 
-    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`) and
-          sent as filters of dbt with every query. An empty list means no access.
+          sent as filters of dbt with every query. An empty list means no access; a right on no dimension:
+          "Access denied".
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What dbt
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
@@ -576,7 +571,9 @@ class DbtSemanticLayerEngine(Engine):
         self._load()
         name = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         trusted_where = self._saved_where.get(name) if isinstance(name, str) else None
+        rights = checked_rights(rights)
         spec = self._check(payload, options)
+        refuse_unknown_rights(rights, self.dimensions, "a dimension of the dbt Semantic Layer")
         spec = {**spec, "filters": restrict_filters(spec["filters"], rights)}
         self._where(spec["filters"], spec["params"])  # a value refused before any query
         return _answer_query(spec, self._layer, lambda simple: self._rows(simple, trusted_where))

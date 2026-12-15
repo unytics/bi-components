@@ -18,7 +18,7 @@ Streamlit page (trusted)                         Sandboxed iframe (untrusted das
   st.components.v2 component  -- embedDashboard --> BI Components / custom scripts
         |  pending_queries (one batch)                      ^
         v                                                   |  settled_queries
-  Python: engine.query(spec, rights) for each query  -------+
+  Python: engine.query(spec, rights=rights) for each query  -+
 
 The component (`frontend/dashboard_component.js`) gathers the queries of the dashboard and gives them to
 Python as one value. `dashboard` answers them with the engine (or `resolve_query`), then reruns the script once:
@@ -34,6 +34,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
+from ._rights import checked_rights
 from .batch import _answer_batch
 
 __all__ = ["dashboard", "visual"]
@@ -54,10 +55,19 @@ MAX_QUERIES = 1000
 MAX_EVENTS = 50
 
 
+def _streamlit() -> Any:
+    """Streamlit, imported when a function of this module is called, with how to install it when it is not."""
+    try:
+        import streamlit
+    except ImportError as error:
+        raise ImportError('bi_components.streamlit needs Streamlit: pip install "bi-components[streamlit]"') from error
+    return streamlit
+
+
 @lru_cache(maxsize=1)
 def _component():
     """Registered once per server process."""
-    import streamlit as st
+    st = _streamlit()
 
     missing = [name for name in BUILT_FILES if not (FRONTEND / name).is_file()]
     if missing:
@@ -107,8 +117,8 @@ def dashboard(
 
     - `html`: the dashboard. It is untrusted: it only ever runs in a sandboxed frame, with no network.
     - `engine` (an `Engine`) answers each query with `rights`, the rights of the viewer (`{dimension: allowed
-      values}`; required with an engine, `rights=None` reads every row): `engine.query(spec, rights)`. Errors are
-      handled as by `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
+      values}`; required with an engine, `rights=None` reads every row): `engine.query(spec, rights=rights)`. Errors
+      are handled as by `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
     - `resolve_query(spec)`, instead of `engine`, for advanced uses: your function. It gets each query as the page
       sent it and returns `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the
       query there (`sanitize_spec`) and apply the rights of the user (`restrict_filters`). When the dashboard has
@@ -128,14 +138,15 @@ def dashboard(
     Whatever the answers depend on besides the query and `rights` (a widget of the page; who is looking, with
     `resolve_query`) goes in `state["variables"]`: answers computed before it changed are then never shown.
     """
-    import streamlit as st
+    st = _streamlit()
 
     if (engine is None) == (resolve_query is None):
         raise TypeError("dashboard needs engine= and rights=, or resolve_query(spec) (one of the two)")
     if engine is not None:
         if rights is _REQUIRED:
             raise TypeError("dashboard(engine=...) needs rights=: the rights of the viewer (rights=None reads every row)")
-        resolve_query = lambda spec: engine.query(spec, rights)  # noqa: E731
+        rights = checked_rights(rights)
+        resolve_query = lambda spec: engine.query(spec, rights=rights)  # noqa: E731
     elif not callable(resolve_query):
         raise TypeError("resolve_query is a function resolve_query(spec), which returns {'rows': [...], 'meta': {...}}")
     if on_event is not None and not callable(on_event):

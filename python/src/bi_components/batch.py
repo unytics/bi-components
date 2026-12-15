@@ -119,7 +119,7 @@ def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
     described = _describe_query(spec) if on_event else {}  # before `resolve`, which may change the query
     try:
         result = resolve(spec)
-    except ValueError as error:  # a QueryError is one: a refused query, said to the component that asked
+    except QueryError as error:  # a refused query, its message written to be shown to the component that asked
         message = str(error) or "Invalid query"
         _emit(on_event, "query_refused", described, started, refused_by="engine", error=message[:500])
         return {"error": message}

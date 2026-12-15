@@ -18,7 +18,7 @@ from .metricflow import PARAMS
 
 # The dbt Semantic Layer bills each metric queried: a page may ask the metrics of measures.yaml, no other.
 # Formats and the parts of the ratios are what dbt's metadata does not say.
-METRICS = {
+MEASURES = {
     "revenue": {"format": "eur"},
     "net_revenue": {"format": "eur"},
     "orders": {"format": "int"},
@@ -29,7 +29,7 @@ METRICS = {
 }
 
 
-def dbt_semantic_layer_engine(transport=None) -> tuple[Any, str | None]:
+def load_dbt_semantic_layer(transport=None) -> tuple[Any, str | None]:
     """(the engine, None), or (None, why it cannot run here). Nothing is asked of dbt until the first query, and the
     SDK of dbt, half a second to import, is imported then (LazyEngine)."""
     if not (os.environ.get("DBT_SL_TOKEN") and os.environ.get("DBT_SL_ENVIRONMENT_ID")):
@@ -43,9 +43,9 @@ def dbt_semantic_layer_engine(transport=None) -> tuple[Any, str | None]:
     settings = {"environment_id": os.environ["DBT_SL_ENVIRONMENT_ID"], "token": os.environ["DBT_SL_TOKEN"], "host": os.environ.get("DBT_SL_HOST")}
 
     def build() -> Any:
-        from bi_components.dbt_semantic_layer import dbt_semantic_layer_engine as engine
+        from bi_components import DbtSemanticLayerEngine
         try:
-            return engine(**settings, metrics=METRICS, params=PARAMS, named_queries=NAMED_QUERIES, transport=transport)
+            return DbtSemanticLayerEngine(**settings, measures=MEASURES, params=PARAMS, named_queries=NAMED_QUERIES, transport=transport)
         except Exception:
             logging.getLogger("bi_components").exception("The dbt Semantic Layer engine could not be built")
             raise

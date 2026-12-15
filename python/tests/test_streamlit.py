@@ -71,7 +71,7 @@ class DashboardTest(unittest.TestCase):
         asked = []
 
         class Engine:
-            def query(self, spec, rights=None):
+            def query(self, spec, *, rights):
                 asked.append((spec, rights))
                 return {"rows": [{"revenue": 1}], "meta": {}}
 
@@ -308,7 +308,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(f"{manifest['project']['name']}.{component['name']}", module.COMPONENT)
         self.assertEqual(PACKAGE / component["asset_dir"], module.FRONTEND)
         # Both files travel in the wheel, and Streamlit only looks at packages that say they depend on it
-        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"])
+        self.assertEqual(project["tool"]["setuptools"]["package-data"]["bi_components"], ["py.typed", "frontend/*.js", "frontend/*.css", "frontend/*.woff2", "frontend/*.txt", "frontend/*.json", "pyproject.toml", "schema/*.json", "_bin/bic-render.cjs", "_bin/bic-render", "_bin/bic-render.exe"])
         self.assertEqual(project["project"]["dependencies"], [])
         self.assertTrue(any(requirement.startswith("streamlit") for requirement in project["project"]["optional-dependencies"]["streamlit"]))
         self.assertEqual(project["project"]["requires-python"], ">=3.10")

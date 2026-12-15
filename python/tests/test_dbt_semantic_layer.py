@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
+from bi_components import QueryError, DuckDBEngine  # noqa: E402
 
 try:
     import pyarrow as pa
@@ -191,9 +191,9 @@ def metricflow_backend(connection):
 
 
 def engine(transport, **options):
-    options.setdefault("metrics", METRICS)
+    options.setdefault("measures", METRICS)
     options.setdefault("params", PARAMS)
-    return dbt_sl.dbt_semantic_layer_engine(environment_id=12345, token=TOKEN, transport=transport, **options)
+    return dbt_sl.DbtSemanticLayerEngine(environment_id=12345, token=TOKEN, transport=transport, **options)
 
 
 def rows_of(*rows, columns):
@@ -249,20 +249,20 @@ class MetadataTest(unittest.TestCase):
     def test_the_metadata_is_read_once(self):
         transport = FakeSemanticLayer(rows_of(columns=["revenue"]))
         dbt = engine(transport)
-        dbt.query({"mode": "semantic", "metrics": ["revenue"]})
-        dbt.query({"mode": "semantic", "metrics": ["orders"]})
+        dbt.query({"mode": "semantic", "metrics": ["revenue"]}, rights=None)
+        dbt.query({"mode": "semantic", "metrics": ["orders"]}, rights=None)
         self.assertEqual(transport.calls.count("getMetrics"), 1)
         dbt.refresh()
         self.assertEqual(transport.calls.count("getMetrics"), 2)
 
     def test_only_the_metrics_of_the_allowlist_are_offered(self):
-        dbt = engine(FakeSemanticLayer(), metrics=["revenue", "orders"])
+        dbt = engine(FakeSemanticLayer(), measures=["revenue", "orders"])
         self.assertEqual(dbt.dictionary["metrics"], ["revenue", "orders"])
         with self.assertRaisesRegex(QueryError, "Unknown metrics: countries"):
-            dbt.query({"mode": "semantic", "metrics": ["revenue", "countries"]})
+            dbt.query({"mode": "semantic", "metrics": ["revenue", "countries"]}, rights=None)
         with self.assertRaisesRegex(ValueError, "profit not in the dbt Semantic Layer"):
-            engine(FakeSemanticLayer(), metrics=["profit"]).dictionary
-        everything = engine(FakeSemanticLayer(), metrics=None)
+            engine(FakeSemanticLayer(), measures=["profit"]).dictionary
+        everything = engine(FakeSemanticLayer(), measures=None)
         self.assertEqual(len(everything.dictionary["metrics"]), 10)
 
     def test_dimension_names(self):
@@ -284,7 +284,7 @@ class MetadataTest(unittest.TestCase):
         dbt = engine(transport, named_queries={"mine": {"metrics": ["orders"]}})
         self.assertEqual(sorted(dbt.named_queries), ["category_mix", "mine", "web_revenue_by_month"])  # not the one of an entity
         self.assertEqual(dbt.named_queries["web_revenue_by_month"], {"metrics": ["revenue"], "dimensions": [], "date_granularity": "month"})
-        answer = dbt.query({"mode": "named", "name": "web_revenue_by_month", "filters": {"country": "France"}})
+        answer = dbt.query({"mode": "named", "name": "web_revenue_by_month", "filters": {"country": "France"}}, rights=None)
         self.assertEqual(answer["rows"], [{"date": "2026-01-01", "revenue": 1.5}])
         where = [item["sql"] for item in transport.created[0]["where"]]
         # The where of the saved query is the project's: sent as it is, after the filters of the page
@@ -297,7 +297,7 @@ class MetadataTest(unittest.TestCase):
         self.assertNotIn(TOKEN, json.dumps(dbt.capabilities()))
         without = {key: value for key, value in os.environ.items() if not key.startswith("DBT_SL_")}
         with unittest.mock.patch.dict(os.environ, without, clear=True), self.assertRaisesRegex(TypeError, "needs environment_id and token"):
-            dbt_sl.dbt_semantic_layer_engine()
+            dbt_sl.DbtSemanticLayerEngine()
 
     def test_hosts(self):
         self.assertEqual(dbt_sl._host(None), "semantic-layer.cloud.getdbt.com")
@@ -345,7 +345,7 @@ class QueryTest(unittest.TestCase):
             (datetime.datetime(2026, 1, 1), "Web", decimal.Decimal("4.25"), 1),
             columns=["METRIC_TIME__MONTH", "ORDER__CHANNEL", "REVENUE", "ORDERS"],  # Snowflake writes them in upper case
         ))
-        answer = engine(transport).query({"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "date_granularity": "month"})
+        answer = engine(transport).query({"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "date_granularity": "month"}, rights=None)
         self.assertEqual(answer["rows"], [
             {"date": "2026-01-01", "channel": "Web", "revenue": 4.25, "orders": 1},
             {"date": "2026-02-01", "channel": "Web", "revenue": 10.5, "orders": 3},
@@ -354,13 +354,13 @@ class QueryTest(unittest.TestCase):
 
     def test_a_running_query_is_asked_again(self):
         transport = FakeSemanticLayer(rows_of((7,), columns=["orders"]), running=2)
-        self.assertEqual(engine(transport).query({"mode": "semantic", "metrics": ["orders"]})["rows"], [{"orders": 7}])
+        self.assertEqual(engine(transport).query({"mode": "semantic", "metrics": ["orders"]}, rights=None)["rows"], [{"orders": 7}])
         self.assertEqual(transport.polls, {"q1": 3})
 
     def test_every_page_is_read(self):
         rows = [(f"c{index:04d}", index) for index in range(2500)]
         transport = FakeSemanticLayer(lambda variables: (["order__country", "orders"], rows))
-        answer = engine(transport).query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["country"], "sort_by": "country", "sort_ascending": True})
+        answer = engine(transport).query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["country"], "sort_by": "country", "sort_ascending": True}, rights=None)
         self.assertEqual(len(answer["rows"]), 2500)
         self.assertEqual(answer["rows"][-1], {"country": "c2499", "orders": 2499})
         self.assertEqual(transport.calls.count("getQueryResults"), 3)  # 1024 rows a page
@@ -368,7 +368,7 @@ class QueryTest(unittest.TestCase):
     def test_too_many_rows_are_refused(self):
         transport = FakeSemanticLayer(lambda variables: (["order__country", "orders"], [(f"c{index}", index) for index in range(10)]))
         with self.assertRaisesRegex(QueryError, "More than 10 rows"):
-            engine(transport, row_limit=10).query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["country"]})
+            engine(transport, row_limit=10).query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["country"]}, rights=None)
         self.assertEqual(transport.created[0]["limit"], 10)
 
     def test_a_failed_query_is_a_query_error(self):
@@ -376,14 +376,14 @@ class QueryTest(unittest.TestCase):
             raise FakeSemanticLayer.Failed("Dimension 'order__nothing' not found")
 
         with self.assertRaisesRegex(QueryError, "^The dbt Semantic Layer cannot answer this query: Dimension 'order__nothing' not found"):
-            engine(FakeSemanticLayer(backend)).query({"mode": "semantic", "metrics": ["revenue"]})
+            engine(FakeSemanticLayer(backend)).query({"mode": "semantic", "metrics": ["revenue"]}, rights=None)
 
     def test_a_graphql_error_is_a_query_error(self):
         def backend(variables):
             raise FakeSemanticLayer.Refused("Metric 'revenue' cannot be grouped by 'order__country'")
 
         with self.assertRaisesRegex(QueryError, "^The dbt Semantic Layer cannot answer this query: Metric 'revenue' cannot"):
-            engine(FakeSemanticLayer(backend)).query({"mode": "semantic", "metrics": ["revenue"]})
+            engine(FakeSemanticLayer(backend)).query({"mode": "semantic", "metrics": ["revenue"]}, rights=None)
 
     def test_a_refused_token_says_so_without_the_token(self):
         class Unauthorized(FakeSemanticLayer):
@@ -391,17 +391,17 @@ class QueryTest(unittest.TestCase):
                 return ExecutionResult(errors=[{"message": "User is not authorized"}], data=None)
 
         with self.assertRaises(QueryError) as caught, self.assertLogs("bi_components", "WARNING"):
-            engine(Unauthorized()).query({"mode": "semantic", "metrics": ["revenue"]})
+            engine(Unauthorized()).query({"mode": "semantic", "metrics": ["revenue"]}, rights=None)
         self.assertEqual(str(caught.exception), "The dbt Semantic Layer refused the token of the server")
 
     def test_a_query_that_runs_too_long_is_refused(self):
         transport = FakeSemanticLayer(rows_of((1,), columns=["orders"]), running=1000)
         with self.assertRaisesRegex(QueryError, "did not answer within 0.3 seconds"):
-            engine(transport, timeout=0.3).query({"mode": "semantic", "metrics": ["orders"]})
+            engine(transport, timeout=0.3).query({"mode": "semantic", "metrics": ["orders"]}, rights=None)
 
     def test_the_values_of_a_dimension(self):
         transport = FakeSemanticLayer(rows_of(("Web",), ("Store",), columns=["order__channel"]))
-        answer = engine(transport).query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})
+        answer = engine(transport).query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]}, rights=None)
         self.assertEqual(answer["rows"], [{"channel": "Store"}, {"channel": "Web"}])
         self.assertIsNone(transport.created[0]["metrics"])  # a query of dbt with a group by alone
 
@@ -412,7 +412,7 @@ class QueryTest(unittest.TestCase):
 
         transport = FakeSemanticLayer(backend)
         answer = engine(transport).query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month",
-                                          "date_range": ["2026-03-01", "2026-03-31"], "period_comparison_method": "yoy"})
+                                          "date_range": ["2026-03-01", "2026-03-31"], "period_comparison_method": "yoy"}, rights=None)
         self.assertEqual([[item["sql"] for item in query["where"]] for query in transport.created], [
             ["{{ TimeDimension('metric_time', 'day') }} >= '2026-03-01'", "{{ TimeDimension('metric_time', 'day') }} <= '2026-03-31'"],
             ["{{ TimeDimension('metric_time', 'day') }} >= '2025-03-01'", "{{ TimeDimension('metric_time', 'day') }} <= '2025-03-31'"],
@@ -422,9 +422,9 @@ class QueryTest(unittest.TestCase):
 
     def test_a_comparison_that_cannot_be_added_up_is_refused_before_any_query(self):
         transport = FakeSemanticLayer(rows_of(columns=["x"]))
-        with self.assertRaisesRegex(QueryError, r"cannot answer this comparison by week with countries: .* \(parts in metrics=\)"):
+        with self.assertRaisesRegex(QueryError, r"cannot answer this comparison by week with countries: .* \(parts in measures=\)"):
             engine(transport).query({"mode": "semantic", "metrics": ["countries"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-02-01"],
-                                     "period_comparison_method": "yoy"})
+                                     "period_comparison_method": "yoy"}, rights=None)
         self.assertEqual(transport.created, [])
 
 
@@ -435,7 +435,7 @@ class SafetyTest(unittest.TestCase):
     def sent_where(self, filters, dialect=None, row_level_filters=None):
         transport = FakeSemanticLayer(rows_of(columns=["revenue"]))
         dbt = engine(transport, dialect=dialect) if dialect else engine(transport)
-        dbt.query({"mode": "semantic", "metrics": ["revenue"], "filters": filters}, row_level_filters)
+        dbt.query({"mode": "semantic", "metrics": ["revenue"], "filters": filters}, rights=row_level_filters)
         return [item["sql"] for item in transport.created[0]["where"]]
 
     def test_values_are_literals(self):
@@ -458,7 +458,7 @@ class SafetyTest(unittest.TestCase):
         metadata = json.loads(json.dumps(FIXTURE))
         metadata["getEnvironmentInfo"]["environmentInfo"].update(dialect="SNOWFLAKE", sqlDialect="SNOWFLAKE")
         transport = FakeSemanticLayer(rows_of(columns=["revenue"]), metadata=metadata)
-        engine(transport).query({"mode": "semantic", "metrics": ["revenue"], "filters": {"country": "a\\"}})
+        engine(transport).query({"mode": "semantic", "metrics": ["revenue"], "filters": {"country": "a\\"}}, rights=None)
         self.assertEqual(transport.created[0]["where"][0]["sql"], "CAST({{ Dimension('order__country') }} AS VARCHAR) IN ('a\\\\')")
 
     def test_refusals(self):
@@ -476,7 +476,7 @@ class SafetyTest(unittest.TestCase):
         }
         for message, spec in refused.items():
             with self.subTest(message), self.assertRaisesRegex(QueryError, message):
-                dbt.query(spec)
+                dbt.query(spec, rights=None)
         self.assertEqual(transport.created, [])
 
     def test_the_rights_of_the_viewer(self):
@@ -484,9 +484,9 @@ class SafetyTest(unittest.TestCase):
         self.assertEqual(self.sent_where({"country": ["France", "Italy"]}, row_level_filters={"country": ["France"]}),
                          ["CAST({{ Dimension('order__country') }} AS VARCHAR) IN ('France')"])
         transport = FakeSemanticLayer(rows_of(columns=["revenue"]))
-        for rights, message in (({"country": []}, "Access denied"), ({"country": ["Italy"]}, "Access denied"), ({"store": ["S1"]}, "Unknown dimension in filters")):
+        for rights, message in (({"country": []}, "Access denied"), ({"country": ["Italy"]}, "Access denied"), ({"store": ["S1"]}, "Access denied: the rights of the viewer name store")):
             with self.subTest(rights), self.assertRaisesRegex(QueryError, message):
-                engine(transport).query({"mode": "semantic", "metrics": ["revenue"], "filters": {"country": "France"}}, rights)
+                engine(transport).query({"mode": "semantic", "metrics": ["revenue"], "filters": {"country": "France"}}, rights=rights)
         self.assertEqual(transport.created, [])  # refused before any query: never a query without the rights
 
 
@@ -501,11 +501,11 @@ class ParityTest(unittest.TestCase):
         cls.connection = orders_connection()
         cls.transport = FakeSemanticLayer(metricflow_backend(cls.connection), running=1)
         cls.dbt = engine(cls.transport, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
-        cls.playground = duckdb_engine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
+        cls.playground = DuckDBEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
 
     def same(self, spec, row_level_filters=None):
-        expected = self.playground.query(spec, row_level_filters)
-        answer = self.dbt.query(spec, row_level_filters)
+        expected = self.playground.query(spec, rights=row_level_filters)
+        answer = self.dbt.query(spec, rights=row_level_filters)
         same, where = close(expected["rows"], answer["rows"])
         self.assertTrue(same, f"{json.dumps(spec)}: {where}\nmeasures: {expected['rows'][:3]}\ndbt:      {answer['rows'][:3]}")
         for key in ("time_col", "comparisons", "bins"):
@@ -555,11 +555,11 @@ class ParityTest(unittest.TestCase):
         # Asked again on those days together (a third query of dbt, with no grain), as the measures engine counts them
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        reference = duckdb_engine({**data, "measures": measures, "table": "orders"}, self.connection)
+        reference = DuckDBEngine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         sent = len(self.transport.created)
-        expected, answer = reference.query(spec), self.dbt.query(spec)
+        expected, answer = reference.query(spec, rights=None), self.dbt.query(spec, rights=None)
         self.assertTrue(close(expected["rows"], answer["rows"])[0], f"{expected['rows']}\n{answer['rows']}")
         last = [row for row in answer["rows"] if row["date"] == "2026-04-30"]
         self.assertTrue(last and all(row["countries_prev"] is not None for row in last))
@@ -570,8 +570,8 @@ class ParityTest(unittest.TestCase):
         self.assertEqual([item["sql"] for item in extra[0]["where"]], ["{{ TimeDimension('metric_time', 'day') }} >= '2026-03-30'", "{{ TimeDimension('metric_time', 'day') }} <= '2026-03-31'"])
 
     def test_a_saved_query_with_its_where(self):
-        answer = self.dbt.query({"mode": "named", "name": "web_revenue_by_month", "date_range": ["2026-01-01", "2026-03-31"]})
-        expected = self.playground.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-03-31"]})
+        answer = self.dbt.query({"mode": "named", "name": "web_revenue_by_month", "date_range": ["2026-01-01", "2026-03-31"]}, rights=None)
+        expected = self.playground.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-03-31"]}, rights=None)
         self.assertTrue(close(expected["rows"], answer["rows"])[0])
 
     def test_answer(self):
@@ -579,7 +579,7 @@ class ParityTest(unittest.TestCase):
             "c": {"mode": "capabilities"},
             "q": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]},
             "x": {"mode": "semantic", "metrics": ["profit"]},
-        }})["answers"]
+        }}, rights=None)["answers"]
         self.assertIn("dictionary", answers["c"]["capabilities"])
         self.assertEqual(len(answers["q"]["rows"]), 3)
         self.assertEqual(answers["x"], {"error": "Unknown metrics: profit"})
@@ -592,7 +592,7 @@ def serve(engine):
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802 - the name http.server calls
-            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))))
+            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))), rights=None)
             data = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("content-type", "application/json")
@@ -638,13 +638,13 @@ class LiveTest(unittest.TestCase):
     """Against the dbt Semantic Layer of an account: its metadata, and one metric asked in total and by its time."""
 
     def test_metadata_and_a_query(self):
-        dbt = dbt_sl.dbt_semantic_layer_engine(saved_queries=True)
+        dbt = dbt_sl.DbtSemanticLayerEngine(saved_queries=True)
         capabilities = dbt.capabilities()
         self.assertTrue(capabilities["dictionary"]["measures"])
         metric = os.environ.get("DBT_SL_METRIC") or capabilities["dictionary"]["measures"][0]["name"]
-        total = dbt.query({"mode": "semantic", "metrics": [metric]})
+        total = dbt.query({"mode": "semantic", "metrics": [metric]}, rights=None)
         self.assertEqual(len(total["rows"]), 1)
-        by_month = dbt.query({"mode": "semantic", "metrics": [metric], "date_granularity": "month", "limit": 12, "sort_by": "date"})
+        by_month = dbt.query({"mode": "semantic", "metrics": [metric], "date_granularity": "month", "limit": 12, "sort_by": "date"}, rights=None)
         self.assertTrue(all(isinstance(row["date"], str) for row in by_month["rows"]))
 
 

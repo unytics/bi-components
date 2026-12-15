@@ -998,13 +998,13 @@ def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
     from demo_data import contexts, data_dates, file_orders_connection, orders_connection
     from engines import Engines
     from engines.cube import CubeFromThePage
-    from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
+    from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine
     from identity import DemoIdentity
 
     orders, file_orders = orders_connection(until), file_orders_connection()
     engines = (Engines()
                .add("measures", "File of measures", "", measures_engine(orders))
-               .add("explore", "Exploration (views)", "", DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
+               .add("explore", "Exploration (views)", "", PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
     cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
     for folder in ("conversations", "artifacts"):
         shutil.rmtree(out / folder, ignore_errors=True)

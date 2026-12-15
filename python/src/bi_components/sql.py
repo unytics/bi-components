@@ -19,7 +19,7 @@ from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_te
 from .spec import _is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "validate_expression", "validate_table_spec",
+    "QueryError", "compile_sql", "check_expression", "check_table_spec",
 ]
 
 
@@ -187,7 +187,7 @@ def _check_option(check: str) -> None:
 # Options:
 # - date_columns: { table: column } used to apply `spec["date_range"]` and `spec["date_granularity"]`
 # - tables: { table: [columns] } when given, the spec is validated in strict mode
-#   (see `validate_table_spec`) before any SQL is produced.
+#   (see `check_table_spec`) before any SQL is produced.
 # - check: "ast" adds the check on the syntax tree to the word check (needs tables and sqlglot)
 # - dialect: the SQL dialect to write, "duckdb" by default (another one needs sqlglot)
 def compile_sql(
@@ -220,7 +220,7 @@ def compile_sql(
     if not isinstance(spec["table"], str):  # the JavaScript writes String(table): ["sales"] reads as sales
         fail(f"Invalid table: {text(spec['table'])[:50]}")
     if tables is not None:  # an empty dict is a list of tables too: it allows none
-        validate_table_spec(spec, tables, check=check)
+        check_table_spec(spec, tables, check=check)
     sql = _compile(spec, date_columns)
     if dialect == "duckdb" and check == "words":
         return sql
@@ -404,7 +404,7 @@ def _without_strings(expression: Any) -> str:
     return without_strings
 
 
-def validate_expression(expression: str, columns: list[str] | tuple[str, ...] | None = None, *, check: str = "words") -> str:
+def check_expression(expression: str, columns: list[str] | tuple[str, ...] | None = None, *, check: str = "words") -> str:
     """One SQL expression, and nothing else. Returns it, or raises `QueryError`.
 
     - `columns`: the columns of the table. Every word of the expression must be one of them or a safe keyword or
@@ -458,7 +458,7 @@ SAFE_CALLS = frozenset(["replace"])
 
 def _check_words(expression: str) -> None:
     """One SQL expression, with no statement, sub-query, comment or unsafe function. Its words are not
-    checked against a list of columns (`validate_expression` without `columns`)."""
+    checked against a list of columns (`check_expression` without `columns`)."""
     without_strings = _without_strings(expression)
     for match in _IDENTIFIER.finditer(without_strings):
         word = match[0].lower()
@@ -486,14 +486,14 @@ def _table_expressions(spec: dict) -> list:
     ]
 
 
-def validate_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, *, check: str = "words") -> dict:
+def check_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, *, check: str = "words") -> dict:
     """A table-mode query (`{"mode": "table", "table", "metrics", ...}`), checked. Returns it, or raises `QueryError`.
 
     - `tables`: `{table: [columns]}`. Strict: the table and every word of every expression must be known, for a
       server whose engine runs these expressions as SQL without checking them itself. None: the obvious checks only,
-      a plain table name (`sales`, `schema.sales`) and one expression each (`validate_expression` without columns):
+      a plain table name (`sales`, `schema.sales`) and one expression each (`check_expression` without columns):
       which table and which columns exist, and who may read them, is for the engine to say.
-    - `check="ast"`: each expression is checked on its syntax tree too (see `validate_expression`). Needs `tables`."""
+    - `check="ast"`: each expression is checked on its syntax tree too (see `check_expression`). Needs `tables`."""
     _check_option(check)
     if tables is None:
         if check == "ast":
@@ -513,5 +513,5 @@ def validate_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, 
     if truthy(spec.get("where")):
         fail('Raw "where" clauses are not allowed in strict mode')
     for expression in _table_expressions(spec):
-        validate_expression(expression, columns, check=check)
+        check_expression(expression, columns, check=check)
     return spec

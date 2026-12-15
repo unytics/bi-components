@@ -1,17 +1,18 @@
 """The engines: what answers the queries of the dashboards. One file per engine; delete those you do not use.
 
 An engine is a `bi_components.Engine`, with
-- `query(spec, rights) -> {"rows": [...], "meta": {...}}`: one query of a component, checked (raise a ValueError,
-  e.g. bi_components.QueryError, to refuse it: its message is shown in the component), with the rights of the
-  viewer (`rights`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row);
+- `query(spec, *, rights, options=None) -> {"rows": [...], "meta": {...}}`: one query of a component, checked (raise
+  a bi_components.QueryError to refuse it: its message is shown in the component), with the rights of the viewer
+  (`rights`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row;
+  a right on a name the engine does not know: QueryError("Access denied: ..."));
 - `capabilities()`: what it answers (bi_components.contract.build_capabilities), for {"mode": "capabilities"} and the validator;
 and from the class `answer(batch, rights=..., limits=...)` (the queries of a page), `reference()` and `prompt_text()` (for a
 model); `Artifact(html=html).validate(engine)` checks a dashboard against it and `Artifact(html=html).render(engine,
 rights=...)` renders its outputs.
 
-The engines of the Python package are made by `duckdb_engine(measures, connection)`, `metricflow_engine`,
-`dbt_semantic_layer_engine` and `cube_engine`. To plug your own (a warehouse, an API): subclass `Engine` with these
-two, or wrap one of the package's, as duckdb.py does, and instantiate it in server.py.
+The engines of the Python package are `DuckDBEngine(measures, connection)`, `MetricFlowEngine`,
+`DbtSemanticLayerEngine` and `CubeEngine`. To plug your own (a warehouse, an API): subclass `Engine` with these
+two, or wrap one of the package's, as duckdb.py does (`PlaygroundEngine`), and instantiate it in server.py.
 
 - duckdb.py: the file of measures and the views of the dashboards, on DuckDB (the MCP tools, and the playground)
 - metricflow.py, dbt_semantic_layer.py: the semantic layer of dbt, local or hosted (the playground)
@@ -29,7 +30,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from bi_components import Engine
+from bi_components import Engine, QueryError, Rights
 
 
 class Engines:
@@ -72,7 +73,7 @@ class Engines:
 class LazyEngine(Engine):
     """The engine `build()` returns, built at its first use (a query, its capabilities, any attribute), once, then
     kept: the server answers its first request before importing MetricFlow or the SDK of dbt. A build that fails raises
-    at each use, as a ValueError: the component that asked shows it, the other engines answer."""
+    at each use, as a QueryError: the component that asked shows it, the other engines answer."""
 
     def __init__(self, build: Callable[[], Any], why_not: str = "This engine could not be built on this server"):
         self._build = build
@@ -88,7 +89,7 @@ class LazyEngine(Engine):
                     try:
                         self._engine = self._build()
                     except Exception as error:  # noqa: BLE001 - logged where it is built; the page reads why
-                        raise ValueError(self._why_not) from error
+                        raise QueryError(self._why_not) from error
         return self._engine
 
     @property
@@ -100,19 +101,19 @@ class LazyEngine(Engine):
         query tries again and says why."""
         try:
             self.engine
-        except ValueError as error:
+        except QueryError as error:
             logging.getLogger("bi_components").warning("Warm-up: %s (%s)", self._why_not, error.__cause__ or error)
             return False
         return True
 
-    def query(self, spec: Any, rights: Any = None, *, options: dict | None = None) -> dict:
-        return self.engine.query(spec, rights) if options is None else self.engine.query(spec, rights, options=options)
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict:
+        return self.engine.query(spec, rights=rights) if options is None else self.engine.query(spec, rights=rights, options=options)
 
     def capabilities(self) -> dict:
         return self.engine.capabilities()
 
-    def _validate_dashboard(self, html: Any, **options: Any) -> dict:
-        return self.engine._validate_dashboard(html, **options)
+    def validation_options(self) -> dict:
+        return self.engine.validation_options()
 
     def prompt_text(self) -> str:
         return self.engine.prompt_text()

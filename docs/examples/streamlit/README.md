@@ -16,6 +16,8 @@ Dashboards in a Python app, with Python answering every query: `dashboard` and `
 2. **Dashboard**: one call, `dashboard(html, engine=engine, rights=rights, state={"variables": {"profile": profile}}, key="sales")`. Each query of the frame reaches the engine of the example server in Python, which answers it with the rights of the viewer.
 3. When a variable changes (the viewer), the dashboard asks again. Streamlit serves the built library from the package: the browser downloads nothing from a CDN.
 
+`agent` is the `Agent` of the playground (`docs/examples/server/agent.py`), not `bi_components.agent.Agent`: its `ask` runs the loop of the package for one question with the viewer's profile, and returns the turn as a dict (`parts`, `history`, `title`).
+
 ```python
 answer = agent.ask(question, history, profile=profile)
 for part in answer["parts"]:

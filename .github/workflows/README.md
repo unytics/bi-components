@@ -2,7 +2,7 @@
 
 ## `tests.yml`: checks on every pull request and push
 
-Unit tests, the tests of the Python package (`python/tests`, which read the same `tests/fixtures/` as the unit tests) and of the example server (`docs/examples/server`: the playground and the MCP server), a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
+Unit tests, the tests of the Python package (`python/tests`, which read the same `tests/fixtures/` as the unit tests; on Python 3.10, the oldest it supports, and 3.13) and of the example server (`docs/examples/server`: the playground and the MCP server), a strict build of the site, and the browser tests in Chromium, Firefox and WebKit (the engine of Safari).
 
 The Docusaurus site of the examples ([`docs/examples/docusaurus`](../../docs/examples/docusaurus)) has no lock file: `npm install` takes the latest versions its `package.json` allows (`~` on Docusaurus: patches only), as a new site does. The job `apps` builds and tests it only when a change touches it or the library (`src/`, `packages/react/`, the build of `dist/`), and every Tuesday (`schedule`): a breaking release of one of its dependencies shows in that weekly run, not in an unrelated pull request. Run it by hand with **Actions > Tests > Run workflow**.
 

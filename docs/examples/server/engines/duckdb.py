@@ -2,10 +2,10 @@
 
 The engines of the Python package do the checks: `sanitize_spec`, the names of the file, `restrict_filters` for the
 rights of the viewer, values that never become SQL of the page, and the check of `ViewRegistry` on the SQL of each view, at each
-run. `DuckDBEngine` only puts them together:
+run. `PlaygroundEngine` only puts them together:
 
-    engine = DuckDBEngine(connection, Measures.load("measures.yaml"))
-    engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"]}, rights)
+    engine = PlaygroundEngine(connection, Measures.load("measures.yaml"))
+    engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"]}, rights=rights)
 
 Delete this file if your data is not in DuckDB: write an `Engine` with `query` and `capabilities` (see
 engines/__init__.py), or use another engine of the package (metricflow.py, dbt_semantic_layer.py).
@@ -17,7 +17,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from bi_components import Engine, duckdb_engine, Measures
+from bi_components import DuckDBEngine, Engine, Measures, Rights
 from bi_components.views import ViewRegistry
 
 # The measures of the orders, which the MCP tools and the playground read: what the engine answers, what a model is told
@@ -29,18 +29,18 @@ NAMED_QUERIES = {
 
 
 def measures_engine(connection: Any, measures=ORDERS_MEASURES):
-    """The file of measures alone, on `connection`: the engine of the package (`duckdb_engine`), no view."""
-    return duckdb_engine(measures, connection, named_queries=NAMED_QUERIES)
+    """The file of measures alone, on `connection`: the engine of the package (`DuckDBEngine`), no view."""
+    return DuckDBEngine(measures, connection, named_queries=NAMED_QUERIES)
 
 
-class DuckDBEngine(Engine):
+class PlaygroundEngine(Engine):
     """The measures of `measures` (a file loaded by `Measures.load`), and the views of a dashboard, on `connection`.
 
-    - `query(spec, rights, options=...)`: a query of a component. A table-mode query reads a view: its SQL comes with
+    - `query(spec, rights=..., options=...)`: a query of a component. A table-mode query reads a view: its SQL comes with
       the query (`view`, as a saved artifact or a Claude artifact sends it), or with a token the server signed
       (`options={"views": token}`, as the playground sends it). The view is checked again at each run; the rights
       apply to each table it reads.
-    - `check_select(sql)` and `select(sql, rights)`: one SELECT, checked by `registry.check_sql` (the tables of the
+    - `check_select(sql)` and `select(sql, rights=...)`: one SELECT, checked by `registry.check_sql` (the tables of the
       database only, no table function), with the rights applied to each table it reads, for `query_data(sql=...)` of
       the MCP tools.
     - `secret`: the key that signs the views a server gives back as a token (the same for every instance). A random
@@ -55,7 +55,7 @@ class DuckDBEngine(Engine):
         names = [row[0] for row in connection.execute("select table_name from information_schema.tables where table_schema = 'main' order by 1").fetchall()]
         self.tables = {name: [row[0] for row in connection.execute(f'describe "{name}"').fetchall()] for name in names}
         self.registry = ViewRegistry.for_duckdb(connection, self.tables, secret=secret or secrets.token_hex(32))
-        self._engine = self.registry.engine(duckdb_engine(measures, connection, max_limit=max_rows, named_queries=named_queries), connection, max_limit=max_rows)
+        self._engine = self.registry.engine(DuckDBEngine(measures, connection, max_limit=max_rows, named_queries=named_queries), connection, max_limit=max_rows)
 
     @property
     def dictionary(self) -> dict[str, Any]:
@@ -64,20 +64,20 @@ class DuckDBEngine(Engine):
     def capabilities(self) -> dict[str, Any]:
         return self._engine.capabilities()
 
-    def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+    def validation_options(self) -> dict[str, Any]:
         """As the engine checks a dashboard (`Artifact.validate`): its measures, and each view with the database."""
-        return self._engine._validate_dashboard(html, **options)
+        return self._engine.validation_options()
 
     def prompt_text(self) -> str:
         return self._engine.prompt_text()
 
-    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
-        return self._engine.query(spec, rights, options=options)
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
+        return self._engine.query(spec, rights=rights, options=options)
 
     def check_select(self, sql: Any) -> str:
-        """The SELECT as it runs: checked by `registry.check_sql`, written by sqlglot. Raises a ViewError (a ValueError)."""
+        """The SELECT as it runs: checked by `registry.check_sql`, written by sqlglot. Raises a ViewError (a QueryError)."""
         return self._engine.check_select(sql)
 
-    def select(self, sql: Any, rights: dict | None = None) -> tuple[list[str], list[tuple]]:
+    def select(self, sql: Any, *, rights: Rights) -> tuple[list[str], list[tuple]]:
         """(the names of the columns, the rows) of one checked SELECT, at most `max_rows` rows, with `rights`."""
-        return self._engine.select(sql, rights)
+        return self._engine.select(sql, rights=rights)

@@ -7,7 +7,7 @@
     html, views = extract_views(dashboard_html)   # the <source-view> elements, taken out of the dashboard
     token = registry.register(views)              # checked (sqlglot), then signed: nothing runs yet
     engine = registry.engine(measures_engine, connection)   # a ViewsEngine
-    engine.query({"mode": "table", "table": "top_stores", "dimensions": ["store"]}, rights, options={"views": token})
+    engine.query({"mode": "table", "table": "top_stores", "dimensions": ["store"]}, rights=rights, options={"views": token})
 
 A model writes `<source-view name="top_stores" date-column="date">select ...</source-view>` in its dashboard.
 The server takes the view out before the dashboard is shown, checks its SQL, and keeps it for that dashboard.
@@ -31,7 +31,8 @@ server, so several instances answer the same dashboard (they share the secret).
 
 `ViewRegistry.engine` answers the queries of a dashboard on DuckDB (a `ViewsEngine`): the table-mode queries on its views, the view as a
 CTE of the query (`with top_stores as (<view>) select ...`), with the rights of the viewer applied to each table
-the view reads; every other query goes to your engine. Its answers carry `meta.certified: false`: the components
+the view reads (a right on no column of any table of the allow-list is refused: "Access denied"); every other query
+goes to your engine. Its answers carry `meta.certified: false`: the components
 show them as exploratory. Materializing views on a warehouse (Snowflake, BigQuery, Postgres) is planned.
 """
 
@@ -47,6 +48,7 @@ from functools import lru_cache
 from typing import Any, Callable, Iterable
 
 from ._js import QueryError, fail, truthy
+from ._rights import Rights, checked_rights
 from .batch import _plain as _json_plain
 from .contract import _is_capabilities_query
 from .engine import Engine
@@ -356,7 +358,6 @@ class ViewRegistry:
         checked tree, without comments. Raises `ViewError`. For SQL a model writes elsewhere (`query_data(sql=...)`)."""
         return _check_view(sql, tables=self.tables, dialect=self.dialect, name=name, max_length=self.max_sql)
 
-    @property
     def capabilities(self) -> dict[str, Any]:
         """`capabilities.views`: what the validator and the reference of the tags read."""
         return {"dialect": self.dialect, "tables": {name: list(columns) for name, columns in self.tables.items()}, "max_views": self.max_views}
@@ -422,7 +423,7 @@ class ViewRegistry:
     def engine(self, engine: Any, connection: Any, *, max_limit: int = 10_000) -> "ViewsEngine":
         """An engine that answers the views of a dashboard on DuckDB (`connection`) and sends every other query to
         `engine` (your engine: a file of measures, MetricFlow...): a `ViewsEngine`, whose
-        `query(spec, rights, options={"views": token})` reads the views of `token`."""
+        `query(spec, rights=rights, options={"views": token})` reads the views of `token`."""
         return ViewsEngine(engine, connection, self, max_limit=max_limit)
 
     def _resolve(self, token: Any) -> dict[str, dict[str, Any]]:
@@ -481,22 +482,27 @@ def _duckdb_describe(connection: Any) -> Callable[[str], list[str]]:
     return describe
 
 
-def _secured(sql: str, registry: ViewRegistry, row_level_filters: dict | None) -> str:
+def _secured(sql: str, registry: ViewRegistry, rights: dict | None) -> str:
     """The SQL of a view where each table it reads is replaced by its rows the viewer may see: the rights
-    (`{column: allowed values}`) of the columns the table has. A table without such a column is read whole."""
-    if not row_level_filters:
+    (`{column: allowed values}`) of the columns the table has. A table without such a column is read whole (a table
+    of countries, of products). A right on no column of any table of the allow-list is refused: "Access denied"."""
+    if not rights:
         return sql
+    columns = {name.lower(): {column.lower(): column for column in values} for name, values in registry.tables.items()}
+    every = {column for known in columns.values() for column in known}
+    unknown = sorted(str(name) for name in rights if str(name).lower() not in every)
+    if unknown:
+        fail(f"Access denied: the rights of the viewer name {', '.join(unknown)[:200]}, which is no column of the tables a view may read")
     sqlglot, traverse_scope = _sqlglot()
     exp = sqlglot.exp
     tree = sqlglot.parse_one(sql, read=registry.dialect)
-    columns = {name.lower(): {column.lower(): column for column in values} for name, values in registry.tables.items()}
     for scope in list(traverse_scope(tree)):
         for table in scope.tables:
             if not table.args.get("db") and table.name in scope.cte_sources:
                 continue
             known = columns.get(_full_name(table), {})
             conditions = []
-            for column, allowed in row_level_filters.items():
+            for column, allowed in rights.items():
                 if str(column).lower() not in known:
                     continue
                 values = allowed if isinstance(allowed, (list, tuple, set)) else [allowed]
@@ -524,10 +530,11 @@ class ViewsEngine(Engine):
     """Your engine, and the views of a dashboard on DuckDB. Build it with `registry.engine(engine, connection)`.
 
     The table-mode queries read the views of the dashboard: its token (`registry.register`) comes in `options`
-    (`query(spec, rights, options={"views": token})`, as `Engine.answer(batch, options=...)` gives the options of a
+    (`query(spec, rights=rights, options={"views": token})`, as `Engine.answer(batch, options=...)` gives the options of a
     request), or the view comes with the query (`"view": {"sql", "date_column"}`). Every other query goes to your
     engine, with the other options. The rights of the viewer (`{column: allowed values}`, as `restrict_filters` takes
-    them) apply to each table a view reads, by the columns `registry.tables` gives it. Run the views with a connection
+    them) apply to each table a view reads, by the columns `registry.tables` gives it; a right on no column of any
+    table is refused ("Access denied"), and your engine refuses a right it does not know. Run the views with a connection
     that only reads the tables of the allow-list. `check_select` and `select` take one SELECT (`query_data(sql=...)`).
     Extension points: those of `Engine`."""
 
@@ -546,7 +553,7 @@ class ViewsEngine(Engine):
         own = dict(self.engine.capabilities())
         own["modes"] = list(dict.fromkeys([*own.get("modes", []), "table"]))
         own.setdefault("tables", {})  # table mode reads the views of the dashboard, no other table
-        own["views"] = self.registry.capabilities
+        own["views"] = self.registry.capabilities()
         return own
 
     def prompt_text(self) -> str:
@@ -554,27 +561,27 @@ class ViewsEngine(Engine):
         inner = getattr(self.engine, "prompt_text", None)
         return inner() if inner is not None else super().prompt_text()
 
-    def _validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+    def validation_options(self) -> dict[str, Any]:
         """`Artifact.validate(engine)`, each `<source-view>` checked as this engine will check it (`views=`), and the
         checks of your engine (a `DuckDBEngine` checks its queries as it would)."""
-        inner = getattr(self.engine, "_validate_dashboard", None)
-        options = {"capabilities": self.capabilities(), "views": self.registry, **options}
-        return inner(html, **options) if inner is not None else super()._validate_dashboard(html, **options)
+        inner = self.engine.validation_options() if isinstance(self.engine, Engine) else {}
+        return {**inner, "capabilities": self.capabilities(), "views": self.registry}
 
     def check_select(self, sql: Any) -> str:
         """One SELECT on the tables of the registry, checked (`registry.check_sql`) and written by sqlglot: the SQL
         as it runs. Raises `ViewError` (a `ValueError`)."""
         return self.registry.check_sql(sql)["sql"]
 
-    def select(self, sql: Any, rights: dict | None = None) -> tuple[list[str], list[tuple]]:
+    def select(self, sql: Any, *, rights: Rights) -> tuple[list[str], list[tuple]]:
         """`(columns, rows)` of one checked SELECT, `max_limit` rows at most, each table it reads replaced by the rows
-        `rights` lets the viewer see (by the columns `registry.tables` gives it)."""
+        `rights` lets the viewer see (by the columns `registry.tables` gives it; a right on none: "Access denied")."""
+        rights = checked_rights(rights)
         restrict_filters(None, rights)  # an empty scope is "nothing": refused, as for a view
         relation = _secured(self.check_select(sql), self.registry, rights)
         cursor = self.connection.cursor().execute(f"select * from (\n{relation}\n) as result limit {int(self.max_limit)}")
         return [column[0] for column in cursor.description], cursor.fetchall()
 
-    def query(self, spec: Any, rights: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """A query of the dashboard. `options["views"]`: the token of its views (`ViewRegistry.register`). A
         table-mode query reads one of them; any other query goes to your engine, with the other options.
 
@@ -582,6 +589,7 @@ class ViewsEngine(Engine):
         "view": {"sql", "date_column"}}`, as `<source-api>` and a Claude artifact send a `<source-view>` of their
         page. It is checked here (`_check_view`, then the database), at each run, before it runs."""
         payload = spec
+        rights = checked_rights(rights)
         options = dict(options) if isinstance(options, dict) else options
         views = options.pop("views", None) if isinstance(options, dict) else None
         options = options or None
@@ -600,7 +608,7 @@ class ViewsEngine(Engine):
                 dictionary = self.engine.dictionary
                 known = {*dictionary.get("dimensions", []), *dictionary.get("attributes", [])}
                 payload = {**payload, "filters": {name: value for name, value in payload["filters"].items() if name in known}}
-            return self.engine.query(payload, rights) if options is None else self.engine.query(payload, rights, options=options)
+            return self.engine.query(payload, rights=rights) if options is None else self.engine.query(payload, rights=rights, options=options)
         spec = sanitize_spec(payload, max_limit=self.max_limit)
         restrict_filters(None, rights)  # an empty scope is "nothing": refused, as your engine refuses it
         known = self.registry._resolve(views)

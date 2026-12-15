@@ -77,7 +77,7 @@ def email_sender(environ: Any = os.environ) -> Callable[[str], Any] | None:
     if not key or not sender:
         return None
     name = (environ.get("SENDGRID_FROM_NAME") or "BI Components playground").strip()
-    return lambda to: SendGridEmail(key, sender, [to], from_name=name, name="My email")
+    return lambda to: SendGridEmail(key, sender, [to], sender_name=name, name="My email")
 
 
 EMAIL_OFF = "Email is off on this server: SENDGRID_API_KEY and SENDGRID_FROM are not set"

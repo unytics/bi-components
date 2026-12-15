@@ -11,8 +11,9 @@ The tools, which `bi_components_reference` teaches to the model by these names:
 
 - `bi_components_reference` (the model): the tags, the measures and dimensions of the engine, the rules;
 - `query_data` (the model): a query of named measures, or one SELECT the engine checks; the model reads an extract
-  (`ToolLimits.extract_rows` rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits. The whole
-  result stays on the server, in a `ResultStore`;
+  (`ToolLimits.extract_rows` rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits: a
+  signature of the query and of the rights of the caller, with the key of the server (`result_secret`). The whole
+  result stays on the server, in a `ResultStore`, bound to those rights;
 - `show_dashboard` (the model, and the interface of the MCP App): checks the HTML (`Artifact.validate`, frozen
   figures only), then writes in it one entry of state per result it cites: the visual shows those figures, with no
   query, now and when the conversation is reopened;
@@ -22,10 +23,11 @@ The tools, which `bi_components_reference` teaches to the model by these names:
   new version of an artifact, and gives its address (`artifact_url`);
 
 and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
-calls it. The engine is an `Engine` (`bi_components.engine`: one of this package, or yours with `query(spec, rights)`
-and `capabilities()`; see `docs/examples/server/engines/`); when it implements `Engine.check_select(sql)` and
-`Engine.select(sql, rights)`, `query_data` also takes a SELECT. A dashboard is checked by
-`Artifact(html=html).validate(engine)`.
+calls it, and a result of query_data is shown only to a caller with the same rights: another caller who cites its
+name gets "not a result of query_data". The engine is an `Engine` (one of this package, or yours with
+`query(spec, *, rights, options=None)` and `capabilities()`; see `docs/examples/server/engines/`); when it implements
+`Engine.check_select(sql)` and `Engine.select(sql, *, rights)`, `query_data` also takes a SELECT. A dashboard is
+checked by `Artifact(html=html).validate(engine)`. The tools are synchronous: FastMCP runs them in a thread.
 
 The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
 (`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
@@ -35,7 +37,10 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import logging
+import hmac
 import json
+import secrets
 import re
 from dataclasses import asdict, dataclass
 from typing import Annotated, Any, Callable, Iterable
@@ -49,13 +54,17 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
+from ._js import QueryError
+from ._rights import Rights, canonical_rights, checked_rights
 from .batch import Limits
 from .engine import Engine
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
 from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "INSTRUCTIONS"]
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
+
+log = logging.getLogger("bi_components")
 
 TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
@@ -65,7 +74,8 @@ INSTRUCTIONS = (
     "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
     "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
 )
-MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
+# The warnings of the validator a tool refuses a dashboard for (`bi_components.prompt.MODEL_WARNINGS`, and two more)
+TOOL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
 
 
 @dataclass(frozen=True)
@@ -102,10 +112,13 @@ def _token_author() -> str | None:
 
 # --- the results of query_data ---
 #
-# The name of a result is a hash of its query, normalized: the same question gives the same name. The store keeps the
-# whole result, and the query. When the result is no longer kept (another instance, a restart), show_dashboard
-# computes it again from its query, with the rights of the caller: right for data that do not change while the server
-# runs. With live data, give a ResultStore that keeps the results as long as a conversation, shared by the instances.
+# The name of a result is a signature (HMAC) of its query, normalized, and of the rights of the caller, with the key
+# of the server: the same question by the same viewer gives the same name, another viewer gets another name, and
+# nobody can write the name of a result they did not ask. The store keeps the whole result with its rights, and the
+# query. When the result is no longer kept (another instance, a restart), show_dashboard computes it again from its
+# query with the rights of the caller, only when the name is the signature of that query with those rights: right
+# for data that do not change while the server runs. With live data, give a ResultStore that keeps the results as
+# long as a conversation, shared by the instances (which then share result_secret).
 
 
 def _normalized(engine: Any, request: dict) -> dict:
@@ -117,7 +130,7 @@ def _normalized(engine: Any, request: dict) -> dict:
                 raise NotImplementedError
             return {"sql": check(request["sql"])}
         except NotImplementedError:
-            raise ValueError("This server answers named measures only: give measures, not sql.") from None
+            raise QueryError("This server answers named measures only: give measures, not sql.") from None
     spec = {"mode": "semantic", "metrics": list(request.get("measures") or [])}
     for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
         if request.get(name):
@@ -129,9 +142,11 @@ def _normalized(engine: Any, request: dict) -> dict:
     return spec
 
 
-def _result_id(spec: dict) -> str:
-    """The name of the result of a normalized query: `q_` and 8 hexadecimal digits of its hash."""
-    return "q_" + hashlib.sha256(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:8]
+def _result_id(spec: dict, rights: Rights, key: bytes) -> str:
+    """The name of the result of a normalized query for these rights: `q_` and 8 hexadecimal digits of the HMAC of
+    the query and the rights, with the key of the server."""
+    signed = json.dumps(spec, sort_keys=True, separators=(",", ":")) + "\n" + canonical_rights(rights)
+    return "q_" + hmac.new(key, signed.encode(), hashlib.sha256).hexdigest()[:8]
 
 
 def _column_type(value: Any) -> str:
@@ -155,12 +170,12 @@ def _plain(value: Any) -> Any:
 def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
     """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
     if "sql" in spec:
-        names, found = engine.select(spec["sql"], rights)
+        names, found = engine.select(spec["sql"], rights=rights)
         rows = [dict(zip(names, (_plain(value) for value in row))) for row in found]
         columns = [{"name": name, "type": _column_type(next((row[name] for row in rows if row[name] is not None), None))} for name in names]
         meta: dict[str, Any] = {"certified": False}
     else:
-        answer = engine.query(spec, rights)
+        answer = engine.query(spec, rights=rights)
         rows, given = answer["rows"], answer["meta"]
         keys = [*([given["time_col"]] if given.get("time_col") else []), *spec.get("dimensions", [])]
         labels, formats = given.get("labels", {}), given.get("formats", {})
@@ -170,10 +185,10 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
         ]
         meta = {"certified": True}
     if len(rows) > limits.max_rows:
-        raise ValueError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
+        raise QueryError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
     entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": _now(), "row_count": len(rows)}}
     if len(json.dumps(entry, ensure_ascii=False)) > limits.max_state_bytes:
-        raise ValueError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
+        raise QueryError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
     return entry
 
 
@@ -182,7 +197,7 @@ def _totals(engine: Any, spec: dict, rights: Any) -> dict | None:
     if "sql" in spec or not (spec.get("dimensions") or spec.get("date_granularity")):
         return None
     whole = {key: value for key, value in spec.items() if key not in ("dimensions", "date_granularity", "sort_by", "sort_ascending", "limit")}
-    rows = engine.query(whole, rights)["rows"]
+    rows = engine.query(whole, rights=rights)["rows"]
     return rows[0] if rows else None
 
 
@@ -201,9 +216,10 @@ def _problem_lines(problems: list[dict]) -> list[str]:
 def create_mcp_server(
     engine: Engine,
     *,
-    rights: Callable[[], Any],
+    rights: Callable[[], Rights],
     author: Callable[[], str | None] | None = _token_author,
     results: ResultStore | None = None,
+    result_secret: bytes | str | None = None,
     artifacts: ArtifactStore | Callable[..., Any] | None = None,
     artifact_url: Callable[[Any], str] | None = None,
     script: str | None = None,
@@ -221,7 +237,10 @@ def create_mcp_server(
       token of the session (`fastmcp.server.dependencies.get_access_token()`). Required: `rights=lambda: None` reads
       every row.
     - `author()`: who saves an artifact; the email or subject of the OAuth token by default.
-    - `results`: where the results of query_data are kept (a `ResultStore`); a `MemoryResultStore` by default.
+    - `results`: where the results of query_data are kept (a `ResultStore`), each bound to the rights of its
+      caller; a `MemoryResultStore` by default.
+    - `result_secret`: the key that signs the names of the results (bytes or text, 32 characters or more); random
+      for each process by default. Give the same one to the instances that share a `ResultStore`.
     - `artifacts`: where save_artifact keeps an artifact: an `ArtifactStore`, or a function `save(artifact)` (as
       `ArtifactStore.save`: an `Artifact`, whose `id` is None for a new one) that returns what was saved (its `id`
       and `version`) and raises `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
@@ -247,7 +266,15 @@ def create_mcp_server(
         raise ValueError("save_artifact needs artifact_url(saved): the address of a saved artifact")
     if not callable(rights):
         raise TypeError("rights is a function: rights() gives the rights of whoever calls a tool (lambda: None: every row)")
-    session_rights = rights
+    def session_rights() -> dict | None:
+        return checked_rights(rights())
+
+    if result_secret is None:
+        result_key = secrets.token_bytes(32)
+    else:
+        result_key = result_secret.encode() if isinstance(result_secret, str) else result_secret
+        if not isinstance(result_key, bytes) or len(result_key) < 32:
+            raise ValueError("result_secret is a key of 32 characters or more, the same for every instance of the server")
     results = results if results is not None else MemoryResultStore()
     script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{_library_version()}/dist/bi-components-host.js"
     current = _library_version()   # the version of the library of this package: script, unless given another
@@ -258,12 +285,17 @@ def create_mcp_server(
     tables = ", ".join((capabilities.get("views") or {}).get("tables", {})) or "no table"
     save_tool = "save_artifact" if "save_artifact" in chosen else None
 
-    def stored(result: str) -> dict | None:
-        """The entry of a result: kept, or computed again from its query (see above)."""
-        entry = results.get(result)
-        if entry is None and results.spec(result) is not None:
-            entry = _compute(engine, results.spec(result), session_rights(), limits)
-            results.save(result, results.spec(result), entry)
+    def stored(result: str, caller: dict | None) -> dict | None:
+        """The entry of a result for this caller: kept for their rights, or computed again from its query when the
+        name is theirs (see above). None for a result of another caller."""
+        entry = results.get(result, rights=caller)
+        if entry is not None:
+            return entry
+        spec = results.spec(result)
+        if spec is None or not hmac.compare_digest(_result_id(spec, caller, result_key), result):
+            return None
+        entry = _compute(engine, spec, caller, limits)
+        results.save(result, spec, entry, rights=caller)
         return entry
 
     mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
@@ -312,16 +344,19 @@ def create_mcp_server(
             caller = session_rights()
             try:
                 if sql and (measures or by or time or period or filters):
-                    raise ValueError("Give sql, or measures with by, time, period and filters: not both.")
+                    raise QueryError("Give sql, or measures with by, time, period and filters: not both.")
                 if not sql and not measures:
-                    raise ValueError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
+                    raise QueryError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
                 spec = _normalized(engine, request)
                 entry = _compute(engine, spec, caller, limits)
                 whole = _totals(engine, spec, caller)
-            except ValueError as error:
+                result = _result_id(spec, caller, result_key)
+                results.save(result, spec, entry, rights=caller)
+            except QueryError as error:  # a refusal, written to be shown
                 return _refused(f"query_data refused: {str(error)[:500]}")
-            result = _result_id(spec)
-            results.save(result, spec, entry)
+            except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+                log.exception("query_data failed")
+                return _refused("query_data failed: the engine could not answer this query.")
             extract = {
                 "id": result,
                 "columns": entry["columns"],
@@ -352,14 +387,19 @@ def create_mcp_server(
             written = _without_state(html)
             removed = written != html
             checked = Artifact(html=written).validate(engine, setup="sandbox", frozen_only=True, figures=True)
-            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS)]
             cited = _cited_results(written)
+            caller = session_rights()
             entries: dict[str, dict] = {}
             for result in cited:
                 try:
-                    entry = stored(result)
-                except ValueError as error:
+                    entry = stored(result, caller)
+                except QueryError as error:
                     problems.append({"line": None, "message": f"{result}: {error}"})
+                    continue
+                except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+                    log.exception("A result of query_data could not be computed again")
+                    problems.append({"line": None, "message": f"{result}: the engine could not answer its query."})
                     continue
                 if entry is None:
                     problems.append({"line": None, "message": f'table="{result}" is not a result of query_data on this server: call query_data, then cite the name it gives.'})
@@ -434,7 +474,7 @@ def create_mcp_server(
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
             written = _without_state(html)
             checked = Artifact(html=written).validate(engine, setup="sandbox", figures=True)
-            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *_artifact_problems(written)]
+            problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in TOOL_WARNINGS), *_artifact_problems(written)]
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))
             if store is not None:

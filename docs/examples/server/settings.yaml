@@ -21,7 +21,7 @@ prices:
   usd_per_million_output_tokens: null
 
 # The viewers of the playground and their rights (identity.py): the account menu offers them, signed in or not.
-# `row_level_filters`, {dimension: [allowed values]}, is applied by the engines to every query; an empty list means
+# `rights`, {dimension: [allowed values]}, is applied by the engines to every query ({}: every row); an empty list means
 # « access denied ». With Cube, the rules are Cube's: each profile has a token carrying its countries, which Cube adds
 # to every query (queryRewrite in docs/examples/cube/cube.js). These tokens are public, signed with the public secret
 # of the example (dev-secret-for-the-example), and only because the data is the public sample orders: the first two
@@ -31,19 +31,19 @@ profiles:
     name: Global HQ
     initials: "HQ"
     description: Sees every country
-    row_level_filters: {}
+    rights: {}
     cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoiZ2xvYmFsX2hxIiwiaWF0IjoxNzk2NzYyODk4LCJleHAiOjE5NTQ0NDI4OTh9.R5bpsUpUD2J-3ScFBEAy5g9XXKtUn-r2Yt-ZzrT6PAM
   western_europe:
     name: Western Europe
     initials: "WE"
     description: France, Germany and Spain only
-    row_level_filters:
+    rights:
       country: [France, Germany, Spain]
     cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoid2VzdGVybl9ldXJvcGUiLCJjb3VudHJpZXMiOlsiRnJhbmNlIiwiR2VybWFueSIsIlNwYWluIl0sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.hG05DRURgXk3mk2o1-a8ktymbHtibmpALehZ8NhXDTQ
   unprovisioned:
     name: Unprovisioned
     initials: "?"
     description: "No country granted: refused everywhere"
-    row_level_filters:
+    rights:
       country: []
     cube_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlIjoidW5wcm92aXNpb25lZCIsImNvdW50cmllcyI6W10sImlhdCI6MTc5Njc2Mjg5OCwiZXhwIjoxOTU0NDQyODk4fQ.fLlEODFMkuaN1c6M1AmDCof_sWerJ6IGp4yfwTUXDMI

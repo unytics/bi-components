@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, sql, _syntax_tree as syntax_tree  # noqa: E402
-from bi_components.sql import compile_sql, validate_expression, validate_table_spec  # noqa: E402
+from bi_components.sql import compile_sql, check_expression, check_table_spec  # noqa: E402
 from bi_components._syntax_tree import validate_expression_tree  # noqa: E402
 
 try:
@@ -55,13 +55,13 @@ class FixturesTest(unittest.TestCase):
             if "error" in fixture or fixture["check"] != "validate_expression":
                 continue
             with self.subTest(fixture["name"]):
-                self.assertEqual(validate_expression(fixture["expression"], fixture.get("columns", []), check="ast"), fixture["expression"])
+                self.assertEqual(check_expression(fixture["expression"], fixture.get("columns", []), check="ast"), fixture["expression"])
 
     def test_both_checks_refuse_what_the_word_check_refuses(self):
         for fixture in fixtures("expressions"):
             if "error" in fixture and fixture["check"] == "validate_expression":
                 with self.subTest(fixture["name"]), self.assertRaises(QueryError):
-                    validate_expression(fixture["expression"], fixture["columns"], check="ast")
+                    check_expression(fixture["expression"], fixture["columns"], check="ast")
 
     def test_the_strict_cases_of_compile_sql_give_the_same_sql_or_are_refused(self):
         # The DuckDB SQL is the one of the word check: the tree only refuses more
@@ -84,7 +84,7 @@ class FixturesTest(unittest.TestCase):
         for fixture in fixtures("table_spec"):
             if fixture["check"] == "validate_table_spec" and "error" in fixture:
                 with self.subTest(fixture["name"]), self.assertRaises(QueryError):
-                    validate_table_spec(fixture["spec"], fixture["tables"], check="ast")
+                    check_table_spec(fixture["spec"], fixture["tables"], check="ast")
 
 
 @unittest.skipIf(sqlglot is None, "sqlglot is not installed")
@@ -109,12 +109,12 @@ class HostileExpressionsTest(unittest.TestCase):
         self.assertEqual(validate_expression_tree("count(distinct getvariable)", TABLES["sales"]), "count(distinct getvariable)")
         self.refused("getvariable('x')", 'Forbidden function "getvariable"')
         with self.assertRaises(QueryError):
-            validate_expression("getvariable('x')", TABLES["sales"], check="ast")
-        self.assertEqual(validate_expression("getvariable('x')", TABLES["sales"]), "getvariable('x')")  # what the word check alone lets through
+            check_expression("getvariable('x')", TABLES["sales"], check="ast")
+        self.assertEqual(check_expression("getvariable('x')", TABLES["sales"]), "getvariable('x')")  # what the word check alone lets through
         with self.assertRaisesRegex(TypeError, "columns"):
-            validate_expression("revenue", check="ast")  # the syntax tree needs the columns
+            check_expression("revenue", check="ast")  # the syntax tree needs the columns
         with self.assertRaisesRegex(TypeError, "tables"):
-            validate_table_spec({"mode": "table", "table": "sales", "metrics": ["revenue"]}, check="ast")
+            check_table_spec({"mode": "table", "table": "sales", "metrics": ["revenue"]}, check="ast")
 
     def test_casts(self):
         self.assertEqual(validate_expression_tree("cast(revenue as decimal(10, 2)) + revenue::double", TABLES["sales"]), "cast(revenue as decimal(10, 2)) + revenue::double")
@@ -266,7 +266,7 @@ class WithoutSqlglotTest(unittest.TestCase):
             for call in (
                 lambda: compile_sql(spec, tables=TABLES, check="ast"),
                 lambda: compile_sql(spec, dialect="snowflake"),
-                lambda: validate_expression("revenue", ["revenue"], check="ast"),
+                lambda: check_expression("revenue", ["revenue"], check="ast"),
                 lambda: validate_expression_tree("revenue", ["revenue"]),
             ):
                 with self.assertRaisesRegex(ImportError, r'pip install "bi-components\[sqlglot\]"'):

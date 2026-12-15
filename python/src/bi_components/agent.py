@@ -135,12 +135,12 @@ class Turn:
     history: list[dict] = field(default_factory=list)
     title: str = ""
 
-    def as_dict(self) -> dict:
+    def to_dict(self) -> dict:
         """`{"parts", "history", "title"}`: the JSON an endpoint answers."""
         return {"parts": self.parts, "history": self.history, "title": self.title}
 
     @staticmethod
-    def validate_history(history: Any, *, max_messages: int = MAX_HISTORY, max_bytes: int = MAX_HISTORY_BYTES) -> list[dict]:
+    def check_history(history: Any, *, max_messages: int = MAX_HISTORY, max_bytes: int = MAX_HISTORY_BYTES) -> list[dict]:
         """`history` as a page sent it back (the `history` of the turn before): it runs in the browser of the
         visitor, so it is checked. A visitor who writes it changes their own conversation only: the tools check every
         call, with the rights of the viewer. Returns it; raises ValueError."""
@@ -222,7 +222,7 @@ class Agent:
     - `max_steps`: the calls of the model, at most, for one question.
 
     `turn(messages)` answers the last message of `messages` (a question, `{"role": "user", "content": text}`, after
-    the history: `Turn.validate_history` when a browser sent it back), `stream(messages)` gives the same turn as
+    the history: `Turn.check_history` when a browser sent it back), `stream(messages)` gives the same turn as
     events, `turn_sync(messages)` outside an event loop. `messages` is not changed.
     Extension points: none; the model and the server are yours."""
 

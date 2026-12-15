@@ -54,6 +54,8 @@ The three are independent: choose one answer to each, then start from the closes
 --8<-- "docs/examples/streamlit/app.py:dashboard"
 ```
 
+This is the part of the app that shows the dashboard, taken from [`app.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/streamlit/app.py) as it is (its tests run it): `engine`, `rights`, `profile`, `theme` and `date_range` are set above it in the file.
+
 **A chat.** A tool of the model returns the dashboard, and the chat draws it in a sandboxed frame. Closest examples: [a chat on the Vercel AI SDK](code/ai-sdk.md) (below), [a dashboard in Open WebUI](code/open-webui.md), [an MCP App](../reference/mcp-server.md#run-the-example) for Claude or ChatGPT. To place components among the other components of an agent's interface, or in its text: [the conversations in A2UI, json-render and Markdoc](generative-ui/README.md).
 
 ``` tsx title="ai-sdk/components/Dashboard.tsx"

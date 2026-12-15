@@ -180,7 +180,7 @@ class ChatChannel(Channel):
     takes the card of a render (``CardOutput``) or its payload as a dict, checks its kind and size, then calls
     ``post_card(payload)``; other outputs (PNG images, an Excel file) go to ``post_files(output)``, which a channel
     that cannot send files leaves refusing.
-    Extension points: ``post_card``, ``post_files``, ``_secrets`` (what a message must never show)."""
+    Extension points: ``post_card``, ``post_files``, ``secrets`` (what a message must never show)."""
 
     def _payload(self, output: Any) -> dict:
         """The JSON of the card: the ``payload`` of a card of this kind, or a payload given as a dict."""
@@ -200,10 +200,10 @@ class ChatChannel(Channel):
                 return self.post_files(output)
             return self.post_card(self._payload(output))
         except ChannelError as error:
-            return SendResult(False, _clean(error, self._secrets))
+            return SendResult(False, _clean(error, self.secrets))
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         """What a message of this channel must never show (its address, its token)."""
         return []
 
@@ -223,10 +223,10 @@ def _unanswered(label: str, answer: str, timeout: float) -> SendResult:
 
 class ChatWebhook(ChatChannel):
     """A card posted to a webhook. A subclass names the channel (``kind``, ``label``) and the hosts of its webhooks
-    (``hosts``: a host, or ``.suffix`` for its subdomains); ``_accepted(status, body)`` says whether an answer means
+    (``hosts``: a host, or ``.suffix`` for its subdomains); ``accepted(status, body)`` says whether an answer means
     the card was taken. The address is checked when the channel is made: https, port 443, no user, no fragment, a
     host of the channel.
-    Extension points: ``kind``, ``label``, ``hosts``, ``_accepted(status, body)``, ``_secrets``."""
+    Extension points: ``kind``, ``label``, ``hosts``, ``accepted(status, body)``, ``secrets``."""
 
     hosts: tuple[str, ...] = ()
     example: str = ""
@@ -259,11 +259,11 @@ class ChatWebhook(ChatChannel):
         return url
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         parts = urlsplit(self._url)
         return [self._url, parts.path, parts.query]
 
-    def _accepted(self, status: int, body: str) -> bool:
+    def accepted(self, status: int, body: str) -> bool:
         return 200 <= status < 300
 
     @staticmethod
@@ -279,9 +279,9 @@ class ChatWebhook(ChatChannel):
         status, answer = _post(self._url, json.dumps(payload).encode(), {"Content-Type": "application/json; charset=UTF-8"}, opener=self._opener, timeout=self.timeout)
         if status is None:
             return _unanswered(self.label, answer, self.timeout)
-        if self._accepted(status, answer):
+        if self.accepted(status, answer):
             return SendResult(True, f"Accepted by {self.label}" if status == 202 else f"Sent to {self.label}")
-        error = _clean(_error_of(answer), self._secrets) or f"HTTP {status}"
+        error = _clean(_error_of(answer), self.secrets) or f"HTTP {status}"
         return SendResult(False, f"{self.label} refused the message: {error} (HTTP {status})")
 
 
@@ -293,7 +293,7 @@ class SlackWebhook(ChatWebhook):
     hosts = ("hooks.slack.com",)
     example = "https://hooks.slack.com/services/…"
 
-    def _accepted(self, status: int, body: str) -> bool:
+    def accepted(self, status: int, body: str) -> bool:
         return 200 <= status < 300 and body in ("", "ok")
 
 
@@ -348,7 +348,7 @@ class SlackBot(ChatChannel):
         self._opener = opener
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         return [self._token]
 
     def _call(self, method: str, body: bytes, content_type: str) -> dict:
@@ -363,7 +363,7 @@ class SlackBot(ChatChannel):
             detail = {}
         if status >= 300 or not isinstance(detail, dict) or detail.get("ok") is not True:
             error = detail.get("error") if isinstance(detail, dict) else None
-            raise ChannelError(f"Slack refused the message: {_clean(error or answer, self._secrets) or f'HTTP {status}'}")
+            raise ChannelError(f"Slack refused the message: {_clean(error or answer, self.secrets) or f'HTTP {status}'}")
         return detail
 
     def _json(self, method: str, data: dict) -> dict:
@@ -462,7 +462,7 @@ class TeamsBot(ChatChannel):
         self._token = _TokenCache()
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         return [self._app_secret, self._token.token or ""]
 
     @staticmethod
@@ -482,9 +482,9 @@ class TeamsBot(ChatChannel):
                 words = detail.get("error_description") or detail.get("error") if isinstance(detail, dict) else answer
             except ValueError:
                 words = answer
-            words = _clean(str(words).split(" Trace ID")[0], self._secrets)
+            words = _clean(str(words).split(" Trace ID")[0], self.secrets)
             raise ChannelError(f"Microsoft refused the app of the bot: {words or 'no reason given'} (HTTP {status})")
-        detail = _json_answer(status, answer, "Microsoft", self.timeout, self._secrets)
+        detail = _json_answer(status, answer, "Microsoft", self.timeout, self.secrets)
         if not isinstance(detail.get("access_token"), str):
             raise ChannelError("Microsoft gave no token")
         return detail["access_token"], float(detail.get("expires_in") or 3600)
@@ -502,7 +502,7 @@ class TeamsBot(ChatChannel):
             self._token.token = None
             if status == 403:
                 return SendResult(False, "Teams refused the bot: is it installed in this team or chat? (HTTP 403)")
-        _json_answer(status, answer, "Teams", self.timeout, self._secrets)
+        _json_answer(status, answer, "Teams", self.timeout, self.secrets)
         return SendResult(True, "Sent to Teams")
 
 
@@ -549,6 +549,10 @@ class GoogleChatBot(ChatChannel):
             info = service_account_info if isinstance(service_account_info, dict) else {}
             if not all(isinstance(info.get(key), str) and info.get(key) for key in ("client_email", "private_key")):
                 raise ChannelError("A Chat app needs the JSON key of its service account (client_email, private_key)")
+            try:  # said when the channel is made, not at the first message
+                import cryptography  # noqa: F401
+            except ImportError:
+                raise ImportError('GoogleChatBot signs its token with cryptography: pip install "bi-components[google]"') from None
         self._info = service_account_info or {}
         self._token_function = token
         self.space = space.strip()
@@ -558,7 +562,7 @@ class GoogleChatBot(ChatChannel):
         self._token = _TokenCache()
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         return [str(self._info.get("private_key") or ""), self._token.token or ""]
 
     def _assertion(self) -> str:
@@ -593,8 +597,8 @@ class GoogleChatBot(ChatChannel):
                 words = (detail.get("error_description") or detail.get("error")) if isinstance(detail, dict) else answer
             except ValueError:
                 words = answer
-            raise ChannelError(f"Google refused the service account: {_clean(words, self._secrets) or 'no reason given'} (HTTP {status})")
-        detail = _json_answer(status, answer, "Google", self.timeout, self._secrets)
+            raise ChannelError(f"Google refused the service account: {_clean(words, self.secrets) or 'no reason given'} (HTTP {status})")
+        detail = _json_answer(status, answer, "Google", self.timeout, self.secrets)
         if not isinstance(detail.get("access_token"), str):
             raise ChannelError("Google gave no token")
         return detail["access_token"], float(detail.get("expires_in") or 3600)
@@ -608,7 +612,7 @@ class GoogleChatBot(ChatChannel):
                                opener=self._opener, timeout=self.timeout)
         if status in (401, 403):
             self._token.token = None
-        _json_answer(status, answer, "Google Chat", self.timeout, self._secrets)
+        _json_answer(status, answer, "Google Chat", self.timeout, self.secrets)
         return SendResult(True, "Sent to Google Chat")
 
 
@@ -648,7 +652,7 @@ class EmailChannel(Channel):
     """An email to ``to`` (one address or a list). ``send`` takes the email of a render (``EmailOutput``: subject,
     HTML, text, the images by Content-ID, the attachments), or an Excel or PNG output, sent as attachments under
     ``subject``. A subclass implements ``deliver(email, to)`` for its provider.
-    Extension points: ``deliver``, ``_secrets`` (add the key of the provider)."""
+    Extension points: ``deliver``, ``secrets`` (add the key of the provider)."""
 
     kind, label = "email", "Email"
 
@@ -658,7 +662,7 @@ class EmailChannel(Channel):
         self.subject = subject
 
     @property
-    def _secrets(self) -> list[str]:
+    def secrets(self) -> list[str]:
         """What a message of this channel must never show: the recipients, and a subclass adds its own."""
         return list(self._to)
 
@@ -677,8 +681,8 @@ class EmailChannel(Channel):
                 raise ChannelError(f"The email is over {MAX_EMAIL // (1024 * 1024)} MB")
             result = self.deliver(email, list(self._to))
         except ChannelError as error:
-            return SendResult(False, _clean(error, self._secrets))
-        return SendResult(result.ok, _clean(result.message, self._secrets))
+            return SendResult(False, _clean(error, self.secrets))
+        return SendResult(result.ok, _clean(result.message, self.secrets))
 
     def deliver(self, email: EmailOutput, to: list[str]) -> SendResult:
         raise NotImplementedError
@@ -689,7 +693,7 @@ class EmailChannel(Channel):
 
 
 class SendGridEmail(EmailChannel):
-    """An email sent with the v3 HTTP API of SendGrid (``POST /v3/mail/send``), from ``from_address`` (a verified
+    """An email sent with the v3 HTTP API of SendGrid (``POST /v3/mail/send``), from ``sender`` (a verified
     sender of the account) with ``api_key`` (a key with the Mail Send permission). HTML and text, the images of the
     charts inline (``disposition: inline`` and their Content-ID, which the HTML names as ``cid:``), the attachments.
     No SDK: urllib.
@@ -697,20 +701,20 @@ class SendGridEmail(EmailChannel):
 
     URL = "https://api.sendgrid.com/v3/mail/send"
 
-    def __init__(self, api_key: str, from_address: str, to: str | Iterable[str], *, from_name: str | None = None, name: str | None = None,
+    def __init__(self, api_key: str, sender: str, to: str | Iterable[str], *, sender_name: str | None = None, name: str | None = None,
                  subject: str | None = None, timeout: float = TIMEOUT, opener: Any = None):
         super().__init__(to, name=name, subject=subject)
         if not isinstance(api_key, str) or not api_key.strip():
             raise ChannelError("SendGrid needs an API key")
         self._api_key = api_key.strip()
-        self._from = _recipients(from_address)[0]
-        self.from_name = from_name
+        self._from = _recipients(sender)[0]
+        self.sender_name = sender_name
         self.timeout = timeout
         self._opener = opener
 
     @property
-    def _secrets(self) -> list[str]:
-        return [*super()._secrets, self._api_key, self._from]
+    def secrets(self) -> list[str]:
+        return [*super().secrets, self._api_key, self._from]
 
     def _message(self, email: EmailOutput, to: list[str]) -> dict:
         """The JSON body of ``/v3/mail/send``."""
@@ -725,7 +729,7 @@ class SendGridEmail(EmailChannel):
             {"content": base64.b64encode(file.data).decode("ascii"), "type": file.type, "filename": file.filename, "disposition": "attachment"}
             for file in email.attachments
         ]
-        sender = {"email": self._from, **({"name": self.from_name} if self.from_name else {})}
+        sender = {"email": self._from, **({"name": self.sender_name} if self.sender_name else {})}
         body: dict[str, Any] = {
             "personalizations": [{"to": [{"email": address} for address in to]}],
             "from": sender,
@@ -744,18 +748,18 @@ class SendGridEmail(EmailChannel):
             return SendResult(False, f"No answer from SendGrid in {self.timeout:g} s" if answer == "timeout" else "Could not reach SendGrid")
         if 200 <= status < 300:
             return SendResult(True, f"Sent by email to {self._recipients_text()}")
-        return SendResult(False, f"SendGrid refused the email: {_clean(_error_of(answer), self._secrets) or 'no reason given'} (HTTP {status})")
+        return SendResult(False, f"SendGrid refused the email: {_clean(_error_of(answer), self.secrets) or 'no reason given'} (HTTP {status})")
 
 
 class SmtpEmail(EmailChannel):
     """An email handed to an SMTP server as it was rendered (the MIME message, ``EmailOutput.to_mime``), from
-    ``from_address``: STARTTLS on port 587 by default, TLS from the start with ``tls="ssl"`` (port 465), and a login
+    ``sender``: STARTTLS on port 587 by default, TLS from the start with ``tls="ssl"`` (port 465), and a login
     when ``username`` is given.
     Extension points: those of ``EmailChannel``."""
 
-    def __init__(self, host: str, from_address: str, to: str | Iterable[str], *, port: int | None = None, username: str | None = None,
+    def __init__(self, host: str, sender: str, to: str | Iterable[str], *, port: int | None = None, username: str | None = None,
                  password: str | None = None, tls: str = "starttls", name: str | None = None, subject: str | None = None,
-                 from_name: str | None = None, timeout: float = TIMEOUT, smtp: Callable[..., Any] | None = None):
+                 sender_name: str | None = None, timeout: float = TIMEOUT, smtp: Callable[..., Any] | None = None):
         super().__init__(to, name=name, subject=subject)
         if tls not in ("starttls", "ssl", "none"):
             raise ChannelError("tls is starttls, ssl or none")
@@ -763,17 +767,17 @@ class SmtpEmail(EmailChannel):
         self.port = port or (465 if tls == "ssl" else 587)
         self.tls = tls
         self._username, self._password = username, password
-        self._from = _recipients(from_address)[0]
-        self.from_name = from_name
+        self._from = _recipients(sender)[0]
+        self.sender_name = sender_name
         self.timeout = timeout
         self._smtp = smtp
 
     @property
-    def _secrets(self) -> list[str]:
-        return [*super()._secrets, self._from, self._username or "", self._password or ""]
+    def secrets(self) -> list[str]:
+        return [*super().secrets, self._from, self._username or "", self._password or ""]
 
     def deliver(self, email: EmailOutput, to: list[str]) -> SendResult:
-        message = email.to_mime(sender=formataddr((self.from_name, self._from)) if self.from_name else self._from, to=to)
+        message = email.to_mime(sender=formataddr((self.sender_name, self._from)) if self.sender_name else self._from, to=to)
         if self.subject:
             del message["Subject"]
             message["Subject"] = self.subject
@@ -793,7 +797,7 @@ class SmtpEmail(EmailChannel):
             return SendResult(False, "The SMTP server refused every recipient")
         except smtplib.SMTPResponseException as error:
             detail = error.smtp_error.decode("utf-8", "replace") if isinstance(error.smtp_error, bytes) else str(error.smtp_error)
-            return SendResult(False, f"The SMTP server refused the email: {_clean(detail, self._secrets)} ({error.smtp_code})")
+            return SendResult(False, f"The SMTP server refused the email: {_clean(detail, self.secrets)} ({error.smtp_code})")
         except (smtplib.SMTPException, OSError) as error:
             late = isinstance(error, TimeoutError)
             return SendResult(False, f"No answer from the SMTP server in {self.timeout:g} s" if late else "Could not reach the SMTP server")

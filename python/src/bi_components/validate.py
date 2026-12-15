@@ -44,7 +44,7 @@ from .comparisons import COMPARISON_METHODS
 from .measures import DuckDBEngine, Measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import sanitize_spec
-from .sql import _table_expressions, validate_expression, validate_table_spec
+from .sql import _table_expressions, check_expression, check_table_spec
 from ._state import _is_state_result
 from .views import ViewError, _check_view, extract_views, _view_problems
 
@@ -840,13 +840,13 @@ def _validate_dashboard(
             # A result of query_data (table="q_..."): its columns are in the entry of state the server writes
             view = (spec["table"] in view_names or _is_state_result(spec["table"])) and not (tables is not None and spec["table"] in tables)
             if view and spec["table"] in view_tables:
-                validate_table_spec(spec, view_tables)
+                check_table_spec(spec, view_tables)
             elif tables is not None and not view and spec["table"] not in tables:
                 raise QueryError(f"Unknown table: {spec['table']}")
             elif tables is not None and not view:
-                validate_table_spec(spec, tables)
+                check_table_spec(spec, tables)
             else:
-                validate_table_spec(spec)
+                check_table_spec(spec)
         except (QueryError, A.AttributeProblem) as exception:
             message = str(exception)
             table = trim(query_attrs.get("table") or "")
@@ -895,11 +895,11 @@ def _validate_dashboard(
                 sanitize_spec(spec, max_limit=max_limit)
                 # The expressions as the engine reads them: date_column included, which a Host takes from its own settings
                 if spec["table"] in view_tables and not (tables is not None and spec["table"] in tables):
-                    validate_table_spec(spec, view_tables, check=sql_check)
+                    check_table_spec(spec, view_tables, check=sql_check)
                 elif spec["table"] in view_names or _is_state_result(spec["table"]):
                     return  # a view whose columns the server did not give, or a result of query_data
                 elif tables is not None:
-                    validate_table_spec(spec, tables, check=sql_check)
+                    check_table_spec(spec, tables, check=sql_check)
                 elif sql_check == "ast":
                     for expression in _table_expressions(spec):
                         _parse_expression(expression)
@@ -1167,7 +1167,7 @@ def _validate_dashboard(
             if tables is not None and table in tables and table not in checked_date_columns:
                 checked_date_columns.add(table)
                 try:
-                    validate_expression(column, tables[table])
+                    check_expression(column, tables[table])
                 except QueryError as exception:
                     which = f'date-column="{column}" on {where}' if (source or {}).get("date_column") else f'dateColumns: "{column}"'
                     error("invalid-table-query", line, name, None, f"The date column of {table} ({which}): {exception}. The columns of {table} are: {', '.join(tables[table])}.")

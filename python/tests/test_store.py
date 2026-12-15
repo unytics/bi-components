@@ -106,7 +106,7 @@ class ArtifactStoreTest(Folder):
         self.assertEqual(set(index["artifacts"]), {"a", "b", "c"})
         self.assertNotIn("html", json.dumps(index))
         # list() reads the index only: a version file it would need is never opened
-        with unittest.mock.patch.object(FileSystemArtifactStore, "_read", side_effect=AssertionError("a file was read")):
+        with unittest.mock.patch.object(FileSystemArtifactStore, "read_version", side_effect=AssertionError("a file was read")):
             self.assertEqual([summary.id for summary in store.list()], ["c", "b", "a"])
         # Updated at once with the metadata of the latest version, in the same order
         store.update_metadata("a", 1, {"status": "proposed"})
@@ -254,12 +254,14 @@ class ArtifactTest(Folder):
         asked = []
 
         class Recorder:
-            def _validate_dashboard(self, html, **options):
-                asked.append(("validate", html, options))
-                return {"ok": True, "errors": [], "warnings": []}
+            def validation_options(self):
+                asked.append("validation_options")
+                return {"dictionary": {"metrics": ["revenue"], "dimensions": ["country"]}}
 
-        Artifact(html=self.PAGE).validate(Recorder(), setup="sandbox")
-        self.assertEqual(asked, [("validate", self.PAGE, {"setup": "sandbox"})])
+        # What the engine knows (validation_options) checks the page; an option given wins over the engine's
+        self.assertTrue(Artifact(html=self.PAGE).validate(Recorder(), setup="sandbox")["ok"])
+        self.assertEqual(asked, ["validation_options"])
+        self.assertFalse(Artifact(html="<bar-chart measure=revenue by=nothing-here></bar-chart>").validate(Recorder(), setup="sandbox")["ok"])
         # One public way to render: Artifact.render (python/tests/test_outputs.py)
         self.assertFalse(hasattr(bi_components.Engine, "render_outputs"))
 
@@ -342,15 +344,28 @@ class MemoryResultStoreTest(unittest.TestCase):
         store = MemoryResultStore(size=2)
         self.assertIsInstance(store, ResultStore)
         for index in range(25):
-            store.save(f"q_{index:08x}", {"metrics": [str(index)]}, {"rows": [index]})
-        self.assertIsNone(store.get("q_00000000"))
-        self.assertEqual(store.get(f"q_{24:08x}"), {"rows": [24]})
+            store.save(f"q_{index:08x}", {"metrics": [str(index)]}, {"rows": [index]}, rights=None)
+        self.assertIsNone(store.get("q_00000000", rights=None))
+        self.assertEqual(store.get(f"q_{24:08x}", rights=None), {"rows": [24]})
         # The queries are kept ten times longer, to compute a result again
         self.assertEqual(store.spec(f"q_{5:08x}"), {"metrics": ["5"]})
         self.assertIsNone(store.spec("q_00000000"))
         self.assertEqual(store.forget(f"q_{24:08x}"), {"rows": [24]})
-        self.assertIsNone(store.get(f"q_{24:08x}"))
+        self.assertIsNone(store.get(f"q_{24:08x}", rights=None))
         self.assertEqual(store.spec(f"q_{24:08x}"), {"metrics": ["24"]})
+
+    def test_a_result_is_given_only_for_the_rights_it_was_computed_with(self):
+        store = MemoryResultStore()
+        store.save("q_0000000a", {"metrics": ["revenue"]}, {"rows": [1]}, rights={"country": ["France"]})
+        self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
+        self.assertIsNone(store.get("q_0000000a", rights={"country": ["Spain"]}))
+        self.assertIsNone(store.get("q_0000000a", rights=None))
+        with self.assertRaises(PermissionError):
+            store.save("q_0000000a", {"metrics": ["revenue"]}, {"rows": [2]}, rights=None)
+        self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
+        # No rights and {} are the same: every row
+        store.save("q_0000000b", {"metrics": ["revenue"]}, {"rows": [3]}, rights={})
+        self.assertEqual(store.get("q_0000000b", rights=None), {"rows": [3]})
 
     def test_another_storage_is_a_subclass(self):
         with self.assertRaises(TypeError):

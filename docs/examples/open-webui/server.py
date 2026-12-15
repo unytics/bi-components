@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 
 import duckdb
-from bi_components import Artifact, QueryError, duckdb_engine, Measures, static_dir
+from bi_components import Artifact, QueryError, DuckDBEngine, Measures, static_dir
 from bi_components.prompt import MODEL_WARNINGS
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
@@ -62,7 +62,7 @@ STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.
 _connection = duckdb.connect(":memory:")
 _connection.execute("create table orders as select * from read_csv(?, header = true)", [str(DATA / "orders.csv")])
 MODEL = Measures.load({**json.loads((DATA / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
-ENGINE = duckdb_engine(MODEL, _connection)
+ENGINE = DuckDBEngine(MODEL, _connection)
 _engine_lock = threading.Lock()  # one DuckDB connection, queries from several threads of FastAPI
 
 

@@ -14,8 +14,7 @@ import os
 from functools import cached_property
 from pathlib import Path
 
-from bi_components import Engine
-from bi_components.cube import cube_engine
+from bi_components import CubeEngine, Engine, Rights
 
 
 class CubeFromThePage:
@@ -38,7 +37,7 @@ class CubeFromThePage:
     @cached_property
     def engine(self):
         meta = json.loads(self.meta_file.read_text(encoding="utf-8"))
-        return cube_engine(self.url, transport=lambda path, query, headers: meta if path == "meta" else {"error": "Asked by the browser"})
+        return CubeEngine(self.url, transport=lambda path, query, headers: meta if path == "meta" else {"error": "Asked by the browser"})
 
     def capabilities(self) -> dict:
         """What Cube answers to {"mode": "capabilities"}: its measures and dimensions, and the comparison methods it
@@ -62,5 +61,5 @@ class CubeForTheTools(Engine):
     def capabilities(self) -> dict:
         return self.cube.capabilities()
 
-    def query(self, spec, rights=None, *, options=None):
-        return self.rows.query(spec, rights, options=options)
+    def query(self, spec, *, rights: Rights, options=None):
+        return self.rows.query(spec, rights=rights, options=options)

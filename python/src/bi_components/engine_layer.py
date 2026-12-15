@@ -371,8 +371,6 @@ def _answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict
         plan = _plan_queries(spec, engine, answer["period"])
 
 
-# The engine as the layer reads it: the keys of EngineLayer
-_KEYS = ("name", "time_column", "measures", "dimensions", "row_limit", "ratio_hint", "native", "values_measure")
 
 
 class EngineLayer:
@@ -388,26 +386,27 @@ class EngineLayer:
     Guide: https://unytics.io/bi-components/reference/write-a-connector/
     Extension points: none; your engine gives `run(simple_query)`, or runs the queries of `plan` itself."""
 
-    def __init__(self, **engine: Any) -> None:
-        unknown = [key for key in engine if key not in _KEYS]
-        if unknown:
-            raise TypeError(f"EngineLayer takes {', '.join(_KEYS)}, not {', '.join(unknown)}")
-        if not isinstance(engine.get("time_column"), str) or not isinstance(engine.get("measures"), dict):
+    def __init__(self, *, time_column: str, measures: dict[str, dict], dimensions: dict[str, dict] | None = None,
+                 row_limit: int | None = None, ratio_hint: str | None = None, native: dict | None = None,
+                 values_measure: str | None = None, name: str | None = None) -> None:
+        if not isinstance(time_column, str) or not isinstance(measures, dict):
             raise TypeError("EngineLayer needs time_column (a name) and measures ({name: {parts, label, format}})")
-        self.engine = engine
+        given = {"name": name, "time_column": time_column, "measures": measures, "dimensions": dimensions,
+                 "row_limit": row_limit, "ratio_hint": ratio_hint, "native": native, "values_measure": values_measure}
+        self._engine = {key: value for key, value in given.items() if value is not None}
 
     def query(self, spec: dict, run: Callable[[dict], list]) -> dict:
         """The answer of a query of the components (`spec`, checked, the rights of the viewer applied: the layer
         trusts it): `{"rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
         plan run one after the other, in order."""
-        return _answer_query(spec, self.engine, run)
+        return _answer_query(spec, self._engine, run)
 
     def plan(self, spec: dict, period: Any = _UNSET) -> dict:
         """The simple queries that answer a query of the components: `{"queries", ...}`, for `compose` with their
         rows. Raises `QueryError` for a query the engine cannot answer, before any query. `period`: the first and
         last days of the data, given back by `compose` after a plan of `first_day` and `last_day` queries (a
         comparison without `date_range`); None when there is no data."""
-        return _plan_queries(spec, self.engine, period)
+        return _plan_queries(spec, self._engine, period)
 
     def compose(self, plan: dict, rows: list) -> dict:
         """The rows of each simple query of `plan`, in order -> the answer of the components: `{"rows", "meta"}`. Or

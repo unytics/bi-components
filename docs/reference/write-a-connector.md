@@ -5,7 +5,7 @@ Your metrics are in a semantic layer that BI Components does not know yet. A con
 In Python:
 
 ``` python
-from bi_components import Engine
+from bi_components import Engine, Rights
 from bi_components.contract import build_capabilities
 from bi_components.engine_layer import EngineLayer
 from bi_components.spec import restrict_filters, sanitize_spec
@@ -35,9 +35,10 @@ class MyEngine(Engine):
     def capabilities(self) -> dict:
         return build_capabilities(modes=["semantic"], comparisons=["yoy", "mom", "prev_period", "yoy_364"])
 
-    def query(self, spec: dict, user: dict | None = None, *, options: dict | None = None) -> dict:
+    def query(self, spec: dict, *, rights: Rights, options: dict | None = None) -> dict:
         spec = sanitize_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
-        spec["filters"] = restrict_filters(spec["filters"], user)   # the rights of the viewer
+        # The rights of the viewer, {dimension: [values]}: a right on a name that is no dimension is refused
+        spec["filters"] = restrict_filters(spec["filters"], rights, dimensions=["country", "channel"])
         return LAYER.query(spec, run)
 ```
 
@@ -95,7 +96,7 @@ What the layer needs to know, in a dict (Python) or an object (JavaScript, in ca
 | `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
 | `dimensions` | `{name: {label}}`. |
 | `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
-| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in metrics=)"` for the dbt Semantic Layer. |
+| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in measures=)"` for the dbt Semantic Layer. |
 | `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
 | `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
 

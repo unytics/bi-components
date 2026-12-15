@@ -2,40 +2,67 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## Unreleased — 1.18.0
 
-### Changed: the Python API, one name per idea
+The Python package gets the API it will keep from 2.0: rights required on every path that reads data and failing closed, results of `query_data` bound to the rights of their caller (a security fix), generic errors wherever a reader sees them, one class per engine, public extension points. The chat kit and the playground stream their answers. `bi_components.channels` sends a render, optionally.
 
-- **Breaking:** the Python API is renamed where a name was ambiguous, and its implementation details are private (no alias, no deprecation shim). The rights of the viewer are always `rights`, and they are required wherever a page, a model or a recipient reads data: "every row" is written `rights=None` (or `rights=lambda: None` for a server). Rendering never touches the network; `bi_components.channels` is the optional brick that sends a render, stateless, with no scheduling.
+### Changed: the Python API, ready for 2.0
+
+- **Security:** the results of `query_data` (`bi_components.mcp`) are bound to the rights of whoever computed them. 1.17.0 named a result by a hash of its query alone, kept every caller's results in one store, and gave a result to any caller who cited its name in `show_dashboard`: a viewer with fewer rights who learned the name of another viewer's result (a shared conversation, or the same query computed on their side) was shown rows outside their rights. A name is now an HMAC of the query and the rights of the caller with a key of the server (`result_secret`, random by default; give the same one to the instances that share a store), a `ResultStore` keeps each result with its rights (`save(..., rights=)`, `get(..., rights=)`), a name kept for other rights is refused, and only its own caller computes it again once it is forgotten. Upgrade any server built on `create_mcp_server` with several viewers.
+- **Breaking: rights are required, and fail closed.** Every path that reads data takes `rights`, a required keyword: `Engine.query`, `.answer`, `.select`, `Plan.answers`, `Artifact.render`, `streamlit.dashboard`, and the function `rights` of `create_mcp_server` and `create_chat_app`. `rights=None` and `rights={}` read every row, written explicitly. A right on a name that is no dimension of the engine (no column of the tables a view may read) is refused, `QueryError("Access denied: ...")`, instead of being ignored. `create_chat_app` reads `rights(request)` at each request (the rights of whoever sent it), and runs the engine in a thread.
+- **Breaking: errors are generic where a reader sees them.** `engine.answer` shows the message of a `QueryError` only; any other exception (a plain `ValueError` too) is "Query failed", its detail in the log (logger `bi_components`). The outputs of a render (`Plan.answers`, emails, cards) say "Query failed" for every failed query; `RenderResult.query_errors` gives the host the exceptions of `Artifact.render`. `query_data` and `show_dashboard` tell the model the message of a `QueryError`, and only that.
+- **Breaking: one API, with objects.** Every engine is an `Engine` (new base class): you write `query(spec, *, rights, options=None)` and `capabilities()`; it gives `answer`, `reference`, `prompt_text`, `dictionary`, `validation_options`. Each engine is made by its class, with a typed signature (`DuckDBEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`): the factory functions are gone. A dashboard is an `Artifact` (`validate(engine)`, `plan()`, `render(engine, rights=...)`); a render is a `Plan` and a `RenderResult`; the loop of a model is an `Agent`. The Python parameters and attributes say `measures` (`DbtSemanticLayerEngine(measures=...)`, `sanitize_spec(values_measure=...)`). The extension points of each class are public names, listed at the end of its docstring. The implementation details are private (`_` modules and names). No alias and no deprecation shim is kept.
+- The package carries `py.typed`; `pip install "bi-components[duckdb]"` installs DuckDB for `DuckDBEngine`, and a missing extra raises an `ImportError` that says what to install.
+
   **From 1.17.0:**
 
-  | Before | Now |
+  | Before (1.17.0) | Now |
   |---|---|
-  | `engine.query(spec, user)`, `engine.answer(body, user=...)`, `plan.answer(engine, user=...)` | `engine.query(spec, rights)`, `engine.answer(body, rights=...)`, `plan.answers(engine, rights=...)` |
-  | `Artifact(html).render(engine, output, user=None)`, `Artifact(html).plan(output)`, `plan.render(answers, output)` | `Artifact(html).render(engine, only, rights=...)` (`rights` required), `.plan(only)`, `plan.render(answers, only)` |
-  | `Artifact(html).send(engine, deliveries, **options)` | `Artifact(html).render(engine, rights=..., **options).send(deliveries)`: an output the page lacks fails alone |
-  | `create_mcp_server(engine, rights=None, ...)`, `create_chat_app(engine, model, rights=None, ...)` | `rights` required: `rights=lambda: None` reads every row |
-  | `create_mcp_server(..., artifacts=save)` with `save(html, *, title, artifact_id, author)` | `save(artifact)`, an `Artifact` |
-  | `store.save(html, title=..., artifact_id=..., author=..., metadata=...)` | `store.save(Artifact(html=..., title=..., id=..., author=..., metadata=...))` |
-  | A store of your own: `save`, `get`, `versions`, `list`... with private helpers | the `_` primitives of `ArtifactStore` (`_read`, `_numbers`, `_write`, `_entries`, `_index`, `_remove`) and of `ConversationStore` (`_read`, `_write`, `_entries`, `_remove`); new `MemoryArtifactStore`, `MemoryConversationStore` |
-  | `load_measures(path)`, `Model` | `Measures.load(path_or_dict)`, `Measures`; `DuckDBEngine.measures` (was `.model`) |
+  | `answer_batch(body, resolve, capabilities=...)`, `answer_queries(queries, resolve, limits=...)` | `engine.answer(body, rights=..., limits=...)` of an `Engine`; your own engine: a subclass of `Engine` with `query(spec, *, rights, options=None)` and `capabilities()` |
+  | `engine.query(payload, row_level_filters)` (every engine), `engine.capabilities` (a property of `DuckDBEngine`) | `engine.query(spec, rights=...)` (keyword, required), `engine.capabilities()` (a method) |
+  | `load_measures(path)`, `Model`, `model.duckdb(connection, ...)`, `model.to_json()` | `Measures.load(path_or_dict)`, `Measures`, `DuckDBEngine(path_or_dict_or_measures, connection, ...)`, `measures.to_dict()`; `DuckDBEngine.measures` (was `.model`) |
   | `combine_engines(a, b)` | `DuckDBEngine.combine(a, b)`, a `CombinedEngine` |
-  | `views_engine(engine, connection, registry)`, `engine.query(spec, rights, views=token)` | `registry.engine(engine, connection)`, a `ViewsEngine`; `engine.query(spec, rights, options={"views": token})` |
-  | `engine.select(sql)`, `engine.check_select(sql)` of the example server | optional methods of `Engine`: `check_select(sql)`, `select(sql, rights)`, used by `query_data` |
-  | `run_turn(model, messages, server, ...)`, `run_turn_stream(...)`, `run_turn_sync(...)` | `Agent(model, server, *, system=None, hidden=..., max_steps=12)`: `await agent.turn(messages)`, `agent.stream(messages)`, `agent.turn_sync(messages)` |
-  | `from bi_components.chat import STREAM_HEADERS` | `from bi_components.agent import STREAM_HEADERS` |
+  | `cube_engine(url="http://localhost:4000", **options)`, `cube_token(api_secret, context, expires_in=...)`, `http_transport` | `CubeEngine(url, *, api_secret=..., ...)` (`url` required), `engine.page_token(context, expires_in=...)`; `transport=` takes your own |
+  | `cube_engine(...).query(spec, rights, security_context={...})` | `CubeEngine(..., security_context={...})` or `security_context=lambda rights: {...}` |
+  | `metricflow_engine(manifest, connection, **options)`, `load_semantic_manifest`, `DuckDBClient` | `MetricFlowEngine(manifest, connection, *, ...)`: `manifest` a folder, a path, a dict or a manifest |
+  | `dbt_semantic_layer_engine(environment_id, token, host, metrics=[...], **options)` | `DbtSemanticLayerEngine(environment_id, token, host, *, measures=[...], ...)` |
+  | `views_engine(engine, connection, registry)`, `engine.query(spec, rights, views=token)` | `registry.engine(engine, connection)`, a `ViewsEngine`; `engine.query(spec, rights=..., options={"views": token})` |
+  | `check_view(sql, tables=..., dialect=...)`, `ViewRegistry(..., describe=duckdb_describe(connection))`, `registry.capabilities` (a property), `view_problems` | `registry.check_sql(sql)`, `ViewRegistry.for_duckdb(connection, tables, secret=...)`, `registry.capabilities()`, private (the validator reports them) |
+  | `validate_dashboard(html, **options)` | `Artifact(html=html).validate(engine=None, **options)`; an engine gives its options with `validation_options()` |
+  | `ArtifactVersion` | `Artifact` (`id` and `version` are `None` until it is saved) |
+  | `store.save(html, title=..., artifact_id=..., author=..., metadata=...)` | `store.save(Artifact(html=..., title=..., id=..., author=..., metadata=...))` |
+  | A store of your own: a subclass of `ArtifactStore` with `save`, `get`, `versions`, `list`, `update_metadata`, `delete` | the primitives `read_version`, `version_numbers`, `write_version`, `summaries`, `set_summary`, `remove` (`ConversationStore`: `read`, `write`, `summaries`, `remove`); the base class does the rest. New `MemoryArtifactStore`, `MemoryConversationStore` |
+  | `check_id`, `new_id`, `now`, `with_library_version` (`bi_components.store`) | private |
+  | `ResultStore.save(name, spec, result)`, `.get(name)` | `save(name, spec, result, *, rights)`, `get(name, *, rights)` |
+  | `create_mcp_server(engine, rights=None, ...)` | `rights` required (`rights=lambda: None` reads every row); new `result_secret` |
+  | `create_mcp_server(..., artifacts=save)` with `save(html, *, title, artifact_id, author)` | `save(artifact)`, an `Artifact` |
+  | `token_author`, `result_id` (`bi_components.mcp`) | private |
+  | `create_chat_app(engine, model, rights=None, ...)` with `rights()` | `rights` required: `rights(request)`, the Starlette request (`rights=lambda request: None` reads every row) |
+  | `page_html`, `guess_measures`, `load_engine`, `main` (`bi_components.chat`) | private (`python -m bi_components chat`) |
   | `streamlit.dashboard(html, resolve_query=...)` | `dashboard(html, engine=engine, rights=...)`; `resolve_query=` stays, for advanced uses |
-  | `EngineLayer.answer(spec, run)` | `EngineLayer.query(spec, run)` |
-  | `bi_components.spec.validate_spec` | `sanitize_spec` |
-  | `bi_components.contract.capabilities(...)` | `build_capabilities(...)` |
-  | `bi_components.conversation` | `bi_components.prompt` |
-  | `bi_components.state`, `.mcp_app`, `.syntax_tree` | private: `_state`, `_mcp_app`, `_syntax_tree` |
-  | `validate_bins`, `applicable_filters` (`bi_components.sql`) | private |
-  | `MODEL_TOOLS`, `QUERY_KEYS`, `HOSTS`, `CHECKS` in `__all__` | out of `__all__` (constants of the implementation) |
-  | `resolve`, `check`, `layer`, `check_one`, `cube_query`, `client`, `grains`... of the engines and of `ViewRegistry` | private (`_resolve`, `_check`...) |
-  | `channels.secrets`, `payload`, `accepted`, `allows`, `check`, `email`, `message`, `recipients_text` | private |
+  | `outputs.plan(html, output, today=..., timezone=...)` | `Artifact(html=html).plan(outputs=..., today=..., timezone=...)`, a `Plan` |
+  | `outputs.answers_from(plan, run)` | `plan.answers(engine, rights=...)`, or `plan.answers_from(run)` |
+  | `outputs.answers(plan, results, errors=...)` | `plan.answers_from_results(results, errors=...)` |
+  | `outputs.render(html, answers, output, ...)` | `plan.render(answers, outputs=..., ...)` |
+  | `render_with_engine(html, engine, output, rights=None, ...)` | `Artifact(html=html).render(engine, rights=..., outputs=..., ...)` (`rights` required) |
+  | `outputs.renderer_command`, `canonical_json`, `query_key` | private (the renderer is chosen by `BIC_RENDER_BIN`, the wheel, or node) |
+  | `run_turn(model, messages, server, ...)`, `run_turn_sync(...)` | `Agent(model, server, *, system=None, hidden=..., max_steps=12)`: `await agent.turn(messages)`, `agent.turn_sync(messages)`, `agent.stream(messages)` |
+  | `checked_history(history)`, `Turn.as_dict()` | `Turn.check_history(history)`, `Turn.to_dict()` |
+  | `agent.system_prompt(server, template=...)`, `agent.recorded_model(steps)`, `reply_of` | the instructions of the server are the default `system` of `Agent`; `bi_components.testing.recorded_model(steps)`; private |
+  | `bi_components.conversation`: `system_prompt`, `components_reference`, `dictionary_text`, `extract_html`, `correction_message` | `bi_components.prompt`: `HtmlPrompt(...).system()` or `HtmlPrompt.for_engine(engine)`, `engine.reference()`, `engine.prompt_text()`, `prompt.extract(answer)`, `prompt.correction(problems)` (`DEFAULT_INSTRUCTIONS`, `MODEL_WARNINGS` move with them) |
+  | `answer_query(spec, engine, run)`, `plan_queries(spec, engine, period)`, `compose_answer(plan, rows)` (`bi_components.engine_layer`) | `EngineLayer(**engine).query(spec, run)`, `layer.plan(spec, period)`, `layer.compose(plan, rows)` |
+  | `regroup`, `join_comparison`, `sort_rows`, `merged_days`, `as_day` (`bi_components.engine_layer`) | private |
+  | `validate_spec(raw, values_metric=...)`, `sanitize_filters`, `sanitize_date_range`, `is_condition` | `sanitize_spec(raw, values_measure=...)`; the others private |
+  | `restrict_filters(filters, row_level_filters)` | `restrict_filters(filters, rights, *, dimensions=None)`: with `dimensions`, a right on another name is refused |
+  | `check_expression(expression)`, `check_table_spec(spec)` (the shape only), `validate_expression(expression, columns)`, `validate_table_spec(spec, tables)` | `check_expression(expression, columns=None)`, `check_table_spec(spec, tables=None)`: without `columns` or `tables`, the shape only |
+  | `applicable_filters`, `split_alias`, `is_aggregate`, `CHECKS` (`bi_components.sql`) | private |
+  | `contract.capabilities(...)`, `contract.schema(name)`, `is_capabilities_query` | `build_capabilities(...)`, `Engine.schema(name)`, private |
+  | `from bi_components import validate_spec, restrict_filters, compile_sql, capabilities, CONTRACT, ...` | the root holds what a server uses (`Engine`, the engines, `Measures`, `Limits`, `QueryError`, `Rights`, `Artifact`, the stores, `static_dir`); the rest from its module: `bi_components.spec`, `.sql`, `.contract`, `.prompt`, `.outputs` |
+  | `bi_components.state`, `.mcp_app`, `.syntax_tree` (and their functions) | private: `_state`, `_mcp_app`, `_syntax_tree` |
+  | `scan_html`, `built_file`, `load_manifest` (`bi_components.validate`); `describe_query`, `plain` (`bi_components.batch`); `add_months`, `aligned_periods`, `period_before`, `shift_of`, `truncate` (`bi_components.comparisons`) | private (`comparison_range` stays) |
+  | `QUERY_KEYS`, `HOSTS` of the engines; `resolve`, `check`, `layer`, `cube_query`, `client`, `grains`, `where`, `query_parameters` of the engines | private |
 
-  The docstring of each public class ends with its extension points. [Python, FastAPI, Streamlit](https://unytics.io/bi-components/reference/python/) opens on a tested hello world, and ends with a table of the JavaScript and Python names.
+  [Python, FastAPI, Streamlit](https://unytics.io/bi-components/reference/python/) opens on a tested hello world, says what rights mean, lists the extension points of each class, and ends with a table of the JavaScript and Python names.
 
 ### Added: an answer that streams, in the chat kit and the playground
 
@@ -45,116 +72,9 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 - The chat kit asks `api/ask` with `Accept: text/event-stream` and shows the answer as it comes: the thinking in a block that folds once the answer starts, the text as it is written (a little Markdown: paragraphs, lists, headings, bold, italic, code), each call as a chip that turns done, each visual and dashboard when it is ready, and a Stop button. `readAnswer(response, onEvent)` reads either answer; `ask(request, { onEvent, signal })` of your own gets both. `python -m bi_components chat` streams.
 - The playground streams too: its Gemini model on Vertex AI streams with the summaries of its thinking, and is counted as it streams against the quotas and the daily cap, which are checked before the stream starts.
 
-### Changed: the internals of the Python modules are private
-
-- **Breaking:** helpers that only the package used are no longer public; each module exports what a host calls. Most were never documented.
-  **From 1.17.0:** nothing to change unless you imported one of these; they have no replacement (copy what you need):
-
-  | Module | No longer public |
-  |---|---|
-  | `bi_components.spec` | `sanitize_filters`, `sanitize_date_range`, `is_condition` (parts of `sanitize_spec`) |
-  | `bi_components.sql` | `split_alias`, `is_aggregate` |
-  | `bi_components._syntax_tree` (was `syntax_tree`) | `check_statement` |
-  | `bi_components.batch` | `describe_query` |
-  | `bi_components.comparisons` | `add_months`, `aligned_periods`, `period_before`, `shift_of`, `truncate` (`comparison_range` stays) |
-  | `bi_components.engine_layer` | `regroup`, `join_comparison`, `sort_rows`, `merged_days` (`EngineLayer` stays) |
-  | `bi_components.metricflow` | `load_semantic_manifest`, `DuckDBClient` |
-  | `bi_components.validate` | `scan_html`, `built_file`, `load_manifest` |
-  | `bi_components.views` | `view_problems` (`validate_dashboard(..., views=registry)` reports them) |
-  | `bi_components._state` (was `state`) | `is_state_result`, `cited_results`, `without_state`, `state_block`, `with_state` |
-  | `bi_components.mcp` | `result_id` |
-  | `bi_components._mcp_app` (was `mcp_app`) | `rules_text`, `artifact_text`, `engine_text`, `result_problems` |
-
-### Changed: one way to render the outputs of a dashboard
-
-- **Breaking:** `Engine.render_outputs` is removed (no alias): `Artifact.render(engine)` is the one way, as `Artifact.validate(engine)` checks.
-  **From 1.17.0:** `engine.render_outputs(html, output, user=..., **options)` → `Artifact(html=html).render(engine, output, rights=..., **options)` (the same options).
-
-### Changed: the Python API, methods of their objects
-
-- **Breaking:** what acts on an object is a method of it; a module exports its classes, its constructors and its stateless utilities, the rest is private (no alias). One public way to check a dashboard: `Artifact(html=html).validate(engine=None, **options)`.
-  **From 1.17.0:**
-
-  | Module | Before | Now |
-  |---|---|---|
-  | `bi_components.validate` | `validate_dashboard(html, **options)` | `Artifact(html=html).validate(**options)` (same options) |
-  | `bi_components` (`Engine`) | `engine.validate_dashboard(html, **options)` | `Artifact(html=html).validate(engine, **options)`; an engine with checks of its own overrides `_validate_dashboard` |
-  | `bi_components.prompt` (was `conversation`) | `components_reference(capabilities=engine.capabilities(), setup=...)` | `engine.reference(setup=..., outputs=...)` |
-  | | `dictionary_text(capabilities=...)`, `dictionary_text(measures=model)` | `engine.prompt_text()` (every `Engine`), `Measures.load(path).prompt_text()` |
-  | | `html_system_prompt(instructions=..., reference=..., dictionary=...)` | `HtmlPrompt(dictionary=..., instructions=..., reference=...).system()`, or `HtmlPrompt.for_engine(engine, setup=...)` |
-  | | `extract_html(answer)`, `correction_message(problems)` | `prompt.extract(answer)`, `prompt.correction(problems)` |
-  | `bi_components.agent` | `system_prompt(server, template=...)` | the instructions of the server are the default `system` of `Agent`; in a text of yours: `template.replace("{{instructions}}", server.instructions)` |
-  | | `checked_history(history)` | `Turn.validate_history(history)` |
-  | | `recorded_model(steps)` | `bi_components.testing.recorded_model(steps)` |
-  | | `reply_of` | private |
-  | `bi_components.contract` | `schema(name)` | `Engine.schema(name)` |
-  | | `is_capabilities_query` | private |
-  | `bi_components.engine_layer` | `answer_query(spec, engine, run)` | `EngineLayer(**engine).query(spec, run)` |
-  | | `plan_queries(spec, engine, period)`, `compose_answer(plan, rows)` | `layer.plan(spec, period)`, `layer.compose(plan, rows)` |
-  | `bi_components.cube` | `cube_token(api_secret, context, expires_in=...)` | `cube_engine(url, api_secret=...).page_token(context, expires_in=...)` |
-  | | `http_transport` | private (`cube_engine(..., transport=...)` takes your own) |
-  | `bi_components.views` | `check_view(sql, tables=..., dialect=...)` | `registry.check_sql(sql)` |
-  | | `ViewRegistry(tables, ..., describe=duckdb_describe(connection))` | `ViewRegistry.for_duckdb(connection, tables, secret=...)` |
-  | `bi_components.sql` | `check_bins(bins, dimensions)` | private (`sanitize_spec` checks `bins`) |
-  | `bi_components.store` | `check_id`, `new_id`, `now`, `with_library_version` | private (a store of your own writes the `_` primitives of `ArtifactStore`: see `cloud_store.py` of the example server) |
-  | `bi_components.measures` | `currency_of`, `is_number_format`, `sanitize_params`, `measures_text` | private (`Measures.sanitize_params(params)` stays) |
-  | `bi_components.mcp` | `token_author` | private: the default `author` of `create_mcp_server` |
-  | `bi_components._mcp_app` (was `mcp_app`) | `mcp_app_page`, `resource_domains`, `library_version`, `artifact_script`, `reference_text`, `artifact_problems` | private: `create_mcp_server` serves the page, its policy and the reference |
-  | `bi_components.chat` | `page_html`, `guess_measures`, `load_engine`, `main` | private (`python -m bi_components chat`) |
-  | `bi_components.batch` | `plain` | private (`engine.answer` makes the values plain) |
-  | `bi_components.validate` | `is_page_tag`, `decode_entities` | private |
-
-### Changed: outputs and channels of the Python package, methods of their objects
-
-- **Breaking:** the steps of a render and of a send are methods of what they act on, and the module-level functions are gone (no alias). `bi_components.outputs` exports its classes only.
-  **From 1.17.0:**
-
-  | Before | Now |
-  |---|---|
-  | `outputs.plan(html, output, today=..., timezone=...)` | `Artifact(html=html).plan(only, today=..., timezone=...)`, a `Plan` |
-  | `outputs.answers_from(plan, run)` | `plan.answers(engine, rights=...)`, or `plan.answers(run)` |
-  | `outputs.answers(plan, results, errors=...)` | `plan.answers(results, errors=...)` |
-  | `outputs.render(html, answers, output, ...)` | `plan.render(answers, only, ...)` |
-  | `outputs.renderer_command()`, `outputs.canonical_json`, `outputs.query_key` | private (the renderer is chosen by `BIC_RENDER_BIN`, the wheel, or node) |
-  | `channels.send_outputs(result, deliveries)` | `result.send(deliveries)` |
-  | `channels.render_and_send(html, engine, deliveries, **options)` | `Artifact(html=html).render(engine, rights=..., **options).send(deliveries)` |
-  | `channels.webhook(kind, url)` | `ChatWebhook.of(kind, url)` |
-  | `channels.teams_conversation(activity)` | `TeamsBot.conversation_of(activity)` |
-
-### Changed: the Python API, one engine interface
-
-- **Breaking:** every engine of the Python package is an `Engine` (new base class, `bi_components.Engine`): you write `query(spec, rights=None, *, options=None)` and `capabilities()`, and it gives `answer(batch, *, rights, limits, options, on_event)` and `dictionary` (a dashboard: `Artifact(html=html).validate(engine)` and `.render(engine, rights=...)`). `rights` is always the rights of the viewer, `{dimension: [allowed values]}`. Each engine of the package is made by a function: `duckdb_engine`, `cube_engine`, `metricflow_engine`, `dbt_semantic_layer_engine`. A dashboard is an `Artifact` (`Artifact(html=...)` needs no store: `validate(engine)`, `outputs`, `render(engine, user=...)`), what the stores give. The root of `bi_components` holds what a server uses; the rest stays public in its module. No alias is kept.
-  **From 1.17.0:**
-
-  | Before | Now |
-  |---|---|
-  | `answer_batch(body, lambda spec: engine.query(spec, rights))`, `answer_queries(queries, resolve, limits=...)` | `engine.answer(body, rights=rights, limits=...)`, which returns `{"answers": ...}`. Your own engine: a subclass of `Engine` with `query` and `capabilities` |
-  | `answer_batch(body, resolve, capabilities=CAPABILITIES)` | a `capabilities()` method on your `Engine` |
-  | `load_measures(path).duckdb(connection, ...)` | `duckdb_engine(path_or_measures, connection, ...)` (`Model.duckdb` is removed) |
-  | `engine.query(spec, row_level_filters=...)` | `engine.query(spec, rights=...)` (the same position) |
-  | `engine.capabilities` (a property) | `engine.capabilities()` (a method), on every engine |
-  | `cube_engine(...).query(spec, rights, security_context={...})` | `cube_engine(..., security_context={...})` or `security_context=lambda rights: {...}`, the claims of each query from its `rights` |
-  | `validate_dashboard(html, measures=model)` or `capabilities=engine.capabilities` | `Artifact(html=html).validate(engine)` |
-  | `render_with_engine(html, engine, output, rights=...)` | `Artifact(html=html).render(engine, output, rights=...)` |
-  | `render_and_send(html, engine, deliveries, rights=...)` | `Artifact(html=html).render(engine, rights=...).send(deliveries)` |
-  | `ArtifactVersion` | `Artifact` (the same fields; `id` and `version` are `None` until it is saved) |
-  | `GoogleChatApp` | `GoogleChatBot`, as `SlackBot` and `TeamsBot` |
-  | `check_table_spec(spec)`, `check_expression(expression)` | `validate_table_spec(spec)`, `validate_expression(expression)`: without `tables` or `columns`, they check what the two `check_*` checked |
-  | `bi_components.conversation.system_prompt` | `HtmlPrompt(...).system()` of `bi_components.prompt` (the prompt of a model that writes HTML in its text) |
-  | `bi_components.engine_layer.as_day` | private |
-  | `from bi_components import validate_spec, restrict_filters, sanitize_filters, sanitize_date_range` | `from bi_components.spec import sanitize_spec, restrict_filters` |
-  | `from bi_components import compile_sql, validate_table_spec, validate_expression, applicable_filters` | `from bi_components.sql import compile_sql, validate_table_spec, validate_expression` |
-  | `from bi_components import capabilities, CONTRACT` | `from bi_components.contract import build_capabilities, CONTRACT` |
-  | `from bi_components import Model, MeasuresError, combine_engines` | `from bi_components import Measures`; `from bi_components.measures import MeasuresError, DuckDBEngine` (`DuckDBEngine.combine`) |
-  | `from bi_components import components_reference, dictionary_text, extract_html, correction_message` | `engine.reference()`, `engine.prompt_text()`, `HtmlPrompt` of `bi_components.prompt` |
-  | `from bi_components import outputs`, `ArtifactSummary`, `ConversationSummary`, `Page` | `bi_components.outputs`, `from bi_components.store import ...` |
-  | `from bi_components.metricflow import metricflow_engine` (and the dbt Semantic Layer, Cube) | also `from bi_components import metricflow_engine`, imported when first used: its extra stays optional |
-
-  `Limits` fields accept `None` (no limit). The Streamlit `dashboard` takes `engine=` and `rights=` (`resolve_query=` stays, for advanced uses).
-
 ### Changed: `<output-chat>` is now `<output-google-chat>`
 
-- **Breaking:** the Google Chat output is named after its channel, so that it is never mistaken for the chat kit. The tag `<output-chat>` becomes `<output-google-chat>`, with no alias: a page that still writes `<output-chat>` gets the warning of an unknown tag and renders no Google Chat card. Its kind, in `for`, `render(..., only=...)`, the reports, the results and the channels, is `google_chat` (`for="google_chat"`, `result.google_chat`, `RenderResult.google_chat`, `GoogleChatWebhook.kind`), its file `google_chat.json`, its tab « Google Chat ». In React and Vue, `OutputChat` becomes `OutputGoogleChat`. The conversation of the playground is `outputs-google-chat`.
+- **Breaking:** the Google Chat output is named after its channel, so that it is never mistaken for the chat kit. The tag `<output-chat>` becomes `<output-google-chat>`, with no alias: a page that still writes `<output-chat>` gets the warning of an unknown tag and renders no Google Chat card. Its kind, in `for`, `render(..., outputs=...)`, the reports, the results and the channels, is `google_chat` (`for="google_chat"`, `result.google_chat`, `RenderResult.google_chat`, `GoogleChatWebhook.kind`), its file `google_chat.json`, its tab « Google Chat ». In React and Vue, `OutputChat` becomes `OutputGoogleChat`. The conversation of the playground is `outputs-google-chat`.
   **From 1.17.0:** replace `<output-chat` with `<output-google-chat` (and `</output-chat>`), `for="chat"` with `for="google_chat"`, `result.chat` with `result.google_chat`, `"chat"` with `"google_chat"` where you name the output or the kind of a channel, and `chat.json` with `google_chat.json`.
 
 ### Changed: the New chat button of the composer is opt-in
@@ -176,7 +96,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Added
 
-- `bi_components.channels`: the host's side of the outputs, on your server. A channel is a destination, made once with its address, token or recipients; `send(output)` answers `SendResult(ok, message)`, the channel's own words when it refuses, never the address, the token or the recipients. The card of an output is the format, the channel the transport: `SlackWebhook`, `TeamsWebhook` (Power Automate and Logic Apps workflows), `GoogleChatWebhook` (the hosts of each channel only, https, 10 s, no redirect, 100 KB at most); `SlackBot` (`chat.postMessage`, and PNG images and Excel files uploaded with `files.getUploadURLExternal`), `TeamsBot` (a proactive message of the Bot Framework, `teams_conversation(activity)` to find where), `GoogleChatApp` (`spaces.messages.create` with a service account, `pip install "bi-components[google]"`); `SendGridEmail` (the v3 HTTP API: HTML and text, the charts inline by Content-ID, the attachments) and `SmtpEmail`, on `EmailChannel` for another provider. `send_outputs(result, deliveries)` sends the outputs of one render, each to its channel, one result each, and `render_and_send(html, engine, deliveries)` renders once, then sends. No dependency: urllib and smtplib. The guides of Slack, Teams, Google Chat and Email say, step by step, how to set up a webhook or a bot, and the playground's server posts with these classes. See [Send them: channels](https://unytics.io/bi-components/reference/python/#channels).
+- `bi_components.channels`: the host's side of the outputs, on your server, an optional brick: stateless, no scheduling. A channel is a destination, made once with its address, token or recipients; `send(output)` answers `SendResult(ok, message)`, the channel's own words when it refuses, never the address, the token or the recipients. The card of an output is the format, the channel the transport: `SlackWebhook`, `TeamsWebhook` (Power Automate and Logic Apps workflows), `GoogleChatWebhook` (the hosts of each channel only, https, 10 s, no redirect, 100 KB at most; `ChatWebhook.of(kind, url)` picks the class); `SlackBot` (`chat.postMessage`, and PNG images and Excel files uploaded with `files.getUploadURLExternal`), `TeamsBot` (a proactive message of the Bot Framework, `TeamsBot.conversation_of(activity)` to find where), `GoogleChatBot` (`spaces.messages.create` with a service account, `pip install "bi-components[google]"`); `SendGridEmail(api_key, sender, to)` (the v3 HTTP API: HTML and text, the charts inline by Content-ID, the attachments) and `SmtpEmail(host, sender, to)`, on `EmailChannel` for another provider (`ChatChannel` for another chat). `result.send(deliveries)` sends the outputs of one render, each to its channel (`Delivery(output, channel)`), one result each. No dependency: urllib and smtplib. The guides of Slack, Teams, Google Chat and Email say, step by step, how to set up a webhook or a bot, and the playground's server posts with these classes. See [Send them: channels](https://unytics.io/bi-components/reference/python/#channels).
 - `now` option of `embedDashboard` and `HostBridge`: the clock of the rate limits of downloads (one per second, five per minute) and links (one per second), in milliseconds, `Date.now` by default. A test gives its own, to check these limits without waiting. See [embedDashboard](https://unytics.io/bi-components/reference/embed-dashboard/).
 
 ### Changed

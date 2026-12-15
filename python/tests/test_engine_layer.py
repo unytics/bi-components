@@ -65,7 +65,7 @@ class EngineLayerTest(unittest.TestCase):
                     self.close(run(), case["answer"])
 
     def test_the_layer_takes_the_keys_of_an_engine(self):
-        with self.assertRaisesRegex(TypeError, "not unknown"):
+        with self.assertRaisesRegex(TypeError, "unknown"):
             EngineLayer(**engine_of({}), unknown=1)
         with self.assertRaisesRegex(TypeError, "time_column"):
             EngineLayer(name="x", measures={})

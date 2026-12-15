@@ -75,16 +75,26 @@ The tags never say how a figure is computed. Your rules stay where they are, and
 A small engine that routes by measure:
 
 ``` python
-ENGINES = {"revenue": warehouse, "orders": warehouse, "footfall": stores_db}   # two engines of yours
+import duckdb
+from bi_components import DuckDBEngine, Engine, QueryError
 
-def answer(query, rights):
-    engines = {ENGINES[name] for name in query["metrics"]} or {warehouse}
-    if len(engines) > 1:
-        raise QueryError("These measures come from two sources: ask for them in two components")
-    return engines.pop().query(query, rights)
+# Two engines of yours: here two files of measures, one on the warehouse, one on the database of the stores
+warehouse = DuckDBEngine("sales.yaml", duckdb.connect("warehouse.duckdb"))
+stores_db = DuckDBEngine("stores.yaml", duckdb.connect("stores.duckdb"))
+ENGINES = {"revenue": warehouse, "orders": warehouse, "footfall": stores_db}
+
+class Routed(Engine):
+    def capabilities(self):
+        return warehouse.capabilities()   # and the names of stores_db: DuckDBEngine.combine does both
+
+    def query(self, spec, *, rights, options=None):
+        engines = {ENGINES[name] for name in spec.get("metrics", []) if name in ENGINES} or {warehouse}
+        if len(engines) > 1:
+            raise QueryError("These measures come from two sources: ask for them in two components")
+        return engines.pop().query(spec, rights=rights, options=options)
 ```
 
-Each engine can be one of the Python package (`duckdb_engine(measures, connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `DuckDBEngine.combine` does the routing for several files of measures.
+Each engine can be one of the Python package (`DuckDBEngine(measures, connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `DuckDBEngine.combine` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -582,7 +592,7 @@ Everything but `contract` and `modes` can be left out, and what is left out is n
 
 ### Answering it
 
-The engines of the library answer it: `duckdb_engine(measures, connection)` and `DuckDBEngine.combine` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+The engines of the library answer it: `DuckDBEngine(measures, connection)` and `DuckDBEngine.combine` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
 
 For an engine of your own, its `capabilities()` method returns what it accepts. `engine.answer` answers `{"mode": "capabilities"}` with it and sends the other queries to `query`:
 
@@ -601,7 +611,7 @@ class Stores(Engine):
     def capabilities(self):
         return CAPABILITIES
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         ...
 
 @app.post("/api/queries")

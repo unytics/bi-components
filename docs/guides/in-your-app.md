@@ -37,10 +37,10 @@ Each component writes its tag; a prop from the state of your app changes a figur
 `pip install bi-components` checks each query, applies the rights and answers a batch: one FastAPI endpoint is [your server](your-server.md). In Streamlit, one call shows a sandboxed dashboard whose queries Python answers:
 
 ``` python
-from bi_components import duckdb_engine
+from bi_components import DuckDBEngine
 from bi_components.streamlit import dashboard
 
-engine = duckdb_engine("measures.yaml", connection)
+engine = DuckDBEngine("measures.yaml", connection)
 dashboard(html, engine=engine, rights={"country": ["France"]}, state={"variables": {"profile": profile}}, key="sales")
 ```
 

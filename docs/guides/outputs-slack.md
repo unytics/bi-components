@@ -27,7 +27,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import SlackWebhook
 
-result = Artifact(html=html).render(engine, "slack", rights=rights_of_the_channel)
+result = Artifact(html=html).render(engine, outputs="slack", rights=rights_of_the_channel)
 print(SlackWebhook(os.environ["SLACK_WEBHOOK_URL"]).send(result.slack))   # SendResult(ok=True, message='Sent to Slack')
 ```
 

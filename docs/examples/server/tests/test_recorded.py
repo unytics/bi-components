@@ -28,7 +28,7 @@ import demo_data  # noqa: E402
 import record  # noqa: E402
 from agent import Agent  # noqa: E402
 from engines import Engines  # noqa: E402
-from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine  # noqa: E402
+from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine  # noqa: E402
 from identity import DemoIdentity  # noqa: E402
 from stores import artifact_store  # noqa: E402
 
@@ -110,7 +110,7 @@ class RecordedTest(unittest.TestCase):
     def setUpClass(cls):
         orders = demo_data.orders_connection()   # up to yesterday, the real one
         engines = (Engines().add("measures", "File of measures", "", measures_engine(orders))
-                   .add("explore", "Exploration (views)", "", DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
+                   .add("explore", "Exploration (views)", "", PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000)))
         cls.agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifact_store("test-recorded"))
         store = FileSystemConversationStore(DATA / "conversations")
         cls.conversations = [store.get(summary.id) for summary in store.list()]
@@ -122,7 +122,7 @@ class RecordedTest(unittest.TestCase):
                 return (await client.call_tool("query_data", arguments, raise_on_error=False)).content[0].text
         text = asyncio.run(call())
         name = re.search(r'"id": "(q_[0-9a-f]{8})"', text)
-        kept = next((store.get(name[1]) for store in self.agent.results.values() if name and store.get(name[1])), None)
+        kept = next((store.get(name[1], rights=self.agent.identity.rights(record.PROFILE)) for store in self.agent.results.values() if name and store.get(name[1], rights=self.agent.identity.rights(record.PROFILE))), None)
         return text, kept
 
     def test_the_recordings_are_there(self):
@@ -150,8 +150,10 @@ class RecordedTest(unittest.TestCase):
                             self.assertEqual(text, recorded["content"])
                             continue
                         today, then = (json.loads(content.split("\n")[0]) for content in (text, recorded["content"]))
-                        self.assertEqual(without_time(today), without_time(then))
-                        kept[today["id"]] = entry
+                        # The name of a result signs the query with the key of the server, random at each start:
+                        # the same figures, another name. The visuals cite the recorded one.
+                        self.assertEqual(without_time({**today, "id": None}), without_time({**then, "id": None}))
+                        kept[then["id"]] = entry
                         checked += 1
             # Each visual: the rows it holds are those computed today
             for message in conversation.messages:

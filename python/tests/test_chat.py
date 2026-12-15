@@ -68,8 +68,25 @@ class ChatAppTest(unittest.TestCase):
         self.store = FileSystemArtifactStore(folder.name)
         self.engine = load_engine(measures=str(MEASURES), data=[str(DATA / "orders.csv")])
 
-    def app(self, model):
-        return create_chat_app(self.engine, model, rights=lambda: None, artifacts=self.store, name="Recorded")
+    def app(self, model, rights=lambda request: None):
+        return create_chat_app(self.engine, model, rights=rights, artifacts=self.store, name="Recorded")
+
+    def test_the_rights_of_whoever_sent_the_request(self):
+        # rights(request): the tools of api/ask and api/queries read with the rights of the request that called them
+        def rights(request):
+            return {"country": [request.headers["x-country"]]}
+
+        query = {"q1": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}
+        for country in ("France", "Spain"):
+            status, _, body = call(self.app(None, rights), "POST", "/api/queries", {"queries": query}, headers=[(b"x-country", country.encode())])
+            self.assertEqual(status, 200, body)
+            self.assertEqual({row["country"] for row in json.loads(body)["answers"]["q1"]["rows"]}, {country})
+            model = recorded_model([{"calls": [{"name": "query_data", "arguments": {"measures": ["revenue"], "by": ["country"]}}]}, {"text": "Read."}])
+            status, _, body = call(self.app(model, rights), "POST", "/api/ask", {"question": "By country?"}, headers=[(b"x-country", country.encode())])
+            self.assertEqual(status, 200, body)
+            read = json.dumps(json.loads(body)["history"])
+            self.assertIn(country, read)
+            self.assertNotIn("Spain" if country == "France" else "France", read)
 
     def test_the_page_mounts_the_kit_with_the_library_of_the_package(self):
         status, _, body = call(self.app(None), "GET", "/")
@@ -148,7 +165,7 @@ class CommandTest(unittest.TestCase):
         self.assertEqual({item["name"] for item in guessed["dimensions"]}, {"country", "category", "channel", "customer_type"})
         self.assertEqual({item["name"] for item in guessed["measures"]}, {"rows", "quantity", "revenue"})
         engine = load_engine(data=[str(DATA / "orders.csv")])
-        answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]})
+        answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}, rights=None)
         self.assertTrue(answer["rows"])
 
     def test_the_command_says_what_is_wrong(self):

@@ -24,7 +24,7 @@ import os
 from bi_components import Artifact
 from bi_components.channels import GoogleChatWebhook
 
-result = Artifact(html=html).render(engine, "google_chat", rights=rights_of_the_space)
+result = Artifact(html=html).render(engine, outputs="google_chat", rights=rights_of_the_space)
 print(GoogleChatWebhook(os.environ["CHAT_WEBHOOK_URL"]).send(result.google_chat))   # SendResult(ok=True, message='Sent to Google Chat')
 ```
 

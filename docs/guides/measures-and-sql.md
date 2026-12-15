@@ -135,11 +135,11 @@ pip install "bi-components[yaml]" duckdb    # JSON files need no extra
 
 ``` python
 import duckdb
-from bi_components import duckdb_engine
+from bi_components import DuckDBEngine
 from fastapi import FastAPI
 
 app = FastAPI()
-engine = duckdb_engine("measures.yaml", duckdb.connect("shop.duckdb"))  # any DuckDB connection with the table
+engine = DuckDBEngine("measures.yaml", duckdb.connect("shop.duckdb"))  # any DuckDB connection with the table
 
 @app.post("/api/queries")
 def queries(body: dict):
@@ -147,9 +147,9 @@ def queries(body: dict):
     return engine.answer(body, rights=rights, options=body.get("options"))
 ```
 
-`engine.query(spec, rights=None, *, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
+`engine.query(spec, *, rights, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<metric>_prev` and `<metric>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown metrics: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `duckdb_engine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `DuckDBEngine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
 A server may load several files, one per table. `DuckDBEngine.combine(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
 
@@ -309,17 +309,17 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
 
 ``` python
-from bi_components import Artifact, duckdb_engine
+from bi_components import Artifact, DuckDBEngine
 from bi_components.views import ViewRegistry, extract_views
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
 registry = ViewRegistry.for_duckdb(connection, tables, secret=os.environ["BIC_VIEWS_SECRET"])
-engine = registry.engine(duckdb_engine("measures.yaml", connection), connection)
+engine = registry.engine(DuckDBEngine("measures.yaml", connection), connection)
 
 checked = Artifact(html=html).validate(engine, setup="sandbox")   # with its views; its problems go back to the model
 _, views = extract_views(html)
 token = registry.register(views)   # the token of its views. embedDashboard leaves the <source-view> of html out of the frame
-engine.query(query, rights, options={"views": token})
+engine.query(query, rights=rights, options={"views": token})
 ```
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.

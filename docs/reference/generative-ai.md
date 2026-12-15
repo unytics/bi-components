@@ -183,6 +183,7 @@ The package gives the parts of a loop of your own, for a model that writes its H
 ``` python
 from bi_components.streamlit import dashboard, visual
 
+answer = agent.turn_sync([*history, {"role": "user", "content": question}]).to_dict()   # the Agent above
 for part in answer["parts"]:
     if part["type"] == "text":
         st.markdown(part["text"])

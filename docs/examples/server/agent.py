@@ -29,9 +29,9 @@ from __future__ import annotations
 
 import asyncio
 import importlib
-import json
 import os
 import queue
+import secrets
 import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -124,7 +124,10 @@ class Agent:
         self.public_url = public_url
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
         self.template = template.read_text(encoding="utf-8")
-        self.results: dict[str, MemoryResultStore] = {}   # one store per engine and rights: the same query, other rows
+        # One store per engine, the results of every viewer in it: a result is kept with the rights it was computed
+        # with, and its name signs the query and the rights with one key, that of every server tools() gives
+        self.results: dict[str, MemoryResultStore] = {}
+        self.result_secret = secrets.token_bytes(32)
 
     # --- the tools ---
 
@@ -143,13 +146,9 @@ class Agent:
             engine = CubeForTheTools(self.cube, rows if rows is not None else self.engines.running[self.engines.default])
         else:
             engine = self.engines.running[engine_id]
-        # One store per engine and rights: the name of a result is a hash of its query, and the same query gives other
-        # rows to a viewer with other rights. A store they shared would let show_dashboard draw the rows another read.
-        # By rights, not by profile: an unknown profile has the rights of no access, so the stores stay few.
-        rights = json.dumps(self.identity.rights(profile), sort_keys=True, default=str)
-        results = self.results.setdefault(f"{engine_id}:{rights}", MemoryResultStore())
+        results = self.results.setdefault(engine_id, MemoryResultStore())
         return mcp_server(engine=engine, results=results, artifacts=artifacts if artifacts is not None else self.artifacts, identity=Viewer(self.identity, profile),
-                          public_url=self.public_url, context=self.context, artifact_url=self.artifact_url)
+                          public_url=self.public_url, context=self.context, artifact_url=self.artifact_url, result_secret=self.result_secret)
 
     def system_prompt(self) -> str:
         """What a model is told before the conversation: the instructions of the MCP server, and the page."""
@@ -179,7 +178,7 @@ class Agent:
             raise LookupError("No model is connected: set BIC_MODEL")
         if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
             raise ValueError(f"question is a text of at most {MAX_QUESTION} characters")
-        return [*Turn.validate_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
+        return [*Turn.check_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
 
     def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
                artifacts: Any = None) -> Iterator[dict]:
@@ -259,4 +258,4 @@ class Agent:
         rights of `profile`: `{"parts", "history", "title"}`."""
         tools = self.tools(engine_id, profile, artifacts)
         turn = await Loop(model, tools, system=self.system_prompt(), max_steps=MAX_STEPS).turn(messages)
-        return turn.as_dict()
+        return turn.to_dict()

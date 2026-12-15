@@ -6,9 +6,9 @@ Your metrics are defined in a semantic layer. The components ask for them by nam
 
 ``` python
 import duckdb, os
-from bi_components import metricflow_engine     # or one of the two others: dbt_semantic_layer_engine, cube_engine
+from bi_components import MetricFlowEngine     # or one of the two others: DbtSemanticLayerEngine, CubeEngine
 
-engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
+engine = MetricFlowEngine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
 def queries(body: dict, user=Depends(current_user)):   # current_user: your sign-in
@@ -17,9 +17,9 @@ def queries(body: dict, user=Depends(current_user)):   # current_user: your sign
 
 A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and the semantic layer computes `revenue` and `avg_order_value` as it defines them. The definitions stay where they are: no second copy to keep in sync.
 
-The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`duckdb_engine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Metrics engine** in its account menu.
+The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`DuckDBEngine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Metrics engine** in its account menu.
 
-All three are an `Engine`: `engine.answer(body, rights=...)` answers a request of `<source-api>`, and `engine.query(spec, rights=None, *, options=None)` one query, `{"rows", "meta"}`; `rights` is the rights of the viewer, `{dimension: [allowed values]}`. `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
+All three are an `Engine`: `engine.answer(body, rights=...)` answers a request of `<source-api>`, and `engine.query(spec, *, rights, options=None)` one query, `{"rows", "meta"}`; `rights`, required, is the rights of the viewer, `{dimension: [allowed values]}` (`None` or `{}`: every row; a name that is no dimension of the engine is refused, "Access denied"). `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
 
 ## Which one
 
@@ -45,7 +45,7 @@ pip install "bi-components[metricflow]"
 dbt parse      # where your project is: writes target/semantic_manifest.json
 ```
 
-The extra installs MetricFlow 0.214 (Apache-2.0), not dbt. `metricflow_engine(manifest, connection)` reads the manifest: `manifest` is the dbt project folder (its `target/semantic_manifest.json`, else a `semantic_manifest.json` in it), the path of the file, or its content as a dict. `connection` is a DuckDB connection that holds the tables the manifest names.
+The extra installs MetricFlow 0.214 (Apache-2.0), not dbt. `MetricFlowEngine(manifest, connection)` reads the manifest: `manifest` is the dbt project folder (its `target/semantic_manifest.json`, else a `semantic_manifest.json` in it), the path of the file, or its content as a dict. `connection` is a DuckDB connection that holds the tables the manifest names.
 
 | Argument | |
 |---|---|
@@ -96,13 +96,13 @@ metrics:
 # cd docs/examples/metricflow
 import duckdb
 from pathlib import Path
-from bi_components.metricflow import metricflow_engine
+from bi_components.metricflow import MetricFlowEngine
 
 connection = duckdb.connect()   # the database dbt calls "memory" (profiles.yml)
 connection.execute("create table orders as " + Path("models/orders.sql").read_text())
-engine = metricflow_engine(".", connection)
+engine = MetricFlowEngine(".", connection)
 
-engine.query({"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3})
+engine.query({"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
 # {"rows": [{"country": "France", "revenue": 417942.98, "avg_order_value": 286.85}, ...],
 #  "meta": {"formats": {"revenue": "eur", "avg_order_value": "eur"}, "labels": {...}}}
 ```
@@ -114,10 +114,10 @@ engine.query({"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "di
 Your metrics are defined in dbt, and dbt serves them: the [dbt Semantic Layer](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl) of your dbt account. The engine calls it through [`dbt-sl-sdk`](https://github.com/dbt-labs/semantic-layer-sdk-python), the Python client of dbt Labs (Apache-2.0), version 0.13, Python 3.9 to 3.13, with its GraphQL client.
 
 ``` python
-engine = dbt_semantic_layer_engine(
+engine = DbtSemanticLayerEngine(
     environment_id=os.environ["DBT_SL_ENVIRONMENT_ID"],
     token=os.environ["DBT_SL_TOKEN"],
-    metrics=["revenue", "orders", "avg_order_value"],   # what a page may ask
+    measures=["revenue", "orders", "avg_order_value"],   # what a page may ask
 )
 ```
 
@@ -128,7 +128,7 @@ In dbt, [create a service token](https://docs.getdbt.com/docs/use-dbt-semantic-l
 | `environment_id` | The id of the dbt environment. `DBT_SL_ENVIRONMENT_ID` when not given. |
 | `token` | A service token, or a personal access token. `DBT_SL_TOKEN` when not given. |
 | `host` | `us` (`semantic-layer.cloud.getdbt.com`, the default), `emea`, `au`, or the host of your account (single tenant, multi-cell). `DBT_SL_HOST` when not given. |
-| `metrics` | The metrics a page may ask: a list of names, or `{name: {label, format, description, synonyms, parts}}`. `None`: every metric of the project. |
+| `measures` | The metrics of dbt a page may ask: a list of names, or `{name: {label, format, description, synonyms, parts}}`. `None`: every metric of the project. |
 | `dimensions` | `{name: dbt name}` to choose the names of the dimensions yourself: `{"country": "order__country"}`. |
 | `time_column` | The name of the time column for the components: `"date"`. dbt calls it `metric_time`. |
 | `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`. `where` is a filter of dbt, written by you. |
@@ -141,19 +141,19 @@ The metadata is read at the first query; `engine.refresh()` reads it again after
 
 ### The allowlist of metrics
 
-dbt bills the metrics queried. A dashboard asks one query per component, and a comparison asks a second one. Give `metrics=` the metrics your dashboards need: a page that asks for another one is refused before any query (`Unknown metrics: margin`).
+dbt bills the metrics queried. A dashboard asks one query per component, and a comparison asks a second one. Give `measures=` the metrics your dashboards need: a page that asks for another one is refused before any query (`Unknown metrics: margin`).
 
-The metadata of dbt says the type of a metric and the aggregations of its measures. It does not say formats, synonyms, or which measure of a ratio is the numerator. Add them in `metrics=`:
+The metadata of dbt says the type of a metric and the aggregations of its measures. It does not say formats, synonyms, or which measure of a ratio is the numerator. Add them in `measures=`:
 
 ``` python
-metrics = {
+measures = {
     "revenue": {"format": "eur", "synonyms": ["sales"]},
     "orders": {"format": "int"},
     "avg_order_value": {"format": "eur", "parts": {"ratio": ["revenue", "orders"]}},
 }
 ```
 
-`parts` says how a metric is added up again from days, for the [comparisons and histograms](#comparisons-and-histograms). A simple metric of a sum, count, minimum or maximum has it already. A ratio has it when you declare its two parts, which must be metrics of `metrics=` that add up. If a simple metric has a non-additive dimension (a balance at the end of the month), write `"parts": None`: dbt's metadata does not show it.
+`parts` says how a metric is added up again from days, for the [comparisons and histograms](#comparisons-and-histograms). A simple metric of a sum, count, minimum or maximum has it already. A ratio has it when you declare its two parts, which must be metrics of `measures=` that add up. If a simple metric has a non-additive dimension (a balance at the end of the month), write `"parts": None`: dbt's metadata does not show it.
 
 In the playground, the dbt Semantic Layer choice works when the server has `DBT_SL_TOKEN` and `DBT_SL_ENVIRONMENT_ID` (and `DBT_SL_HOST`) in its environment, on a dbt project with the names of `docs/examples/metricflow`. Without them, the choice is shown, disabled, with the reason.
 
@@ -162,10 +162,10 @@ In the playground, the dbt Semantic Layer choice works when the server has `DBT_
 Your metrics are defined in [Cube](https://cube.dev). The components ask for them through your backend with the Python package, [straight from the browser](#from-the-browser) with `<source-cube>`, or from the Host of a [sandbox](#in-a-sandboxed-frame).
 
 ``` python
-engine = cube_engine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
+engine = CubeEngine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
 ```
 
-Nothing to install: the module calls Cube's REST API with the standard library of Python (`urllib`). `cube_engine(url, **options)` reads Cube's `/meta` at the first query, then sends each query to `/load`.
+Nothing to install: the module calls Cube's REST API with the standard library of Python (`urllib`). `CubeEngine(url, **options)` reads Cube's `/meta` at the first query, then sends each query to `/load`.
 
 | Argument | |
 |---|---|
@@ -260,7 +260,7 @@ browser                      your backend                      Cube
    |-- GET /cube-token (a minute before it expires) ->|           |
 ```
 
-- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `engine.page_token({"countries": user.countries})` of a `cube_engine(url, api_secret=...)` returns `{"token", "expires_in"}` (15 minutes).
+- **Your backend** is called once per token: at the first query, then a minute before the token expires, or when Cube refuses it (401, 403). Not for each query. With the Python package: `engine.page_token({"countries": user.countries})` of a `CubeEngine(url, api_secret=...)` returns `{"token", "expires_in"}` (15 minutes).
 - **Cube** reads the claims of the token as its security context. A rule of your model applies them to every query; in the example, `queryRewrite` in `cube.js` adds the countries as a filter. A filter of the page cannot widen it: the page would need another token, and only the holder of the secret can sign one.
 - **CORS**: Cube must allow the address of your site: `http.cors` in `cube.js` (or `CUBEJS_CORS`). The token is the credential: the page sends no cookie to Cube.
 - **An app that already holds a token** gives it as a header: `document.querySelector('source-cube').headers = () => ({ authorization: token })`.
@@ -309,7 +309,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-we
 | The components | MetricFlow | dbt Semantic Layer | Cube |
 |---|---|---|---|
 | A measure, `measure="revenue"` | A metric. Its `label` and `description` | A metric. Its `label` and `description` | A measure, `orders.revenue`: its short name when no other member has it, else `orders__revenue`. Its `shortTitle` and `description` |
-| Its format and synonyms | `config.meta.format`, `config.meta.synonyms` of the metric | `metrics=` of the engine | `meta.format`, `meta.synonyms` of the member |
+| Its format and synonyms | `config.meta.format`, `config.meta.synonyms` of the metric | `measures=` of the engine | `meta.format`, `meta.synonyms` of the member |
 | A dimension, `by="country"` | A categorical dimension, `order__country` | A categorical dimension, `order__country` | A dimension, `orders.country` |
 | `time="month"`, in the column `date` (`time_column`) | `metric_time__month` | `metric_time` by `month` | The time dimension, by `month` (weeks start on Monday) |
 | A named query, `query="category_mix"` | `named_queries=` | `named_queries=`, and the saved queries of metrics, categorical dimensions and `metric_time` (their `where` is sent as it is) | `named_queries=` |
@@ -336,7 +336,7 @@ A comparison is a second query on the period before, joined in Python on the col
 
 When the periods of the period before are periods of the current one (a month a year before is a month), both queries are grouped the same way, and any metric works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), the period before is asked by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
 
-Adding up again works for sums, counts, minimums, maximums, and the ratios of two of them. Each engine learns it its own way: MetricFlow from the type of the metric; Cube from the type of the measure (`sum`, `count`, `min`, `max`), and for a `number` measure from `meta.ratio: [revenue, orders]`; the dbt Semantic Layer from `parts` in [`metrics=`](#the-allowlist-of-metrics). A distinct count, an average, a percentile, a derived, cumulative or rolling metric cannot be added up: such a query is refused (with the dbt Semantic Layer, before any query is sent).
+Adding up again works for sums, counts, minimums, maximums, and the ratios of two of them. Each engine learns it its own way: MetricFlow from the type of the metric; Cube from the type of the measure (`sum`, `count`, `min`, `max`), and for a `number` measure from `meta.ratio: [revenue, orders]`; the dbt Semantic Layer from `parts` in [`measures=`](#the-allowlist-of-metrics). A distinct count, an average, a percentile, a derived, cumulative or rolling metric cannot be added up: such a query is refused (with the dbt Semantic Layer, before any query is sent).
 
 | Query | Any metric | Sums, counts, minimums, maximums and their ratios only |
 |---|---|---|
@@ -352,7 +352,7 @@ Each refusal is a `QueryError`, shown where the chart would be:
 
 - table mode (`table="orders"` and SQL expressions): a semantic layer takes names, not SQL. `Only semantic queries are accepted`. For direct SQL next to it, see [Measures and SQL](../guides/measures-and-sql.md#direct-sql).
 - attributes (`attribute_of`): `Unknown attributes: store_name (MetricFlow has no attributes: ask for a dimension)`.
-- names that are not in the semantic layer (or not in `metrics=`), fields that are not in the contract, a raw `where`.
+- names that are not in the semantic layer (or not in `measures=`), fields that are not in the contract, a raw `where`.
 - a comparison or a histogram that would add up a metric that cannot be: `MetricFlow cannot answer this comparison by week with countries: only sums, counts, minimums, maximums and their ratios can be added up again`.
 - a query whose rows reach `row_limit`, with Cube and the dbt Semantic Layer: refused, never cut (`More than 50000 rows`).
 - what the semantic layer itself cannot answer, for instance a dimension that no join reaches from a metric: `MetricFlow cannot answer this query: ...`, `Cube cannot answer this query: ...`, with its reason.

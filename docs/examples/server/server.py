@@ -40,9 +40,9 @@ from artifact_page import artifact_page
 from demo_data import contexts, data_dates, file_orders_connection, orders_connection
 from engines import Engines, warm_up
 from engines.cube import CubeFromThePage
-from engines.dbt_semantic_layer import dbt_semantic_layer_engine
-from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, DuckDBEngine, measures_engine
-from engines.metricflow import metricflow_engine
+from engines.dbt_semantic_layer import load_dbt_semantic_layer
+from engines.duckdb import NAMED_QUERIES, ORDERS_MEASURES, PlaygroundEngine, measures_engine
+from engines.metricflow import load_metricflow
 from account_api import account_router, http_error, user_dependency
 from accounts import Vault
 from auth import Auth
@@ -75,16 +75,16 @@ SOURCE = HERE.parents[2] / "src"
 #    The MCP tools and the artifacts read them with the file of measures and the views of the model; the playground
 #    page offers a choice of engines on the same orders (the first is its default).
 orders = orders_connection()
-engine = DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
+engine = PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES)
 
 engines = (
     Engines()
     .add("measures", "File of measures", "measures.yaml, compiled to SQL", measures_engine(orders))
-    .add("metricflow", "MetricFlow", "dbt's semantic layer", *metricflow_engine(orders))
-    .add("dbt_sl", "dbt Semantic Layer", "dbt's semantic layer, served by dbt Cloud", *dbt_semantic_layer_engine())
+    .add("metricflow", "MetricFlow", "dbt's semantic layer", *load_metricflow(orders))
+    .add("dbt_sl", "dbt Semantic Layer", "dbt's semantic layer, served by dbt Cloud", *load_dbt_semantic_layer())
     # The views a model writes come with each query of their dashboard, and are checked again at each run
     .add("explore", "Exploration (views)", "Measures plus views the model writes",
-         DuckDBEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
+         PlaygroundEngine(orders, ORDERS_MEASURES, named_queries=NAMED_QUERIES, max_rows=10_000))
 )
 # Asked by the playground page itself, from the browser. Cube keeps its own copy of the orders, docs/examples/data/
 # orders.csv with its dates: the tools of its model read the same rows (measures_engine on the file), not the generated ones.

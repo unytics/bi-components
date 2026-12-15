@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, duckdb_engine  # noqa: E402
+from bi_components import FileSystemArtifactStore, DuckDBEngine  # noqa: E402
 
 try:
     import duckdb
@@ -26,7 +26,7 @@ try:
 
     from bi_components.agent import MAX_STEPS, STREAM_HEADERS, Agent, Turn, _reply_of as reply_of, _system_prompt as system_prompt, sse
     from bi_components.testing import recorded_model
-    checked_history = Turn.validate_history
+    checked_history = Turn.check_history
     from bi_components.mcp import MODEL_TOOLS, create_mcp_server
 except ImportError:  # pragma: no cover - the tests are skipped
     duckdb = None
@@ -39,7 +39,7 @@ LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>'
 def engine():
     connection = duckdb.connect(":memory:")
     connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
-    return duckdb_engine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
+    return DuckDBEngine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
 
 
 @unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
@@ -81,7 +81,7 @@ class TurnTest(unittest.TestCase):
         # The history: the question, the calls and their results; the messages given are not changed
         self.assertEqual([message["role"] for message in turn.history], ["user", "assistant", "tool", "assistant", "tool", "assistant", "tool", "assistant"])
         self.assertEqual(checked_history(json.loads(json.dumps(turn.history))), turn.history)
-        self.assertEqual(set(turn.as_dict()), {"parts", "history", "title"})
+        self.assertEqual(set(turn.to_dict()), {"parts", "history", "title"})
 
     def test_a_refusal_goes_back_to_the_model(self):
         turn = self.turn(recorded_model([
@@ -201,7 +201,7 @@ class StreamTest(unittest.TestCase):
     def test_the_turn_is_the_last_event(self):
         turn = Agent(self.streaming(self.STEPS), self.server).turn_sync(self.question)
         events = collected(Agent(self.streaming(self.STEPS), self.server).stream(self.question))
-        self.assertEqual(turn.as_dict(), {key: value for key, value in events[-1].items() if key != "type"})
+        self.assertEqual(turn.to_dict(), {key: value for key, value in events[-1].items() if key != "type"})
 
     def test_a_model_without_stream_gives_its_text_at_once(self):
         model = recorded_model([

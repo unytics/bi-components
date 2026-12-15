@@ -28,9 +28,9 @@ The engines answer the same queries as a file of measures and refuse the same on
 Your server answers with the Python package. MetricFlow writes the SQL and your connection runs it; the dbt Semantic Layer runs it in dbt's servers, on your warehouse. The rights are yours to add, on every query:
 
 ``` python
-from bi_components import metricflow_engine   # or dbt_semantic_layer_engine, cube_engine
+from bi_components import MetricFlowEngine   # or DbtSemanticLayerEngine, CubeEngine
 
-engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
+engine = MetricFlowEngine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
 def queries(body: dict, user = Depends(current_user)):
@@ -41,14 +41,14 @@ An empty list of countries means no access, never no filter. The dbt Semantic La
 
 ## Cube
 
-Through your server, `cube_engine(url, api_secret=...)` is the engine above. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them:
+Through your server, `CubeEngine(url, api_secret=...)` is the engine above. From the browser, the page asks Cube itself, with a short token your backend signs for the viewer; Cube applies its own rules to every query, and a filter of the page cannot widen them:
 
 ``` html
 <source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
 <bar-chart measure="revenue" by="country"></bar-chart>
 ```
 
-The browser never holds the secret: your backend signs `engine.page_token({"countries": user.countries})` (a `cube_engine` with its `api_secret`), once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
+The browser never holds the secret: your backend signs `engine.page_token({"countries": user.countries})` (a `CubeEngine` with its `api_secret`), once every 15 minutes. In a sandbox, the Host holds the token and the frame never does. Detail: [From the browser](../reference/semantic-layers.md#from-the-browser), [In a sandboxed frame](../reference/semantic-layers.md#in-a-sandboxed-frame).
 
 --8<-- "docs/examples/_cards/cube.md"
 

@@ -50,12 +50,16 @@ class AnswerBatchTest(unittest.TestCase):
             if spec == "refused":
                 raise QueryError("Access denied: no access to any region")
             if spec == "invalid":
-                raise ValueError("Unknown metric: salary")
+                raise QueryError("Unknown metric: salary")
+            if spec == "not a refusal":  # a ValueError of the engine is not written to be shown
+                raise ValueError("invalid literal for int() with base 10: 'db-internal-7'")
             return {"rows": [{"ok": True}]}
-        answers = answer_batch({"a": "refused", "b": "fine", "c": "invalid"}, resolve)["answers"]
+        with self.assertLogs("bi_components", level="ERROR"):
+            answers = answer_batch({"a": "refused", "b": "fine", "c": "invalid", "d": "not a refusal"}, resolve)["answers"]
         self.assertEqual(answers["a"], {"error": "Access denied: no access to any region"})
         self.assertEqual(answers["b"], {"rows": [{"ok": True}], "meta": {}})
         self.assertEqual(answers["c"], {"error": "Unknown metric: salary"})
+        self.assertEqual(answers["d"], {"error": "Query failed"})
 
     def test_the_detail_of_any_other_error_goes_to_the_log_never_to_the_browser(self):
         def resolve(spec):
@@ -188,7 +192,7 @@ class Echo(Engine):
     def capabilities(self):
         return build_capabilities(modes=["semantic"])
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         if spec == "refused":
             raise QueryError("Refused")
         return {"rows": [{"rights": rights}], "meta": {}}
@@ -204,16 +208,16 @@ class EngineAnswerTest(unittest.TestCase):
         self.assertEqual(answers["b"], {"error": "Refused"})
 
     def test_capabilities_are_answered_by_the_engine(self):
-        answers = Echo().answer({"c": {"mode": "capabilities"}})["answers"]
+        answers = Echo().answer({"c": {"mode": "capabilities"}}, rights=None)["answers"]
         self.assertEqual(answers, {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}})
 
     def test_the_limits_and_what_is_not_a_batch(self):
-        self.assertIn("error", Echo().answer({"a": {}}, limits=Limits(max_rows=0))["answers"]["a"])
+        self.assertIn("error", Echo().answer({"a": {}}, rights=None, limits=Limits(max_rows=0))["answers"]["a"])
         for body in ([], "no", {"queries": {str(index): {} for index in range(4)}}):
             with self.subTest(body=body), self.assertRaises(QueryError):
-                Echo().answer(body, limits=Limits(max_queries=3))
+                Echo().answer(body, rights=None, limits=Limits(max_queries=3))
         many = {str(index): {} for index in range(150)}
-        self.assertEqual(len(Echo().answer(many, limits=Limits(max_queries=None))["answers"]), 150)
+        self.assertEqual(len(Echo().answer(many, rights=None, limits=Limits(max_queries=None))["answers"]), 150)
 
 
 class GoalTest(unittest.TestCase):
@@ -287,7 +291,7 @@ class GoalTest(unittest.TestCase):
         for path in (HERE.parent / "README.md", ROOT / "docs" / "reference" / "python.md"):
             with self.subTest(path=path.name):
                 text = path.read_text(encoding="utf-8")
-                example = re.search(r"```python\n(import duckdb\nfrom bi_components import Artifact, duckdb_engine\n.*?)```", text, re.DOTALL)[1]
+                example = re.search(r"```python\n(import duckdb\nfrom bi_components import Artifact, DuckDBEngine\n.*?)```", text, re.DOTALL)[1]
                 printed = io.StringIO()
                 with contextlib.redirect_stdout(printed):
                     exec(compile(example, str(path), "exec"), {})  # noqa: S102 - the example of this repository

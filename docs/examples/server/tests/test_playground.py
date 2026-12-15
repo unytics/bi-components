@@ -39,8 +39,8 @@ import record  # noqa: E402
 from demo_data import data_dates, file_orders_connection, orders_connection  # noqa: E402
 from engines import Engines  # noqa: E402
 from engines.cube import CubeFromThePage  # noqa: E402
-from engines.dbt_semantic_layer import dbt_semantic_layer_engine  # noqa: E402
-from engines.duckdb import NAMED_QUERIES, DuckDBEngine, measures_engine  # noqa: E402
+from engines.dbt_semantic_layer import load_dbt_semantic_layer  # noqa: E402
+from engines.duckdb import NAMED_QUERIES, measures_engine  # noqa: E402
 from engines.duckdb import ORDERS_MEASURES as MODEL  # noqa: E402
 from record import CONVERSATIONS, CUBE_V2  # noqa: E402
 from identity import PROFILES  # noqa: E402
@@ -278,7 +278,7 @@ class EngineTest(unittest.TestCase):
         })
 
     def test_metrics_and_formats(self):
-        result = self.engine.query(semantic(metrics=list(self.engine.dictionary["metrics"])))
+        result = self.engine.query(semantic(metrics=list(self.engine.dictionary["metrics"])), rights=None)
         row = result["rows"][0]
         self.assertEqual(row["orders"], 3836)
         self.assertAlmostEqual(row["revenue"], 1121103.01, places=2)
@@ -290,50 +290,50 @@ class EngineTest(unittest.TestCase):
         json.dumps(result)  # everything is JSON friendly
 
     def test_dimensions_filters_sort_and_limit(self):
-        rows = self.engine.query(semantic(dimensions=["country"], sort_by="revenue"))["rows"]
+        rows = self.engine.query(semantic(dimensions=["country"], sort_by="revenue"), rights=None)["rows"]
         self.assertEqual([row["country"] for row in rows], ["France", "Germany", "Spain", "Italy", "Belgium"])
-        rows = self.engine.query(semantic(dimensions=["country"], filters={"country": ["Italy", "Spain"], "channel": "Web"}, sort_by="country", sort_ascending=True, limit=1))["rows"]
+        rows = self.engine.query(semantic(dimensions=["country"], filters={"country": ["Italy", "Spain"], "channel": "Web"}, sort_by="country", sort_ascending=True, limit=1), rights=None)["rows"]
         self.assertEqual([row["country"] for row in rows], ["Italy"])
-        self.assertEqual(self.engine.query(semantic(filters={"country": "Atlantis"}, dimensions=["country"]))["rows"], [])
+        self.assertEqual(self.engine.query(semantic(filters={"country": "Atlantis"}, dimensions=["country"]), rights=None)["rows"], [])
 
     def test_values_are_parameters_never_sql(self):
         hostile = "x'); drop table orders; --"
-        self.assertEqual(self.engine.query(semantic(dimensions=["country"], filters={"country": hostile}))["rows"], [])
+        self.assertEqual(self.engine.query(semantic(dimensions=["country"], filters={"country": hostile}), rights=None)["rows"], [])
         self.assertEqual(self.engine.connection.execute("select count(*) from orders").fetchone()[0], 3836)
 
     def test_time_series(self):
-        result = self.engine.query(semantic(date_granularity="month", date_range=["2026-09-01", "2026-11-30"]))
+        result = self.engine.query(semantic(date_granularity="month", date_range=["2026-09-01", "2026-11-30"]), rights=None)
         self.assertEqual([row["date"] for row in result["rows"]], ["2026-09-01", "2026-10-01", "2026-11-01"])
         self.assertEqual(result["meta"]["time_col"], "date")
         for granularity, first in (("day", "2026-09-01"), ("week", "2026-08-31"), ("quarter", "2026-07-01"), ("year", "2026-01-01")):
-            rows = self.engine.query(semantic(date_granularity=granularity, date_range=["2026-09-01", "2026-11-30"]))["rows"]
+            rows = self.engine.query(semantic(date_granularity=granularity, date_range=["2026-09-01", "2026-11-30"]), rights=None)["rows"]
             self.assertEqual(rows[0]["date"], first, granularity)
-        latest_first = self.engine.query(semantic(date_granularity="month", sort_by="date"))["rows"]
+        latest_first = self.engine.query(semantic(date_granularity="month", sort_by="date"), rights=None)["rows"]
         self.assertEqual(latest_first[0]["date"], "2026-11-01")
 
     def test_period_comparisons(self):
-        current = self.engine.query(semantic(date_range=["2026-09-01", "2026-11-30"], period_comparison_method="yoy"))
-        last_year = self.engine.query(semantic(date_range=["2025-09-01", "2025-11-30"]))["rows"][0]["revenue"]
+        current = self.engine.query(semantic(date_range=["2026-09-01", "2026-11-30"], period_comparison_method="yoy"), rights=None)
+        last_year = self.engine.query(semantic(date_range=["2025-09-01", "2025-11-30"]), rights=None)["rows"][0]["revenue"]
         row = current["rows"][0]
         self.assertAlmostEqual(row["revenue_prev"], last_year)
         self.assertAlmostEqual(row["revenue_variation"], (row["revenue"] - last_year) / last_year)
         self.assertEqual(current["meta"]["comparisons"], {"revenue": "revenue_prev"})
         # month over month and previous period, aligned on the buckets of the current period
-        october = self.engine.query(semantic(date_range=["2026-10-01", "2026-10-31"]))["rows"][0]["revenue"]
-        mom = self.engine.query(semantic(date_range=["2026-11-01", "2026-11-30"], period_comparison_method="mom"))["rows"][0]
+        october = self.engine.query(semantic(date_range=["2026-10-01", "2026-10-31"]), rights=None)["rows"][0]["revenue"]
+        mom = self.engine.query(semantic(date_range=["2026-11-01", "2026-11-30"], period_comparison_method="mom"), rights=None)["rows"][0]
         self.assertAlmostEqual(mom["revenue_prev"], october)
-        previous = self.engine.query(semantic(date_range=["2026-11-11", "2026-11-20"]))["rows"][0]["revenue"]
-        prev_period = self.engine.query(semantic(date_range=["2026-11-21", "2026-11-30"], period_comparison_method="prev_period", date_granularity="year"))["rows"][0]
+        previous = self.engine.query(semantic(date_range=["2026-11-11", "2026-11-20"]), rights=None)["rows"][0]["revenue"]
+        prev_period = self.engine.query(semantic(date_range=["2026-11-21", "2026-11-30"], period_comparison_method="prev_period", date_granularity="year"), rights=None)["rows"][0]
         self.assertAlmostEqual(prev_period["revenue_prev"], previous)
         self.assertEqual(prev_period["date"], "2026-01-01")
         # No data one year before the first months: no comparison value, no division by zero
-        early = self.engine.query(semantic(date_range=["2025-06-01", "2025-06-30"], period_comparison_method="yoy"))["rows"][0]
+        early = self.engine.query(semantic(date_range=["2025-06-01", "2025-06-30"], period_comparison_method="yoy"), rights=None)["rows"][0]
         self.assertIsNone(early["revenue_prev"])
         self.assertIsNone(early["revenue_variation"])
 
     def test_exclude_discounts_param(self):
-        everything = self.engine.query(semantic(metrics=["orders", "discount_rate"]))["rows"][0]
-        without = self.engine.query(semantic(metrics=["orders", "discount_rate"], params={"exclude_discounts": True}))["rows"][0]
+        everything = self.engine.query(semantic(metrics=["orders", "discount_rate"]), rights=None)["rows"][0]
+        without = self.engine.query(semantic(metrics=["orders", "discount_rate"], params={"exclude_discounts": True}), rights=None)["rows"][0]
         self.assertLess(without["orders"], everything["orders"])
         self.assertEqual(without["discount_rate"], 0)
 
@@ -344,7 +344,7 @@ class EngineTest(unittest.TestCase):
         result = self.engine.query(semantic(
             metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 100},
             sort_by="order_amount", sort_ascending=True, limit=1000,
-        ))
+        ), rights=None)
         self.assertEqual(result["meta"]["bins"], {"order_amount": 100})
         bars = [(row["order_amount"], row["orders"]) for row in result["rows"]]
         self.assertEqual(sum(count for _, count in bars), 3836)
@@ -353,37 +353,37 @@ class EngineTest(unittest.TestCase):
         sql = compile_sql({"mode": "table", "table": "orders", "metrics": ["count(*)"], "dimensions": ["revenue"], "bins": {"revenue": 100}, "filters": {}})
         self.assertEqual([tuple(row) for row in self.engine.connection.execute(sql).fetchall()], bars)
         with self.assertRaises(QueryError):
-            self.engine.query(semantic(metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 0}))
+            self.engine.query(semantic(metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 0}), rights=None)
 
     def test_values_of_a_dimension(self):
-        rows = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]})["rows"]
+        rows = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["channel"]}, rights=None)["rows"]
         self.assertEqual(rows, [{"channel": "Marketplace"}, {"channel": "Store"}, {"channel": "Web"}])
 
     def test_named_queries_stay_on_the_server(self):
         self.assertEqual(list(NAMED_QUERIES), ["category_mix"])
-        result = self.engine.query({"mode": "named", "name": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}})
+        result = self.engine.query({"mode": "named", "name": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}}, rights=None)
         self.assertEqual({row["category"] for row in result["rows"]}, {"Glasses", "Sunglasses", "Lenses", "Accessories"})
         self.assertEqual(set(result["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
         for hostile in ({"mode": "named", "name": "users"}, {"mode": "named", "name": ["category_mix"]}, {"mode": "named", "name": "category_mix", "filters": {"password": "x"}}):
             with self.subTest(payload=hostile), self.assertRaises(ValueError):
-                self.engine.query(hostile)
+                self.engine.query(hostile, rights=None)
         # The stored definition wins over anything sent next to the name
-        overridden = self.engine.query({"mode": "named", "name": "category_mix", "metrics": ["units"], "dimensions": ["country"]})
+        overridden = self.engine.query({"mode": "named", "name": "category_mix", "metrics": ["units"], "dimensions": ["country"]}, rights=None)
         self.assertEqual(set(overridden["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
 
     def test_row_level_security_in_queries(self):
         western_europe = {"country": ["France", "Germany", "Spain"]}
-        rows = self.engine.query(semantic(dimensions=["country"]), western_europe)["rows"]
+        rows = self.engine.query(semantic(dimensions=["country"]), rights=western_europe)["rows"]
         self.assertEqual({row["country"] for row in rows}, {"France", "Germany", "Spain"})
-        clicked = self.engine.query(semantic(dimensions=["country"], filters={"country": "Spain"}), western_europe)["rows"]
+        clicked = self.engine.query(semantic(dimensions=["country"], filters={"country": "Spain"}), rights=western_europe)["rows"]
         self.assertEqual([row["country"] for row in clicked], ["Spain"])
-        values = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["country"]}, western_europe)["rows"]
+        values = self.engine.query({"mode": "semantic", "metrics": [], "dimensions": ["country"]}, rights=western_europe)["rows"]
         self.assertEqual(len(values), 3)  # filter controls only list what the user may see
         for filters, allowed in (({"country": "Italy"}, western_europe), (None, {"country": []}), (None, {"country": None})):
             with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(QueryError, "Access denied"):
-                self.engine.query(semantic(filters=filters) if filters else semantic(), allowed)
+                self.engine.query(semantic(filters=filters) if filters else semantic(), rights=allowed)
         with self.assertRaisesRegex(QueryError, "Access denied"):
-            self.engine.query({"mode": "named", "name": "category_mix"}, {"country": []})
+            self.engine.query({"mode": "named", "name": "category_mix"}, rights={"country": []})
 
 
 class ConversationsTest(unittest.TestCase):
@@ -438,7 +438,7 @@ class ConversationsTest(unittest.TestCase):
                 # The history a model reads to go on: the questions, the calls and their results
                 roles = {message["role"] for message in conversation["history"]}
                 self.assertEqual(roles, {"user", "assistant", "tool"})
-                self.assertEqual(agent_module.Turn.validate_history(conversation["history"]), conversation["history"])
+                self.assertEqual(agent_module.Turn.check_history(conversation["history"]), conversation["history"])
 
     def test_the_artifacts_view_lists_every_dashboard_of_the_examples(self):
         """api/config gives a card per dashboard of the recorded conversations: the conversation it comes from, its
@@ -646,7 +646,7 @@ class ApiTest(unittest.TestCase):
 
         without = {key: value for key, value in os.environ.items() if not key.startswith("DBT_SL_")}
         with mock.patch.dict(os.environ, without, clear=True):
-            engines, choices = offered(*dbt_semantic_layer_engine())
+            engines, choices = offered(*load_dbt_semantic_layer())
             self.assertNotIn("dbt_sl", engines)
             self.assertEqual(choices[-1], {"id": "dbt_sl", "name": "dbt Semantic Layer", "description": "", "disabled": "Off on this server: it needs DBT_SL_TOKEN and DBT_SL_ENVIRONMENT_ID"})
             # Asked anyway: the default engine answers
@@ -659,7 +659,7 @@ class ApiTest(unittest.TestCase):
             self.skipTest('dbt-sl-sdk is not installed: pip install "./python[dbt]"')
         settings = {**without, "DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}
         with mock.patch.dict(os.environ, settings, clear=True):
-            engines, choices = offered(*dbt_semantic_layer_engine())
+            engines, choices = offered(*load_dbt_semantic_layer())
             self.assertEqual({item["id"]: item for item in choices}["dbt_sl"], {"id": "dbt_sl", "name": "dbt Semantic Layer", "description": ""})  # on, and nothing asked of dbt yet
             self.assertNotIn("dbtc_not-a-real-token", json.dumps(choices))
 
@@ -674,7 +674,7 @@ class ApiTest(unittest.TestCase):
             self.skipTest('dbt-sl-sdk or MetricFlow is not installed: pip install "./python[metricflow,dbt]"')
 
         with mock.patch.dict(os.environ, {"DBT_SL_TOKEN": "dbtc_not-a-real-token", "DBT_SL_ENVIRONMENT_ID": "12345"}):
-            dbt, why_not = dbt_semantic_layer_engine(transport=fake.FakeSemanticLayer(fake.metricflow_backend(server.orders)))
+            dbt, why_not = load_dbt_semantic_layer(transport=fake.FakeSemanticLayer(fake.metricflow_backend(server.orders)))
         self.assertIsNone(why_not)
         with mock.patch.dict(server.engines.running, {"dbt_sl": dbt}):
             self.assert_same_answers("dbt_sl")
@@ -683,7 +683,7 @@ class ApiTest(unittest.TestCase):
         data = PAGE.config()
         self.assertEqual(data["server"], "FastAPI")
         self.assertEqual([profile["id"] for profile in data["profiles"]], list(PROFILES))
-        self.assertNotIn("row_level_filters", json.dumps(data))  # what each viewer may see stays on the server
+        self.assertNotIn('"rights"', json.dumps(data))  # what each viewer may see stays on the server
         self.assertEqual(CLIENT.get("/api/config").json(), json.loads(json.dumps(data)))
 
     def test_the_page_and_its_files(self):
@@ -903,7 +903,7 @@ class ModelTest(unittest.TestCase):
                          ["user", "assistant", "user", "assistant", "tool", "tool", "assistant", "tool", "assistant"])
         self.assertEqual(answer["history"][2]["content"], "Revenue?")
         # The history goes back as it came: the page sends it with the next question
-        agent_module.Turn.validate_history(json.loads(json.dumps(answer["history"])))
+        agent_module.Turn.check_history(json.loads(json.dumps(answer["history"])))
 
     @unittest.skipUnless(built(), "needs the built files (npm run build)")
     def test_a_refusal_goes_back_to_the_model(self):

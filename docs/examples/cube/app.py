@@ -34,22 +34,23 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
 
 from bi_components import QueryError  # noqa: E402
-from bi_components.cube import cube_engine  # noqa: E402
+from bi_components.cube import CubeEngine  # noqa: E402
 
 # The secret of Cube: on this server only, never in a page
 API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
 
-engine = cube_engine(
+engine = CubeEngine(
     os.environ.get("CUBE_URL", "http://localhost:4000"),
     api_secret=API_SECRET,
     # The claims of the token of each query, from the rights of its viewer: what a query_rewrite of Cube could read
-    security_context=lambda user: {"rights": user or {}},
+    security_context=lambda rights: {"rights": rights or {}},
     # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
     params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
                                   "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
@@ -101,7 +102,8 @@ async def queries(request: Request) -> dict:
         raise HTTPException(403, "Unknown profile")
     rights = PROFILES[profile]
     try:
-        return engine.answer(body, rights=rights)
+        # A sync engine, called from an async endpoint: in a thread, never in the event loop
+        return await run_in_threadpool(engine.answer, body, rights=rights)
     except QueryError as error:  # not a batch
         raise HTTPException(400, str(error)) from None
 

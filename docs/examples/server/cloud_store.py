@@ -116,14 +116,14 @@ class DatastoreArtifactStore(ArtifactStore):
     def _version_path(self, artifact_id: str, version: int) -> tuple:
         return (*self._artifact(artifact_id), "Version", str(version))
 
-    def _read(self, artifact_id: str, version: int) -> Artifact | None:
+    def read_version(self, artifact_id: str, version: int) -> Artifact | None:
         values = self.db.get(self._version_path(artifact_id, version))
         return Artifact.from_dict({**values, "metadata": json.loads(values.get("metadata") or "{}")}) if values else None
 
-    def _numbers(self, artifact_id: str) -> list[int]:
+    def version_numbers(self, artifact_id: str) -> list[int]:
         return sorted(int(name) for name, _ in self.db.children(self._artifact(artifact_id), "Version"))
 
-    def _write(self, artifact: Artifact, *, replace: bool = False) -> bool:
+    def write_version(self, artifact: Artifact, *, replace: bool = False) -> bool:
         path = self._version_path(artifact.id, artifact.version)
         with self._lock:
             if not replace and self.db.get(path) is not None:
@@ -131,11 +131,11 @@ class DatastoreArtifactStore(ArtifactStore):
             self.db.put(path, {**artifact.to_dict(), "metadata": json.dumps(artifact.metadata)}, unindexed=("html", "metadata", "title"))
             return True
 
-    def _entries(self) -> list[tuple[int, ArtifactSummary]]:
+    def summaries(self) -> list[tuple[int, ArtifactSummary]]:
         return [(int(values.get("seq") or 0), ArtifactSummary.from_dict({**values, "id": name, "metadata": json.loads(values.get("metadata") or "{}")}))
                 for name, values in self.db.children(self.parent, "Artifact")]
 
-    def _index(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
+    def set_summary(self, artifact_id: str, summary: ArtifactSummary | None, *, keep_order: bool = False) -> None:
         if summary is None:
             self.db.delete(self._artifact(artifact_id))
             return
@@ -144,8 +144,8 @@ class DatastoreArtifactStore(ArtifactStore):
         self.db.put(self._artifact(artifact_id), {**summary.to_dict(), "metadata": json.dumps(summary.metadata), "seq": seq},
                     unindexed=("metadata", "title"))
 
-    def _remove(self, artifact_id: str) -> bool:
-        if self.db.get(self._artifact(artifact_id)) is None and not self._numbers(artifact_id):
+    def remove(self, artifact_id: str) -> bool:
+        if self.db.get(self._artifact(artifact_id)) is None and not self.version_numbers(artifact_id):
             return False
         self.db.delete_under(self._artifact(artifact_id), "Version")
         return True
@@ -164,22 +164,22 @@ class DatastoreConversationStore(ConversationStore):
     def _path(self, conversation_id: str) -> tuple:
         return (*self.parent, "Conversation", conversation_id)
 
-    def _read(self, conversation_id: str) -> Conversation | None:
+    def read(self, conversation_id: str) -> Conversation | None:
         values = self.db.get(self._path(conversation_id))
         return Conversation.from_dict(json.loads(values["body"])) if values else None
 
-    def _write(self, conversation: Conversation) -> None:
+    def write(self, conversation: Conversation) -> None:
         summary = ConversationSummary.of(conversation).to_dict()
         self.db.put(self._path(conversation.id), {**summary, "artifacts": json.dumps(summary["artifacts"]), "seq": _seq(),
                                                   "body": json.dumps(conversation.to_dict(), ensure_ascii=False)},
                     unindexed=("body", "artifacts", "title"))
 
-    def _entries(self) -> list[tuple[int, ConversationSummary]]:
+    def summaries(self) -> list[tuple[int, ConversationSummary]]:
         return [(int(values.get("seq") or 0), ConversationSummary.from_dict({key: value for key, value in values.items() if key != "body"}
                                                                              | {"id": name, "artifacts": json.loads(values.get("artifacts") or "[]")}))
                 for name, values in self.db.children(self.parent, "Conversation")]
 
-    def _remove(self, conversation_id: str) -> bool:
+    def remove(self, conversation_id: str) -> bool:
         path = self._path(conversation_id)
         if self.db.get(path) is None:
             return False

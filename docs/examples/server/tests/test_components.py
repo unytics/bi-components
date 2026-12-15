@@ -17,12 +17,13 @@ from fastmcp import Client
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server  # noqa: E402
 from identity import DemoIdentity  # noqa: E402
-from bi_components import Engine, MemoryResultStore  # noqa: E402
+from bi_components import Engine, MemoryResultStore, QueryError  # noqa: E402
 from stores import artifact_store  # noqa: E402
 
 
 class FakeEngine(Engine):
-    """An engine of your own: an `Engine` with `query(spec, user)` and `capabilities()`, nothing more."""
+    """An engine of your own: an `Engine` with `query(spec, *, rights, options=None)` and `capabilities()`, nothing
+    more. What a viewer may read is a `QueryError`; any other exception is "Query failed" to them."""
 
     def __init__(self):
         self.asked = []
@@ -30,10 +31,10 @@ class FakeEngine(Engine):
     def capabilities(self):
         return {"modes": ["semantic"], "measures": [{"name": "visits"}], "dimensions": [{"name": "page"}]}
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         self.asked.append((spec, rights))
         if spec.get("metrics") != ["visits"]:
-            raise ValueError("Unknown measure: only visits")
+            raise QueryError("Unknown measure: only visits")
         return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
 
 
@@ -44,9 +45,9 @@ class AuditedResults(MemoryResultStore):
         super().__init__()
         self.saved = []
 
-    def save(self, name, spec, result):
+    def save(self, name, spec, result, *, rights):
         self.saved.append(name)
-        super().save(name, spec, result)
+        super().save(name, spec, result, rights=rights)
 
 
 class SignedIn(DemoIdentity):

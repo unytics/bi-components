@@ -4,9 +4,10 @@
 
 ```bash
 pip install bi-components
+pip install "bi-components[duckdb]"   # the engine of a file of measures on DuckDB
 ```
 
-It has no dependency. Python 3.10 or later. Full guide: <https://unytics.io/bi-components/reference/python/>.
+It has no dependency. Python 3.10 or later (3.11 for the extras `mcp` and `chat`). Typed (`py.typed`). Full guide: <https://unytics.io/bi-components/reference/python/>.
 
 ## Hello world
 
@@ -14,11 +15,11 @@ A file of measures on DuckDB is an engine: it checks a dashboard, and answers it
 
 ```python
 import duckdb
-from bi_components import Artifact, duckdb_engine
+from bi_components import Artifact, DuckDBEngine
 
 db = duckdb.connect()
 db.execute("create table sales as select * from (values (date '2026-01-05', 'France', 120.0), (date '2026-01-06', 'Spain', 80.0)) t(date, country, revenue)")
-engine = duckdb_engine({"version": 1, "table": "sales", "time_column": "date",
+engine = DuckDBEngine({"version": 1, "table": "sales", "time_column": "date",
                         "dimensions": [{"name": "country"}],
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
@@ -27,7 +28,7 @@ print(engine.answer({"queries": {"q1": {"mode": "semantic", "metrics": ["revenue
                     rights={"country": ["France"]}))  # France only: the rights of the viewer
 ```
 
-A page with `<source-api url="/api/queries">` sends the queries of its components in one request. With FastAPI, the endpoint is four lines (`rights_of` is yours: the rights of the signed-in user, `None` for every row):
+A page with `<source-api url="/api/queries">` sends the queries of its components in one request. With FastAPI, the endpoint is four lines (`rights_of` is yours: the rights of the signed-in user, `{dimension: [allowed values]}`; `None` or `{}` reads every row, written explicitly: `rights` is required everywhere data is read, and a right on a name the engine does not know is refused):
 
 ```python
 @app.post("/api/queries")
@@ -56,9 +57,9 @@ class Sales(Engine):
     def capabilities(self):
         return build_capabilities(modes=["table"], tables=TABLES)
 
-    def query(self, spec, rights=None, *, options=None):
+    def query(self, spec, *, rights, options=None):
         spec = sanitize_spec(spec, max_limit=5000)
-        spec["filters"] = restrict_filters(spec["filters"], rights)
+        spec["filters"] = restrict_filters(spec["filters"], rights, dimensions=TABLES["sales"])
         cursor = db.cursor().execute(compile_sql(spec, tables=TABLES, date_columns={"sales": "date"}))
         names = [column[0] for column in cursor.description]
         return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
@@ -79,10 +80,10 @@ pip install "bi-components[streamlit]"
 
 ```python
 import duckdb
-from bi_components import duckdb_engine
+from bi_components import DuckDBEngine
 from bi_components.streamlit import dashboard
 
-engine = duckdb_engine("measures.yaml", duckdb.connect("sales.duckdb"))
+engine = DuckDBEngine("measures.yaml", duckdb.connect("sales.duckdb"))
 html = '<bar-chart measure="revenue" by="country"></bar-chart>'  # a dashboard, written by a user or a model
 dashboard(html, engine=engine, rights={"country": ["France"]}, height=600, key="sales")
 ```
@@ -96,7 +97,7 @@ One line per object:
 | Object | What it is for | The typical call |
 |---|---|---|
 | `Engine` | Answers the queries of the components, with the rights of the viewer. | `engine.answer(body, rights=...)` |
-| `duckdb_engine`, `cube_engine`, `metricflow_engine`, `dbt_semantic_layer_engine` | The engines of the package: a file of measures on DuckDB, Cube, MetricFlow, the dbt Semantic Layer. | `duckdb_engine("measures.yaml", db)` |
+| `DuckDBEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine` | The engines of the package: a file of measures on DuckDB, Cube, MetricFlow, the dbt Semantic Layer. | `DuckDBEngine("measures.yaml", db)` |
 | `Measures` | A file of measures, read and checked. | `Measures.load("measures.yaml")` |
 | `Artifact` | A dashboard (HTML): check it, render it into an email, cards, Excel or PNG. | `Artifact(html=h).validate(engine)`, `.render(engine, rights=...)` |
 | `Plan`, `RenderResult` | The steps of a render, when you run the queries yourself. | `plan = artifact.plan(); plan.render(plan.answers(engine, rights=...))` |
@@ -111,25 +112,26 @@ At the root of `bi_components`:
 
 | Name | What it is |
 |---|---|
-| `Engine` | The base of every engine: `query(spec, rights)` and `capabilities()` to write, then `answer(batch, rights=..., limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is the rights of the viewer, `{dimension: allowed values}`, or `None` for every row. |
-| `duckdb_engine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
-| `cube_engine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
-| `metricflow_engine(manifest, connection)` | The same engine, on the metrics of a dbt project (its folder or its semantic manifest): [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
-| `dbt_semantic_layer_engine(environment_id, token, metrics=[...])` | The same engine, on the metrics of the [dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer) of a dbt account. The token stays on your server; the engine adds the rights of the viewer to each query and lets a page ask only the metrics of `metrics=`. Needs `pip install "bi-components[dbt]"` (Python 3.13 at most). |
+| `Engine` | The base of every engine: `query(spec, *, rights, options=None)` and `capabilities()` to write, then `answer(batch, *, rights, limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is the rights of the viewer, `{dimension: allowed values}`, or `None` for every row. |
+| `DuckDBEngine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
+| `CubeEngine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
+| `MetricFlowEngine(manifest, connection)` | The same engine, on the metrics of a dbt project (its folder or its semantic manifest): [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
+| `DbtSemanticLayerEngine(environment_id, token, measures=[...])` | The same engine, on the metrics of the [dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer) of a dbt account. The token stays on your server; the engine adds the rights of the viewer to each query and lets a page ask only the metrics of `measures=`. Needs `pip install "bi-components[dbt]"` (Python 3.13 at most). |
 | `Measures.load("measures.yaml")` | Reads and checks a file of measures: `.dictionary` is for the validator, `.prompt_text()` for a model. |
 | `Limits` | What an answer and a batch may hold: rows, bytes, queries. |
 | `QueryError` | A refused query: a `ValueError` whose message is shown where the chart would be. |
+| `Rights` | The type of `rights`: `{dimension: allowed values}`, or `None`. |
 | `Artifact(html=..., title=...)` | A dashboard: `validate(engine)`, `outputs`, `render(engine, rights=...)` (an email, cards, Excel, PNG). |
 | `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore` | Where the versions of the artifacts are kept: `save(artifact)`, `get`, `versions`, `list` give `Artifact`s. |
 | `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore` | Where the conversations are kept. |
 | `ResultStore`, `MemoryResultStore` | Where the results of `query_data` (the MCP tools) are kept. |
 | `static_dir()` | The folder (a `Path`) of the JavaScript library the package carries, at its version: `app.mount("/bi", StaticFiles(directory=static_dir()))`, then `<script src="/bi/bi-components.js">`. |
 
-The rest is public in its module: `bi_components.spec` (`sanitize_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `validate_expression`, `validate_table_spec`), `bi_components.contract` (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent` (`Agent`), `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. What is not in the `__all__` of its module, or starts with `_`, is private and may change.
+The rest is public in its module: `bi_components.spec` (`sanitize_spec`, `restrict_filters`), `bi_components.sql` (`compile_sql`, `check_expression`, `check_table_spec`), `bi_components.contract` (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`), `bi_components.views` (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`), `bi_components.outputs`, `bi_components.channels`, `bi_components.mcp`, `bi_components.agent` (`Agent`), `bi_components.testing` (`recorded_model`), `bi_components.streamlit`. What is not in the `__all__` of its module, or starts with `_`, is private and may change.
 
 Rendering never touches the network. `bi_components.channels` is an optional brick that sends: stateless, no scheduling.
 
-A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `Engine.answer` shows it where the chart would be. Any other exception is logged and answered with "Query failed".
+A refused query raises `bi_components.QueryError`, a `ValueError`. Its message is written for the author of the dashboard: `Engine.answer` shows it where the chart would be. Any other exception is logged and answered with "Query failed". The outputs of a render (emails, cards) say "Query failed" for any failed query: the host reads the exceptions in `RenderResult.query_errors` and in the log.
 
 `compile_sql` writes DuckDB SQL. For another database: `compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")`, with [sqlglot](https://github.com/tobymao/sqlglot) installed (`pip install "bi-components[sqlglot]"`). The expressions are still read as DuckDB.
 
@@ -152,7 +154,7 @@ npm ci && npm run build
 ```
 
 ```bash
-pip install "./python[streamlit]"
+pip install "./python[duckdb,streamlit]"
 ```
 
 ```bash

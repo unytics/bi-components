@@ -36,8 +36,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine, Measures  # noqa: E402
-from bi_components.cube import _http_transport as http_transport, cube_engine  # noqa: E402
+from bi_components import QueryError, DuckDBEngine  # noqa: E402
+from bi_components.cube import _http_transport as http_transport, CubeEngine  # noqa: E402
 
 try:
     import duckdb
@@ -115,7 +115,7 @@ def tearDownModule():  # noqa: N802 - the name unittest calls
 
 
 def engine(**options):
-    return cube_engine(CUBE_URL or "http://cube.invalid:4000", api_secret=SECRET, transport=ANSWERS, **options)
+    return CubeEngine(CUBE_URL or "http://cube.invalid:4000", api_secret=SECRET, transport=ANSWERS, **options)
 
 
 def cube_meta() -> dict:
@@ -169,13 +169,13 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.cube = engine(params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = duckdb_engine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = DuckDBEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
-        cls.examples = duckdb_engine({**data, "table": "orders"}, cls.connection)
+        cls.examples = DuckDBEngine({**data, "table": "orders"}, cls.connection)
 
     def same(self, engine, spec, row_level_filters=None):
-        expected = engine.query(spec, row_level_filters)
-        answer = self.cube.query(spec, row_level_filters)
+        expected = engine.query(spec, rights=row_level_filters)
+        answer = self.cube.query(spec, rights=row_level_filters)
         same, where = close(expected["rows"], answer["rows"])
         self.assertTrue(same, f"{json.dumps(spec)}: {where}\nmeasures: {expected['rows'][:3]}\ncube:     {answer['rows'][:3]}")
         for name in ("formats", "time_col", "comparisons", "bins"):
@@ -232,14 +232,14 @@ class ParityTest(unittest.TestCase):
         answer = self.same(self.playground, spec, {"country": ["France", "Germany"]})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France", "Germany"])
         with self.assertRaisesRegex(QueryError, "Access denied"):
-            self.cube.query(spec, {"country": []})
+            self.cube.query(spec, rights={"country": []})
 
     def test_params_and_options(self):
         self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "params": {"exclude_discounts": True}})
         self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "options": {"exclude_discounts": True}})
         self.same(self.examples, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "params": {"returning_only": True}})
         with self.assertRaisesRegex(QueryError, "Unknown params"):
-            self.cube.query({"mode": "semantic", "metrics": ["revenue"], "params": {"drop_table": True}})
+            self.cube.query({"mode": "semantic", "metrics": ["revenue"], "params": {"drop_table": True}}, rights=None)
 
     def test_comparisons(self):
         for comparison, granularity, date_range in (
@@ -272,7 +272,7 @@ class ParityTest(unittest.TestCase):
         # Counted on those days together, as the measures engine counts them: not added up
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        engine = duckdb_engine({**data, "measures": measures, "table": "orders"}, self.connection)
+        engine = DuckDBEngine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         answer = self.same(engine, spec)
@@ -291,7 +291,7 @@ class ParityTest(unittest.TestCase):
         self.same(self.playground, {"mode": "named", "name": "category_mix", "filters": {"country": ["Italy"]}})
         self.assertEqual(self.cube.capabilities()["modes"], ["semantic", "named"])
         with self.assertRaisesRegex(QueryError, "Unknown named query"):
-            self.cube.query({"mode": "named", "name": "everything"})
+            self.cube.query({"mode": "named", "name": "everything"}, rights=None)
 
 
 # ---------------------------------------------------------------------------------------------- the engine alone
@@ -315,7 +315,7 @@ class CubeEngineTest(unittest.TestCase):
             queries.append(query)
             return {"data": []}
 
-        cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET, params=PARAMS, **options).query(spec, row_level_filters)
+        CubeEngine("http://cube.invalid", transport=transport, api_secret=SECRET, params=PARAMS, **options).query(spec, rights=row_level_filters)
         return queries, tokens
 
     def test_the_cube_query(self):
@@ -367,21 +367,21 @@ class CubeEngineTest(unittest.TestCase):
             seen.append(json.loads(base64.urlsafe_b64decode(headers["Authorization"].split(".")[1] + "==")))
             return meta if path == "meta" else {"data": [{"orders.revenue": "1.5"}]}
 
-        cube = cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET, security_context={"tenant": "a"})
-        self.assertEqual(cube.query({"mode": "semantic", "metrics": ["revenue"]})["rows"], [{"revenue": 1.5}])
+        cube = CubeEngine("http://cube.invalid", transport=transport, api_secret=SECRET, security_context={"tenant": "a"})
+        self.assertEqual(cube.query({"mode": "semantic", "metrics": ["revenue"]}, rights=None)["rows"], [{"revenue": 1.5}])
         self.assertEqual(seen[-1]["tenant"], "a")
         # A function: the claims of each query, from the rights of its viewer (the `user` of query, answer, Artifact.render)
-        cube = cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET,
+        cube = CubeEngine("http://cube.invalid", transport=transport, api_secret=SECRET,
                            security_context=lambda user: {"countries": user["country"]} if user else {})
         answer = cube.answer({"q": {"mode": "semantic", "metrics": ["revenue"]}}, rights={"country": ["France"]})["answers"]["q"]
         self.assertEqual(answer["rows"], [{"revenue": 1.5}])
         self.assertEqual(seen[-1]["countries"], ["France"])
         self.assertNotIn("countries", seen[0])  # /meta: no viewer
         with self.assertRaisesRegex(TypeError, "api_secret"):
-            cube_engine("http://cube.invalid", transport=transport, token="t", security_context={"x": 1})
+            CubeEngine("http://cube.invalid", transport=transport, token="t", security_context={"x": 1})
 
     def test_a_token_for_a_page(self):
-        answer = cube_engine("http://cube.invalid", api_secret=SECRET, transport=lambda *args: {}).page_token({"countries": ["France"]}, expires_in=60)
+        answer = CubeEngine("http://cube.invalid", api_secret=SECRET, transport=lambda *args: {}).page_token({"countries": ["France"]}, expires_in=60)
         self.assertEqual(answer["expires_in"], 60)
         head, body, signature = answer["token"].split(".")
         expected = hmac.new(SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
@@ -389,7 +389,7 @@ class CubeEngineTest(unittest.TestCase):
         claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
         self.assertEqual((claims["countries"], claims["exp"] - claims["iat"]), (["France"], 60))
         with self.assertRaisesRegex(TypeError, "api_secret"):
-            cube_engine("http://cube.invalid", token="t", transport=lambda *args: {}).page_token()
+            CubeEngine("http://cube.invalid", token="t", transport=lambda *args: {}).page_token()
 
     def test_continue_wait_is_asked_again(self):
         meta = cube_meta()
@@ -398,23 +398,23 @@ class CubeEngineTest(unittest.TestCase):
         def transport(path, query, headers):
             return meta if path == "meta" else answers.pop(0)
 
-        cube = cube_engine("http://cube.invalid", transport=transport)
-        self.assertEqual(cube.query({"mode": "semantic", "metrics": ["orders"]})["rows"], [{"orders": 3836}])
+        cube = CubeEngine("http://cube.invalid", transport=transport)
+        self.assertEqual(cube.query({"mode": "semantic", "metrics": ["orders"]}, rights=None)["rows"], [{"orders": 3836}])
 
     def test_an_error_of_cube_is_a_query_error(self):
         meta = cube_meta()
-        cube = cube_engine("http://cube.invalid", transport=lambda path, query, headers: meta if path == "meta" else {"error": "Something went wrong"})
+        cube = CubeEngine("http://cube.invalid", transport=lambda path, query, headers: meta if path == "meta" else {"error": "Something went wrong"})
         with self.assertRaisesRegex(QueryError, "Cube cannot answer this query: Something went wrong"):
-            cube.query({"mode": "semantic", "metrics": ["orders"]})
-        self.assertEqual(cube.answer({"queries": {"a": {"mode": "semantic", "metrics": ["orders"]}}})["answers"]["a"],
+            cube.query({"mode": "semantic", "metrics": ["orders"]}, rights=None)
+        self.assertEqual(cube.answer({"queries": {"a": {"mode": "semantic", "metrics": ["orders"]}}}, rights=None)["answers"]["a"],
                          {"error": "Cube cannot answer this query: Something went wrong"})
 
     def test_too_many_rows_are_refused(self):
         meta = cube_meta()
         rows = [{"orders.order_date.day": f"2026-01-{day:02d}T00:00:00.000", "orders.revenue": "1"} for day in range(1, 4)]
-        cube = cube_engine("http://cube.invalid", row_limit=3, transport=lambda path, query, headers: meta if path == "meta" else {"data": rows})
+        cube = CubeEngine("http://cube.invalid", row_limit=3, transport=lambda path, query, headers: meta if path == "meta" else {"data": rows})
         with self.assertRaisesRegex(QueryError, "More than 3 rows"):
-            cube.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "day"})
+            cube.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "day"}, rights=None)
 
     def test_capabilities_come_from_meta(self):
         capabilities = self.engine.capabilities()
@@ -435,13 +435,13 @@ class CubeEngineTest(unittest.TestCase):
         other = json.loads(json.dumps(meta["cubes"][0]).replace('"orders.', '"returns.'))
         other["name"] = "returns"
         meta["cubes"].append(other)
-        cube = cube_engine("http://cube.invalid", time_dimension="orders.order_date", transport=lambda path, query, headers: meta)
+        cube = CubeEngine("http://cube.invalid", time_dimension="orders.order_date", transport=lambda path, query, headers: meta)
         self.assertIn("orders__revenue", cube.dictionary["metrics"])
         self.assertIn("returns__country", cube.dictionary["dimensions"])
-        cube = cube_engine("http://cube.invalid", cubes=["orders"], transport=lambda path, query, headers: meta)
+        cube = CubeEngine("http://cube.invalid", cubes=["orders"], transport=lambda path, query, headers: meta)
         self.assertIn("revenue", cube.dictionary["metrics"])
         with self.assertRaisesRegex(ValueError, "time_dimension"):
-            cube_engine("http://cube.invalid", time_dimension="orders.country", transport=lambda path, query, headers: meta).dictionary
+            CubeEngine("http://cube.invalid", time_dimension="orders.country", transport=lambda path, query, headers: meta).dictionary
 
     def test_refusals(self):
         refused = {
@@ -473,7 +473,7 @@ class SharedCasesTest(unittest.TestCase):
 
     def test_answers(self):
         for case in self.cases["answers"]:
-            answer = self.engine.query(case["spec"], case.get("row_level_filters"))
+            answer = self.engine.query(case["spec"], rights=case.get("row_level_filters"))
             if RECORD:
                 case["answer"] = answer
                 continue
@@ -486,11 +486,11 @@ class SharedCasesTest(unittest.TestCase):
 
     def test_refusals(self):
         meta = cube_meta()
-        cube = cube_engine("http://cube.invalid", params=self.cases["params"], named_queries=self.cases["named_queries"],
+        cube = CubeEngine("http://cube.invalid", params=self.cases["params"], named_queries=self.cases["named_queries"],
                            transport=lambda path, query, headers: meta if path == "meta" else {"data": []})
         for case in self.cases["refusals"]:
             with self.subTest(case["error"]), self.assertRaisesRegex(QueryError, case["error"]):
-                cube.query(case["spec"], case.get("row_level_filters"))
+                cube.query(case["spec"], rights=case.get("row_level_filters"))
 
     def test_cube_queries(self):
         meta = cube_meta()
@@ -503,7 +503,7 @@ class SharedCasesTest(unittest.TestCase):
                 sent.append(query)
                 return {"data": []}
 
-            cube_engine("http://cube.invalid", transport=transport, params=self.cases["params"]).query(case["spec"], case.get("row_level_filters"))
+            CubeEngine("http://cube.invalid", transport=transport, params=self.cases["params"]).query(case["spec"], rights=case.get("row_level_filters"))
             self.assertEqual(sent, case["queries"], case["name"])
 
 
@@ -514,7 +514,7 @@ def serve(engine):
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802 - the name http.server calls
-            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))))
+            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))), rights=None)
             data = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("content-type", "application/json")

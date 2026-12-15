@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import copy
 import math
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from ._js import QueryError, as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
+from ._rights import checked_rights, refuse_unknown_rights
 
 __all__ = ["QueryError", "sanitize_spec", "restrict_filters"]
 
@@ -122,12 +123,19 @@ def _sanitize_filters(filters: Any) -> dict[str, Any] | None:
 # A user allowed nothing on a dimension (empty list) is refused: the function never returns an empty filter.
 #   restrict_filters({"store_code": "M001"}, {"store_code": ["M001", "M002"]})  ->  {"store_code": "M001"}
 #   restrict_filters({"amount": {"between": [10, 50]}}, {"amount": [5, 20, 40, 90]})  ->  {"amount": [20, 40]}
-def restrict_filters(filters: dict[str, Any] | None, row_level_filters: dict[str, Any] | None) -> dict[str, Any]:
-    """The filters asked, restricted to what the user may see (`{dimension: allowed values}`).
+def restrict_filters(filters: dict[str, Any] | None, rights: Any,
+                     *, dimensions: Iterable[str] | None = None) -> dict[str, Any]:
+    """The filters asked, restricted to what the user may see (`rights`: `{dimension: allowed values}`; None or
+    `{}`: every row).
 
-    Raises `QueryError` ("Access denied: ...") when nothing asked is allowed, or when nothing is allowed."""
+    Raises `QueryError` ("Access denied: ...") when nothing asked is allowed, or when nothing is allowed. With
+    `dimensions` (the names your engine knows), a right on any other name is refused too: fail closed, a typo in the
+    rights never reads every row."""
+    rights = checked_rights(rights)
+    if dimensions is not None:
+        refuse_unknown_rights(rights, dimensions)
     restricted = dict(filters or {})
-    for dimension, allowed_values in (row_level_filters or {}).items():
+    for dimension, allowed_values in (rights or {}).items():
         allowed = as_list(allowed_values)
         if not allowed:
             # An empty scope means "nothing", never "no restriction": an empty filter would be ignored downstream.
@@ -182,7 +190,7 @@ def sanitize_spec(
     max_limit: int = 10000,
     comparisons: list[str] | None = None,
     time_column: str = "date",
-    values_metric: str | None = None,
+    values_measure: str | None = None,
     sanitize_params: Callable[[dict], dict | None] | None = None,
     state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -192,14 +200,14 @@ def sanitize_spec(
     The result has a `mode`, and the fields of that mode:
 
     - `"semantic"`: names of measures and dimensions. Their shape is checked; which ones exist is for you to say.
-    - `"table"`: SQL expressions on a table. The obvious checks are made (see `validate_table_spec` without tables); give
+    - `"table"`: SQL expressions on a table. The obvious checks are made (see `check_table_spec` without tables); give
       `compile_sql` the tables and columns it may read.
     - `"named"`: a query you define, by its name. You decide which names exist.
 
     - `max_limit`: the biggest `limit` accepted.
     - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period`, `yoy_364` by default).
     - `time_column`: the name of the time column of a time series, which it may be sorted on.
-    - `values_metric`: the metric to add to a query asking for the values of a dimension (`<value-filter>`),
+    - `values_measure`: the metric to add to a query asking for the values of a dimension (`<value-filter>`),
       for an engine that cannot run a query without one.
     - `sanitize_params`: a function that gets the `param-*` attributes and returns those to keep (or raises).
       Without it they are dropped.
@@ -235,7 +243,7 @@ def sanitize_spec(
         }
 
     if raw.get("mode") == "table":
-        from .sql import _validate_bins, validate_table_spec  # sql.py imports this module's errors
+        from .sql import _validate_bins, check_table_spec  # sql.py imports this module's errors
 
         # SQL expressions on a table. Refuse them if your engine does not take them.
         spec = {
@@ -275,7 +283,7 @@ def sanitize_spec(
         spec.update(_sanitize_params(raw.get("params"), sanitize_params))
         # Obvious checks only: a plain table name, one expression each, no statement or unsafe function.
         # Which table and columns exist, and who may read them, is for you to say: `compile_sql(spec, tables=...)`.
-        return validate_table_spec(spec)
+        return check_table_spec(spec)
 
     if raw.get("mode") != "semantic":
         fail(f"Unsupported query mode: {text(raw.get('mode'), 'mode' not in raw)[:50]}")
@@ -286,10 +294,10 @@ def sanitize_spec(
     metrics = _names(raw.get("metrics"), None, "metrics") or []
     if not metrics:
         # No metric but a dimension: "which values does this dimension have?" (asked by <value-filter>).
-        # `values_metric` names the metric to use for engines that cannot run a query without one.
+        # `values_measure` names the metric to use for engines that cannot run a query without one.
         if not dimensions:
             fail("metrics is required")
-        metrics = [values_metric] if values_metric else []
+        metrics = [values_measure] if values_measure else []
     attributes = _names(raw.get("attributes"), None, "attributes")
     date_granularity = _one_of(raw.get("date_granularity"), GRANULARITIES, "date_granularity")
     # A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.

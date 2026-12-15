@@ -40,18 +40,18 @@ The tags never say how a figure is computed, so your rules stay where they are: 
 
 ``` python title="server.py"
 import duckdb
-from bi_components import duckdb_engine
-from fastapi import FastAPI, Request
+from bi_components import DuckDBEngine
+from fastapi import FastAPI
 
 db = duckdb.connect()
 db.execute("create table orders as select * from read_csv('orders.csv')")
-engine = duckdb_engine("measures.yaml", db)   # each measure, its SQL, label and format
+engine = DuckDBEngine("measures.yaml", db)   # each measure, its SQL, label and format
 app = FastAPI()
 
 @app.post("/api/queries")
-async def queries(request: Request) -> dict:
+def queries(body: dict) -> dict:                # a sync endpoint: FastAPI runs it in a thread
     rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
-    return engine.answer(await request.json(), rights=rights)
+    return engine.answer(body, rights=rights)
 ```
 
 Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a subclass of `Engine`, a method from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).

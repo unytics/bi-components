@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, duckdb_engine  # noqa: E402
+from bi_components import QueryError, DuckDBEngine  # noqa: E402
 
 try:
     import duckdb
@@ -42,7 +42,7 @@ def engine():
     connection = duckdb.connect(":memory:")
     connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
     measures = json.loads((DATA / "measures.json").read_text())
-    return duckdb_engine({**measures, "table": "orders"}, connection)
+    return DuckDBEngine({**measures, "table": "orders"}, connection)
 
 
 def server(engine, seen):
@@ -52,7 +52,7 @@ def server(engine, seen):
         def do_POST(self):  # noqa: N802 - the name http.server calls
             seen.append(dict(self.headers))
             try:
-                body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))))
+                body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))), rights=None)
                 status = 200
             except QueryError as error:
                 body, status = {"detail": str(error)}, 400
@@ -103,9 +103,9 @@ class ConformanceTest(unittest.TestCase):
 
     def test_a_mistake_of_the_engine_fails_its_case(self):
         class IgnoresLimit(type(engine())):
-            def query(self, spec, rights=None, *, options=None):
+            def query(self, spec, *, rights, options=None):
                 spec = {key: value for key, value in spec.items() if key != "limit"} if isinstance(spec, dict) else spec
-                return super().query(spec, rights, options=options)
+                return super().query(spec, rights=rights, options=options)
 
         right = engine()
         status, report, _ = self.run_suite(IgnoresLimit(right.measures, right.connection))

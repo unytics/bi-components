@@ -23,6 +23,7 @@ from bi_components.outputs._api import _renderer_command as renderer_command
 
 def main(repository: Path, kind: str) -> None:
     assert "site-packages" in bi_components.__file__ or "dist-packages" in bi_components.__file__, bi_components.__file__
+    assert (Path(bi_components.__file__).parent / "py.typed").is_file(), "py.typed is not in the wheel"
     command = renderer_command()
     print("renderer:", command)
     if kind == "bin":

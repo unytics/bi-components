@@ -101,7 +101,7 @@ class GeminiTest(unittest.TestCase):
         self.assertTrue(request["config"].automatic_function_calling.disable)
         # the loop keeps the call as the package does, the page sends it back, the signature goes back to Gemini
         reply = package_reply_of(first)
-        history = Turn.validate_history([*question, {"role": "assistant", "content": reply["text"], "tool_calls": reply["tool_calls"]},
+        history = Turn.check_history([*question, {"role": "assistant", "content": reply["text"], "tool_calls": reply["tool_calls"]},
                                    {"role": "tool", "tool_call_id": reply["tool_calls"][0]["id"], "name": "query_data", "content": "3 rows", "is_error": False}])
         second = self.ask(fake, history)
         self.assertEqual((second["text"], second["tool_calls"]), ("Revenue is up.", []))
