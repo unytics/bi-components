@@ -15,11 +15,11 @@ import math
 import re
 from typing import Any
 
-from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
+from ._js import SPACE, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
 from .spec import _is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "check_expression", "check_table_spec",
+    "compile_sql", "check_expression", "check_table_spec",
 ]
 
 

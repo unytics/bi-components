@@ -30,6 +30,7 @@ Synchronous: call them from a thread (`run_in_threadpool`) in an async server.
 
 from __future__ import annotations
 
+import copy
 import datetime
 import json
 import os
@@ -42,7 +43,8 @@ from abc import ABC, abstractmethod
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Iterable
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from ._rights import Rights, canonical_rights
 
@@ -148,7 +150,9 @@ class Artifact:
         artifact.render(engine, rights=rights)             # those outputs, rendered (a RenderResult)
 
     A version of an artifact never changes once saved: `ArtifactStore.save` of an artifact with an `id` makes the next
-    version.
+    version. `metadata` is read-only too: a copy of the dict given, behind a read-only mapping
+    (`artifact.metadata["status"] = ...` raises `TypeError`). Change it with `ArtifactStore.update_metadata`, or make
+    another artifact: `dataclasses.replace(artifact, metadata={**artifact.metadata, "status": "draft"})`.
     Extension points: none (a frozen dataclass); `validate`, `outputs`, `plan` and `render` are its methods."""
 
     html: str
@@ -157,7 +161,17 @@ class Artifact:
     version: int | None = None
     author: str | None = None
     created_at: str = ""
-    metadata: dict = field(default_factory=dict)
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        metadata = {} if self.metadata is None else self.metadata
+        if not isinstance(metadata, Mapping):
+            raise TypeError("metadata is a JSON object (a dict)")
+        # A copy: neither the dict given nor what it holds can change the artifact afterwards
+        object.__setattr__(self, "metadata", MappingProxyType(copy.deepcopy(dict(metadata))))
+
+    def __reduce__(self):  # a read-only mapping cannot be pickled: an artifact is pickled (and deep-copied) as its fields
+        return (type(self), (self.html, self.title, self.id, self.version, self.author, self.created_at, dict(self.metadata)))
 
     def validate(self, engine: Engine | None = None, **options: Any) -> dict:
         """The problems of the dashboard: `{"ok", "errors", "warnings"}`, lists of `{"code", "line", "tag",
@@ -231,7 +245,7 @@ class Artifact:
     def to_dict(self) -> dict:
         """The artifact as JSON: `{"id", "version", "title", "html", "author", "created_at", "metadata"}`."""
         return {"id": self.id, "version": self.version, "title": self.title, "html": self.html, "author": self.author,
-                "created_at": self.created_at, "metadata": self.metadata}
+                "created_at": self.created_at, "metadata": copy.deepcopy(dict(self.metadata))}
 
     @classmethod
     def from_dict(cls, data: dict) -> Artifact:
@@ -287,9 +301,18 @@ class ArtifactStore(ABC):
     id, and never called by an application (they skip the checks of the methods of the store).
 
     Extension points, the primitives a subclass writes: `read_version`, `version_numbers`, `write_version`,
-    `summaries`, `set_summary`, `remove`; and `limit` (the most artifacts kept)."""
+    `summaries`, `set_summary`, `remove`; `limit` (the most artifacts kept); and `new_id` and `now`, the id of a new
+    artifact and the time of a save, to override for fixed ids and times (tests, recordings)."""
 
     limit: int | None = None
+
+    def new_id(self) -> str:
+        """The id of a new artifact: 16 random hexadecimal digits. `save` takes another while the store has it."""
+        return _new_id()
+
+    def now(self) -> str:
+        """The time of a save (`created_at`), in UTC to the second: `2026-12-13T09:30:00Z`."""
+        return _now()
 
     # --- the primitives: what a subclass writes ---
 
@@ -331,15 +354,15 @@ class ArtifactStore(ABC):
             raise TypeError("save takes an Artifact: Artifact(html=..., title=...), with id=... for a new version")
         if not isinstance(artifact.html, str) or not isinstance(artifact.title, str):
             raise TypeError("html and title are texts")
-        metadata = _with_library_version(_json_object(artifact.metadata, "metadata"))
+        metadata = _with_library_version(_json_object(dict(artifact.metadata), "metadata"))
         new = artifact.id is None
-        artifact_id = _new_id() if new else _check_id(artifact.id)
+        artifact_id = _check_id(self.new_id()) if new else _check_id(artifact.id)
         while new and self.version_numbers(artifact_id):
-            artifact_id = _new_id()
+            artifact_id = _check_id(self.new_id())
         numbers = self.version_numbers(artifact_id)
         number = (numbers[-1] if numbers else 0) + 1
         while True:
-            saved = replace(artifact, id=artifact_id, version=number, created_at=_now(), metadata=metadata)
+            saved = replace(artifact, id=artifact_id, version=number, created_at=self.now(), metadata=metadata)
             if self.write_version(saved):
                 break
             number += 1
@@ -401,7 +424,7 @@ class ArtifactStore(ABC):
             return None
         first = self.read_version(artifact_id, numbers[0]) if numbers[0] != latest.version else latest
         return ArtifactSummary(latest.id, latest.title, latest.version, latest.author,
-                               (first or latest).created_at, latest.created_at, latest.metadata)
+                               (first or latest).created_at, latest.created_at, dict(latest.metadata))
 
 
 class MemoryArtifactStore(ArtifactStore):
@@ -628,7 +651,12 @@ class ConversationStore(ABC):
     once, here: they check the ids, set `updated_at`, page the summaries. Subclass it for another storage with four
     primitives on stored records, never called with an unchecked id, and never called by an application.
 
-    Extension points, the primitives a subclass writes: `read`, `write`, `summaries`, `remove`."""
+    Extension points, the primitives a subclass writes: `read`, `write`, `summaries`, `remove`; and `now`, the time
+    of a save, to override for fixed times (tests, recordings)."""
+
+    def now(self) -> str:
+        """The time of a save (`updated_at`), in UTC to the second: `2026-12-13T09:30:00Z`."""
+        return _now()
 
     # --- the primitives: what a subclass writes ---
 
@@ -656,7 +684,7 @@ class ConversationStore(ABC):
         if not isinstance(conversation, Conversation):
             raise TypeError("save takes a Conversation")
         _check_id(conversation.id)
-        conversation.updated_at = _now()
+        conversation.updated_at = self.now()
         self.write(conversation)
         return conversation
 

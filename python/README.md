@@ -15,11 +15,11 @@ A file of measures on DuckDB is an engine: it checks a dashboard, and answers it
 
 ```python
 import duckdb
-from bi_components import Artifact, DuckDBEngine
+from bi_components import Artifact, MeasuresEngine
 
 db = duckdb.connect()
 db.execute("create table sales as select * from (values (date '2026-01-05', 'France', 120.0), (date '2026-01-06', 'Spain', 80.0)) t(date, country, revenue)")
-engine = DuckDBEngine({"version": 1, "table": "sales", "time_column": "date",
+engine = MeasuresEngine({"version": 1, "table": "sales", "time_column": "date",
                         "dimensions": [{"name": "country"}],
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
@@ -80,10 +80,10 @@ pip install "bi-components[streamlit]"
 
 ```python
 import duckdb
-from bi_components import DuckDBEngine
+from bi_components import MeasuresEngine
 from bi_components.streamlit import dashboard
 
-engine = DuckDBEngine("measures.yaml", duckdb.connect("sales.duckdb"))
+engine = MeasuresEngine("measures.yaml", duckdb.connect("sales.duckdb"))
 html = '<bar-chart measure="revenue" by="country"></bar-chart>'  # a dashboard, written by a user or a model
 dashboard(html, engine=engine, rights={"country": ["France"]}, height=600, key="sales")
 ```
@@ -97,7 +97,7 @@ One line per object:
 | Object | What it is for | The typical call |
 |---|---|---|
 | `Engine` | Answers the queries of the components, with the rights of the viewer. | `engine.answer(body, rights=...)` |
-| `DuckDBEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine` | The engines of the package: a file of measures on DuckDB, Cube, MetricFlow, the dbt Semantic Layer. | `DuckDBEngine("measures.yaml", db)` |
+| `MeasuresEngine`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine` | The engines of the package: a file of measures on DuckDB, Cube, MetricFlow, the dbt Semantic Layer. | `MeasuresEngine("measures.yaml", db)` |
 | `Measures` | A file of measures, read and checked. | `Measures.load("measures.yaml")` |
 | `Artifact` | A dashboard (HTML): check it, render it into an email, cards, Excel or PNG. | `Artifact(html=h).validate(engine)`, `.render(engine, rights=...)` |
 | `Plan`, `RenderResult` | The steps of a render, when you run the queries yourself. | `plan = artifact.plan(); plan.render(plan.answers(engine, rights=...))` |
@@ -113,7 +113,7 @@ At the root of `bi_components`:
 | Name | What it is |
 |---|---|
 | `Engine` | The base of every engine: `query(spec, *, rights, options=None)` and `capabilities()` to write, then `answer(batch, *, rights, limits=...)` (a request of `<source-api>`), `reference()` and `prompt_text()` (for a model). `rights` is the rights of the viewer, `{dimension: allowed values}`, or `None` for every row. |
-| `DuckDBEngine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
+| `MeasuresEngine(measures, connection)` | The engine of a [file of measures](https://unytics.io/bi-components/guides/measures-and-sql/#a-file-of-measures) (a path, a dict, or a `Measures`) on DuckDB. YAML needs `pip install "bi-components[yaml]"`. |
 | `CubeEngine(url, api_secret=...)` | The same engine, on the measures of a [Cube](https://unytics.io/bi-components/reference/semantic-layers/#cube) server, through its REST API. No dependency. |
 | `MetricFlowEngine(manifest, connection)` | The same engine, on the metrics of a dbt project (its folder or its semantic manifest): [MetricFlow](https://unytics.io/bi-components/reference/semantic-layers/#metricflow) computes them. Needs `pip install "bi-components[metricflow]"`. |
 | `DbtSemanticLayerEngine(environment_id, token, measures=[...])` | The same engine, on the metrics of the [dbt Semantic Layer](https://unytics.io/bi-components/reference/semantic-layers/#dbt-semantic-layer) of a dbt account. The token stays on your server; the engine adds the rights of the viewer to each query and lets a page ask only the metrics of `measures=`. Needs `pip install "bi-components[dbt]"` (Python 3.13 at most). |

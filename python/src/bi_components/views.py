@@ -47,15 +47,16 @@ import re
 from functools import lru_cache
 from typing import Any, Callable, Iterable
 
-from ._js import QueryError, fail, truthy
+from ._js import fail, truthy
 from ._rights import Rights, checked_rights
 from .batch import _plain as _json_plain
 from .contract import _is_capabilities_query
 from .engine import Engine
+from .errors import ViewError
 from .spec import restrict_filters, sanitize_spec
 from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, _applicable_filters, compile_sql
 
-__all__ = ["ViewError", "extract_views", "ViewRegistry", "ViewsEngine"]
+__all__ = ["extract_views", "ViewRegistry", "ViewsEngine"]
 
 MAX_VIEWS = 8
 MAX_VIEW_SQL = 20_000
@@ -78,14 +79,6 @@ VIEW_ERRORS = {
     "view-limit": "too many views",
     "view-token": "a token that is not the server's",
 }
-
-
-class ViewError(QueryError):
-    """A view that is refused: `code` is one of `VIEW_ERRORS`, the message is written for the model."""
-
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
 
 
 def _refuse(code: str, message: str):
@@ -563,7 +556,7 @@ class ViewsEngine(Engine):
 
     def validation_options(self) -> dict[str, Any]:
         """`Artifact.validate(engine)`, each `<source-view>` checked as this engine will check it (`views=`), and the
-        checks of your engine (a `DuckDBEngine` checks its queries as it would)."""
+        checks of your engine (a `MeasuresEngine` checks its queries as it would)."""
         inner = self.engine.validation_options() if isinstance(self.engine, Engine) else {}
         return {**inner, "capabilities": self.capabilities(), "views": self.registry}
 

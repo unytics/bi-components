@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable, Mapping, Optional
 
-from ._js import QueryError
+from .errors import QueryError
 
 # `{dimension: allowed values}`, or None (every row). An allowed value alone is a list of one.
 Rights = Optional[Mapping[str, Any]]

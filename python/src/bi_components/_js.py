@@ -14,8 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 
-class QueryError(ValueError):
-    """A query that is refused. Its message is written for the author of the dashboard: it can be shown."""
+from .errors import QueryError
 
 
 def fail(message: str):

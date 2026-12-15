@@ -54,7 +54,7 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
-from ._js import QueryError
+from .errors import QueryError
 from ._rights import Rights, canonical_rights, checked_rights
 from .batch import Limits
 from .engine import Engine
@@ -167,7 +167,7 @@ def _plain(value: Any) -> Any:
     return value
 
 
-def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
+def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Callable[[], str] = _now) -> dict:
     """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
     if "sql" in spec:
         names, found = engine.select(spec["sql"], rights=rights)
@@ -186,7 +186,7 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
         meta = {"certified": True}
     if len(rows) > limits.max_rows:
         raise QueryError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
-    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": _now(), "row_count": len(rows)}}
+    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": clock(), "row_count": len(rows)}}
     if len(json.dumps(entry, ensure_ascii=False)) > limits.max_state_bytes:
         raise QueryError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
     return entry
@@ -226,6 +226,7 @@ def create_mcp_server(
     context: str = "",
     limits: Limits | None = None,
     tools: Iterable[str] | None = None,
+    clock: Callable[[], str] | None = None,
     name: str = "bi-components-dashboards",
     version: str = "1.0.0",
     instructions: str | None = INSTRUCTIONS,
@@ -251,9 +252,12 @@ def create_mcp_server(
     - `limits`: `ToolLimits` (or the `Limits` of `Engine.answer`), the defaults otherwise.
     - `tools`: the tools to register, among `TOOLS` (all by default; save_artifact only with `artifacts`). The
       resource comes with show_dashboard.
+    - `clock()`: the time a result of query_data is computed at (its `computed_at`, ISO 8601 in UTC to the second,
+      `2026-12-13T09:30:00Z`); now by default. Give your own for fixed times (tests, recordings).
     - `name`, `version`, `instructions` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
     """
     limits = limits if isinstance(limits, ToolLimits) else ToolLimits(**asdict(limits)) if limits else ToolLimits()
+    clock = clock or _now
     chosen = set(TOOLS if tools is None else tools)
     unknown = chosen - set(TOOLS)
     if unknown:
@@ -294,7 +298,7 @@ def create_mcp_server(
         spec = results.spec(result)
         if spec is None or not hmac.compare_digest(_result_id(spec, caller, result_key), result):
             return None
-        entry = _compute(engine, spec, caller, limits)
+        entry = _compute(engine, spec, caller, limits, clock)
         results.save(result, spec, entry, rights=caller)
         return entry
 
@@ -348,7 +352,7 @@ def create_mcp_server(
                 if not sql and not measures:
                     raise QueryError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
                 spec = _normalized(engine, request)
-                entry = _compute(engine, spec, caller, limits)
+                entry = _compute(engine, spec, caller, limits, clock)
                 whole = _totals(engine, spec, caller)
                 result = _result_id(spec, caller, result_key)
                 results.save(result, spec, entry, rights=caller)

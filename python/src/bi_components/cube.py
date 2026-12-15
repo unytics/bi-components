@@ -35,7 +35,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Iterable
 
-from ._js import QueryError, fail
+from ._js import fail
+from .errors import QueryError
 from .comparisons import COMPARISON_METHODS
 from .contract import CONTRACT, _is_capabilities_query
 from .engine import Engine
@@ -420,7 +421,7 @@ class CubeEngine(Engine):
 
     def _resolve(self, payload: Any) -> Any:
         """A named query becomes the query stored on the server, with the filters, period and params sent
-        next to its name (as `DuckDBEngine.resolve`)."""
+        next to its name (as `MeasuresEngine.resolve`)."""
         if isinstance(payload, str):
             payload = {"mode": "named", "name": payload}
         if isinstance(payload, dict) and payload.get("mode") == "named":
@@ -579,7 +580,7 @@ class CubeEngine(Engine):
 
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
-        measures engine (`DuckDBEngine.query`) does, with the same arguments.
+        measures engine (`MeasuresEngine.query`) does, with the same arguments.
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`),
           and given to `security_context(rights)` when it is a function: the claims of the token of this query, for

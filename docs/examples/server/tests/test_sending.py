@@ -105,7 +105,8 @@ def fake_destinations():
 
 
 def has_renderer() -> bool:
-    from bi_components.outputs._api import RenderError, _renderer_command
+    from bi_components.errors import RenderError
+    from bi_components.outputs._api import _renderer_command
 
     try:
         _renderer_command()
@@ -216,7 +217,7 @@ class ScheduleTest(unittest.TestCase):
             set_schedule(self.store, self.saved.id, frequency="hourly", deliveries=deliveries, destinations=fake_destinations())
         with self.assertRaises(SendError):
             set_schedule(self.store, self.saved.id, frequency="daily", deliveries=[{"output": "slack", "destination": "nobody"}], destinations=fake_destinations())
-        self.assertNotIn("notarealtoken", json.dumps(self.store.get(self.saved.id).metadata))
+        self.assertNotIn("notarealtoken", json.dumps(dict(self.store.get(self.saved.id).metadata)))
         self.assertIsNone(set_schedule(self.store, self.saved.id, frequency=None, deliveries=None, destinations=fake_destinations()))
         self.assertFalse(self.store.get(self.saved.id).metadata.get("schedule"))
 

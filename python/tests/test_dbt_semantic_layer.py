@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, DuckDBEngine  # noqa: E402
+from bi_components import QueryError, MeasuresEngine  # noqa: E402
 
 try:
     import pyarrow as pa
@@ -501,7 +501,7 @@ class ParityTest(unittest.TestCase):
         cls.connection = orders_connection()
         cls.transport = FakeSemanticLayer(metricflow_backend(cls.connection), running=1)
         cls.dbt = engine(cls.transport, named_queries={"category_mix": {"measures": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
-        cls.playground = DuckDBEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries={"category_mix": {"measures": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
+        cls.playground = MeasuresEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries={"category_mix": {"measures": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
 
     def same(self, spec, row_level_filters=None):
         expected = self.playground.query(spec, rights=row_level_filters)
@@ -555,7 +555,7 @@ class ParityTest(unittest.TestCase):
         # Asked again on those days together (a third query of dbt, with no grain), as the measures engine counts them
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        reference = DuckDBEngine({**data, "measures": measures, "table": "orders"}, self.connection)
+        reference = MeasuresEngine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "measures": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         sent = len(self.transport.created)

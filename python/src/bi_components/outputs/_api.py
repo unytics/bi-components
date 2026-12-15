@@ -28,7 +28,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .._js import QueryError
+from ..errors import QueryError, RenderError
 from .._rights import Rights, checked_rights
 from ._key import query_key
 
@@ -42,10 +42,6 @@ REPOSITORY = PACKAGE.parents[2]
 TIMEOUT = 300
 # Microsoft Graph sendMail in JSON takes attachments up to 3 MB each (larger: the MIME message, or an upload session)
 GRAPH_ATTACHMENT = 3 * 1024 * 1024
-
-
-class RenderError(RuntimeError):
-    """The renderer could not run, or refused the request (a document without the outputs asked, a wrong day)."""
 
 
 # ---------------------------------------------------------------------------

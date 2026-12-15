@@ -801,7 +801,8 @@ class ExplorationEvalsTest(unittest.TestCase):
         if "explore" not in server.engines:
             self.skipTest("the exploration engine needs sqlglot")
         from bi_components import Artifact
-        from bi_components.views import ViewError, extract_views
+        from bi_components.errors import ViewError
+        from bi_components.views import extract_views
 
         explore = server.engines.running["explore"]
         cases = json.loads((EXPLORE_EVALS / "cases.json").read_text(encoding="utf-8"))["cases"]

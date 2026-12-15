@@ -15,7 +15,7 @@ Two levels, `checks=`:
 - "engine" (the default): the same, then each query the dashboard would send as it loads is checked as the
   server checks it, so a dashboard the engine would refuse is refused here:
   - `sanitize_spec` on each query (the limit, the sort, the comparisons and params the engine knows);
-  - with `measures` (a file of measures): the check of its engine, `DuckDBEngine.check` (an attribute needs its
+  - with `measures` (a file of measures): the check of its engine, `MeasuresEngine.check` (an attribute needs its
     dimension, a file without a time column has no time series...);
   - the SQL expressions of the tags with `table` on their syntax tree, with sqlglot when it is installed
     (`pip install "bi-components[sqlglot]"`): against `tables` when given, else as SQL that must parse.
@@ -39,14 +39,16 @@ from pathlib import Path
 from typing import Any
 
 from . import _attributes as A
-from ._js import SPACE, QueryError, trim
+from ._js import SPACE, trim
+from .errors import QueryError
 from .comparisons import COMPARISON_METHODS
-from .measures import DuckDBEngine, Measures, _sanitize_params
+from .measures import MeasuresEngine, Measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import sanitize_spec
 from .sql import _table_expressions, check_expression, check_table_spec
 from ._state import _is_state_result
-from .views import ViewError, _check_view, extract_views, _view_problems
+from .errors import ViewError
+from .views import _check_view, extract_views, _view_problems
 
 __all__ = ["static_dir"]
 
@@ -860,7 +862,7 @@ def _validate_dashboard(
 
     # ---- what the engine says of the queries: Python only ----
 
-    engine_of_measures = DuckDBEngine(model, None, max_limit=max_limit) if model is not None else None
+    engine_of_measures = MeasuresEngine(model, None, max_limit=max_limit) if model is not None else None
     sql_check = "ast" if checks == "engine" and _has_sqlglot() else "words"
 
     def engine_query(tag_name: str, tag: dict, attrs: dict, present: set, has_table: bool) -> dict | None:

@@ -31,7 +31,7 @@ classifiers = [
 # The bounds of the extras: a lower bound for each, the version the package is tested with; an upper bound only where
 # the API of the dependency changes between versions (MetricFlow, dbt-sl-sdk, FastMCP), up to the next major or minor
 # version that would break it.
-# `DuckDBEngine`, the engine of a file of measures, and `ViewRegistry.for_duckdb`.
+# `MeasuresEngine`, the engine of a file of measures, and `ViewRegistry.for_duckdb`.
 duckdb = ["duckdb>=1.1"]
 # `bi_components.streamlit.dashboard`. The rest of the package needs nothing.
 streamlit = ["streamlit>=1.56"]

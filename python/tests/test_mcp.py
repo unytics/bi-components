@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, DuckDBEngine  # noqa: E402
+from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, MeasuresEngine  # noqa: E402
 from bi_components._mcp_app import _library_version as library_version  # noqa: E402
 
 try:
@@ -36,13 +36,13 @@ ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.17.0/dist
             '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
 
 
-class Recording(DuckDBEngine):
+class Recording(MeasuresEngine):
     """The engine of the package, with the rights it was given recorded."""
 
     def __init__(self):
         connection = duckdb.connect(":memory:")
         connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
-        engine = DuckDBEngine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
+        engine = MeasuresEngine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
         super().__init__(engine.measures, connection)
         self.rights = []
 
@@ -162,6 +162,12 @@ class ServerTest(unittest.TestCase):
         answers = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
         self.assertEqual([row["country"] for row in answers["a"]["rows"]], ["Spain"])
         self.assertEqual(self.engine.rights[-1], {"country": ["Spain"]})
+
+    def test_the_time_of_a_result_comes_from_the_clock_given(self):
+        results = MemoryResultStore()
+        mcp = self.server(results=results, clock=lambda: "2026-01-02T03:04:05Z")
+        extract = self.query(mcp, measures=["revenue"], by=["country"])
+        self.assertEqual(results.get(extract["id"], rights=None)["meta"]["computed_at"], "2026-01-02T03:04:05Z")
 
     def test_the_results_of_query_data_in_the_store_given_and_computed_again_when_forgotten(self):
         results = MemoryResultStore()

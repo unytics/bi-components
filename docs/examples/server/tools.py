@@ -16,13 +16,14 @@ from fastmcp import FastMCP
 
 
 def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, public_url: str, context: str = "",
-               artifact_url: Callable[[Any], str] | None = None, result_secret: bytes | None = None) -> FastMCP:
+               artifact_url: Callable[[Any], str] | None = None, result_secret: bytes | None = None,
+               clock: Callable[[], str] | None = None) -> FastMCP:
     """The MCP server on `engine`, keeping the results of query_data in `results` (a ResultStore) and the saved
     artifacts in `artifacts` (an ArtifactStore), with the rights of `identity` (identity.py). `public_url` is the public
     address of the MCP endpoint: the interface loads the library from PUBLIC_URL/static/, and a saved artifact is at
     PUBLIC_URL/artifacts/{id} unless `artifact_url(saved)` says otherwise (the playground gives its own page).
     `result_secret`: the key that signs the names of the results, the same for every server on `results` (random
-    by default)."""
+    by default). `clock()`: the time a result is computed at, now by default (record.py fixes it)."""
     return create_mcp_server(
         engine,
         rights=identity.session_rights,
@@ -33,4 +34,5 @@ def mcp_server(*, engine: Any, results: Any, artifacts: Any, identity: Any, publ
         script=f"{public_url}/static/bi-components-host.js",
         context=context,
         result_secret=result_secret,
+        clock=clock,
     )

@@ -21,7 +21,6 @@ from ._api import (
     Plan,
     PngOutput,
     Query,
-    RenderError,
     RenderResult,
     XlsxOutput,
 )
@@ -35,7 +34,6 @@ __all__ = [
     "Plan",
     "PngOutput",
     "Query",
-    "RenderError",
     "RenderResult",
     "XlsxOutput",
 ]

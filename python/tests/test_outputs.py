@@ -23,10 +23,10 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Artifact, DuckDBEngine, outputs  # noqa: E402
+from bi_components import Artifact, MeasuresEngine, outputs  # noqa: E402
 from datetime import date  # noqa: E402
 
-from bi_components.outputs import RenderError  # noqa: E402
+from bi_components.errors import RenderError  # noqa: E402
 from bi_components.outputs._api import _render as render, _renderer_command as renderer_command  # noqa: E402
 from bi_components.outputs._key import canonical_json, query_key  # noqa: E402
 
@@ -204,7 +204,7 @@ class RenderTest(unittest.TestCase):
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = DuckDBEngine({**measures, "table": "orders"}, connection)
+        engine = MeasuresEngine({**measures, "table": "orders"}, connection)
         result = Artifact(html=WEEKLY).render(engine, outputs=["teams", "data"], rights=None, today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
         self.assertTrue(result.ok, result.messages)
         self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
@@ -231,7 +231,7 @@ class RenderTest(unittest.TestCase):
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = DuckDBEngine({**measures, "table": "orders"}, connection)
+        engine = MeasuresEngine({**measures, "table": "orders"}, connection)
         page = (
             '<h1>Sales</h1>\n<score-card measure="revenue"></score-card>\n'
             '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue"></bi-value>** '

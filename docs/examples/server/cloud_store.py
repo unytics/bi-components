@@ -128,7 +128,7 @@ class DatastoreArtifactStore(ArtifactStore):
         with self._lock:
             if not replace and self.db.get(path) is not None:
                 return False
-            self.db.put(path, {**artifact.to_dict(), "metadata": json.dumps(artifact.metadata)}, unindexed=("html", "metadata", "title"))
+            self.db.put(path, {**artifact.to_dict(), "metadata": json.dumps(dict(artifact.metadata))}, unindexed=("html", "metadata", "title"))
             return True
 
     def summaries(self) -> list[tuple[int, ArtifactSummary]]:

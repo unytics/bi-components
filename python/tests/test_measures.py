@@ -22,8 +22,8 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, DuckDBEngine, Measures  # noqa: E402
-from bi_components.measures import MeasuresError  # noqa: E402
+from bi_components import QueryError, MeasuresEngine, Measures  # noqa: E402
+from bi_components.errors import MeasuresError  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
 from bi_components import Engine  # noqa: E402
 
@@ -203,7 +203,7 @@ class EngineTest(unittest.TestCase):
         self.connection = duckdb.connect(":memory:")
         self.connection.execute("create table orders (date date, country varchar, channel varchar, store varchar, city varchar, revenue double, discount double)")
         self.connection.executemany("insert into orders values (?, ?, ?, ?, ?, ?, ?)", ROWS)
-        self.engine = DuckDBEngine(MODEL, self.connection, named_queries={"by_store": {"measures": ["revenue"], "dimensions": ["store"]}})
+        self.engine = MeasuresEngine(MODEL, self.connection, named_queries={"by_store": {"measures": ["revenue"], "dimensions": ["store"]}})
         if jsonschema is not None:
             self.engine.query = self.follows_the_contract(self.engine.query)
 
@@ -370,7 +370,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([comparison["name"] for comparison in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
         self.assertEqual(next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "store"), {"name": "store"})  # never its SQL
         self.assertEqual(capabilities["params"]["min_amount"], {"type": "number"})  # never its where
-        self.assertEqual(DuckDBEngine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
+        self.assertEqual(MeasuresEngine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
         # Engine.answer gives it
         self.assertEqual(self.engine.answer({"queries": {"c": {"mode": "capabilities"}}}, rights=None), {"answers": {"c": answer}})
 
@@ -381,7 +381,7 @@ class EngineTest(unittest.TestCase):
 
     def test_a_model_without_time_column_and_on_a_select(self):
         model = Measures.load({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
-        engine = DuckDBEngine(model, self.connection)
+        engine = MeasuresEngine(model, self.connection)
         self.assertEqual(engine.query(semantic(dimensions=["country"]), rights=None)["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
         for spec in (semantic(date_range=["2026-01-01", "2026-01-31"]), semantic(date_granularity="month")):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, "^These measures have no time column: no period, no time series$"):
@@ -392,7 +392,7 @@ class EngineTest(unittest.TestCase):
     def test_several_files(self):
         self.connection.execute("create table visits as select * from (values (date '2026-01-05', 'France', 10), (date '2026-01-06', 'Spain', 5)) v(date, country, visits)")
         visits = Measures.load({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
-        engines = DuckDBEngine.combine(self.engine, DuckDBEngine(visits, self.connection))
+        engines = MeasuresEngine.combine(self.engine, MeasuresEngine(visits, self.connection))
         self.assertEqual(engines.query(semantic(measures=["sessions"], dimensions=["country"]), rights=None)["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
         self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1), rights=None)["rows"], [{"country": "France", "revenue": 450.0}])
         self.assertEqual(engines.query("by_store", rights=None)["rows"][0]["store"], "M01")

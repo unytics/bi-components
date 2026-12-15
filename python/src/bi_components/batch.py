@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Callable
 
-from ._js import QueryError
+from .errors import QueryError
 from .contract import _is_capabilities_query
 from .store import _now as _now_seconds
 

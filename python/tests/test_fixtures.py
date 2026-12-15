@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from bi_components import QueryError, batch, measures, spec as spec_module, sql  # noqa: E402
+from bi_components.errors import MeasuresError  # noqa: E402
 
 FIXTURES = HERE.parents[1] / "tests" / "fixtures"
 
@@ -101,7 +102,7 @@ class FixturesTest(unittest.TestCase):
             with self.subTest(fmt):
                 measures.Measures.load(model(fmt))
         for fmt in data["measure_formats"]["invalid"]:
-            with self.subTest(fmt), self.assertRaisesRegex(measures.MeasuresError, "is not eur, pct, int, dec, a currency"):
+            with self.subTest(fmt), self.assertRaisesRegex(MeasuresError, "is not eur, pct, int, dec, a currency"):
                 measures.Measures.load(model(fmt))
         self.assertEqual(measures._currency_of("Currency : usd"), "USD")
         self.assertIsNone(measures._currency_of("currency:XYZ"))

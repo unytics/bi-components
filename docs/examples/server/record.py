@@ -17,7 +17,7 @@ whole data: the rows of a past day never change (demo_data.py), so the same quer
 day (tests/test_recorded.py checks it, on the orders up to yesterday). The texts name their period. The live
 dashboards (save_artifact) keep their presets: they show the data of the day they are opened.
 
-The ids of the artifacts and the times are fixed (`recorded()`): run twice, the script writes the same files. The
+The ids of the artifacts and the times are fixed (`Recording`): run twice, the script writes the same files. The
 dashboards contain no CSS: the tags come in reading order, and layout.css, which every frame gets, lays them out.
 """
 
@@ -28,9 +28,8 @@ import datetime
 import hashlib
 import shutil
 import sys
-from contextlib import contextmanager
 from pathlib import Path
-from unittest import mock
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -942,26 +941,45 @@ CONVERSATIONS = [
 PUBLIC_URL = "https://unytics.io/bi-components/examples/mcp-app/mcp"
 
 
-@contextmanager
-def recorded(start: str):
-    """Fixed times and ids while recording: the store and the tools read the time from a clock that starts at
-    `start` and moves one second each time it is read, and the id of the n-th artifact saved in a conversation is a
-    hash of the conversation and n. Returns the function that names the conversation being recorded."""
-    clock = {"time": datetime.datetime.fromisoformat(start.replace("Z", "+00:00")), "conversation": "", "artifacts": 0}
+class Recording:
+    """Fixed times and ids while recording, given to the stores and the tools through their public extension points
+    (`now` and `new_id` of the stores, `clock` of create_mcp_server): a clock that starts at `start` and moves one
+    second each time it is read, and the id of the n-th artifact saved in a conversation, a hash of the conversation
+    and n. `name(id)` names the conversation being recorded."""
 
-    def now() -> str:
-        clock["time"] += datetime.timedelta(seconds=1)
-        return clock["time"].isoformat().replace("+00:00", "Z")
+    def __init__(self, start: str):
+        self.time = datetime.datetime.fromisoformat(start.replace("Z", "+00:00"))
+        self.conversation, self.artifacts = "", 0
 
-    def new_id() -> str:
-        clock["artifacts"] += 1
-        return hashlib.sha256(f"{clock['conversation']}:{clock['artifacts']}".encode()).hexdigest()[:16]
+    def now(self) -> str:
+        self.time += datetime.timedelta(seconds=1)
+        return self.time.isoformat().replace("+00:00", "Z")
 
-    def name(conversation_id: str) -> None:
-        clock.update(conversation=conversation_id, artifacts=0)
+    def new_id(self) -> str:
+        self.artifacts += 1
+        return hashlib.sha256(f"{self.conversation}:{self.artifacts}".encode()).hexdigest()[:16]
 
-    with mock.patch("bi_components.store._now", now), mock.patch("bi_components.mcp._now", now), mock.patch("bi_components.store._new_id", new_id):
-        yield name, now
+    def name(self, conversation_id: str) -> None:
+        self.conversation, self.artifacts = conversation_id, 0
+
+    def stores(self, out: Path) -> tuple[Any, Any]:
+        """The stores of the artifacts and of the conversations in `out`, on this clock and these ids."""
+        from bi_components import FileSystemArtifactStore, FileSystemConversationStore
+
+        recording = self
+
+        class Artifacts(FileSystemArtifactStore):
+            def new_id(self) -> str:
+                return recording.new_id()
+
+            def now(self) -> str:
+                return recording.now()
+
+        class Conversations(FileSystemConversationStore):
+            def now(self) -> str:
+                return recording.now()
+
+        return Artifacts(out / "artifacts"), Conversations(out / "conversations")
 
 
 def record(agent, conversation: dict, now) -> "Conversation":
@@ -992,8 +1010,6 @@ def record(agent, conversation: dict, now) -> "Conversation":
 def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
     """Writes the conversations and their artifacts in `out`/conversations and `out`/artifacts, with the layout of
     FileSystemConversationStore and FileSystemArtifactStore, replacing what was there."""
-    from bi_components import FileSystemArtifactStore, FileSystemConversationStore
-
     from agent import Agent
     from demo_data import contexts, data_dates, file_orders_connection, orders_connection
     from engines import Engines
@@ -1008,14 +1024,14 @@ def main(out: Path = DATA, until: datetime.date = UNTIL) -> None:
     cube = CubeFromThePage(rows=measures_engine(file_orders), dates=data_dates(file_orders))
     for folder in ("conversations", "artifacts"):
         shutil.rmtree(out / folder, ignore_errors=True)
-    artifacts, conversations = FileSystemArtifactStore(out / "artifacts"), FileSystemConversationStore(out / "conversations")
+    recording = Recording(f"{until + datetime.timedelta(days=1)}T08:00:00Z")
+    artifacts, conversations = recording.stores(out)
     agent = Agent(engines=engines, identity=DemoIdentity(), artifacts=artifacts, cube=cube, public_url=PUBLIC_URL,
-                  context=contexts(*data_dates(orders), cube.dates)[1])
-    with recorded(f"{until + datetime.timedelta(days=1)}T08:00:00Z") as (name, now):
-        # The first conversation of the list is the most recent: list() gives it first
-        for conversation in reversed(CONVERSATIONS):
-            name(conversation["id"])
-            conversations.save(record(agent, conversation, now))
+                  context=contexts(*data_dates(orders), cube.dates)[1], clock=recording.now)
+    # The first conversation of the list is the most recent: list() gives it first
+    for conversation in reversed(CONVERSATIONS):
+        recording.name(conversation["id"])
+        conversations.save(record(agent, conversation, recording.now))
     print(f"{len(CONVERSATIONS)} conversations and {len(artifacts.list())} artifacts in {out}, on the orders up to {until}")
 
 

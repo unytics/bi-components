@@ -291,7 +291,7 @@ class GoalTest(unittest.TestCase):
         for path in (HERE.parent / "README.md", ROOT / "docs" / "reference" / "python.md"):
             with self.subTest(path=path.name):
                 text = path.read_text(encoding="utf-8")
-                example = re.search(r"```python\n(import duckdb\nfrom bi_components import Artifact, DuckDBEngine\n.*?)```", text, re.DOTALL)[1]
+                example = re.search(r"```python\n(import duckdb\nfrom bi_components import Artifact, MeasuresEngine\n.*?)```", text, re.DOTALL)[1]
                 printed = io.StringIO()
                 with contextlib.redirect_stdout(printed):
                     exec(compile(example, str(path), "exec"), {})  # noqa: S102 - the example of this repository

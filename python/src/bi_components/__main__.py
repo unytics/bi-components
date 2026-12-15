@@ -18,7 +18,8 @@ from __future__ import annotations
 import json
 import sys
 
-from .measures import Measures, MeasuresError
+from .errors import MeasuresError
+from .measures import Measures
 
 USAGE = """Usage: python -m bi_components measures <file.yaml | file.json> [--json]
        python -m bi_components render plan <file.html> [--today YYYY-MM-DD] [--timezone zone] [--output id|kind ...]
@@ -34,7 +35,8 @@ def _render_command(argv: list[str]) -> int:
     """`render`: the arguments go to the renderer as they are; its output and exit code are this command's."""
     import subprocess
 
-    from .outputs._api import RenderError, _renderer_command
+    from .errors import RenderError
+    from .outputs._api import _renderer_command
 
     try:
         command = _renderer_command()

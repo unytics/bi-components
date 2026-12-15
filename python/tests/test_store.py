@@ -5,12 +5,15 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import pickle
 import sys
 import tempfile
 import threading
 import unittest
 import unittest.mock
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -264,6 +267,50 @@ class ArtifactTest(Folder):
         self.assertFalse(Artifact(html="<bar-chart measure=revenue by=nothing-here></bar-chart>").validate(Recorder(), setup="sandbox")["ok"])
         # One public way to render: Artifact.render (python/tests/test_outputs.py)
         self.assertFalse(hasattr(bi_components.Engine, "render_outputs"))
+
+    def test_metadata_is_read_only(self):
+        given = {"status": "draft", "pr": {"number": 1}}
+        artifact = Artifact(html=self.PAGE, metadata=given)
+        with self.assertRaises(TypeError):
+            artifact.metadata["status"] = "merged"
+        # A copy: the dict given, changed afterwards, does not change the artifact
+        given["status"], given["pr"]["number"] = "merged", 2
+        self.assertEqual(artifact.metadata, {"status": "draft", "pr": {"number": 1}})
+        # to_dict gives a dict (JSON), and the artifact is pickled and copied as its fields
+        self.assertEqual(json.loads(json.dumps(artifact.to_dict()))["metadata"], {"status": "draft", "pr": {"number": 1}})
+        self.assertEqual(pickle.loads(pickle.dumps(artifact)), artifact)
+        self.assertEqual(copy.deepcopy(artifact), artifact)
+        self.assertEqual(Artifact(html="", metadata=None).metadata, {})
+        with self.assertRaisesRegex(TypeError, "metadata is a JSON object"):
+            Artifact(html="", metadata=["status"])
+        # A change of metadata: the store's update_metadata, or another artifact
+        store = MemoryArtifactStore()
+        saved = store.save(artifact)
+        self.assertEqual(store.update_metadata(saved.id, 1, {"status": "merged"}).metadata["status"], "merged")
+        self.assertEqual(replace(artifact, metadata={**artifact.metadata, "status": "merged"}).metadata["status"], "merged")
+
+    def test_fixed_ids_and_times_through_the_store(self):
+        # new_id and now, the extension points of the stores for fixed ids and times (tests, recordings)
+        class Fixed(MemoryArtifactStore):
+            ids = iter(["first", "taken", "second"])
+
+            def new_id(self):
+                return next(self.ids)
+
+            def now(self):
+                return "2026-01-02T03:04:05Z"
+
+        store = Fixed()
+        store.save(Artifact(html="<p>A</p>", id="taken"))
+        first, second = store.save(Artifact(html="<p>B</p>")), store.save(Artifact(html="<p>C</p>"))
+        self.assertEqual((first.id, second.id), ("first", "second"))  # an id the store has is never taken again
+        self.assertEqual(first.created_at, "2026-01-02T03:04:05Z")
+
+        class FixedConversations(MemoryConversationStore):
+            def now(self):
+                return "2026-01-02T03:04:05Z"
+
+        self.assertEqual(FixedConversations().save(Conversation(id="c")).updated_at, "2026-01-02T03:04:05Z")
 
     def test_a_store_gives_artifacts(self):
         saved = FileSystemArtifactStore(self.root).save(Artifact(html=self.PAGE, title="Sales"))

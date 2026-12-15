@@ -40,12 +40,12 @@ The tags never say how a figure is computed, so your rules stay where they are: 
 
 ``` python title="server.py"
 import duckdb
-from bi_components import DuckDBEngine
+from bi_components import MeasuresEngine
 from fastapi import FastAPI
 
 db = duckdb.connect()
 db.execute("create table orders as select * from read_csv('orders.csv')")
-engine = DuckDBEngine("measures.yaml", db)   # each measure, its SQL, label and format
+engine = MeasuresEngine("measures.yaml", db)   # each measure, its SQL, label and format
 app = FastAPI()
 
 @app.post("/api/queries")

@@ -15,10 +15,10 @@ import copy
 import math
 from typing import Any, Callable, Iterable
 
-from ._js import QueryError, as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
+from ._js import as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 from ._rights import checked_rights, refuse_unknown_rights
 
-__all__ = ["QueryError", "sanitize_spec", "restrict_filters"]
+__all__ = ["sanitize_spec", "restrict_filters"]
 
 DATE = pattern(r"\d{4}-\d{2}-\d{2}")
 IDENTIFIER = pattern(r"\w{1,100}")

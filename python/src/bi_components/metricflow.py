@@ -30,7 +30,8 @@ import threading
 from pathlib import Path
 from typing import Any, Iterable
 
-from ._js import QueryError, fail
+from ._js import fail
+from .errors import QueryError
 from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
 from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
@@ -304,7 +305,7 @@ class MetricFlowEngine(Engine):
 
     def _resolve(self, payload: Any) -> Any:
         """A named query becomes the query stored on the server, with the filters, period and params sent
-        next to its name (as `DuckDBEngine.resolve`)."""
+        next to its name (as `MeasuresEngine.resolve`)."""
         if isinstance(payload, str):
             payload = {"mode": "named", "name": payload}
         if isinstance(payload, dict) and payload.get("mode") == "named":
@@ -416,7 +417,7 @@ class MetricFlowEngine(Engine):
 
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
-        measures engine (`DuckDBEngine.query`) does, with the same arguments.
+        measures engine (`MeasuresEngine.query`) does, with the same arguments.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What
         MetricFlow does not answer in one query (comparisons, weeks a year before, bins) is

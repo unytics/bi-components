@@ -135,11 +135,11 @@ pip install "bi-components[yaml]" duckdb    # JSON files need no extra
 
 ``` python
 import duckdb
-from bi_components import DuckDBEngine
+from bi_components import MeasuresEngine
 from fastapi import FastAPI
 
 app = FastAPI()
-engine = DuckDBEngine("measures.yaml", duckdb.connect("shop.duckdb"))  # any DuckDB connection with the table
+engine = MeasuresEngine("measures.yaml", duckdb.connect("shop.duckdb"))  # any DuckDB connection with the table
 
 @app.post("/api/queries")
 def queries(body: dict):
@@ -149,9 +149,9 @@ def queries(body: dict):
 
 `engine.query(spec, *, rights, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<measure>_prev` and `<measure>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown measures: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `DuckDBEngine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
+`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `MeasuresEngine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
-A server may load several files, one per table. `DuckDBEngine.combine(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
+A server may load several files, one per table. `MeasuresEngine.combine(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
 
 For another database than DuckDB, write your engine (a subclass of `Engine`) with the file read, `measures = Measures.load("measures.yaml")`: `measures.measures`, `measures.dimensions`, `measures.params`, and `measures.expand(name)` for the SQL of a measure with its formula and filter written in place.
 
@@ -309,12 +309,12 @@ Some questions the measures cannot answer: a top N within each group, a moving a
 3. A query with `table="top_categories"` runs on your server as `with top_categories as (<the checked view>) <the query>`, with the rights of the viewer applied to each table the view reads.
 
 ``` python
-from bi_components import Artifact, DuckDBEngine
+from bi_components import Artifact, MeasuresEngine
 from bi_components.views import ViewRegistry, extract_views
 
 tables = {"orders": ["date", "country", "category", "revenue"], "countries": ["country", "region"]}
 registry = ViewRegistry.for_duckdb(connection, tables, secret=os.environ["BIC_VIEWS_SECRET"])
-engine = registry.engine(DuckDBEngine("measures.yaml", connection), connection)
+engine = registry.engine(MeasuresEngine("measures.yaml", connection), connection)
 
 checked = Artifact(html=html).validate(engine, setup="sandbox")   # with its views; its problems go back to the model
 _, views = extract_views(html)

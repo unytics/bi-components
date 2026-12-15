@@ -10,7 +10,7 @@ and from the class `answer(batch, rights=..., limits=...)` (the queries of a pag
 model); `Artifact(html=html).validate(engine)` checks a dashboard against it and `Artifact(html=html).render(engine,
 rights=...)` renders its outputs.
 
-The engines of the Python package are `DuckDBEngine(measures, connection)`, `MetricFlowEngine`,
+The engines of the Python package are `MeasuresEngine(measures, connection)`, `MetricFlowEngine`,
 `DbtSemanticLayerEngine` and `CubeEngine`. To plug your own (a warehouse, an API): subclass `Engine` with these
 two, or wrap one of the package's, as duckdb.py does (`PlaygroundEngine`), and instantiate it in server.py.
 

@@ -16,12 +16,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, DuckDBEngine, Measures  # noqa: E402
+from bi_components import QueryError, MeasuresEngine, Measures  # noqa: E402
 from bi_components.contract import build_capabilities  # noqa: E402
 from bi_components import Artifact  # noqa: E402
 from bi_components.validate import _validate_dashboard as validate_dashboard  # noqa: E402
 from bi_components.prompt import _components_reference as components_reference  # noqa: E402
-from bi_components.views import ViewError, ViewRegistry, _check_view as check_view, extract_views, _view_problems  # noqa: E402
+from bi_components.errors import ViewError  # noqa: E402
+from bi_components.views import ViewRegistry, _check_view as check_view, extract_views, _view_problems  # noqa: E402
 
 try:
     import sqlglot
@@ -149,7 +150,7 @@ class EngineTest(unittest.TestCase):
         self.database = connection()
         self.registry = ViewRegistry.for_duckdb(self.database, TABLES, secret=SECRET)
         self.model = Measures.load({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
-        self.engine = self.registry.engine(DuckDBEngine(self.model, self.database), self.database)
+        self.engine = self.registry.engine(MeasuresEngine(self.model, self.database), self.database)
         self.token = self.registry.register([
             {"name": "by_region", "sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"},
             {"name": "top_categories", "sql": "select country, category, sum(revenue) as revenue from orders group by 1, 2 qualify row_number() over (partition by country order by sum(revenue) desc) <= 2", "date_column": None},

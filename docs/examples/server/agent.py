@@ -109,11 +109,12 @@ class Agent:
     page asks itself (its tools check against what Cube declares, and read the rows of the default engine);
     `identity`: the rights of each viewer; `artifacts`: where save_artifact keeps the dashboards of the panel (an
     ArtifactStore of bi_components);
-    `context`: what the model is told of the data; `artifact_url(saved)`: the address of a saved dashboard."""
+    `context`: what the model is told of the data; `artifact_url(saved)`: the address of a saved dashboard;
+    `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it)."""
 
     def __init__(self, model: Callable[..., Any] | None = None, name: str | None = None, *, engines: Any, identity: Any,
                  artifacts: Any, cube: Any = None, context: str = "", public_url: str = "http://localhost:8080/mcp",
-                 artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT):
+                 artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT, clock: Callable[[], str] | None = None):
         self.model = model
         self.name = name if model else None   # shown in the page: the reply box then asks the model
         self.engines = engines
@@ -124,6 +125,7 @@ class Agent:
         self.public_url = public_url
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
         self.template = template.read_text(encoding="utf-8")
+        self.clock = clock
         # One store per engine, the results of every viewer in it: a result is kept with the rights it was computed
         # with, and its name signs the query and the rights with one key, that of every server tools() gives
         self.results: dict[str, MemoryResultStore] = {}
@@ -148,7 +150,8 @@ class Agent:
             engine = self.engines.running[engine_id]
         results = self.results.setdefault(engine_id, MemoryResultStore())
         return mcp_server(engine=engine, results=results, artifacts=artifacts if artifacts is not None else self.artifacts, identity=Viewer(self.identity, profile),
-                          public_url=self.public_url, context=self.context, artifact_url=self.artifact_url, result_secret=self.result_secret)
+                          public_url=self.public_url, context=self.context, artifact_url=self.artifact_url, result_secret=self.result_secret,
+                          clock=self.clock)
 
     def system_prompt(self) -> str:
         """What a model is told before the conversation: the instructions of the MCP server, and the page."""

@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 try:
     import duckdb
 
-    from bi_components import FileSystemArtifactStore
+    from bi_components import Artifact, FileSystemArtifactStore
     from bi_components.testing import recorded_model
     from bi_components.chat import _guess_measures as guess_measures, _load_engine as load_engine, _main as main, create_chat_app
 except ImportError:  # pragma: no cover - the tests are skipped
@@ -122,6 +122,26 @@ class ChatAppTest(unittest.TestCase):
         status, _, body = call(self.app(model), "POST", "/api/queries", {"queries": query})
         self.assertEqual(status, 200, body)
         self.assertTrue(json.loads(body)["answers"]["q1"]["rows"])
+
+    def test_without_a_store_nothing_is_saved(self):
+        # artifacts=None (the default), as in create_mcp_server: no save_artifact tool, and api/artifacts answers 404
+        from fastmcp import Client
+
+        app = create_chat_app(self.engine, None, rights=lambda request: None)
+
+        async def names():
+            async with Client(app.state.mcp) as client:
+                return [tool.name for tool in await client.list_tools()]
+
+        tools = asyncio.run(names())
+        self.assertIn("query_data", tools)
+        self.assertNotIn("save_artifact", tools)
+        self.assertEqual(call(app, "GET", "/api/artifacts/anything")[0], 404)
+        with_store = create_chat_app(self.engine, None, rights=lambda request: None, artifacts=self.store)
+        saved = self.store.save(Artifact(html=LIVE, title="Countries"))
+        self.assertEqual(call(with_store, "GET", f"/api/artifacts/{saved.id}")[0], 200)
+        with self.assertRaisesRegex(TypeError, "artifacts is an ArtifactStore"):
+            create_chat_app(self.engine, None, rights=lambda request: None, artifacts=lambda artifact: None)
 
     def test_ask_streams_server_sent_events_when_the_page_asks_them(self):
         model = recorded_model([

@@ -1,9 +1,9 @@
 """A file of measures: the names of your data, written once, for the engine, the validator and a model.
 
-    from bi_components import DuckDBEngine, Measures
+    from bi_components import MeasuresEngine, Measures
 
     measures = Measures.load("measures.yaml")    # or .json, or a dict
-    engine = DuckDBEngine(measures, connection)  # any DuckDB connection with the table (or the path of the file)
+    engine = MeasuresEngine(measures, connection)  # any DuckDB connection with the table (or the path of the file)
     engine.query(spec, rights={"country": ["France"]})  # {"rows": [...], "meta": {...}}, with the rights of the viewer
     measures.dictionary                          # the `dictionary` of the validator: {"measures", "dimensions", ...}
     measures.prompt_text()                       # the text a model reads
@@ -29,9 +29,10 @@ from ._rights import Rights, checked_rights, refuse_unknown_rights
 from .batch import _plain
 from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
 from .engine import Engine
+from .errors import MeasuresError
 from .spec import restrict_filters, sanitize_spec
 
-__all__ = ["MeasuresError", "Measures", "DuckDBEngine", "CombinedEngine"]
+__all__ = ["Measures", "MeasuresEngine", "CombinedEngine"]
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}")
 TABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}")
@@ -78,14 +79,6 @@ QUERY_KEYS = {
 DAY = "_bic_day"  # the day of a row, as a date: a column of the engine's own
 
 
-class MeasuresError(ValueError):
-    """A file of measures that is refused. `errors` lists every problem found."""
-
-    def __init__(self, errors: list[str], source: str = "The file of measures"):
-        self.errors = errors
-        super().__init__(f"{source} is refused:\n" + "\n".join(f"- {error}" for error in errors))
-
-
 # ---------------------------------------------------------------------------------------------- loading
 
 def _read(path: Path) -> Any:
@@ -123,7 +116,7 @@ def _one_call(sql: str) -> bool:
 class Measures:
     """A file of measures, checked: its measures, dimensions, params, the text a model reads. Build it with
     `Measures.load(path or dict)`.
-    Extension points: none (data); `DuckDBEngine` answers its queries."""
+    Extension points: none (data); `MeasuresEngine` answers its queries."""
 
     @classmethod
     def load(cls, source: "str | Path | dict | Measures") -> "Measures":
@@ -450,9 +443,9 @@ def _quote(name: str) -> str:
     return f'"{name}"'
 
 
-class DuckDBEngine(Engine):
+class MeasuresEngine(Engine):
     """Answers the semantic queries of the components with the measures of a file, on DuckDB.
-    `DuckDBEngine.combine(a, b)` answers with several files.
+    `MeasuresEngine.combine(a, b)` answers with several files.
 
     - `measures`: the file of measures: its path (YAML or JSON), its content as a dict, or a `Measures`.
     - `connection`: any DuckDB connection with the table the file names.
@@ -472,11 +465,11 @@ class DuckDBEngine(Engine):
         self.named_queries = named_queries or {}
 
     @staticmethod
-    def combine(*engines: "DuckDBEngine") -> "CombinedEngine":
+    def combine(*engines: "MeasuresEngine") -> "CombinedEngine":
         """One engine over several files: a query goes to the file that has all its names, or is refused
         ("revenue and sessions come from two models")."""
         if not engines:
-            raise ValueError("DuckDBEngine.combine needs one engine or more")
+            raise ValueError("MeasuresEngine.combine needs one engine or more")
         return CombinedEngine(list(engines))
 
     @property
@@ -684,11 +677,11 @@ class DuckDBEngine(Engine):
 
 
 class CombinedEngine(Engine):
-    """Several `DuckDBEngine` behind one `query`: each query goes to the one whose file has all its names, or is
-    refused ("revenue and sessions come from two models"). Build it with `DuckDBEngine.combine(a, b)`.
+    """Several `MeasuresEngine` behind one `query`: each query goes to the one whose file has all its names, or is
+    refused ("revenue and sessions come from two models"). Build it with `MeasuresEngine.combine(a, b)`.
     Extension points: those of `Engine`."""
 
-    def __init__(self, engines: list[DuckDBEngine]):
+    def __init__(self, engines: list[MeasuresEngine]):
         self.engines = engines
 
     @property
@@ -721,7 +714,7 @@ class CombinedEngine(Engine):
         }
 
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
-        """The query, answered by the engine whose file has all its names (see `DuckDBEngine.query`)."""
+        """The query, answered by the engine whose file has all its names (see `MeasuresEngine.query`)."""
         payload = spec
         if _is_capabilities_query(payload):
             return {"capabilities": self.capabilities()}

@@ -29,7 +29,8 @@ from pathlib import Path
 from typing import Any
 
 from bi_components import FileSystemArtifactStore, FileSystemConversationStore
-from bi_components.channels import WEBHOOKS, ChannelError, ChatWebhook
+from bi_components.channels import WEBHOOKS, ChatWebhook
+from bi_components.errors import ChannelError
 
 from auth import User
 

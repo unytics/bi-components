@@ -17,7 +17,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from bi_components import DuckDBEngine, Engine, Measures, Rights
+from bi_components import MeasuresEngine, Engine, Measures, Rights
 from bi_components.views import ViewRegistry
 
 # The measures of the orders, which the MCP tools and the playground read: what the engine answers, what a model is told
@@ -29,8 +29,8 @@ NAMED_QUERIES = {
 
 
 def measures_engine(connection: Any, measures=ORDERS_MEASURES):
-    """The file of measures alone, on `connection`: the engine of the package (`DuckDBEngine`), no view."""
-    return DuckDBEngine(measures, connection, named_queries=NAMED_QUERIES)
+    """The file of measures alone, on `connection`: the engine of the package (`MeasuresEngine`), no view."""
+    return MeasuresEngine(measures, connection, named_queries=NAMED_QUERIES)
 
 
 class PlaygroundEngine(Engine):
@@ -55,7 +55,7 @@ class PlaygroundEngine(Engine):
         names = [row[0] for row in connection.execute("select table_name from information_schema.tables where table_schema = 'main' order by 1").fetchall()]
         self.tables = {name: [row[0] for row in connection.execute(f'describe "{name}"').fetchall()] for name in names}
         self.registry = ViewRegistry.for_duckdb(connection, self.tables, secret=secret or secrets.token_hex(32))
-        self._engine = self.registry.engine(DuckDBEngine(measures, connection, max_limit=max_rows, named_queries=named_queries), connection, max_limit=max_rows)
+        self._engine = self.registry.engine(MeasuresEngine(measures, connection, max_limit=max_rows, named_queries=named_queries), connection, max_limit=max_rows)
 
     @property
     def dictionary(self) -> dict[str, Any]:

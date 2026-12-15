@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="486" viewBox="0 0 340 486" role="img" aria-label="The Python package in layers. At the top, the integrations: Streamlit (dashboard, visual), the chat app (create_chat_app) and testing. Under them the conversation and the agent (Agent, Turn, HtmlPrompt), then the MCP server (create_mcp_server and its five tools). Then, side by side, the artifacts and their outputs (Artifact, Plan, RenderResult, the channels) and the storage (ArtifactStore, ConversationStore, ResultStore). Under them the engines (Engine, DuckDBEngine, the views), which stand on the checks (sanitize_spec, compile_sql). Each layer calls the layers under it.">
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="340" height="486" viewBox="0 0 340 486" role="img" aria-label="The Python package in layers. At the top, the integrations: Streamlit (dashboard, visual), the chat app (create_chat_app) and testing. Under them the conversation and the agent (Agent, Turn, HtmlPrompt), then the MCP server (create_mcp_server and its five tools). Then, side by side, the artifacts and their outputs (Artifact, Plan, RenderResult, the channels) and the storage (ArtifactStore, ConversationStore, ResultStore). Under them the engines (Engine, MeasuresEngine, the views), which stand on the checks (sanitize_spec, compile_sql). Each layer calls the layers under it.">
 <style>
 /* The diagram kit (docs/assets/diagrams/kit.css), copied into each diagram by node scripts/diagrams.mjs. Light: boxes are outlines, one tint (cyan) carries the meaning, dashes mean written by a model or a user */
 .dg{--dg-ink:#1d2a33;--dg-muted:#4f5f68;--dg-line:#9aabb3;--dg-zone:#eef3f5;--dg-bg:#fff;--dg-cy:#0b7891;--dg-cybg:#e6f6fa;color:var(--dg-ink);font-family:Inter,Roboto,system-ui,sans-serif}
@@ -52,7 +52,7 @@
 <path class="dg-arrow" d="M85 308V324" marker-end="url(#py-layers-a)"/>
 <rect class="dg-yours" x="1" y="328" width="338" height="52" rx="10"/>
 <text class="dg-title" x="16" y="350">Engines</text>
-<text class="dg-note dg-mono" x="16" y="370">Engine · DuckDBEngine · views</text>
+<text class="dg-note dg-mono" x="16" y="370">Engine · MeasuresEngine · views</text>
 <path class="dg-arrow" d="M170 380V396" marker-end="url(#py-layers-a)"/>
 <rect class="dg-box" x="1" y="400" width="338" height="52" rx="10"/>
 <text class="dg-title" x="16" y="422">Checks</text>

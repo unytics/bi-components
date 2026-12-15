@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, DuckDBEngine  # noqa: E402
+from bi_components import QueryError, MeasuresEngine  # noqa: E402
 
 try:
     import duckdb
@@ -93,9 +93,9 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.metricflow = MetricFlowEngine(PROJECT / "semantic_manifest.json", cls.connection, params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = DuckDBEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = MeasuresEngine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
-        cls.examples = DuckDBEngine({**data, "table": "orders"}, cls.connection)
+        cls.examples = MeasuresEngine({**data, "table": "orders"}, cls.connection)
 
     def same(self, engine, spec, row_level_filters=None):
         expected = engine.query(spec, rights=row_level_filters)
@@ -195,7 +195,7 @@ class ParityTest(unittest.TestCase):
         # Counted on those days together, as the measures engine counts them: not added up
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        engine = DuckDBEngine({**data, "measures": measures, "table": "orders"}, self.connection)
+        engine = MeasuresEngine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "measures": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         answer = self.same(engine, spec)

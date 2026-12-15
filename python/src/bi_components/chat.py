@@ -17,11 +17,11 @@ library at the version of this package (`static_dir()`, under static/), and
   calling the tools of `create_mcp_server(engine)` (`bi_components.mcp`). Asked with `Accept: text/event-stream` (the
   page does), the events of `Agent.stream` as Server-Sent Events, the last one `done` with the same JSON;
 - POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
-- GET api/artifacts/{id}: a saved dashboard, as JSON.
+- GET api/artifacts/{id}: a saved dashboard, as JSON (with `artifacts=` a store only).
 
 What it leaves to you: who is looking (`rights(request)`, required: `lambda request: None` reads every row; with a
 sign-in middleware of yours, `request.user` or `request.state`), where artifacts are kept
-(a folder; `artifacts=` an ArtifactStore of yours), the prompt (`system`), and a sign-in. An example to copy, not a
+(`artifacts=` an ArtifactStore; none by default: the model cannot save a dashboard), the prompt (`system`), and a sign-in. An example to copy, not a
 stable API. The playground of the
 documentation is this kit with all of these: https://github.com/unytics/bi-components/tree/main/docs/examples/server
 """
@@ -50,7 +50,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 from ._rights import Rights
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .mcp import create_mcp_server
-from .store import FileSystemArtifactStore
+from .store import ArtifactStore, FileSystemArtifactStore
 from .validate import static_dir
 
 __all__ = ["create_chat_app"]
@@ -84,21 +84,22 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
 """
 
 
-def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Callable[[Request], Rights], artifacts: Any = None,
+def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Callable[[Request], Rights], artifacts: ArtifactStore | None = None,
                     context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
                     **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`); None: api/ask answers 404;
-    - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`); a temporary folder by default;
+    - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`), and where api/artifacts reads them.
+      None (the default): nothing is saved: the model has no save_artifact tool, and api/artifacts answers 404;
     - `rights(request)`: the rights of whoever sent the request (a Starlette `Request`: its `user`, `state`,
       headers or cookies, as your sign-in sets them), `{dimension: [values]}`, for the tools of api/ask and for
       api/queries. Required: `rights=lambda request: None` reads every row;
     - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
     - `name`: the name of the model the page shows; `title`: the title of the page;
     - `server_options` go to `create_mcp_server` (limits, tools...)."""
-    if artifacts is None:
-        artifacts = FileSystemArtifactStore(tempfile.mkdtemp(prefix="bi-components-chat-"))
+    if artifacts is not None and not isinstance(artifacts, ArtifactStore):
+        raise TypeError("artifacts is an ArtifactStore (FileSystemArtifactStore(folder), MemoryArtifactStore()), or None: nothing saved")
     if not callable(rights):
         raise TypeError("rights is a function: rights(request) gives the rights of whoever asks (lambda request: None: every row)")
 
@@ -108,8 +109,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
             raise PermissionError("The tools of the chat app are called for a request of the app")
         return rights(request)
 
-    server = create_mcp_server(engine, rights=tool_rights, artifacts=artifacts, artifact_url=lambda saved: f"api/artifacts/{saved.id}",
-                               context=context, **server_options)
+    saving = {"artifacts": artifacts, "artifact_url": lambda saved: f"api/artifacts/{saved.id}"} if artifacts is not None else {}
+    server = create_mcp_server(engine, rights=tool_rights, context=context, **saving, **server_options)
     agent = Agent(model, server, system=system, max_steps=max_steps) if model is not None else None
     status = f"<i></i>{html.escape(name or getattr(model, '__name__', 'model'))}" if model else "<i></i>No model connected"
     page = _page_html(title, status=status, connected=model is not None, note="The model calls the tools of the MCP server: frozen visuals in the thread, live dashboards in the panel.")
@@ -153,6 +154,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
         return JSONResponse(answers)
 
     async def artifact(request: Request) -> JSONResponse:
+        if artifacts is None:
+            return JSONResponse({"detail": "No such artifact"}, status_code=404)
         try:
             saved = await run_in_threadpool(artifacts.get, request.path_params["artifact"])
         except ValueError:
@@ -217,7 +220,7 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
         return found() if callable(found) and not hasattr(found, "query") else found
     import duckdb  # the extra chat
 
-    from .measures import DuckDBEngine, Measures
+    from .measures import MeasuresEngine, Measures
 
     model = Measures.load(measures).data if measures else None
     connection = duckdb.connect(":memory:")
@@ -232,7 +235,7 @@ def _load_engine(*, engine: str = "measures", measures: str | None = None, data:
         if len(tables) != 1:
             raise ValueError("Give --measures, or one --data file whose measures are guessed")
         model = _guess_measures(connection, tables[0])
-    return DuckDBEngine(Measures.load(model), connection)
+    return MeasuresEngine(Measures.load(model), connection)
 
 
 USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]
@@ -252,6 +255,7 @@ def _main(argv: list[str]) -> int:
     parser.add_argument("--data", action="append", default=[], help="a CSV, Parquet or JSON file, as a table (name=path)")
     parser.add_argument("--context", default="", help="what the model is told of the data")
     parser.add_argument("--title", default="BI Components chat")
+    parser.add_argument("--artifacts", help="the folder where the dashboards the model saves are kept (a temporary folder by default)")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     options = parser.parse_args(argv)
@@ -264,7 +268,8 @@ def _main(argv: list[str]) -> int:
     import uvicorn
 
     # The command serves one person, on their own machine: every row
-    app = create_chat_app(engine, model, rights=lambda request: None, context=options.context, title=options.title, name=options.model)
+    store = FileSystemArtifactStore(options.artifacts or tempfile.mkdtemp(prefix="bi-components-chat-"))
+    app = create_chat_app(engine, model, rights=lambda request: None, artifacts=store, context=options.context, title=options.title, name=options.model)
     print(f"The chat: http://{options.host}:{options.port}/")
     uvicorn.run(app, host=options.host, port=options.port, log_level="warning")
     return 0

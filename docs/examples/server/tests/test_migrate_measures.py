@@ -13,8 +13,8 @@ SERVER = Path(__file__).resolve().parents[1]
 ROOT = SERVER.parents[2]
 sys.path.insert(0, str(SERVER))
 
-from bi_components import Artifact, DuckDBEngine  # noqa: E402
-from bi_components.outputs import RenderError  # noqa: E402
+from bi_components import Artifact, MeasuresEngine  # noqa: E402
+from bi_components.errors import RenderError  # noqa: E402
 from bi_components.outputs._key import query_key  # noqa: E402
 from bi_components.spec import sanitize_spec  # noqa: E402
 
@@ -181,7 +181,7 @@ class RecordedTest(unittest.TestCase):
     def test_the_engine_answers_a_migrated_query(self):
         from demo_data import orders_connection
 
-        engine = DuckDBEngine(SERVER / "engines" / "measures.yaml", orders_connection())
+        engine = MeasuresEngine(SERVER / "engines" / "measures.yaml", orders_connection())
         spec = migrate.migrate_json({"mode": "semantic", "metrics": ["orders"], "dimensions": ["channel"]})
         self.assertTrue(engine.query(spec, rights=None)["rows"])
 

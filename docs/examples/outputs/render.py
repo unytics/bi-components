@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 import duckdb
-from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore, DuckDBEngine
+from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore, MeasuresEngine
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
@@ -35,7 +35,7 @@ args = parser.parse_args()
 connection = duckdb.connect()
 connection.execute("create table orders as select * from read_csv_auto(?)", [str(DATA / "orders.csv")])
 measures = json.loads((DATA / "measures.json").read_text(encoding="utf-8"))
-engine = DuckDBEngine({**measures, "table": "orders"}, connection)
+engine = MeasuresEngine({**measures, "table": "orders"}, connection)
 
 # The dashboard as the playground saved it: the renderer reads its output tags (a source-table tag, in a page of
 # yours, is for the browser: not used here)

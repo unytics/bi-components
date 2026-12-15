@@ -49,11 +49,11 @@ from email.utils import formataddr
 from typing import Any, Callable, Iterable
 from urllib.parse import quote, urlencode, urlsplit
 
+from .errors import ChannelError
 from .outputs import Attachment, CardOutput, EmailOutput, PngOutput, RenderResult, XlsxOutput
 
 __all__ = [
         "Channel",
-    "ChannelError",
     "ChatChannel",
     "ChatWebhook",
     "Delivery",
@@ -75,11 +75,6 @@ MAX_CARD = 100 * 1024              # bytes of the JSON of a card
 MAX_EMAIL = 25 * 1024 * 1024       # bytes of an email and its attachments (SendGrid takes 30 MB, many servers 25)
 MAX_RECIPIENTS = 50
 _ADDRESS = re.compile(r"^[^@\s<>,;:\"'()\[\]\\]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
-
-
-class ChannelError(ValueError):
-    """A channel refused before anything was sent: a wrong address, a wrong output. Its message never holds the
-    address, the key or the recipients."""
 
 
 @dataclass(frozen=True)

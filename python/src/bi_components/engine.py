@@ -1,9 +1,9 @@
 """What every engine answers, whatever answers its queries: DuckDB on a file of measures, Cube, MetricFlow, the dbt
 Semantic Layer, or your own.
 
-    from bi_components import DuckDBEngine, Limits
+    from bi_components import MeasuresEngine, Limits
 
-    engine = DuckDBEngine("measures.yaml", connection)               # or CubeEngine, MetricFlowEngine, ...
+    engine = MeasuresEngine("measures.yaml", connection)               # or CubeEngine, MetricFlowEngine, ...
     engine.answer(body, rights={"country": ["France"]})              # a request of <source-api> -> {"answers": ...}
     engine.capabilities()                                             # the answer to {"mode": "capabilities"}
     engine.reference(setup="sandbox")                                 # the tags it accepts, for a model

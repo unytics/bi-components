@@ -1,8 +1,8 @@
 """BI Components for a Python server: engines that answer the queries of the components, and the artifacts they show.
 
-    from bi_components import Artifact, DuckDBEngine, Limits
+    from bi_components import Artifact, MeasuresEngine, Limits
 
-    engine = DuckDBEngine("measures.yaml", connection)         # or CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine
+    engine = MeasuresEngine("measures.yaml", connection)         # or CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine
     engine.answer(body, rights=rights, limits=Limits())        # a request of <source-api> -> {"answers": ...}
     engine.capabilities()                                      # what it accepts: {"mode": "capabilities"}
     artifact = Artifact(html=html, title="Sales")
@@ -10,7 +10,7 @@
     artifact.render(engine, rights=rights)                     # its outputs: email, Teams, Slack, Google Chat, Excel, PNG
 
 - An engine (`Engine`) answers the queries of the components with the rights of the viewer (`rights`, a `Rights`:
-  `{dimension: allowed values}`, required wherever data is read; `rights=None` reads every row): `DuckDBEngine` on a
+  `{dimension: allowed values}`, required wherever data is read; `rights=None` reads every row): `MeasuresEngine` on a
   file of measures (`Measures`, `pip install "bi-components[duckdb]"`), `CubeEngine` with Cube, `MetricFlowEngine`
   with MetricFlow (`pip install "bi-components[metricflow]"`), `DbtSemanticLayerEngine` with the dbt Semantic Layer
   (`pip install "bi-components[dbt]"`). Your own: a subclass of `Engine` with `query` and `capabilities`. Each has
@@ -23,7 +23,8 @@
 - `static_dir()` is the folder of the JavaScript library the package carries, at its version (a `Path`): mount it in
   FastAPI (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin.
 
-The rest is public in its module and documented in the reference: `bi_components.spec` (`sanitize_spec`,
+The rest is public in its module and documented in the reference: `bi_components.errors` (every exception of the
+package, each a `BIComponentsError`), `bi_components.spec` (`sanitize_spec`,
 `restrict_filters`), `bi_components.sql` (`compile_sql`, `check_expression`), `bi_components.contract`
 (`build_capabilities`), `bi_components.engine_layer` (`EngineLayer`, for a connector of yours), `bi_components.views`
 (`ViewRegistry`), `bi_components.prompt` (`HtmlPrompt`, for a model without tools), `bi_components.outputs`,
@@ -36,12 +37,12 @@ of a model with the tools), `bi_components.chat`, `bi_components.testing` (`reco
 from importlib.metadata import PackageNotFoundError, version as _version
 from typing import Any
 
-from ._js import QueryError
+from .errors import BIComponentsError, QueryError
 from ._rights import Rights
 from .batch import Limits
 from .cube import CubeEngine
 from .engine import Engine
-from .measures import DuckDBEngine, Measures
+from .measures import MeasuresEngine, Measures
 from .store import (
     Artifact,
     ArtifactStore,
@@ -78,8 +79,8 @@ def __getattr__(name: str) -> Any:
 
 # MetricFlowEngine and DbtSemanticLayerEngine are not in __all__: `import *` must not need their extras
 __all__ = [
-    "Engine", "DuckDBEngine", "CubeEngine", "Measures",
-    "Limits", "QueryError", "Rights",
+    "Engine", "MeasuresEngine", "CubeEngine", "Measures",
+    "Limits", "QueryError", "BIComponentsError", "Rights",
     "Artifact", "Conversation", "ArtifactSummary", "ConversationSummary", "Page",
     "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore",

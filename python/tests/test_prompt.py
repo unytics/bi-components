@@ -130,7 +130,7 @@ class ConversationTest(unittest.TestCase):
 
     @needs_built
     def test_the_prompt_of_an_engine(self):
-        engine = bi_components.DuckDBEngine(MEASURES, __import__("duckdb").connect())
+        engine = bi_components.MeasuresEngine(MEASURES, __import__("duckdb").connect())
         prompt = HtmlPrompt.for_engine(engine, setup="sandbox")
         self.assertEqual(prompt.reference, engine.reference(setup="sandbox"))
         self.assertEqual(prompt.reference, components_reference(capabilities=engine.capabilities(), setup="sandbox"))
