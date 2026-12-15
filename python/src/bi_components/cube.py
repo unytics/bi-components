@@ -49,7 +49,7 @@ __all__ = ["CubeEngine"]
 log = logging.getLogger("bi_components")
 
 QUERY_KEYS = {
-    "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 COMPARISONS = list(COMPARISON_METHODS)  # yoy, mom, prev_period, yoy_364: bi_components.comparisons
@@ -383,10 +383,10 @@ class CubeEngine(Engine):
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
+        """`{"measures", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         self._read_meta()
         synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        return {"measures": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def _described(self) -> dict[str, Any]:
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
@@ -457,7 +457,7 @@ class CubeEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.measures, "metrics")
+        measures = known(spec["measures"], self.measures, "measures")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (Cube has no attributes: ask for a dimension)")
@@ -468,7 +468,7 @@ class CubeEngine(Engine):
             fail("Cube has no time dimension for this engine: give time_dimension=")
         return {
             **spec,
-            "metrics": metrics,
+            "measures": measures,
             "dimensions": dimensions,
             "attributes": [],
             "date_range": [datetime.date.fromisoformat(day) for day in spec["date_range"]] if spec["date_range"] else None,
@@ -540,7 +540,7 @@ class CubeEngine(Engine):
                 return self.time_dimension
             return (self.dimensions.get(column) or self.measures[column])["member"]
 
-        query: dict[str, Any] = {"measures": [self.measures[name]["member"] for name in simple["metrics"]]}
+        query: dict[str, Any] = {"measures": [self.measures[name]["member"] for name in simple["measures"]]}
         if simple["role"] not in ("first_day", "last_day"):
             query["dimensions"] = [self.dimensions[name]["member"] for name in simple["dimensions"]]
         if simple["date_granularity"] or simple["date_range"]:
@@ -571,7 +571,7 @@ class CubeEngine(Engine):
                 item = self.dimensions[name]
                 value = row.get(item["member"])
                 out[name] = self._number(value, False) if item["type"] == "number" else value
-            for name in simple["metrics"]:
+            for name in simple["measures"]:
                 out[name] = self._number(row.get(self.measures[name]["member"]), self.measures[name]["integer"])
             return out
 

@@ -56,7 +56,7 @@ function server(files) {
 
 const dashboardOf = (tables, extra = '') => `<h1>A dashboard</h1>\n${tables}\n<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>\n${extra}`;
 const ordersTable = (url = 'orders.csv', more = '') => `<source-table name="orders" url="${url}" date-column="date"${more}></source-table>`;
-const byCountry = { mode: 'table', table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'], filters: {}, sort_by: 'country', sort_ascending: true };
+const byCountry = { mode: 'table', table: 'orders', measures: ['sum(revenue)'], dimensions: ['country'], filters: {}, sort_by: 'country', sort_ascending: true };
 
 test('extractSourceTables: the tables of a dashboard and the dashboard without them, attributes with ">" included', () => {
   const html = '<p>a</p><source-table name="t" url="t.csv.gz" columns="*, revenue > 100 as big" date-column="d" format="csv" measures-file="m.json"></source-table>\n<!-- <source-table name="no" url="x"></source-table> -->\n<source-table name=u url=u.parquet />';
@@ -97,10 +97,10 @@ test('load: the tables and views of a dashboard, answered as in a page of its ow
   const january = await engine.resolveQuery({ ...byCountry, date_range: ['2026-01-01', '2026-01-31'] });
   assert.deepEqual(january.rows.map((row) => row['sum(revenue)']), [100, 50]);
   // gzip unzipped, and TIMESTAMP WITH TIME ZONE read as TIMESTAMP: ::date works
-  const quakes = await engine.resolveQuery({ mode: 'table', table: 'quakes', metrics: ['count(distinct time::date)'], dimensions: [], filters: {} });
+  const quakes = await engine.resolveQuery({ mode: 'table', table: 'quakes', measures: ['count(distinct time::date)'], dimensions: [], filters: {} });
   assert.equal(quakes.rows[0]['count(distinct time::date)'], 27);
   // A view, by table="top" and as a named query (dashboard.query('top') in the frame)
-  assert.deepEqual((await engine.resolveQuery({ mode: 'table', table: 'top', metrics: ['sum(total)'], dimensions: [], filters: {} })).rows, [{ 'sum(total)': 175 }]);
+  assert.deepEqual((await engine.resolveQuery({ mode: 'table', table: 'top', measures: ['sum(total)'], dimensions: [], filters: {} })).rows, [{ 'sum(total)': 175 }]);
   assert.equal((await engine.resolveQuery({ mode: 'named', name: 'top', filters: null, date_range: null })).rows.length, 2);
   assert.equal(files.asked.length, 2);
 
@@ -111,10 +111,10 @@ test('load: the tables and views of a dashboard, answered as in a page of its ow
   assert.equal(engine.starts, 1);
   assert.equal((await engine.resolveQuery(byCountry)).rows.length, 2);
   // The frame of this dashboard reaches its own tables only: quakes and top were the previous dashboard's
-  await assert.rejects(engine.resolveQuery({ mode: 'table', table: 'quakes', metrics: ['count(*)'], dimensions: [], filters: {} }), /Table "quakes" is not available: the dashboard declares "orders"/);
+  await assert.rejects(engine.resolveQuery({ mode: 'table', table: 'quakes', measures: ['count(*)'], dimensions: [], filters: {} }), /Table "quakes" is not available: the dashboard declares "orders"/);
   await assert.rejects(engine.resolveQuery('top'), /Table "top" is not available/);
   // ...unless the Host says otherwise
-  assert.equal((await engine.query({ mode: 'table', table: 'quakes', metrics: ['count(*)'], dimensions: [], filters: {} }, { names: ['quakes'] })).rows[0]['count(*)'], 27);
+  assert.equal((await engine.query({ mode: 'table', table: 'quakes', measures: ['count(*)'], dimensions: [], filters: {} }, { names: ['quakes'] })).rows[0]['count(*)'], 27);
   // Raw SQL, for the Host only
   assert.deepEqual(await engine.sql('select count(*) as n from orders'), [{ n: 3 }]);
 });
@@ -140,7 +140,7 @@ test('load: the same name with another file replaces the table; the queries aske
   files.asked.length = 0;
   // Other columns are another table too
   await engine.load(dashboardOf(ordersTable('other.csv', ' columns="*, revenue * 2 as double_revenue"')), { base: BASE });
-  assert.deepEqual((await engine.resolveQuery({ ...byCountry, metrics: ['sum(double_revenue)'] })).rows, [{ country: 'Spain', 'sum(double_revenue)': 14 }]);
+  assert.deepEqual((await engine.resolveQuery({ ...byCountry, measures: ['sum(double_revenue)'] })).rows, [{ country: 'Spain', 'sum(double_revenue)': 14 }]);
   assert.deepEqual(files.asked, [`${BASE}other.csv`]);
   assert.equal(engine.starts, 1);
 });
@@ -149,10 +149,10 @@ test('the queries of a frame: the columns of the table and safe functions only',
   const files = server({ [`${BASE}orders.csv`]: ORDERS });
   const engine = createDuckDBEngine({ db: await nodeDuckDB(), fetch: files.fetch });
   engine.load(dashboardOf(ordersTable()), { base: BASE });  // a query does not need to wait for load
-  await assert.rejects(engine.resolveQuery({ ...byCountry, metrics: ['sum(secret)'] }), /secret/);
-  await assert.rejects(engine.resolveQuery({ ...byCountry, metrics: ["(select count(*) from read_csv('https://evil.example/x.csv'))"] }), /select|read_csv/i);
+  await assert.rejects(engine.resolveQuery({ ...byCountry, measures: ['sum(secret)'] }), /secret/);
+  await assert.rejects(engine.resolveQuery({ ...byCountry, measures: ["(select count(*) from read_csv('https://evil.example/x.csv'))"] }), /select|read_csv/i);
   await assert.rejects(engine.resolveQuery({ mode: 'describe', table: 'orders' }), /Unsupported query mode: describe/);
-  await assert.rejects(engine.resolveQuery({ mode: 'table', table: 'duckdb_settings', metrics: ['count(*)'], dimensions: [], filters: {} }), /not available/);
+  await assert.rejects(engine.resolveQuery({ mode: 'table', table: 'duckdb_settings', measures: ['count(*)'], dimensions: [], filters: {} }), /not available/);
 });
 
 test('errors: a file that cannot be downloaded, and an engine that cannot start, in the language given', { skip }, async () => {

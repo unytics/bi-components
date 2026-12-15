@@ -14,7 +14,7 @@ Your measures are already defined in a semantic layer or a database. The tags as
 
 **Choose it when** your definitions live in Cube, a dbt project or Postgres. With only a CSV file or a warehouse table, a [file of measures](measures-and-sql.md#a-file-of-measures) is simpler; with an engine of your own, see [B · Your server](your-server.md). Cube and Supabase can answer the browser directly; MetricFlow and the dbt Semantic Layer always go through [your server](your-server.md).
 
-| | Where the metrics are defined | Who applies the rights | From the browser |
+| | Where the measures are defined | Who applies the rights | From the browser |
 |---|---|---|---|
 | [MetricFlow](#metricflow-and-the-dbt-semantic-layer), in your server | Your dbt project | Your server | No |
 | [dbt Semantic Layer](#metricflow-and-the-dbt-semantic-layer) | Your dbt project, run by dbt | Your server | No |

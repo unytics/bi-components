@@ -57,7 +57,7 @@ const catalog = a2uiCatalog({ catalogId: 'https://example.com/catalogs/sales.jso
 
 `catalog` is an A2UI catalog document: `catalogId`, `instructions`, and one JSON Schema per component. Give it to your agent as any catalog: `Catalog.fromJson(catalog)` with `@a2ui/agent`, or the `instructions` in your own prompt.
 
-- **`measures`** is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ metrics, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
+- **`measures`** is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ measures, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
 - **`catalogId`**: give your own with your measures. The catalog is a contract, and yours is no longer the generic one.
 - Without options, it is the generic catalog: `bi-components/a2ui/catalog.json` in the package, and [online](https://unytics.io/bi-components/dist/bi-components.catalog.json) at its `catalogId`. Its instructions end with `{{DATA_DICTIONARY}}`, for you to replace.
 

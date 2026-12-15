@@ -1,12 +1,12 @@
 // The dashboard of a page: the data source, shared by every figure of the page, and the light or dark mode of
 // the site. In MDX:
 //
-//   <Metrics>
+//   <Measures>
 //     <ValueFilter dimension="channel" type="segmented" />
 //     <ScoreCard measure="revenue" compare="year" />
-//   </Metrics>
+//   </Measures>
 //
-// One <Metrics> per page: its filters apply to every figure inside it.
+// One <Measures> per page: its filters apply to every figure inside it.
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useColorMode } from '@docusaurus/theme-common';
@@ -34,20 +34,20 @@ function FiltersOfThePage() {
   return null;
 }
 
-export default function Metrics({ children, minHeight = '20rem' }) {
+export default function Measures({ children, minHeight = '20rem' }) {
   // The files of static/ (here, the sample data of the examples), under the baseUrl of the site
   const orders = useBaseUrl('/orders.csv');
   const measures = useBaseUrl('/measures.json');
   // In the browser only: the static HTML of the page holds the text, and a frame of the same height where the
   // figures will be. The components need a browser (DuckDB-WASM, canvas), and nothing of them is worth prerendering.
   return (
-    <BrowserOnly fallback={<div className="metrics metrics--waiting" style={{ minHeight }} />}>
+    <BrowserOnly fallback={<div className="measures measures--waiting" style={{ minHeight }} />}>
       {() => (
         <Dashboard>
           <SourceTable name="orders" url={orders} dateColumn="date" measuresFile={measures} />
           <FollowColorMode />
           <FiltersOfThePage />
-          <div className="metrics">{children}</div>
+          <div className="measures">{children}</div>
         </Dashboard>
       )}
     </BrowserOnly>

@@ -135,14 +135,14 @@ function instructions(components, { text, intro }) {
 // - intro: the first paragraph of the instructions.
 export function a2uiCatalog({ catalogId = CATALOG_ID, measures, capabilities, dictionary, manifest = MANIFEST, intro } = {}) {
   const data = dataOf({ measures, capabilities, dictionary });
-  const names = data.names && (data.names.metrics?.length || data.names.dimensions?.length) ? data.names : null;
+  const names = data.names && (data.names.measures?.length || data.names.dimensions?.length) ? data.names : null;
   const components = catalogComponents(manifest);
   const schemas = { [DASHBOARD]: DASHBOARD_SCHEMA };
   for (const component of components) {
     schemas[component.name] = componentSchema(component, names);
   }
   const defs = names ? {
-    Measure: { type: 'string', enum: [...names.metrics], description: 'A measure of the data dictionary.' },
+    Measure: { type: 'string', enum: [...names.measures], description: 'A measure of the data dictionary.' },
     Dimension: { type: 'string', enum: [...(names.dimensions || []), ...(names.attributes || [])], description: 'A dimension of the data dictionary.' },
   } : undefined;
   return {

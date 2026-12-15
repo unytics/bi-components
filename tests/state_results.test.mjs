@@ -39,17 +39,17 @@ test('the name of a result: q_ and 8 hexadecimal digits', () => {
 });
 
 test('answerFromState: the columns asked, never aggregated again, with the labels, formats and time of the result', () => {
-  const answer = answerFromState('q_1a2b3c4d', ENTRY, { mode: 'table', table: 'q_1a2b3c4d', metrics: ['revenue'], dimensions: ['region'], sort_by: 'revenue', sort_ascending: false, limit: 2 });
+  const answer = answerFromState('q_1a2b3c4d', ENTRY, { mode: 'table', table: 'q_1a2b3c4d', measures: ['revenue'], dimensions: ['region'], sort_by: 'revenue', sort_ascending: false, limit: 2 });
   assert.deepEqual(answer.rows, [{ region: 'Paris area', revenue: 554800 }, { region: 'South', revenue: 428700 }]);
   assert.deepEqual(answer.meta, { labels: { region: 'Region', revenue: 'Revenue' }, formats: { revenue: 'eur' }, computed_at: '2026-12-09T10:00:00Z', row_count: 3 });
   // by must cover the grain: a total of a result by region would be an aggregation
-  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['revenue'], dimensions: [] }), /one row per region: "by" must name region/);
-  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['margin'], dimensions: ['region'] }), /has no column margin\. Its columns: region, revenue, tickets/);
-  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['revenue'], dimensions: ['region'], date_granularity: 'month' }), /"time" cannot regroup it/);
+  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['revenue'], dimensions: [] }), /one row per region: "by" must name region/);
+  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['margin'], dimensions: ['region'] }), /has no column margin\. Its columns: region, revenue, tickets/);
+  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['revenue'], dimensions: ['region'], date_granularity: 'month' }), /"time" cannot regroup it/);
 });
 
 test('answerFromState: "column as Label" reads the column and shows the label; sort-by names the label or the column', () => {
-  const spec = { metrics: ['revenue as CA 2026', 'tickets as Tickets vendus'], dimensions: ['region as Région'], sort_by: 'tickets', sort_ascending: false };
+  const spec = { measures: ['revenue as CA 2026', 'tickets as Tickets vendus'], dimensions: ['region as Région'], sort_by: 'tickets', sort_ascending: false };
   const answer = answerFromState('q_1a2b3c4d', ENTRY, spec);
   // The rows keep the names the tag wrote: the components find their columns there
   assert.deepEqual(answer.rows[0], { 'region as Région': 'Paris area', 'revenue as CA 2026': 554800, 'tickets as Tickets vendus': 7640 });
@@ -60,9 +60,9 @@ test('answerFromState: "column as Label" reads the column and shows the label; s
   const ascending = answerFromState('q_1a2b3c4d', ENTRY, { ...spec, sort_by: 'revenue as CA 2026', sort_ascending: true });
   assert.deepEqual(ascending.rows.map((row) => row['revenue as CA 2026']), [350500, 428700, 554800]);
   // A label never stands for a column of the result: the column must exist
-  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['margin as Marge'], dimensions: ['region'] }), /has no column margin as Marge\. Its columns: region, revenue, tickets/);
+  assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['margin as Marge'], dimensions: ['region'] }), /has no column margin as Marge\. Its columns: region, revenue, tickets/);
   // The grain is covered by a dimension under a label
-  assert.doesNotThrow(() => answerFromState('q_1a2b3c4d', ENTRY, { metrics: ['revenue'], dimensions: ['region as Région'] }));
+  assert.doesNotThrow(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['revenue'], dimensions: ['region as Région'] }));
 });
 
 test('answerFromState: a result of two columns of grain is drawn by both', () => {
@@ -71,9 +71,9 @@ test('answerFromState: a result of two columns of grain is drawn by both', () =>
     rows: [{ region: 'North', mois: '2026-10-01', ca: 1 }, { region: 'North', mois: '2026-11-01', ca: 2 }, { region: 'South', mois: '2026-10-01', ca: 3 }],
     meta: {},
   };
-  const answer = answerFromState('q_1a2b3c4d', entry, { metrics: ['ca as CA'], dimensions: ['region', 'mois'] });
+  const answer = answerFromState('q_1a2b3c4d', entry, { measures: ['ca as CA'], dimensions: ['region', 'mois'] });
   assert.deepEqual(answer.rows, [{ region: 'North', mois: '2026-10-01', 'ca as CA': 1 }, { region: 'North', mois: '2026-11-01', 'ca as CA': 2 }, { region: 'South', mois: '2026-10-01', 'ca as CA': 3 }]);
-  assert.throws(() => answerFromState('q_1a2b3c4d', entry, { metrics: ['ca'], dimensions: ['region'] }), /one row per region, mois: "by" must name mois/);
+  assert.throws(() => answerFromState('q_1a2b3c4d', entry, { measures: ['ca'], dimensions: ['region'] }), /one row per region, mois: "by" must name mois/);
 });
 
 test('readState: the entry of a result in the document, or null', () => {
@@ -91,12 +91,12 @@ test('window.dashboard.query: a result of the page is read there, without the en
   t.after(() => { globalThis.document = previous; });
   globalThis.document = fakeDocument({ q_1a2b3c4d: JSON.stringify(ENTRY) });
   const dashboard = createDashboard(engine).dashboard;
-  const answer = await dashboard.query({ table: 'q_1a2b3c4d', metrics: ['tickets'], dimensions: ['region'] });
+  const answer = await dashboard.query({ table: 'q_1a2b3c4d', measures: ['tickets'], dimensions: ['region'] });
   assert.deepEqual(answer.rows.map((row) => row.tickets), [5790, 7640, 6290]);
-  await assert.rejects(dashboard.query({ table: 'q_ffffffff', metrics: ['revenue'], dimensions: [] }), /Chiffres non conservés : le résultat q_ffffffff n'est pas dans cette page/);
+  await assert.rejects(dashboard.query({ table: 'q_ffffffff', measures: ['revenue'], dimensions: [] }), /Chiffres non conservés : le résultat q_ffffffff n'est pas dans cette page/);
   assert.deepEqual(asked, [], 'no query reaches the engine');
   // Any other table, and the named measures, go to the engine as before
-  await dashboard.query({ table: 'sales', metrics: ['sum(revenue)'], dimensions: [] });
-  await dashboard.query({ metrics: ['revenue'], dimensions: [] });
+  await dashboard.query({ table: 'sales', measures: ['sum(revenue)'], dimensions: [] });
+  await dashboard.query({ measures: ['revenue'], dimensions: [] });
   assert.deepEqual(asked.map((spec) => spec.mode), ['table', 'semantic']);
 });

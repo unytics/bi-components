@@ -139,7 +139,7 @@ export function componentQueries(node, state) {
   });
   if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(node.tag)) {
     const tooltip = splitList(attrs.tooltip);
-    spec = { ...spec, metrics: [...spec.metrics, ...tooltip.filter((measure, k) => !spec.metrics.includes(measure) && tooltip.indexOf(measure) === k)] };
+    spec = { ...spec, measures: [...spec.measures, ...tooltip.filter((measure, k) => !spec.measures.includes(measure) && tooltip.indexOf(measure) === k)] };
   }
   else if (CHART_TAGS.includes(node.tag)) {
     spec = chartQuery(node.tag, spec, attrs);

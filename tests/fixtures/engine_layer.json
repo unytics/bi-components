@@ -17,10 +17,10 @@
  "cases": [
   {
    "name": "totals: one query, the rows as they are, meta from the engine",
-   "spec": {"mode": "semantic", "metrics": ["revenue", "customers"]},
+   "spec": {"mode": "semantic", "measures": ["revenue", "customers"]},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue", "customers"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue", "customers"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"revenue": 120.5, "customers": 3}]
     ]}
@@ -31,10 +31,10 @@
   },
   {
    "name": "dimensions: the order of the measures engine and the limit, even if the engine ignores them",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "limit": 2},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "limit": 2},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country", "channel"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["revenue", "desc"], ["country", "asc"], ["channel", "asc"]], "limit": 2}
+     {"role": "rows", "measures": ["revenue"], "dimensions": ["country", "channel"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["revenue", "desc"], ["country", "asc"], ["channel", "asc"]], "limit": 2}
     ], "rows": [
      [{"country": "Spain", "channel": "Web", "revenue": 10}, {"country": "France", "channel": "Web", "revenue": 30}, {"country": "France", "channel": "Store", "revenue": 30}, {"country": null, "channel": "Web", "revenue": null}]
     ]}
@@ -49,7 +49,7 @@
    "spec": {"mode": "semantic", "dimensions": ["country"]},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": [], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
+     {"role": "rows", "measures": [], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
     ], "rows": [
      [{"country": "Spain"}, {"country": "France"}]
     ]}
@@ -65,7 +65,7 @@
    "spec": {"mode": "semantic", "dimensions": ["country"]},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["orders"], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
+     {"role": "rows", "measures": ["orders"], "dimensions": ["country"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000}
     ], "rows": [
      [{"country": "Spain", "orders": 2}, {"country": "France", "orders": 1}]
     ]}
@@ -77,10 +77,10 @@
   },
   {
    "name": "a time series: the days of the engine as text, sorted by the time",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"]},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"]},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000}
+     {"role": "rows", "measures": ["revenue"], "dimensions": [], "date_granularity": "month", "date_range": ["2026-01-15", "2026-03-10"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000}
     ], "rows": [
      [{"date": "2026-03-01T00:00:00.000", "revenue": 3}, {"date": "2026-01-01T00:00:00.000", "revenue": 1}, {"date": "2026-02-01", "revenue": 2}]
     ]}
@@ -93,11 +93,11 @@
   },
   {
    "name": "a comparison by month, a year before: two queries at the same grain, joined on the month and the dimension",
-   "spec": {"mode": "semantic", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "period_comparison_method": "yoy"},
+   "spec": {"mode": "semantic", "measures": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "period_comparison_method": "yoy"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["date", "asc"], ["channel", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2025-01-01", "2025-02-28"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["date", "asc"], ["channel", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue", "aov"], "dimensions": ["channel"], "date_granularity": "month", "date_range": ["2025-01-01", "2025-02-28"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2026-01-01", "channel": "Web", "revenue": 120, "aov": 12}, {"date": "2026-02-01", "channel": "Web", "revenue": 50, "aov": 10}, {"date": "2026-02-01", "channel": "Store", "revenue": 0, "aov": null}],
      [{"date": "2025-01-01", "channel": "Web", "revenue": 100, "aov": 10}, {"date": "2025-02-01", "channel": "Web", "revenue": 0, "aov": null}]
@@ -111,11 +111,11 @@
   },
   {
    "name": "a comparison by week, a year before: the period before asked by day, its days moved onto the weeks of the current period and added up again, ratios from their parts",
-   "spec": {"mode": "semantic", "metrics": ["revenue", "aov"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "period_comparison_method": "yoy"},
+   "spec": {"mode": "semantic", "measures": ["revenue", "aov"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "period_comparison_method": "yoy"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue", "aov"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue", "orders"], "dimensions": [], "date_granularity": "day", "date_range": ["2025-01-05", "2025-01-18"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue", "aov"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-01-05", "2026-01-18"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue", "orders"], "dimensions": [], "date_granularity": "day", "date_range": ["2025-01-05", "2025-01-18"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2026-01-05", "revenue": 70, "aov": 7}, {"date": "2026-01-12", "revenue": 80, "aov": 8}],
      [{"date": "2025-01-05", "revenue": 10, "orders": 1}, {"date": "2025-01-06", "revenue": 20, "orders": 4}, {"date": "2025-01-11", "revenue": 30, "orders": 5}, {"date": "2025-01-12", "revenue": 40, "orders": null}, {"date": "2025-01-18", "revenue": 5, "orders": 1}]
@@ -128,11 +128,11 @@
   },
   {
    "name": "a comparison with the same weekdays, 364 days before: weeks are weeks, one query each",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "period_comparison_method": "yoy_364"},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "period_comparison_method": "yoy_364"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2025-03-03", "2025-03-16"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2026-03-02", "2026-03-15"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue"], "dimensions": [], "date_granularity": "week", "date_range": ["2025-03-03", "2025-03-16"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2026-03-02", "revenue": 2}, {"date": "2026-03-09", "revenue": 4}],
      [{"date": "2025-03-03", "revenue": 1}, {"date": "2025-03-10", "revenue": 0}]
@@ -145,11 +145,11 @@
   },
   {
    "name": "a comparison by day, a month before: 30 and 31 March both move onto 30 April, added up again from their parts (sums, maximums, ratios), whatever the order of the rows",
-   "spec": {"mode": "semantic", "metrics": ["revenue", "aov", "biggest"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
+   "spec": {"mode": "semantic", "measures": ["revenue", "aov", "biggest"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue", "aov", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue", "orders", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue", "aov", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue", "orders", "biggest"], "dimensions": [], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2026-04-30", "revenue": 50, "aov": 10, "biggest": 30}, {"date": "2026-04-29", "revenue": 8, "aov": 4, "biggest": 5}],
      [{"date": "2026-03-31", "revenue": 20, "orders": 3, "biggest": 12}, {"date": "2026-03-29", "revenue": 4, "orders": 1, "biggest": 4}, {"date": "2026-03-30", "revenue": 10, "orders": 2, "biggest": 9}]
@@ -162,11 +162,11 @@
   },
   {
    "name": "a comparison by day, a year before: 28 and 29 February 2024 both move onto 28 February 2025, added up again",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "period_comparison_method": "yoy"},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "period_comparison_method": "yoy"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2024-02-27", "2024-03-01"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2025-02-27", "2025-03-01"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2024-02-27", "2024-03-01"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2025-02-28", "country": "France", "revenue": 30}, {"date": "2025-02-27", "country": "France", "revenue": 10}, {"date": "2025-03-01", "country": "Spain", "revenue": 5}],
      [{"date": "2024-02-29", "country": "France", "revenue": 7}, {"date": "2024-02-27", "country": "France", "revenue": 2}, {"date": "2024-02-28", "country": "France", "revenue": 8}, {"date": "2024-03-01", "country": "Spain", "revenue": null}, {"date": "2024-02-29", "country": "Spain", "revenue": 1}]
@@ -180,12 +180,12 @@
   },
   {
    "name": "a comparison by day of a measure that cannot be added up (a distinct count): asked again for 30 and 31 March together, the day they move onto",
-   "spec": {"mode": "semantic", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
+   "spec": {"mode": "semantic", "measures": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "period_comparison_method": "mom"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000},
-     {"role": "compared", "metrics": ["customers"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-03-30", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-04-29", "2026-04-30"], "filters": {}, "params": {}, "order": [["date", "asc"], ["country", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue", "customers"], "dimensions": ["country"], "date_granularity": "day", "date_range": ["2026-03-29", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000},
+     {"role": "compared", "measures": ["customers"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-03-30", "2026-03-31"], "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"date": "2026-04-29", "country": "France", "revenue": 8, "customers": 2}, {"date": "2026-04-30", "country": "France", "revenue": 50, "customers": 4}, {"date": "2026-04-30", "country": "Spain", "revenue": 6, "customers": 1}],
      [{"date": "2026-03-29", "country": "France", "revenue": 4, "customers": 1}, {"date": "2026-03-30", "country": "France", "revenue": 10, "customers": 2}, {"date": "2026-03-31", "country": "France", "revenue": 20, "customers": 3}, {"date": "2026-03-31", "country": "Spain", "revenue": 3, "customers": 1}],
@@ -200,24 +200,24 @@
   },
   {
    "name": "refused before any query: a comparison by day of a measure that cannot be added up, with too many days compared with several days",
-   "spec": {"mode": "semantic", "metrics": ["customers"], "date_granularity": "day", "date_range": ["2020-01-01", "2026-12-31"], "period_comparison_method": "mom"},
+   "spec": {"mode": "semantic", "measures": ["customers"], "date_granularity": "day", "date_range": ["2020-01-01", "2026-12-31"], "period_comparison_method": "mom"},
    "steps": [],
    "error": "cannot answer this comparison by day with customers: 35 days are compared with several days"
   },
   {
    "name": "a comparison without a period: the first and last days, then the whole data and the year before it",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy", "filters": {"channel": "Web"}},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy", "filters": {"channel": "Web"}},
    "steps": [
     {"queries": [
-     {"role": "first_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "asc"]], "limit": 1},
-     {"role": "last_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "desc"]], "limit": 1}
+     {"role": "first_day", "measures": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "asc"]], "limit": 1},
+     {"role": "last_day", "measures": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {"channel": "Web"}, "params": {}, "order": [["date", "desc"]], "limit": 1}
     ], "rows": [
      [{"date": "2025-06-01T00:00:00.000", "revenue": 1}],
      [{"date": "2026-11-29T00:00:00.000", "revenue": 1}]
     ], "period": ["2025-06-01", "2026-11-29"]},
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2025-06-01", "2026-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [["country", "asc"]], "limit": 1000},
-     {"role": "compared", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2024-06-01", "2025-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2025-06-01", "2026-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [["country", "asc"]], "limit": 1000},
+     {"role": "compared", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2024-06-01", "2025-11-29"], "filters": {"channel": "Web"}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"country": "France", "revenue": 300}, {"country": "Spain", "revenue": 100}],
      [{"country": "France", "revenue": 150}]
@@ -230,17 +230,17 @@
   },
   {
    "name": "a comparison without a period, and no data: one query, nothing to compare with",
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "period_comparison_method": "prev_period"},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "period_comparison_method": "prev_period"},
    "steps": [
     {"queries": [
-     {"role": "first_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1},
-     {"role": "last_day", "metrics": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "desc"]], "limit": 1}
+     {"role": "first_day", "measures": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "asc"]], "limit": 1},
+     {"role": "last_day", "measures": ["revenue"], "dimensions": [], "date_granularity": "day", "date_range": null, "filters": {}, "params": {}, "order": [["date", "desc"]], "limit": 1}
     ], "rows": [
      [],
      []
     ], "period": null},
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["revenue"], "dimensions": [], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"revenue": null}]
     ]}
@@ -251,10 +251,10 @@
   },
   {
    "name": "a histogram: values cut into bins, added up again, sorted and cut after",
-   "spec": {"mode": "semantic", "metrics": ["orders", "aov", "biggest"], "dimensions": ["amount"], "bins": {"amount": 100}, "sort_by": "orders", "limit": 2},
+   "spec": {"mode": "semantic", "measures": ["orders", "aov", "biggest"], "dimensions": ["amount"], "bins": {"amount": 100}, "sort_by": "orders", "limit": 2},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["orders", "revenue", "biggest"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["orders", "revenue", "biggest"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"amount": 30, "revenue": 30, "orders": 1, "biggest": 30}, {"amount": 90.5, "revenue": 181, "orders": 2, "biggest": 90.5}, {"amount": 150, "revenue": 300, "orders": 2, "biggest": 150}, {"amount": 420, "revenue": 420, "orders": 1, "biggest": 420}, {"amount": null, "revenue": 5, "orders": 1, "biggest": 5}]
     ]}
@@ -267,10 +267,10 @@
   {
    "name": "a comparison the engine computes itself (native): one query, the variation added",
    "engine": {"native": {"comparisons": ["retail_445"]}},
-   "spec": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "date_range": ["2026-02-01", "2026-02-28"], "period_comparison_method": "retail_445"},
+   "spec": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_range": ["2026-02-01", "2026-02-28"], "period_comparison_method": "retail_445"},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-02-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000, "period_comparison_method": "retail_445"}
+     {"role": "rows", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": null, "date_range": ["2026-02-01", "2026-02-28"], "filters": {}, "params": {}, "order": [["country", "asc"]], "limit": 1000, "period_comparison_method": "retail_445"}
     ], "rows": [
      [{"country": "France", "revenue": 120, "revenue_prev": 100}, {"country": "Spain", "revenue": 50, "revenue_prev": null}]
     ]}
@@ -283,10 +283,10 @@
   {
    "name": "a histogram the engine cuts itself (native): bins sent, rows as they are",
    "engine": {"native": {"bins": true}},
-   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "spec": {"mode": "semantic", "measures": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["amount", "asc"]], "limit": 1000, "bins": {"amount": 100}}
+     {"role": "rows", "measures": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [["amount", "asc"]], "limit": 1000, "bins": {"amount": 100}}
     ], "rows": [
      [{"amount": 100, "orders": 2}, {"amount": 0, "orders": 3}]
     ]}
@@ -298,23 +298,23 @@
   },
   {
    "name": "refused before any query: a histogram of a measure that cannot be added up again",
-   "spec": {"mode": "semantic", "metrics": ["customers"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "spec": {"mode": "semantic", "measures": ["customers"], "dimensions": ["amount"], "bins": {"amount": 100}},
    "steps": [],
    "error": "Engine cannot answer a histogram \\(bins\\) with customers"
   },
   {
    "name": "refused before any query: a comparison by week a year before of a measure that cannot be added up again",
-   "spec": {"mode": "semantic", "metrics": ["customers"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-02-01"], "period_comparison_method": "yoy"},
+   "spec": {"mode": "semantic", "measures": ["customers"], "date_granularity": "week", "date_range": ["2026-01-05", "2026-02-01"], "period_comparison_method": "yoy"},
    "steps": [],
    "error": "cannot answer this comparison by week with customers"
   },
   {
    "name": "refused, never cut: rows that reach the row limit of a query grouped again",
    "engine": {"row_limit": 2},
-   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "spec": {"mode": "semantic", "measures": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 2}
+     {"role": "rows", "measures": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 2}
     ], "rows": [
      [{"amount": 1, "orders": 1}, {"amount": 2, "orders": 1}]
     ]}
@@ -323,10 +323,10 @@
   },
   {
    "name": "refused: a bin of a value that is not a number",
-   "spec": {"mode": "semantic", "metrics": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
+   "spec": {"mode": "semantic", "measures": ["orders"], "dimensions": ["amount"], "bins": {"amount": 100}},
    "steps": [
     {"queries": [
-     {"role": "rows", "metrics": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
+     {"role": "rows", "measures": ["orders"], "dimensions": ["amount"], "date_granularity": null, "date_range": null, "filters": {}, "params": {}, "order": [], "limit": 1000}
     ], "rows": [
      [{"amount": "cheap", "orders": 1}]
     ]}

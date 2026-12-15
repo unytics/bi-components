@@ -20,7 +20,7 @@
     <script type="module">
       // Written as the guide says: window.echarts is there when the script runs, with the theme "app"
       const chart = window.echarts.init(document.getElementById('custom'), 'app');
-      const { rows } = await window.dashboard.query({ metrics: ['revenue'], dimensions: ['country'] });
+      const { rows } = await window.dashboard.query({ measures: ['revenue'], dimensions: ['country'] });
       chart.setOption({ xAxis: { type: 'category', data: rows.map((row) => row.country) }, yAxis: {}, series: [{ type: 'bar', data: rows.map((row) => row.revenue) }] });
       document.body.dataset.custom = 'done';
     </script>

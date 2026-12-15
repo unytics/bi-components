@@ -43,7 +43,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **One chart, in one app, and no model writes it.** Use ECharts, or your design system's chart. BI Components would add a grammar you do not need.
 - **The visual is very specific**: a floor plan of a store, a gauge your designers drew. Write it. In a BI Components dashboard it can also be a [custom chart](../guides/custom-charts.md).
 - **Your dashboards are a product feature, designed screen by screen**, and nothing is generated. Components written for your design system may fit better.
-- **You have no metrics engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/page-or-app.md) does; on your data, [one endpoint](../guides/your-server.md) or the [Python package](../guides/in-your-app.md).
+- **You have no measures engine, and do not want one.** BI Components asks questions; something must answer. On a file, [DuckDB-WASM in the browser](../guides/page-or-app.md) does; on your data, [one endpoint](../guides/your-server.md) or the [Python package](../guides/in-your-app.md).
 
 ### When not to
 

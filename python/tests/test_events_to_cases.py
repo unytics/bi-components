@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location("events_to_cases", SCRIPT)
 script = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(script)
 
-DICTIONARY = {"metrics": ["revenue", "orders"], "dimensions": ["country", "channel"]}
+DICTIONARY = {"measures": ["revenue", "orders"], "dimensions": ["country", "channel"]}
 
 
 def event(type_, session="s1", dashboard="d1", **fields):
@@ -56,7 +56,7 @@ class CasesTest(unittest.TestCase):
             event("query", session="s2", mode="semantic", measures=["revenue", "orders"], dimensions=["country"], compare="yoy", granularity="month", date_range=["2026-06-01", "2026-11-29"], row_count=5),
             # A view with a refused query: no case
             event("dashboard", session="s3", question="Margin by store", dictionary=DICTIONARY),
-            event("query_refused", session="s3", mode="semantic", measures=["margin"], dimensions=["store"], refused_by="engine", error="Unknown metrics: margin"),
+            event("query_refused", session="s3", mode="semantic", measures=["margin"], dimensions=["store"], refused_by="engine", error="Unknown measures: margin"),
             # A view never shown: no case
             event("dashboard", session="s4", question="Orders by channel", dictionary=DICTIONARY),
         ]
@@ -95,12 +95,12 @@ class CasesTest(unittest.TestCase):
             log = Path(folder) / "events.jsonl"
             log.write_text("starting\n" + "\n".join(json.dumps(item) for item in self.events()) + "\n", encoding="utf-8")
             dictionary = Path(folder) / "dictionary.json"
-            dictionary.write_text(json.dumps({"metrics": ["revenue"]}), encoding="utf-8")
+            dictionary.write_text(json.dumps({"measures": ["revenue"]}), encoding="utf-8")
             self.assertEqual(script.main([str(log), str(Path(folder) / "cases"), "--dictionary", str(dictionary)]), 0)
             written = sorted((Path(folder) / "cases").glob("*.json"))
             self.assertEqual([path.name for path in written], ["case-001.json"])
             case = json.loads(written[0].read_text(encoding="utf-8"))
-            self.assertEqual(case["dictionary"], {"metrics": ["revenue"]})
+            self.assertEqual(case["dictionary"], {"measures": ["revenue"]})
             self.assertEqual(list(case), ["id", "question", "dictionary", "expect"])
 
 

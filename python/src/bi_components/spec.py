@@ -207,7 +207,7 @@ def sanitize_spec(
     - `max_limit`: the biggest `limit` accepted.
     - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period`, `yoy_364` by default).
     - `time_column`: the name of the time column of a time series, which it may be sorted on.
-    - `values_measure`: the metric to add to a query asking for the values of a dimension (`<value-filter>`),
+    - `values_measure`: the measure to add to a query asking for the values of a dimension (`<value-filter>`),
       for an engine that cannot run a query without one.
     - `sanitize_params`: a function that gets the `param-*` attributes and returns those to keep (or raises).
       Without it they are dropped.
@@ -249,7 +249,7 @@ def sanitize_spec(
         spec = {
             "mode": "table",
             "table": raw["table"] if isinstance(raw.get("table"), str) else fail("Invalid table"),
-            "metrics": _names(raw.get("metrics"), None, "metrics") or [],
+            "measures": _names(raw.get("measures"), None, "measures") or [],
             "dimensions": _names(raw.get("dimensions"), None, "dimensions") or [],
             "breakdown": raw["breakdown"] if isinstance(raw.get("breakdown"), str) else None,
             "attributes": _names(raw.get("attributes"), None, "attributes") or [],
@@ -291,20 +291,20 @@ def sanitize_spec(
 
     # Names are checked for their shape only: which ones exist is for your engine to say.
     dimensions = _names(raw.get("dimensions"), None, "dimensions")
-    metrics = _names(raw.get("metrics"), None, "metrics") or []
-    if not metrics:
-        # No metric but a dimension: "which values does this dimension have?" (asked by <value-filter>).
-        # `values_measure` names the metric to use for engines that cannot run a query without one.
+    measures = _names(raw.get("measures"), None, "measures") or []
+    if not measures:
+        # No measure but a dimension: "which values does this dimension have?" (asked by <value-filter>).
+        # `values_measure` names the measure to use for engines that cannot run a query without one.
         if not dimensions:
-            fail("metrics is required")
-        metrics = [values_measure] if values_measure else []
+            fail("measures is required")
+        measures = [values_measure] if values_measure else []
     attributes = _names(raw.get("attributes"), None, "attributes")
     date_granularity = _one_of(raw.get("date_granularity"), GRANULARITIES, "date_granularity")
     # A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
-    sortable = [*metrics, *(dimensions or []), *(attributes or []), *([time_column or "date"] if date_granularity else [])]
+    sortable = [*measures, *(dimensions or []), *(attributes or []), *([time_column or "date"] if date_granularity else [])]
     return {
         "mode": "semantic",
-        "metrics": metrics,
+        "measures": measures,
         "dimensions": dimensions,
         "attributes": attributes,
         "date_granularity": date_granularity,

@@ -15,7 +15,7 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Text](#text) | `<bi-markdown>` |
 | [Layout](#layout) | `<tab-group>` |
 | [Data sources](#data-sources) | `<source-table>` `<source-view>` `<source-api>` `<source-cube>` `<source-supabase>` |
-| [Explore a table](#explore-a-table) | `<metrics-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
+| [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
 
 The examples of this page are live. They form one dashboard, a page on a [CSV file](guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
@@ -1255,7 +1255,7 @@ Sends the queries of the page to a [Supabase](guides/semantic-layers.md) project
 
 Four components to look at a dataset, before or instead of building its dashboard.
 
-### Metrics explorer
+### Measures explorer
 
 Every measure by every dimension, in one tag. On the left, a key figure per measure, with its change and a small line. In the middle, the selected measure over time. Below, a leaderboard per dimension: the value, its share of the total, its change (Δ) and its change in percent (Δ%).
 
@@ -1264,32 +1264,32 @@ A click on a value filters the whole page; a second click removes it. Ctrl + cli
 === "Result"
     <period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
 
-    <metrics-explorer
+    <measures-explorer
       table="orders"
       measure="sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"
       by="country, channel, category, customer_type"
       format="Revenue:eur, Basket:eur"
       compare="previous">
-    </metrics-explorer>
+    </measures-explorer>
 
 === "HTML"
     ``` html
     <period-filter presets="all,90d,365d,ytd" max="2026-11-30" default="90d"></period-filter>
 
-    <metrics-explorer
+    <measures-explorer
       table="orders"
       measure="sum(revenue) as Revenue, count(*) as Orders, avg(revenue) as Basket"
       by="country, channel, category, customer_type"
       format="Revenue:eur, Basket:eur"
       compare="previous">
-    </metrics-explorer>
+    </measures-explorer>
     ```
 
 With named measures, the tag is shorter. Without `measure` and `by`, it shows every measure and dimension your engine declares:
 
 ``` html
-<metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>
-<metrics-explorer></metrics-explorer>
+<measures-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></measures-explorer>
+<measures-explorer></measures-explorer>
 ```
 
 Three views:
@@ -1306,7 +1306,7 @@ With a [`<url-state>`](#selection-in-the-address) on the page, the view, the mea
 
 Below 600 pixels wide, the key figures go two by two, the leaderboards one per row, and the Δ column is hidden (its value is in the tooltip of Δ%).
 
-??? info "Attributes of a metrics explorer"
+??? info "Attributes of a measures explorer"
     | Attribute | |
     |---|---|
     | `measure` | Several measures. Without it, every measure the engine declares; `count(*)` with `table`. |

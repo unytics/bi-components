@@ -136,7 +136,7 @@ def artifact_json(saved: Any) -> dict:
 OUTLINE_KINDS = {
     "score-card": "kpi", "line-chart": "line", "area-chart": "line", "bar-chart": "bar", "bar-chart-grid": "bar",
     "histogram-chart": "bar", "waterfall-chart": "bar", "funnel-chart": "bar", "pie-chart": "pie", "doughnut-chart": "pie",
-    "scatter-chart": "scatter", "data-table": "table", "heatmap-chart": "table", "metrics-explorer": "table", "bi-markdown": "text",
+    "scatter-chart": "scatter", "data-table": "table", "heatmap-chart": "table", "measures-explorer": "table", "bi-markdown": "text",
 }
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 ARTIFACT_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")

@@ -65,7 +65,7 @@ In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November
 | `<bi-markdown>` | yes | yes | yes | yes | simplified | no |
 | `<data-table>` | yes | yes | yes | simplified | yes | no |
 | `<bar-chart-grid>` | yes | no | no | no | yes | yes |
-| `<metrics-explorer>` | no | no | no | no | no | no |
+| `<measures-explorer>` | no | no | no | no | no | no |
 | `<tables-list>` | no | no | no | no | no | no |
 | `<table-columns>` | no | no | no | no | no | no |
 | `<tab-group>` | simplified | yes | simplified | yes | yes | yes |
@@ -176,7 +176,7 @@ The frozen block of a dashboard: the answer of each query by its key. JSON Schem
   "errors":  { "8b21d0e44f0c9a12": { "message": "Access denied on store" } } }
 ```
 
-- **Key**: the SHA-256 of the canonical JSON of the query (keys sorted, the values of each filter sorted, `metrics` and `dimensions` in their order), 16 hexadecimal characters. `queryKey` in JavaScript, `query_key` in Python: the same, on the same cases.
+- **Key**: the SHA-256 of the canonical JSON of the query (keys sorted, the values of each filter sorted, `measures` and `dimensions` in their order), 16 hexadecimal characters. `queryKey` in JavaScript, `query_key` in Python: the same, on the same cases.
 - `computed_at` is the "Data at" line of every output. `meta.sql` is dropped.
 - `errors`: a query refused or failed. Its component shows "Not available", and the render fails unless `--allow-errors`.
 

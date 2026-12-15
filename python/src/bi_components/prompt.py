@@ -59,7 +59,7 @@ def _names(values: Any) -> list[str]:
 
 def _dictionary_text(*, measures: Any = None, capabilities: dict | None = None, dictionary: dict | None = None) -> str:
     """The data dictionary as text, from a file of measures (a `Measures`, its JSON, or a path), the capabilities of
-    an engine, or a dictionary of names `{"metrics", "dimensions", "attributes", "synonyms"}`."""
+    an engine, or a dictionary of names `{"measures", "dimensions", "attributes", "synonyms"}`."""
     if measures:
         return _measures(measures).prompt_text()
     if capabilities:
@@ -77,7 +77,7 @@ def _dictionary_text(*, measures: Any = None, capabilities: dict | None = None, 
             return {"name": name, "synonyms": words} if words else {"name": name}
 
         return _measures_text({
-            "measures": [item(name) for name in _names(dictionary.get("metrics"))],
+            "measures": [item(name) for name in _names(dictionary.get("measures"))],
             "dimensions": [item(name) for name in _names(dictionary.get("dimensions")) + _names(dictionary.get("attributes"))],
         })
     return ""

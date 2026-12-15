@@ -116,7 +116,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     ``` json
     {
       "mode": "semantic",
-      "metrics": ["revenue"],
+      "measures": ["revenue"],
       "dimensions": ["country"],
       "filters": { "channel": "Web" },
       "date_range": ["2026-01-01", "2026-11-30"],
@@ -179,7 +179,7 @@ Click a bar: the rest of the page is filtered.
 
 -   **Data teams**
 
-    *Your metrics, everywhere people read them*: email, Teams, Slack, Excel.
+    *Your measures, everywhere people read them*: email, Teams, Slack, Excel.
 
     [Every output](guides/outputs.md) · [Your server](guides/your-server.md) · [Cube, dbt, MetricFlow](guides/semantic-layers.md)
 

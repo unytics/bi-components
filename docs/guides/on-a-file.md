@@ -14,7 +14,7 @@ The data is a file. The browser downloads it once and queries it with DuckDB-WAS
 
 **Choose it when** what a viewer may see fits in a file: a report, documentation, public data, the dashboard of each customer from a file written for them. Data too large to download, or not the same for everyone: [B · Your server](your-server.md). Not in Claude: `<source-table>` does not load in an artifact, and your MCP server answers ([Claude and ChatGPT](claude-chatgpt.md)).
 
---8<-- "docs/examples/_cards/metrics-explorer.md"
+--8<-- "docs/examples/_cards/measures-explorer.md"
 
 ## 1. Load your data
 

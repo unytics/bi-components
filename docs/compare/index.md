@@ -46,7 +46,7 @@ Many products below are better choices when what you need is a whole product. So
 | [Evidence](reports-as-code.md#evidence) | A reporting site for your team, reports in Git | Dashboards in your product, or written by a model at run time |
 | [dbt Charts](reports-as-code.md#dbt-charts) | Boards next to your dbt models, checked in CI, rendered as PDF or PNG | Each reader sees their own rows; a dashboard holds no SQL |
 | [Mosaic](reports-as-code.md#mosaic) | Exploring millions of rows, fluid brushing, scientific charts | Business dashboards for readers who must not see the whole database |
-| [Luzmo](embedded-analytics.md#luzmo) | Your customers build their own dashboards in an editor | Your metrics already have a home, and the price must not grow with usage |
+| [Luzmo](embedded-analytics.md#luzmo) | Your customers build their own dashboards in an editor | Your measures already have a home, and the price must not grow with usage |
 | [Embeddable](embedded-analytics.md#embeddable) | Your own React components, assembled in a no-code builder | Your engine is not Cube, or a model writes the dashboard |
 | [Metabase](embedded-analytics.md#metabase) | One BI tool for analysts, and a few charts in the product | The dashboard is part of your interface |
 | [Cube Cloud](embedded-analytics.md#cube-cloud) | Dashboards and a chat built in Cube, embedded | Your measures are in Cube: BI Components [sits on it](../reference/semantic-layers.md#cube) |
@@ -68,7 +68,7 @@ Take the two questions of [Get started](../guides/index.md), and add a third.
 
 **Who answers the queries?**
 
-- **Your own engine**: your definitions, your comparable periods, your backends, the rights of the person looking. Nothing to migrate, no metric defined twice.
+- **Your own engine**: your definitions, your comparable periods, your backends, the rights of the person looking. Nothing to migrate, no measure defined twice.
 - Or, with no server, **a file**, read in the browser by DuckDB-WASM.
 
 **Where does the dashboard live?**

@@ -2,7 +2,7 @@
 
 The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail of each engine.
 
-Your metrics are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
+Your measures are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
 
 ``` python
 import duckdb, os
@@ -25,7 +25,7 @@ All three are an `Engine`: `engine.answer(body, rights=...)` answers a request o
 
 | | [MetricFlow](#metricflow) in your server | The [dbt Semantic Layer](#dbt-semantic-layer) | [Cube](#cube) |
 |---|---|---|---|
-| Where the metrics are defined | Your dbt project | Your dbt project | Cube's data model |
+| Where the measures are defined | Your dbt project | Your dbt project | Cube's data model |
 | Who computes them | Your server: MetricFlow writes the SQL, your connection runs it | dbt's servers, on your warehouse | Your Cube server |
 | What you run | `dbt parse` once, then the package and a database connection | Nothing more: a dbt account with the Semantic Layer | A Cube server, version 1 or later |
 | Install | `pip install "bi-components[metricflow]"` | `pip install "bi-components[dbt]"` | Nothing: the standard library |
@@ -102,7 +102,7 @@ connection = duckdb.connect()   # the database dbt calls "memory" (profiles.yml)
 connection.execute("create table orders as " + Path("models/orders.sql").read_text())
 engine = MetricFlowEngine(".", connection)
 
-engine.query({"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
+engine.query({"mode": "semantic", "measures": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
 # {"rows": [{"country": "France", "revenue": 417942.98, "avg_order_value": 286.85}, ...],
 #  "meta": {"formats": {"revenue": "eur", "avg_order_value": "eur"}, "labels": {...}}}
 ```
@@ -141,7 +141,7 @@ The metadata is read at the first query; `engine.refresh()` reads it again after
 
 ### The allowlist of metrics
 
-dbt bills the metrics queried. A dashboard asks one query per component, and a comparison asks a second one. Give `measures=` the metrics your dashboards need: a page that asks for another one is refused before any query (`Unknown metrics: margin`).
+dbt bills the metrics queried. A dashboard asks one query per component, and a comparison asks a second one. Give `measures=` the metrics your dashboards need: a page that asks for another one is refused before any query (`Unknown measures: margin`).
 
 The metadata of dbt says the type of a metric and the aggregations of its measures. It does not say formats, synonyms, or which measure of a ratio is the numerator. Add them in `measures=`:
 
@@ -159,7 +159,7 @@ In the playground, the dbt Semantic Layer choice works when the server has `DBT_
 
 ## Cube
 
-Your metrics are defined in [Cube](https://cube.dev). The components ask for them through your backend with the Python package, [straight from the browser](#from-the-browser) with `<source-cube>`, or from the Host of a [sandbox](#in-a-sandboxed-frame).
+Your measures are defined in [Cube](https://cube.dev). The components ask for them through your backend with the Python package, [straight from the browser](#from-the-browser) with `<source-cube>`, or from the Host of a [sandbox](#in-a-sandboxed-frame).
 
 ``` python
 engine = CubeEngine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
@@ -302,7 +302,7 @@ another viewer: another token on your page, then dashboard.setState(...): the fr
 - **CORS**: the requests come from your page, so Cube allows its origin, as for `<source-cube>`. Never `'null'`: that is the origin of any sandboxed frame or local file.
 - **The model** is told what Cube declares: `{ mode: 'capabilities' }` gives its measures, its dimensions and its comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`). Give them to the reference and the validator (`engine.reference()`, `Artifact(html=html).validate(engine)`): the prompt lists them, and the validator refuses a comparison Cube does not declare. The tools of the example server do this with Cube (`CubeForTheTools`).
 
-The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu (**Metrics engine**), then change the viewer in the account menu. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
+The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-weekdays) does this: choose Cube in the account menu (**Measures engine**), then change the viewer in the account menu. Cube also has its own embedded analytics and AI features: see [the comparison](../compare/embedded-analytics.md#cube-cloud).
 
 ## Names
 
@@ -334,11 +334,11 @@ With MetricFlow and dbt, a dimension takes its own name when no other dimension 
 
 A comparison is a second query on the period before, joined in Python on the columns of the query by [the layer of the engines](write-a-connector.md), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row. dbt has no offset at query time: the second query has a shifted filter on `metric_time`. Cube has `compareDateRange`, but it does not move one period onto the other, and it applies the granularity, the order and the limit to both: the engine sends two plain queries and joins them itself.
 
-When the periods of the period before are periods of the current one (a month a year before is a month), both queries are grouped the same way, and any metric works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), the period before is asked by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
+When the periods of the period before are periods of the current one (a month a year before is a month), both queries are grouped the same way, and any measure works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), the period before is asked by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
 
 Adding up again works for sums, counts, minimums, maximums, and the ratios of two of them. Each engine learns it its own way: MetricFlow from the type of the metric; Cube from the type of the measure (`sum`, `count`, `min`, `max`), and for a `number` measure from `meta.ratio: [revenue, orders]`; the dbt Semantic Layer from `parts` in [`measures=`](#the-allowlist-of-metrics). A distinct count, an average, a percentile, a derived, cumulative or rolling metric cannot be added up: such a query is refused (with the dbt Semantic Layer, before any query is sent).
 
-| Query | Any metric | Sums, counts, minimums, maximums and their ratios only |
+| Query | Any measure | Sums, counts, minimums, maximums and their ratios only |
 |---|---|---|
 | `compare="year"` | by day, month, quarter, year, or no time | by week |
 | `compare="yoy_364"` | by day, week, or no time | by month, quarter, year |

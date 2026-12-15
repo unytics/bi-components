@@ -1,4 +1,4 @@
-// What <metrics-explorer> computes without the DOM: its queries, the rows of its leaderboards, the scale of its
+// What <measures-explorer> computes without the DOM: its queries, the rows of its leaderboards, the scale of its
 // charts, its state in the address. Pure functions: this file runs in the browser and in Node (tests).
 //
 // The explorer is inspired by the Explore dashboards of Rill (https://www.rilldata.com): re-implemented here, no code
@@ -59,8 +59,8 @@ export function timeColumn(rows, meta, known) {
 
 // The value of the period compared with, for a measure of a row: `meta.comparisons` names its column (an engine of
 // named measures), else the `<measure>_prev` column the explorer adds for a table
-export function previousOf(row, meta, metric) {
-  const column = meta?.comparisons?.[metric] || `${metric}_prev`;
+export function previousOf(row, meta, measure) {
+  const column = meta?.comparisons?.[measure] || `${measure}_prev`;
   const value = row?.[column];
   return isNumber(value) ? value : null;
 }
@@ -88,7 +88,7 @@ export function previousSpec(spec, method) {
 // Adds the `<measure>_prev` columns to the rows of a table query, from the rows of the same query on the period
 // before. Rows are matched on their dimensions; the periods of a time series by their rank (the first week of the
 // period with the first week of the period before, as Rill draws the comparison over the current one).
-export function mergePrevious(rows, previousRows, { metrics, dimensions = [], time = null }) {
+export function mergePrevious(rows, previousRows, { measures, dimensions = [], time = null }) {
   const key = (row) => JSON.stringify(dimensions.map((dimension) => row[dimension] ?? null));
   if (time) {
     const groups = new Map();
@@ -102,13 +102,13 @@ export function mergePrevious(rows, previousRows, { metrics, dimensions = [], ti
       const rank = ranks.get(key(row)) || 0;
       ranks.set(key(row), rank + 1);
       const previous = group[rank];
-      return { ...row, ...Object.fromEntries(metrics.map((metric) => [`${metric}_prev`, previous ? (previous[metric] ?? null) : null])) };
+      return { ...row, ...Object.fromEntries(measures.map((measure) => [`${measure}_prev`, previous ? (previous[measure] ?? null) : null])) };
     });
   }
   const byKey = new Map(previousRows.map((row) => [key(row), row]));
   return rows.map((row) => {
     const previous = byKey.get(key(row));
-    return { ...row, ...Object.fromEntries(metrics.map((metric) => [`${metric}_prev`, previous ? (previous[metric] ?? null) : null])) };
+    return { ...row, ...Object.fromEntries(measures.map((measure) => [`${measure}_prev`, previous ? (previous[measure] ?? null) : null])) };
   });
 }
 
@@ -117,10 +117,10 @@ export function mergePrevious(rows, previousRows, { metrics, dimensions = [], ti
 // The rows of a leaderboard: the first `size` values in the order of the answer, then the selected values the answer
 // did not have among them (Rill shows them under a rule, from a query of their own: `extra`).
 // Each row: { value, measure, previous, delta, ratio, share, selected, below }
-export function leaderboardRows({ rows = [], extra = [], meta, dimension, metric, total = null, size = LEADERBOARD_ROWS, selected = [], additive = true }) {
+export function leaderboardRows({ rows = [], extra = [], meta, dimension, measure, total = null, size = LEADERBOARD_ROWS, selected = [], additive = true }) {
   const chosen = new Set(selected.map(String));
   const make = (row, below) => {
-    const { value, previous, delta, ratio } = change(row[metric], previousOf(row, meta, metric));
+    const { value, previous, delta, ratio } = change(row[measure], previousOf(row, meta, measure));
     return {
       value: row[dimension],
       measure: value,

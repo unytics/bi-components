@@ -1,4 +1,4 @@
-// A Docusaurus site of metrics documentation: each page says what a metric means, and shows it, live.
+// A Docusaurus site of measures documentation: each page says what a measure means, and shows it, live.
 // The figures are drawn in the browser by BI Components, on the sample orders of the examples (DuckDB-WASM), with
 // the file of measures of the examples: the definitions on the page and the figures come from the same file.
 //
@@ -13,8 +13,8 @@ const BASE_URL = '/bi-components/examples/docusaurus/';
 
 /** @type {import('@docusaurus/types').Config} */
 export default {
-  title: 'Shop metrics',
-  tagline: 'What each metric of the shop means, with its figures',
+  title: 'Shop measures',
+  tagline: 'What each measure of the shop means, with its figures',
   url: 'https://unytics.io',
   baseUrl: BASE_URL,
   trailingSlash: true,
@@ -47,7 +47,7 @@ export default {
   themeConfig: {
     colorMode: { respectPrefersColorScheme: true },
     navbar: {
-      title: 'Shop metrics',
+      title: 'Shop measures',
       items: [
         { href: 'https://unytics.io/bi-components/examples/code/docusaurus/', label: 'How it is made', position: 'right' },
         { href: 'https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus', label: 'Source', position: 'right' },

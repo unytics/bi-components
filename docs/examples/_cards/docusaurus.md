@@ -3,7 +3,7 @@
 <div class="ex-card__body" markdown>
 **Docusaurus** <span class="ex-card__tag">1 · A</span>
 
-Metrics documentation: each page says what a measure means, and shows it.
+Measures documentation: each page says what a measure means, and shows it.
 
 [Open live](https://unytics.io/bi-components/examples/docusaurus/){ .md-button .md-button--primary } [How it is built](../examples/code/docusaurus.md){ .md-button }
 </div>

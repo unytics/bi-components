@@ -96,7 +96,7 @@ export function catalogComponents(manifest = MANIFEST) {
 // ---------------------------------------------------------------------------
 
 // { measures } (the JSON of a file of measures), { capabilities } (what the engine answers to
-// { mode: 'capabilities' }) or { dictionary } ({ metrics, dimensions, attributes, synonyms }) ->
+// { mode: 'capabilities' }) or { dictionary } ({ measures, dimensions, attributes, synonyms }) ->
 // { names: the dictionary of the validator, or null; text: the data dictionary for the model }
 export function dataOf({ measures, capabilities, dictionary } = {}) {
   if (measures) {

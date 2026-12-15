@@ -16,7 +16,7 @@ from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 from bi_components._js import number_text, parse_int, same, text, truthy  # noqa: E402
 
-TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"]}
+TABLE = {"mode": "table", "table": "sales", "measures": ["sum(revenue)"]}
 
 
 class ValidateSpecTest(unittest.TestCase):
@@ -27,7 +27,7 @@ class ValidateSpecTest(unittest.TestCase):
                 raise QueryError("Invalid scope")
             return {"scope": params["scope"]}
 
-        raw = {"mode": "semantic", "metrics": ["revenue"], "params": {"scope": "like_for_like", "debug": True}}
+        raw = {"mode": "semantic", "measures": ["revenue"], "params": {"scope": "like_for_like", "debug": True}}
         self.assertNotIn("params", sanitize_spec(raw))
         self.assertEqual(sanitize_spec(raw, sanitize_params=sanitize_params)["params"], {"scope": "like_for_like"})
         self.assertEqual(sanitize_spec({**TABLE, "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
@@ -37,7 +37,7 @@ class ValidateSpecTest(unittest.TestCase):
         with self.assertRaisesRegex(QueryError, "params must be an object"):
             sanitize_spec({**raw, "params": ["scope"]}, sanitize_params=sanitize_params)
         self.assertNotIn("params", sanitize_spec({**raw, "params": {"scope": "all"}}, sanitize_params=lambda params: {}))
-        self.assertNotIn("params", sanitize_spec({"mode": "semantic", "metrics": ["revenue"]}, sanitize_params=sanitize_params))
+        self.assertNotIn("params", sanitize_spec({"mode": "semantic", "measures": ["revenue"]}, sanitize_params=sanitize_params))
 
     def test_a_named_query_keeps_the_selection_sent_with_it_once_checked(self):
         # <source-api> and the Streamlit component send the selection of the page with the name
@@ -60,13 +60,13 @@ class ValidateSpecTest(unittest.TestCase):
     def test_a_refusal_is_a_value_error(self):
         with self.assertRaises(ValueError):
             sanitize_spec({"mode": "sql", "sql": "select 1"})
-        self.assertEqual(sanitize_spec({"mode": "semantic", "metrics": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
+        self.assertEqual(sanitize_spec({"mode": "semantic", "measures": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
 
 
     def test_date_column_is_kept_and_checked_against_the_columns(self):
         # date-column on a component in a sandbox: dropped, the period would apply to another column, silently
         tables = {"orders": ["ordered_at", "shipped_at", "revenue"]}
-        raw = {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
+        raw = {"mode": "table", "table": "orders", "measures": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
         spec = sanitize_spec(raw)
         self.assertEqual(spec["date_column"], "shipped_at")
         sql = compile_sql(spec, tables=tables, date_columns={"orders": "ordered_at"})
@@ -114,7 +114,7 @@ class CompileSqlTest(unittest.TestCase):
 
     def test_a_spec_written_by_hand_with_the_wrong_types_is_refused(self):
         # The JavaScript stops on a TypeError, or reads a text as a list of letters
-        for wrong, message in (({"metrics": "sum(revenue)"}, "metrics must be a list"), ({"dimensions": 5}, "dimensions must be a list"), ({"filters": ["region"]}, "filters must be an object")):
+        for wrong, message in (({"measures": "sum(revenue)"}, "measures must be a list"), ({"dimensions": 5}, "dimensions must be a list"), ({"filters": ["region"]}, "filters must be an object")):
             with self.subTest(wrong=wrong), self.assertRaisesRegex(QueryError, message):
                 compile_sql({**TABLE, **wrong})
         # A table that is not a text: the JavaScript writes String(table). Refused, with or without a list of tables

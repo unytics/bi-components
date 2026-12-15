@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Metrics explorer · a static page · BI Components</title>
+  <title>Measures explorer · a static page · BI Components</title>
   <link rel="stylesheet" href="../../src/layout.css">
 </head>
 <body>
 
-  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://unytics.io/bi-components/examples/code/metrics-explorer/" source="https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer" examples="../">
-    <h1>Metrics explorer</h1>
+  <example-bar setup="Static" engine="DuckDB-WASM" readme="https://unytics.io/bi-components/examples/code/measures-explorer/" source="https://github.com/unytics/bi-components/tree/main/docs/examples/measures-explorer" examples="../">
+    <h1>Measures explorer</h1>
     <p>
-      One tag, <code>&lt;metrics-explorer&gt;</code>: every measure by every dimension. Click a value to filter, <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to keep only this one.
+      One tag, <code>&lt;measures-explorer&gt;</code>: every measure by every dimension. Click a value to filter, <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + click to keep only this one.
       Click the name of a leaderboard for every measure of a dimension, "Detail over time" for a measure period by period.
       The measures are named in a file of measures (<code>data/measures.json</code>) and answered in your browser by DuckDB-WASM: no backend.
       Inspired by the Explore dashboards of <a href="https://www.rilldata.com">Rill</a>.
-      <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/metrics-explorer">Source on GitHub</a> · <a href="https://unytics.io/bi-components/components/#metrics-explorer">Reference</a> · <a href="../">All examples</a>
+      <br><a href="https://github.com/unytics/bi-components/tree/main/docs/examples/measures-explorer">Source on GitHub</a> · <a href="https://unytics.io/bi-components/components/#measures-explorer">Reference</a> · <a href="../">All examples</a>
     </p>
   </example-bar>
   <!-- What the "How it works" button of the bar shows (../example-bar.js) -->
   <template id="how-it-works">
     <h2>How it works</h2>
-    <p>One tag, &lt;metrics-explorer&gt;, explores every measure of a file of measures by every dimension.</p>
+    <p>One tag, &lt;measures-explorer&gt;, explores every measure of a file of measures by every dimension.</p>
     <img src="../../assets/diagrams/static.svg" alt="">
     <p>DuckDB-WASM answers in your browser, on the orders and their named measures. The view lives in the address.</p>
     <p><b>Try it</b></p>
@@ -40,11 +40,11 @@
 
   <period-filter max="2026-11-30" presets="all, 30d, 90d, 365d, ytd, last_quarter" default="last_quarter"></period-filter>
 
-  <metrics-explorer
+  <measures-explorer
     measure="revenue, orders, avg_order_value, web_share"
     by="country, channel, category, customer_type"
     compare="previous">
-  </metrics-explorer>
+  </measures-explorer>
 
   <script type="module" src="../../src/bi-components.js"></script>
 

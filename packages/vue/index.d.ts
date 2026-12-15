@@ -33,7 +33,7 @@ export declare const BiRow: Tag<A.BiRowAttributes>;
 export declare const BiDashboard: Tag<A.BiDashboardAttributes>;
 export declare const SourceView: Tag<A.SourceViewAttributes>;
 export declare const BarChartGrid: Tag<A.BarChartGridAttributes>;
-export declare const MetricsExplorer: Tag<A.MetricsExplorerAttributes>;
+export declare const MeasuresExplorer: Tag<A.MeasuresExplorerAttributes>;
 export declare const TablesList: Tag<A.TablesListAttributes>;
 export declare const TableColumns: Tag<A.TableColumnsAttributes>;
 export declare const OutputEmail: Tag<A.OutputEmailAttributes>;

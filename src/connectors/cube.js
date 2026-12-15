@@ -28,7 +28,7 @@ import { composeAnswer, planQueries } from './engine_layer.js';
 import { tokenClaims, tokenFetcher as sharedTokenFetcher } from './tokens.js';
 
 const QUERY_KEYS = new Set([
-  'mode', 'metrics', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const COMPARISONS = Object.keys(COMPARISON_METHODS);  // yoy, mom, prev_period, yoy_364: comparisons.js
@@ -225,10 +225,10 @@ export function cubeModel(meta, options = {}) {
     return words.length ? words : null;
   };
   const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
-  const metrics = {};
+  const ours = {};
   for (const [name, full] of Object.entries(measureNames)) {
     const item = measures[full];
-    metrics[name] = {
+    ours[name] = {
       name,
       member: full,
       label: item.shortTitle || item.title || null,
@@ -237,16 +237,16 @@ export function cubeModel(meta, options = {}) {
       synonyms: synonyms(item),
     };
   }
-  const byMember = Object.fromEntries(Object.entries(metrics).map(([name, item]) => [item.member, name]));
+  const byMember = Object.fromEntries(Object.entries(ours).map(([name, item]) => [item.member, name]));
   for (const [name, full] of Object.entries(measureNames)) {
-    metrics[name].parts = parts(measures[full], measures, byMember);
+    ours[name].parts = parts(measures[full], measures, byMember);
   }
   const dims = {};
   for (const [name, full] of Object.entries(dimensionNames)) {
     const item = dimensions[full];
     dims[name] = { name, member: full, type: item.type, label: item.shortTitle || item.title || null, description: text(item.description), synonyms: synonyms(item) };
   }
-  return { metrics, dimensions: dims, timeDimension: time, timeColumn, params, namedQueries, maxLimit, rowLimit };
+  return { measures: ours, dimensions: dims, timeDimension: time, timeColumn, params, namedQueries, maxLimit, rowLimit };
 }
 
 // How the measure is added up again from daily rows, or null: a total of an additive aggregate
@@ -278,22 +278,22 @@ export function cubeCapabilities(model) {
     modes: Object.keys(model.namedQueries).length ? ['semantic', 'named'] : ['semantic'],
     comparisons: model.timeDimension ? Object.entries(COMPARISON_METHODS).map(([name, label]) => ({ name, label })) : [],
     dictionary: {
-      measures: Object.values(model.metrics).map((item) => pick(item, ['name', 'label', 'format', 'description', 'synonyms'])),
+      measures: Object.values(model.measures).map((item) => pick(item, ['name', 'label', 'format', 'description', 'synonyms'])),
       dimensions: Object.values(model.dimensions).map((item) => pick(item, ['name', 'label', 'description', 'synonyms'])),
     },
     params: Object.fromEntries(Object.entries(model.params).map(([name, item]) => [name, pick(item, ['type', 'label', 'description'])])),
   };
 }
 
-// { metrics, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
+// { measures, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
 export function cubeDictionary(model) {
   const synonyms = {};
-  for (const [name, item] of [...Object.entries(model.metrics), ...Object.entries(model.dimensions)]) {
+  for (const [name, item] of [...Object.entries(model.measures), ...Object.entries(model.dimensions)]) {
     for (const word of item.synonyms || []) {
       synonyms[word] = name;
     }
   }
-  return { metrics: Object.keys(model.metrics), dimensions: Object.keys(model.dimensions), attributes: [], synonyms };
+  return { measures: Object.keys(model.measures), dimensions: Object.keys(model.dimensions), attributes: [], synonyms };
 }
 
 // ---------------------------------------------------------------------------------------------- checking
@@ -362,7 +362,7 @@ export function checkCubeQuery(model, payload, { options = {} } = {}) {
     }
     return [...(names || [])];
   };
-  const metrics = known(spec.metrics, model.metrics, 'metrics');
+  const measures = known(spec.measures, model.measures, 'measures');
   const dimensions = known(spec.dimensions, model.dimensions, 'dimensions');
   if (spec.attributes?.length) {
     fail(`Unknown attributes: ${spec.attributes.join(', ').slice(0, 100)} (Cube has no attributes: ask for a dimension)`);
@@ -375,7 +375,7 @@ export function checkCubeQuery(model, payload, { options = {} } = {}) {
   if ((spec.date_granularity || spec.date_range || spec.period_comparison_method) && !model.timeDimension) {
     fail('Cube has no time dimension for this engine: give timeDimension');
   }
-  return { ...spec, metrics, dimensions, attributes: [], filters: spec.filters || {}, params: spec.params || {} };
+  return { ...spec, measures, dimensions, attributes: [], filters: spec.filters || {}, params: spec.params || {} };
 }
 
 // The filters and params of a query, as Cube filters. Members come from /meta; values are values.
@@ -419,15 +419,15 @@ function cubeFilters(model, filters, asked) {
 // Cube as the layer of the engines reads it (engine_layer.js): the layer turns a query into simple queries,
 // written below as Cube queries, and their rows into the answer (comparisons, weeks a year before, bins, order).
 const layerOf = (model) => ({
-  name: 'Cube', timeColumn: model.timeColumn, measures: model.metrics, dimensions: model.dimensions,
+  name: 'Cube', timeColumn: model.timeColumn, measures: model.measures, dimensions: model.dimensions,
   rowLimit: model.rowLimit, ratioHint: ' (meta.ratio)',
 });
 
 // A simple query of the layer as a Cube query: members, `timeDimensions`, `filters`, `order`, `limit`. The
 // queries of the first and last days have no `dimensions`.
 function cubeQuery(model, simple) {
-  const member = (column) => (column === model.timeColumn ? model.timeDimension : (model.dimensions[column] || model.metrics[column]).member);
-  const query = { measures: simple.metrics.map((name) => model.metrics[name].member) };
+  const member = (column) => (column === model.timeColumn ? model.timeDimension : (model.dimensions[column] || model.measures[column]).member);
+  const query = { measures: simple.measures.map((name) => model.measures[name].member) };
   if (simple.role !== 'first_day' && simple.role !== 'last_day') {
     query.dimensions = simple.dimensions.map((name) => model.dimensions[name].member);
   }
@@ -468,8 +468,8 @@ function cubeRows(model, simple, found) {
       const value = row[item.member] ?? null;
       out[name] = item.type === 'number' ? number(value) : value;
     }
-    for (const name of simple.metrics) {
-      out[name] = number(row[model.metrics[name].member]);
+    for (const name of simple.measures) {
+      out[name] = number(row[model.measures[name].member]);
     }
     return out;
   });

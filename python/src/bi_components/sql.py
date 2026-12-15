@@ -233,7 +233,7 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
     if spec.get("limit") is not None and not (limit is not None and limit > 0):
         fail("limit must be a positive integer")
     where = _where_clause(spec, date_columns)
-    metrics = _list(spec, "metrics")
+    measures = _list(spec, "measures")
     by = _list(spec, "dimensions")
     time = _time_column(spec, date_columns)
     bins = _validate_bins(spec.get("bins"), by)
@@ -250,21 +250,21 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
         if bins and column in bins:
             return f"floor(({_sql(column)}) / {_literal(bins[column])}) * {_literal(bins[column])}"
         return _sql(column)
-    aggregated = any(_is_aggregate(metric) for metric in metrics)
+    aggregated = any(_is_aggregate(measure) for measure in measures)
 
-    def measure(metric):
-        return f"({_sql(metric)}) / nullif(sum({_sql(metric)}) over (), 0)" if truthy(spec.get("normalized")) and _is_aggregate(metric) else _sql(metric)
+    def select_measure(measure):
+        return f"({_sql(measure)}) / nullif(sum({_sql(measure)}) over (), 0)" if truthy(spec.get("normalized")) and _is_aggregate(measure) else _sql(measure)
 
     keys = [
         *([f"{time['expression']} as {_alias(time['name'])}"] if time else []),
         *(f"{binned(column)} as {_alias(column)}" for column in columns),
     ]
-    selected = [*keys, *(f"{measure(metric)} as {_alias(metric)}" for metric in metrics)]
+    selected = [*keys, *(f"{select_measure(measure)} as {_alias(measure)}" for measure in measures)]
 
     group_by = ""
     if aggregated:
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(keys)))}" if keys else ""
-    elif selected and (_is_aggregate(spec.get("sort_by")) or not metrics):
+    elif selected and (_is_aggregate(spec.get("sort_by")) or not measures):
         # No aggregated measure: distinct rows (optionally sorted by an aggregate)
         group_by = f"group by {', '.join(str(i + 1) for i in range(len(selected)))}"
 
@@ -289,13 +289,13 @@ def _compile(spec: dict, date_columns: dict[str, str] | None) -> str:
 # With a time series, the periods take the place of the dimensions.
 def _compile_breakdown(spec: dict, where: str, limit: int | None, time: dict[str, str] | None = None) -> str:
     dimensions = _list(spec, "dimensions")
-    metrics = _list(spec, "metrics")
-    if not (time or (dimensions and truthy(dimensions[0]))) or not metrics or not truthy(metrics[0]):
+    measures = _list(spec, "measures")
+    if not (time or (dimensions and truthy(dimensions[0]))) or not measures or not truthy(measures[0]):
         fail("A breakdown needs one dimension (by) and one measure")
     keys = [time] if time else [{"expression": _sql(name), "name": name} for name in [*dimensions, *_list(spec, "attributes")]]
     expressions = [key["expression"] for key in keys]
     ordered = {**spec, "sort_ascending": True} if time and not truthy(spec.get("sort_by")) else spec
-    metric = _sql(metrics[0])
+    first = _sql(measures[0])
     breakdown = _sql(spec["breakdown"])
     breakdown_limit = parse_int(spec.get("breakdown_limit")) or 6
     partition = ", ".join(expressions)
@@ -313,14 +313,14 @@ def _compile_breakdown(spec: dict, where: str, limit: int | None, time: dict[str
     table = spec["table"]
     by_keys = ", ".join(f"{expression} as {nth('k', i)}" for i, expression in enumerate(expressions))
     group_keys = ", ".join(f"{expression} as {nth('d', i)}" for i, expression in enumerate(expressions))
-    group_measures = ", ".join(f"{measure(text)} as {nth('m', i)}" for i, text in enumerate(metrics))
+    group_measures = ", ".join(f"{measure(text)} as {nth('m', i)}" for i, text in enumerate(measures))
     selected_keys = ", ".join(f"g.{nth('d', i)} as {_alias(key['name'])}" for i, key in enumerate(keys))
-    selected_measures = ", ".join(f"g.{nth('m', i)} as {_alias(text)}" for i, text in enumerate(metrics))
+    selected_measures = ", ".join(f"g.{nth('m', i)} as {_alias(text)}" for i, text in enumerate(measures))
     join = " and ".join(f"g.{nth('d', i)} is not distinct from __by__.{nth('k', i)}" for i in range(len(keys)))
     return "\n".join([
         "with",
         f"__by__ as (select {by_keys}, row_number() over (order by {_order_clause(ordered, expressions[0])}) as rn from {table} {where} group by {numbers(len(keys))}),",
-        f"__breakdown__ as (select {breakdown} as k from {table} {where} group by 1 order by {metric} desc nulls last limit {breakdown_limit}),",
+        f"__breakdown__ as (select {breakdown} as k from {table} {where} group by 1 order by {first} desc nulls last limit {breakdown_limit}),",
         f"__groups__ as (select {group_keys}, {breakdown} as b, {group_measures} from {table} {where} group by {numbers(len(keys) + 1)})",
         f"select {selected_keys}, g.b as {_alias(spec['breakdown'])}, {selected_measures}",
         f"from __groups__ g join __by__ on {join}",
@@ -478,7 +478,7 @@ _TABLE_NAME = pattern(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2}")
 
 def _table_expressions(spec: dict) -> list:
     return [
-        *_list(spec, "metrics"),
+        *_list(spec, "measures"),
         *_list(spec, "dimensions"),
         *_list(spec, "attributes"),
         *_filters(spec),
@@ -487,7 +487,7 @@ def _table_expressions(spec: dict) -> list:
 
 
 def check_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, *, check: str = "words") -> dict:
-    """A table-mode query (`{"mode": "table", "table", "metrics", ...}`), checked. Returns it, or raises `QueryError`.
+    """A table-mode query (`{"mode": "table", "table", "measures", ...}`), checked. Returns it, or raises `QueryError`.
 
     - `tables`: `{table: [columns]}`. Strict: the table and every word of every expression must be known, for a
       server whose engine runs these expressions as SQL without checking them itself. None: the obvious checks only,

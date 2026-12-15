@@ -42,7 +42,7 @@ test('table attribute -> mode "table"', () => {
   assert.deepEqual(spec, {
     mode: 'table',
     table: 'stocks',
-    metrics: ['avg(stock_value)'],
+    measures: ['avg(stock_value)'],
     dimensions: ['company'],
     breakdown: 'sector',
     attributes: [],
@@ -64,10 +64,10 @@ test('defaultBreakdownLimit: the number of breakdown values when breakdown-limit
 
 test('charts keep a single measure, tables accept several', () => {
   const attrs = { table: 't', measure: 'sum(a), round(avg(b), 2)', by: 'x' };
-  assert.deepEqual(buildQuerySpec(attrs, {}, { multi: true }).metrics, ['sum(a)', 'round(avg(b), 2)']);
-  assert.deepEqual(buildQuerySpec({ table: 't', measure: 'round(avg(b), 2)' }).metrics, ['round(avg(b), 2)']);
+  assert.deepEqual(buildQuerySpec(attrs, {}, { multi: true }).measures, ['sum(a)', 'round(avg(b), 2)']);
+  assert.deepEqual(buildQuerySpec({ table: 't', measure: 'round(avg(b), 2)' }).measures, ['round(avg(b), 2)']);
   // The names of version 1 are read by nobody
-  assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).metrics, []);
+  assert.deepEqual(buildQuerySpec({ table: 't', value: 'max(nb_stars)' }).measures, []);
   const v1 = buildQuerySpec({ table: 't', measure: 'sum(x)', by: 'd', breakdown_by: 'c', order_by: 'd', sort_asc: '', date_column: 'day' });
   assert.deepEqual([v1.breakdown, v1.sort_by, v1.date_column], [null, null, undefined]);
 });
@@ -89,7 +89,7 @@ test('no table attribute -> mode "semantic", aligned with the Python signature',
   );
   assert.deepEqual(spec, {
     mode: 'semantic',
-    metrics: ['revenue'],
+    measures: ['revenue'],
     dimensions: ['region', 'channel'],
     attributes: null,
     date_granularity: null,
@@ -120,8 +120,8 @@ test('semantic data table: attributes and several measures', () => {
   );
   assert.deepEqual(spec.dimensions, ['store_code']);
   assert.deepEqual(spec.attributes, ['city', 'brand']);
-  assert.deepEqual(spec.metrics, ['revenue', 'gross_margin', 'average_basket']);
-  assert.equal(spec.sort_ascending, true);  // sorting on a non-metric column goes A -> Z
+  assert.deepEqual(spec.measures, ['revenue', 'gross_margin', 'average_basket']);
+  assert.equal(spec.sort_ascending, true);  // sorting on a non-measure column goes A -> Z
 });
 
 test('time / compare: explicit value, or global option when the attribute is empty', () => {
@@ -180,7 +180,7 @@ test('splitAlias only reads a trailing, top-level alias', () => {
 
 test('a label of several words: sort-by and format name it, or the expression it names', () => {
   const spec = buildQuerySpec({ table: 'q_1a286f7a', by: 'region', measure: 'ca_2025 as CA 2025, evolution as Évolution', 'sort-by': 'CA 2025 desc' }, {}, { multi: true });
-  assert.deepEqual(spec.metrics, ['ca_2025 as CA 2025', 'evolution as Évolution']);
+  assert.deepEqual(spec.measures, ['ca_2025 as CA 2025', 'evolution as Évolution']);
   assert.equal(spec.sort_by, 'ca_2025 as CA 2025');
   assert.equal(spec.sort_ascending, false);
   assert.equal(namedIn({ 'CA 2025': 'eur' }, 'ca_2025 as CA 2025'), 'eur');
@@ -224,7 +224,7 @@ test('repeat-by: the query of breakdown-by, 12 values at most', () => {
 });
 
 test('measure-option, by-option, breakdown-by-option were removed in 1.8.0: an option of the page changes no attribute', () => {
-  const options = { metric: 'orders', axis: 'country', split: 'channel' };
-  const spec = buildQuerySpec({ measure: 'revenue', by: 'region', 'measure-option': 'metric', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
-  assert.deepEqual([spec.metrics, spec.dimensions], [['revenue'], ['region']]);
+  const options = { kpi: 'orders', axis: 'country', split: 'channel' };
+  const spec = buildQuerySpec({ measure: 'revenue', by: 'region', 'measure-option': 'kpi', 'by-option': 'axis', 'breakdown-by-option': 'split' }, { options });
+  assert.deepEqual([spec.measures, spec.dimensions], [['revenue'], ['region']]);
 });

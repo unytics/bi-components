@@ -158,7 +158,7 @@ class ValidateDashboardTest(unittest.TestCase):
 
     @needs_built
     def test_the_validator_of_the_library(self):
-        result = validate_dashboard('<bar-chart measure="turnover" by="country" />', setup="sandbox", dictionary={"metrics": ["revenue"], "dimensions": ["country"], "synonyms": {"turnover": "revenue"}})
+        result = validate_dashboard('<bar-chart measure="turnover" by="country" />', setup="sandbox", dictionary={"measures": ["revenue"], "dimensions": ["country"], "synonyms": {"turnover": "revenue"}})
         self.assertFalse(result["ok"])
         codes = [error["code"] for error in result["errors"]]
         self.assertEqual(codes, ["self-closed-tag", "unknown-measure"])
@@ -168,7 +168,7 @@ class ValidateDashboardTest(unittest.TestCase):
     @needs_built
     def test_wrong_options_raise_the_error_of_the_validator(self):
         with self.assertRaisesRegex(TypeError, "dictionary is"):
-            validate_dashboard("<p></p>", dictionary={"metrics": "revenue"})
+            validate_dashboard("<p></p>", dictionary={"measures": "revenue"})
         with self.assertRaisesRegex(ValueError, 'Unknown setup "frame"'):
             validate_dashboard("<p></p>", setup="frame")
 

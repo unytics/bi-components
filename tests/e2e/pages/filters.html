@@ -14,7 +14,7 @@
       const query = dashboard.query;
       dashboard.query = (spec, options) => {
         if (typeof spec === 'object') {
-          window.queries.push({ metrics: spec.metrics, dimensions: spec.dimensions, filters: spec.filters ?? dashboard.filters.getAll(), date_range: spec.date_range === undefined ? dashboard.filters.getDateRange() : spec.date_range });
+          window.queries.push({ measures: spec.measures, dimensions: spec.dimensions, filters: spec.filters ?? dashboard.filters.getAll(), date_range: spec.date_range === undefined ? dashboard.filters.getDateRange() : spec.date_range });
         }
         return query(spec, options);
       };
@@ -33,7 +33,7 @@
   <value-filter id="category" dimension="category" table="orders" default="Glasses"></value-filter>
 
   <!-- The measure and the dimension chosen by a script of the page (measure-option and by-option were removed in 1.8.0) -->
-  <select id="metric" onchange="document.querySelector('#total').setAttribute('measure', this.value)">
+  <select id="measure" onchange="document.querySelector('#total').setAttribute('measure', this.value)">
     <option value="sum(revenue) as Revenue">Revenue</option>
     <option value="count(*) as Orders">Orders</option>
   </select>

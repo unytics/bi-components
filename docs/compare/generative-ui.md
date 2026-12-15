@@ -74,7 +74,7 @@ The catalogs draw the components in your page, next to the other components of t
 
 - **Your agent shows forms, confirmations, lists, cards.** Use A2UI, json-render, CopilotKit or the AI SDK. BI Components has no such components.
 - **Your agent shows figures from your data.** Use the BI Components catalog inside the framework you chose for the rest, so the figures come from your engine.
-- **Your agent shows a few numbers it already has**, with no filter and no engine behind. A chart or a metric of the framework is simpler.
+- **Your agent shows a few numbers it already has**, with no filter and no engine behind. A chart or a measure of the framework is simpler.
 - **You need native mobile interfaces from an agent.** Use A2UI.
 - **Your site, or your model, already writes Markdoc.** Add `bi-components/markdoc` to its config.
 - **You have not chosen an agent framework.** BI Components does not need one: a model call, `validateDashboard` and `embedDashboard` are enough. See [Generative AI](../guides/generative-ai.md).

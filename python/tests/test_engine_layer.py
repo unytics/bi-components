@@ -84,7 +84,7 @@ class EngineLayerTest(unittest.TestCase):
 
     def test_dates_and_datetimes_of_a_warehouse_are_days(self):
         layer = EngineLayer(**engine_of({}))
-        spec = {"metrics": ["revenue"], "date_granularity": "month", "period_comparison_method": "yoy",
+        spec = {"measures": ["revenue"], "date_granularity": "month", "period_comparison_method": "yoy",
                 "date_range": [datetime.date(2026, 1, 1), datetime.date(2026, 2, 28)]}
         plan = layer.plan(spec)
         self.assertEqual([query["date_range"] for query in plan["queries"]], [["2026-01-01", "2026-02-28"], ["2025-01-01", "2025-02-28"]])

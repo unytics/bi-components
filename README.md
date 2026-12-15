@@ -16,7 +16,7 @@
 
 ---
 
-**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…) that your apps, your developers and your LLM write. Each tag asks a question with names (`measure="revenue" by="country" compare="year"`); **your engine answers it**, with your definitions, your comparable periods, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no metrics to define twice.
+**BI Components** are HTML tags for dashboards (`<score-card>`, `<bar-chart>`, `<data-table>`…) that your apps, your developers and your LLM write. Each tag asks a question with names (`measure="revenue" by="country" compare="year"`); **your engine answers it**, with your definitions, your comparable periods, your backends and the rights of the person looking. Nothing to migrate, no accounts to create, no measures to define twice.
 
 It is not a BI tool. It puts dashboards **inside the apps you already have**: Streamlit, an internal portal, a business app, your documentation, or Claude and ChatGPT through MCP Apps.
 

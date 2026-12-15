@@ -137,7 +137,7 @@ class StreamlitExampleTest(unittest.TestCase):
         events = self.logged()
         answer = next(event for event in events if event["type"] == "answer")
         self.assertEqual((answer["question"], answer["ok"]), (QUESTION, True))
-        self.assertIn("metrics", answer["dictionary"])
+        self.assertIn("measures", answer["dictionary"])
         asked = [event for event in events if event.get("tool") == "query_data"]
         self.assertEqual([event["type"] for event in asked], ["tool_refused", "query"])
         self.assertEqual((asked[1]["measures"], asked[1]["dimensions"]), (["revenue"], ["country"]))

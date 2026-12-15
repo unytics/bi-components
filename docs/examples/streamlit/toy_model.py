@@ -10,7 +10,7 @@ model, it calls the tools in turn and reads what they answer:
    and synonyms);
 2. `query_data`, with the measures and the dimension it recognises in the words of the question (by month without
    one). Like a real model, it makes a mistake: a word the person used for a measure ("turnover", "sales") is sent
-   as it is. query_data refuses it ("Unknown metrics: turnover"); it reads the refusal, finds the name of that word
+   as it is. query_data refuses it ("Unknown measures: turnover"); it reads the refusal, finds the name of that word
    in the reference, and asks again;
 3. `show_dashboard`, with tags that cite the result (`table="q_..."`): frozen figures, in a frame of their own;
 4. a text, with the figures of the extract.
@@ -27,7 +27,7 @@ import re
 
 _LINE = re.compile(r"^- (\w+): ([^,.]+)[,.].*?(?:Also: ([^.]*)\.)?$")
 _RESULT = re.compile(r'"id": "(q_[0-9a-f]{8})"')
-_UNKNOWN = re.compile(r"Unknown (?:metrics|measures?|dimensions?): ([\w, ]+)")
+_UNKNOWN = re.compile(r"Unknown (?:measures?|dimensions?): ([\w, ]+)")
 _VERSION = re.compile(r"(https://cdn\.jsdelivr\.net/npm/bi-components@[\w.-]+/dist/bi-components\.js)")
 LIVE = re.compile(r"\b(dashboard|explore|filters?|save)\b", re.IGNORECASE)
 

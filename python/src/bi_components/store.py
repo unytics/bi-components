@@ -171,7 +171,7 @@ class Artifact:
         - `frozen_only`: every component reads a result of query_data (`table="q_..."`), and no filter of the page:
           a visual of the conversation (`show_dashboard`).
         - `figures`: warns of a figure typed in the text of a <bi-markdown> (`markdown-figure`), for a page a model wrote.
-        - Without an engine: `dictionary` (`{"metrics", "dimensions", "attributes", "synonyms"}`), `measures` (a file
+        - Without an engine: `dictionary` (`{"measures", "dimensions", "attributes", "synonyms"}`), `measures` (a file
           of measures: a `Measures`, its JSON or its path), `capabilities`, `tables` (`{table: [columns]}`),
           `date_columns`, `max_limit`, `views` (a `ViewRegistry`).
 

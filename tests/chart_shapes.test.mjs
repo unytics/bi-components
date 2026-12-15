@@ -22,11 +22,11 @@ const refused = (tag, attrs) => {
 const errors = (html) => validateDashboard(html).errors.map((error) => `${error.code}: ${error.message}`);
 
 
-test('scatter: X, Y and the size in metrics, the color in attributes, 2000 points by default', () => {
+test('scatter: X, Y and the size in measures, the color in attributes, 2000 points by default', () => {
   const spec = query('scatter-chart', { by: 'store', measure: 'revenue, margin_rate', size: 'orders', color: 'region' });
-  assert.deepEqual([spec.metrics, spec.dimensions, spec.attributes, spec.limit], [['revenue', 'margin_rate', 'orders'], ['store'], ['region'], 2000]);
+  assert.deepEqual([spec.measures, spec.dimensions, spec.attributes, spec.limit], [['revenue', 'margin_rate', 'orders'], ['store'], ['region'], 2000]);
   const table = query('scatter-chart', { table: 'orders', by: 'country', measure: 'sum(revenue), count(*)', limit: '50' });
-  assert.deepEqual([table.metrics, table.attributes, table.limit], [['sum(revenue)', 'count(*)'], [], 50]);
+  assert.deepEqual([table.measures, table.attributes, table.limit], [['sum(revenue)', 'count(*)'], [], 50]);
   assert.equal(query('scatter-chart', { by: 'store', measure: 'a, b' }).attributes, null);
 });
 
@@ -48,7 +48,7 @@ test('scatter: the validator checks the size and the color of a table, and color
   const tables = { orders: ['store', 'region', 'revenue'] };
   const html = '<scatter-chart table="orders" by="store" measure="sum(revenue), count(*)" size="sum(margin)" color="region"></scatter-chart>';
   assert.match(validateDashboard(html, { tables }).errors[0].message, /Unknown column or forbidden keyword "margin"/);
-  const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['store'], attributes: ['region'] };
+  const dictionary = { measures: ['revenue', 'orders'], dimensions: ['store'], attributes: ['region'] };
   assert.deepEqual(validateDashboard('<scatter-chart by="store" measure="revenue, orders" color="region"></scatter-chart>', { dictionary }).errors, []);
   assert.match(validateDashboard('<scatter-chart by="store" measure="revenue, orders" color="store"></scatter-chart>', { dictionary }).errors[0].message, /"store" is not a attribute/);
 });
@@ -82,19 +82,19 @@ test('scatter: the area of a point follows its size', () => {
 
 test('histogram: one dimension, count(*) by default with table, bins from bin-width, 1000 bins at most in their order', () => {
   const spec = query('histogram-chart', { table: 'orders', by: 'amount, other', 'bin-width': '50' }, false);
-  assert.deepEqual([spec.metrics, spec.dimensions, spec.bins, spec.sort_by, spec.sort_ascending, spec.limit], [['count(*)'], ['amount'], { amount: 50 }, 'amount', true, 1000]);
+  assert.deepEqual([spec.measures, spec.dimensions, spec.bins, spec.sort_by, spec.sort_ascending, spec.limit], [['count(*)'], ['amount'], { amount: 50 }, 'amount', true, 1000]);
   // bins="20": no width yet, the chart reads the bounds first
   const auto = query('histogram-chart', { table: 'orders', by: 'revenue / quantity as price', bins: '20', measure: 'sum(quantity)' }, false);
   assert.equal(auto.bins, undefined);
-  assert.deepEqual(auto.metrics, ['sum(quantity)']);
+  assert.deepEqual(auto.measures, ['sum(quantity)']);
   const semantic = query('histogram-chart', { by: 'basket_amount', measure: 'orders', 'bin-width': '0.5' }, false);
-  assert.deepEqual([semantic.mode, semantic.metrics, semantic.dimensions, semantic.bins], ['semantic', ['orders'], ['basket_amount'], { basket_amount: 0.5 }]);
+  assert.deepEqual([semantic.mode, semantic.measures, semantic.dimensions, semantic.bins], ['semantic', ['orders'], ['basket_amount'], { basket_amount: 0.5 }]);
 });
 
 test('histogram: the bounds are read with the filters of the chart, from the expression without its alias', () => {
   const spec = { ...query('histogram-chart', { table: 'orders', by: 'revenue / quantity as price', where: 'channel = 1' }, false), filters: { country: 'France' }, date_range: ['2026-01-01', '2026-01-31'] };
   const bounds = boundsQuery({ ...spec, bins: { 'revenue / quantity as price': 5 } });
-  assert.deepEqual(bounds.metrics, ['min(revenue / quantity) as min', 'max(revenue / quantity) as max']);
+  assert.deepEqual(bounds.measures, ['min(revenue / quantity) as min', 'max(revenue / quantity) as max']);
   assert.deepEqual([bounds.dimensions, bounds.filters, bounds.date_range, bounds.where, bounds.bins, bounds.limit, bounds.sort_by], [[], { country: 'France' }, ['2026-01-01', '2026-01-31'], 'channel = 1', undefined, null, null]);
   assert.deepEqual(readBounds([{ 'min(revenue / quantity) as min': 2.5, 'max(revenue / quantity) as max': 80 }]), { min: 2.5, max: 80 });
   assert.equal(readBounds([{ 'min(x) as min': null, 'max(x) as max': null }]), null);
@@ -172,7 +172,7 @@ test('heatmap: two dimensions, or one and time; one measure', () => {
   assert.deepEqual(errors('<heatmap-chart by="store" measure="orders"></heatmap-chart>').map((line) => line.split(':')[0]), ['invalid-value']);
   assert.deepEqual(errors('<heatmap-chart by="weekday, hour" measure="orders, revenue"></heatmap-chart>').map((line) => line.split(':')[0]), ['several-measures']);
   const spec = query('heatmap-chart', { table: 'orders', by: 'category', time: 'month', measure: 'count(*)' }, false);
-  assert.deepEqual([spec.metrics, spec.dimensions, spec.date_granularity], [['count(*)'], ['category'], 'month']);
+  assert.deepEqual([spec.measures, spec.dimensions, spec.date_granularity], [['count(*)'], ['category'], 'month']);
 });
 
 test('heatmap: one cell per row with a value, the labels of each axis A to Z or in the order of the rows', () => {
@@ -199,7 +199,7 @@ test('funnel: several measures without by, one measure with by', () => {
   assert.deepEqual(refused('funnel-chart', { by: 'step', measure: 'users, orders' }), ['several-measures', '<funnel-chart> with by takes one measure: by="step" measure="users". Without by, each measure is a step: measure="visits, carts, orders".']);
   assert.deepEqual(refused('funnel-chart', { measure: 'users' }), ['several-measures', '<funnel-chart> without by takes a measure per step: measure="visits, carts, orders". With one measure, add by="step".']);
   assert.deepEqual(errors('<funnel-chart measure="users"></funnel-chart>').map((line) => line.split(':')[0]), ['several-measures']);
-  assert.deepEqual(query('funnel-chart', { measure: 'visits, carts, orders' }).metrics, ['visits', 'carts', 'orders']);
+  assert.deepEqual(query('funnel-chart', { measure: 'visits, carts, orders' }).measures, ['visits', 'carts', 'orders']);
 });
 
 test('funnel: each step with its share of the first and of the step before', () => {
@@ -222,7 +222,7 @@ test('waterfall: a start then changes without by, one measure with by', () => {
   assert.deepEqual(refused('waterfall-chart', { measure: 'revenue' }), ['several-measures', '<waterfall-chart> without by takes a start then changes: measure="revenue_2025, price_effect, volume_effect". With one measure, add by="month".']);
   assert.deepEqual(errors('<waterfall-chart by="month" measure="a, b"></waterfall-chart>').map((line) => line.split(':')[0]), ['several-measures']);
   assert.deepEqual(errors('<waterfall-chart measure="a, b" total="Margin"></waterfall-chart>'), []);
-  assert.deepEqual(query('waterfall-chart', { measure: 'a, b, c' }).metrics, ['a', 'b', 'c']);
+  assert.deepEqual(query('waterfall-chart', { measure: 'a, b, c' }).measures, ['a', 'b', 'c']);
 });
 
 test('waterfall: each bar from where the bars before left the sum, a change across zero drawn whole', () => {

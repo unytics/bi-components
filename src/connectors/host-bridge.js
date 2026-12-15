@@ -177,7 +177,7 @@ function sanitizeParams(params, config) {
 // add arguments to the query. What depends on the user (rights, cache keys...) is added by
 // `resolveQuery`, which is Host code.
 //
-// config: { valuesMetric, timeColumn, comparisons, sanitizeParams, maxLimit, state }
+// config: { valuesMeasure, timeColumn, comparisons, sanitizeParams, maxLimit, state }
 export function sanitizeSpec(raw, config = {}) {
   const maxLimit = config.maxLimit || 10000;
   if (typeof raw === 'string') {
@@ -206,7 +206,7 @@ export function sanitizeSpec(raw, config = {}) {
     const spec = {
       mode: 'table',
       table: typeof raw.table === 'string' ? raw.table : fail('Invalid table'),
-      metrics: names(raw.metrics, null, 'metrics') || [],
+      measures: names(raw.measures, null, 'measures') || [],
       dimensions: names(raw.dimensions, null, 'dimensions') || [],
       breakdown: typeof raw.breakdown === 'string' ? raw.breakdown : null,
       attributes: names(raw.attributes, null, 'attributes') || [],
@@ -251,22 +251,22 @@ export function sanitizeSpec(raw, config = {}) {
   }
   // Names are checked for their shape only: which ones exist is for `resolveQuery` (your engine) to say.
   const dimensions = names(raw.dimensions, null, 'dimensions');
-  let metrics = names(raw.metrics, null, 'metrics') || [];
-  if (!metrics.length) {
-    // No metric but a dimension: "which values does this dimension have?" (asked by <value-filter>).
-    // `valuesMetric` names the metric to use for engines that cannot run a query without one.
+  let measures = names(raw.measures, null, 'measures') || [];
+  if (!measures.length) {
+    // No measure but a dimension: "which values does this dimension have?" (asked by <value-filter>).
+    // `valuesMeasure` names the measure to use for engines that cannot run a query without one.
     if (!dimensions) {
-      fail('metrics is required');
+      fail('measures is required');
     }
-    metrics = config.valuesMetric ? [config.valuesMetric] : [];
+    measures = config.valuesMeasure ? [config.valuesMeasure] : [];
   }
   const attributes = names(raw.attributes, null, 'attributes');
   const date_granularity = oneOf(raw.date_granularity, GRANULARITIES, 'date_granularity');
   // A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
-  const sortable = [...metrics, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [config.timeColumn || 'date'] : [])];
+  const sortable = [...measures, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [config.timeColumn || 'date'] : [])];
   return {
     mode: 'semantic',
-    metrics,
+    measures,
     dimensions,
     attributes,
     date_granularity,
@@ -288,7 +288,7 @@ export function sanitizeSpec(raw, config = {}) {
 // which gets every validated query.
 const REMOVED = {
   enforce: 'apply your rules in resolveQuery, which gets every validated query',
-  dictionary: 'check the names of metrics, dimensions and attributes in resolveQuery (or your server): throw an Error, its message is shown in the component that asked',
+  dictionary: 'check the names of measures, dimensions and attributes in resolveQuery (or your server): throw an Error, its message is shown in the component that asked',
   allowTableMode: 'table-mode queries reach resolveQuery (spec.mode === "table"): throw there to refuse them',
   tables: 'check the table and columns in resolveQuery, for instance with validateTableSpec(spec, tables) of bi-components-host.js',
   namedQueries: 'named queries reach resolveQuery as { mode: "named", name, filters, date_range }: build the query there, and throw for a name you do not know',
@@ -758,7 +758,7 @@ export class HostBridge {
   //   'runtime_error', 'download'. Plain objects, never a data row. `dashboardId` is copied into each event.
   // - now(): the clock of the rate limits of downloads and links, in milliseconds (Date.now): a test gives its own,
   //   to check them without waiting
-  // - every `sanitizeSpec` config key (valuesMetric, sanitizeParams, maxLimit, ...)
+  // - every `sanitizeSpec` config key (valuesMeasure, sanitizeParams, maxLimit, ...)
   constructor(options) {
     refuseRemoved(options, 'HostBridge');
     checkDownloadsOption(options);
@@ -1252,7 +1252,7 @@ export function buildSrcdoc(options = {}) {
 
 const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
 const BRIDGE_OPTIONS = [
-  'resolveQuery', 'state', 'valuesMetric',
+  'resolveQuery', 'state', 'valuesMeasure',
   'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
   'downloads', 'print', 'autoHeight', 'links', 'clipboard',

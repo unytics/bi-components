@@ -131,7 +131,7 @@ def generate(start: datetime.date = START, until: datetime.date | None = None) -
     return rows
 
 
-# The discount of an order, derived from its channel and its customer: the example then has a ratio metric and a
+# The discount of an order, derived from its channel and its customer: the example then has a ratio measure and a
 # business parameter (exclude_discounts) to show. The dbt model docs/examples/metricflow/models/orders.sql writes
 # the same SQL.
 DISCOUNT = """round(revenue * case

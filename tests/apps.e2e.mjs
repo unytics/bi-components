@@ -230,19 +230,19 @@ if (API_URL && !SITE) {
     // Signed out, the account menu still offers the engine, the destinations (which say sign-in is off) and the theme
     await page.locator('[data-slot="account"]').click();
     const menu = page.locator('[data-slot="menu"]');
-    assert.deepEqual(await menu.locator('.pg-menu-action, [data-action="theme"]').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim())).then((names) => names.map((name) => name.replace(/^Metrics engine.*/, 'Metrics engine'))),
-      ['Metrics engine', 'Destinations', 'Light', 'Dark', 'How it works']);
+    assert.deepEqual(await menu.locator('.pg-menu-action, [data-action="theme"]').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim())).then((names) => names.map((name) => name.replace(/^Measures engine.*/, 'Measures engine'))),
+      ['Measures engine', 'Destinations', 'Light', 'Dark', 'How it works']);
     await menu.locator('[data-action="destinations"]').click();
     await page.locator('.pg-dest-dialog', { hasText: 'Sign-in is not configured on this server' }).waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
-    // How it works names the engines, and opens Metrics engine
+    // How it works names the engines, and opens Measures engine
     await page.locator('.pg-nav-item[data-action="how-it-works"]').click();
     const how = page.locator('[data-slot="how"]');
     const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
     for (const engine of engines) { assert.ok((await how.textContent()).includes(engine.name), engine.name); }
     await how.locator('[data-action="how-engine"]').click();
     assert.equal(await how.isHidden(), true);
-    await page.locator('.pg-engine-dialog h2', { hasText: 'Metrics engine' }).waitFor({ timeout: 10000 });
+    await page.locator('.pg-engine-dialog h2', { hasText: 'Measures engine' }).waitFor({ timeout: 10000 });
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.pg-engine-dialog').count(), 0);
     assert.deepEqual(page.problems, []);
@@ -283,7 +283,7 @@ if (API_URL && !SITE) {
     await page.goto(`${API_URL}/?c=outputs-commentary`);
     await dashboardFrame(page, 60000);
     // One account button at the bottom of the sidebar: the address; its menu (as in the assistants): the address, the
-    // viewers, Metrics engine (its name beside it), Destinations, the theme (Light, Dark), How it works, Sign out; arrow
+    // viewers, Measures engine (its name beside it), Destinations, the theme (Light, Dark), How it works, Sign out; arrow
     // keys move in it, Escape closes it and gives the focus back
     const account = page.locator('[data-slot="account"]');
     await account.filter({ hasText: 'ana@example.com' }).waitFor({ timeout: 15000 });
@@ -293,7 +293,7 @@ if (API_URL && !SITE) {
     const menu = page.locator('[data-slot="menu"]');
     assert.equal(await menu.locator('.pg-menu-head').textContent(), 'ana@example.com');
     assert.deepEqual(await menu.locator('[role^="menuitem"]').evaluateAll((nodes) => nodes.map((node) => (node.querySelector('b') || node.querySelector('span') || node).textContent.trim())),
-      ['Global HQ', 'Western Europe', 'Unprovisioned', 'Metrics engine', 'Destinations', 'Light', 'Dark', 'How it works', 'Sign out']);
+      ['Global HQ', 'Western Europe', 'Unprovisioned', 'Measures engine', 'Destinations', 'Light', 'Dark', 'How it works', 'Sign out']);
     const engines = await page.evaluate(async () => (await (await fetch('api/config')).json()).engines);
     assert.equal(await menu.locator('[data-action="engine"] .pg-menu-value').textContent(), engines[0].name);
     assert.equal(await menu.locator('[data-action="destinations"] .pg-menu-value').textContent(), '2');
@@ -314,12 +314,12 @@ if (API_URL && !SITE) {
     assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Dark');
     await menu.locator('[data-action="theme"][data-mode="light"]').click();
     assert.equal(await menu.locator('[data-action="theme"][aria-checked="true"]').textContent(), 'Light');
-    // Metrics engine, from the menu: a card per engine, the current one checked and focused; another one is shown in
+    // Measures engine, from the menu: a card per engine, the current one checked and focused; another one is shown in
     // the menu; Escape gives the focus back to the button
     await menu.locator('[data-action="engine"]').click();
     const engineDialog = page.locator('.pg-engine-dialog');
     await engineDialog.waitFor({ timeout: 10000 });
-    assert.equal(await engineDialog.locator('h2').textContent(), 'Metrics engine');
+    assert.equal(await engineDialog.locator('h2').textContent(), 'Measures engine');
     assert.equal(await engineDialog.locator('input[name="engine"]').count(), engines.length);
     assert.equal(await page.evaluate(() => document.activeElement.value), engines[0].id);
     const other = engines.find((item, index) => index > 0 && !item.disabled);

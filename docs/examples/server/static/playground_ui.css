@@ -273,7 +273,7 @@
 .pg-signed button { flex: 1; }
 .pg-form .pg-hint a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
 
-/* The dialogs of the account menu (Metrics engine, Destinations): the title, one muted line, then the controls;
+/* The dialogs of the account menu (Measures engine, Destinations): the title, one muted line, then the controls;
    8/16/24 spacing; no text under 13px */
 .pg-dialog.pg-engine-dialog { width: min(34rem, 100%); }
 .pg-dialog.pg-dest-dialog { width: min(40rem, 100%); }

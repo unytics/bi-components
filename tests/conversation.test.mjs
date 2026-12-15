@@ -176,6 +176,6 @@ test('bi-components-host.js exports the conversation loop', async () => {
   for (const name of ['createConversation', 'systemPrompt', 'dictionaryText', 'extractHtml', 'correctionMessage']) {
     assert.equal(typeof host[name], 'function', name);
   }
-  const answer = await host.createConversation({ model: async () => block('<score-card measure="revenue"></score-card>'), dictionary: { metrics: ['revenue'] } }).ask('Revenue');
+  const answer = await host.createConversation({ model: async () => block('<score-card measure="revenue"></score-card>'), dictionary: { measures: ['revenue'] } }).ask('Revenue');
   assert.ok(answer.ok);
 });

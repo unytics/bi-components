@@ -10,7 +10,9 @@
 // the cases of tests/fixtures/measures.json run in both languages. Pure: no DOM, no import.
 
 function checkShape(model) {
-  if (typeof model !== 'object' || model === null || Array.isArray(model) || !Array.isArray(model.measures)) {
+  // Each measure is an object: { measures: ["revenue"] } is a dictionary, not a file of measures
+  if (typeof model !== 'object' || model === null || Array.isArray(model) || !Array.isArray(model.measures)
+    || !model.measures.every((item) => typeof item === 'object' && item !== null && !Array.isArray(item))) {
     throw new TypeError('measures is the JSON of a file of measures: { version, table, dimensions, measures, params }');
   }
 }
@@ -18,7 +20,7 @@ function checkShape(model) {
 const dimensionsOf = (model) => (Array.isArray(model.dimensions) ? model.dimensions : []);
 const paramsOf = (model) => (model.params && typeof model.params === 'object' ? model.params : {});
 
-// { metrics, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
+// { measures, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
 // An attribute is a dimension with `attribute_of`. `synonyms` gives the name of each synonym.
 export function measuresDictionary(model) {
   checkShape(model);
@@ -31,7 +33,7 @@ export function measuresDictionary(model) {
     }
   }
   return {
-    metrics: model.measures.map((item) => item.name),
+    measures: model.measures.map((item) => item.name),
     dimensions: dimensionsOf(model).filter((item) => !item.attribute_of).map((item) => item.name),
     attributes: dimensionsOf(model).filter((item) => item.attribute_of).map((item) => item.name),
     synonyms,

@@ -19,7 +19,7 @@
       return { error: `Unknown table: ${spec.table}` };
     }
     const regions = Object.entries(REGIONS).filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
-    const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount * factor]));
+    const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount * factor]));
     const rows = spec.dimensions?.includes('region')
       ? regions.map(([region, amount]) => ({ region, ...value(amount) }))
       : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))];

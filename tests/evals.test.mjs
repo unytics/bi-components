@@ -19,7 +19,7 @@ const PUBLIC = path.join(ROOT, 'evals/public');
 const ANSWERS = path.join(ROOT, 'evals/answers/reference-run');
 const BASELINE = path.join(ROOT, 'evals/results/reference-run.json');
 
-const sent = (fields) => describeSentQuery({ mode: 'semantic', metrics: ['revenue'], dimensions: null, ...fields });
+const sent = (fields) => describeSentQuery({ mode: 'semantic', measures: ['revenue'], dimensions: null, ...fields });
 
 test('the prompt of a set: the reference, the dictionary and today filled in', () => {
   const text = evalPrompt('Today is {{today}}.\n{{reference}}\n# Data\n{{dictionary}}\n', { reference: '# Tags\n', dictionary: '- revenue\n', today: '2026-12-01' });
@@ -35,7 +35,7 @@ test('the dashboard of an answer: the html block, another block with tags, or th
 
 test('a query of the page in the words of the cases', () => {
   assert.deepEqual(describeSentQuery({
-    mode: 'semantic', metrics: ['revenue'], dimensions: ['country'], date_granularity: 'month', period_comparison_method: 'yoy',
+    mode: 'semantic', measures: ['revenue'], dimensions: ['country'], date_granularity: 'month', period_comparison_method: 'yoy',
     date_range: ['2026-01-01', '2026-11-30'], filters: { channel: 'Web' }, sort_by: 'revenue', sort_ascending: false, limit: 5, params: { returning_only: true },
   }), {
     mode: 'semantic', measures: ['revenue'], dimensions: ['country'], time: 'month', comparison: 'yoy', period: '2026-01-01..2026-11-30',
@@ -44,7 +44,7 @@ test('a query of the page in the words of the cases', () => {
 });
 
 test('fields: measures are a subset, dimensions an exact set, the rest equal or one of a list', () => {
-  const query = sent({ metrics: ['revenue', 'orders'], dimensions: ['channel', 'country'], date_granularity: 'week' });
+  const query = sent({ measures: ['revenue', 'orders'], dimensions: ['channel', 'country'], date_granularity: 'week' });
   assert.ok(fieldMatches('measures', ['orders'], query));
   assert.ok(!fieldMatches('measures', ['orders', 'units'], query));
   assert.ok(fieldMatches('dimensions', ['country', 'channel'], query));
@@ -96,8 +96,8 @@ test('a case scores the best query for each expected one, partial matches counte
     { measures: ['revenue'], comparison: 'year' },
   ] };
   const queries = [
-    { mode: 'semantic', metrics: ['revenue'], dimensions: ['country'] },
-    { mode: 'semantic', metrics: ['revenue'], dimensions: ['country'], sort_by: 'revenue', limit: 10 },
+    { mode: 'semantic', measures: ['revenue'], dimensions: ['country'] },
+    { mode: 'semantic', measures: ['revenue'], dimensions: ['country'], sort_by: 'revenue', limit: 10 },
   ];
   const { score, expected } = scoreQueries(expect, queries);
   assert.deepEqual(expected.map((item) => item.score), [0.75, 0.5]);
@@ -111,8 +111,8 @@ test('a case scores the best query for each expected one, partial matches counte
 
 test('anyOf: the best alternative counts; no query at all scores 0', () => {
   const expect = { queries: [{ anyOf: [{ measures: ['revenue'], params: { returning_only: true } }, { measures: ['revenue'], filters: { customer_type: 'Returning' } }] }] };
-  assert.equal(scoreQueries(expect, [{ metrics: ['revenue'], filters: { customer_type: 'Returning' } }]).score, 1);
-  assert.equal(scoreQueries(expect, [{ metrics: ['revenue'] }]).score, 0.5);
+  assert.equal(scoreQueries(expect, [{ measures: ['revenue'], filters: { customer_type: 'Returning' } }]).score, 1);
+  assert.equal(scoreQueries(expect, [{ measures: ['revenue'] }]).score, 0.5);
   const none = scoreQueries(expect, []);
   assert.equal(none.score, 0);
   assert.deepEqual(none.expected[0].missed, ['measures', 'params']);
@@ -121,11 +121,11 @@ test('anyOf: the best alternative counts; no query at all scores 0', () => {
 // The format written by docs/examples/streamlit/events_to_cases.py (python/tests/test_events_to_cases.py)
 test('a case made from logged events: filtered dimensions, whatever their values', () => {
   const testCase = {
-    id: 'case-001', question: 'Revenue by country for store <code> vs last year', dictionary: { metrics: ['revenue'] },
+    id: 'case-001', question: 'Revenue by country for store <code> vs last year', dictionary: { measures: ['revenue'] },
     expect: { queries: [{ measures: ['revenue', 'orders'], dimensions: ['country'], time: null, period: '2026-06-01..2026-11-29', filtered: ['store'] }] },
   };
   assert.deepEqual(checkCase(testCase), []);
-  const query = { metrics: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-06-01', '2026-11-29'], filters: { store: 'M042' } };
+  const query = { measures: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-06-01', '2026-11-29'], filters: { store: 'M042' } };
   assert.equal(scoreQueries(testCase.expect, [query]).score, 1);
   assert.equal(scoreQueries(testCase.expect, [{ ...query, filters: null }]).score, 0.8);
 });
@@ -167,7 +167,7 @@ ${outputs}`;
   assert.deepEqual(scoreOutputs({}, '<h1>x</h1>'), { score: 1, expected: [] });
   // In the result of a case: one mean over the expected queries and outputs
   const testCase = { id: 'en-99', question: 'q', expect: { queries: [{ measures: ['revenue'] }], outputs: [{ kind: 'google_chat' }] } };
-  const row = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: '', answer: '', validation: { errors: [], warnings: [] }, queries: [{ metrics: ['revenue'] }] });
+  const row = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: '', answer: '', validation: { errors: [], warnings: [] }, queries: [{ measures: ['revenue'] }] });
   assert.equal(row.correctness, 0.5);
   assert.deepEqual(row.expected[1], { label: 'output google_chat', score: 0, missed: ['declared', 'accepted'] });
 });
@@ -190,7 +190,7 @@ test('the expected commentary of a case: a valid <bi-markdown>, its values, no f
 
 test('the results of a run: a line per case, a summary, a Markdown table, and the regressions', () => {
   const testCase = { id: 'en-01', lang: 'en', level: 'simple', question: 'Revenue?', expect: { queries: [{ measures: ['revenue'], dimensions: [] }] } };
-  const good = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: 'x'.repeat(400), answer: 'y'.repeat(41), validation: { errors: [], warnings: [] }, queries: [{ metrics: ['revenue'] }] });
+  const good = caseResult({ testCase, html: '<score-card measure="revenue"></score-card>', prompt: 'x'.repeat(400), answer: 'y'.repeat(41), validation: { errors: [], warnings: [] }, queries: [{ measures: ['revenue'] }] });
   assert.equal(good.correctness, 1);
   assert.equal(good.prompt_tokens, 100);
   assert.equal(good.answer_tokens, 11);

@@ -263,7 +263,7 @@ export const CASES = [
     async run(context) {
       needsMeasure(context);
       const { measure } = context;
-      const rows = rowsOf((await ask(context, { figure: semantic({ metrics: [measure] }) })).figure, 'the key figure');
+      const rows = rowsOf((await ask(context, { figure: semantic({ measures: [measure] }) })).figure, 'the key figure');
       if (rows.length !== 1) {
         fail(`${plural(rows.length, 'row')} instead of one`);
       }
@@ -277,7 +277,7 @@ export const CASES = [
     async run(context) {
       needsDimension(context);
       const { measure, dimension } = context;
-      const rows = rowsOf((await ask(context, { rows: semantic({ metrics: [measure], dimensions: [dimension] }) })).rows, 'the rows');
+      const rows = rowsOf((await ask(context, { rows: semantic({ measures: [measure], dimensions: [dimension] }) })).rows, 'the rows');
       if (!rows.length) {
         fail('no row: the cases need data, at least one value of the dimension');
       }
@@ -293,7 +293,7 @@ export const CASES = [
     async run(context) {
       needsMeasure(context);
       const { measure } = context;
-      const answer = (await ask(context, { series: semantic({ metrics: [measure], date_granularity: 'month' }) })).series;
+      const answer = (await ask(context, { series: semantic({ measures: [measure], date_granularity: 'month' }) })).series;
       if (isObject(answer) && 'error' in answer && !context.comparison) {
         skip(`the engine lists no comparison, and refused a time series: ${show(answer.error)}`);
       }
@@ -333,7 +333,7 @@ export const CASES = [
         const [start, next] = series.rows.slice(-2).map((row) => row[series.time].slice(0, 10));
         dateRange = [start, addDays(next, -1)];
       }
-      const base = { metrics: [measure], dimensions: [dimension], ...(dateRange ? { date_range: dateRange } : {}) };
+      const base = { measures: [measure], dimensions: [dimension], ...(dateRange ? { date_range: dateRange } : {}) };
       const answers = await ask(context, {
         compared: semantic({ ...base, period_comparison_method: comparison }),
         plain: semantic(base),
@@ -390,7 +390,7 @@ export const CASES = [
       const all = context.earlier['rows-by-dimension'];
       // A limit that cuts the rows when there are several
       const limit = all ? Math.max(1, Math.min(3, all.length - 1)) : 3;
-      const base = { metrics: [measure], dimensions: [dimension], sort_by: measure, limit };
+      const base = { measures: [measure], dimensions: [dimension], sort_by: measure, limit };
       const answers = await ask(context, {
         top: semantic({ ...base, sort_ascending: false }),
         bottom: semantic({ ...base, sort_ascending: true }),
@@ -427,7 +427,7 @@ export const CASES = [
     async run(context) {
       needsDimension(context);
       const { dimension } = context;
-      const rows = rowsOf((await ask(context, { values: semantic({ metrics: [], dimensions: [dimension] }) })).values, 'the values');
+      const rows = rowsOf((await ask(context, { values: semantic({ measures: [], dimensions: [dimension] }) })).values, 'the values');
       columns(rows, [dimension], [], 'the values');
       distinct(rows, [dimension], 'the values');
       const grouped = context.earlier['rows-by-dimension'];
@@ -446,13 +446,13 @@ export const CASES = [
     title: 'Totals: the measures of a table with no dimension (the total row), one row with every measure',
     async run(context) {
       needsMeasure(context);
-      const metrics = [context.measure, ...(context.second ? [context.second] : [])];
-      const rows = rowsOf((await ask(context, { total: semantic({ metrics }) })).total, 'the total row');
+      const measures = [context.measure, ...(context.second ? [context.second] : [])];
+      const rows = rowsOf((await ask(context, { total: semantic({ measures }) })).total, 'the total row');
       if (rows.length !== 1) {
         fail(`${plural(rows.length, 'row')} instead of one`);
       }
-      columns(rows, metrics, metrics, 'the total row');
-      return metrics.map((name) => `${name} = ${show(rows[0][name])}`).join(', ');
+      columns(rows, measures, measures, 'the total row');
+      return measures.map((name) => `${name} = ${show(rows[0][name])}`).join(', ');
     },
   },
   {
@@ -467,7 +467,7 @@ export const CASES = [
         skip(`no value of ${dimension} to filter on (all null)`);
       }
       const value = row[dimension];
-      const answers = await ask(context, { filtered: semantic({ metrics: [measure], filters: { [dimension]: value } }) });
+      const answers = await ask(context, { filtered: semantic({ measures: [measure], filters: { [dimension]: value } }) });
       const rows = rowsOf(answers.filtered, `the key figure filtered on ${dimension} = ${show(value)}`);
       if (rows.length !== 1) {
         fail(`${plural(rows.length, 'row')} instead of one`);
@@ -484,7 +484,7 @@ export const CASES = [
     title: 'An unknown name: refused with { "error" } and a message that names it',
     async run(context) {
       needsSemantic(context);
-      const answers = await ask(context, { unknown: semantic({ metrics: [UNKNOWN_NAME] }) });
+      const answers = await ask(context, { unknown: semantic({ measures: [UNKNOWN_NAME] }) });
       return show(readableError(answers.unknown, UNKNOWN_NAME, 'an unknown measure'));
     },
   },
@@ -494,8 +494,8 @@ export const CASES = [
     async run(context) {
       needsMeasure(context);
       const answers = await ask(context, {
-        good: semantic({ metrics: [context.measure] }),
-        bad: semantic({ metrics: [context.measure], dimensions: [UNKNOWN_NAME] }),
+        good: semantic({ measures: [context.measure] }),
+        bad: semantic({ measures: [context.measure], dimensions: [UNKNOWN_NAME] }),
       });
       rowsOf(answers.good, 'the good query, next to a failing one');
       readableError(answers.bad, UNKNOWN_NAME, 'the query on an unknown dimension');

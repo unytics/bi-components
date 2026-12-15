@@ -100,7 +100,7 @@ test('the verdict table: every component, every output, the refusals the spec na
   assert.equal(table['scatter-chart'].teams, 'refused');
   assert.equal(table['scatter-chart'].email, 'pass');
   assert.equal(table['data-table'].png, 'refused');
-  assert.equal(table['metrics-explorer'].xlsx, 'refused');
+  assert.equal(table['measures-explorer'].xlsx, 'refused');
   assert.equal(table['bar-chart-grid'].slack, 'refused');
   assert.equal(table['waterfall-chart'].teams, 'simplified');
 });
@@ -128,9 +128,9 @@ test('the key of a query: the cases of tests/fixtures/frozen_keys.json, which Py
     assert.equal(queryKey(spec), key);
     assert.match(key, /^[0-9a-f]{16}$/);
   }
-  // Filter values in any order, the same key; metrics in another order, another key
-  assert.equal(queryKey({ metrics: ['a'], filters: { c: ['x', 'y'] } }), queryKey({ filters: { c: ['y', 'x'] }, metrics: ['a'] }));
-  assert.notEqual(queryKey({ metrics: ['a', 'b'] }), queryKey({ metrics: ['b', 'a'] }));
+  // Filter values in any order, the same key; measures in another order, another key
+  assert.equal(queryKey({ measures: ['a'], filters: { c: ['x', 'y'] } }), queryKey({ filters: { c: ['y', 'x'] }, measures: ['a'] }));
+  assert.notEqual(queryKey({ measures: ['a', 'b'] }), queryKey({ measures: ['b', 'a'] }));
 });
 
 test('the plan: filters frozen at their default, one query once, the outputs that need each', () => {
@@ -514,9 +514,9 @@ const COMMENTARY = `<h1>Weekly sales</h1>
 const commentaryAnswers = (plan, values = {}) => ({
   computed_at: NOW,
   answers: Object.fromEntries(plan.queries.map((query) => {
-    const metric = query.spec.metrics[0];
-    const row = { [metric]: values[metric] ?? (metric === 'revenue' ? 851204 : 4210), [`${metric}__previous`]: metric === 'revenue' ? 816900 : 4400 };
-    return [query.key, { rows: [row], meta: { formats: { revenue: 'eur', orders: 'int' }, comparisons: { [metric]: `${metric}__previous` } } }];
+    const measure = query.spec.measures[0];
+    const row = { [measure]: values[measure] ?? (measure === 'revenue' ? 851204 : 4210), [`${measure}__previous`]: measure === 'revenue' ? 816900 : 4400 };
+    return [query.key, { rows: [row], meta: { formats: { revenue: 'eur', orders: 'int' }, comparisons: { [measure]: `${measure}__previous` } } }];
   })),
 });
 

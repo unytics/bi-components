@@ -6,8 +6,8 @@ title: By country
 
 Revenue, orders and the average order in each country. Choose a period, a channel or a type of customer: the filters apply to every figure of the page.
 
-<Metrics minHeight="36rem">
-  <div className="metrics__filters">
+<Measures minHeight="36rem">
+  <div className="measures__filters">
     <PeriodFilter presets="90d,365d,ytd,all" max="2026-11-29" default="365d" />
     <ValueFilter dimension="channel" type="segmented" label="Channel" />
     <ValueFilter dimension="customer_type" type="select" label="Customer" />
@@ -19,7 +19,7 @@ Revenue, orders and the average order in each country. Choose a period, a channe
     sortBy="revenue desc"
   />
   <BarChart title="Average order by country and channel" measure="avg_order_value" by="country" breakdownBy="channel" height="300px" />
-</Metrics>
+</Measures>
 
 ## Definitions
 

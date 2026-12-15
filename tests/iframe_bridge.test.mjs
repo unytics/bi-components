@@ -27,15 +27,15 @@ function setup({ sync = true } = {}) {
   return { dashboard, posted, receive, requests, listeners };
 }
 
-const card = (metric, extra = {}) => ({
-  mode: 'semantic', metrics: [metric], dimensions: null, attributes: null, date_granularity: null,
+const card = (measure, extra = {}) => ({
+  mode: 'semantic', measures: [measure], dimensions: null, attributes: null, date_granularity: null,
   date_range: ['2026-01-01', '2026-11-30'], filters: null, period_comparison_method: 'yoy', ...extra,
 });
 
 test('announces itself and waits for the first STATE_SYNC before querying', async () => {
   const { dashboard, posted, receive, requests } = setup({ sync: false });
   assert.deepEqual(posted[0], { type: 'BRIDGE_READY', target: '*' });
-  const pending = dashboard.query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] });
+  const pending = dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] });
   await sleep(5);
   assert.equal(requests().length, 0);
   receive({ type: 'STATE_SYNC', payload: { filters: { channel: 'Web' }, dateRange: null, options: {}, variables: { profile: 'idf' }, theme: { mode: 'dark' } } });
@@ -61,7 +61,7 @@ test('score cards sharing the same context are batched into one QUERY_REQ', asyn
   const sent = requests();
   assert.equal(sent.length, 3);
   const batch = sent.find((request) => request.batched === 3);
-  assert.deepEqual(batch.spec.metrics, ['revenue', 'gross_margin', 'margin_rate']);
+  assert.deepEqual(batch.spec.measures, ['revenue', 'gross_margin', 'margin_rate']);
   assert.equal(batch.spec.period_comparison_method, 'yoy');
   for (const request of sent) {
     const rows = request.spec.dimensions
@@ -73,7 +73,7 @@ test('score cards sharing the same context are batched into one QUERY_REQ', asyn
     });
   }
   const [ca, marge, taux, constant, byRegion] = await results;
-  // Each caller only gets its own metric (and its comparison column)
+  // Each caller only gets its own measure (and its comparison column)
   assert.deepEqual(ca.rows, [{ revenue: 100, revenue_prev: 80 }]);
   assert.deepEqual(ca.meta, { formats: { revenue: 'eur' }, comparisons: { revenue: 'revenue_prev' } });
   assert.deepEqual(marge.rows, [{ gross_margin: 40, gross_margin_prev: 50 }]);
@@ -82,7 +82,7 @@ test('score cards sharing the same context are batched into one QUERY_REQ', asyn
   assert.deepEqual(byRegion.rows, [{ region: 'Bretagne', revenue: 5 }]);
 });
 
-test('batching compares the whole query except its metrics, unknown fields included', async () => {
+test('batching compares the whole query except its measures, unknown fields included', async () => {
   const { dashboard, requests } = setup();
   const silent = (promise) => promise.catch(() => {});
   silent(dashboard.query(card('revenue', { params: { scope: 'like_for_like' } })));
@@ -90,7 +90,7 @@ test('batching compares the whole query except its metrics, unknown fields inclu
   silent(dashboard.query(card('margin_rate', { params: { scope: 'all' } })));           // differs on a field the library does not know
   silent(dashboard.query(card('sales_count', { sort_by: 'sales_count', limit: 1, params: { scope: 'all' } })));  // sort / limit do not matter
   await sleep(40);
-  const sent = requests().map((request) => [request.spec.metrics, request.spec.params.scope]);
+  const sent = requests().map((request) => [request.spec.measures, request.spec.params.scope]);
   assert.deepEqual(sent, [[['revenue', 'gross_margin'], 'like_for_like'], [['margin_rate', 'sales_count'], 'all']]);
 });
 
@@ -100,12 +100,12 @@ test('queries sent in different ticks are not merged', async () => {
   await sleep(40);
   dashboard.query(card('gross_margin')).catch(() => {});
   await sleep(40);
-  assert.deepEqual(requests().map((request) => request.spec.metrics), [['revenue'], ['gross_margin']]);
+  assert.deepEqual(requests().map((request) => request.spec.measures), [['revenue'], ['gross_margin']]);
 });
 
 test('a newer query of the same component replaces the previous one', async () => {
   const { dashboard, receive, requests } = setup();
-  const spec = { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] };
+  const spec = { mode: 'semantic', measures: ['revenue'], dimensions: ['region'] };
   const first = dashboard.query(spec, { key: 'chart-1' });
   await sleep(5);
   const second = dashboard.query({ ...spec, filters: { channel: 'Web' } }, { key: 'chart-1' });
@@ -119,16 +119,16 @@ test('a newer query of the same component replaces the previous one', async () =
 
 test('errors and timeouts reject the promise', async () => {
   const { dashboard, receive, requests } = setup();
-  const refused = dashboard.query({ mode: 'table', table: 'sales', metrics: ['sum(x)'], dimensions: [] });
+  const refused = dashboard.query({ mode: 'table', table: 'sales', measures: ['sum(x)'], dimensions: [] });
   await sleep(5);
   receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, error: 'Table mode is disabled' });
   await assert.rejects(refused, /Table mode is disabled/);
-  await assert.rejects(dashboard.query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }, { timeoutMs: 20 }), /No answer after 0.02 s/);
+  await assert.rejects(dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] }, { timeoutMs: 20 }), /No answer after 0.02 s/);
 });
 
 test('messages from another window are ignored', async () => {
   const { dashboard, receive, requests } = setup();
-  const pending = dashboard.query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }, { timeoutMs: 60 });
+  const pending = dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] }, { timeoutMs: 60 });
   await sleep(5);
   receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, rows: [{ forged: true }], meta: {} }, { postMessage() {} });
   receive({ type: 'STATE_SYNC', payload: { variables: { admin: true } } }, { postMessage() {} });

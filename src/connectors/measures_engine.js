@@ -27,7 +27,7 @@ const KEYS = {
 // How a day of the comparison period is moved onto the current period
 const COMPARISONS = { yoy: (day) => `${day} + interval 1 year`, mom: (day) => `${day} + interval 1 month`, prev_period: (day, days) => `${day} + ${days}` };
 const QUERY_KEYS = new Set([
-  'mode', 'metrics', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const DAY = '_bic_day';  // the day of a row, as a date: a column of the engine's own
@@ -395,7 +395,7 @@ export function checkMeasuresQuery(model, payload, { options = {}, maxLimit = 10
     return [...(names || [])];
   };
   const { dictionary } = model;
-  const metrics = known(spec.metrics, dictionary.metrics, 'metrics');
+  const measures = known(spec.measures, dictionary.measures, 'measures');
   const dimensions = known(spec.dimensions, dictionary.dimensions, 'dimensions');
   const attributes = known(spec.attributes, dictionary.attributes, 'attributes');
   for (const attribute of attributes) {
@@ -412,7 +412,7 @@ export function checkMeasuresQuery(model, payload, { options = {}, maxLimit = 10
   if (!model.time_column && (spec.date_granularity || spec.date_range)) {
     throw new Error('These measures have no time column: no period, no time series');
   }
-  return { ...spec, metrics, dimensions, attributes, filters: spec.filters || {}, params: spec.params || {} };
+  return { ...spec, measures, dimensions, attributes, filters: spec.filters || {}, params: spec.params || {} };
 }
 
 // The SQL that gives the first and last days of the data: the period of a comparison without a period.
@@ -425,7 +425,7 @@ export function boundsSQL(model) {
 // comparison without a period (see boundsSQL). `rowLevelFilters`: { dimension: allowed values }.
 export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, bounds = null } = {}) {
   const filters = restrictFilters(spec.filters, rowLevelFilters);
-  const { metrics, dimensions, attributes } = spec;
+  const { measures, dimensions, attributes } = spec;
   const granularity = spec.date_granularity;
   const comparison = spec.period_comparison_method;
   const timeColumn = model.time_column;
@@ -481,7 +481,7 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     const selected = [
       ...(granularity ? [`strftime(date_trunc('${granularity}', ${day}), '%Y-%m-%d') as ${quote(timeColumn)}`] : []),
       ...[...dimensions, ...attributes].map((name) => `${dimensionSQL(name)} as ${quote(name)}`),
-      ...metrics.map((name) => `${expandMeasure(model, name)} as ${quote(name)}`),
+      ...measures.map((name) => `${expandMeasure(model, name)} as ${quote(name)}`),
     ];
     const where = [...conditions, ...(start !== null ? [`cast(${day} as date) between ${dateLiteral(start)} and ${dateLiteral(end)}`] : [])];
     return `select ${selected.join(', ')} from ${source}`
@@ -490,10 +490,10 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
   };
 
   let sql;
-  if (comparison && metrics.length) {
+  if (comparison && measures.length) {
     const periodDays = start !== null ? daysBetween(start, end) + 1 : 0;
     const join = columns.map((column) => `cur.${quote(column)} is not distinct from previous.${quote(column)}`).join(' and ') || 'true';
-    const compared = metrics.map((name) => `previous.${quote(name)} as "${name}_prev", (cur.${quote(name)} - previous.${quote(name)}) / nullif(abs(previous.${quote(name)}), 0) as "${name}_variation"`).join(', ');
+    const compared = measures.map((name) => `previous.${quote(name)} as "${name}_prev", (cur.${quote(name)} - previous.${quote(name)}) / nullif(abs(previous.${quote(name)}), 0) as "${name}_variation"`).join(', ');
     sql = `select cur.*, ${compared} from (${aggregate(DAY)}) cur left join (${aggregate(COMPARISONS[comparison](DAY, periodDays))}) previous on ${join}`;
   }
   else {
@@ -511,7 +511,7 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     sql += ` limit ${literal(spec.limit)}`;
   }
 
-  const described = [...metrics, ...dimensions, ...attributes];
+  const described = [...measures, ...dimensions, ...attributes];
   const labels = {};
   for (const name of described) {
     const label = (model.measures[name] || model.dimensions[name]).label;
@@ -520,7 +520,7 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     }
   }
   const formats = {};
-  for (const name of metrics) {
+  for (const name of measures) {
     if (model.measures[name].format) {
       formats[name] = model.measures[name].format;
     }
@@ -529,8 +529,8 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
   if (granularity) {
     meta.time_col = timeColumn;
   }
-  if (comparison && metrics.length) {
-    meta.comparisons = Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
+  if (comparison && measures.length) {
+    meta.comparisons = Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
   }
   if (Object.keys(bins).length) {
     meta.bins = { ...bins };  // the bins were computed: the histogram can draw them
@@ -557,7 +557,7 @@ export async function queryMeasures(model, payload, run, { rowLevelFilters = nul
 export function modelFor(models, payload) {
   const asked = [];
   if (isObject(payload)) {
-    for (const key of ['metrics', 'dimensions', 'attributes']) {
+    for (const key of ['measures', 'dimensions', 'attributes']) {
       if (Array.isArray(payload[key])) {
         asked.push(...payload[key].filter((name) => typeof name === 'string'));
       }

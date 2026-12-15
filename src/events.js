@@ -31,7 +31,7 @@ export function describeQuery(spec) {
     described.table = text(spec.table);
   }
   if (mode !== 'named') {
-    described.measures = list(spec.metrics);
+    described.measures = list(spec.measures);
     described.dimensions = [...list(spec.dimensions), ...(text(spec.breakdown) ? [text(spec.breakdown)] : [])];
   }
   // Which dimensions are filtered, not on which values: a value is a store, a customer, an amount

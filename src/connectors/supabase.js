@@ -26,7 +26,7 @@ import { answerQuery, asDay } from './engine_layer.js';
 import { tokenClaims, tokenFetcher } from './tokens.js';
 
 const QUERY_KEYS = new Set([
-  'mode', 'metrics', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const COMPARISONS = Object.keys(COMPARISON_METHODS);  // yoy, mom, prev_period, yoy_364: comparisons.js
@@ -149,9 +149,9 @@ export function supabaseModel(capabilities, { maxLimit = MAX_LIMIT } = {}) {
   }
   const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
   const words = (value) => (Array.isArray(value) && value.length ? value.filter((word) => typeof word === 'string') : null);
-  const metrics = {};
+  const measures = {};
   for (const item of capabilities.measures) {
-    metrics[item.name] = {
+    measures[item.name] = {
       name: item.name, table: item.table, label: text(item.label), format: text(item.format), description: text(item.description),
       synonyms: words(item.synonyms), parts: isObject(item.parts) ? item.parts : null,
     };
@@ -168,7 +168,7 @@ export function supabaseModel(capabilities, { maxLimit = MAX_LIMIT } = {}) {
   }
   const timeColumn = capabilities.time_column || 'date';
   const hasTime = (capabilities.tables || []).some((table) => table.time);
-  return { metrics, dimensions, params, timeColumn, hasTime, maxLimit, rowLimit: capabilities.max_rows || ROW_LIMIT };
+  return { measures, dimensions, params, timeColumn, hasTime, maxLimit, rowLimit: capabilities.max_rows || ROW_LIMIT };
 }
 
 const pick = (item, keys) => Object.fromEntries(keys.filter((name) => item[name] !== null && item[name] !== undefined).map((name) => [name, item[name]]));
@@ -181,22 +181,22 @@ export function supabaseCapabilities(model) {
     modes: ['semantic'],
     comparisons: model.hasTime ? Object.entries(COMPARISON_METHODS).map(([name, label]) => ({ name, label })) : [],
     dictionary: {
-      measures: Object.values(model.metrics).map((item) => pick(item, ['name', 'label', 'format', 'description', 'synonyms'])),
+      measures: Object.values(model.measures).map((item) => pick(item, ['name', 'label', 'format', 'description', 'synonyms'])),
       dimensions: Object.values(model.dimensions).map((item) => pick(item, ['name', 'label', 'description', 'synonyms'])),
     },
     params: Object.fromEntries(Object.entries(model.params).map(([name, item]) => [name, pick(item, ['type', 'label', 'description'])])),
   };
 }
 
-// { metrics, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
+// { measures, dimensions, attributes, synonyms }: what validateDashboard takes as `dictionary`.
 export function supabaseDictionary(model) {
   const synonyms = {};
-  for (const [name, item] of [...Object.entries(model.metrics), ...Object.entries(model.dimensions)]) {
+  for (const [name, item] of [...Object.entries(model.measures), ...Object.entries(model.dimensions)]) {
     for (const word of item.synonyms || []) {
       synonyms[word] = name;
     }
   }
-  return { metrics: Object.keys(model.metrics), dimensions: Object.keys(model.dimensions), attributes: [], synonyms };
+  return { measures: Object.keys(model.measures), dimensions: Object.keys(model.dimensions), attributes: [], synonyms };
 }
 
 // ---------------------------------------------------------------------------------------------- checking
@@ -248,7 +248,7 @@ export function checkSupabaseQuery(model, payload, { options = {} } = {}) {
     }
     return [...(names || [])];
   };
-  const metrics = known(spec.metrics, model.metrics, 'metrics');
+  const measures = known(spec.measures, model.measures, 'measures');
   const dimensions = known(spec.dimensions, model.dimensions, 'dimensions');
   if (spec.attributes?.length) {
     fail(`Unknown attributes: ${spec.attributes.join(', ').slice(0, 100)} (ask for a dimension)`);
@@ -261,12 +261,12 @@ export function checkSupabaseQuery(model, payload, { options = {} } = {}) {
   if ((spec.date_granularity || spec.date_range || spec.period_comparison_method) && !model.hasTime) {
     fail('No table of bi.tables has a time column: no period, no time series');
   }
-  return { ...spec, metrics, dimensions, attributes: [], filters: spec.filters || {}, params: spec.params || {} };
+  return { ...spec, measures, dimensions, attributes: [], filters: spec.filters || {}, params: spec.params || {} };
 }
 
 // The layer of the engines reads the model so: names, labels, formats, and how each measure is added up again
 const layerOf = (model) => ({
-  name: 'Supabase', timeColumn: model.timeColumn, measures: model.metrics, dimensions: model.dimensions,
+  name: 'Supabase', timeColumn: model.timeColumn, measures: model.measures, dimensions: model.dimensions,
   rowLimit: model.rowLimit, ratioHint: ' (numerator and denominator of bi.measures, with additive = \'sum\')',
 });
 
@@ -274,7 +274,7 @@ const layerOf = (model) => ({
 export function biQuerySpec(simple) {
   const spec = {
     role: simple.role,
-    metrics: simple.metrics,
+    measures: simple.measures,
     dimensions: simple.dimensions,
     date_granularity: simple.date_granularity,
     date_range: simple.date_range,

@@ -38,11 +38,11 @@ export function assertInvalid(schema, value, definition, what = '') {
 // An answer, and what the schema cannot say: a comparison names a column of the rows, <m>_variation is a number
 export function assertAnswer(answer, what = '') {
   assertValid('answer', answer, null, what);
-  for (const [metric, column] of Object.entries(answer.meta?.comparisons || {})) {
+  for (const [measure, column] of Object.entries(answer.meta?.comparisons || {})) {
     for (const row of answer.rows) {
       assert.ok(Object.hasOwn(row, column), `${what}: meta.comparisons names ${column}, which a row does not have`);
-      const variation = row[`${metric}_variation`];
-      assert.ok(variation === undefined || variation === null || typeof variation === 'number', `${what}: ${metric}_variation is a ratio`);
+      const variation = row[`${measure}_variation`];
+      assert.ok(variation === undefined || variation === null || typeof variation === 'number', `${what}: ${measure}_variation is a ratio`);
     }
   }
   if (answer.meta?.time_col) {

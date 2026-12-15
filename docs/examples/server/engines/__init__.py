@@ -34,7 +34,7 @@ from bi_components import Engine, QueryError, Rights
 
 
 class Engines:
-    """The engines a page may choose, by id: the playground's account menu ("Metrics engine"). The first is the
+    """The engines a page may choose, by id: the playground's account menu ("Measures engine"). The first is the
     default: an unknown id gets it, never an error."""
 
     def __init__(self):

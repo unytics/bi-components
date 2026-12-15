@@ -12,7 +12,7 @@ export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsh
 // The columns of the rows of a chart: its dimensions, then its measures, then what else the engine answered
 function chartColumns(block) {
   const rows = block.rows || [];
-  const metrics = block.spec?.metrics || [];
+  const measures = block.spec?.measures || [];
   const keys = [];
   for (const row of rows) {
     for (const key of Object.keys(row)) {
@@ -21,16 +21,16 @@ function chartColumns(block) {
       }
     }
   }
-  const ordered = [...keys.filter((key) => !metrics.includes(key) && !keys.some((other) => metrics.includes(other) && key.startsWith(`${other}_`))), ...metrics.filter((key) => keys.includes(key)), ...keys.filter((key) => !metrics.includes(key) && metrics.some((metric) => key.startsWith(`${metric}_`)))];
+  const ordered = [...keys.filter((key) => !measures.includes(key) && !keys.some((other) => measures.includes(other) && key.startsWith(`${other}_`))), ...measures.filter((key) => keys.includes(key)), ...keys.filter((key) => !measures.includes(key) && measures.some((measure) => key.startsWith(`${measure}_`)))];
   const labels = block.meta?.labels || {};
   const formats = block.meta?.formats || {};
   return ordered.map((key) => {
-    const metric = metrics.find((name) => key === name || key.startsWith(`${name}_`));
-    const variation = metric && key.endsWith('_variation');
+    const measure = measures.find((name) => key === name || key.startsWith(`${name}_`));
+    const variation = measure && key.endsWith('_variation');
     return {
       key,
-      label: labels[key] || (metric && key !== metric ? `${labels[metric] || displayName(metric)} (${key.slice(metric.length + 1).replace(/_/g, ' ')})` : displayName(key)),
-      format: variation ? 'pct' : metric ? formats[metric] : undefined,
+      label: labels[key] || (measure && key !== measure ? `${labels[measure] || displayName(measure)} (${key.slice(measure.length + 1).replace(/_/g, ' ')})` : displayName(key)),
+      format: variation ? 'pct' : measure ? formats[measure] : undefined,
     };
   });
 }

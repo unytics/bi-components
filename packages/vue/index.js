@@ -136,7 +136,7 @@ export const {
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
   TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
-  BarChartGrid, MetricsExplorer, TablesList, TableColumns,
+  BarChartGrid, MeasuresExplorer, TablesList, TableColumns,
   OutputEmail, OutputTeams, OutputSlack, OutputGoogleChat, OutputXlsx, OutputPng,
 } = COMPONENTS;
 
@@ -173,7 +173,7 @@ export const Dashboard = defineComponent({
 // The ref exposes `dashboard`, the one of embedDashboard (setState, load, print, emit...), null until shown.
 const OPTION_PROPS = [
   'html', 'components', 'resources', 'css', 'theme', 'lang', 'title', 'base',
-  'resolveQuery', 'state', 'valuesMetric', 'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
+  'resolveQuery', 'state', 'valuesMeasure', 'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'downloads', 'print', 'autoHeight', 'links', 'dashboardId',
 ];
 // true, false or a value: written as a bare attribute (auto-height), it is true

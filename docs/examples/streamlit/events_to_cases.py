@@ -12,7 +12,7 @@ For each question it writes a case in the format of `npx bi-components eval` (se
     {
       "id": "case-001",
       "question": "How is revenue doing in <name> since <date> compared with last year?",
-      "dictionary": {"metrics": [...], "dimensions": [...]},
+      "dictionary": {"measures": [...], "dimensions": [...]},
       "expect": {"queries": [
         {"measures": ["revenue"], "dimensions": [], "time": null, "comparison": "yoy",
          "period": "2026-01-01..2026-11-29", "filtered": ["country"]}

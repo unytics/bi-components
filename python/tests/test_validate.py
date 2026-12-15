@@ -113,11 +113,11 @@ class ReadingTest(unittest.TestCase):
 
     def test_wrong_options(self):
         html = '<bar-chart measure="nope"></bar-chart>'
-        for dictionary in (["revenue"], "revenue", {}, {"measures": ["revenue"]}, {"metrics": "revenue"}):
-            with self.assertRaisesRegex(TypeError, r"dictionary is \{ metrics, dimensions, attributes \}"):
+        for dictionary in (["revenue"], "revenue", {}, {"metrics": ["revenue"]}, {"measures": "revenue"}):
+            with self.assertRaisesRegex(TypeError, r"dictionary is \{ measures, dimensions, attributes \}"):
                 validate_dashboard(html, dictionary=dictionary)
         with self.assertRaisesRegex(TypeError, "synonyms"):
-            validate_dashboard(html, dictionary={"metrics": [], "synonyms": {"a": ["b"]}})
+            validate_dashboard(html, dictionary={"measures": [], "synonyms": {"a": ["b"]}})
         for tables in (["sales"], "sales", {"sales": "date"}, {"sales": None}):
             with self.assertRaisesRegex(TypeError, r"tables is \{ table: \[columns\] \}"):
                 validate_dashboard(html, tables=tables)
@@ -161,7 +161,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(validate_dashboard(html, setup="sandbox", measures=MEASURES), {"ok": True, "errors": [], "warnings": []})
 
     def test_the_queries_are_checked_as_the_engine_checks_them(self):
-        dictionary = {"metrics": ["revenue", "orders"], "dimensions": ["country"]}
+        dictionary = {"measures": ["revenue", "orders"], "dimensions": ["country"]}
         # Sorted by a measure the chart does not ask for: the engine cannot sort on it
         html = '<bar-chart measure="revenue" by="country" sort-by="orders"></bar-chart>'
         self.assertEqual(validate_dashboard(html, dictionary=dictionary, checks="browser")["errors"], [])
@@ -170,7 +170,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.message('<data-table by="country" measure="revenue" limit="50000"></data-table>'), "The engine refuses the query of <data-table>: Invalid limit.")
         self.assertEqual(self.errors('<data-table by="country" measure="revenue" limit="500"></data-table>', max_limit=100), [("refused-query", 1, "data-table")])
         # A key figure with an empty measure asks for nothing
-        self.assertEqual(self.message('<score-card measure=""></score-card>'), "The engine refuses the query of <score-card>: metrics is required.")
+        self.assertEqual(self.message('<score-card measure=""></score-card>'), "The engine refuses the query of <score-card>: measures is required.")
         # A breakdown of more than 100 values
         self.assertEqual(self.message('<bar-chart table="sales" measure="count(*)" by="region" breakdown-by="day" breakdown-limit="500"></bar-chart>'), "Invalid limit.")
 
@@ -196,7 +196,7 @@ class EngineTest(unittest.TestCase):
 
     def test_the_options_of_a_page_are_not_guessed(self):
         # measure-option was removed in 1.8.0: reported once, and no query is guessed for it
-        self.assertEqual(self.errors('<line-chart measure-option="metric" time="month" sort-by="x"></line-chart>'), [("renamed", 1, "line-chart")])
+        self.assertEqual(self.errors('<line-chart measure-option="kpi" time="month" sort-by="x"></line-chart>'), [("renamed", 1, "line-chart")])
         self.assertEqual(self.errors('<value-filter dimension="channel" choices="Web, Store"></value-filter>', measures=MEASURES), [])
 
     def test_a_tag_already_refused_is_refused_once(self):

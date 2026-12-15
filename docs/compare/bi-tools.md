@@ -20,7 +20,7 @@ Written in December 2026, from the source of Lightdash 3.550.1 (7 December 2026)
 | | Choose Lightdash | Choose BI Components |
 |---|---|---|
 | You want | A BI tool for your company, on your dbt project | Dashboards inside your own product or site |
-| Where metrics are defined | In dbt YAML, read by Lightdash | In your server: any semantic layer, SQL views, or code |
+| Where measures are defined | In dbt YAML, read by Lightdash | In your server: any semantic layer, SQL views, or code |
 | Who builds dashboards | Analysts in the web app, developers in YAML, an AI agent | Your developers, your users, or a model answering a user |
 | Who reads them | People with a Lightdash account, or viewers of an embed | The users of your application, already signed in to it |
 | Who runs the queries | Lightdash, on your warehouse | Your backend, or the browser (DuckDB-WASM) |
@@ -29,7 +29,7 @@ Written in December 2026, from the source of Lightdash 3.550.1 (7 December 2026)
 
 </div>
 
-**Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your metrics, in Slack and through MCP: its [MCP server](https://docs.lightdash.com/references/integrations/lightdash-mcp) works in Claude and ChatGPT, and draws charts in clients of MCP Apps such as Claude (on Lightdash Cloud; with an Enterprise license when self-hosted).
+**Where Lightdash wins.** People who do not write SQL explore: an Explore page, a metrics catalog, drill-down. Saved charts, spaces, five project roles, row and column rules from user attributes. Scheduled deliveries to e-mail, Slack, Teams, Google Chat and Google Sheets, and alerts on a threshold. Treemaps, gauges, sankeys, maps, Vega-Lite; conditional formats, frozen columns, calculations on the result; a filter on any field with any operator, and parameters. An agent that answers from your measures, in Slack and through MCP: its [MCP server](https://docs.lightdash.com/references/integrations/lightdash-mcp) works in Claude and ChatGPT, and draws charts in clients of MCP Apps such as Claude (on Lightdash Cloud; with an Enterprise license when self-hosted).
 
 **Where BI Components wins.** It lives in your page: no iframe, no SDK, styled by your CSS. The viewer is your user: no accounts to create, no JWT to sign, no rules written a second time as Lightdash user attributes. No server of its own, and a page on a [file](../guides/on-a-file.md) with no server at all. A dashboard is a few lines a model writes in one answer, shown at once in a sandbox: nothing to save, build or upload. Every chart and table filters the page on a click, with no menu.
 

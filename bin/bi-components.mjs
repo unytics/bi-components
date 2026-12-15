@@ -51,7 +51,7 @@ Checks the HTML of a dashboard: missing attributes, tags not closed, wrong value
 
 Options:
   --setup page|backend|sandbox   Where the dashboard runs. With sandbox, what a sandboxed frame refuses is reported.
-  --dictionary file.json         { "metrics": [...], "dimensions": [...], "attributes": [...] }: the names the server knows
+  --dictionary file.json         { "measures": [...], "dimensions": [...], "attributes": [...] }: the names the server knows
   --measures file.json           A file of measures, in JSON: its names and synonyms are the dictionary.
                                  For a YAML file: python -m bi_components measures measures.yaml --json > measures.json
   --tables file.json             { "table": ["column", ...] }: the tables and columns of the SQL expressions

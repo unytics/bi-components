@@ -131,7 +131,7 @@ def _normalized(engine: Any, request: dict) -> dict:
             return {"sql": check(request["sql"])}
         except NotImplementedError:
             raise QueryError("This server answers named measures only: give measures, not sql.") from None
-    spec = {"mode": "semantic", "metrics": list(request.get("measures") or [])}
+    spec = {"mode": "semantic", "measures": list(request.get("measures") or [])}
     for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
         if request.get(name):
             spec[key] = request[name]
@@ -181,7 +181,7 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits) -> dict:
         labels, formats = given.get("labels", {}), given.get("formats", {})
         columns = [
             *({"name": name, "type": "date" if name == given.get("time_col") else "text", **({"label": labels[name]} if name in labels else {})} for name in keys),
-            *({"name": name, "type": "number", **({"label": labels[name]} if name in labels else {}), **({"format": formats[name]} if name in formats else {})} for name in spec["metrics"]),
+            *({"name": name, "type": "number", **({"label": labels[name]} if name in labels else {}), **({"format": formats[name]} if name in formats else {})} for name in spec["measures"]),
         ]
         meta = {"certified": True}
     if len(rows) > limits.max_rows:

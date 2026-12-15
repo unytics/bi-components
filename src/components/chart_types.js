@@ -41,7 +41,7 @@ class ShapeChart extends Chart {
     }
     checkChartAttributes(this.localName, attrs);
     const spec = chartQuery(this.localName, ChartElement.prototype.build_spec.call(this), attrs);
-    checkSeriesOptions({ measures: spec.metrics, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
+    checkSeriesOptions({ measures: spec.measures, named: parseFormat(this.getAttribute('format')).entries.map((entry) => entry.column) });
     return spec;
   }
 
@@ -52,7 +52,7 @@ class ShapeChart extends Chart {
 
   // The text alternative speaks of every measure of the query (x, y, size...), each in its format
   described_measures(spec) {
-    return spec.metrics || [];
+    return spec.measures || [];
   }
 
   described_format(name, meta) {
@@ -94,8 +94,8 @@ class ScatterChart extends ShapeChart {
     if (!this.chart) {
       this.mount_chart();
     }
-    const [x, y] = spec.metrics;
-    const size = (this.getAttribute('size') || '').trim() ? spec.metrics[2] : null;
+    const [x, y] = spec.measures;
+    const size = (this.getAttribute('size') || '').trim() ? spec.measures[2] : null;
     const color = (this.getAttribute('color') || '').trim() || null;
     const by = this.by;
     const { groups, labelValues, maxSize } = scatterPoints(rows, { by, x, y, size, color });
@@ -209,7 +209,7 @@ class HistogramChart extends ShapeChart {
 
   generate_html({ rows, meta = {} }, spec) {
     const by = spec.dimensions[0];
-    const measure = spec.metrics[0];
+    const measure = spec.measures[0];
     // A server that does not compute bins (it ignores the field, or a Host drops it) answers one row per value:
     // drawn as bins, they would be wrong. The chart says so instead.
     const width = Number(meta.bins?.[by]);
@@ -300,7 +300,7 @@ class HeatmapChart extends ShapeChart {
     if (!this.chart) {
       this.mount_chart();
     }
-    const measure = spec.metrics[0];
+    const measure = spec.measures[0];
     const [first, second] = splitList(this.attr('by'));
     const timeKey = second ? null : meta.time_col || Object.keys(rows[0]).find((key) => key !== first && key !== measure);
     const [x, y] = second ? [first, second] : [timeKey, first];
@@ -376,8 +376,8 @@ class FunnelChart extends ShapeChart {
     }
     const by = this.by;
     const labels = meta.labels || {};
-    const steps = funnelSteps(rows, { measures: spec.metrics, by, labels });
-    const format = (index) => this.format_of(by ? spec.metrics[0] : spec.metrics[index], meta);
+    const steps = funnelSteps(rows, { measures: spec.measures, by, labels });
+    const format = (index) => this.format_of(by ? spec.measures[0] : spec.measures[index], meta);
     this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
     const selection = this.selection;
     const palette = themePalette(this.dashboard.theme);
@@ -399,7 +399,7 @@ class FunnelChart extends ShapeChart {
       },
       series: [{
         type: 'funnel',
-        name: by ? measureName(spec.metrics[0], labels) : '',
+        name: by ? measureName(spec.measures[0], labels) : '',
         // The steps in the order of the query, never sorted again
         sort: 'none',
         left: '4%',
@@ -450,16 +450,16 @@ class WaterfallChart extends ShapeChart {
     }
     const by = this.by;
     const labels = meta.labels || {};
-    const metrics = spec.metrics;
-    const named = by ? rows.map((row) => String(row[by])) : metrics.map((metric) => measureName(metric, labels));
-    const values = by ? rows.map((row) => row[metrics[0]]) : metrics.map((metric) => rows[0]?.[metric]);
+    const measures = spec.measures;
+    const named = by ? rows.map((row) => String(row[by])) : measures.map((measure) => measureName(measure, labels));
+    const values = by ? rows.map((row) => row[measures[0]]) : measures.map((measure) => rows[0]?.[measure]);
     const totalName = this.hasAttribute('total') ? (this.getAttribute('total').trim() || this.msg('chart.total')) : null;
     const steps = waterfallSteps(values, { start: !by, total: Boolean(totalName) });
     const names = [...named, ...(totalName ? [totalName] : [])];
     this.label_index = 0;  // a bar is [name, low, high]
     this.label_values = new Map(by ? rows.map((row) => [String(row[by]), row[by]]) : []);
     const selection = this.selection;
-    const format_of = (index) => this.format_of(by ? metrics[0] : metrics[Math.min(index, metrics.length - 1)], meta) ?? this.format_of(metrics[0], meta);
+    const format_of = (index) => this.format_of(by ? measures[0] : measures[Math.min(index, measures.length - 1)], meta) ?? this.format_of(measures[0], meta);
     const colors = {
       up: cssColor('--bic-success', '#0b7a3e'),
       down: cssColor('--bic-error', '#c62a1f'),
@@ -485,13 +485,13 @@ class WaterfallChart extends ShapeChart {
       xAxis: { type: 'category', data: names, name: by ? labels[by] || displayName(by) : undefined, nameLocation: 'middle', nameGap: 28 },
       yAxis: {
         type: 'value',
-        name: by ? measureName(metrics[0], labels) : undefined,
+        name: by ? measureName(measures[0], labels) : undefined,
         nameTextStyle: { align: 'left' },
         axisLabel: { formatter: (value) => this.format_value(value, format_of(0), { compact: true, axis: true }) },
       },
       series: [{
         type: 'custom',
-        name: by ? measureName(metrics[0], labels) : '',
+        name: by ? measureName(measures[0], labels) : '',
         // A bar from the low end to the high end of its step, its value written above it
         renderItem: (params, api) => {
           const step = steps[params.dataIndex];

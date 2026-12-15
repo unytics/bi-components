@@ -81,7 +81,7 @@ def _describe_query(spec: Any) -> dict[str, Any]:
     if mode == "table":
         described["table"] = _text(spec.get("table"))
     if mode != "named":
-        described["measures"] = _names(spec.get("metrics"))
+        described["measures"] = _names(spec.get("measures"))
         breakdown = _text(spec.get("breakdown"))
         described["dimensions"] = _names(spec.get("dimensions")) + ([breakdown] if breakdown else [])
     filters = spec.get("filters")

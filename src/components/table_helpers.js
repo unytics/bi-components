@@ -12,13 +12,13 @@ import { displayName, isAggregate, splitAlias, splitList } from '../query_spec.j
 // column to group by (the table is already one row), or measures that are not aggregates (the rows of the
 // table, as they are).
 export function totalsSpec(spec) {
-  if (!spec || (spec.mode !== 'table' && spec.mode !== 'semantic') || !spec.metrics?.length) {
+  if (!spec || (spec.mode !== 'table' && spec.mode !== 'semantic') || !spec.measures?.length) {
     return null;
   }
   if (!spec.dimensions?.length && !spec.attributes?.length) {
     return null;
   }
-  if (spec.mode === 'table' && !spec.metrics.every(isAggregate)) {
+  if (spec.mode === 'table' && !spec.measures.every(isAggregate)) {
     return null;
   }
   // Each mode keeps its own way of saying "none": [] in table mode, null in semantic mode
@@ -185,9 +185,9 @@ export const SPARKLINE_ROWS = 500;
 // The query of the sparklines of a table: its own query, per period, for the measures that have one, on
 // the rows loaded (a filter on the values of its first dimension). One query for every row. null when there
 // is nothing to ask: no dimension, no measure with a sparkline, no row.
-export function sparklineSpec(spec, metrics, rows, grain) {
+export function sparklineSpec(spec, measures, rows, grain) {
   const by = spec?.dimensions?.[0];
-  if (!by || !metrics.length || !rows.length || !grain) {
+  if (!by || !measures.length || !rows.length || !grain) {
     return null;
   }
   const values = Array.from(new Set(rows.map((row) => row[by]).filter((value) => value !== null && value !== undefined))).slice(0, SPARKLINE_ROWS);
@@ -195,7 +195,7 @@ export function sparklineSpec(spec, metrics, rows, grain) {
     return null;
   }
   const filters = { ...(spec.filters || {}), [by]: values.map((value) => (typeof value === 'bigint' ? Number(value) : value)) };
-  const common = { ...spec, metrics, filters, date_granularity: grain, sort_by: null, sort_ascending: true, limit: null };
+  const common = { ...spec, measures, filters, date_granularity: grain, sort_by: null, sort_ascending: true, limit: null };
   if (spec.mode === 'table') {
     return { ...common, attributes: [] };
   }
@@ -208,12 +208,12 @@ const keyOf = (row, keys) => JSON.stringify(keys.map((key) => {
 }));
 
 // The lines of the rows, every line on the same periods (those of the answer, in order); a period missing
-// for a row is a break in its line. Returns { lines: Map(key -> { [metric]: [value per period] }), key(row) }:
+// for a row is a break in its line. Returns { lines: Map(key -> { [measure]: [value per period] }), key(row) }:
 // `key` gives the key of a row of the table, from its dimensions (`keys`).
 // The period is in `meta.time_col` of the answer, else in the column that is neither a key nor a measure.
-export function sparklineSeries(result, keys, metrics) {
+export function sparklineSeries(result, keys, measures) {
   const rows = result?.rows || [];
-  const time = result?.meta?.time_col || Object.keys(rows[0] || {}).find((name) => !keys.includes(name) && !metrics.includes(name));
+  const time = result?.meta?.time_col || Object.keys(rows[0] || {}).find((name) => !keys.includes(name) && !measures.includes(name));
   const lines = new Map();
   const key = (row) => keyOf(row, keys);
   if (!rows.length || !time) {
@@ -225,11 +225,11 @@ export function sparklineSeries(result, keys, metrics) {
   for (const row of rows) {
     const id = key(row);
     if (!lines.has(id)) {
-      lines.set(id, Object.fromEntries(metrics.map((metric) => [metric, Array(periods.length).fill(null)])));
+      lines.set(id, Object.fromEntries(measures.map((measure) => [measure, Array(periods.length).fill(null)])));
     }
-    for (const metric of metrics) {
-      const value = typeof row[metric] === 'bigint' ? Number(row[metric]) : row[metric];
-      lines.get(id)[metric][place.get(stamp(row[time]))] = value;
+    for (const measure of measures) {
+      const value = typeof row[measure] === 'bigint' ? Number(row[measure]) : row[measure];
+      lines.get(id)[measure][place.get(stamp(row[time]))] = value;
     }
   }
   return { lines, key };

@@ -67,8 +67,6 @@ class FixturesTest(unittest.TestCase):
             # In JavaScript a named query gets the selection the Host holds, and none when the Host holds none.
             # `state={}` says the same here (without `state`, Python keeps the selection sent with the name).
             config = {"state": {}, **fixture.get("config", {})}
-            if "values_metric" in config:  # the fixture names it as the JavaScript does: values_measure in Python
-                config["values_measure"] = config.pop("values_metric")
             self.check(fixture, lambda: spec_module.sanitize_spec(fixture["raw"], **config), fixture.get("spec"))
 
     def test_filters(self):

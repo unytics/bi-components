@@ -18,7 +18,7 @@ for (const fixture of fixtures) {
 }
 
 test('measures: what is not a file of measures is refused', () => {
-  for (const model of [null, [], 'measures.yaml', { metrics: ['revenue'] }]) {
+  for (const model of [null, [], 'measures.yaml', { measures: ['revenue'] }]) {
     assert.throws(() => measuresDictionary(model), /^TypeError: measures is the JSON of a file of measures/, JSON.stringify(model));
     assert.throws(() => measuresText(model), TypeError);
   }

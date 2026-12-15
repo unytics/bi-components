@@ -108,7 +108,7 @@ test('JSON -> HTML: every problem of shape, with its path', () => {
 });
 
 test('validateDashboardJson: the problems of the validator, each with the path of its node', () => {
-  const dictionary = { metrics: ['revenue'], dimensions: ['country', 'channel'] };
+  const dictionary = { measures: ['revenue'], dimensions: ['country', 'channel'] };
   const ok = validateDashboardJson(DASHBOARD.slice(0, 3), { setup: 'sandbox', dictionary });
   assert.deepEqual(ok.errors, []);
   assert.equal(ok.ok, true);

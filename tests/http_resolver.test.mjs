@@ -13,11 +13,11 @@ function fakeFetch(reply, status = 200) {
 }
 
 test('one POST per query, in the protocol of <source-api>, with the body and headers of the moment', async () => {
-  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: { rows: [{ n: body.queries.q.metrics.length }], meta: { from: body.profile } } } }));
+  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: { rows: [{ n: body.queries.q.measures.length }], meta: { from: body.profile } } } }));
   let profile = 'global_hq';
   const resolve = httpResolver('/api/queries', { body: () => ({ profile }), headers: { 'x-team': 'sales' }, fetch });
-  const spec = { mode: 'semantic', metrics: ['revenue'] };
-  const [first, second] = await Promise.all([resolve(spec), resolve({ ...spec, metrics: ['revenue', 'orders'] })]);
+  const spec = { mode: 'semantic', measures: ['revenue'] };
+  const [first, second] = await Promise.all([resolve(spec), resolve({ ...spec, measures: ['revenue', 'orders'] })]);
   assert.deepEqual(first, { rows: [{ n: 1 }], meta: { from: 'global_hq' } });
   assert.deepEqual(second.rows, [{ n: 2 }]);
   assert.equal(calls.length, 2);   // never gathered: each component gets its answer as soon as it comes

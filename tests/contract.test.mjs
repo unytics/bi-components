@@ -99,9 +99,9 @@ test('the queries of the components are valid', () => {
     assertValid('query', buildQuerySpec(attrs, state, { multi: true }), null, JSON.stringify(attrs));
   }
   for (const query of [
-    { mode: 'semantic', metrics: [], dimensions: ['channel'] },  // the values of a dimension
-    { mode: 'semantic', metrics: ['orders'], dimensions: ['basket'], bins: { basket: 50 }, sort_by: 'basket', sort_ascending: true, limit: 1000 },
-    { mode: 'semantic', metrics: ['revenue'], period_comparison_method: 'comparable_445' },  // a comparison of the engine
+    { mode: 'semantic', measures: [], dimensions: ['channel'] },  // the values of a dimension
+    { mode: 'semantic', measures: ['orders'], dimensions: ['basket'], bins: { basket: 50 }, sort_by: 'basket', sort_ascending: true, limit: 1000 },
+    { mode: 'semantic', measures: ['revenue'], period_comparison_method: 'comparable_445' },  // a comparison of the engine
     { mode: 'named', name: 'category_mix', filters: { channel: 'Web' }, date_range: null },
     { mode: 'capabilities' },
   ]) {
@@ -114,22 +114,22 @@ test('what the contract refuses', () => {
     {},
     { mode: 'sql', sql: 'select 1' },
     { mode: 'semantic' },
-    { mode: 'semantic', metrics: [] },
-    { mode: 'semantic', metrics: ['revenue'], sql: 'select 1' },
-    { mode: 'semantic', metrics: ['revenue'], date_range: ['2026-01-01'] },
-    { mode: 'semantic', metrics: ['revenue'], date_range: ['2026-01-01', '2026-01-31\n'] },
-    { mode: 'semantic', metrics: ['revenue'], date_granularity: 'hour' },
-    { mode: 'semantic', metrics: ['revenue'], limit: 0 },
-    { mode: 'semantic', metrics: ['revenue'], limit: '10' },
-    { mode: 'semantic', metrics: ['revenue'], filters: { amount: { between: [null, null] } } },
-    { mode: 'semantic', metrics: ['revenue'], filters: { amount: { between: [1, '2026-01-01'] } } },
-    { mode: 'semantic', metrics: ['revenue'], filters: { amount: { gt: 1 } } },
-    { mode: 'semantic', metrics: ['revenue'], filters: { amount: null } },
-    { mode: 'semantic', metrics: ['revenue'], bins: { a: 1, b: 2 } },
-    { mode: 'semantic', metrics: ['revenue'], bins: { a: 0 } },
-    { mode: 'semantic', metrics: ['revenue'], params: { scope: { nested: true } } },
-    { mode: 'semantic', metrics: ['revenue'], period_comparison_method: 'year; drop' },
-    { mode: 'table', metrics: ['sum(revenue)'] },
+    { mode: 'semantic', measures: [] },
+    { mode: 'semantic', measures: ['revenue'], sql: 'select 1' },
+    { mode: 'semantic', measures: ['revenue'], date_range: ['2026-01-01'] },
+    { mode: 'semantic', measures: ['revenue'], date_range: ['2026-01-01', '2026-01-31\n'] },
+    { mode: 'semantic', measures: ['revenue'], date_granularity: 'hour' },
+    { mode: 'semantic', measures: ['revenue'], limit: 0 },
+    { mode: 'semantic', measures: ['revenue'], limit: '10' },
+    { mode: 'semantic', measures: ['revenue'], filters: { amount: { between: [null, null] } } },
+    { mode: 'semantic', measures: ['revenue'], filters: { amount: { between: [1, '2026-01-01'] } } },
+    { mode: 'semantic', measures: ['revenue'], filters: { amount: { gt: 1 } } },
+    { mode: 'semantic', measures: ['revenue'], filters: { amount: null } },
+    { mode: 'semantic', measures: ['revenue'], bins: { a: 1, b: 2 } },
+    { mode: 'semantic', measures: ['revenue'], bins: { a: 0 } },
+    { mode: 'semantic', measures: ['revenue'], params: { scope: { nested: true } } },
+    { mode: 'semantic', measures: ['revenue'], period_comparison_method: 'year; drop' },
+    { mode: 'table', measures: ['sum(revenue)'] },
     { mode: 'named', name: 'not a name' },
     { mode: 'capabilities', name: 'x' },
   ]) {
@@ -138,15 +138,15 @@ test('what the contract refuses', () => {
 });
 
 test('a batch of <source-api>, and its answer', () => {
-  const body = { profile: 'emea', queries: { q1: { mode: 'semantic', metrics: ['revenue'] }, q2: { mode: 'capabilities' } } };
+  const body = { profile: 'emea', queries: { q1: { mode: 'semantic', measures: ['revenue'] }, q2: { mode: 'capabilities' } } };
   assertValid('query', body, 'batch');
   assertInvalid('query', { queries: { q1: { mode: 'sql' } } }, 'batch');
-  assertInvalid('query', { q1: { mode: 'semantic', metrics: ['revenue'] } }, 'batch');
+  assertInvalid('query', { q1: { mode: 'semantic', measures: ['revenue'] } }, 'batch');
   assertValid('answer', {
     answers: {
       q1: { rows: [{ revenue: 1 }], meta: {} },
       q2: { capabilities: { contract: '1', modes: ['semantic'] } },
-      q3: { error: 'Unknown metrics: margin' },
+      q3: { error: 'Unknown measures: margin' },
     },
   }, 'batch');
   assertInvalid('answer', { answers: { q1: { rows: 'none' } } }, 'batch');
@@ -157,7 +157,7 @@ test('answers: rows and meta, errors, capabilities', () => {
   assertAnswer({ rows: [{ date: '2026-09-01', revenue: 31840.2 }], meta: { time_col: 'date' } });
   assertAnswer({ rows: [{ basket_amount: 0, orders: 412 }], meta: { bins: { basket_amount: 50 } } });
   assertAnswer({ rows: [{ 'sum(revenue)': 1, active: true, note: null }] });
-  assertAnswer({ error: 'Unknown metrics: margin' });
+  assertAnswer({ error: 'Unknown measures: margin' });
   for (const answer of [
     { rows: [{ nested: { a: 1 } }] },
     { rows: [], error: 'both' },
@@ -202,7 +202,7 @@ test('capabilities: the example of the guide and those of a file of measures fol
 test('capabilities: checked, each comparison as { name, label }, the dictionary of the validator', () => {
   const checked = checkCapabilities(RETAIL);
   assert.deepEqual(checked.comparisons, [{ name: 'yoy' }, { name: 'comparable_445', label: 'Comparable period (4-4-5 calendar)' }]);
-  assert.deepEqual(capabilitiesDictionary(checked), { metrics: ['revenue', 'like_for_like_sales'], dimensions: ['store', 'region'], attributes: ['city'], synonyms: { turnover: 'revenue' } });
+  assert.deepEqual(capabilitiesDictionary(checked), { measures: ['revenue', 'like_for_like_sales'], dimensions: ['store', 'region'], attributes: ['city'], synonyms: { turnover: 'revenue' } });
   assert.equal(capabilitiesDictionary({ contract: '1', modes: [] }), null);
   for (const [value, message] of [
     [null, /an object with contract and modes/],
@@ -315,7 +315,7 @@ test('validateDashboard: the dictionary, the comparisons and the params of the e
   assert.match(alone.warnings[0].message, /compare="comparable_445" is not year, month, previous nor a comparison the components know \(yoy, mom, prev_period, yoy_364\)/);
 
   // `dictionary` given beside it wins
-  const own = validateDashboard('<score-card measure="turnover"></score-card>', { capabilities: RETAIL, dictionary: { metrics: ['turnover'] } });
+  const own = validateDashboard('<score-card measure="turnover"></score-card>', { capabilities: RETAIL, dictionary: { measures: ['turnover'] } });
   assert.deepEqual(own.errors, []);
   // What the engine leaves out is not checked
   const bare = validateDashboard(html, { capabilities: { contract: '1', modes: ['semantic', 'table', 'named'] } });

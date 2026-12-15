@@ -88,7 +88,7 @@ export function checkCapabilities(value) {
   return checked;
 }
 
-// The dictionary of the validator ({ metrics, dimensions, attributes, synonyms }) from the one of the capabilities,
+// The dictionary of the validator ({ measures, dimensions, attributes, synonyms }) from the one of the capabilities,
 // which is a file of measures without its SQL. null when the engine gave none.
 export function capabilitiesDictionary(capabilities) {
   const dictionary = capabilities?.dictionary;

@@ -164,7 +164,7 @@ const TABLE = {
     slack: CANNOT('Slack', 'a bar-chart per dimension'),
     google_chat: CANNOT('Google Chat', 'a bar-chart per dimension'),
   }),
-  'metrics-explorer': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('is an exploration of the live page: a static output cannot draw it')])),
+  'measures-explorer': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('is an exploration of the live page: a static output cannot draw it')])),
   'tables-list': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('describes the tables of the page: a static output cannot draw it')])),
   'table-columns': () => Object.fromEntries(KINDS.map((kind) => [kind, refused('describes the tables of the page: a static output cannot draw it')])),
   'tab-group': () => ({

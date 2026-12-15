@@ -88,7 +88,7 @@ class Routed(Engine):
         return warehouse.capabilities()   # and the names of stores_db: DuckDBEngine.combine does both
 
     def query(self, spec, *, rights, options=None):
-        engines = {ENGINES[name] for name in spec.get("metrics", []) if name in ENGINES} or {warehouse}
+        engines = {ENGINES[name] for name in spec.get("measures", []) if name in ENGINES} or {warehouse}
         if len(engines) > 1:
             raise QueryError("These measures come from two sources: ask for them in two components")
         return engines.pop().query(spec, rights=rights, options=options)
@@ -105,7 +105,7 @@ Each engine can be one of the Python package (`DuckDBEngine(measures, connection
 ``` json
 {
   "mode": "semantic",
-  "metrics": ["revenue"],
+  "measures": ["revenue"],
   "dimensions": ["country"],
   "attributes": null,
   "date_granularity": null,
@@ -121,7 +121,7 @@ Each engine can be one of the Python package (`DuckDBEngine(measures, connection
 | Field | Comes from | |
 |---|---|---|
 | `mode` | The absence of `table` | `"semantic"`: names of measures. See [three kinds of queries](#three-kinds-of-queries). |
-| `metrics` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
+| `measures` | `measure` | Names of measures. Empty when a filter asks for the [values of a dimension](#the-values-of-a-dimension). |
 | `dimensions` | `by`, then `breakdown-by` or `repeat-by` | Names to group by, or `null`. |
 | `attributes` | `attributes` | Columns that describe a dimension (the city of a store), or `null`. |
 | `date_granularity` | `time` | `day`, `week`, `month`, `quarter` or `year`: a [time series](#a-time-series) is asked. |
@@ -158,17 +158,17 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 | `formats` | `{ column: "eur" \| "pct" \| "int" \| "dec" }` | Axes, tooltips, score cards, tables. A `format` attribute on the tag wins. |
 | `labels` | `{ column: "Displayed name" }` | Titles of score cards, legends, column headers. |
 | `time_col` | The name of the time column of a time series | Charts with `time` and no `by`. |
-| `comparisons` | `{ metric: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
+| `comparisons` | `{ measure: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
 Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
 
-To refuse a query, answer `{ "error": "Unknown metrics: margin" }` to `<source-api>`, or throw an `Error` in `resolveQuery`. The message is shown in the component that asked.
+To refuse a query, answer `{ "error": "Unknown measures: margin" }` to `<source-api>`, or throw an `Error` in `resolveQuery`. The message is shown in the component that asked.
 
 ## What each component expects
 
 ### A key figure
 
-`<score-card measure="revenue">` sends `metrics: ["revenue"]` with no dimension, and reads the first row: `[{ "revenue": 592881.64 }]`. Several score cards of a page may arrive as one query with all their metrics (the sandbox groups them): answer one row holding every metric.
+`<score-card measure="revenue">` sends `measures: ["revenue"]` with no dimension, and reads the first row: `[{ "revenue": 592881.64 }]`. Several score cards of a page may arrive as one query with all their measures (the sandbox groups them): answer one row holding every measure.
 
 ### A chart or a table by dimension
 
@@ -176,7 +176,7 @@ One row per value of the dimensions, in the order to display: `[{ "country": "Fr
 
 With `breakdown-by`, `dimensions` holds two names and the rows are long: one row per pair, `{ "country": "France", "channel": "Web", "revenue": 120443.1 }`. The chart makes one series per value of the second dimension. `repeat-by` (small multiples) asks the same way, and the chart draws one small chart per value of the second dimension, 12 at most.
 
-A `<data-table measure="revenue, orders" attributes="city">` asks for several metrics and attributes at once, and shows its columns in the order it declared them.
+A `<data-table measure="revenue, orders" attributes="city">` asks for several measures and attributes at once, and shows its columns in the order it declared them.
 
 ### The total row of a table
 
@@ -215,13 +215,13 @@ Every number of the table comes from an answer: the browser never adds, averages
 { "rows": [{ "revenue": 592881.64, "revenue_prev": 548112.3 }], "meta": { "comparisons": { "revenue": "revenue_prev" } } }
 ```
 
-A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<metric>_variation`, holding a ratio (`0.082`), is used as the variation when present.
+A score card shows the variation as a colored badge; a line or bar chart draws the comparison period as a second series; a table adds a column named "Δ" next to each measure named in `meta.comparisons`. A column named `<measure>_variation`, holding a ratio (`0.082`), is used as the variation when present.
 
 With `table="..."`, a query has no `period_comparison_method`, and your server has nothing to add. A `<score-card table="orders" measure="sum(revenue)" compare="year">` sends a second query: the same one, with the period of comparison as `date_range`. The card computes the variation from the two answers.
 
 ``` json
-{ "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2026-06-01", "2026-11-29"], "limit": 1 }
-{ "mode": "table", "table": "orders", "metrics": ["sum(revenue)"], "date_range": ["2025-06-01", "2025-11-29"], "limit": 1 }
+{ "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "date_range": ["2026-06-01", "2026-11-29"], "limit": 1 }
+{ "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "date_range": ["2025-06-01", "2025-11-29"], "limit": 1 }
 ```
 
 It only does so when a period is selected: without one there is nothing to compare with, and the card shows no badge. Your server must apply `date_range` to a date column, the one of `date_column` or the one it knows for the table: otherwise both answers are the same and the variation is always 0.
@@ -245,11 +245,11 @@ So a card sends up to three queries: its value, the comparison and the sparkline
 
 `bins` names one dimension of the query and a number above 0; refuse anything else. A server that ignores the field answers one row per value: without `meta.bins`, the chart says the server does not compute bins instead of drawing them. If your engine cannot cut a dimension into bins, refuse the query with a message. With `table`, `compileSQL` and `compile_sql` write the expression, and `sanitizeSpec` and `sanitize_spec` check the field. A tiny width makes many groups: keep a cap on `limit`.
 
-With `table` and `bins="20"` instead of a width, the chart first sends `metrics: ["min(amount) as min", "max(amount) as max"]` with no dimension and the filters of the chart, then picks a round width.
+With `table` and `bins="20"` instead of a width, the chart first sends `measures: ["min(amount) as min", "max(amount) as max"]` with no dimension and the filters of the chart, then picks a round width.
 
 ### The values of a dimension
 
-`<value-filter dimension="channel">` without `choices` asks which values exist: `metrics: []`, `dimensions: ["channel"]`, no filter and no period (with `depends-on`, the filters it depends on). Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
+`<value-filter dimension="channel">` without `choices` asks which values exist: `measures: []`, `dimensions: ["channel"]`, no filter and no period (with `depends-on`, the filters it depends on). Answer one row per value, `[{ "channel": "Web" }, { "channel": "Store" }]`, limited to what the viewer may see.
 
 ## Three kinds of queries
 
@@ -260,7 +260,7 @@ With `table` and `bins="20"` instead of a width, the chart first sends `metrics:
 ``` json
 {
   "mode": "table", "table": "orders",
-  "metrics": ["sum(revenue)"], "dimensions": ["country"], "breakdown": null, "attributes": [],
+  "measures": ["sum(revenue)"], "dimensions": ["country"], "breakdown": null, "attributes": [],
   "filters": {}, "date_range": null, "sort_by": "sum(revenue)", "sort_ascending": false, "limit": 20
 }
 ```
@@ -278,7 +278,7 @@ Anything the standard fields do not cover travels in `params`, from `param-*` at
 ```
 
 ``` json
-{ "mode": "semantic", "metrics": ["revenue"], "params": { "scope": "like_for_like", "with_tax": true } }
+{ "mode": "semantic", "measures": ["revenue"], "params": { "scope": "like_for_like", "with_tax": true } }
 ```
 
 The library carries them without reading them. In the sandbox they are **dropped unless you accept them**: give `embedDashboard` a `sanitizeParams: (params) => cleanParams` function, which returns what it allows or throws.
@@ -318,8 +318,8 @@ The components of a render send their queries together, as one request. Each que
 POST /api/queries
 {
   "queries": {
-    "q1": { "mode": "semantic", "metrics": ["revenue"], "dimensions": null, "date_range": ["2026-09-01", "2026-11-29"], "filters": null, ... },
-    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], ... }
+    "q1": { "mode": "semantic", "measures": ["revenue"], "dimensions": null, "date_range": ["2026-09-01", "2026-11-29"], "filters": null, ... },
+    "q2": { "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], ... }
   }
 }
 
@@ -355,15 +355,15 @@ app = FastAPI()
 
 
 def answer(spec: dict, countries: list[str]) -> dict:
-    metrics, dimensions = spec.get("metrics") or [], spec.get("dimensions") or []
+    measures, dimensions = spec.get("measures") or [], spec.get("dimensions") or []
     filters, granularity = spec.get("filters") or {}, spec.get("date_granularity")
-    unknown = [m for m in metrics if m not in MEASURES] + [d for d in [*dimensions, *filters] if d not in DIMENSIONS]
+    unknown = [m for m in measures if m not in MEASURES] + [d for d in [*dimensions, *filters] if d not in DIMENSIONS]
     if spec.get("mode") != "semantic" or unknown or granularity not in [None, *GRANULARITIES]:
         raise ValueError(f"Unknown names: {', '.join(unknown)}" if unknown else "Unsupported query")
 
     columns = [*(["date"] if granularity else []), *dimensions]
     select = [f"strftime(date_trunc('{granularity}', date), '%Y-%m-%d') as date"] if granularity else []
-    select += dimensions + [f"{MEASURES[m][0]} as {m}" for m in metrics]
+    select += dimensions + [f"{MEASURES[m][0]} as {m}" for m in measures]
     where, values = ["country in (select unnest(?))"], [countries]  # the viewer's rights, on every query
     for dimension, value in filters.items():
         if isinstance(value, dict) and list(value) == ["between"]:  # {"between": [10, 100]}: an end may be None
@@ -383,7 +383,7 @@ def answer(spec: dict, countries: list[str]) -> dict:
 
     sql = f"select {', '.join(select)} from orders where {' and '.join(where)}"
     if columns:
-        sort_by = spec.get("sort_by") if spec.get("sort_by") in [*columns, *metrics] else columns[0]
+        sort_by = spec.get("sort_by") if spec.get("sort_by") in [*columns, *measures] else columns[0]
         sql += f" group by all order by {sort_by} {'desc' if spec.get('sort_ascending') is False else 'asc'}"
     if isinstance(spec.get("limit"), int):
         sql += f" limit {min(spec['limit'], 1000)}"
@@ -391,7 +391,7 @@ def answer(spec: dict, countries: list[str]) -> dict:
     names = [column[0] for column in cursor.description]
     return {
         "rows": [dict(zip(names, row)) for row in cursor.fetchall()],
-        "meta": {"formats": {m: MEASURES[m][2] for m in metrics}, "labels": {m: MEASURES[m][1] for m in metrics}, "time_col": "date"},
+        "meta": {"formats": {m: MEASURES[m][2] for m in measures}, "labels": {m: MEASURES[m][1] for m in measures}, "time_col": "date"},
     }
 
 
@@ -501,7 +501,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Refuse a filter you do not handle.** A filter is a value, a list, or a condition (`between`, `contains`). A server that does not handle a condition refuses the query: ignoring it would return rows the viewer did not ask for. `restrictFilters` and `restrict_filters` turn a condition on a dimension the viewer is limited on into the list of allowed values that pass it.
 - **Bound everything**: the number of rows, of names, of filter values, the length of a text.
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
-- **Say why you refuse, in words safe to display.** `Unknown metrics: margin` helps the author, and a model; a stack trace does not.
+- **Say why you refuse, in words safe to display.** `Unknown measures: margin` helps the author, and a model; a stack trace does not.
 
 In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
@@ -524,7 +524,7 @@ They are published with the packages too: `bi-components/schema/query-spec.schem
     import jsonschema
     from bi_components import Engine
 
-    answer = engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]})
+    answer = engine.query({"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]})
     jsonschema.validate(answer, Engine.schema("answer"))
     ```
 
@@ -535,7 +535,7 @@ They are published with the packages too: `bi-components/schema/query-spec.schem
     import querySchema from 'bi-components/schema/query-spec.schema.json' with { type: 'json' };
 
     const validQuery = new Ajv2020().compile(querySchema);
-    validQuery({ mode: 'semantic', metrics: ['revenue'], limit: 0 });  // false: a limit is 1 or more
+    validQuery({ mode: 'semantic', measures: ['revenue'], limit: 0 });  // false: a limit is 1 or more
     ```
 
 The schemas say what is accepted **as written**. The checks of the library (`sanitizeSpec`, `sanitize_spec`) are more lenient: they repair what they can, such as a limit written as text, and drop unknown fields. A query that follows the schema is one they keep as it is. What a schema cannot say stays on this page: which names exist, what a comparison means, the rights of the viewer.
@@ -666,7 +666,7 @@ from bi_components.comparisons import comparison_range
 comparison_range("yoy_364", ("2026-03-02", "2026-03-08"))   # ("2025-03-03", "2025-03-09"): Monday to Sunday again
 ```
 
-A method of your own (`comparable_445`) is a name the components send as it is: your engine computes the period and answers `<metric>_prev` (and `<metric>_variation` if you compute it), named in `meta.comparisons`, as for the others.
+A method of your own (`comparable_445`) is a name the components send as it is: your engine computes the period and answers `<measure>_prev` (and `<measure>_variation` if you compute it), named in `meta.comparisons`, as for the others.
 
 ## Test your engine
 
@@ -686,7 +686,7 @@ FAIL  sort-and-limit          sorted descending, limit 3: 5 rows, more than the 
 pass  dimension-values        5 values of country
 pass  totals                  revenue = 1121103.01, orders = 3836
 pass  filter                  country = "Belgium": revenue = 93248.52
-pass  unknown-name            "Unknown metrics: bic_conformance_unknown"
+pass  unknown-name            "Unknown measures: bic_conformance_unknown"
 pass  failing-query-in-batch  one answer with rows, one { "error" }
 http://localhost:8000/api/queries: 10 passed, 1 failed, 0 skipped
 ```
@@ -717,15 +717,15 @@ The command sends the queries the components send, to the address of your `<sour
 | Case | Query | Checks |
 |---|---|---|
 | `capabilities` | `{ "mode": "capabilities" }` | `{ "capabilities": { "contract": "1", "modes": [...] } }` of the right shape. Skipped when the engine answers `{ "error" }`: the query is optional. |
-| `key-figure` | `metrics: [m]` | One row, with `m`. |
-| `rows-by-dimension` | `metrics: [m], dimensions: [d]` | At least one row; each with `d` and `m`; one row per value of `d`. |
-| `time-series` | `metrics: [m], date_granularity: "month"` | `meta.time_col` names the column of the periods; each holds the first day of a month (`"2026-03-01"`), once, in ascending order: a sparkline draws the rows in the order of the answer. |
-| `comparison` | `metrics: [m], dimensions: [d], date_range, period_comparison_method` | `meta.comparisons[m]` names a column every row has (usually `m_prev`). `m` is the same as without the comparison. When `m_variation` is there, it is `(m - m_prev) / abs(m_prev)` (or divided by `m_prev`), and `null` when `m_prev` is `null` or 0. The period is the month before the last one of the time series. |
+| `key-figure` | `measures: [m]` | One row, with `m`. |
+| `rows-by-dimension` | `measures: [m], dimensions: [d]` | At least one row; each with `d` and `m`; one row per value of `d`. |
+| `time-series` | `measures: [m], date_granularity: "month"` | `meta.time_col` names the column of the periods; each holds the first day of a month (`"2026-03-01"`), once, in ascending order: a sparkline draws the rows in the order of the answer. |
+| `comparison` | `measures: [m], dimensions: [d], date_range, period_comparison_method` | `meta.comparisons[m]` names a column every row has (usually `m_prev`). `m` is the same as without the comparison. When `m_variation` is there, it is `(m - m_prev) / abs(m_prev)` (or divided by `m_prev`), and `null` when `m_prev` is `null` or 0. The period is the month before the last one of the time series. |
 | `sort-and-limit` | `sort_by: m`, descending then ascending, a `limit` smaller than the number of values | At most `limit` rows, as many as the rows by dimension allow; sorted, nulls last; the largest (then the smallest) values of the rows by dimension. |
-| `dimension-values` | `metrics: [], dimensions: [d]`, as `<value-filter>` asks | One row per value; every value of the rows by dimension is there. |
-| `totals` | `metrics: [m, m2]`, no dimension: the total row of `<data-table totals>` | One row, with every measure. |
-| `filter` | `metrics: [m], filters: { d: v }`, `v` a value of the rows by dimension | One row, and `m` is the one of the row `v` in the rows by dimension. |
-| `unknown-name` | `metrics: ["bic_conformance_unknown"]` | `{ "error": "..." }`: a message that names it, under 500 characters, not a stack trace. It is shown where the chart would be. |
+| `dimension-values` | `measures: [], dimensions: [d]`, as `<value-filter>` asks | One row per value; every value of the rows by dimension is there. |
+| `totals` | `measures: [m, m2]`, no dimension: the total row of `<data-table totals>` | One row, with every measure. |
+| `filter` | `measures: [m], filters: { d: v }`, `v` a value of the rows by dimension | One row, and `m` is the one of the row `v` in the rows by dimension. |
+| `unknown-name` | `measures: ["bic_conformance_unknown"]` | `{ "error": "..." }`: a message that names it, under 500 characters, not a stack trace. It is shown where the chart would be. |
 | `failing-query-in-batch` | A key figure and a query on an unknown dimension, in one request | The first has its rows, the second its `{ "error" }`. One query that fails must not fail the request. |
 
 Numbers that two queries compute are compared with a tolerance of one in a million: a sum computed in another order may change its last digits.

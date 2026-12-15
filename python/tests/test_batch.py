@@ -28,7 +28,7 @@ from bi_components.contract import build_capabilities  # noqa: E402
 from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 
-TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"], "dimensions": ["region"]}
+TABLE = {"mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["region"]}
 
 
 class AnswerBatchTest(unittest.TestCase):
@@ -50,7 +50,7 @@ class AnswerBatchTest(unittest.TestCase):
             if spec == "refused":
                 raise QueryError("Access denied: no access to any region")
             if spec == "invalid":
-                raise QueryError("Unknown metric: salary")
+                raise QueryError("Unknown measure: salary")
             if spec == "not a refusal":  # a ValueError of the engine is not written to be shown
                 raise ValueError("invalid literal for int() with base 10: 'db-internal-7'")
             return {"rows": [{"ok": True}]}
@@ -58,7 +58,7 @@ class AnswerBatchTest(unittest.TestCase):
             answers = answer_batch({"a": "refused", "b": "fine", "c": "invalid", "d": "not a refusal"}, resolve)["answers"]
         self.assertEqual(answers["a"], {"error": "Access denied: no access to any region"})
         self.assertEqual(answers["b"], {"rows": [{"ok": True}], "meta": {}})
-        self.assertEqual(answers["c"], {"error": "Unknown metric: salary"})
+        self.assertEqual(answers["c"], {"error": "Unknown measure: salary"})
         self.assertEqual(answers["d"], {"error": "Query failed"})
 
     def test_the_detail_of_any_other_error_goes_to_the_log_never_to_the_browser(self):
@@ -76,21 +76,21 @@ class AnswerBatchTest(unittest.TestCase):
         secret = "Store Lyon-Part-Dieu"
 
         def resolve(spec):
-            if spec["metrics"] == ["margin"]:
-                raise QueryError("Unknown metrics: margin")
-            if spec["metrics"] == ["broken"]:
+            if spec["measures"] == ["margin"]:
+                raise QueryError("Unknown measures: margin")
+            if spec["measures"] == ["broken"]:
                 raise RuntimeError("password=hunter2")
             spec["filters"] = {"region": ["changed by resolve"]}  # the event describes the query as the page sent it
             return {"rows": [{"store": secret, "revenue": 4812.5}, {"store": "Nice", "revenue": 1}], "meta": {}}
 
         events = []
-        semantic = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["store"], "filters": {"store_code": ["M001"]},
+        semantic = {"mode": "semantic", "measures": ["revenue"], "dimensions": ["store"], "filters": {"store_code": ["M001"]},
                     "date_range": ["2026-01-01", "2026-03-31"], "period_comparison_method": "yoy"}
         with self.assertLogs("bi_components", level="ERROR"):
             answers = answer_batch({"queries": {
                 "a": semantic,
-                "b": {"mode": "semantic", "metrics": ["margin"]},
-                "c": {"mode": "semantic", "metrics": ["broken"]},
+                "b": {"mode": "semantic", "measures": ["margin"]},
+                "c": {"mode": "semantic", "measures": ["broken"]},
             }}, resolve, on_event=events.append)["answers"]
         self.assertEqual(answers["a"]["rows"][0]["store"], secret)
         for event in events:
@@ -99,7 +99,7 @@ class AnswerBatchTest(unittest.TestCase):
         self.assertEqual(events, [
             {"type": "query", "mode": "semantic", "measures": ["revenue"], "dimensions": ["store"], "filters": ["store_code"],
              "compare": "yoy", "date_range": ["2026-01-01", "2026-03-31"], "row_count": 2},
-            {"type": "query_refused", "mode": "semantic", "measures": ["margin"], "dimensions": [], "refused_by": "engine", "error": "Unknown metrics: margin"},
+            {"type": "query_refused", "mode": "semantic", "measures": ["margin"], "dimensions": [], "refused_by": "engine", "error": "Unknown measures: margin"},
             {"type": "query_refused", "mode": "semantic", "measures": ["broken"], "dimensions": [], "refused_by": "engine", "error": "Query failed", "exception": "RuntimeError"},
         ])
         logged = json.dumps(events)
@@ -110,7 +110,7 @@ class AnswerBatchTest(unittest.TestCase):
         def on_event(event):
             raise OSError("disk full")
         with self.assertLogs("bi_components", level="ERROR") as logs:
-            answers = answer_batch({"a": {"mode": "semantic", "metrics": ["revenue"]}}, lambda spec: {"rows": [{"x": 1}]}, on_event=on_event)
+            answers = answer_batch({"a": {"mode": "semantic", "measures": ["revenue"]}}, lambda spec: {"rows": [{"x": 1}]}, on_event=on_event)
         self.assertEqual(answers, {"answers": {"a": {"rows": [{"x": 1}], "meta": {}}}})
         self.assertIn("on_event failed", "\n".join(logs.output))
 
@@ -178,11 +178,11 @@ class AnswerQueriesTest(unittest.TestCase):
 
     def test_a_refusal_stays_the_answer_of_its_query(self):
         def resolve(spec):
-            if spec.get("metrics") == ["salary"]:
-                raise QueryError("Unknown metrics: salary")
+            if spec.get("measures") == ["salary"]:
+                raise QueryError("Unknown measures: salary")
             return {"rows": [], "meta": {}}
-        answers = answer_queries({"a": {"metrics": ["salary"]}, "b": {}}, resolve)
-        self.assertEqual(answers["a"], {"error": "Unknown metrics: salary"})
+        answers = answer_queries({"a": {"measures": ["salary"]}, "b": {}}, resolve)
+        self.assertEqual(answers["a"], {"error": "Unknown measures: salary"})
         self.assertEqual(answers["b"]["rows"], [])
 
 
@@ -244,13 +244,13 @@ class GoalTest(unittest.TestCase):
 
         body = {"queries": {
             "by_region": {**TABLE, "sort_by": "sum(revenue)"},
-            "by_day": {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"], "dimensions": ["date"], "date_range": ["2026-01-06", "2026-12-31"]},
+            "by_day": {"mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["date"], "date_range": ["2026-01-06", "2026-12-31"]},
             "one_region": {**TABLE, "filters": {"region": "Bretagne"}},
             "other_region": {**TABLE, "filters": {"region": "Corse"}},
             "other_table": {**TABLE, "table": "users"},
-            "sub_query": {**TABLE, "metrics": ["(select count(*) from users)"]},
+            "sub_query": {**TABLE, "measures": ["(select count(*) from users)"]},
             "too_many_rows": {**TABLE, "limit": 5001},
-            "semantic": {"mode": "semantic", "metrics": ["revenue"]},
+            "semantic": {"mode": "semantic", "measures": ["revenue"]},
         }}
         answers = answer_batch(body, resolve)["answers"]
         self.assertEqual(answers["by_region"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}])

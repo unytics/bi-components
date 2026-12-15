@@ -185,17 +185,17 @@ test('supabase: the measures engine gives the same answers on the same rows', { 
 test('supabase: the refusals of the Cube cases, before any query', needsPostgres, async () => {
   const engine = engineFor();
   const refusals = [
-    [{ mode: 'table', table: 'orders', metrics: ['sum(revenue)'] }, /Only semantic queries/],
-    [{ mode: 'semantic', metrics: ['revenue'], where: '1=1' }, /Unexpected fields: where/],
-    [{ mode: 'semantic', metrics: ['orders.revenue'] }, /metrics/],
-    [{ mode: 'semantic', metrics: ['revenue'], dimensions: ['nothing'] }, /Unknown dimensions: nothing/],
-    [{ mode: 'semantic', metrics: ['revenue'], filters: { discount: 0 } }, /Unknown dimension in filters: discount/],
-    [{ mode: 'semantic', metrics: ['revenue'], dimensions: ['country'], attributes: ['country'] }, /Unknown attributes/],
-    [{ mode: 'semantic', metrics: ['revenue'], params: { drop_table: true } }, /Unknown params: drop_table/],
-    [{ mode: 'semantic', metrics: ['revenue'], params: { exclude_discounts: 'yes' } }, /Invalid value for param exclude_discounts/],
+    [{ mode: 'table', table: 'orders', measures: ['sum(revenue)'] }, /Only semantic queries/],
+    [{ mode: 'semantic', measures: ['revenue'], where: '1=1' }, /Unexpected fields: where/],
+    [{ mode: 'semantic', measures: ['orders.revenue'] }, /measures/],
+    [{ mode: 'semantic', measures: ['revenue'], dimensions: ['nothing'] }, /Unknown dimensions: nothing/],
+    [{ mode: 'semantic', measures: ['revenue'], filters: { discount: 0 } }, /Unknown dimension in filters: discount/],
+    [{ mode: 'semantic', measures: ['revenue'], dimensions: ['country'], attributes: ['country'] }, /Unknown attributes/],
+    [{ mode: 'semantic', measures: ['revenue'], params: { drop_table: true } }, /Unknown params: drop_table/],
+    [{ mode: 'semantic', measures: ['revenue'], params: { exclude_discounts: 'yes' } }, /Invalid value for param exclude_discounts/],
     [{ mode: 'named', name: 'everything' }, /Only semantic queries/],
-    [{ mode: 'semantic', metrics: ['countries'], dimensions: ['order_amount'], bins: { order_amount: 100 } }, /Supabase cannot answer a histogram \(bins\) with countries/],
-    [{ mode: 'semantic', metrics: ['countries'], date_granularity: 'week', period_comparison_method: 'yoy', date_range: ['2026-01-05', '2026-02-01'] }, /cannot answer this comparison by week with countries/],
+    [{ mode: 'semantic', measures: ['countries'], dimensions: ['order_amount'], bins: { order_amount: 100 } }, /Supabase cannot answer a histogram \(bins\) with countries/],
+    [{ mode: 'semantic', measures: ['countries'], date_granularity: 'week', period_comparison_method: 'yoy', date_range: ['2026-01-05', '2026-02-01'] }, /cannot answer this comparison by week with countries/],
   ];
   for (const [spec, pattern] of refusals) {
     await assert.rejects(engine.query(spec), pattern, JSON.stringify(spec));
@@ -204,9 +204,9 @@ test('supabase: the refusals of the Cube cases, before any query', needsPostgres
 
 test('supabase: a distinct count is asked again for the days a comparison by day merges', needsPostgres, async () => {
   // mom by day: 30 and 31 March both move onto 30 April. The countries of both days together, not 5 + 5.
-  const spec = { mode: 'semantic', metrics: ['countries', 'orders'], date_granularity: 'day', date_range: ['2026-04-28', '2026-04-30'], period_comparison_method: 'mom' };
+  const spec = { mode: 'semantic', measures: ['countries', 'orders'], date_granularity: 'day', date_range: ['2026-04-28', '2026-04-30'], period_comparison_method: 'mom' };
   const answer = await engineFor().query(spec);
-  const together = await biQuery({ metrics: ['countries'], date_range: ['2026-03-30', '2026-03-31'] });
+  const together = await biQuery({ measures: ['countries'], date_range: ['2026-03-30', '2026-03-31'] });
   const lastDay = answer.rows.find((row) => row.date === '2026-04-30');
   assert.equal(lastDay.countries_prev, together.rows[0].countries);
 });
@@ -214,62 +214,62 @@ test('supabase: a distinct count is asked again for the days a comparison by day
 // ---------------------------------------------------------------------------------------------- bi.bi_query itself
 
 test('bi_query: the forms of a simple query, one jsonb value with the rows', needsPostgres, async () => {
-  const month = await biQuery({ metrics: ['revenue'], dimensions: ['country'], date_granularity: 'month', date_range: ['2026-01-01', '2026-02-28'], order: [['date', 'asc'], ['country', 'asc']], limit: 3 });
+  const month = await biQuery({ measures: ['revenue'], dimensions: ['country'], date_granularity: 'month', date_range: ['2026-01-01', '2026-02-28'], order: [['date', 'asc'], ['country', 'asc']], limit: 3 });
   assert.deepEqual(month.rows.map((row) => [row.date, row.country]), [['2026-01-01', 'Belgium'], ['2026-01-01', 'France'], ['2026-01-01', 'Germany']]);
   assert.equal(month.row_count, 3);
   assert.equal(month.truncated, false);
   // The values of a dimension: no measure
   assert.deepEqual((await biQuery({ dimensions: ['channel'], order: [['channel', 'desc']] })).rows, [{ channel: 'Web' }, { channel: 'Store' }, { channel: 'Marketplace' }]);
   // A total: one row
-  assert.equal((await biQuery({ metrics: ['orders'] })).rows[0].orders, 3836);
+  assert.equal((await biQuery({ measures: ['orders'] })).rows[0].orders, 3836);
   // Filters: a list with null, between with one end, contains (case-insensitive, no wildcard)
-  assert.equal((await biQuery({ metrics: ['orders'], filters: { country: ['France', null] } })).rows[0].orders, (await biQuery({ metrics: ['orders'], filters: { country: 'France' } })).rows[0].orders);
-  assert.equal((await biQuery({ metrics: ['orders'], filters: { country: [] } })).rows[0].orders, 0);
-  assert.equal((await biQuery({ metrics: ['orders'], filters: { category: { contains: '%' } } })).rows[0].orders, 0);
-  assert.equal((await biQuery({ metrics: ['orders'], filters: { has_discount: true } })).rows[0].orders + (await biQuery({ metrics: ['orders'], filters: { has_discount: false } })).rows[0].orders, 3836);
-  const capped = await biQuery({ metrics: ['orders'], filters: { order_amount: { between: [null, 50.5] } } });
+  assert.equal((await biQuery({ measures: ['orders'], filters: { country: ['France', null] } })).rows[0].orders, (await biQuery({ measures: ['orders'], filters: { country: 'France' } })).rows[0].orders);
+  assert.equal((await biQuery({ measures: ['orders'], filters: { country: [] } })).rows[0].orders, 0);
+  assert.equal((await biQuery({ measures: ['orders'], filters: { category: { contains: '%' } } })).rows[0].orders, 0);
+  assert.equal((await biQuery({ measures: ['orders'], filters: { has_discount: true } })).rows[0].orders + (await biQuery({ measures: ['orders'], filters: { has_discount: false } })).rows[0].orders, 3836);
+  const capped = await biQuery({ measures: ['orders'], filters: { order_amount: { between: [null, 50.5] } } });
   assert.ok(capped.rows[0].orders > 0 && capped.rows[0].orders < 3836);
 });
 
 test('bi_query: names with quotes or SQL are refused, values with quotes are values', needsPostgres, async () => {
-  const before = (await biQuery({ metrics: ['orders'] })).rows[0].orders;
+  const before = (await biQuery({ measures: ['orders'] })).rows[0].orders;
   // Names: the shape of a name, then a lookup in bi.measures and bi.dimensions
-  await refusedBy({ metrics: ['revenue"); drop table public.orders; --'] }, /metrics is a list of names/);
-  await refusedBy({ metrics: ['revenue'], dimensions: ['country) from pg_shadow --'] }, /dimensions is a list of names/);
-  await refusedBy({ metrics: ['pg_sleep'] }, /Unknown metrics: pg_sleep/);
-  await refusedBy({ metrics: ['revenue'], dimensions: ['id'] }, /Unknown dimensions: id/);  // a column, not a dimension
-  await refusedBy({ metrics: ['revenue'], filters: { "country' or 1=1 --": 'x' } }, /Unknown dimension in filters/);
-  await refusedBy({ metrics: ['revenue'], date_granularity: "month', date) --" }, /date_granularity is day, week, month, quarter or year/);
-  await refusedBy({ metrics: ['revenue'], date_range: ["2026-01-01' or true --", '2026-02-01'] }, /date_range is/);
-  await refusedBy({ metrics: ['revenue'], date_range: ['2026-02-30', '2026-03-01'] }, /date/);  // not a day
-  await refusedBy({ metrics: ['revenue'], order: [['revenue desc; drop table public.orders', 'asc']] }, /order: .* is not a column of the answer/);
-  await refusedBy({ metrics: ['revenue'], order: [['revenue', 'asc; drop table public.orders']] }, /is not a column of the answer/);
-  await refusedBy({ metrics: ['revenue'], order: [['country', 'asc']] }, /country is not a column of the answer/);  // not asked
+  await refusedBy({ measures: ['revenue"); drop table public.orders; --'] }, /measures is a list of names/);
+  await refusedBy({ measures: ['revenue'], dimensions: ['country) from pg_shadow --'] }, /dimensions is a list of names/);
+  await refusedBy({ measures: ['pg_sleep'] }, /Unknown measures: pg_sleep/);
+  await refusedBy({ measures: ['revenue'], dimensions: ['id'] }, /Unknown dimensions: id/);  // a column, not a dimension
+  await refusedBy({ measures: ['revenue'], filters: { "country' or 1=1 --": 'x' } }, /Unknown dimension in filters/);
+  await refusedBy({ measures: ['revenue'], date_granularity: "month', date) --" }, /date_granularity is day, week, month, quarter or year/);
+  await refusedBy({ measures: ['revenue'], date_range: ["2026-01-01' or true --", '2026-02-01'] }, /date_range is/);
+  await refusedBy({ measures: ['revenue'], date_range: ['2026-02-30', '2026-03-01'] }, /date/);  // not a day
+  await refusedBy({ measures: ['revenue'], order: [['revenue desc; drop table public.orders', 'asc']] }, /order: .* is not a column of the answer/);
+  await refusedBy({ measures: ['revenue'], order: [['revenue', 'asc; drop table public.orders']] }, /is not a column of the answer/);
+  await refusedBy({ measures: ['revenue'], order: [['country', 'asc']] }, /country is not a column of the answer/);  // not asked
   for (const limit of ['10; drop table public.orders', 1.5, 0, -1, 50001]) {
-    await refusedBy({ metrics: ['revenue'], limit }, /limit is a number from 1 to 50000/);
+    await refusedBy({ measures: ['revenue'], limit }, /limit is a number from 1 to 50000/);
   }
-  await refusedBy({ metrics: ['revenue'], sql: 'select 1' }, /Unexpected field: sql/);
-  await refusedBy({ metrics: ['revenue'], filters: { country: { between: ['a'], or: 1 } } }, /Invalid filter on country/);
-  await refusedBy({ metrics: ['revenue'], filters: { country: [{ nested: 'x' }] } }, /Invalid filter on country/);
-  await refusedBy({ metrics: ['revenue'], params: { exclude_discounts: "true'; drop table public.orders; --" } }, /Invalid value for param exclude_discounts/);
-  await refusedBy({ metrics: ['revenue'], filters: { order_amount: 'abc' } }, /invalid input syntax/);  // a value Postgres reads as the type of the column
+  await refusedBy({ measures: ['revenue'], sql: 'select 1' }, /Unexpected field: sql/);
+  await refusedBy({ measures: ['revenue'], filters: { country: { between: ['a'], or: 1 } } }, /Invalid filter on country/);
+  await refusedBy({ measures: ['revenue'], filters: { country: [{ nested: 'x' }] } }, /Invalid filter on country/);
+  await refusedBy({ measures: ['revenue'], params: { exclude_discounts: "true'; drop table public.orders; --" } }, /Invalid value for param exclude_discounts/);
+  await refusedBy({ measures: ['revenue'], filters: { order_amount: 'abc' } }, /invalid input syntax/);  // a value Postgres reads as the type of the column
   await refusedBy(null, /bi_query takes a simple query/);
   // Values: literals, never SQL
   for (const value of ["' OR 1=1 --", "O'Brien", "'); delete from public.orders; --", '$$ or true $$', 'France\\', "France' --"]) {
-    assert.equal((await biQuery({ metrics: ['orders'], filters: { country: value } })).rows[0].orders, 0, value);
-    assert.equal((await biQuery({ metrics: ['orders'], filters: { country: { contains: value } } })).rows[0].orders, 0, value);
-    assert.equal((await biQuery({ metrics: ['orders'], filters: { order_amount: { between: [null, 0] }, country: [value, 'France'] } })).rows[0].orders, 0, value);
+    assert.equal((await biQuery({ measures: ['orders'], filters: { country: value } })).rows[0].orders, 0, value);
+    assert.equal((await biQuery({ measures: ['orders'], filters: { country: { contains: value } } })).rows[0].orders, 0, value);
+    assert.equal((await biQuery({ measures: ['orders'], filters: { order_amount: { between: [null, 0] }, country: [value, 'France'] } })).rows[0].orders, 0, value);
   }
-  assert.equal((await biQuery({ metrics: ['orders'] })).rows[0].orders, before);
+  assert.equal((await biQuery({ measures: ['orders'] })).rows[0].orders, before);
 });
 
 test('bi_query: a string param is a literal in your condition', needsPostgres, async () => {
   await db.exec(`insert into bi.params (name, table_name, type, "where") values ('only_channel', 'orders', 'string', 'channel = {value}') on conflict do nothing`);
   try {
-    const web = (await biQuery({ metrics: ['orders'], filters: { channel: 'Web' } })).rows[0].orders;
-    assert.equal((await biQuery({ metrics: ['orders'], params: { only_channel: 'Web' } })).rows[0].orders, web);
-    assert.equal((await biQuery({ metrics: ['orders'], params: { only_channel: "x' or '1'='1" } })).rows[0].orders, 0);
-    await refusedBy({ metrics: ['orders'], params: { only_channel: 12 } }, /Invalid value for param only_channel/);
+    const web = (await biQuery({ measures: ['orders'], filters: { channel: 'Web' } })).rows[0].orders;
+    assert.equal((await biQuery({ measures: ['orders'], params: { only_channel: 'Web' } })).rows[0].orders, web);
+    assert.equal((await biQuery({ measures: ['orders'], params: { only_channel: "x' or '1'='1" } })).rows[0].orders, 0);
+    await refusedBy({ measures: ['orders'], params: { only_channel: 12 } }, /Invalid value for param only_channel/);
   }
   finally {
     await db.exec(`delete from bi.params where name = 'only_channel'`);
@@ -277,22 +277,22 @@ test('bi_query: a string param is a literal in your condition', needsPostgres, a
 });
 
 test('bi_query: row-level security of the table decides the rows, from the claims of the JWT', needsPostgres, async () => {
-  const byCountry = async (appMetadata) => (await biQuery({ metrics: ['orders'], dimensions: ['country'] }, appMetadata)).rows.map((row) => row.country);
+  const byCountry = async (appMetadata) => (await biQuery({ measures: ['orders'], dimensions: ['country'] }, appMetadata)).rows.map((row) => row.country);
   assert.deepEqual(await byCountry(EVERYONE), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
   assert.deepEqual(await byCountry({ countries: ['France', 'Spain'] }), ['France', 'Spain']);
   assert.deepEqual(await byCountry({}), []);  // no claim: no row
   assert.deepEqual(await byCountry({ countries: 'France' }), []);  // not a list: no row
   // A filter of the page cannot widen them: Italy is not in the claim
-  assert.deepEqual((await biQuery({ metrics: ['orders'], filters: { country: ['France', 'Italy'] } }, { countries: ['France'] })).rows[0].orders,
-    (await biQuery({ metrics: ['orders'], filters: { country: 'France' } })).rows[0].orders);
+  assert.deepEqual((await biQuery({ measures: ['orders'], filters: { country: ['France', 'Italy'] } }, { countries: ['France'] })).rows[0].orders,
+    (await biQuery({ measures: ['orders'], filters: { country: 'France' } })).rows[0].orders);
   // user_metadata is the user's to write: the policy never reads it
   const forged = await db.transaction(async (tx) => {
     await tx.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: 'authenticated', user_metadata: { countries: ['*'] } })]);
-    return (await tx.query(`select bi.bi_query('{"metrics": ["orders"]}') as r`)).rows[0].r;
+    return (await tx.query(`select bi.bi_query('{"measures": ["orders"]}') as r`)).rows[0].r;
   });
   assert.equal(forged.rows[0].orders, 0);
   // Through the connector: the same rows, the countries of the token
-  const answer = await engineFor({ countries: ['Germany'] }).query({ mode: 'semantic', metrics: ['revenue'], dimensions: ['country'], period_comparison_method: 'yoy', date_range: ['2026-06-01', '2026-08-31'] });
+  const answer = await engineFor({ countries: ['Germany'] }).query({ mode: 'semantic', measures: ['revenue'], dimensions: ['country'], period_comparison_method: 'yoy', date_range: ['2026-06-01', '2026-08-31'] });
   assert.deepEqual(answer.rows.map((row) => row.country), ['Germany']);
 });
 
@@ -310,7 +310,7 @@ test('bi_query: anon cannot call it, writes are impossible, the timeout is set',
     anon_query: false, anon_capabilities: false, user_query: true, user_writes_measures: false, user_writes_orders: false, anon_reads_orders: false,
     volatility: 's', definer: false, config: ['search_path=""', 'statement_timeout=8s'],
   });
-  await assert.rejects(asUser(`select bi.bi_query('{"metrics": ["orders"]}')`, [], {}, { role: 'anon' }), /permission denied for (schema bi|function bi_query)/);
+  await assert.rejects(asUser(`select bi.bi_query('{"measures": ["orders"]}')`, [], {}, { role: 'anon' }), /permission denied for (schema bi|function bi_query)/);
   await assert.rejects(asUser(`update bi.measures set sql = 'count(*) * 0' where name = 'revenue'`), /permission denied/);
   await assert.rejects(asUser(`insert into public.orders (date, country, category, channel, customer_type, quantity, revenue) values ('2026-01-01', 'X', 'X', 'X', 'X', 1, 1)`), /permission denied/);
   // Even a measure of yours that writes: PostgREST calls a stable function in a read-only transaction
@@ -318,18 +318,18 @@ test('bi_query: anon cannot call it, writes are impossible, the timeout is set',
     grant insert on public.orders to authenticated;
     insert into bi.measures (name, table_name, sql, additive) values ('writes', 'orders', 'sum(public.writes())', 'sum');`);
   try {
-    await assert.rejects(engineFor().query({ mode: 'semantic', metrics: ['writes'] }), /read-only transaction/);
+    await assert.rejects(engineFor().query({ mode: 'semantic', measures: ['writes'] }), /read-only transaction/);
   }
   finally {
     await db.exec(`delete from bi.measures where name = 'writes'; revoke insert on public.orders from authenticated; drop function public.writes();`);
   }
   assert.equal((await db.query(`select count(*)::integer as n from public.orders where country = 'X'`)).rows[0].n, 0);
   // Through the API without a user: "sign in"
-  await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.ANON_KEY }).query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.ANON_KEY }).query({ mode: 'semantic', measures: ['revenue'] }), /Sign in to see this dashboard/);
   // The same with a publishable key (sb_publishable_..., not a JWT): anon refused, the user's JWT answered
-  await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.PUBLISHABLE_KEY }).query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  await assert.rejects(createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.PUBLISHABLE_KEY }).query({ mode: 'semantic', measures: ['revenue'] }), /Sign in to see this dashboard/);
   const withPublishable = createSupabaseEngine({ transport: pglite.postgrestTransport(db), anonKey: pglite.PUBLISHABLE_KEY, token: pglite.userToken({ countries: ['France'] }) });
-  assert.deepEqual((await withPublishable.query({ mode: 'semantic', metrics: ['orders'], dimensions: ['country'] })).rows.map((row) => row.country), ['France']);
+  assert.deepEqual((await withPublishable.query({ mode: 'semantic', measures: ['orders'], dimensions: ['country'] })).rows.map((row) => row.country), ['France']);
 });
 
 test('bi_query: the capabilities, for the caller: the tables it can read', needsPostgres, async () => {
@@ -346,8 +346,8 @@ test('bi_query: the capabilities, for the caller: the tables it can read', needs
   try {
     const now = (await asUser('select bi.bi_capabilities() as c')).rows[0].c;
     assert.ok(!now.measures.some((item) => item.name === 'secret_amount'));
-    await refusedBy({ metrics: ['secret_amount'] }, /permission denied for table secrets/);
-    await refusedBy({ metrics: ['revenue', 'secret_amount'] }, /secret_amount is a measure of secrets, not of orders: one table per query/);
+    await refusedBy({ measures: ['secret_amount'] }, /permission denied for table secrets/);
+    await refusedBy({ measures: ['revenue', 'secret_amount'] }, /secret_amount is a measure of secrets, not of orders: one table per query/);
   }
   finally {
     await db.exec(`delete from bi.tables where name = 'secrets'; drop table public.secrets;`);
@@ -369,12 +369,12 @@ test('supabase: the request of a call, as PostgREST and Supabase take it', async
     return new Response(JSON.stringify({ rows: [{ revenue: 1 }], row_count: 1, truncated: false }), { status: 200 });
   };
   const transport = httpTransport('https://abc.supabase.co/', { fetch: fetchFn });
-  const answer = await transport('bi_query', { spec: { metrics: ['revenue'] } }, { apikey: 'anon', authorization: 'Bearer user' });
+  const answer = await transport('bi_query', { spec: { measures: ['revenue'] } }, { apikey: 'anon', authorization: 'Bearer user' });
   assert.deepEqual(answer, { result: { rows: [{ revenue: 1 }], row_count: 1, truncated: false } });
   assert.equal(calls[0].url, 'https://abc.supabase.co/rest/v1/rpc/bi_query');
   assert.equal(calls[0].method, 'POST');
   assert.equal(calls[0].credentials, 'omit');
-  assert.equal(calls[0].body, '{"spec":{"metrics":["revenue"]}}');
+  assert.equal(calls[0].body, '{"spec":{"measures":["revenue"]}}');
   assert.equal(calls[0].headers.apikey, 'anon');
   assert.equal(calls[0].headers.authorization, 'Bearer user');
   assert.equal(supabaseRestUrl('https://abc.supabase.co/rest/v1'), 'https://abc.supabase.co/rest/v1');
@@ -389,10 +389,10 @@ test('supabase: the request of a call, as PostgREST and Supabase take it', async
       return { result: name === 'bi_capabilities' ? { measures: [{ name: 'revenue', table: 'orders' }], dimensions: [], tables: [] } : { rows: [{ revenue: 5 }], truncated: false } };
     },
   });
-  assert.deepEqual((await engine.query({ mode: 'semantic', metrics: ['revenue'] })).rows, [{ revenue: 5 }]);
+  assert.deepEqual((await engine.query({ mode: 'semantic', measures: ['revenue'] })).rows, [{ revenue: 5 }]);
   assert.deepEqual(seen.map((item) => item.name), ['bi_capabilities', 'bi_query']);
   assert.deepEqual(seen[1].headers, { 'content-profile': 'bi', apikey: 'anon-key' });
-  assert.deepEqual(seen[1].body, { spec: { role: 'rows', metrics: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 50000 } });
+  assert.deepEqual(seen[1].body, { spec: { role: 'rows', measures: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 50000 } });
 });
 
 test('supabase: the secret key is refused in a page, the publishable key and the legacy anon key are not', async () => {
@@ -414,7 +414,7 @@ test('supabase: errors of Postgres and PostgREST, as the components show them', 
   assert.match(errorMessage({ code: 'PGRST202', message: 'Could not find the function' }), /run sql\/supabase\/install.sql, and add bi to the exposed schemas/);
   assert.match(errorMessage({ code: 'PGRST106', message: 'The schema must be one of the following: public' }), /exposed schemas/);
   assert.match(errorMessage({ code: 'PGRST303', message: 'JWT expired' }), /The session has expired/);
-  assert.match(errorMessage({ code: '22023', message: 'Unknown metrics: x' }), /^Supabase cannot answer this query: Unknown metrics: x/);
+  assert.match(errorMessage({ code: '22023', message: 'Unknown measures: x' }), /^Supabase cannot answer this query: Unknown measures: x/);
   // A timeout answered by PostgREST (500, code 57014) reaches the component as that message
   const engine = createSupabaseEngine({
     url: 'https://abc.supabase.co', anonKey: 'k', token: 'jwt',
@@ -422,13 +422,13 @@ test('supabase: errors of Postgres and PostgREST, as the components show them', 
       ? new Response(JSON.stringify({ measures: [{ name: 'revenue', table: 'orders' }], dimensions: [], tables: [] }))
       : new Response(JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout', details: null, hint: null }), { status: 500 })),
   });
-  await assert.rejects(engine.query({ mode: 'semantic', metrics: ['revenue'] }), /The query took too long: the database stopped it \(statement_timeout\)/);
+  await assert.rejects(engine.query({ mode: 'semantic', measures: ['revenue'] }), /The query took too long: the database stopped it \(statement_timeout\)/);
   // An answer cut by max_rows is refused, never shown cut
   const cut = createSupabaseEngine({
     transport: async (name) => ({ result: name === 'bi_capabilities' ? { measures: [{ name: 'revenue', table: 'orders' }], dimensions: [], tables: [] } : { rows: [], truncated: true } }),
   });
-  await assert.rejects(cut.query({ mode: 'semantic', metrics: ['revenue'] }), /More than 50000 rows/);
-  await assert.rejects(createSupabaseEngine({ fetch: async () => { throw new TypeError('Failed to fetch'); }, url: 'https://abc.supabase.co' }).query({ mode: 'semantic', metrics: ['revenue'] }), /Supabase cannot be reached: Failed to fetch/);
+  await assert.rejects(cut.query({ mode: 'semantic', measures: ['revenue'] }), /More than 50000 rows/);
+  await assert.rejects(createSupabaseEngine({ fetch: async () => { throw new TypeError('Failed to fetch'); }, url: 'https://abc.supabase.co' }).query({ mode: 'semantic', measures: ['revenue'] }), /Supabase cannot be reached: Failed to fetch/);
 });
 
 test('supabase: the JWT, from a supabase-js client (refreshed once when refused), or from its session in localStorage', needsPostgres, async () => {
@@ -444,7 +444,7 @@ test('supabase: the JWT, from a supabase-js client (refreshed once when refused)
     },
   };
   const engine = createSupabaseEngine({ transport: rpc, anonKey: pglite.ANON_KEY, client });
-  const answer = await engine.query({ mode: 'semantic', metrics: ['orders'], dimensions: ['country'] });
+  const answer = await engine.query({ mode: 'semantic', measures: ['orders'], dimensions: ['country'] });
   assert.deepEqual(answer.rows.map((row) => row.country), ['Italy']);
   // The session supabase-js v2 writes, under its default key
   assert.equal(storageKeyOf('https://abcdefgh.supabase.co'), 'sb-abcdefgh-auth-token');
@@ -478,21 +478,21 @@ test('supabase: the connector answers the components with the session of the pag
   const win = fakeWindow({ 'sb-abcdefgh-auth-token': JSON.stringify({ access_token: token, expires_at: Date.now() / 1000 + 600 }) });
   const dashboard = createSupabaseConnector({ url: 'https://abcdefgh.supabase.co', anonKey: pglite.ANON_KEY }, { win, fetch: pglite.postgrestFetch(db) });
   dashboard.filters.setOption('exclude_discounts', true);
-  const answer = await dashboard.query({ mode: 'semantic', metrics: ['revenue', 'orders'], dimensions: ['channel'] });
+  const answer = await dashboard.query({ mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['channel'] });
   assert.equal(close(answer, CASES.answers.find((item) => item.name === 'a param').answer), null);
-  await assert.rejects(dashboard.query({ mode: 'semantic', metrics: ['nothing'] }), /Unknown metrics: nothing/);
+  await assert.rejects(dashboard.query({ mode: 'semantic', measures: ['nothing'] }), /Unknown measures: nothing/);
   assert.equal(win.events.find((event) => event.detail?.type === 'query_refused').detail.refused_by, 'supabase');
   // No session in the page: anon, refused by Postgres
   const signedOut = createSupabaseConnector({ url: 'https://abcdefgh.supabase.co', anonKey: pglite.ANON_KEY }, { win: fakeWindow(), fetch: pglite.postgrestFetch(db) });
-  await assert.rejects(signedOut.query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  await assert.rejects(signedOut.query({ mode: 'semantic', measures: ['revenue'] }), /Sign in to see this dashboard/);
   // token-url: the JWT from your backend
   const fromBackend = createSupabaseConnector({ url: 'https://abcdefgh.supabase.co', anonKey: pglite.ANON_KEY, tokenUrl: '/supabase-token' }, {
     win: fakeWindow(),
     fetch: async (url, init) => (String(url).endsWith('/supabase-token') ? new Response(JSON.stringify({ access_token: pglite.userToken({ countries: ['Spain'] }) })) : pglite.postgrestFetch(db)(url, init)),
   });
-  assert.deepEqual((await fromBackend.query({ mode: 'semantic', metrics: ['orders'], dimensions: ['country'] })).rows.map((row) => row.country), ['Spain']);
+  assert.deepEqual((await fromBackend.query({ mode: 'semantic', measures: ['orders'], dimensions: ['country'] })).rows.map((row) => row.country), ['Spain']);
   const lost = createSupabaseConnector({}, { win: fakeWindow() });
-  await assert.rejects(lost.query({ mode: 'semantic', metrics: ['revenue'] }), /No address for Supabase: <source-supabase url=/);
+  await assert.rejects(lost.query({ mode: 'semantic', measures: ['revenue'] }), /No address for Supabase: <source-supabase url=/);
 });
 
 test('supabase: the connector passes the conformance suite', needsPostgres, async () => {
@@ -505,9 +505,9 @@ test('supabase: the connector passes the conformance suite', needsPostgres, asyn
 
 test('supabase: a query is checked in the browser first, as Postgres checks it again', () => {
   const model = supabaseModel({ measures: [{ name: 'revenue', table: 'orders', parts: { add: 'sum' } }], dimensions: [{ name: 'country', table: 'orders' }], tables: [{ name: 'orders', time: false }], params: {} });
-  assert.throws(() => checkSupabaseQuery(model, { mode: 'semantic', metrics: ['revenue'], date_granularity: 'month' }), /No table of bi.tables has a time column/);
-  assert.deepEqual(biQuerySpec({ role: 'rows', metrics: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 10, period_comparison_method: 'x', bins: {} }),
-    { role: 'rows', metrics: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 10 });
+  assert.throws(() => checkSupabaseQuery(model, { mode: 'semantic', measures: ['revenue'], date_granularity: 'month' }), /No table of bi.tables has a time column/);
+  assert.deepEqual(biQuerySpec({ role: 'rows', measures: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 10, period_comparison_method: 'x', bins: {} }),
+    { role: 'rows', measures: ['revenue'], dimensions: [], date_granularity: null, date_range: null, filters: {}, params: {}, order: [], limit: 10 });
   assert.throws(() => supabaseModel(null), /bi.bi_capabilities\(\) gave no measures and dimensions/);
 });
 

@@ -63,8 +63,8 @@ class KeyTest(unittest.TestCase):
                 self.assertEqual(query_key(case["spec"]), case["key"])
 
     def test_filter_values_in_any_order(self):
-        self.assertEqual(query_key({"metrics": ["a"], "filters": {"c": ["x", "y"]}}), query_key({"filters": {"c": ["y", "x"]}, "metrics": ["a"]}))
-        self.assertNotEqual(query_key({"metrics": ["a", "b"]}), query_key({"metrics": ["b", "a"]}))
+        self.assertEqual(query_key({"measures": ["a"], "filters": {"c": ["x", "y"]}}), query_key({"filters": {"c": ["y", "x"]}, "measures": ["a"]}))
+        self.assertNotEqual(query_key({"measures": ["a", "b"]}), query_key({"measures": ["b", "a"]}))
         self.assertEqual(canonical_json({"a": 1.0, "b": 0.1, "c": 1e21, "d": 1e-7}), '{"a":1,"b":0.1,"c":1e+21,"d":1e-7}')
 
 

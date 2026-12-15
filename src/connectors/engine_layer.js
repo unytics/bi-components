@@ -25,7 +25,7 @@
 // give the answer of the measures engine.
 //
 // A simple query, what an engine translates (a subset of the QuerySpec, with the sort written out):
-//   { role, metrics, dimensions, date_granularity, date_range, filters, params, order, limit }
+//   { role, measures, dimensions, date_granularity, date_range, filters, params, order, limit }
 // - role: 'rows', 'compared' (the period compared with), 'first_day' or 'last_day' (a comparison without a
 //   period). The engine may write the last two its own way: each gives one row, its day in the time column.
 // - date_granularity: null, or one grain; date_range: null or two days, both included.
@@ -70,8 +70,8 @@ const keyOf = (row, columns) => JSON.stringify(columns.map((column) => row[colum
 
 // Rows added up again on `columns`: several rows of a group become one. `parts[name]` says how a measure is
 // added up: { add: 'sum' | 'min' | 'max' }, or { ratio: [a, b] }, a ratio of two measures added up first.
-// `asked`: the measures the rows hold (the parts of the ratios); `metrics`: the measures the answer gives.
-export function regroup(rows, columns, asked, metrics, parts) {
+// `asked`: the measures the rows hold (the parts of the ratios); `measures`: the measures the answer gives.
+export function regroup(rows, columns, asked, measures, parts) {
   const groups = new Map();
   for (const row of rows) {
     const id = keyOf(row, columns);
@@ -92,7 +92,7 @@ export function regroup(rows, columns, asked, metrics, parts) {
   }
   return Array.from(groups.values()).map((group) => {
     const out = Object.fromEntries(columns.map((column) => [column, group[column]]));
-    for (const name of metrics) {
+    for (const name of measures) {
       const ratio = parts[name]?.ratio;
       if (ratio) {
         const [numerator, denominator] = [group[ratio[0]], group[ratio[1]]];
@@ -110,17 +110,17 @@ const variation = (current, last) => (current === null || current === undefined 
 
 // The rows of the current period with `<measure>_prev` and `<measure>_variation`, from the rows of the period
 // before (already moved onto the current one), matched on `columns`. Changes the rows; returns meta.comparisons.
-export function joinComparison(rows, before, columns, metrics) {
+export function joinComparison(rows, before, columns, measures) {
   const previous = new Map(before.map((row) => [keyOf(row, columns), row]));
   for (const row of rows) {
     const match = previous.get(keyOf(row, columns)) || {};
-    for (const name of metrics) {
+    for (const name of measures) {
       const last = match[name] ?? null;
       row[`${name}_prev`] = last;
       row[`${name}_variation`] = variation(row[name], last);
     }
   }
-  return Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
+  return Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
 }
 
 // The rows by the first column (ascending or not), then by the others ascending, missing values last: the
@@ -156,7 +156,7 @@ function read(spec, engine) {
   const comparison = spec.period_comparison_method || null;
   const native = engine.native || {};
   return {
-    metrics: asList(spec.metrics),
+    measures: asList(spec.measures),
     dimensions: asList(spec.dimensions),
     granularity: spec.date_granularity || null,
     range: spec.date_range ? [asDay(spec.date_range[0]), asDay(spec.date_range[1])] : null,
@@ -172,30 +172,30 @@ function read(spec, engine) {
 // with, moved onto the current one. Asked at the grain of the query when the periods match (`aligned`), else by
 // day and grouped again here; so are the bins of a histogram.
 function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = true, merging = false, order = [], limit = null }) {
-  const { metrics, dimensions, granularity, bins } = asked;
+  const { measures, dimensions, granularity, bins } = asked;
   const regrouped = Object.keys(bins).length > 0 || !aligned || merging;
-  let measures = [...metrics];
+  let fetched = [...measures];
   if (merging && aligned && !Object.keys(bins).length) {
     // Days of the period compared with that move onto one day: added up from the parts of each measure; a
     // measure without parts is kept, and asked again for those days together (mergedParts)
-    measures = Array.from(new Set(metrics.flatMap((name) => engine.measures[name]?.parts?.ratio || [name])));
+    fetched = Array.from(new Set(measures.flatMap((name) => engine.measures[name]?.parts?.ratio || [name])));
   }
   else if (regrouped) {  // what each measure is added up from
-    for (const name of metrics) {
+    for (const name of measures) {
       if (!engine.measures[name]?.parts) {
         const reason = Object.keys(bins).length ? 'a histogram (bins)' : `this comparison by ${granularity}`;
         fail(`${engine.name || 'The engine'} cannot answer ${reason} with ${name}: only sums, counts, minimums, maximums and their ratios${engine.ratioHint || ''} can be added up again`);
       }
     }
-    measures = Array.from(new Set(metrics.flatMap((name) => engine.measures[name].parts.ratio || [name])));
+    fetched = Array.from(new Set(measures.flatMap((name) => engine.measures[name].parts.ratio || [name])));
   }
-  if (!measures.length && engine.valuesMeasure) {  // the values of a dimension, for an engine that needs a measure
-    measures = [engine.valuesMeasure];
+  if (!fetched.length && engine.valuesMeasure) {  // the values of a dimension, for an engine that needs a measure
+    fetched = [engine.valuesMeasure];
   }
   const rowLimit = engine.rowLimit || null;
   const query = {
     role,
-    metrics: measures,
+    measures: fetched,
     dimensions: [...dimensions],
     date_granularity: aligned ? granularity : 'day',
     date_range: period ? [...period] : null,
@@ -220,14 +220,14 @@ function rowsPart(spec, engine, asked, period, { role, shift = null, aligned = t
 //   queries (a comparison without date_range); null when there is no data.
 export function planQueries(spec, engine, { period } = {}) {
   const asked = read(spec, engine);
-  const { metrics, dimensions, granularity, comparison } = asked;
+  const { measures, dimensions, granularity, comparison } = asked;
   const time = engine.timeColumn;
   const columns = [...(granularity ? [time] : []), ...dimensions];
-  const comparing = Boolean(comparison && metrics.length && !asked.nativeComparison);
+  const comparing = Boolean(comparison && measures.length && !asked.nativeComparison);
   if (comparing && !asked.range && period === undefined) {
     // A comparison without a period: the whole data, whose first and last days are asked first
     const bound = (role, direction) => ({
-      role, metrics: [...metrics], dimensions: [], date_granularity: 'day', date_range: null,
+      role, measures: [...measures], dimensions: [], date_granularity: 'day', date_range: null,
       filters: asked.filters, params: asked.params, order: [[time, direction]], limit: 1,
     });
     return { spec, engine, asked, queries: [bound('first_day', 'asc'), bound('last_day', 'desc')] };
@@ -269,7 +269,7 @@ export function mergedDays(before, [start, end], shift) {
 // For the measures that cannot be added up (a distinct count), one query for each day of `merged`: its days of the
 // period compared with together, as the measures engine counts them. The measures that can are added up again.
 function mergedParts(engine, asked, merged) {
-  const whole = asked.metrics.filter((name) => !engine.measures[name]?.parts);
+  const whole = asked.measures.filter((name) => !engine.measures[name]?.parts);
   if (!whole.length || !merged.length) {
     return [];
   }
@@ -278,7 +278,7 @@ function mergedParts(engine, asked, merged) {
   }
   return merged.map(([day, range]) => ({
     query: {
-      role: 'compared', metrics: whole, dimensions: [...asked.dimensions], date_granularity: null, date_range: range,
+      role: 'compared', measures: whole, dimensions: [...asked.dimensions], date_granularity: null, date_range: range,
       filters: asked.filters, params: asked.params, order: [], limit: engine.rowLimit || null,
     },
     regrouped: false,
@@ -293,7 +293,7 @@ function mergedParts(engine, asked, merged) {
 // up again.
 function readRows(plan, part, found) {
   const { engine, asked, columns } = plan;
-  const { metrics, dimensions, granularity, bins } = asked;
+  const { measures, dimensions, granularity, bins } = asked;
   const { query } = part;
   if (!Array.isArray(found)) {
     fail(`${engine.name || 'The engine'} cannot answer this query: no data in its answer`);
@@ -302,7 +302,7 @@ function readRows(plan, part, found) {
     fail(`More than ${engine.rowLimit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)`);
   }
   const time = engine.timeColumn;
-  const extra = query.period_comparison_method ? metrics.flatMap((name) => [`${name}_prev`, `${name}_variation`]) : [];
+  const extra = query.period_comparison_method ? measures.flatMap((name) => [`${name}_prev`, `${name}_variation`]) : [];
   const rows = found.map((row) => {
     const out = {};
     if (part.day) {  // the days of a period compared with that move onto one day: that day
@@ -325,16 +325,16 @@ function readRows(plan, part, found) {
       }
       out[name] = value;
     }
-    for (const name of [...query.metrics, ...extra]) {
+    for (const name of [...query.measures, ...extra]) {
       out[name] = row[name] ?? null;
     }
     return out;
   });
   if (!part.regrouped) {
-    return rows.map((row) => Object.fromEntries([...columns, ...metrics, ...extra].map((name) => [name, row[name]])));
+    return rows.map((row) => Object.fromEntries([...columns, ...measures, ...extra].map((name) => [name, row[name]])));
   }
   const parts = Object.fromEntries(Object.entries(engine.measures).map(([name, item]) => [name, item.parts]));
-  return regroup(rows, columns, query.metrics, metrics, parts);
+  return regroup(rows, columns, query.measures, measures, parts);
 }
 
 // The rows of each simple query of the plan, in order -> the answer of the components: { rows, meta }. Or
@@ -345,21 +345,21 @@ export function composeAnswer(plan, answers) {
     const days = answers.flatMap((rows) => (Array.isArray(rows) ? rows : []).map((row) => asDay(row[engine.timeColumn]))).filter(Boolean).sort();
     return { period: days.length ? [days[0], days[days.length - 1]] : null };
   }
-  const { metrics, dimensions } = asked;
+  const { measures, dimensions } = asked;
   let rows = sortRows(readRows(plan, plan.parts[0], answers[0]), plan.sortOrder, plan.ascending);
   if (spec.limit) {
     rows = rows.slice(0, spec.limit);
   }
   const described = (name) => engine.measures[name] || engine.dimensions?.[name] || {};
   const meta = {
-    formats: Object.fromEntries(metrics.filter((name) => described(name).format).map((name) => [name, described(name).format])),
-    labels: Object.fromEntries([...metrics, ...dimensions].filter((name) => described(name).label).map((name) => [name, described(name).label])),
+    formats: Object.fromEntries(measures.filter((name) => described(name).format).map((name) => [name, described(name).format])),
+    labels: Object.fromEntries([...measures, ...dimensions].filter((name) => described(name).label).map((name) => [name, described(name).label])),
   };
   if (plan.comparing) {
     const before = plan.parts[1] ? readRows(plan, plan.parts[1], answers[1]) : [];
     if (plan.parts.length > 2) {  // the measures that cannot be added up, on the days compared with several days
       const merged = plan.parts.slice(2);
-      const whole = merged[0].query.metrics;
+      const whole = merged[0].query.measures;
       const days = new Set(merged.map((part) => part.day));
       const values = new Map(merged.flatMap((part, index) => readRows(plan, part, answers[index + 2]).map((row) => [keyOf(row, plan.columns), row])));
       for (const row of before.filter((one) => days.has(one[engine.timeColumn]))) {
@@ -369,15 +369,15 @@ export function composeAnswer(plan, answers) {
         }
       }
     }
-    meta.comparisons = joinComparison(rows, before, plan.columns, metrics);
+    meta.comparisons = joinComparison(rows, before, plan.columns, measures);
   }
-  else if (asked.nativeComparison && metrics.length) {
+  else if (asked.nativeComparison && measures.length) {
     for (const row of rows) {  // the engine gave <measure>_prev: the variation, when it did not
-      for (const name of metrics) {
+      for (const name of measures) {
         row[`${name}_variation`] ??= variation(row[name], row[`${name}_prev`]);
       }
     }
-    meta.comparisons = Object.fromEntries(metrics.map((name) => [name, `${name}_prev`]));
+    meta.comparisons = Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
   }
   if (asked.granularity) {
     meta.time_col = engine.timeColumn;

@@ -14,7 +14,7 @@ The code on this page was run with Vite, in React 18 and 19, Vue 3 and Svelte 5 
 
 **Complete apps**, in [React](../examples/code/react-static.md), in [Vue](../examples/code/vue-static.md) and in [SvelteKit](../examples/code/svelte-static.md), two for each, with Vite: the components on a static source, and a sandboxed dashboard answered by a FastAPI server with the rights of the viewer. [Open the React sandbox app](https://unytics.io/bi-components/examples/react-sandbox/) · [Open the Vue static app](https://unytics.io/bi-components/examples/vue-static/) · [Open the SvelteKit static app](https://unytics.io/bi-components/examples/svelte-static/)
 
-In a documentation site built with React, the same components go in the pages: [Docusaurus](#docusaurus), with a [site of metrics documentation](../examples/code/docusaurus.md) as an example.
+In a documentation site built with React, the same components go in the pages: [Docusaurus](#docusaurus), with a [site of measures documentation](../examples/code/docusaurus.md) as an example.
 
 ## React and Vue components
 
@@ -397,14 +397,14 @@ Hugo and Jekyll take the same tags in the Markdown or the template of the page, 
 A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components of `bi-components/react`, inside a component of your site that declares the data of the page in `<BrowserOnly>`:
 
 ``` mdx title="docs/revenue.mdx"
-<Metrics>
+<Measures>
   <ValueFilter dimension="channel" type="segmented" />
   <ScoreCard measure="revenue" compare="year" sparkline="week" />
   <LineChart measure="revenue" time="week" compare="year" />
-</Metrics>
+</Measures>
 ```
 
-`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/code/docusaurus.md), a site of metrics documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Metrics>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
+`docusaurus build` renders each page in Node, where the components cannot run: never `import 'bi-components/components'` at the top of a file, and keep the figures out of the prerendered HTML. The [example](../examples/code/docusaurus.md), a site of measures documentation ([live](https://unytics.io/bi-components/examples/docusaurus/)), shows the whole site: `<Measures>`, the light and dark switch, the filters of each page, the definitions read from the file of measures, and where ECharts is served from. Without React, the tags also work as they are in MDX, with the script in `scripts` of `docusaurus.config.js`.
 
 ### Markdoc
 

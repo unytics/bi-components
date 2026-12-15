@@ -23,7 +23,7 @@ import gemini_vertex  # noqa: E402
 from gemini_vertex import ModelUnavailable, ask, call_id, contents_of, signature_of  # noqa: E402
 from usage import Usage  # noqa: E402
 
-TOOLS = [{"name": "query_data", "description": "Reads figures", "input_schema": {"type": "object", "properties": {"metrics": {"type": "array", "items": {"type": "string"}}}}}]
+TOOLS = [{"name": "query_data", "description": "Reads figures", "input_schema": {"type": "object", "properties": {"measures": {"type": "array", "items": {"type": "string"}}}}}]
 
 
 def response(*parts, prompt=1000, output=200, thoughts=300):
@@ -86,13 +86,13 @@ class GeminiTest(unittest.TestCase):
             self.assertEqual(agent.model_from_env(), (gemini_vertex.ask, "Gemini 4 Pro"))
 
     def test_a_call_then_an_answer_with_the_signature_sent_back(self):
-        call = SimpleNamespace(function_call=SimpleNamespace(name="query_data", args={"metrics": ["revenue"]}), thought_signature=b"\x01signed", text=None, thought=None)
+        call = SimpleNamespace(function_call=SimpleNamespace(name="query_data", args={"measures": ["revenue"]}), thought_signature=b"\x01signed", text=None, thought=None)
         thinking = SimpleNamespace(function_call=None, text="I think...", thought=True)
         fake, models = fake_client(response(thinking, call), response(SimpleNamespace(function_call=None, text="Revenue is up.", thought=None)))
         question = [{"role": "user", "content": "Revenue?"}]
         first = self.ask(fake, question)
         self.assertEqual(first["text"], "")   # the thinking is never shown
-        self.assertEqual([(one["name"], one["arguments"]) for one in first["tool_calls"]], [("query_data", {"metrics": ["revenue"]})])
+        self.assertEqual([(one["name"], one["arguments"]) for one in first["tool_calls"]], [("query_data", {"measures": ["revenue"]})])
         self.assertEqual(signature_of(first["tool_calls"][0]["id"]), b"\x01signed")
         request = models.requests[0]
         self.assertEqual(request["model"], "gemini-3.8-flash")
@@ -172,7 +172,7 @@ class GeminiTest(unittest.TestCase):
         part = lambda **values: SimpleNamespace(**{"function_call": None, "text": None, "thought": None, **values})  # noqa: E731
         chunk = lambda *parts, **usage: SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=list(parts)))],  # noqa: E731
                                                         usage_metadata=SimpleNamespace(**usage) if usage else None)
-        call = part(function_call=SimpleNamespace(name="query_data", args={"metrics": ["revenue"]}), thought_signature=b"\x01signed")
+        call = part(function_call=SimpleNamespace(name="query_data", args={"measures": ["revenue"]}), thought_signature=b"\x01signed")
         fake, models = fake_client([chunk(part(text="Revenue, ", thought=True)), chunk(part(text="by month.", thought=True)), chunk(part(text="Reading ")),
                                     chunk(part(text="it."), call, prompt_token_count=1_000_000, candidates_token_count=100_000, thoughts_token_count=100_000)])
         chunks = self.stream(fake, [{"role": "user", "content": "Revenue?"}])

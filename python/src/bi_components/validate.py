@@ -574,7 +574,7 @@ def _validate_dashboard(
     """`{"ok", "errors", "warnings"}`: lists of `{"code", "line", "tag", "attribute", "message"}`, `ok` without error.
 
     - `setup`: "page", "backend" or "sandbox". With "sandbox", what a sandboxed frame refuses is reported.
-    - `dictionary`: `{"metrics", "dimensions", "attributes", "synonyms"}`, the names the server knows.
+    - `dictionary`: `{"measures", "dimensions", "attributes", "synonyms"}`, the names the server knows.
     - `measures`: a file of measures (a `Measures`, its JSON or its path), for the dictionary, the capabilities and
       the checks of its engine.
     - `tables`: `{table: [columns]}` for the SQL expressions; `date_columns`: `{table: column}`.
@@ -611,12 +611,12 @@ def _validate_dashboard(
     comparison_names = [comparison["name"] for comparison in engine["comparisons"]] if engine and engine.get("comparisons") is not None else None
     param_names = list(engine["params"]) if engine and engine.get("params") is not None else None
     if dictionary is not None:
-        keys = [key for key in ("metrics", "dimensions", "attributes") if isinstance(dictionary, dict) and dictionary.get(key) is not None]
+        keys = [key for key in ("measures", "dimensions", "attributes") if isinstance(dictionary, dict) and dictionary.get(key) is not None]
         if not isinstance(dictionary, dict) or not keys or not all(isinstance(dictionary[key], list) for key in keys):
-            raise TypeError("dictionary is { metrics, dimensions, attributes }, each a list of names")
+            raise TypeError("dictionary is { measures, dimensions, attributes }, each a list of names")
         synonyms = dictionary.get("synonyms")
         if synonyms is not None and not (isinstance(synonyms, dict) and all(isinstance(name, str) for name in synonyms.values())):
-            raise TypeError("dictionary is { metrics, dimensions, attributes }, each a list of names, and synonyms: { word: name }")
+            raise TypeError("dictionary is { measures, dimensions, attributes }, each a list of names, and synonyms: { word: name }")
     if tables is not None and not (isinstance(tables, dict) and all(isinstance(columns, list) for columns in tables.values())):
         raise TypeError("tables is { table: [columns] }: an object with the list of columns of each table")
     if date_columns is not None and not (isinstance(date_columns, dict) and all(isinstance(column, str) for column in date_columns.values())):
@@ -711,7 +711,7 @@ def _validate_dashboard(
     tag_names = list(the_manifest["tags"])
     current_tags = [name for name in tag_names if _shown(the_manifest["tags"][name])]
     raw_text = tuple(name for name in tag_names if the_manifest["tags"][name].get("content") == "sql")
-    dictionary_names = {key: _names((dictionary or {}).get(key)) for key in ("metrics", "dimensions", "attributes")}
+    dictionary_names = {key: _names((dictionary or {}).get(key)) for key in ("measures", "dimensions", "attributes")}
     synonyms = (dictionary or {}).get("synonyms") or {}
 
     open_tags: dict[str, list[int]] = {}  # name -> the lines of its opening tags that wait for their closing tag
@@ -812,12 +812,12 @@ def _validate_dashboard(
 
         if current == "sort-by":
             sort_by = A.parse_sort(value)["sort_by"]
-            metrics, dimensions, attributes = dictionary_names["metrics"], dictionary_names["dimensions"], dictionary_names["attributes"]
-            if sort_by and metrics and dimensions and not time_series:
-                check(sort_by, [*metrics, *dimensions, *(attributes or [])], "unknown-measure", "measure or dimension")
+            known_measures, dimensions, attributes = dictionary_names["measures"], dictionary_names["dimensions"], dictionary_names["attributes"]
+            if sort_by and known_measures and dimensions and not time_series:
+                check(sort_by, [*known_measures, *dimensions, *(attributes or [])], "unknown-measure", "measure or dimension")
         elif definition.get("type") in ("measure", "measures"):
             for written in A.split_list(value):
-                check(written, dictionary_names["metrics"], "unknown-measure", "measure")
+                check(written, dictionary_names["measures"], "unknown-measure", "measure")
         elif definition.get("type") in ("dimension", "dimensions"):
             described = current in ("attributes", "color")
             for written in A.split_list(value):
@@ -872,7 +872,7 @@ def _validate_dashboard(
             if not dimension or "choices" in present or not (choices and trim(attrs.get("type") or "select") in (choices.get("types") or [])):
                 return None
             measure = attrs.get("measure")
-            spec = {"metrics": [measure] if measure else [], "dimensions": [dimension], "sort_by": dimension, "sort_ascending": True}
+            spec = {"measures": [measure] if measure else [], "dimensions": [dimension], "sort_by": dimension, "sort_ascending": True}
             return {"mode": "table", "table": trim(attrs["table"]), **spec} if has_table else {"mode": "semantic", **spec}
         if kind not in ("chart", "value", "table"):
             return None

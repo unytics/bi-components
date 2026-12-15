@@ -17,7 +17,7 @@ test('totalsSpec: the same query without dimensions, attributes, order and limit
   assert.deepEqual(totals, {
     mode: 'table',
     table: 'orders',
-    metrics: ['sum(revenue) as Revenue', 'sum(margin) / sum(revenue) as Rate'],
+    measures: ['sum(revenue) as Revenue', 'sum(margin) / sum(revenue) as Rate'],
     dimensions: [],
     breakdown: null,
     attributes: [],
@@ -44,7 +44,7 @@ test('totalsSpec: named measures keep the comparison and the parameters', () => 
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
     mode: 'semantic',
-    metrics: ['revenue', 'margin_rate'],
+    measures: ['revenue', 'margin_rate'],
     dimensions: null,
     attributes: null,
     date_granularity: null,
@@ -243,7 +243,7 @@ test('sparklineSpec: the query of the table, per period, on the rows loaded, in 
   // Named measures: the measures with a sparkline, per month, on the stores of the table
   const semantic = buildQuerySpec({ measure: 'revenue, margin_rate', by: 'store', attributes: 'city', 'sort-by': 'revenue desc', limit: '20', compare: 'year' }, state, { multi: true });
   const trend = sparklineSpec(semantic, ['revenue'], rows, 'week');
-  assert.deepEqual(trend.metrics, ['revenue']);
+  assert.deepEqual(trend.measures, ['revenue']);
   assert.deepEqual(trend.dimensions, ['store']);
   assert.equal(trend.attributes, null);
   assert.deepEqual(trend.filters, { country: 'France', channel: ['Web'], store: ['M001', 'M002'] });

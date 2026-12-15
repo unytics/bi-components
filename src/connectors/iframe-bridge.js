@@ -21,21 +21,21 @@ import { msg } from '../i18n.js';
 const BATCH_WINDOW_MS = 4;
 
 // Semantic queries without dimensions (score cards) return a single row: those that are identical
-// apart from their metrics can be merged. The key is the whole spec minus `metrics`, so any field,
+// apart from their measures can be merged. The key is the whole spec minus `measures`, so any field,
 // including ones this library knows nothing about, keeps two different queries apart.
 // (`sort_by` and `limit` mean nothing on a single row and are left out.)
 function batchKey(spec) {
   if (spec?.mode !== 'semantic' || spec.dimensions?.length || spec.attributes?.length || spec.date_granularity) {
     return null;
   }
-  const { metrics, sort_by, sort_ascending, limit, ...context } = spec;
+  const { measures, sort_by, sort_ascending, limit, ...context } = spec;
   return JSON.stringify(Object.keys(context).sort().map((key) => [key, context[key]]));
 }
 
-// Gives back to a batched caller only what belongs to its own metrics.
-function slice({ rows, meta }, metrics) {
-  const related = metrics.map((metric) => meta.comparisons?.[metric]).filter(Boolean);
-  const mine = (key) => metrics.some((metric) => key === metric || key.startsWith(`${metric}_`)) || related.includes(key);
+// Gives back to a batched caller only what belongs to its own measures.
+function slice({ rows, meta }, measures) {
+  const related = measures.map((measure) => meta.comparisons?.[measure]).filter(Boolean);
+  const mine = (key) => measures.some((measure) => key === measure || key.startsWith(`${measure}_`)) || related.includes(key);
   const pick = (object = {}) => Object.fromEntries(Object.entries(object).filter(([key]) => mine(key)));
   const picked = { ...meta };
   for (const key of ['formats', 'comparisons', 'labels']) {
@@ -121,7 +121,7 @@ export function createIframeBridge(win = window) {
         caller.reject(new Error(error));
       }
       else {
-        caller.resolve(caller.metrics ? slice({ rows, meta: meta || {} }, caller.metrics) : { rows, meta: meta || {} });
+        caller.resolve(caller.measures ? slice({ rows, meta: meta || {} }, caller.measures) : { rows, meta: meta || {} });
       }
     }
   }
@@ -131,8 +131,8 @@ export function createIframeBridge(win = window) {
     batches.delete(key);
     const callers = batch.callers.filter((caller) => !caller.done);
     if (callers.length) {
-      const metrics = Array.from(new Set(callers.flatMap((caller) => caller.metrics)));
-      send({ ...batch.spec, metrics, sort_by: null, limit: null }, callers, batch.timeoutMs);
+      const measures = Array.from(new Set(callers.flatMap((caller) => caller.measures)));
+      send({ ...batch.spec, measures, sort_by: null, limit: null }, callers, batch.timeoutMs);
     }
   }
 
@@ -151,7 +151,7 @@ export function createIframeBridge(win = window) {
       if (group === null) {
         return send(spec, [caller], timeoutMs);
       }
-      caller.metrics = spec.metrics;
+      caller.measures = spec.measures;
       if (!batches.has(group)) {
         batches.set(group, { spec, callers: [], timeoutMs });
         win.setTimeout(() => flush(group), BATCH_WINDOW_MS);

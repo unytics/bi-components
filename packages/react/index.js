@@ -117,7 +117,7 @@ export const {
   PeriodFilter, ValueFilter, OptionFilter, UrlState,
   TabGroup, BiRow, BiDashboard, BiMarkdown,
   SourceView,
-  BarChartGrid, MetricsExplorer, TablesList, TableColumns,
+  BarChartGrid, MeasuresExplorer, TablesList, TableColumns,
   OutputEmail, OutputTeams, OutputSlack, OutputGoogleChat, OutputXlsx, OutputPng,
 } = COMPONENTS;
 export { SourceApi, SourceCube, SourceSupabase, SourceTable };

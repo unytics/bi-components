@@ -346,7 +346,7 @@ jobs:
           expect() {  # status, what, curl arguments...
             got=$(status "${@:3}"); echo "$2: HTTP $got (expected $1)"; [ "$got" = "$1" ] || fail=1
           }
-          query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
+          query='{"queries":{"a":{"mode":"semantic","measures":["revenue"],"dimensions":["country"]}}}'
           for header in "" "X-Origin-Auth: wrong" "CF-Connecting-IP: 203.0.113.7"; do
             expect 403 "chat page [$header]" -H "$header" "$ai"
             expect 403 "chat queries [$header]" -H "$header" -X POST -H 'content-type: application/json' --data "$query" "$ai/api/queries"

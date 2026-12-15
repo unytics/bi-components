@@ -26,7 +26,7 @@ const dashboard = embedDashboard(container, options);
 | `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](../guides/customization.md#language). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
-| `valuesMetric` | The metric to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
+| `valuesMeasure` | The measure to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
 | `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |

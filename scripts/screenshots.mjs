@@ -67,7 +67,7 @@ async function outputsFrame(page, timeout = 60_000) {
 export const EXAMPLES = {
   'playground': { path: 'examples/playground/', darkArea: '.bic-host-root', dark: playgroundDark },
   'sales-dashboard': { path: 'examples/sales-dashboard/', scroll: '#theme' },
-  'metrics-explorer': { path: 'examples/metrics-explorer/', scroll: 'period-filter, metrics-explorer', components: 1 },
+  'measures-explorer': { path: 'examples/measures-explorer/', scroll: 'period-filter, measures-explorer', components: 1 },
   'conference-proposals': { scroll: 'period-filter, value-filter, score-card, bar-chart', path: 'examples/conference-proposals/' },
   'sandbox-semantic-layer': { path: 'examples/sandbox-semantic-layer/', dark: '#dark' },
   'sandbox-direct-queries': { path: 'examples/sandbox-direct-queries/', dark: '#dark', errors: 1 },   // a query refused on purpose

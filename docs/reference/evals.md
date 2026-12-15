@@ -329,7 +329,7 @@ The questions of your users say more than any public set. A case is a question a
 {
   "id": "case-001",
   "question": "Revenue of <name> by month compared with last year",
-  "dictionary": {"metrics": ["revenue", "orders"], "dimensions": ["store", "region"]},
+  "dictionary": {"measures": ["revenue", "orders"], "dimensions": ["store", "region"]},
   "expect": {"queries": [
     {"measures": ["revenue"], "dimensions": [], "time": "month", "comparison": "yoy", "filtered": ["store"]}
   ]}

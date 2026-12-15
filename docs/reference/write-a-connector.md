@@ -1,6 +1,6 @@
 # Write a connector for your engine
 
-Your metrics are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the [Supabase connector](supabase.md), the MetricFlow engine and the [dbt Semantic Layer engine](semantic-layers.md#dbt-semantic-layer) are written this way.
+Your measures are in a semantic layer that BI Components does not know yet. A connector translates *simple* queries to it, and its answers to rows. The layer of the engines does the rest: comparisons, weeks a year before, histograms, the order, the limit, `meta`. The Cube connector, the [Supabase connector](supabase.md), the MetricFlow engine and the [dbt Semantic Layer engine](semantic-layers.md#dbt-semantic-layer) are written this way.
 
 In Python:
 
@@ -25,7 +25,7 @@ LAYER = EngineLayer(
 def run(simple: dict) -> list[dict]:
     """One simple query -> its rows, by the names of the components."""
     answer = my_client.query(
-        metrics=simple["metrics"], group_by=simple["dimensions"], grain=simple["date_granularity"],
+        measures=simple["measures"], group_by=simple["dimensions"], grain=simple["date_granularity"],
         start_end=simple["date_range"], where=my_filters(simple["filters"], simple["params"]),
         order_by=simple["order"], limit=simple["limit"],
     )
@@ -59,7 +59,7 @@ What `run` gets. A subset of the [QuerySpec](query-contract.md#the-contract), wi
 ``` json
 {
   "role": "rows",
-  "metrics": ["revenue", "orders"],
+  "measures": ["revenue", "orders"],
   "dimensions": ["channel"],
   "date_granularity": "day",
   "date_range": ["2025-06-08", "2025-08-30"],
@@ -73,7 +73,7 @@ What `run` gets. A subset of the [QuerySpec](query-contract.md#the-contract), wi
 | Field | |
 |---|---|
 | `role` | Why the layer asks it: `rows` (the period of the page), `compared` (the period compared with), `first_day` or `last_day`. |
-| `metrics` | Measures, by their names. When the layer adds up again, the parts of a ratio (`revenue`, `orders` for `avg_order_value`). Empty for the values of a dimension. |
+| `measures` | Measures, by their names. When the layer adds up again, the parts of a ratio (`revenue`, `orders` for `avg_order_value`). Empty for the values of a dimension. |
 | `dimensions` | Dimensions to group by. |
 | `date_granularity` | `null`, or one grain: `day`, `week`, `month`, `quarter`, `year`. |
 | `date_range` | `null`, or two days, both included. |

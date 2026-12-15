@@ -23,7 +23,7 @@ When several teams want dashboards in their apps, a store app, a back office, an
 Every app sends its queries to the same address, with the user's session or token:
 
 ``` html
-<source-api url="https://metrics.example.com/api/queries" credentials="include"></source-api>
+<source-api url="https://measures.example.com/api/queries" credentials="include"></source-api>
 ```
 
 One endpoint means one place for the rules. The engine reads who is looking from the session, never from the page; it applies row-level rules from the user, and an app can narrow them, never widen them. Named measures only is the safest mode for apps written by other teams: no SQL leaves the browser. An app that shows dashboards written by a model calls the same endpoint from its `resolveQuery`, so its model knows the same names. Apps on another domain need their origin in the CORS list: [One endpoint for every app](../reference/platform.md#one-endpoint-for-every-app).
@@ -51,7 +51,7 @@ A page loads it with a `<link>`, a sandboxed dashboard with the `resources` opti
 Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. For each new version, your team reads the changelog, runs the validator on the dashboards apps saved, and runs the conformance suite against the engine:
 
 ``` bash
-npx bi-components test-engine https://metrics.example.com/api/queries
+npx bi-components test-engine https://measures.example.com/api/queries
 ```
 
 Each app runs the validator in its CI, against the capabilities of the engine, and sends its events to one place of yours: the queries the engine refused, by app, are where to start each week. [Upgrading](../reference/platform.md#upgrading), [Checks](../reference/platform.md#checks).

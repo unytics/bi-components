@@ -1953,8 +1953,8 @@
         }
       }
     },
-    "metrics-explorer": {
-      "render": "metrics-explorer",
+    "measures-explorer": {
+      "render": "measures-explorer",
       "selfClosing": true,
       "description": "Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.",
       "attributes": {

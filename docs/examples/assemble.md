@@ -42,7 +42,7 @@ The three are independent: choose one answer to each, then start from the closes
     --8<-- "docs/examples/vue-static/src/App.vue:cards"
     ```
 
-**Docusaurus.** The React components, written in the MDX pages. Closest example: [metrics documentation in Docusaurus](code/docusaurus.md).
+**Docusaurus.** The React components, written in the MDX pages. Closest example: [measures documentation in Docusaurus](code/docusaurus.md).
 
 ``` jsx title="docusaurus/docs/revenue.mdx"
 --8<-- "docs/examples/docusaurus/docs/revenue.mdx:cards"

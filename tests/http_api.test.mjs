@@ -22,10 +22,10 @@ function setup({ reply = answerAll, status = 200, settings = {}, ...options } = 
 }
 
 function answerAll({ queries }) {
-  return { answers: Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: [{ metrics: spec.metrics }], meta: { formats: {} } }])) };
+  return { answers: Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: [{ measures: spec.measures }], meta: { formats: {} } }])) };
 }
 
-const card = (metric) => ({ mode: 'semantic', metrics: [metric] });
+const card = (measure) => ({ mode: 'semantic', measures: [measure] });
 
 test('queries of the same render leave in one POST, each caller gets its own answer', async () => {
   const { dashboard, requests } = setup();
@@ -36,8 +36,8 @@ test('queries of the same render leave in one POST, each caller gets its own ans
   assert.equal(requests[0].credentials, 'same-origin');
   assert.equal(requests[0].headers['content-type'], 'application/json');
   assert.equal(Object.keys(requests[0].body.queries).length, 2);
-  assert.deepEqual(revenue.rows, [{ metrics: ['revenue'] }]);
-  assert.deepEqual(orders.rows, [{ metrics: ['orders'] }]);
+  assert.deepEqual(revenue.rows, [{ measures: ['revenue'] }]);
+  assert.deepEqual(orders.rows, [{ measures: ['orders'] }]);
 });
 
 test('the global state fills the spec, and the settings add headers and body to every request', async () => {
@@ -67,12 +67,12 @@ test('an error of one query goes to its caller only', async () => {
   const { dashboard } = setup({
     reply: ({ queries }) => {
       const [first, second] = Object.keys(queries);
-      return { answers: { [first]: { rows: [{ x: 1 }], meta: {} }, [second]: { error: 'Unknown metrics: margin' } } };
+      return { answers: { [first]: { rows: [{ x: 1 }], meta: {} }, [second]: { error: 'Unknown measures: margin' } } };
     },
   });
   const [ok, refused] = await Promise.allSettled([dashboard.query(card('revenue')), dashboard.query(card('margin'))]);
   assert.deepEqual(ok.value.rows, [{ x: 1 }]);
-  assert.equal(refused.reason.message, 'Unknown metrics: margin');
+  assert.equal(refused.reason.message, 'Unknown measures: margin');
 });
 
 test('a refused request rejects its queries with the reason given by the server', async () => {
@@ -85,13 +85,13 @@ test('a newer query of a component replaces the previous one, which never leaves
   const first = dashboard.query(card('revenue'), { key: 1 });
   const second = dashboard.query(card('orders'), { key: 1 });
   await assert.rejects(first, { name: 'AbortError' });
-  assert.deepEqual((await second).rows, [{ metrics: ['orders'] }]);
+  assert.deepEqual((await second).rows, [{ measures: ['orders'] }]);
   assert.equal(Object.keys(requests[0].body.queries).length, 1);
 });
 
 test('large batches are split into several requests', async () => {
   const { dashboard, requests } = setup({ maxQueriesPerRequest: 2 });
-  await Promise.all(['a', 'b', 'c', 'd', 'e'].map((metric) => dashboard.query(card(metric))));
+  await Promise.all(['a', 'b', 'c', 'd', 'e'].map((measure) => dashboard.query(card(measure))));
   assert.deepEqual(requests.map((request) => Object.keys(request.body.queries).length), [2, 2, 1]);
 });
 
@@ -132,13 +132,13 @@ test('<source-view>: its view leaves with every table-mode query on its name, an
   const changes = [];
   dashboard.subscribe((change) => changes.push(change.type));
   // Asked before the view was given: sent without it, then asked again once it is there
-  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });
   assert.equal(Object.values(requests[0].body.queries)[0].view, undefined);
   await dashboard.registerSource({ name: 'top_regions', sql: '  select region, revenue from orders  ', dateColumn: 'day' });
   assert.deepEqual(changes, ['variables']);
-  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
-  await dashboard.query({ table: 'orders', metrics: ['count(*)'] });
-  await dashboard.query({ mode: 'semantic', metrics: ['revenue'] });
+  await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });
+  await dashboard.query({ table: 'orders', measures: ['count(*)'] });
+  await dashboard.query({ mode: 'semantic', measures: ['revenue'] });
   const [onView, onTable, semantic] = requests.slice(1).map((request) => Object.values(request.body.queries)[0]);
   assert.deepEqual(onView.view, { sql: 'select region, revenue from orders', date_column: 'day' });
   assert.equal(onView.table, 'top_regions');
@@ -149,6 +149,6 @@ test('<source-view>: its view leaves with every table-mode query on its name, an
   assert.deepEqual(changes, ['variables']);
   await dashboard.registerSource({ name: 'top_regions', sql: 'select region from orders' });
   assert.deepEqual(changes, ['variables', 'variables']);
-  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });
   assert.deepEqual(Object.values(requests.at(-1).body.queries)[0].view, { sql: 'select region from orders' });
 });

@@ -4,11 +4,11 @@ import { createClaudeMcpConnector, readAnswers, stableKey, findServer, ERROR_COD
 import { msg } from '../src/i18n.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const card = (metric, extra = {}) => ({ mode: 'semantic', metrics: [metric], ...extra });
+const card = (measure, extra = {}) => ({ mode: 'semantic', measures: [measure], ...extra });
 
 // The answers of run_queries: one row per query, its first measure and a value
 function answersOf({ queries }, value = 1) {
-  return Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: [{ [spec.metrics[0]]: value }], meta: { computed_at: '2026-12-10T09:00:00Z' } }]));
+  return Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: [{ [spec.measures[0]]: value }], meta: { computed_at: '2026-12-10T09:00:00Z' } }]));
 }
 const result = (input, value, cache) => ({ content: [{ type: 'text', text: 'ok' }], structuredContent: { answers: answersOf(input, value) }, ...(cache ? { cache } : {}) });
 
@@ -77,7 +77,7 @@ test('the identity of a watch is its queries: the same ones in another order giv
   const one = setup();
   await Promise.all([one.dashboard.query(card('revenue')), one.dashboard.query(card('orders'))]);
   const two = setup();
-  await Promise.all([two.dashboard.query(card('orders')), two.dashboard.query({ metrics: ['revenue'], mode: 'semantic' })]);
+  await Promise.all([two.dashboard.query(card('orders')), two.dashboard.query({ measures: ['revenue'], mode: 'semantic' })]);
   assert.equal(stableKey(one.watches[0].input), stableKey(two.watches[0].input));
   assert.equal(stableKey({ b: 1, a: [1, { d: 2, c: 3 }] }), stableKey({ a: [1, { c: 3, d: 2 }], b: 1 }));
 });
@@ -125,9 +125,9 @@ test('an answer that is not the one of run_queries fails its queries with a clea
 });
 
 test('an error of one query goes to its caller only', async () => {
-  const { dashboard } = setup({ reply: () => ({ structuredContent: { answers: { q1: { error: 'Unknown metrics: margin' }, q2: { rows: [{ x: 1 }], meta: {} } } } }) });
+  const { dashboard } = setup({ reply: () => ({ structuredContent: { answers: { q1: { error: 'Unknown measures: margin' }, q2: { rows: [{ x: 1 }], meta: {} } } } }) });
   const [refused, ok] = await Promise.allSettled([dashboard.query(card('margin')), dashboard.query(card('revenue'))]);
-  assert.equal(refused.reason.message, 'Unknown metrics: margin');
+  assert.equal(refused.reason.message, 'Unknown measures: margin');
   assert.deepEqual(ok.value.rows, [{ x: 1 }]);
 });
 
@@ -236,7 +236,7 @@ test('the watches no component uses are closed, and there are never more than th
 
 test('large batches are split into several watches', async () => {
   const { dashboard, watches } = setup({ maxQueriesPerRequest: 2 });
-  await Promise.all(['a', 'b', 'c', 'd', 'e'].map((metric) => dashboard.query(card(metric))));
+  await Promise.all(['a', 'b', 'c', 'd', 'e'].map((measure) => dashboard.query(card(measure))));
   assert.deepEqual(watches.map((watch) => Object.keys(watch.input.queries).length), [2, 2, 1]);
 });
 
@@ -247,7 +247,7 @@ test('a newer query of a component replaces the previous one; a late answer draw
   const replaced = assert.rejects(second, { name: 'AbortError' });  // by the query below
   await assert.rejects(first, { name: 'AbortError' });
   await sleep(20);
-  assert.deepEqual(Object.values(watches[0].input.queries).map((spec) => spec.metrics), [['orders']]);
+  assert.deepEqual(Object.values(watches[0].input.queries).map((spec) => spec.measures), [['orders']]);
   // No answer in time
   const late = dashboard.query(card('orders'), { key: 1, timeoutMs: 10 });
   await assert.rejects(late, { message: 'No answer after 0.01 s' });
@@ -350,8 +350,8 @@ test('<source-view>: its view leaves with the table-mode queries on its name, in
   const { dashboard, watches, changes } = setup({ reply: ({ queries }) => ({ structuredContent: { answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { rows: [{ n: 1 }] }])) } }) });
   await dashboard.registerSource({ name: 'top_regions', sql: 'select region, revenue from orders', dateColumn: 'day' });
   assert.deepEqual(changes, []);  // nothing asked yet
-  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
-  await dashboard.query({ table: 'orders', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });
+  await dashboard.query({ table: 'orders', measures: ['count(*)'] });
   const [onView, onTable] = watches.map((watch) => Object.values(watch.input.queries)[0]);
   assert.deepEqual(onView.view, { sql: 'select region, revenue from orders', date_column: 'day' });
   assert.equal(onView.mode, 'table');
@@ -359,6 +359,6 @@ test('<source-view>: its view leaves with the table-mode queries on its name, in
   // Another SQL: the components ask again, a new watch (its input is not the same)
   await dashboard.registerSource({ name: 'top_regions', sql: 'select region from orders' });
   assert.deepEqual(changes, ['variables']);
-  await dashboard.query({ table: 'top_regions', metrics: ['count(*)'] });
+  await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });
   assert.deepEqual(Object.values(watches.at(-1).input.queries)[0].view, { sql: 'select region from orders' });
 });

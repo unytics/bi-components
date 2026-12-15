@@ -61,7 +61,7 @@ __all__ = ["DbtSemanticLayerEngine"]
 log = logging.getLogger("bi_components")
 
 QUERY_KEYS = {
-    "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 COMPARISONS = list(COMPARISON_METHODS)  # yoy, mom, prev_period, yoy_364: bi_components.comparisons
@@ -318,9 +318,9 @@ class DbtSemanticLayerEngine(Engine):
         self._saved_where: dict[str, list[str]] = {}
         for item in saved:
             params = item.query_params
-            metrics = [metric.name for metric in params.metrics]
-            query: dict[str, Any] = {"metrics": metrics, "dimensions": []}
-            usable = bool(metrics) and all(name in self.measures for name in metrics) and NAME.fullmatch(item.name)
+            measures = [metric.name for metric in params.metrics]
+            query: dict[str, Any] = {"measures": measures, "dimensions": []}
+            usable = bool(measures) and all(name in self.measures for name in measures) and NAME.fullmatch(item.name)
             for group_by in params.group_by:
                 grain = (group_by.time_granularity or "").lower() or None
                 if group_by.name == METRIC_TIME and grain in GRAINS and group_by.date_part is None and "date_granularity" not in query:
@@ -367,10 +367,10 @@ class DbtSemanticLayerEngine(Engine):
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
+        """`{"measures", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         self._load()
         synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        return {"measures": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def _described(self) -> dict[str, Any]:
         def pick(item: dict, keys: tuple[str, ...]) -> dict:
@@ -443,7 +443,7 @@ class DbtSemanticLayerEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.measures, "metrics")
+        measures = known(spec["measures"], self.measures, "measures")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (the dbt Semantic Layer has no attributes: ask for a dimension)")
@@ -452,12 +452,12 @@ class DbtSemanticLayerEngine(Engine):
                 fail(f"Unknown dimension in filters: {name[:100]}")
         grain = spec["date_granularity"]
         if grain:
-            refused = [name for name in metrics if self.measures[name]["grains"] and grain not in self.measures[name]["grains"]]
+            refused = [name for name in measures if self.measures[name]["grains"] and grain not in self.measures[name]["grains"]]
             if refused:
                 fail(f"{', '.join(refused)[:100]} cannot be asked by {grain} in the dbt Semantic Layer")
         return {
             **spec,
-            "metrics": metrics,
+            "measures": measures,
             "dimensions": dimensions,
             "attributes": [],
             "date_range": [datetime.date.fromisoformat(day) for day in spec["date_range"]] if spec["date_range"] else None,
@@ -501,8 +501,8 @@ class DbtSemanticLayerEngine(Engine):
             else:
                 order_by.append(OrderByMetric(name=column, descending=descending))
         parameters: dict[str, Any] = {"group_by": group_by}
-        if simple["metrics"]:
-            parameters["metrics"] = list(simple["metrics"])
+        if simple["measures"]:
+            parameters["metrics"] = list(simple["measures"])
         if where:
             parameters["where"] = where
         if order_by:
@@ -551,7 +551,7 @@ class DbtSemanticLayerEngine(Engine):
             lower = {str(key).lower(): value for key, value in row.items()}
             out = {self.time_column: lower.get(time_key)} if time_key else {}
             out.update({name: lower.get(self.dimensions[name]["group_by"].lower()) for name in simple["dimensions"]})
-            out.update({name: _number(lower.get(name.lower())) for name in simple["metrics"]})
+            out.update({name: _number(lower.get(name.lower())) for name in simple["measures"]})
             rows.append(out)
         return rows
 

@@ -159,53 +159,53 @@ class EngineTest(unittest.TestCase):
         return self.engine.query({"mode": "table", **spec}, rights=rights or {}, options={"views": self.token if token is None else token})
 
     def test_a_view_is_a_table_for_the_components(self):
-        answer = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)"}, rights=None)
+        answer = self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)"}, rights=None)
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
         expected = dict(self.database.execute("select c.region, sum(o.revenue) from orders o join countries c using (country) group by 1").fetchall())
         self.assertEqual({row["region"]: round(row["sum(revenue)"], 2) for row in answer["rows"]}, {key: round(value, 2) for key, value in expected.items()})
         # The period and the time series apply to the date column of the view; a breakdown, a click filter too
-        monthly = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-03-31"], "filters": {"region": ["West"]}}, rights=None)
+        monthly = self.query({"table": "by_region", "measures": ["sum(revenue)"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-03-31"], "filters": {"region": ["West"]}}, rights=None)
         self.assertEqual([row["date"][:10] for row in monthly["rows"]], ["2026-01-01", "2026-02-01", "2026-03-01"])
-        stacked = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"], "breakdown": "region"}, rights=None)
+        stacked = self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"], "breakdown": "region"}, rights=None)
         self.assertTrue(stacked["rows"])
-        self.assertEqual(len(self.query({"table": "top_categories", "metrics": ["sum(revenue)"], "dimensions": ["country", "category"]}, rights=None)["rows"]), 2 * self.database.execute("select count(distinct country) from orders").fetchone()[0])
+        self.assertEqual(len(self.query({"table": "top_categories", "measures": ["sum(revenue)"], "dimensions": ["country", "category"]}, rights=None)["rows"]), 2 * self.database.execute("select count(distinct country) from orders").fetchone()[0])
 
     def test_the_rights_of_the_viewer_apply_to_each_table_the_view_reads(self):
-        france = self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, rights={"country": ["France"]})
+        france = self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"]}, rights={"country": ["France"]})
         self.assertEqual([row["country"] for row in france["rows"]], ["France"])
         for nobody in ({"country": []}, {"country": None}):  # an empty scope is "nothing", refused as the engines refuse it
             with self.subTest(rights=nobody), self.assertRaisesRegex(QueryError, "Access denied"):
-                self.query({"table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, rights=nobody)
+                self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"]}, rights=nobody)
         # Fail closed: rights that name no column of the tables a view may read refuse, never read every row
         with self.assertRaisesRegex(QueryError, "^Access denied: the rights of the viewer name contry"):
-            self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, rights={"contry": ["France"]})
+            self.query({"table": "by_region", "measures": ["sum(revenue)"]}, rights={"contry": ["France"]})
         # {} restricts nothing, as None
-        self.assertEqual(self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, rights={})["rows"],
-                         self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, rights=None)["rows"])
+        self.assertEqual(self.query({"table": "by_region", "measures": ["sum(revenue)"]}, rights={})["rows"],
+                         self.query({"table": "by_region", "measures": ["sum(revenue)"]}, rights=None)["rows"])
         # A view that only reads a table of the rights is filtered too, before its window functions
-        top = self.query({"table": "top_categories", "metrics": ["sum(revenue)"], "dimensions": ["country"]}, rights={"country": ["Spain"]})
+        top = self.query({"table": "top_categories", "measures": ["sum(revenue)"], "dimensions": ["country"]}, rights={"country": ["Spain"]})
         self.assertEqual([row["country"] for row in top["rows"]], ["Spain"])
 
     def test_what_the_frame_may_not_do(self):
         refused = (
-            ({"table": "orders", "metrics": ["sum(revenue)"]}, "Unknown table: orders"),               # a table: only views
-            ({"table": "by_region", "metrics": ["sum(secret)"]}, "Unknown column"),                   # the columns of the view
-            ({"table": "by_region", "metrics": ["sum(revenue)"], "where": "1=1"}, "where"),           # still refused
-            ({"table": "by_region", "metrics": ["(select 1)"]}, "orbidden"),
+            ({"table": "orders", "measures": ["sum(revenue)"]}, "Unknown table: orders"),               # a table: only views
+            ({"table": "by_region", "measures": ["sum(secret)"]}, "Unknown column"),                   # the columns of the view
+            ({"table": "by_region", "measures": ["sum(revenue)"], "where": "1=1"}, "where"),           # still refused
+            ({"table": "by_region", "measures": ["(select 1)"]}, "orbidden"),
         )
         for spec, message in refused:
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, message):
                 self.query(spec, rights=None)
         with self.assertRaises(ViewError):
-            self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, rights=None, token="forged.token")
+            self.query({"table": "by_region", "measures": ["sum(revenue)"]}, rights=None, token="forged.token")
         with self.assertRaisesRegex(QueryError, "Unknown table"):
-            self.query({"table": "by_region", "metrics": ["sum(revenue)"]}, rights=None, token="")
+            self.query({"table": "by_region", "measures": ["sum(revenue)"]}, rights=None, token="")
 
     def test_a_query_may_carry_its_view_as_source_api_and_an_artifact_send_it(self):
         # <source-api> and a Claude artifact send the <source-view> of their page with each query on its name: checked
         # here (check_view, then the database) at each run, with the rights of the viewer
         view = {"sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"}
-        spec = {"mode": "table", "table": "by_region", "metrics": ["sum(revenue)"], "dimensions": ["country"], "view": view}
+        spec = {"mode": "table", "table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"], "view": view}
         answer = self.engine.query(spec, rights={"country": ["France"]})
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France"])
@@ -224,7 +224,7 @@ class EngineTest(unittest.TestCase):
         self.assertIn("not one SELECT", answers["q1"]["error"])
 
     def test_other_queries_go_to_the_engine(self):
-        answer = self.engine.query({"mode": "semantic", "metrics": ["revenue"]}, rights={}, options={"views": self.token})
+        answer = self.engine.query({"mode": "semantic", "measures": ["revenue"]}, rights={}, options={"views": self.token})
         self.assertNotIn("certified", answer["meta"])
         found = self.engine.query({"mode": "capabilities"}, rights=None)["capabilities"]
         self.assertIn("table", found["modes"])

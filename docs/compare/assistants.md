@@ -41,7 +41,7 @@ Written on 11 December 2026, from the documentation of each product, linked belo
 
 **Where they win.** Your people already have accounts. The question is new: a general assistant writes any query, joins any tables and explains what it found, where BI Components asks for measures by dimensions your server knows. A data team maintains certified dashboards in Claude Data. Nothing in BI Components makes a model better at analysis.
 
-**Where BI Components wins.** The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your metrics engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the assistants and your app ask the same engine, so the definitions and the rights live in one place.
+**Where BI Components wins.** The dashboard leaves the assistant: saved on your server, it opens in your app for people with no Claude or ChatGPT account, and asks your engine again, as them. The figures come from your measures engine (your retail calendar, your comparable stores), not from SQL the assistant writes on tables. And the assistants and your app ask the same engine, so the definitions and the rights live in one place.
 
 ## An artifact on a raw connector { #an-artifact-on-a-raw-connector }
 

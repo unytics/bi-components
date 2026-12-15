@@ -21,7 +21,7 @@ export const CHARS_PER_TOKEN = 4;
 export const approximateTokens = (text) => Math.ceil(String(text ?? '').length / CHARS_PER_TOKEN);
 
 // The fields an expected query may give, and how each is read from a query the page sent.
-// metrics: every name given is in the query (a table may show more). dimensions: exactly these, in any order.
+// measures: every name given is in the query (a table may show more). dimensions: exactly these, in any order.
 // The others: equal; a list means "one of these" (an ambiguous question accepts several answers).
 // filtered: the dimensions that have a filter, whatever its values (a case made from logged events, whose
 // values were not logged, or replaced by <name>).
@@ -47,7 +47,7 @@ export function describeSentQuery(spec) {
   const sort = spec.sort_by ? `${spec.sort_by} ${spec.sort_ascending ? 'asc' : 'desc'}` : null;
   return {
     mode: spec.mode || 'semantic',
-    measures: spec.metrics || [],
+    measures: spec.measures || [],
     dimensions: spec.dimensions || [],
     time: spec.date_granularity || null,
     comparison: spec.period_comparison_method || null,

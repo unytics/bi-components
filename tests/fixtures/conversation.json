@@ -56,7 +56,7 @@
         {
           "code": "unknown-name",
           "line": 3,
-          "message": "Unknown metric \"turnover\". Did you mean \"revenue\"?"
+          "message": "Unknown measure \"turnover\". Did you mean \"revenue\"?"
         },
         {
           "code": "no-html",
@@ -64,15 +64,15 @@
           "message": "The answer has no HTML block."
         }
       ],
-      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 3: Unknown metric \"turnover\". Did you mean \"revenue\"?\n- The answer has no HTML block."
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- line 3: Unknown measure \"turnover\". Did you mean \"revenue\"?\n- The answer has no HTML block."
     },
     {
       "name": "texts shown by the dashboard",
       "problems": [
-        "Unknown metrics: profit_margin",
+        "Unknown measures: profit_margin",
         "x is not defined"
       ],
-      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Unknown metrics: profit_margin\n- x is not defined"
+      "message": "The dashboard has problems. Fix them and answer with the whole dashboard again, in one ```html block:\n- Unknown measures: profit_margin\n- x is not defined"
     },
     {
       "name": "one text",
@@ -186,7 +186,7 @@
       "name": "a dictionary of names",
       "source": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -234,7 +234,7 @@
       "name": "a right dashboard at once",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -284,7 +284,7 @@
       "name": "an unknown measure, corrected once",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -349,7 +349,7 @@
       "name": "an unknown attribute, then no HTML, then right",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -446,7 +446,7 @@
       "name": "still wrong after the corrections",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -514,7 +514,7 @@
       "name": "no correction allowed",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],
@@ -567,7 +567,7 @@
       "name": "what a sandboxed frame refuses",
       "options": {
         "dictionary": {
-          "metrics": [
+          "measures": [
             "revenue",
             "orders"
           ],

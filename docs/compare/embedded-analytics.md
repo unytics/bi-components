@@ -16,16 +16,16 @@ A commercial embedded analytics platform. You connect your data, build dashboard
 | | Choose Luzmo | Choose BI Components |
 |---|---|---|
 | You want | Customer-facing analytics as a product, with an editor for your customers | Dashboards inside your product, on the engine you have |
-| Where metrics are defined | In Luzmo: datasets, formulas, its query layer | In your server: any semantic layer, SQL views, or code |
+| Where measures are defined | In Luzmo: datasets, formulas, its query layer | In your server: any semantic layer, SQL views, or code |
 | The viewer | A user named in the [embed token](https://developer.luzmo.com/guide/dashboard-embedding--generating-an-authorization-token.md): suborganization, role, access, expiry | The user of your application |
 | Who runs the queries | Luzmo, on your databases or on data it syncs | Your backend, or the browser (DuckDB-WASM) |
 | Price | Proprietary. From €1,995 a month, billed yearly, plus usage (AI conversations, synced rows or active users). See [pricing](https://www.luzmo.com/pricing) | MIT. Free |
 
 </div>
 
-**Where Luzmo wins.** Your customers build their own dashboards: the editor is made for people who do not code, embedded with the `designer` role. You have no metrics engine and no team to run one: datasets, formulas, caching and multi-tenant administration come with it. Support and an SLA.
+**Where Luzmo wins.** Your customers build their own dashboards: the editor is made for people who do not code, embedded with the `designer` role. You have no measures engine and no team to run one: datasets, formulas, caching and multi-tenant administration come with it. Support and an SLA.
 
-**Where BI Components wins.** Your metrics already have a home, and are not written again in Luzmo. No token to ask for, no second list of users. A dashboard written by a model runs in a sandbox. The price does not grow with usage.
+**Where BI Components wins.** Your measures already have a home, and are not written again in Luzmo. No token to ask for, no second list of users. A dashboard written by a model runs in a sandbox. The price does not grow with usage.
 
 ## Embeddable { #embeddable }
 
@@ -36,7 +36,7 @@ The closest of these tools to BI Components: code first, a custom element in you
 | | Choose Embeddable | Choose BI Components |
 |---|---|---|
 | You want | Your own chart components, with a builder for the people who make dashboards | Ready components, written by your developers or a model |
-| Where metrics are defined | `*.cube.yml` models in your repository, run by Embeddable | In your server: any semantic layer, SQL views, or code |
+| Where measures are defined | `*.cube.yml` models in your repository, run by Embeddable | In your server: any semantic layer, SQL views, or code |
 | The viewer | A token from the [Tokens API](https://docs.embeddable.com/deployment/tokens-api), with a security context read by the models' access policies | The user of your application |
 | Who runs the queries | Embeddable, connected to your database | Your backend, or the browser (DuckDB-WASM) |
 | Price | Proprietary. A flat monthly subscription, quoted per project; no price per viewer | MIT. Free |
@@ -56,7 +56,7 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 | | Choose Metabase | Choose BI Components |
 |---|---|---|
 | You want | A BI tool for your company, that also shows its dashboards in your product | Dashboards inside your own product or site |
-| Where metrics are defined | In Metabase: models, metrics, segments, SQL | In your server |
+| Where measures are defined | In Metabase: models, metrics, segments, SQL | In your server |
 | The viewer | Anonymous with a signed token, or a Metabase account | The user of your application |
 | Who runs the queries | Metabase, on your warehouse | Your backend, or the browser (DuckDB-WASM) |
 | Price | AGPL, free. Starter from $100, Pro from $575 a month (10 users, then per user), Enterprise from $20,000 a year. See [pricing](https://www.metabase.com/pricing/) | MIT. Free |
@@ -90,9 +90,9 @@ A BI tool, open source under the AGPL: a query builder, SQL, saved questions and
 ## When to use which
 
 - **Your customers must build their own dashboards.** Use Luzmo, or Embeddable for a builder on your own components. BI Components has no editor.
-- **You have no metrics engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your server](../guides/your-server.md).
+- **You have no measures engine and no team to run one.** An embedded product gives you one. With BI Components you need an engine behind your endpoint, even a small one: see [Your server](../guides/your-server.md).
 - **Your company needs a BI tool, and the product needs a few charts too.** Use Metabase.
-- **Your metrics already have a home**: a semantic layer, Cube, SQL views, an API. Use BI Components; nothing is defined twice, and no viewer is copied anywhere.
+- **Your measures already have a home**: a semantic layer, Cube, SQL views, an API. Use BI Components; nothing is defined twice, and no viewer is copied anywhere.
 - **The dashboard must look and behave like the rest of your product.** Use BI Components.
 - **A model writes the dashboard, in your conversation.** Use BI Components if the model and the conversation are yours: the answer is HTML shown in a sandbox, and each query is checked by your server.
 - **Your price must not grow with usage.** BI Components is free.

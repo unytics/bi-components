@@ -1,7 +1,7 @@
 {
   "name": "bi-components-docusaurus-example",
   "private": true,
-  "description": "A Docusaurus site of metrics documentation: each page of MDX shows its metric live, with the React components of BI Components.",
+  "description": "A Docusaurus site of measures documentation: each page of MDX shows its measure live, with the React components of BI Components.",
   "scripts": {
     "prestart": "npm run copy-library",
     "prebuild": "npm run copy-library",

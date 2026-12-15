@@ -4,7 +4,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased — 1.18.0
 
-The Python package gets the API it will keep from 2.0: rights required on every path that reads data and failing closed, results of `query_data` bound to the rights of their caller (a security fix), generic errors wherever a reader sees them, one class per engine, public extension points. The chat kit and the playground stream their answers. `bi_components.channels` sends a render, optionally.
+The Python package gets the API it will keep from 2.0: rights required on every path that reads data and failing closed, results of `query_data` bound to the rights of their caller (a security fix), generic errors wherever a reader sees them, one class per engine, public extension points. A query names its measures `measures`, no longer `metrics`. The chat kit and the playground stream their answers. `bi_components.channels` sends a render, optionally.
 
 ### Changed: the Python API, ready for 2.0
 
@@ -26,6 +26,7 @@ The Python package gets the API it will keep from 2.0: rights required on every 
   | `cube_engine(...).query(spec, rights, security_context={...})` | `CubeEngine(..., security_context={...})` or `security_context=lambda rights: {...}` |
   | `metricflow_engine(manifest, connection, **options)`, `load_semantic_manifest`, `DuckDBClient` | `MetricFlowEngine(manifest, connection, *, ...)`: `manifest` a folder, a path, a dict or a manifest |
   | `dbt_semantic_layer_engine(environment_id, token, host, metrics=[...], **options)` | `DbtSemanticLayerEngine(environment_id, token, host, *, measures=[...], ...)` |
+  | `engine.query({"mode": "semantic", "metrics": [...]}, ...)`, `engine.dictionary` `{"metrics", "dimensions", ...}`, `validate_dashboard(html, dictionary={"metrics": [...]})` | `{"mode": "semantic", "measures": [...]}`, `{"measures", "dimensions", ...}`, `dictionary={"measures": [...]}`: see [a query names its measures `measures`](#changed-a-query-names-its-measures-measures) |
   | `views_engine(engine, connection, registry)`, `engine.query(spec, rights, views=token)` | `registry.engine(engine, connection)`, a `ViewsEngine`; `engine.query(spec, rights=..., options={"views": token})` |
   | `check_view(sql, tables=..., dialect=...)`, `ViewRegistry(..., describe=duckdb_describe(connection))`, `registry.capabilities` (a property), `view_problems` | `registry.check_sql(sql)`, `ViewRegistry.for_duckdb(connection, tables, secret=...)`, `registry.capabilities()`, private (the validator reports them) |
   | `validate_dashboard(html, **options)` | `Artifact(html=html).validate(engine=None, **options)`; an engine gives its options with `validation_options()` |
@@ -63,6 +64,27 @@ The Python package gets the API it will keep from 2.0: rights required on every 
   | `QUERY_KEYS`, `HOSTS` of the engines; `resolve`, `check`, `layer`, `cube_query`, `client`, `grains`, `where`, `query_parameters` of the engines | private |
 
   [Python, FastAPI, Streamlit](https://unytics.io/bi-components/reference/python/) opens on a tested hello world, says what rights mean, lists the extension points of each class, and ends with a table of the JavaScript and Python names.
+
+### Changed: a query names its measures `measures`
+
+- **Breaking:** the word `metrics` no longer names the measures. The key of a query that lists them is `measures`, in both modes: `{"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}`, `{"mode": "table", "table": "orders", "measures": ["sum(revenue)"]}`. So say the queries the components send to `<source-api>`, `resolveQuery`, `embedDashboard` and `run_queries`, `window.dashboard.query({ measures: [...] })` in a script of a page, the JSON Schema `schema/query-spec.schema.json`, the simple queries of [the layer of the engines](https://unytics.io/bi-components/reference/write-a-connector/) (a connector of your own reads `measures`), `bi.bi_query` of Supabase (run `sql/supabase/install.sql` again), the named queries of an engine, and the conformance suite (`bi-components test-engine`). The `dictionary` of the validator and of every engine is `{"measures", "dimensions", "attributes", "synonyms"}` (`validateDashboard(html, { dictionary })`, `--dictionary file.json`, `Engine.dictionary`), and a refusal says `Unknown measures: margin`. The option `valuesMetric` of `embedDashboard`, `HostBridge` and the React and Vue wrappers is `valuesMeasure`. The tag `<metrics-explorer>` is `<measures-explorer>` (`MeasuresExplorer` in React and Vue; its example page moves to `examples/measures-explorer/`, and the former address leads there). The playground says **Measures engine**. The MCP tools, the reference and the prompts given to a model say `measures`. The engines of MetricFlow and of the dbt Semantic Layer keep the words of their APIs inside them: the metrics of the semantic layer are the measures of the components.
+- No alias and no compatibility: a query that still writes `metrics` is refused. The engines of the package say `Unexpected fields: metrics`; `sanitizeSpec` and `sanitize_spec`, which drop unknown fields, say `measures is required`, or, when the query has dimensions, ask the values of its dimensions. `<metrics-explorer>` is an unknown tag, left as a custom element. A dictionary `{"metrics": [...]}` is refused (`dictionary is { measures, dimensions, attributes }`), and `measuresDictionary` refuses a dictionary given as a file of measures (measures that are not objects).
+- The key of a query is a hash of its canonical JSON (the keys of an answers file of the outputs, `queryKey`, `query_key`), and so is the name of a result of `query_data`: both change with the name of the key. Answers computed before are computed again, or re-keyed (below).
+
+  **From 1.17.0:**
+
+  | Before (1.17.0) | Now |
+  |---|---|
+  | `{"mode": "semantic", "metrics": [...], ...}`, `{"mode": "table", "table": ..., "metrics": [...]}` | `"measures": [...]` |
+  | `dashboard.query({ metrics: [...] })` in a script of a page | `dashboard.query({ measures: [...] })` |
+  | A connector or an engine of your own that reads `spec["metrics"]` (and the simple queries of the layer of the engines) | `spec["measures"]` |
+  | `dictionary: { metrics, dimensions, attributes, synonyms }`, `--dictionary` `{"metrics": [...]}` | `{ measures, dimensions, attributes, synonyms }` |
+  | `Unknown metrics: margin` | `Unknown measures: margin` |
+  | `embedDashboard(frame, { valuesMetric })`, `new HostBridge({ valuesMetric })`, `valuesMetric` of the wrappers | `valuesMeasure` |
+  | `<metrics-explorer ...></metrics-explorer>`, `MetricsExplorer` (React, Vue) | `<measures-explorer ...></measures-explorer>`, `MeasuresExplorer` |
+  | `bi.bi_query('{"metrics": [...]}')` (Supabase) | `bi.bi_query('{"measures": [...]}')`, after `sql/supabase/install.sql` again |
+
+  **What you keep, written before:** the HTML of an artifact (`<metrics-explorer>`, a script that sends `metrics`), a saved conversation (its tool calls `run_queries` and `query_data`, their results, its visuals and its prompt), an event of the components (`spec`), a `ResultStore` entry (its `spec`), an answers file of the outputs (its keys), and a database that keeps them as JSON text (the Datastore entities of the playground: `html`, `body`). [`docs/examples/server/migrate_measures.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/migrate_measures.py) rewrites one of them, into another file: `python docs/examples/server/migrate_measures.py dashboard.html -o new.html` (an answers file with `--html` of its dashboard). It keeps the objects of other APIs (the variables of a query of the dbt Semantic Layer) as they are.
 
 ### Added: an answer that streams, in the chat kit and the playground
 

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { scanHtml, validateDashboard } from '../src/validate.js';
 
-const DICTIONARY = { metrics: ['revenue', 'orders'], dimensions: ['region', 'channel'], attributes: ['city'] };
+const DICTIONARY = { measures: ['revenue', 'orders'], dimensions: ['region', 'channel'], attributes: ['city'] };
 const TABLES = { sales: ['date', 'region', 'revenue'] };
 
 const codes = (html, options) => validateDashboard(html, options).errors.map((error) => error.code);
@@ -131,13 +131,13 @@ test('title, and what the tables of a static page inherit from <data-table>, are
 
 test('a dictionary or tables of another shape are refused, not ignored', () => {
   const html = '<bar-chart measure="nope"></bar-chart>';
-  for (const dictionary of [['revenue'], 'revenue', {}, { measures: ['revenue'] }, { metrics: 'revenue' }]) {
-    assert.throws(() => validateDashboard(html, { dictionary }), /dictionary is \{ metrics, dimensions, attributes \}/, JSON.stringify(dictionary));
+  for (const dictionary of [['revenue'], 'revenue', {}, { metrics: ['revenue'] }, { measures: 'revenue' }]) {
+    assert.throws(() => validateDashboard(html, { dictionary }), /dictionary is \{ measures, dimensions, attributes \}/, JSON.stringify(dictionary));
   }
   for (const tables of [['sales'], 'sales', { sales: 'date' }, { sales: null }]) {
     assert.throws(() => validateDashboard(html, { tables }), /tables is \{ table: \[columns\] \}/, JSON.stringify(tables));
   }
-  assert.deepEqual(codes(html, { dictionary: { metrics: ['revenue'] }, tables: {} }), ['unknown-measure']);
+  assert.deepEqual(codes(html, { dictionary: { measures: ['revenue'] }, tables: {} }), ['unknown-measure']);
   assert.deepEqual(codes(html, { dictionary: null, tables: null }), []);
 });
 
@@ -390,12 +390,12 @@ test('missing-attribute: the groups come from the manifest', () => {
   assert.match(only('<option-filter type="toggle"></option-filter>').message, /needs a "option" attribute/);
   assert.deepEqual(codes('<option-filter option="date_granularity" choices="week, month"></option-filter><data-table by="region"></data-table>'), []);
   // Another manifest, another rule: nothing about `measure` is written in the validator
-  const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { metric: { type: 'measure' }, 'metric-option': { type: 'text' } }, requires: [['metric', 'metric-option']] } } };
+  const manifest = { tags: { 'my-chart': { kind: 'chart', attributes: { kpi: { type: 'measure' }, 'kpi-option': { type: 'text' } }, requires: [['kpi', 'kpi-option']] } } };
   assert.deepEqual(codes('<my-chart></my-chart>', { manifest }), ['missing-attribute']);
-  assert.deepEqual(codes('<my-chart metric-option="kpi"></my-chart>', { manifest }), []);
+  assert.deepEqual(codes('<my-chart kpi-option="x"></my-chart>', { manifest }), []);
   // measure-option, by-option, breakdown-by-option were removed in 1.8.0: the validator says what to write instead
   assert.deepEqual(codes('<data-table by-option="axis"></data-table>'), ['renamed', 'missing-attribute']);
-  const measureOption = only('<line-chart measure-option="metric" time="month"></line-chart>');
+  const measureOption = only('<line-chart measure-option="kpi" time="month"></line-chart>');
   assert.equal(measureOption.code, 'renamed');
   assert.match(measureOption.message, /"measure-option" was removed from <line-chart> in 1\.8\.0: write measure="\.\.\.", or set measure from a script of the page \(element\.setAttribute\('measure', value\)\)/);
   assert.match(only('<bar-chart measure="revenue" by="region" by-option="axis"></bar-chart>').message, /"by-option" was removed from <bar-chart> in 1\.8\.0: write one chart per dimension, or set by from a script of the page \(element\.setAttribute\('by', value\)\)/);
@@ -441,9 +441,9 @@ test('unknown-measure and unknown-dimension: with a dictionary, without table', 
   // Skipped without a dictionary, with table, and for the lists the dictionary does not give
   assert.deepEqual(codes('<bar-chart measure="profit" by="store"></bar-chart>'), []);
   assert.deepEqual(codes('<bar-chart table="sales" measure="sum(profit)" by="store"></bar-chart>', { dictionary: DICTIONARY }), []);
-  assert.deepEqual(codes('<bar-chart measure="profit" by="store"></bar-chart>', { dictionary: { metrics: ['profit'] } }), []);
+  assert.deepEqual(codes('<bar-chart measure="profit" by="store"></bar-chart>', { dictionary: { measures: ['profit'] } }), []);
   // 30 names or more are not listed
-  const many = { metrics: Array.from({ length: 30 }, (_, index) => `measure_${index}`) };
+  const many = { measures: Array.from({ length: 30 }, (_, index) => `measure_${index}`) };
   assert.equal(only('<score-card measure="profit"></score-card>', { dictionary: many }).message, '"profit" is not a measure the server knows.');
 });
 
@@ -674,12 +674,12 @@ test('bi-components validate: a JSON file of another shape is a wrong usage, not
       return path.join(folder, name);
     };
     const html = '<bar-chart measure="nope"></bar-chart>';
-    for (const args of [['--dictionary', file('broken.json', '{"metrics": [')], ['--dictionary', file('list.json', '["revenue"]')], ['--dictionary', file('keys.json', '{"measures": ["revenue"]}')], ['--tables', file('tables.json', '{"sales": "date"}')]]) {
+    for (const args of [['--dictionary', file('broken.json', '{"measures": [')], ['--dictionary', file('list.json', '["revenue"]')], ['--dictionary', file('keys.json', '{"metrics": ["revenue"]}')], ['--tables', file('tables.json', '{"sales": "date"}')]]) {
       const { status, stderr } = run(['validate', '-', ...args], html);
       assert.equal(status, 2, args.join(' '));
       assert.match(stderr, new RegExp(`^${args[0]}`), stderr);
     }
-    const right = run(['validate', '-', '--dictionary', file('right.json', '{"metrics": ["revenue"], "dimensions": []}')], html);
+    const right = run(['validate', '-', '--dictionary', file('right.json', '{"measures": ["revenue"], "dimensions": []}')], html);
     assert.equal(right.status, 1);
     assert.match(right.stdout, /^<stdin>:1  error  unknown-measure  "nope" is not a measure the server knows\. The measures are: revenue\.\n1 error, 0 warnings\n$/);
   }
@@ -730,7 +730,7 @@ test('bi-components validate --measures: the names and synonyms of a file of mea
     assert.equal(run(['validate', '-', '--measures', measures], '<bar-chart measure="revenue" by="country"></bar-chart>').status, 0);
     for (const [args, message] of [
       [['--measures', file('measures.yaml', 'version: 1')], /^--measures reads JSON\. Write it with: python -m bi_components measures/],
-      [['--measures', file('dictionary.json', '{"metrics": ["revenue"]}')], /^--measures is the JSON of a file of measures/],
+      [['--measures', file('dictionary.json', '{"measures": ["revenue"]}')], /^--measures is the JSON of a file of measures/],
       [['--measures', measures, '--dictionary', measures], /^--dictionary or --measures: one of the two/],
     ]) {
       const { status, stderr } = run(['validate', '-', ...args], '<p></p>');
@@ -752,7 +752,7 @@ test('bi-components validate -: an empty standard input is a document without co
 test('ignored-attribute: an attribute of another type of filter is a warning; a range needs its bounds', () => {
   assert.deepEqual(warningCodes('<value-filter dimension="country" min="0" searchable></value-filter>'), ['ignored-attribute']);
   assert.deepEqual(warningCodes('<value-filter dimension="amount" type="range" choices="a, b" min="0" max="9"></value-filter>'), ['ignored-attribute']);
-  assert.deepEqual(warningCodes('<option-filter option="metric" type="toggle"></option-filter>'), []);
+  assert.deepEqual(warningCodes('<option-filter option="kpi" type="toggle"></option-filter>'), []);
   assert.deepEqual(validateDashboard('<value-filter dimension="amount" type="range" min="0" max="9" step="1" format="eur" required></value-filter>').warnings, []);
   assert.deepEqual(codes('<value-filter dimension="amount" type="range" table="orders"></value-filter>'), []);
   assert.deepEqual(codes('<value-filter dimension="name" type="text" default="dup"></value-filter>'), []);

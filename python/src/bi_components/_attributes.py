@@ -127,7 +127,7 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
 
     raw_measures = get("measure")
     raw_measures = "" if raw_measures is None else raw_measures
-    metrics = split_list(raw_measures) if multi else [measure for measure in [trim(raw_measures)] if measure]
+    measures = split_list(raw_measures) if multi else [measure for measure in [trim(raw_measures)] if measure]
     dimensions = split_list(get("by"))
     repeat = trim(get("repeat-by") or "") or None
     breakdown = trim(get("breakdown-by") or "") or repeat
@@ -141,12 +141,12 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
         sort_ascending = default_sort.get("sort_ascending")
     if sort_by is not None:
         aliased = next(
-            (column for column in [*metrics, *dimensions, *attributes] if (_split_alias(column)["alias"] or "").lower() == sort_by.lower() and _split_alias(column)["alias"]),
+            (column for column in [*measures, *dimensions, *attributes] if (_split_alias(column)["alias"] or "").lower() == sort_by.lower() and _split_alias(column)["alias"]),
             None,
         )
         sort_by = aliased or sort_by
     if sort_ascending is None:
-        sort_ascending = sort_by is not None and sort_by not in metrics and not (table and _is_aggregate(sort_by))
+        sort_ascending = sort_by is not None and sort_by not in measures and not (table and _is_aggregate(sort_by))
 
     limit = parse_int(get("limit")) if get("limit") is not None else None
     limit = limit or None
@@ -156,7 +156,7 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
         spec = {
             "mode": "table",
             "table": table,
-            "metrics": metrics,
+            "measures": measures,
             "dimensions": dimensions,
             "breakdown": breakdown,
             "attributes": attributes,
@@ -182,7 +182,7 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
     semantic_dimensions = [*dimensions, *([breakdown] if breakdown else [])]
     return with_params({
         "mode": "semantic",
-        "metrics": metrics,
+        "measures": measures,
         "dimensions": semantic_dimensions or None,
         "attributes": attributes or None,
         "date_granularity": date_granularity,
@@ -472,21 +472,21 @@ def chart_query(tag: str, spec: dict, attrs: dict[str, str]) -> dict:
         attributes = [*(spec.get("attributes") or []), *([color] if color else [])]
         return {
             **spec,
-            "metrics": [*spec["metrics"], *([size] if size else [])],
+            "measures": [*spec["measures"], *([size] if size else [])],
             "attributes": None if spec["mode"] == "semantic" and not attributes else attributes,
             "limit": spec["limit"] if spec.get("limit") is not None else SCATTER_LIMIT,
         }
     if tag in ("funnel-chart", "waterfall-chart"):
-        return {**spec, "metrics": spec["metrics"][:1]} if split_list(attrs.get("by")) else spec
+        return {**spec, "measures": spec["measures"][:1]} if split_list(attrs.get("by")) else spec
     if tag == "heatmap-chart":
-        return {**spec, "metrics": spec["metrics"][:1]}
+        return {**spec, "measures": spec["measures"][:1]}
     if tag == "histogram-chart":
         dimensions = spec.get("dimensions") or []
         by = dimensions[0] if dimensions else None
         width = js_number(attrs["bin-width"]) if attrs.get("bin-width") is not None else None
         result = {
             **spec,
-            "metrics": spec["metrics"][:1] if spec["metrics"] else (["count(*)"] if spec["mode"] == "table" else []),
+            "measures": spec["measures"][:1] if spec["measures"] else (["count(*)"] if spec["mode"] == "table" else []),
             "dimensions": [by] if by else spec.get("dimensions"),
             "sort_by": by or None,
             "sort_ascending": True,
@@ -616,7 +616,7 @@ def capabilities_dictionary(capabilities: dict) -> dict | None:
             if isinstance(word, str) and word not in synonyms:
                 synonyms[word] = item["name"]
     return {
-        "metrics": [item["name"] for item in measures],
+        "measures": [item["name"] for item in measures],
         "dimensions": [item["name"] for item in dimensions if not item.get("attribute_of")],
         "attributes": [item["name"] for item in dimensions if item.get("attribute_of")],
         "synonyms": synonyms,

@@ -54,24 +54,24 @@ test('previousSpec: a table compares on the period before, named measures do not
 
 test('mergePrevious: rows matched on their dimensions, periods on their rank', () => {
   const rows = [{ country: 'FR', revenue: 10 }, { country: 'ES', revenue: 5 }];
-  const merged = mergePrevious(rows, [{ country: 'ES', revenue: 4 }], { metrics: ['revenue'], dimensions: ['country'] });
+  const merged = mergePrevious(rows, [{ country: 'ES', revenue: 4 }], { measures: ['revenue'], dimensions: ['country'] });
   assert.deepEqual(merged, [{ country: 'FR', revenue: 10, revenue_prev: null }, { country: 'ES', revenue: 5, revenue_prev: 4 }]);
   const series = mergePrevious(
     [{ week: '2026-07-06', revenue: 2 }, { week: '2026-07-13', revenue: 3 }],
     [{ week: '2026-04-06', revenue: 1 }],
-    { metrics: ['revenue'], time: 'week' },
+    { measures: ['revenue'], time: 'week' },
   );
   assert.deepEqual(series.map((row) => row.revenue_prev), [1, null]);
 });
 
 test('leaderboardRows: the first values, then the selected ones under a rule', () => {
   const rows = [{ c: 'FR', m: 60, m_prev: 50 }, { c: 'DE', m: 30 }, { c: 'IT', m: 10 }];
-  const { rows: out, more } = leaderboardRows({ rows, extra: [{ c: 'IT', m: 10 }], meta: {}, dimension: 'c', metric: 'm', total: 100, size: 2, selected: ['IT'] });
+  const { rows: out, more } = leaderboardRows({ rows, extra: [{ c: 'IT', m: 10 }], meta: {}, dimension: 'c', measure: 'm', total: 100, size: 2, selected: ['IT'] });
   assert.equal(more, true);
   assert.deepEqual(out.map((row) => [row.value, row.below, row.selected]), [['FR', false, false], ['DE', false, false], ['IT', true, true]]);
   assert.equal(out[0].share, 0.6);
   assert.equal(out[0].ratio, 0.2);
-  const average = leaderboardRows({ rows, meta: {}, dimension: 'c', metric: 'm', total: 100, additive: false });
+  const average = leaderboardRows({ rows, meta: {}, dimension: 'c', measure: 'm', total: 100, additive: false });
   assert.equal(average.rows[0].share, null);
   assert.deepEqual(missingSelected(rows, 'c', ['IT', 'FR'], 2), ['IT']);
 });

@@ -69,7 +69,7 @@ test('a script without defer: the choice waits for the page to be parsed', async
 test('the dashboard with no data: every query says so, in the language of the page; filters still work', async () => {
   globalThis.CustomEvent ??= class extends Event { constructor(type, init) { super(type); this.detail = init?.detail; } };
   const dashboard = createNoSourceDashboard({ document: undefined });
-  await assert.rejects(dashboard.query({ mode: 'semantic', metrics: ['revenue'] }), { message: 'No data source: this page names none (<source-table>, <source-api>...).' });
+  await assert.rejects(dashboard.query({ mode: 'semantic', measures: ['revenue'] }), { message: 'No data source: this page names none (<source-table>, <source-api>...).' });
   assert.match(msg('error.no_source', {}, 'fr'), /^Aucune source de données/);
   dashboard.filters.set('region', 'North');
   assert.equal(dashboard.filters.get('region'), 'North');

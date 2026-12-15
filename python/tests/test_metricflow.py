@@ -49,7 +49,7 @@ PARAMS = {
     "exclude_discounts": {"type": "boolean", "where": "NOT {{ Dimension('order__has_discount') }}", "description": "Leaves out the orders with a discount."},
     "returning_only": {"type": "boolean", "where": "{{ Dimension('order__customer_type') }} = 'Returning'", "label": "Returning customers only"},
 }
-NAMED_QUERIES = {"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}}
+NAMED_QUERIES = {"category_mix": {"measures": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}}
 
 
 def orders_connection():
@@ -110,32 +110,32 @@ class ParityTest(unittest.TestCase):
     def test_the_names_of_the_two_files_are_in_the_manifest(self):
         dictionary = self.metricflow.dictionary
         for engine in (self.playground, self.examples):
-            self.assertLessEqual(set(engine.dictionary["metrics"]), set(dictionary["metrics"]))
+            self.assertLessEqual(set(engine.dictionary["measures"]), set(dictionary["measures"]))
             self.assertLessEqual(set(engine.dictionary["dimensions"]), set(dictionary["dimensions"]))
         self.assertEqual(dictionary["synonyms"]["aov"], "avg_order_value")
 
     def test_totals(self):
-        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"]})
-        self.same(self.examples, {"mode": "semantic", "metrics": ["web_revenue", "web_share"]})
+        self.same(self.playground, {"mode": "semantic", "measures": ["revenue", "net_revenue", "orders", "units", "avg_order_value", "discount_rate"]})
+        self.same(self.examples, {"mode": "semantic", "measures": ["web_revenue", "web_share"]})
         # Nothing found: no revenue, and 0 orders (fill_nulls_with in the dbt project)
-        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders", "avg_order_value"], "filters": {"country": "Nowhere"}})
-        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "date_range": ["2030-01-01", "2030-12-31"]})
+        self.same(self.playground, {"mode": "semantic", "measures": ["revenue", "orders", "avg_order_value"], "filters": {"country": "Nowhere"}})
+        self.same(self.playground, {"mode": "semantic", "measures": ["orders"], "date_range": ["2030-01-01", "2030-12-31"]})
 
     def test_dimensions_sort_and_limit(self):
         for spec in (
-            {"metrics": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3},
-            {"metrics": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "sort_ascending": True},
-            {"metrics": ["avg_order_value"], "dimensions": ["category", "country"]},
-            {"metrics": ["units"], "dimensions": ["channel"], "sort_by": "channel"},
-            {"metrics": ["discount_rate"], "dimensions": ["channel"], "sort_by": "discount_rate", "limit": 2},
+            {"measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3},
+            {"measures": ["revenue"], "dimensions": ["country", "channel"], "sort_by": "revenue", "sort_ascending": True},
+            {"measures": ["avg_order_value"], "dimensions": ["category", "country"]},
+            {"measures": ["units"], "dimensions": ["channel"], "sort_by": "channel"},
+            {"measures": ["discount_rate"], "dimensions": ["channel"], "sort_by": "discount_rate", "limit": 2},
         ):
             self.same(self.playground, {"mode": "semantic", **spec})
-        self.same(self.examples, {"mode": "semantic", "metrics": ["web_share"], "dimensions": ["customer_type"]})
+        self.same(self.examples, {"mode": "semantic", "measures": ["web_share"], "dimensions": ["customer_type"]})
 
     def test_time_series(self):
         for granularity in ("day", "week", "month", "quarter", "year"):
-            self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "avg_order_value"], "date_granularity": granularity, "date_range": ["2025-11-12", "2026-03-03"]})
-        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "dimensions": ["channel"], "date_granularity": "month", "sort_by": "orders", "limit": 5})
+            self.same(self.playground, {"mode": "semantic", "measures": ["revenue", "avg_order_value"], "date_granularity": granularity, "date_range": ["2025-11-12", "2026-03-03"]})
+        self.same(self.playground, {"mode": "semantic", "measures": ["orders"], "dimensions": ["channel"], "date_granularity": "month", "sort_by": "orders", "limit": 5})
 
     def test_filters(self):
         for filters in (
@@ -148,21 +148,21 @@ class ParityTest(unittest.TestCase):
             {"country": "{{ Dimension('order__channel') }}"},   # Jinja: a value too, never rendered
             {"country": "{% raw %}x"},
         ):
-            self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["category"], "filters": filters})
+            self.same(self.playground, {"mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["category"], "filters": filters})
 
     def test_row_level_security(self):
-        spec = {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}
+        spec = {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}
         answer = self.same(self.playground, spec, {"country": ["France", "Germany"]})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France", "Germany"])
         with self.assertRaisesRegex(QueryError, "Access denied"):
             self.metricflow.query(spec, rights={"country": []})
 
     def test_params_and_options(self):
-        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "params": {"exclude_discounts": True}})
-        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "options": {"exclude_discounts": True}})
-        self.same(self.examples, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "params": {"returning_only": True}})
+        self.same(self.playground, {"mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["channel"], "params": {"exclude_discounts": True}})
+        self.same(self.playground, {"mode": "semantic", "measures": ["revenue"], "options": {"exclude_discounts": True}})
+        self.same(self.examples, {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "params": {"returning_only": True}})
         with self.assertRaisesRegex(QueryError, "Unknown params"):
-            self.metricflow.query({"mode": "semantic", "metrics": ["revenue"], "params": {"drop_table": True}}, rights=None)
+            self.metricflow.query({"mode": "semantic", "measures": ["revenue"], "params": {"drop_table": True}}, rights=None)
 
     def test_comparisons(self):
         for comparison, granularity, date_range in (
@@ -182,29 +182,29 @@ class ParityTest(unittest.TestCase):
             ("mom", "quarter", ["2026-01-01", "2026-06-30"]),
             ("prev_period", "month", ["2026-03-15", "2026-05-20"]),
         ):
-            spec = {"mode": "semantic", "metrics": ["revenue", "avg_order_value", "discount_rate"], "dimensions": ["channel"],
+            spec = {"mode": "semantic", "measures": ["revenue", "avg_order_value", "discount_rate"], "dimensions": ["channel"],
                     "period_comparison_method": comparison, "date_range": date_range}
             if granularity:
                 spec["date_granularity"] = granularity
             answer = self.same(self.playground, spec)
             self.assertTrue(any(row["revenue_prev"] is not None for row in answer["rows"]), spec)  # something to compare with
         # Without a period: the whole data, compared with the year before it
-        self.same(self.playground, {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"})
+        self.same(self.playground, {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"})
 
     def test_a_distinct_count_on_days_compared_with_several_days(self):
         # Counted on those days together, as the measures engine counts them: not added up
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
         engine = DuckDBEngine({**data, "measures": measures, "table": "orders"}, self.connection)
-        spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
+        spec = {"mode": "semantic", "measures": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         answer = self.same(engine, spec)
         last = [row for row in answer["rows"] if row["date"] == "2026-04-30"]
         self.assertTrue(last and all(row["countries_prev"] is not None for row in last))
 
     def test_histogram(self):
-        self.same(self.playground, {"mode": "semantic", "metrics": ["orders"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}})
-        self.same(self.playground, {"mode": "semantic", "metrics": ["orders", "avg_order_value"], "dimensions": ["order_amount", "channel"], "bins": {"order_amount": 250}, "sort_by": "orders", "limit": 4})
+        self.same(self.playground, {"mode": "semantic", "measures": ["orders"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}})
+        self.same(self.playground, {"mode": "semantic", "measures": ["orders", "avg_order_value"], "dimensions": ["order_amount", "channel"], "bins": {"order_amount": 250}, "sort_by": "orders", "limit": 4})
 
     def test_values_of_a_dimension(self):
         self.same(self.playground, {"mode": "semantic", "dimensions": ["channel"]})
@@ -241,33 +241,33 @@ class MetricFlowEngineTest(unittest.TestCase):
     def test_answer_answers_capabilities_and_queries(self):
         answers = self.engine.answer({"queries": {
             "c": {"mode": "capabilities"},
-            "q": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]},
-            "x": {"mode": "semantic", "metrics": ["profit"]},
+            "q": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["channel"]},
+            "x": {"mode": "semantic", "measures": ["profit"]},
         }}, rights=None)["answers"]
         self.assertIn("dictionary", answers["c"]["capabilities"])
         self.assertEqual(len(answers["q"]["rows"]), 3)
-        self.assertEqual(answers["x"], {"error": "Unknown metrics: profit"})
+        self.assertEqual(answers["x"], {"error": "Unknown measures: profit"})
         if jsonschema is not None:
             jsonschema.Draft202012Validator(schema("answer")).validate(answers["q"])
 
     def test_refusals(self):
         refused = {
-            "Only semantic queries": {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"]},
-            "Unexpected fields": {"mode": "semantic", "metrics": ["revenue"], "where": "1=1"},
-            "Unknown metrics": {"mode": "semantic", "metrics": ["revenue; drop table orders"]},
-            "Unknown dimensions": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["order__country__x"]},
-            "Unknown dimension in filters": {"mode": "semantic", "metrics": ["revenue"], "filters": {"discount": 0}},
-            "MetricFlow has no attributes": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"], "attributes": ["country"]},
+            "Only semantic queries": {"mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
+            "Unexpected fields": {"mode": "semantic", "measures": ["revenue"], "where": "1=1"},
+            "Unknown measures": {"mode": "semantic", "measures": ["revenue; drop table orders"]},
+            "Unknown dimensions": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["order__country__x"]},
+            "Unknown dimension in filters": {"mode": "semantic", "measures": ["revenue"], "filters": {"discount": 0}},
+            "MetricFlow has no attributes": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "attributes": ["country"]},
             # A distinct count cannot be added up from other groups
-            "cannot answer a histogram": {"mode": "semantic", "metrics": ["countries"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}},
-            "cannot answer this comparison by week": {"mode": "semantic", "metrics": ["countries"], "date_granularity": "week", "period_comparison_method": "yoy", "date_range": ["2026-01-05", "2026-02-01"]},
+            "cannot answer a histogram": {"mode": "semantic", "measures": ["countries"], "dimensions": ["order_amount"], "bins": {"order_amount": 100}},
+            "cannot answer this comparison by week": {"mode": "semantic", "measures": ["countries"], "date_granularity": "week", "period_comparison_method": "yoy", "date_range": ["2026-01-05", "2026-02-01"]},
         }
         for message, spec in refused.items():
             with self.subTest(message), self.assertRaisesRegex(QueryError, message):
                 self.engine.query(spec, rights=None)
 
     def test_a_distinct_count_is_compared_when_the_periods_match(self):
-        answer = self.engine.query({"mode": "semantic", "metrics": ["countries"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-01-01", "2026-02-28"]}, rights=None)
+        answer = self.engine.query({"mode": "semantic", "measures": ["countries"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-01-01", "2026-02-28"]}, rights=None)
         self.assertEqual([row["countries"] for row in answer["rows"]], [5, 5])
         self.assertEqual([row["countries_prev"] for row in answer["rows"]], [None, None])  # no data a year before
 
@@ -289,7 +289,7 @@ class MetricFlowEngineTest(unittest.TestCase):
     def test_dimension_names_can_be_chosen(self):
         engine = MetricFlowEngine(PROJECT, orders_connection(), dimensions={"market": "order__country"})
         self.assertEqual(engine.dictionary["dimensions"], ["market"])
-        self.assertEqual(len(engine.query({"mode": "semantic", "metrics": ["orders"], "dimensions": ["market"]}, rights=None)["rows"]), 5)
+        self.assertEqual(len(engine.query({"mode": "semantic", "measures": ["orders"], "dimensions": ["market"]}, rights=None)["rows"]), 5)
         with self.assertRaisesRegex(ValueError, "no categorical dimension"):
             MetricFlowEngine(PROJECT, orders_connection(), dimensions={"x": "order__nothing"})
 

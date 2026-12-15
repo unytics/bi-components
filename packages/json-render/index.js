@@ -61,8 +61,8 @@ function propSchema(prop, names) {
 export function biComponents({ measures, capabilities, dictionary, manifest = MANIFEST } = {}) {
   const data = dataOf({ measures, capabilities, dictionary });
   let names = null;
-  if (data.names?.metrics?.length) {
-    const measure = z.enum(data.names.metrics);
+  if (data.names?.measures?.length) {
+    const measure = z.enum(data.names.measures);
     const dimensionNames = [...(data.names.dimensions || []), ...(data.names.attributes || [])];
     const dimension = dimensionNames.length ? z.enum(dimensionNames) : z.string();
     names = { measure, measures: measure, dimension, dimensions: dimension };

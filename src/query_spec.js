@@ -216,7 +216,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   const withParams = (spec) => (Object.keys(params).length ? { ...spec, params } : spec);
 
   const rawMeasures = get('measure') ?? '';
-  const metrics = multi ? parseMeasures(rawMeasures) : [rawMeasures.trim()].filter(Boolean);
+  const measures = multi ? parseMeasures(rawMeasures) : [rawMeasures.trim()].filter(Boolean);
   const dimensions = splitList(get('by'));
   // repeat-by="region" (small multiples) asks the same rows as breakdown-by: one panel per value, 12 at most
   const repeat = (get('repeat-by') || '').trim() || null;
@@ -240,12 +240,12 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   }
   if (sort_by !== null) {
     // sort-by="Total desc" where measure="sum(revenue) as Total": sort on the column that carries the alias
-    const aliased = [...metrics, ...dimensions, ...attributes].find((column) => splitAlias(column).alias?.toLowerCase() === sort_by.toLowerCase());
+    const aliased = [...measures, ...dimensions, ...attributes].find((column) => splitAlias(column).alias?.toLowerCase() === sort_by.toLowerCase());
     sort_by = aliased || sort_by;
   }
   if (sort_ascending === null) {
-    // Sorting on a dimension goes A -> Z, sorting on a metric shows the biggest values first.
-    sort_ascending = sort_by !== null && !metrics.includes(sort_by) && !(table && isAggregate(sort_by));
+    // Sorting on a dimension goes A -> Z, sorting on a measure shows the biggest values first.
+    sort_ascending = sort_by !== null && !measures.includes(sort_by) && !(table && isAggregate(sort_by));
   }
 
   const limit = parseInt(get('limit'), 10) || null;
@@ -257,7 +257,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
     const spec = {
       mode: 'table',
       table,
-      metrics,
+      measures,
       dimensions,
       breakdown,
       attributes,
@@ -289,7 +289,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
   const semanticDimensions = [...dimensions, ...(breakdown ? [breakdown] : [])];
   return withParams({
     mode: 'semantic',
-    metrics,
+    measures,
     dimensions: semanticDimensions.length ? semanticDimensions : null,
     attributes: attributes.length ? attributes : null,
     date_granularity,

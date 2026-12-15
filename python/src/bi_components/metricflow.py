@@ -57,7 +57,7 @@ __all__ = ["MetricFlowEngine"]
 log = logging.getLogger("bi_components")
 
 QUERY_KEYS = {
-    "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 METRIC_TIME = "metric_time"
@@ -264,9 +264,9 @@ class MetricFlowEngine(Engine):
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
+        """`{"measures", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         synonyms = {word: name for name, item in [*self.measures.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
-        return {"metrics": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
+        return {"measures": list(self.measures), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones when it has
@@ -340,7 +340,7 @@ class MetricFlowEngine(Engine):
                 fail(f"Unknown {label}: {', '.join(unknown)[:100]}")
             return list(names or [])
 
-        metrics = known(spec["metrics"], self.measures, "metrics")
+        measures = known(spec["measures"], self.measures, "measures")
         dimensions = known(spec["dimensions"], self.dimensions, "dimensions")
         if spec["attributes"]:
             fail(f"Unknown attributes: {', '.join(spec['attributes'])[:100]} (MetricFlow has no attributes: ask for a dimension)")
@@ -349,7 +349,7 @@ class MetricFlowEngine(Engine):
                 fail(f"Unknown dimension in filters: {name[:100]}")
         return {
             **spec,
-            "metrics": metrics,
+            "measures": measures,
             "dimensions": dimensions,
             "attributes": [],
             "date_range": [datetime.date.fromisoformat(day) for day in spec["date_range"]] if spec["date_range"] else None,
@@ -370,10 +370,10 @@ class MetricFlowEngine(Engine):
         """MetricFlow as the layer of the engines reads it (`bi_components.engine_layer`)."""
         return {"name": "MetricFlow", "time_column": self.time_column, "measures": self.measures, "dimensions": self.dimensions}
 
-    def _run(self, metrics: list[str], group_by: list[str], where: list[str], order_by: list[str] | None = None, limit: int | None = None) -> list[dict]:
+    def _run(self, measures: list[str], group_by: list[str], where: list[str], order_by: list[str] | None = None, limit: int | None = None) -> list[dict]:
         """One MetricFlow query. Returns the rows by the names of MetricFlow."""
         request = MetricFlowQueryRequest.create(
-            metric_names=metrics or None, group_by_names=group_by or None, where_constraints=where or None,
+            metric_names=measures or None, group_by_names=group_by or None, where_constraints=where or None,
             order_by_names=order_by or None, limit=limit,
         )
         try:
@@ -405,12 +405,12 @@ class MetricFlowEngine(Engine):
             return self.dimensions[column]["group_by"] if column in self.dimensions else column
 
         order_by = [("-" if direction == "desc" else "") + metricflow_name(column) for column, direction in simple["order"]]
-        found = self._run(simple["metrics"], group_by, where, order_by or None, simple["limit"])
+        found = self._run(simple["measures"], group_by, where, order_by or None, simple["limit"])
         rows = []
         for row in found:
             out = {self.time_column: row.get(time_name)} if time_name else {}
             out.update({name: row.get(self.dimensions[name]["group_by"]) for name in simple["dimensions"]})
-            out.update({name: row.get(name) for name in simple["metrics"]})
+            out.update({name: row.get(name) for name in simple["measures"]})
             rows.append(out)
         return rows
 

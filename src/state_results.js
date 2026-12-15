@@ -58,8 +58,8 @@ export function columnOf(columns, name) {
 export function answerFromState(id, entry, spec) {
   const columns = Object.fromEntries(entry.columns.filter((column) => column && typeof column.name === 'string').map((column) => [column.name, column]));
   const keys = [...(spec.dimensions || []), ...(spec.breakdown ? [spec.breakdown] : []), ...(spec.attributes || [])];
-  const metrics = spec.metrics || [];
-  const asked = [...keys, ...metrics];
+  const measures = spec.measures || [];
+  const asked = [...keys, ...measures];
   const read = Object.fromEntries(asked.map((name) => [name, columnOf(columns, name)]));
   const unknown = asked.filter((name) => read[name] === null);
   if (unknown.length) {
@@ -70,7 +70,7 @@ export function answerFromState(id, entry, spec) {
   }
   const grain = Object.values(columns).filter(isGrain).map((column) => column.name);
   const missing = grain.filter((name) => !keys.some((key) => read[key] === name));
-  if (missing.length && metrics.length) {
+  if (missing.length && measures.length) {
     throw new Error(`${id} has one row per ${grain.join(', ')}: "by" must name ${missing.join(', ')} too (a result is never re-aggregated)`);
   }
   // sort-by names a column of the tag ("CA 2026" became "ca_2026 as CA 2026" in buildQuerySpec), or of the result

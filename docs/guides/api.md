@@ -63,7 +63,7 @@ What a component sends, and what `query()` takes. The presence of the `table` at
 <bar-chart measure="revenue" by="region" compare="year">
 ```
 
-sends `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }`, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: [Your metrics engine: from a tag to a query](../reference/query-contract.md#from-a-tag-to-a-query).
+sends `{ "mode": "semantic", "measures": ["revenue"], "dimensions": ["region"], "period_comparison_method": "yoy", ... }`, with the filters and the period of the page. Each field, the attribute it comes from, and what your code answers: [Your measures engine: from a tag to a query](../reference/query-contract.md#from-a-tag-to-a-query).
 
 ### SQL expressions: `table="..."`
 
@@ -75,7 +75,7 @@ sends `{ "mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"], "
 {
   "mode": "table",
   "table": "stocks",
-  "metrics": ["avg(stock_value)"],
+  "measures": ["avg(stock_value)"],
   "dimensions": ["company"],
   "breakdown": "sector",
   "breakdown_limit": 6,
@@ -101,7 +101,7 @@ Optional fields: `where` (a condition, refused from a sandboxed frame), `date_co
 ```
 
 ``` json
-{ "mode": "semantic", "metrics": ["revenue"], "params": { "scope": "like_for_like", "with_tax": true } }
+{ "mode": "semantic", "measures": ["revenue"], "params": { "scope": "like_for_like", "with_tax": true } }
 ```
 
 The library carries `params` without interpreting them (they also keep two score cards apart when batching). A Host **drops them unless it validates them**, with `sanitizeParams`.
@@ -116,7 +116,7 @@ Sends the queries of a page to your server: [Your server](your-server.md).
 
 ``` text
 POST <url>   { ...body, "queries": { "q1": query, "q2": query } }
-         ->  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown metrics: margin" } } }
+         ->  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown measures: margin" } } }
 ```
 
 | | |
@@ -199,7 +199,7 @@ import { validateDashboard } from 'bi-components/validate';  // also exported by
 
 const { ok, errors, warnings } = validateDashboard(html, {
   setup: 'sandbox',
-  dictionary: { metrics: ['revenue'], dimensions: ['region'], attributes: ['city'] },
+  dictionary: { measures: ['revenue'], dimensions: ['region'], attributes: ['city'] },
   tables: { sales: ['date', 'region', 'revenue'] },
 });
 ```
@@ -207,7 +207,7 @@ const { ok, errors, warnings } = validateDashboard(html, {
 | Option | |
 |---|---|
 | `setup` | `'page'`, `'backend'` or `'sandbox'`. With `'sandbox'`, what a sandboxed frame refuses is reported. |
-| `dictionary` | `{ metrics, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures-and-sql.md#a-file-of-measures). |
+| `dictionary` | `{ measures, dimensions, attributes }`, each a list of names. The names used by the components without `table` are checked against it. `synonyms`, `{ turnover: "revenue" }`, is optional: a word of it gets its name suggested (`Did you mean "revenue"?`) before the closest spelling. `measuresDictionary(model)` of `src/measures.js` builds the whole dictionary from a [file of measures](measures-and-sql.md#a-file-of-measures). |
 | `tables` | `{ table: [columns] }`. The expressions of the components with `table` are checked against it, as [`validateTableSpec`](../reference/embed-dashboard.md#validatetablespecquery-tables) does. So is a date column that comes from a `<source-table>` or from `dateColumns`. |
 | `dateColumns` | `{ table: column }`, as `compileSQL` takes it: the date column of the tables the page does not declare (a Host, a backend). |
 | `capabilities` | What the engine answered to `{ mode: 'capabilities' }`, from [`fetchCapabilities`](../reference/query-contract.md#reading-it): the modes, comparisons and params it accepts are checked, and its dictionary and tables are used when `dictionary` and `tables` are not given. `null` (an engine that does not answer): nothing more is checked. |
@@ -222,7 +222,7 @@ Every option is optional: the checks that need one are skipped without it. A `di
   "line": 12,
   "tag": "bar-chart",
   "attribute": "measure",
-  "message": "<bar-chart> needs a \"measure\" attribute. \"metric\" is not \"measure\". As in <bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
+  "message": "<bar-chart> needs a \"measure\" attribute. \"measure\" is not \"measure\". As in <bar-chart measure=\"revenue, margin_rate\" by=\"region\" format=\"revenue:eur, margin_rate:pct:line:right\" sort-by=\"revenue desc\" limit=\"10\"></bar-chart>"
 }
 ```
 
@@ -288,7 +288,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](../reference/security-controls.md#print) before printing. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
-- **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their metrics, issued within 4 ms, travel as one `QUERY_REQ` with all their metrics. Each caller gets back its own metric.
+- **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their measures, issued within 4 ms, travel as one `QUERY_REQ` with all their measures. Each caller gets back its own measure.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the frame is never reloaded.
 

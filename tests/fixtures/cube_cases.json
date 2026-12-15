@@ -30,7 +30,7 @@
  },
  "named_queries": {
   "category_mix": {
-   "metrics": [
+   "measures": [
     "revenue",
     "orders",
     "avg_order_value"
@@ -46,7 +46,7 @@
    "name": "totals",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "net_revenue",
      "orders",
@@ -90,7 +90,7 @@
    "name": "totals of a filtered measure and a ratio",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "web_revenue",
      "web_share"
     ]
@@ -118,7 +118,7 @@
    "name": "nothing found: no revenue, 0 orders",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders",
      "avg_order_value"
@@ -153,7 +153,7 @@
    "name": "by country, sorted, limited",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -198,7 +198,7 @@
    "name": "two dimensions, ascending",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -302,7 +302,7 @@
    "name": "a ratio by two dimensions",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "avg_order_value"
     ],
     "dimensions": [
@@ -429,7 +429,7 @@
    "name": "sorted by its dimension",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "units"
     ],
     "dimensions": [
@@ -467,7 +467,7 @@
    "name": "sorted by a ratio, limited",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "discount_rate"
     ],
     "dimensions": [
@@ -502,7 +502,7 @@
    "name": "a share by customer type",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "web_share"
     ],
     "dimensions": [
@@ -535,7 +535,7 @@
    "name": "time series by day",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -1125,7 +1125,7 @@
    "name": "time series by week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -1240,7 +1240,7 @@
    "name": "time series by month",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -1295,7 +1295,7 @@
    "name": "time series by quarter",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -1335,7 +1335,7 @@
    "name": "time series by year",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -1375,7 +1375,7 @@
    "name": "time series with a dimension, sorted by a measure",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "orders"
     ],
     "dimensions": [
@@ -1429,7 +1429,7 @@
    "name": "filters {\"country\": [\"France\", \"Spain\"]}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1483,7 +1483,7 @@
    "name": "filters {\"channel\": \"Web\", \"category\": [\"Glasses\"]}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1522,7 +1522,7 @@
    "name": "filters {\"order_amount\": {\"between\": [100, 300]}}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1578,7 +1578,7 @@
    "name": "filters {\"order_amount\": {\"between\": [null, 50.5]}}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1624,7 +1624,7 @@
    "name": "filters {\"country\": {\"contains\": \"AN\"}}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1677,7 +1677,7 @@
    "name": "filters {\"country\": \"O'Brien\"}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1707,7 +1707,7 @@
    "name": "filters {\"country\": \"' OR 1=1 --\"}",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1737,7 +1737,7 @@
    "name": "row-level filters",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -1776,7 +1776,7 @@
    "name": "a param",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -1817,7 +1817,7 @@
    "name": "a param from the options of the page",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "options": {
@@ -1844,7 +1844,7 @@
    "name": "another param",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -1892,7 +1892,7 @@
    "name": "yoy by no time",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -1969,7 +1969,7 @@
    "name": "yoy by month",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -2207,7 +2207,7 @@
    "name": "yoy by quarter",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -2328,7 +2328,7 @@
    "name": "mom by month",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -2488,7 +2488,7 @@
    "name": "mom by day",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -2921,7 +2921,7 @@
    "name": "prev_period by no time",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -2998,7 +2998,7 @@
    "name": "prev_period by day",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -3704,7 +3704,7 @@
    "name": "prev_period by week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -3903,7 +3903,7 @@
    "name": "yoy by week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -4414,7 +4414,7 @@
    "name": "mom by quarter",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -4535,7 +4535,7 @@
    "name": "prev_period by month",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value",
      "discount_rate"
@@ -4695,7 +4695,7 @@
    "name": "yoy_364 by week: the same weekdays, 364 days before",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -4854,7 +4854,7 @@
    "name": "yoy_364 by month: added up again from days",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue",
      "avg_order_value"
     ],
@@ -4916,7 +4916,7 @@
    "name": "yoy without a period: the whole data",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -4975,7 +4975,7 @@
    "name": "histogram",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "orders"
     ],
     "dimensions": [
@@ -5049,7 +5049,7 @@
    "name": "histogram with a ratio, a dimension, a limit",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "orders",
      "avg_order_value"
     ],
@@ -5198,7 +5198,7 @@
    "spec": {
     "mode": "table",
     "table": "orders",
-    "metrics": [
+    "measures": [
      "sum(revenue)"
     ]
    }
@@ -5207,17 +5207,17 @@
    "error": "Unexpected fields",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "where": "1=1"
    }
   },
   {
-   "error": "Unknown metrics",
+   "error": "Unknown measures",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "orders.revenue"
     ]
    }
@@ -5226,7 +5226,7 @@
    "error": "Unknown dimensions",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -5238,7 +5238,7 @@
    "error": "Unknown dimension in filters",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "filters": {
@@ -5250,7 +5250,7 @@
    "error": "Cube has no attributes",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -5265,7 +5265,7 @@
    "error": "Unknown params",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "params": {
@@ -5284,7 +5284,7 @@
    "error": "Access denied",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -5299,7 +5299,7 @@
    "error": "cannot answer a histogram",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "countries"
     ],
     "dimensions": [
@@ -5314,7 +5314,7 @@
    "error": "cannot answer this comparison by week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "countries"
     ],
     "date_granularity": "week",
@@ -5331,7 +5331,7 @@
    "name": "the Cube query",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -5456,7 +5456,7 @@
    "name": "a comparison is a second query on the period before, by day when a week a year before is not a week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "date_granularity": "week",
@@ -5513,7 +5513,7 @@
    "name": "a ratio added up again asks for its parts",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "avg_order_value"
     ],
     "date_granularity": "week",
@@ -5571,7 +5571,7 @@
    "name": "a comparison without a period asks for the first and last days",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "period_comparison_method": "mom"
@@ -5626,7 +5626,7 @@
    "name": "yoy_364 by week: Cube groups the period before by week",
    "spec": {
     "mode": "semantic",
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "date_granularity": "week",

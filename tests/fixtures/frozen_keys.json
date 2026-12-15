@@ -3,31 +3,31 @@
  "cases": [
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
      "country"
     ]
    },
-   "canonical": "{\"dimensions\":[\"country\"],\"metrics\":[\"revenue\"]}",
-   "key": "e649e81b857ada07"
+   "canonical": "{\"dimensions\":[\"country\"],\"measures\":[\"revenue\"]}",
+   "key": "d470409e01020521"
   },
   {
    "spec": {
     "dimensions": [
      "country"
     ],
-    "metrics": [
+    "measures": [
      "revenue"
     ]
    },
-   "canonical": "{\"dimensions\":[\"country\"],\"metrics\":[\"revenue\"]}",
-   "key": "e649e81b857ada07"
+   "canonical": "{\"dimensions\":[\"country\"],\"measures\":[\"revenue\"]}",
+   "key": "d470409e01020521"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -45,12 +45,12 @@
      "2026-11-30"
     ]
    },
-   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"metrics\":[\"revenue\",\"orders\"]}",
-   "key": "f47d6e19af9e7592"
+   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"measures\":[\"revenue\",\"orders\"]}",
+   "key": "f5136aca17c37003"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue",
      "orders"
     ],
@@ -68,12 +68,12 @@
      "2026-11-30"
     ]
    },
-   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"metrics\":[\"revenue\",\"orders\"]}",
-   "key": "f47d6e19af9e7592"
+   "canonical": "{\"dateRange\":[\"2026-11-01\",\"2026-11-30\"],\"dimensions\":[\"day\"],\"filters\":{\"channel\":[\"Store\",\"Web\"]},\"measures\":[\"revenue\",\"orders\"]}",
+   "key": "f5136aca17c37003"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "orders",
      "revenue"
     ],
@@ -81,12 +81,12 @@
      "day"
     ]
    },
-   "canonical": "{\"dimensions\":[\"day\"],\"metrics\":[\"orders\",\"revenue\"]}",
-   "key": "7365abdb7290f2fb"
+   "canonical": "{\"dimensions\":[\"day\"],\"measures\":[\"orders\",\"revenue\"]}",
+   "key": "8e2da0d69d775744"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "filters": {
@@ -103,12 +103,12 @@
      }
     }
    },
-   "canonical": "{\"filters\":{\"amount\":{\"between\":[10,1.5]},\"year\":[2025,2026,\"2024\"]},\"metrics\":[\"revenue\"]}",
-   "key": "c6c2e5d6d6f38ea2"
+   "canonical": "{\"filters\":{\"amount\":{\"between\":[10,1.5]},\"year\":[2025,2026,\"2024\"]},\"measures\":[\"revenue\"]}",
+   "key": "a71575034222c3cf"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "dimensions": [
@@ -122,8 +122,8 @@
     ],
     "limit": 10
    },
-   "canonical": "{\"dimensions\":[\"country\"],\"limit\":10,\"metrics\":[\"revenue\"],\"order\":[{\"desc\":true,\"field\":\"revenue\"}]}",
-   "key": "f9aa2f74129a9d3c"
+   "canonical": "{\"dimensions\":[\"country\"],\"limit\":10,\"measures\":[\"revenue\"],\"order\":[{\"desc\":true,\"field\":\"revenue\"}]}",
+   "key": "8956aba6e35c5d0a"
   },
   {
    "spec": {
@@ -141,7 +141,7 @@
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "compare": {
@@ -152,12 +152,12 @@
     "big": 1e+21,
     "negative": -0.5
    },
-   "canonical": "{\"big\":1e+21,\"compare\":{\"period\":\"previous_period\"},\"metrics\":[\"revenue\"],\"negative\":-0.5,\"ratio\":0.25,\"tiny\":1e-7}",
-   "key": "020892129f56994e"
+   "canonical": "{\"big\":1e+21,\"compare\":{\"period\":\"previous_period\"},\"measures\":[\"revenue\"],\"negative\":-0.5,\"ratio\":0.25,\"tiny\":1e-7}",
+   "key": "31ee8bbe26cfbb75"
   },
   {
    "spec": {
-    "metrics": [
+    "measures": [
      "revenue"
     ],
     "options": {
@@ -167,8 +167,8 @@
      "no": false
     }
    },
-   "canonical": "{\"metrics\":[\"revenue\"],\"options\":{\"empty\":[],\"no\":false,\"none\":null,\"yes\":true}}",
-   "key": "506c0038995357bd"
+   "canonical": "{\"measures\":[\"revenue\"],\"options\":{\"empty\":[],\"no\":false,\"none\":null,\"yes\":true}}",
+   "key": "8f285529f41bf4d7"
   }
  ]
 }

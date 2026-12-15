@@ -277,19 +277,19 @@ export function titleify(text) {
 }
 
 // Variation between a value and its comparison value, read from the first row of a result.
-// `meta.comparisons[metric]` names the column holding the comparison value (previous period);
-// a `<metric>_variation` column (already a ratio) is also understood.
-export function readDelta(row, meta, metric) {
+// `meta.comparisons[measure]` names the column holding the comparison value (previous period);
+// a `<measure>_variation` column (already a ratio) is also understood.
+export function readDelta(row, meta, measure) {
   if (!row) {
     return null;
   }
-  const variation = row[`${metric}_variation`];
+  const variation = row[`${measure}_variation`];
   if (typeof variation === 'number' && Number.isFinite(variation)) {
     return variation;
   }
-  const column = meta?.comparisons?.[metric];
+  const column = meta?.comparisons?.[measure];
   const previous = column ? row[column] : undefined;
-  const value = row[metric];
+  const value = row[measure];
   if (typeof previous !== 'number' || typeof value !== 'number' || previous === 0) {
     return null;
   }

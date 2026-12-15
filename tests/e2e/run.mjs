@@ -335,7 +335,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
 
   step('time series');
   // A time series sorted on its time column (what a click on the "date" header of a table sends)
-  const series = await frame.evaluate(() => window.dashboard.query({ metrics: ['revenue'], date_granularity: 'month', sort_by: 'date', sort_ascending: false }));
+  const series = await frame.evaluate(() => window.dashboard.query({ measures: ['revenue'], date_granularity: 'month', sort_by: 'date', sort_ascending: false }));
   assert.equal(series.rows[0].date, '2026-11-01');
 
   step('chart clicks');
@@ -405,7 +405,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
   assert.match(attempts[0], /^blocked: .*Table mode .* is disabled/);
   assert.match(attempts[1], /^blocked/);
   assert.match(attempts[2], /^blocked: .*Invalid named query: select/);
-  assert.match(attempts[3], /^blocked: .*Unknown metrics: salaries/);
+  assert.match(attempts[3], /^blocked: .*Unknown measures: salaries/);
   assert.match(attempts[4], /^answered: Regions returned: Bretagne /);   // "Head Office" may see every region
   assert.match(attempts[5], /^blocked: .*primitives/);
   assert.match(attempts[6], /^blocked/);   // fetch: CSP connect-src 'none'
@@ -426,7 +426,7 @@ await check('02 · sandboxed iframe + semantic Host: batching, filters, theme, r
 
   step('regional profile: a condition never reaches a region outside the profile');
   // "bre" (Bretagne) passes no region of the profile: refused, not widened; "france" passes Île-de-France
-  const regionsOf = (filter) => frame.evaluate((region) => window.dashboard.query({ metrics: ['revenue'], dimensions: ['region'], filters: { region } })
+  const regionsOf = (filter) => frame.evaluate((region) => window.dashboard.query({ measures: ['revenue'], dimensions: ['region'], filters: { region } })
     .then(({ rows }) => rows.map((row) => row.region).join(', '), (error) => `refused: ${error.message || error}`), filter);
   assert.match(await regionsOf({ contains: 'bre' }), /^refused: .*Access denied/);
   assert.match(await regionsOf({ between: ['A', 'Z'] }), /^refused/);
@@ -921,7 +921,7 @@ await check('source-api: one POST per batch, and the right connector after each 
   assert.equal(Object.keys(requests[0].queries).length, 3);
   assert.equal(requests[0].profile, 'hq');
   // The defaults of the filters apply before the first request leaves
-  const first = Object.values(requests[0].queries).find((spec) => spec.metrics?.[0] === 'revenue' && !spec.dimensions);
+  const first = Object.values(requests[0].queries).find((spec) => spec.measures?.[0] === 'revenue' && !spec.dimensions);
   assert.deepEqual(first.date_range, ['2026-06-01', '2026-11-29']);
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getOptions()), { period_comparison_method: 'yoy' });
   assert.match(await text(page, 'score-card'), /Revenue 300/);
@@ -1132,7 +1132,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
     const body = JSON.parse(route.request().postData());
     const answer = (spec) => {
       const regions = [['North', 100], ['South', 50]].filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
-      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
       return { rows: spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))], meta: {} };
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
@@ -1208,7 +1208,7 @@ await check('the same HTML with a <source-view>: its view goes with the queries 
       if (spec.mode === 'table' && !spec.view?.sql) {
         return { error: `Unknown table: ${spec.table}` };
       }
-      const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+      const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
       return { rows: spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)], meta: {} };
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
@@ -1335,7 +1335,7 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   step('the measures of the file, computed as the SQL says');
   const [{ revenue, orders }] = await sql('select sum(revenue) as revenue, count(*) as orders from orders');
   const [{ web }] = await sql("select sum(revenue) filter (where channel = 'Web') as web from orders");
-  const answer = await ask({ mode: 'semantic', metrics: ['revenue', 'orders', 'web_share'] });
+  const answer = await ask({ mode: 'semantic', measures: ['revenue', 'orders', 'web_share'] });
   assert.ok(Math.abs(answer.rows[0].revenue - revenue) < 1e-6 && answer.rows[0].orders === orders);
   assert.ok(Math.abs(answer.rows[0].web_share - web / revenue) < 1e-9);
   assert.deepEqual(answer.meta.formats, { revenue: 'eur', orders: 'int', web_share: 'pct' });
@@ -1351,7 +1351,7 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   assert.ok(Math.abs((categories.Glasses?.value ?? categories.Glasses) - glasses) < 1e-6, JSON.stringify(categories));
   await clickChart(page, page.mainFrame(), '#categories', 'Glasses');
   const [{ both }] = await sql("select count(*) as both from orders where country = 'Germany' and category = 'Glasses'");
-  const row = await page.evaluate(() => window.dashboard.query({ mode: 'semantic', metrics: ['orders'] }));
+  const row = await page.evaluate(() => window.dashboard.query({ mode: 'semantic', measures: ['orders'] }));
   assert.equal(row.rows[0].orders, both);
 
   step('an option of the page named in params of the file is a param');
@@ -1359,10 +1359,10 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   await page.locator('#returning input').click();
   await settle(page);
   const [{ returning }] = await sql("select count(*) as returning from orders where customer_type = 'Returning'");
-  assert.equal((await ask({ mode: 'semantic', metrics: ['orders'] })).rows[0].orders, returning);
+  assert.equal((await ask({ mode: 'semantic', measures: ['orders'] })).rows[0].orders, returning);
 
   step('a name the file does not know is refused, with a message to show');
-  await assert.rejects(ask({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
+  await assert.rejects(ask({ mode: 'semantic', measures: ['salary'] }), /Unknown measures: salary/);
 
   step('capabilities: the three modes, in the dialect of DuckDB, with the names of the file and the columns of the table');
   const { capabilities } = await ask({ mode: 'capabilities' });
@@ -1428,11 +1428,11 @@ const scoreCard = (frame, id) => frame.evaluate((cardId) => {
   const element = document.getElementById(cardId);
   const root = element.shadowRoot;
   const delta = root.querySelector('.delta');
-  const metric = element.build_spec().metrics[0];
+  const measure = element.build_spec().measures[0];
   return {
     state: element.dataset.state,
-    value: element.last_result?.rows[0]?.[metric],
-    previous: element.last_result?.previous?.rows[0]?.[metric] ?? null,
+    value: element.last_result?.rows[0]?.[measure],
+    previous: element.last_result?.previous?.rows[0]?.[measure] ?? null,
     trend: element.last_result?.trend?.rows.length ?? null,
     delta: delta ? delta.textContent : null,
     classes: delta ? [...delta.classList].join(' ') : null,
@@ -1546,24 +1546,24 @@ await check('score card with source-api: the queries of every card leave in one 
   const months = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'];
   const requests = [];
   const answer = (spec) => {
-    const [metric] = spec.metrics;
+    const [measure] = spec.measures;
     if (spec.mode === 'table') {
       if (spec.date_granularity) {
-        return { rows: months.map((month, index) => ({ date: month, [metric]: 60 + 10 * index })), meta: {} };
+        return { rows: months.map((month, index) => ({ date: month, [measure]: 60 + 10 * index })), meta: {} };
       }
       if (spec.table === 'flaky' && spec.date_range[0] !== '2026-06-01') {
         return { error: 'No data before June' };  // the query of the period of comparison fails
       }
-      return { rows: [{ [metric]: { '2026-06-01': 500, '2026-01-01': 300 }[spec.date_range[0]] ?? 400 }], meta: {} };
+      return { rows: [{ [measure]: { '2026-06-01': 500, '2026-01-01': 300 }[spec.date_range[0]] ?? 400 }], meta: {} };
     }
     if (spec.date_granularity) {
-      return metric === 'margin' ? { error: 'No time series for margin' }
-        : { rows: months.map((month, index) => ({ date: month, [metric]: index === 2 ? null : 100 + index })), meta: { time_col: 'date', formats: { revenue: 'int' } } };
+      return measure === 'margin' ? { error: 'No time series for margin' }
+        : { rows: months.map((month, index) => ({ date: month, [measure]: index === 2 ? null : 100 + index })), meta: { time_col: 'date', formats: { revenue: 'int' } } };
     }
-    const values = { revenue: [984000, 900000], churn_rate: [0.04, 0.05], margin: [0.31, 0.3] }[metric];
+    const values = { revenue: [984000, 900000], churn_rate: [0.04, 0.05], margin: [0.31, 0.3] }[measure];
     return spec.period_comparison_method
-      ? { rows: [{ [metric]: values[0], [`${metric}_prev`]: values[1] }], meta: { comparisons: { [metric]: `${metric}_prev` }, formats: { revenue: 'int' } } }
-      : { rows: [{ [metric]: values[0] }], meta: { formats: { revenue: 'int' } } };
+      ? { rows: [{ [measure]: values[0], [`${measure}_prev`]: values[1] }], meta: { comparisons: { [measure]: `${measure}_prev` }, formats: { revenue: 'int' } } }
+      : { rows: [{ [measure]: values[0] }], meta: { formats: { revenue: 'int' } } };
   };
   await page.route('**/fake-api/queries', async (route) => {
     const body = JSON.parse(route.request().postData());
@@ -1591,7 +1591,7 @@ await check('score card with source-api: the queries of every card leave in one 
   ]);
   assert.ok(table.every((spec) => spec.date_column === 'date' && spec.table === 'sales'));
   const series = specs.filter((spec) => spec.mode === 'semantic' && spec.date_granularity);
-  assert.deepEqual(series.map((spec) => [spec.metrics[0], spec.date_granularity, spec.period_comparison_method, spec.date_range.join(' ')]).sort(), [
+  assert.deepEqual(series.map((spec) => [spec.measures[0], spec.date_granularity, spec.period_comparison_method, spec.date_range.join(' ')]).sort(), [
     ['margin', 'month', null, '2026-06-01 2026-11-29'],
     ['revenue', 'month', null, '2026-06-01 2026-11-29'],
   ]);
@@ -1623,7 +1623,7 @@ await check('score card with source-api: the queries of every card leave in one 
   await page.evaluate(() => window.dashboard.filters.setOption('date_granularity', 'week'));
   await settle(page);
   assert.equal(requests.length, 2);
-  assert.deepEqual(Object.values(requests[1].queries).filter((spec) => spec.date_granularity).map((spec) => [spec.metrics[0], spec.date_granularity]), [['margin', 'week']]);
+  assert.deepEqual(Object.values(requests[1].queries).filter((spec) => spec.date_granularity).map((spec) => [spec.measures[0], spec.date_granularity]), [['margin', 'week']]);
 
   step('the period changed while the answers of the previous one are on their way');
   await page.evaluate(() => window.dashboard.filters.setDateRange(['2026-01-01', '2026-03-31']));
@@ -2647,7 +2647,7 @@ await check('supabase: the demo signs in, each account sees its store, Postgres 
       await tx.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ app_metadata: { store } })]);
       const today = new Date().toISOString().slice(0, 10);
       const start = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
-      return (await tx.query(`select bi.bi_query($1::jsonb) as r`, [JSON.stringify({ metrics: ['revenue'], date_range: [start, today] })])).rows[0].r.rows[0].revenue;
+      return (await tx.query(`select bi.bi_query($1::jsonb) as r`, [JSON.stringify({ measures: ['revenue'], date_range: [start, today] })])).rows[0].r.rows[0].revenue;
     });
     await page.goto(`${url}/docs/examples/supabase/index.html`);
     await page.waitForFunction(() => /Signed in as north@/.test(document.getElementById('status').textContent));
@@ -2675,7 +2675,7 @@ await check('supabase: the demo signs in, each account sees its store, Postgres 
     assert.ok(sent.every((call) => ['/rest/v1/rpc/bi_query', '/rest/v1/rpc/bi_capabilities'].includes(call.path)), sent.map((call) => call.path).join());
     assert.ok(sent.every((call) => call.headers['content-profile'] === 'bi' && call.headers.apikey === postgrest.PUBLISHABLE_KEY && call.headers.authorization.startsWith('Bearer ey')));
     const keys = new Set(sent.filter((call) => call.body.spec).flatMap((call) => Object.keys(call.body.spec)));
-    assert.deepEqual([...keys].sort(), ['date_granularity', 'date_range', 'dimensions', 'filters', 'limit', 'metrics', 'order', 'params', 'role']);
+    assert.deepEqual([...keys].sort(), ['date_granularity', 'date_range', 'dimensions', 'filters', 'limit', 'measures', 'order', 'params', 'role']);
     assert.deepEqual(page.problems, []);
 
     step('the project does not answer: the page says so');
@@ -2943,7 +2943,7 @@ await check('several measures in a chart, answered by a backend (source-api): la
   step('the queries: every measure of a chart in one');
   assert.equal(requests.length, 1);
   const specs = Object.values(requests[0].queries);
-  assert.deepEqual(specs.map((spec) => spec.metrics).sort(), [['revenue'], ['revenue'], ['revenue', 'gross_margin'], ['revenue', 'margin_rate']]);
+  assert.deepEqual(specs.map((spec) => spec.measures).sort(), [['revenue'], ['revenue'], ['revenue', 'gross_margin'], ['revenue', 'margin_rate']]);
 
   step('two lines, named by the server; the comparison period is not drawn');
   const lines = await drawing(page, '#lines');
@@ -2966,7 +2966,7 @@ await check('several measures in a chart, answered by a backend (source-api): la
   assert.deepEqual(target.series[0].references, [100000]);
   await clickChart(page, page.mainFrame(), '#target', 'North');
   assert.equal(await page.evaluate(() => window.dashboard.filters.get('region')), 'North');
-  assert.deepEqual(Object.values(requests.at(-1).queries).find((spec) => spec.metrics.length === 2).filters, { region: 'North' });
+  assert.deepEqual(Object.values(requests.at(-1).queries).find((spec) => spec.measures.length === 2).filters, { region: 'North' });
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -2981,8 +2981,8 @@ await check('several measures in a chart, in a sandboxed frame: the Host receive
 
   step('the queries the Host validated');
   const specs = await page.evaluate(() => window.specs);
-  const combined = specs.find((spec) => spec.metrics.length === 2 && spec.dimensions[0] === 'country');
-  assert.deepEqual(combined.metrics, ['sum(revenue) as revenue', 'count(*) as orders']);
+  const combined = specs.find((spec) => spec.measures.length === 2 && spec.dimensions[0] === 'country');
+  assert.deepEqual(combined.measures, ['sum(revenue) as revenue', 'count(*) as orders']);
   assert.equal(combined.sort_by, 'count(*) as orders');  // sort-by on an alias, with several measures
 
   step('what the frame draws');
@@ -3424,7 +3424,7 @@ await check('small multiples answered by a backend (source-api): one query, the 
   assert.deepEqual(await states(page), ['line-chart:ready']);
   assert.equal(requests.length, 1);
   const [spec] = Object.values(requests[0].queries);
-  assert.deepEqual([spec.metrics, spec.dimensions, spec.date_granularity], [['revenue'], ['region'], 'month']);
+  assert.deepEqual([spec.measures, spec.dimensions, spec.date_granularity], [['revenue'], ['region'], 'month']);
   const panels = await panelsOf(page, '#months');
   assert.deepEqual(panels.map((panel) => panel.title), ['North', 'South']);
   assertShared(panels);
@@ -3496,7 +3496,7 @@ await check('chart types · scatter: points, sizes and colors, a click filters, 
   });
   assert.equal(scatter.names.length, 7);
   assert.ok(scatter.legend);
-  const days = await page.evaluate(() => window.dashboard.query({ mode: 'table', table: 'orders', metrics: ['count(distinct date) as days'], dimensions: [], filters: {} }));
+  const days = await page.evaluate(() => window.dashboard.query({ mode: 'table', table: 'orders', measures: ['count(distinct date) as days'], dimensions: [], filters: {} }));
   assert.equal(scatter.points, Number(days.rows[0]['count(distinct date) as days']));
   assert.equal(await page.evaluate(() => window.bic.find('#scatter-limit').chart.getOption().graphic[0].elements[0].style.text), 'The first 20 points by count(*)');
 
@@ -3540,7 +3540,7 @@ await check('chart types · histogram: the bins of the engine add up to the tabl
   await settle(page);
   await checkStates(page);
   assert.match(await text(page, '#refused-histogram'), /bin-width takes a number above 0/);
-  const count = async (metric, filters = {}) => Number(Object.values((await page.evaluate(([m, f]) => window.dashboard.query({ mode: 'table', table: 'orders', metrics: [m], dimensions: [], filters: f }), [metric, filters])).rows[0])[0]);
+  const count = async (measure, filters = {}) => Number(Object.values((await page.evaluate(([m, f]) => window.dashboard.query({ mode: 'table', table: 'orders', measures: [m], dimensions: [], filters: f }), [measure, filters])).rows[0])[0]);
 
   step('bins="10": a round width read from the bounds, bars of the same width that add up to the rows of the table');
   const bars = await histogramBars(page, '#histogram');
@@ -3750,7 +3750,7 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
 
   step('scatter: the size is a third measure, a click filters');
   const scatter = (await page.evaluate(() => window.specs)).find((spec) => spec.dimensions[0] === 'country');
-  assert.deepEqual(scatter.metrics, ['count(*) as orders', 'sum(revenue) as revenue', 'sum(quantity) as units']);
+  assert.deepEqual(scatter.measures, ['count(*) as orders', 'sum(revenue) as revenue', 'sum(quantity) as units']);
   await clickItem(page, frame, '#scatter', 0, 0);
   assert.ok(await frame.evaluate(() => window.dashboard.filters.get('country')), 'a country is selected');
   await frame.evaluate(() => window.dashboard.filters.set('country', null));
@@ -3758,7 +3758,7 @@ await check('chart types · in a sandboxed frame: every tag renders, a click fil
 
   step('histogram: the Host receives the bounds, then the bins, and the bars add up to the table');
   const specs = await page.evaluate(() => window.specs);
-  assert.ok(specs.some((spec) => spec.metrics[0] === 'min(revenue) as min'));
+  assert.ok(specs.some((spec) => spec.measures[0] === 'min(revenue) as min'));
   assert.ok(specs.some((spec) => spec.bins?.revenue > 0 && spec.limit === 1000));
   const orders = Number((await text(frame, '#card')).replace(/\D/g, ''));
   assert.equal(total(await histogramBars(frame, '#histogram')), orders);
@@ -3882,9 +3882,9 @@ await check('chart settings: labels, axis, colors, annotations, tooltip, a legen
     const option = element.chart.getOption();
     const index = option.xAxis[0].data.indexOf('France');
     const point = { seriesIndex: 0, seriesName: 'revenue', dataIndex: index, name: 'France', value: option.series[0].data[index], marker: '', axisValueLabel: 'France' };
-    return { metrics: element.build_spec().metrics, series: option.series.length, trigger: option.tooltip[0].trigger, html: option.tooltip[0].formatter([point]) };
+    return { measures: element.build_spec().measures, series: option.series.length, trigger: option.tooltip[0].trigger, html: option.tooltip[0].formatter([point]) };
   });
-  assert.deepEqual(tooltip.metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
+  assert.deepEqual(tooltip.measures, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as basket']);
   assert.equal(tooltip.series, 1);
   assert.equal(tooltip.trigger, 'axis');
   assert.match(tooltip.html, /^<div>France<\/div><div>revenue <b[^>]*>€[\d,]+<\/b><\/div><div>orders <b[^>]*>\d+<\/b><\/div><div>basket <b[^>]*>€[\d,.]+<\/b><\/div>$/);
@@ -3987,7 +3987,7 @@ await check('chart settings, answered by a backend (source-api) and in a sandbox
   await settle(page);
   assert.deepEqual(await states(page), ['bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
   const specs = Object.values(requests[0].queries);
-  assert.deepEqual(specs.find((spec) => spec.dimensions?.[0] === 'store').metrics, ['revenue', 'orders', 'avg_basket']);
+  assert.deepEqual(specs.find((spec) => spec.dimensions?.[0] === 'store').measures, ['revenue', 'orders', 'avg_basket']);
   const lines = await page.evaluate(() => window.bic.find('#lines').chart.getOption().series[0]);
   assert.deepEqual(lines.markArea.data.map(([from, to]) => [from.xAxis, to.xAxis]), [['2026-03-01', '2026-03-15']]);
   assert.deepEqual(lines.markLine.data.map((line) => line.yAxis ?? line.xAxis), [100000, '2026-06-12']);
@@ -4001,7 +4001,7 @@ await check('chart settings, answered by a backend (source-api) and in a sandbox
   await settle(frame);
   assert.deepEqual(await states(frame), ['score-card:ready', 'bar-chart:ready', 'line-chart:ready', 'bar-chart:ready']);
   const sent = await host.evaluate(() => window.specs);
-  assert.deepEqual(sent.find((spec) => spec.dimensions[0] === 'country').metrics, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as avg_basket']);
+  assert.deepEqual(sent.find((spec) => spec.dimensions[0] === 'country').measures, ['sum(revenue) as revenue', 'count(*) as orders', 'avg(revenue) as avg_basket']);
   const drawn = await frame.evaluate(() => {
     const option = window.bic.find('#stacks').chart.getOption();
     return option.series.map((series) => [series.name, typeof series.itemStyle.color === 'string' ? series.itemStyle.color : 'function']);
@@ -4343,10 +4343,10 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
   assert.ok(Number.isInteger(ready.duration_ms) && ready.duration_ms >= events.find((event) => event.type === 'first_figure').duration_ms);
 
   step('a query refused by the browser, one refused by resolveQuery, a runtime error, a download, an event of the application');
-  await page.evaluate(() => window.embedded.configure({ resolveQuery: () => { throw new Error('Unknown metrics: margin'); } }));
+  await page.evaluate(() => window.embedded.configure({ resolveQuery: () => { throw new Error('Unknown measures: margin'); } }));
   await frame.evaluate(() => {
     window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x1', spec: { mode: 'sql', query: 'select * from stores' } }, '*');
-    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x2', spec: { mode: 'semantic', metrics: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
+    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x2', spec: { mode: 'semantic', measures: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
     setTimeout(() => { throw new Error('boom in a script of the dashboard'); });
     window.parent.postMessage({ type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
   });
@@ -4356,7 +4356,7 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
   const strip = ({ time, duration_ms, ...event }) => event;
   assert.deepEqual(events.filter((event) => event.type === 'query_refused').map(strip), [
     { type: 'query_refused', dashboard: 'export-host', mode: null, measures: [], dimensions: [], refused_by: 'browser', error: 'Unsupported query mode: sql' },
-    { type: 'query_refused', dashboard: 'export-host', mode: 'semantic', measures: ['margin'], dimensions: [], filters: ['store'], refused_by: 'resolveQuery', error: 'Unknown metrics: margin' },
+    { type: 'query_refused', dashboard: 'export-host', mode: 'semantic', measures: ['margin'], dimensions: [], filters: ['store'], refused_by: 'resolveQuery', error: 'Unknown measures: margin' },
   ]);
   // WebKit hides the message of an error thrown by a timer in the frame ("Script error."): the event is there all the same
   assert.match(events.find((event) => event.type === 'runtime_error').message, /boom in a script of the dashboard|^Script error\.$/);
@@ -4553,18 +4553,18 @@ await check('filters · calendar presets, two filters with a default, the measur
   assert.equal(await page.evaluate(() => window.bic.find('#category').shadowRoot.querySelector('select').selectedOptions[0].textContent), 'Glasses');
 
   step('a measure chosen by a script of the page: the card asks for it');
-  await page.selectOption('#metric', 'count(*) as Orders');
-  await page.waitForFunction(() => window.queries.some((query) => query.metrics[0] === 'count(*) as Orders' && !query.dimensions.length));
+  await page.selectOption('#measure', 'count(*) as Orders');
+  await page.waitForFunction(() => window.queries.some((query) => query.measures[0] === 'count(*) as Orders' && !query.dimensions.length));
   await page.waitForFunction(() => window.bic.find('#total').dataset.state === 'ready');
   const orders = Number(await page.evaluate(async () => (await window.dashboard.sql("select count(*) as n from orders where channel = 'Web' and category = 'Glasses' and date between '2026-07-01' and '2026-09-30'"))[0].n));
   assert.match(await text(page, '#total'), new RegExp(orders.toLocaleString('en-US')));
-  await page.selectOption('#metric', 'sum(revenue) as Revenue');
-  await page.waitForFunction(() => window.queries.at(-1).metrics[0] === 'sum(revenue) as Revenue');
+  await page.selectOption('#measure', 'sum(revenue) as Revenue');
+  await page.waitForFunction(() => window.queries.at(-1).measures[0] === 'sum(revenue) as Revenue');
 
   step('a dimension chosen by a script of the page: the chart queries again and draws it');
   await page.selectOption('#axis', 'country');
   await page.waitForFunction(() => window.bic.find('#split').chart?.getOption().xAxis[0].data.includes('Germany'));
-  assert.ok(await page.evaluate(() => window.queries.some((query) => query.metrics[0] === 'count(*) as Orders' && query.dimensions[0] === 'country')));
+  assert.ok(await page.evaluate(() => window.queries.some((query) => query.measures[0] === 'count(*) as Orders' && query.dimensions[0] === 'country')));
   assert.deepEqual(await page.evaluate(() => window.dashboard.filters.getOptions().axis), undefined, 'not an option of the page');
 
   step('and back: a click filters the dimension drawn');
@@ -4651,7 +4651,7 @@ await check('filters · a range, a text, a filter to choose first', async () => 
   await page.evaluate(HELPERS);
   await page.waitForFunction(() => window.bic.settled() && window.bic.find('#revenue')?.dataset.state === 'ready' && window.bic.find('#channel')?.dataset.state === 'ready');
   const filters = () => page.evaluate(() => window.dashboard.filters.getAll());
-  const totals = () => page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'count(*) as Orders' && !query.dimensions.length).map((query) => query.filters));
+  const totals = () => page.evaluate(() => window.queries.filter((query) => query.measures?.[0] === 'count(*) as Orders' && !query.dimensions.length).map((query) => query.filters));
 
   step('required: the card waits and asks, with no query; the chart by channel does not wait');
   assert.equal(await page.evaluate(() => window.bic.find('#total').dataset.state), 'waiting');
@@ -4670,7 +4670,7 @@ await check('filters · a range, a text, a filter to choose first', async () => 
   assert.deepEqual((await totals()).at(-1), { channel: 'Web', quantity: { between: [2, null] } });
 
   step('a range read from the data: one query of its bounds, a value typed in a field');
-  const bounds = await page.evaluate(() => window.queries.filter((query) => query.metrics?.[0] === 'min(revenue)'));
+  const bounds = await page.evaluate(() => window.queries.filter((query) => query.measures?.[0] === 'min(revenue)'));
   assert.equal(bounds.length, 1);
   const from = page.locator('#revenue input[name="from"]');
   await from.fill('100');
@@ -4679,13 +4679,13 @@ await check('filters · a range, a text, a filter to choose first', async () => 
   assert.deepEqual((await filters()).revenue, { between: [100, null] });
   assert.match(await page.evaluate(() => window.bic.find('#revenue').shadowRoot.querySelector('output').textContent), /100/);
   assert.equal(await page.evaluate(() => window.bic.find('#quantity').print_text), 'Quantity: ≥ 2');  // on paper
-  await page.waitForFunction(() => window.queries.some((query) => query.metrics?.[0] === 'count(*) as Orders' && query.filters?.revenue) && window.bic.find('#total').dataset.state === 'ready');
+  await page.waitForFunction(() => window.queries.some((query) => query.measures?.[0] === 'count(*) as Orders' && query.filters?.revenue) && window.bic.find('#total').dataset.state === 'ready');
   assert.deepEqual((await totals()).at(-1).revenue, { between: [100, null] });
 
   step('a text: set once the typing stops, whatever the case');
   await page.locator('#name input').fill('GERM');
   await page.waitForFunction(() => window.dashboard.filters.get('country')?.contains === 'GERM');
-  const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', metrics: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
+  const sql = await page.evaluate(() => window.dashboard.query({ table: 'orders', measures: ['count(*) as n'], dimensions: [], filters: { channel: 'Web', country: 'Germany', quantity: { between: [2, null] }, revenue: { between: [100, null] } }, date_range: null }));
   const expected = String(Object.values(sql.rows[0])[0]);
   // The card shows the count of the SQL query with "Germany" itself
   await page.waitForFunction((count) => window.bic.find('#total').dataset.state === 'ready' && window.bic.text('#total').replace(/\D/g, '') === count, expected);
@@ -4877,7 +4877,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
     await frame.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('td.bic-spark polyline').length === 4);
     const trend = await page.evaluate(() => window.queries.filter((query) => query.date_granularity));
     assert.equal(trend.length, 1);
-    assert.deepEqual([trend[0].metrics, trend[0].dimensions, trend[0].date_granularity, trend[0].filters.store], [['revenue'], ['store'], 'month', ['M 001', 'M002', 'M003/../admin', 'javascript:alert(1)']]);
+    assert.deepEqual([trend[0].measures, trend[0].dimensions, trend[0].date_granularity, trend[0].filters.store], [['revenue'], ['store'], 'month', ['M 001', 'M002', 'M003/../admin', 'javascript:alert(1)']]);
     assert.deepEqual(page.problems, []);
     await page.close();
 
@@ -5046,8 +5046,8 @@ async function fakeApi(page, requests = []) {
       for (const dimension of dimensions) {
         rows = rows.flatMap((row) => (values[dimension] || ['A', 'B']).map((value) => ({ ...row, [dimension]: value })));
       }
-      const metrics = spec.metrics?.length ? spec.metrics : ['revenue'];
-      return [id, { rows: rows.map((row) => ({ ...row, ...Object.fromEntries(metrics.map((metric) => [metric, metric === 'revenue' ? 100 : 7])) })), meta: {} }];
+      const measures = spec.measures?.length ? spec.measures : ['revenue'];
+      return [id, { rows: rows.map((row) => ({ ...row, ...Object.fromEntries(measures.map((measure) => [measure, measure === 'revenue' ? 100 : 7])) })), meta: {} }];
     }));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
   });
@@ -5351,7 +5351,7 @@ for (const framework of ['react', 'vue']) {
     await page.evaluate(() => window.app.setMeasure('orders'));
     await settle(page);
     assert.equal(requests.length, before + 1);
-    assert.deepEqual(Object.values(requests.at(-1).body.queries).map((spec) => spec.metrics), [['orders']]);
+    assert.deepEqual(Object.values(requests.at(-1).body.queries).map((spec) => spec.measures), [['orders']]);
     assert.match(await text(page, '#card'), /Revenue 7/);
     assert.deepEqual(page.problems, []);
     await page.close();
@@ -5572,15 +5572,15 @@ for (const name of ['a2ui', 'json-render', 'markdoc']) {
   });
 }
 
-// ---- <metrics-explorer> ----
+// ---- <measures-explorer> ----
 
 // The explorer of a page, its shadow root pierced by Playwright's locators
-const explorerOf = (page) => page.locator('metrics-explorer');
-const explorerRows = (page, dimension) => page.evaluate((name) => [...window.bic.find('metrics-explorer').shadowRoot.querySelectorAll(`tr[data-action="value"][data-dimension="${name}"]`)]
+const explorerOf = (page) => page.locator('measures-explorer');
+const explorerRows = (page, dimension) => page.evaluate((name) => [...window.bic.find('measures-explorer').shadowRoot.querySelectorAll(`tr[data-action="value"][data-dimension="${name}"]`)]
   .map((row) => `${row.querySelector('.mx-name, th')?.textContent.trim()}${row.classList.contains('selected') ? ' ✓' : ''}${row.classList.contains('excluded') ? ' ✗' : ''}`), dimension);
 
 await check('explorer · overview: key figures, leaderboards, a click filters the page, Ctrl + click, exclude, the address', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html`);
   await settle(page);
   const explorer = explorerOf(page);
   assert.ok((await states(page)).every((state) => state.endsWith(':ready')), (await states(page)).join(' '));
@@ -5654,7 +5654,7 @@ await check('explorer · overview: key figures, leaderboards, a click filters th
 });
 
 await check('explorer · dimension detail: every measure as a column, sort, search, select all, back with Escape', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html`);
   await settle(page);
   const explorer = explorerOf(page);
   await explorer.locator('[data-action="open-dimension"]').first().click();
@@ -5704,7 +5704,7 @@ await check('explorer · dimension detail: every measure as a column, sort, sear
 });
 
 await check('explorer · measure focus: a tall chart, a table by period, rows by a dimension, comparison and grain', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html?x.view=measure&x.measure=revenue&x.rows=country`);
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html?x.view=measure&x.measure=revenue&x.rows=country`);
   await settle(page);
   const explorer = explorerOf(page);
   // Opened from the address: the view, its measure and its rows
@@ -5746,13 +5746,13 @@ await check('explorer · measure focus: a tall chart, a table by period, rows by
 });
 
 await check('explorer · on a phone (390 px): stacked, no sideways scroll, every name of a leaderboard readable', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer.html`);
   await page.setViewportSize({ width: 390, height: 844 });
   await settle(page);
   const explorer = explorerOf(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0);
   const boxes = await page.evaluate(() => {
-    const root = window.bic.find('metrics-explorer').shadowRoot;
+    const root = window.bic.find('measures-explorer').shadowRoot;
     const kpis = [...root.querySelectorAll('.mx-kpi')].map((one) => one.getBoundingClientRect());
     const boards = [...root.querySelectorAll('.mx-board')].map((one) => one.getBoundingClientRect());
     const names = [...root.querySelectorAll('.mx-board .mx-name')].map((one) => one.closest('td').getBoundingClientRect().width);
@@ -5764,7 +5764,7 @@ await check('explorer · on a phone (390 px): stacked, no sideways scroll, every
   assert.equal(new Set(boxes.boards).size, 1);
   assert.ok(Math.min(...boxes.names) >= 80, `the names have room: ${boxes.names}`);
   // Controls big enough for a finger
-  const small = await page.evaluate(() => [...window.bic.find('metrics-explorer').shadowRoot.querySelectorAll('select, .mx-kpi, tr[data-action="value"]')]
+  const small = await page.evaluate(() => [...window.bic.find('measures-explorer').shadowRoot.querySelectorAll('select, .mx-kpi, tr[data-action="value"]')]
     .filter((one) => one.getBoundingClientRect().height < 30).length);
   assert.equal(small, 0);
   await explorer.locator('tr[data-action="value"]', { hasText: 'Spain' }).click();
@@ -5775,7 +5775,7 @@ await check('explorer · on a phone (390 px): stacked, no sideways scroll, every
 });
 
 await check('explorer · a table and SQL expressions: the comparison computed by the explorer, the same figures', async () => {
-  const page = await open(context, `${url}/tests/e2e/pages/metrics_explorer_table.html`);
+  const page = await open(context, `${url}/tests/e2e/pages/measures_explorer_table.html`);
   await settle(page);
   const explorer = explorerOf(page);
   assert.equal(await explorer.locator('.mx-kpi').count(), 3);
@@ -5824,7 +5824,7 @@ await check('explorer · an HTTP API: names and comparisons from its capabilitie
     }));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
   });
-  await page.goto(`${url}/tests/e2e/pages/metrics_explorer_api.html`);
+  await page.goto(`${url}/tests/e2e/pages/measures_explorer_api.html`);
   await settle(page);
   const explorer = explorerOf(page);
   assert.deepEqual(page.problems, []);
@@ -5853,7 +5853,7 @@ await check('explorer · an HTTP API: names and comparisons from its capabilitie
 });
 
 await check('explorer · the example of the site, with the whole library: the comparisons of the file of measures', async () => {
-  const page = await open(context, `${url}/docs/examples/metrics-explorer/index.html`);
+  const page = await open(context, `${url}/docs/examples/measures-explorer/index.html`);
   await settle(page);
   const explorer = explorerOf(page);
   // The capabilities may be asked before the file of measures is read: the switch is there all the same

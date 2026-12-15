@@ -118,23 +118,23 @@ class SchemaTest(unittest.TestCase):
     @needs_jsonschema
     def test_answer_batch_follows_the_contract(self):
         def resolve(spec):
-            if spec.get("metrics") == ["margin"]:
-                raise QueryError("Unknown metrics: margin")
-            if spec.get("metrics") == ["crash"]:
+            if spec.get("measures") == ["margin"]:
+                raise QueryError("Unknown measures: margin")
+            if spec.get("measures") == ["crash"]:
                 raise RuntimeError("the database is down")
             return {"rows": [{"revenue": 1.5, "day": __import__("datetime").date(2026, 1, 1)}], "meta": {"formats": {"revenue": "eur"}}}
 
         body = {"profile": "emea", "queries": {
-            "q1": {"mode": "semantic", "metrics": ["revenue"]},
-            "q2": {"mode": "semantic", "metrics": ["margin"]},
-            "q3": {"mode": "semantic", "metrics": ["crash"]},
+            "q1": {"mode": "semantic", "measures": ["revenue"]},
+            "q2": {"mode": "semantic", "measures": ["margin"]},
+            "q3": {"mode": "semantic", "measures": ["crash"]},
             "q4": {"mode": "capabilities"},
         }}
         validator("query-spec", "batch").validate(body)
         with self.assertLogs("bi_components", "ERROR"):
             answers = answer_batch(body, resolve, capabilities=RETAIL)
         validator("answer", "batch").validate(answers)
-        self.assertEqual(answers["answers"]["q2"], {"error": "Unknown metrics: margin"})
+        self.assertEqual(answers["answers"]["q2"], {"error": "Unknown measures: margin"})
         self.assertEqual(answers["answers"]["q4"], {"capabilities": RETAIL})
 
     @needs_jsonschema
@@ -185,7 +185,7 @@ class CapabilitiesTest(unittest.TestCase):
     def test_several_files_answer_together(self):
         first = Measures.load({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
         second = Measures.load({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
-        engine = DuckDBEngine.combine(DuckDBEngine(first, None), DuckDBEngine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
+        engine = DuckDBEngine.combine(DuckDBEngine(first, None), DuckDBEngine(second, None, named_queries={"top": {"measures": ["sessions"]}}))
         answer = engine.query({"mode": "capabilities"}, rights=None)
         self.assertEqual(answer["capabilities"]["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in answer["capabilities"]["dictionary"]["measures"]], ["revenue", "sessions"])

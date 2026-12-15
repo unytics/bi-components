@@ -149,25 +149,25 @@ test('resolveQuery of the examples: the queries of a render in one POST, each wi
   const fetch = async (url, init) => {
     const { queries } = JSON.parse(init.body);
     posts.push({ url, ids: Object.keys(queries) });
-    return { status: 200, json: async () => ({ answers: { 0: { rows: [{ revenue: 1 }], meta: {} }, 1: { error: 'Unknown metrics: profit' } } }) };
+    return { status: 200, json: async () => ({ answers: { 0: { rows: [{ revenue: 1 }], meta: {} }, 1: { error: 'Unknown measures: profit' } } }) };
   };
   const resolve = resolveQuery('/api/queries', { fetch, waitMs: 1 });
-  const [first, second] = await Promise.allSettled([resolve({ metrics: ['revenue'] }), resolve({ metrics: ['profit'] })]);
+  const [first, second] = await Promise.allSettled([resolve({ measures: ['revenue'] }), resolve({ measures: ['profit'] })]);
   assert.deepEqual(posts, [{ url: '/api/queries', ids: ['0', '1'] }]);
   assert.deepEqual(first.value, { rows: [{ revenue: 1 }], meta: {} });
   assert.match(second.reason.message, /profit/);
   // A server that fails: every query of the batch gets the error
   const down = resolveQuery('/api/queries', { fetch: async () => ({ status: 400, json: async () => ({ detail: 'Bad batch' }) }), waitMs: 1 });
-  await assert.rejects(down({ metrics: ['revenue'] }), /Bad batch/);
+  await assert.rejects(down({ measures: ['revenue'] }), /Bad batch/);
 });
 
 test('the engine of the examples: the file of measures on orders.csv, the queries checked', { skip: hasDuckDB ? false : 'DuckDB-WASM is not installed: run npm ci' }, async () => {
   const run = await openDuckDB();
   await run(`create table orders as select * from read_csv('${new URL('../docs/examples/data/orders.csv', import.meta.url).pathname}', auto_detect = true)`);
   const answers = await answerQueries(run)({
-    countries: { mode: 'semantic', metrics: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-01-01', '2026-03-31'], sort_by: 'revenue', sort_ascending: false, limit: 2 },
-    sql: { mode: 'table', table: 'orders', metrics: ['sum(revenue)'] },
-    many: { mode: 'semantic', metrics: ['revenue'], limit: 1000000 },
+    countries: { mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-01-01', '2026-03-31'], sort_by: 'revenue', sort_ascending: false, limit: 2 },
+    sql: { mode: 'table', table: 'orders', measures: ['sum(revenue)'] },
+    many: { mode: 'semantic', measures: ['revenue'], limit: 1000000 },
   });
   assert.deepEqual(answers.countries.rows.map((row) => row.country), ['France', 'Germany']);
   assert.deepEqual(answers.countries.meta.formats, { revenue: 'eur', orders: 'int' });

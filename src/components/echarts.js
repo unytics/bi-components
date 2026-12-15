@@ -309,11 +309,11 @@ class Chart extends ChartElement {
   // The rows as the engine returned them: the label (a dimension, or the time of a time series), the
   // breakdown, then each measure with its comparison.
   export_columns({ rows, meta = {} }, spec) {
-    const metrics = spec.metrics || [];
+    const measures = spec.measures || [];
     const breakdown = this.attr('breakdown-by', 'repeat-by');
-    const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !metrics.includes(key) && key !== breakdown);
-    const compared = (metric) => [meta.comparisons?.[metric]].filter((column) => column && rows.some((row) => row[column] !== undefined));
-    return [label, breakdown, ...metrics.flatMap((metric) => [metric, ...compared(metric)])].filter(Boolean);
+    const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !measures.includes(key) && key !== breakdown);
+    const compared = (measure) => [meta.comparisons?.[measure]].filter((column) => column && rows.some((row) => row[column] !== undefined));
+    return [label, breakdown, ...measures.flatMap((measure) => [measure, ...compared(measure)])].filter(Boolean);
   }
 
   // The image of the chart, as a data URL. Charts are transparent: the PNG gets the background of the
@@ -492,14 +492,14 @@ class Chart extends ChartElement {
     const spec = super.build_spec();
     const { named, references, labels, stacked, axis, percent, tooltip } = this.series_options;
     const type = this.multi_measures ? (this.chart_type === 'bar' ? 'bar' : 'line') : 'pie';
-    // tooltip="orders": more metrics in the same query, shown in the tooltip and not drawn
-    const with_tooltip = () => ({ ...spec, metrics: [...spec.metrics, ...tooltip.filter((measure, k) => !spec.metrics.includes(measure) && tooltip.indexOf(measure) === k)] });
+    // tooltip="orders": more measures in the same query, shown in the tooltip and not drawn
+    const with_tooltip = () => ({ ...spec, measures: [...spec.measures, ...tooltip.filter((measure, k) => !spec.measures.includes(measure) && tooltip.indexOf(measure) === k)] });
     if (!this.multi_measures) {
       checkSeriesOptions({ measures: splitList(this.attr('measure')), repeat: this.repeat_by, single: true, tag: this.localName, type, labels });
       return with_tooltip();
     }
     checkSeriesOptions({
-      measures: spec.metrics,
+      measures: spec.measures,
       breakdown: this.attr('breakdown-by'),
       repeat: this.repeat_by,
       named,
@@ -535,7 +535,7 @@ class Chart extends ChartElement {
 
   // The measures the description speaks of: those drawn, not those of the tooltip
   described_measures(spec) {
-    return spec.metrics.slice(0, this.drawn_count);
+    return spec.measures.slice(0, this.drawn_count);
   }
 
   // The format of a measure, as chart_option finds it
@@ -549,7 +549,7 @@ class Chart extends ChartElement {
     const label = (name) => meta.labels?.[name] || displayName(name);
     const breakdown = this.attr('breakdown-by') || this.repeat_by;
     // The columns that name a point: the dimensions of the query, else the time column of a time series
-    const fallback = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && key !== breakdown);
+    const fallback = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && key !== breakdown);
     const dimensions = spec.dimensions?.length ? [...spec.dimensions] : [fallback].filter(Boolean);
     if (breakdown && !dimensions.includes(breakdown) && rows.some((row) => row[breakdown] !== undefined)) {
       dimensions.push(breakdown);
@@ -572,37 +572,37 @@ class Chart extends ChartElement {
   // The ECharts option of one chart: the whole chart, or one panel of repeat-by
   chart_option({ rows, meta = {} }, spec) {
     // (the measures of `tooltip` come after the ones drawn)
-    const all_metrics = spec.metrics;
-    const metrics = all_metrics.slice(0, this.drawn_count);
-    const extra_metrics = all_metrics.slice(this.drawn_count);
-    const metric = metrics[0];
+    const all_measures = spec.measures;
+    const measures = all_measures.slice(0, this.drawn_count);
+    const extra_measures = all_measures.slice(this.drawn_count);
+    const measure = measures[0];
     const by = this.by;
     const breakdown = this.attr('breakdown-by');
     // Time series (time="month") have no `by`: the engine names the time column.
     const has_by = Boolean(by);
-    const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !all_metrics.includes(key) && key !== breakdown));
+    const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !all_measures.includes(key) && key !== breakdown));
     const options = this.series_options;
     // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
     // the one the server gives
     const format_of = (name) => namedIn(options.formats, name) ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
-    const format = format_of(metric);
+    const format = format_of(measure);
     // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
     // is read from the page, so that it follows the theme.
     const theme_palette = themePalette(this.dashboard.theme);
     const resolve = (color, k) => (color.startsWith('var(') ? cssColor(color.slice(4, -1), theme_palette[k % theme_palette.length]) : color);
     const palette = options.colors.palette.length ? options.colors.palette.map(resolve) : theme_palette;
-    const color_of = (k, name, metric) => {
-      const named = namedColor(options.colors, name, metric);
+    const color_of = (k, name, measure) => {
+      const named = namedColor(options.colors, name, measure);
       return named ? resolve(named, k) : palette[k % palette.length];
     };
 
     // Long rows (label, breakdown, value) -> one series per measure, or per breakdown value
     const built = buildSeries(rows, {
-      metrics,
+      measures,
       breakdown,
       labelKey: label_key,
       labels: meta.labels,
-      comparison: { column: meta.comparisons?.[metric], name: this.msg('chart.comparison') },
+      comparison: { column: meta.comparisons?.[measure], name: this.msg('chart.comparison') },
       lines: options.lines,
       rightAxis: options.right_axis,
       stacked: options.stacked,
@@ -627,8 +627,8 @@ class Chart extends ChartElement {
     const multiple_series = built.series.length > 1;
     // tooltip="orders": their values under the series, each in its format. The text of the data is escaped: the
     // tooltip is HTML.
-    const extra_values = extra_metrics.length ? tooltipRows(rows, label_key, extra_metrics) : null;
-    const extra_lines = (label) => extra_metrics.map((name) => {
+    const extra_values = extra_measures.length ? tooltipRows(rows, label_key, extra_measures) : null;
+    const extra_lines = (label) => extra_measures.map((name) => {
       const value = extra_values.get(label)?.[name];
       return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
     }).join('');
@@ -691,12 +691,12 @@ class Chart extends ChartElement {
     // labels="last": the name and the last value of each line at its end, instead of a legend
     const end_labels = options.labels === 'last';
     const series = drawn.map((item, k) => {
-      const own_color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.metric);
+      const own_color = color_of(k, item.name, item.kind === 'comparison' ? undefined : item.measure);
       // breakdown-by: the values selected keep their color, the others fade
       const color = breakdown && faded(item.name) ? echarts.color.modifyAlpha(own_color, 0.25) : own_color;
       const is_reference = item.kind === 'comparison';  // comparison period
       const type = item.kind === 'line' ? 'line' : this.chart_type;
-      const item_format = format_of(item.metric);
+      const item_format = format_of(item.measure);
       return {
         name: item.name,
         type,
@@ -735,12 +735,12 @@ class Chart extends ChartElement {
     const references = options.references.flatMap((reference) => (reference.to === undefined ? [reference.value] : [reference.value, reference.to]));
     const first_on = (index) => drawn.find((item) => axis_of(item) === index);
     const is_percent = (index) => drawn.some((item) => item.raw && axis_of(item) === index);
-    const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.metric));
+    const format_of_axis = (index) => (is_percent(index) ? 'pct' : format_of(first_on(index)?.measure));
     // axis="log": a value at or below zero cannot be drawn
     for (const item of drawn) {
       const wrong = options.axis[axis_of(item)].log && item.values.find((value) => value !== null && value !== undefined && Number(value) <= 0);
       if (wrong !== undefined && wrong !== false) {
-        throw new Error(`axis="log": ${displayName(item.metric)} has a value of ${wrong}, which a logarithmic axis cannot draw. Remove log, or filter out the values at or below zero.`);
+        throw new Error(`axis="log": ${displayName(item.measure)} has a value of ${wrong}, which a logarithmic axis cannot draw. Remove log, or filter out the values at or below zero.`);
       }
     }
     const value_axis = (index) => {
@@ -751,7 +751,7 @@ class Chart extends ChartElement {
       const end = (side, fallback) => bounds[side] ?? fallback;
       return {
         type: bounds.log ? 'log' : 'value',
-        name: index === 1 || multiple_series ? undefined : axisTitle(metric, meta.labels),
+        name: index === 1 || multiple_series ? undefined : axisTitle(measure, meta.labels),
         axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true, axis: true }) },
         min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
         max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
@@ -821,7 +821,7 @@ class Chart extends ChartElement {
     const horizontal_label_name = horizontal && !this.repeat_by && label_axis.name;
     const legend_shown = multiple_series && !end_labels;
     // The measures of a label are read together: the tooltip lists them all
-    const several_measures = metrics.length > 1 && !breakdown;
+    const several_measures = measures.length > 1 && !breakdown;
     return {
       useUTC: true,
       animationDuration: 250,

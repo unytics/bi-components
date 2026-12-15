@@ -1,7 +1,7 @@
 // The interface of the playground: the chat kit of BI Components (createChat of bi-components-chat.js: the thread,
 // the composer, the calls of the model, the frozen visuals, the panel of the live dashboards), with what is the
 // playground's own around it: the sidebar and its recents, the account menu (who is signed in, who is looking),
-// its Metrics engine, Destinations and theme of the dashboards, "How it works" (with what the model is given, from the
+// its Measures engine, Destinations and theme of the dashboards, "How it works" (with what the model is given, from the
 // server), the recorded conversations, Cube asked from this page.
 //
 // As in Claude: each visual of an answer (a result of show_dashboard) is a sandboxed frame of its own, its figures
@@ -89,11 +89,11 @@ function howDiagram(model) {
 </svg>`;
 }
 
-// The engines in "How it works": which answer the dashboards, and a button to the Metrics engine dialog
+// The engines in "How it works": which answer the dashboards, and a button to the Measures engine dialog
 function howEngines(engines = []) {
   if (engines.length < 2) { return ""; }
   const names = engines.map((item) => `<b>${escapeHtml(item.name)}</b>`);
-  return `<p>The same dashboards run on several metrics engines: ${names.slice(0, -1).join(", ")} or ${names.at(-1)}. Switch in the account menu, <button type="button" class="pg-link" data-action="how-engine">Metrics engine</button>: only the queries change.</p>`;
+  return `<p>The same dashboards run on several measures engines: ${names.slice(0, -1).join(", ")} or ${names.at(-1)}. Switch in the account menu, <button type="button" class="pg-link" data-action="how-engine">Measures engine</button>: only the queries change.</p>`;
 }
 
 function skeleton(data) {
@@ -290,7 +290,7 @@ function create(root, data, { api = "api" }) {
       downloads: true,
       // The links of a dashboard: the frame opens nothing itself, this page opens the guides only
       links: ["https://unytics.io/bi-components/guides/"],
-      valuesMetric: "orders",
+      valuesMeasure: "orders",
       sanitizeParams: (params) => (params.exclude_discounts === true ? { exclude_discounts: true } : {}),
       state: { dateRange: rangeOf(ui.engine), theme: { mode: ui.theme }, variables: { profile: ui.profile, engine: ui.engine, locale: "en-GB" } },
     },
@@ -611,7 +611,7 @@ function create(root, data, { api = "api" }) {
     }
   }
   // The account, at the bottom of the sidebar: one button (who is signed in, or who is looking), and its menu, as in
-  // the assistants: the address, the viewer to switch to, the Metrics engine (its name beside it), Destinations, the theme of the
+  // the assistants: the address, the viewer to switch to, the Measures engine (its name beside it), Destinations, the theme of the
   // dashboards (a toggle in the menu: two choices, applied at once, no dialog), Admin, How it works, then Sign in or Sign out
   function renderSignIn() {
     renderNav();
@@ -652,7 +652,7 @@ function create(root, data, { api = "api" }) {
         <span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.description)}</small></span>${icon("check", 16, 2.25)}</button>`).join("")}</div>
       <div class="pg-menu-note">Saved dashboards ask again with this viewer's rights.</div>
       <hr role="separator">
-      ${(data.engines || []).length > 1 ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="engine" aria-haspopup="dialog">${icon("engine")}<span>Metrics engine</span><small class="pg-menu-value">${escapeHtml(engineName())}</small></button>` : ""}
+      ${(data.engines || []).length > 1 ? `<button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="engine" aria-haspopup="dialog">${icon("engine")}<span>Measures engine</span><small class="pg-menu-value">${escapeHtml(engineName())}</small></button>` : ""}
       <button class="pg-menu-item pg-menu-action" role="menuitem" tabindex="-1" data-action="destinations" aria-haspopup="dialog">${icon("send")}<span>Destinations</span>${account.state.me?.destinations ? `<small class="pg-menu-value">${account.state.me.destinations.length}</small>` : ""}</button>
       <div class="pg-menu-theme" role="group" aria-labelledby="pg-theme-label">${icon("theme")}<span id="pg-theme-label">Dashboard theme</span><span class="pg-menu-seg">${["light", "dark"].map((mode) =>
         `<button class="pg-menu-item" role="menuitemradio" tabindex="-1" data-action="theme" data-mode="${mode}" aria-checked="${mode === ui.theme}">${mode === "light" ? "Light" : "Dark"}</button>`).join("")}</span></div>
@@ -693,7 +693,7 @@ function create(root, data, { api = "api" }) {
     else if (event.key === "Tab") { setMenu(false); }
   }
 
-  // The choices of the account menu, each in a dialog of its own: Metrics engine (what answers the queries, the last
+  // The choices of the account menu, each in a dialog of its own: Measures engine (what answers the queries, the last
   // query under it) and Destinations (where Send now and the schedules send); the theme of the dashboards is a toggle
   // in the menu itself
   function setEngine(id) {
@@ -722,7 +722,7 @@ function create(root, data, { api = "api" }) {
   const engineName = () => (data.engines || []).find((item) => item.id === ui.engine)?.name || "";
   function openEngine() {
     const engines = data.engines || [];
-    return openDialog(`<h2 id="pg-form-title">Metrics engine</h2>
+    return openDialog(`<h2 id="pg-form-title">Measures engine</h2>
       <p class="pg-section-lead" id="pg-engine-lead">What answers the queries of the dashboards. The dashboards stay the same.</p>
       <div class="pg-cards" role="radiogroup" aria-labelledby="pg-form-title" aria-describedby="pg-engine-lead">${engines.map((item) => `<label class="pg-card${item.disabled ? " pg-off" : ""}"${item.disabled ? ` title="${escapeHtml(item.disabled)}"` : ""}>
         <input type="radio" name="engine" value="${escapeHtml(item.id)}"${item.id === ui.engine ? " checked data-focus" : ""}${item.disabled ? " disabled" : ""}>
@@ -735,7 +735,7 @@ function create(root, data, { api = "api" }) {
       engineOpen = dialog;
     }).finally(() => { engineOpen = null; });
   }
-  let engineOpen = null;  // the Metrics engine dialog, while it is open: its last query follows the dashboard
+  let engineOpen = null;  // the Measures engine dialog, while it is open: its last query follows the dashboard
   async function openDestinations() {
     if (account.state.user) { await account.refresh(); }
     return openDialog(`<h2 id="pg-form-title">Destinations</h2>

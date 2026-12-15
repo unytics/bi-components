@@ -23,8 +23,8 @@ The page has one `<source-api url="/api/queries">`. The components of a render s
 ``` text
 POST /api/queries
 { "queries": {
-    "q1": { "mode": "semantic", "metrics": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
-    "q2": { "mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"] } } }
+    "q1": { "mode": "semantic", "measures": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
+    "q2": { "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"] } } }
 
 200
 { "answers": {

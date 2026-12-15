@@ -22,7 +22,7 @@ export function rowDimensions(spec, breakdown) {
 // - sub1, sub2...: the subtotals of the first 1, 2... dimensions; sub1:rows... their "Total" column
 // `breakdown` is the `breakdown-by` attribute; `subtotals` and `totals` the flags of the table.
 export function pivotSpecs(query, { breakdown = null, subtotals = false, totals = false } = {}) {
-  if (!query || (query.mode !== 'table' && query.mode !== 'semantic') || !query.metrics?.length) {
+  if (!query || (query.mode !== 'table' && query.mode !== 'semantic') || !query.measures?.length) {
     return { '': query };
   }
   const semantic = query.mode === 'semantic';
@@ -52,12 +52,12 @@ export function pivotSpecs(query, { breakdown = null, subtotals = false, totals 
     specs.totals = total;
   }
   // A subtotal of measures that are not aggregates means nothing: the rows are the rows of the table
-  if (subtotals && by.length >= 2 && (semantic || spec.metrics.every(isAggregate))) {
+  if (subtotals && by.length >= 2 && (semantic || spec.measures.every(isAggregate))) {
     for (let k = 1; k < by.length; k += 1) {
       const dimensions = by.slice(0, k);
       // The order of the groups: the order of the table when the level has it (a measure, or one of its
       // dimensions), else its first dimension, A to Z
-      const sorted = spec.sort_by && (spec.metrics.includes(spec.sort_by) || (!semantic && isAggregate(spec.sort_by)) || dimensions.includes(spec.sort_by));
+      const sorted = spec.sort_by && (spec.measures.includes(spec.sort_by) || (!semantic && isAggregate(spec.sort_by)) || dimensions.includes(spec.sort_by));
       // `limit` cuts the rows, not the subtotals: a subtotal counts every row of its group
       const sub = {
         ...level(spec, dimensions, true),
@@ -92,20 +92,20 @@ function compareValues(a, b) {
 // that is missing, a query that failed, leaves its cells out).
 // - dimensions: the dimensions of the rows; attributes: the columns that describe them
 // - breakdown: the column whose values become columns (null: no breakdown, only subtotals)
-// - metrics: the measures
+// - measures: the measures
 // - columnLimit: how many values of the breakdown to keep, the first ones of the answer
 // Returns:
-// - columns: { name, kind: 'dimension' | 'attribute' | 'measure', metric, value, total }. The name of a
+// - columns: { name, kind: 'dimension' | 'attribute' | 'measure', measure, value, total }. The name of a
 //   measure column is the key of its cells in `data`; with a breakdown it is made of the measure and the value.
 // - headers: one or two rows of { column, value, total, span, rowspan }
 // - rows: { kind: 'row' | 'subtotal', level, key, data, parents }. `parents` are the subtotal rows above it.
 // - total: { kind: 'total', data } or null
 // - values: the values of the breakdown shown; cut: { shown, total } when the answer had more
-export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown = null, metrics = [], columnLimit = Infinity } = {}) {
+export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown = null, measures = [], columnLimit = Infinity } = {}) {
   const cells = answers['']?.rows || [];
   const valueKey = (value) => JSON.stringify(value ?? null);
-  const columnName = (metric, key) => JSON.stringify([metric, key]);
-  const totalName = (metric) => JSON.stringify([metric]);
+  const columnName = (measure, key) => JSON.stringify([measure, key]);
+  const totalName = (measure) => JSON.stringify([measure]);
 
   // The values of the breakdown: the first ones of the answer, then in ascending order
   let values = [];
@@ -136,10 +136,10 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
       }
       const { data } = entries.get(key);
       if (!breakdown) {
-        metrics.forEach((metric) => { data[metric] = row[metric]; });
+        measures.forEach((measure) => { data[measure] = row[measure]; });
       }
       else if (allowed.has(valueKey(row[breakdown]))) {
-        metrics.forEach((metric) => { data[columnName(metric, valueKey(row[breakdown]))] = row[metric]; });
+        measures.forEach((measure) => { data[columnName(measure, valueKey(row[breakdown]))] = row[measure]; });
       }
     }
     return entries;
@@ -149,7 +149,7 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
     for (const row of answer?.rows || []) {
       const entry = entries.get(keyOf(row, names));
       if (entry) {
-        metrics.forEach((metric) => { entry.data[totalName(metric)] = row[metric]; });
+        measures.forEach((measure) => { entry.data[totalName(measure)] = row[measure]; });
       }
     }
   };
@@ -159,9 +159,9 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
     ...dimensions.map((name) => ({ name, kind: 'dimension' })),
     ...attributes.map((name) => ({ name, kind: 'attribute' })),
     ...(breakdown
-      ? values.flatMap((value) => metrics.map((metric) => ({ name: columnName(metric, valueKey(value)), kind: 'measure', metric, value })))
-      : metrics.map((metric) => ({ name: metric, kind: 'measure', metric }))),
-    ...(withTotals ? metrics.map((metric) => ({ name: totalName(metric), kind: 'measure', metric, total: true })) : []),
+      ? values.flatMap((value) => measures.map((measure) => ({ name: columnName(measure, valueKey(value)), kind: 'measure', measure, value })))
+      : measures.map((measure) => ({ name: measure, kind: 'measure', measure }))),
+    ...(withTotals ? measures.map((measure) => ({ name: totalName(measure), kind: 'measure', measure, total: true })) : []),
   ];
 
   const keys = columns.filter((column) => column.kind !== 'measure');
@@ -169,13 +169,13 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
   if (!breakdown) {
     headers = [columns.map((column) => ({ column }))];
   }
-  else if (metrics.length === 1) {
+  else if (measures.length === 1) {
     headers = [columns.map((column) => ({ column, value: column.value, total: column.total }))];
   }
   else {
     const groups = [...values.map((value) => ({ value })), ...(withTotals ? [{ total: true }] : [])];
     headers = [
-      [...keys.map((column) => ({ column, rowspan: 2 })), ...groups.map((group) => ({ ...group, span: metrics.length }))],
+      [...keys.map((column) => ({ column, rowspan: 2 })), ...groups.map((group) => ({ ...group, span: measures.length }))],
       columns.filter((column) => column.kind === 'measure').map((column) => ({ column })),
     ];
   }
@@ -227,12 +227,12 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
   if (corner || (breakdown && answers.columns)) {
     const data = {};
     if (corner) {
-      metrics.forEach((metric) => { data[breakdown ? totalName(metric) : metric] = corner[metric]; });
+      measures.forEach((measure) => { data[breakdown ? totalName(measure) : measure] = corner[measure]; });
     }
     if (breakdown) {
       for (const row of answers.columns?.rows || []) {
         if (allowed.has(valueKey(row[breakdown]))) {
-          metrics.forEach((metric) => { data[columnName(metric, valueKey(row[breakdown]))] = row[metric]; });
+          measures.forEach((measure) => { data[columnName(measure, valueKey(row[breakdown]))] = row[measure]; });
         }
       }
     }
@@ -244,8 +244,8 @@ export function pivotGrid(answers, { dimensions = [], attributes = [], breakdown
 
 // The rows of the cells of a measure, every value of the breakdown together (not the "Total" column): what its
 // bars and colors are measured against. `[{ value }]`, for columnScale(..., 'value').
-export function measureCells(grid, metric) {
-  const names = grid.columns.filter((column) => column.kind === 'measure' && column.metric === metric && !column.total).map((column) => column.name);
+export function measureCells(grid, measure) {
+  const names = grid.columns.filter((column) => column.kind === 'measure' && column.measure === measure && !column.total).map((column) => column.name);
   return grid.rows.filter((row) => row.kind === 'row').flatMap((row) => names.map((name) => ({ value: row.data[name] })));
 }
 
@@ -297,9 +297,9 @@ export function pivotCsv(grid, { label = (name) => name, valueText = (value) => 
   for (const column of grid.columns) {
     labels[column.name] = (
       column.kind !== 'measure' ? label(column.name) :
-      column.total ? `${words.total} · ${label(column.metric)}` :
-      column.value !== undefined ? `${valueText(column.value)} · ${label(column.metric)}` :
-      label(column.metric)
+      column.total ? `${words.total} · ${label(column.measure)}` :
+      column.value !== undefined ? `${valueText(column.value)} · ${label(column.measure)}` :
+      label(column.measure)
     );
   }
   const line = (row) => ({ ...row.data, [kind]: row.kind === 'row' ? '' : words[row.kind] });

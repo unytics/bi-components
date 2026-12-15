@@ -155,7 +155,7 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // of 1.8.0 was lifted on 8 December 2026). A change that makes the reference longer raises the budget, and says
 // why. 1.8.0: 15,809 characters with a version. <tab-group> and the line on the layout
 // (layout.css): 350 more. <source-cube> (Cube from the browser): 420 more. compare takes the comparisons an engine
-// declares (yoy_364): 50 more. <metrics-explorer> (every measure by every dimension, inspired by Rill): 920 more.
+// declares (yoy_364): 50 more. <measures-explorer> (every measure by every dimension, inspired by Rill): 920 more.
 // <source-supabase> (Supabase from the browser): 700 more. <bi-row>, a tag with its example, instead of a class
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> came (18,807) and went:
 // a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/reference/outputs.md: one
@@ -163,7 +163,8 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/components.md):
 // commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
 // an earlier tag is printed "as <tag>". <output-chat> renamed <output-google-chat>, its kind google_chat: 29 more (21,879).
-const REFERENCE_BUDGET = 21880;
+// The tag of the explorer named after its measures (1.18.0): 3 more (21,882).
+const REFERENCE_BUDGET = 21882;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -264,6 +265,6 @@ test('a tag only lists the attributes it honours', () => {
   assert.deepEqual(MANIFEST.tags['data-table'].attributes.format.draws, ['bar', 'heatmap', 'delta', 'sparkline']);
   assert.deepEqual(MANIFEST.tags['pie-chart'].attributes.format.draws, []);
   // several measures on bars, lines, areas, scatters, funnels, waterfalls and tables only
-  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'funnel-chart', 'waterfall-chart', 'data-table', 'metrics-explorer']);
+  assert.deepEqual(tags.filter(([, tag]) => shown(tag) && tag.attributes.measure?.type === 'measures').map(([name]) => name), ['bar-chart', 'line-chart', 'area-chart', 'scatter-chart', 'funnel-chart', 'waterfall-chart', 'data-table', 'measures-explorer']);
   assert.deepEqual(MANIFEST.tags['bar-chart-grid'].requires, [['measure']]);
 });

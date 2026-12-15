@@ -2,7 +2,7 @@
 // so that the answers of a plan, run by any host, are found again by the renderer. Pure and synchronous (no
 // WebCrypto, which is asynchronous): a SHA-256 of the canonical JSON of the query, 16 hexadecimal characters.
 //
-// Canonical JSON: object keys sorted, the value lists of `filters` sorted, everything else in its order (`metrics` and
+// Canonical JSON: object keys sorted, the value lists of `filters` sorted, everything else in its order (`measures` and
 // `dimensions` keep theirs: they shape the answer). undefined is left out, as JSON.stringify does.
 // tests/fixtures/frozen_keys.json holds cases both languages check.
 

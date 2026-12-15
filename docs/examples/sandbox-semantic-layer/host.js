@@ -30,7 +30,7 @@ function log({ direction, message }, isError = false) {
   const summary = [
     message.type,
     message.reqId || '',
-    typeof spec === 'string' ? `"${spec}"` : spec ? `${spec.mode || ''} ${JSON.stringify(spec.metrics || [])}${spec.dimensions?.length ? ' by ' + spec.dimensions.join(', ') : ''}` : '',
+    typeof spec === 'string' ? `"${spec}"` : spec ? `${spec.mode || ''} ${JSON.stringify(spec.measures || [])}${spec.dimensions?.length ? ' by ' + spec.dimensions.join(', ') : ''}` : '',
     message.type === 'QUERY_RES' ? (message.error ? `REJECTED: ${message.error}` : `${message.rows.length} row(s)`) : '',
     message.type === 'RUNTIME_ERROR' ? message.message : '',
   ].filter(Boolean).join(' ');
@@ -59,7 +59,7 @@ function log({ direction, message }, isError = false) {
 // Queries a dashboard can only ask by name: dashboard.query('region_profile'). The viewer's selection
 // (filters, period) comes with the name.
 const NAMED_QUERIES = {
-  region_profile: { metrics: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'], dimensions: ['region'] },
+  region_profile: { measures: ['revenue', 'gross_margin', 'margin_rate', 'average_basket', 'sales_count'], dimensions: ['region'] },
 };
 
 const dashboard = embedDashboard($('sandbox'), {

@@ -188,21 +188,21 @@ export function buildContent(root, output, options) {
 
   // The value of a key figure or of a <bi-value>: its row, format, rule, and change against the period compared
   const figure = (node, answer) => {
-    const metric = answer.spec.metrics[0];
+    const measure = answer.spec.measures[0];
     const row = answer.rows?.[0];
     const { format, rules } = splitRules(node.attrs.format);
-    const used = format || answer.meta?.formats?.[metric];
+    const used = format || answer.meta?.formats?.[measure];
     const compared = present(node.attrs, 'compare');
-    let delta = compared ? readDelta(row, answer.meta, metric) : null;
-    let previous = compared ? row?.[answer.meta?.comparisons?.[metric]] ?? null : null;
+    let delta = compared ? readDelta(row, answer.meta, measure) : null;
+    let previous = compared ? row?.[answer.meta?.comparisons?.[measure]] ?? null : null;
     if (compared && answer.spec.mode === 'table') {
-      const before = answerOf(node, 'previous')?.rows?.[0]?.[metric];
+      const before = answerOf(node, 'previous')?.rows?.[0]?.[measure];
       previous = typeof before === 'number' ? before : null;
-      delta = typeof before === 'number' && before !== 0 && typeof row?.[metric] === 'number' ? (row[metric] - before) / Math.abs(before) : null;
+      delta = typeof before === 'number' && before !== 0 && typeof row?.[measure] === 'number' ? (row[measure] - before) / Math.abs(before) : null;
     }
     const good = node.attrs.good || 'up';
     const tone = delta === null || delta === undefined ? null : good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-    return { metric, row, raw: row?.[metric] ?? null, used, rule: ruleOf(row?.[metric], rules), delta: delta ?? null, previous, tone };
+    return { measure, row, raw: row?.[measure] ?? null, used, rule: ruleOf(row?.[measure], rules), delta: delta ?? null, previous, tone };
   };
 
   // The parts of a <bi-value>, as it shows in the page (show: value, change, both, previous); "—" when it has no
@@ -234,8 +234,8 @@ export function buildContent(root, output, options) {
   const kpi = (node) => {
     const answer = answerOf(node);
     const unavailable = failed(node, answer);
-    const metric = answer?.spec?.metrics?.[0];
-    const title = node.attrs.title || labelOf(answer?.meta, metric) || '';
+    const measure = answer?.spec?.measures?.[0];
+    const title = node.attrs.title || labelOf(answer?.meta, measure) || '';
     if (unavailable) {
       return { ref: options.ref(node), title, value: '—', raw: null, delta: null, deltaText: '', tone: null, compareLabel: '', unavailable: unavailable.message };
     }
@@ -245,8 +245,8 @@ export function buildContent(root, output, options) {
     return {
       ref: options.ref(node),
       title,
-      value: formatValue(row?.[metric], used, { locale }),
-      raw: row?.[metric] ?? null,
+      value: formatValue(row?.[measure], used, { locale }),
+      raw: row?.[measure] ?? null,
       format: used,
       delta,
       deltaText: deltaText(delta, locale),
@@ -272,53 +272,53 @@ export function buildContent(root, output, options) {
       categories: [], series: [], rows, meta, spec, attrs,
     };
     const drawn = ['bar-chart', 'line-chart', 'area-chart'].includes(tag) ? splitList(attrs.measure).length || 1 : 1;
-    const metrics = spec.metrics.slice(0, Math.max(1, drawn));
+    const measures = spec.measures.slice(0, Math.max(1, drawn));
     const by = splitList(attrs.by)[0] || null;
     let dimensions = spec.dimensions?.length ? [...spec.dimensions] : [];
     let time = false;
     if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag)) {
       const breakdown = (attrs['breakdown-by'] || attrs['repeat-by'] || '').trim() || null;
-      const labelKey = by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && key !== breakdown);
+      const labelKey = by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && key !== breakdown);
       const built = buildSeries(rows, {
-        metrics: ['pie-chart', 'doughnut-chart'].includes(tag) ? metrics.slice(0, 1) : metrics,
+        measures: ['pie-chart', 'doughnut-chart'].includes(tag) ? measures.slice(0, 1) : measures,
         breakdown: ['pie-chart', 'doughnut-chart'].includes(tag) ? null : breakdown,
         labelKey,
         labels: meta.labels,
-        comparison: { column: meta.comparisons?.[metrics[0]], name: msg('chart.comparison', {}, lang) },
+        comparison: { column: meta.comparisons?.[measures[0]], name: msg('chart.comparison', {}, lang) },
         stacked: Boolean(block.stacked),
       });
       time = !by && Boolean(labelKey);
       block.categories = built.labels.map((label) => labelText(label, lang));
       // The days of a time series, as ISO dates: a channel that draws a time axis takes them (Teams)
       block.days = built.labels.length && built.labels.every((label) => ISO_DAY.test(String(label))) ? built.labels.map((label) => ISO_DAY.exec(String(label))[1]) : null;
-      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, meta, item.metric) }));
+      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, meta, item.measure) }));
       if (!dimensions.length && labelKey) {
         dimensions = [labelKey];
       }
     }
     else if (tag === 'histogram-chart') {
       const width = Number(attrs['bin-width']) || meta.bins?.[by] || 1;
-      const bars = histogramBars(rows, { by, measure: metrics[0], width });
+      const bars = histogramBars(rows, { by, measure: measures[0], width });
       block.categories = bars.map((bar) => `${formatValue(bar.start, undefined, { locale })}–${formatValue(bar.end, undefined, { locale })}`);
-      block.series = [{ name: labelOf(meta, metrics[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, meta, metrics[0]) }];
+      block.series = [{ name: labelOf(meta, measures[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, meta, measures[0]) }];
     }
     else if (tag === 'funnel-chart') {
-      const steps = funnelSteps(rows, { measures: metrics.length > 1 || !by ? spec.metrics : metrics, by, labels: meta.labels });
+      const steps = funnelSteps(rows, { measures: measures.length > 1 || !by ? spec.measures : measures, by, labels: meta.labels });
       block.categories = steps.map((step) => labelText(step.name, lang));
-      block.series = [{ name: labelOf(meta, spec.metrics[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.metrics[0]) }];
+      block.series = [{ name: labelOf(meta, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.measures[0]) }];
       block.shares = steps.map((step) => step.share);
     }
     else if (tag === 'waterfall-chart') {
-      const values = by ? rows.map((row) => row[spec.metrics[0]]) : spec.metrics.map((metric) => rows[0]?.[metric]);
-      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.metrics.map((metric) => measureName(metric, meta.labels));
+      const values = by ? rows.map((row) => row[spec.measures[0]]) : spec.measures.map((measure) => rows[0]?.[measure]);
+      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.measures.map((measure) => measureName(measure, meta.labels));
       const total = present(attrs, 'total');
       const steps = waterfallSteps(values, { start: !by, total });
       block.categories = [...names, ...(total ? [attrs.total?.trim() || msg('output.total', {}, lang)] : [])];
       block.steps = steps;
-      block.series = [{ name: labelOf(meta, spec.metrics[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.metrics[0]) }];
+      block.series = [{ name: labelOf(meta, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.measures[0]) }];
     }
     else if (tag === 'scatter-chart') {
-      const [x, y, size] = spec.metrics;
+      const [x, y, size] = spec.measures;
       const color = (attrs.color || '').trim() || null;
       const { groups } = scatterPoints(rows, { by, x, y, size: size || null, color });
       block.points = groups.flatMap((group) => group.points);
@@ -327,16 +327,16 @@ export function buildContent(root, output, options) {
     }
     else if (tag === 'heatmap-chart') {
       const byList = splitList(attrs.by);
-      const timeColumn = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.metrics.includes(key) && !byList.includes(key));
+      const timeColumn = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && !byList.includes(key));
       const [x, y] = byList.length >= 2 ? byList : [timeColumn, byList[0]];
-      const { values, ...cells } = heatmapCells(rows, { x, y, measure: spec.metrics[0], sorted: !attrs['sort-by'] });
+      const { values, ...cells } = heatmapCells(rows, { x, y, measure: spec.measures[0], sorted: !attrs['sort-by'] });
       block.cells = cells;
-      block.format = formatOf(attrs, meta, spec.metrics[0]);
+      block.format = formatOf(attrs, meta, spec.measures[0]);
       block.series = [];
     }
     // The name of what the categories are (Country, date): the head of their column where a chart becomes a table
     block.categoryLabel = by ? labelOf(meta, by) : dimensions[0] ? labelOf(meta, dimensions[0]) : null;
-    const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? metrics : spec.metrics;
+    const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? measures : spec.measures;
     const first = dimensions[0];
     time = time || (Boolean(first) && rows.length > 0 && rows.every((row) => ISO_DAY.test(String(row[first] ?? ''))));
     block.alt = describeChart({
@@ -365,24 +365,24 @@ export function buildContent(root, output, options) {
     const meta = answer.meta || {};
     const spec = answer.spec;
     const breakdown = (attrs['breakdown-by'] || '').trim();
-    const keys = [...splitList(attrs.by), ...splitList(attrs.attributes), ...(breakdown ? [breakdown] : []), ...spec.metrics];
+    const keys = [...splitList(attrs.by), ...splitList(attrs.attributes), ...(breakdown ? [breakdown] : []), ...spec.measures];
     const present_ = (key) => !rows.length || rows.some((row) => Object.hasOwn(row, key));
     const columns = keys.filter((key, index) => keys.indexOf(key) === index && present_(key)).map((key) => ({
-      key, label: labelOf(meta, key), format: spec.metrics.includes(key) ? formatOf(attrs, meta, key) : undefined, numeric: spec.metrics.includes(key),
+      key, label: labelOf(meta, key), format: spec.measures.includes(key) ? formatOf(attrs, meta, key) : undefined, numeric: spec.measures.includes(key),
     }));
     // A comparison the engine answered: its change, as a column after its measure
-    for (const metric of spec.metrics) {
-      const column = meta.comparisons?.[metric];
+    for (const measure of spec.measures) {
+      const column = meta.comparisons?.[measure];
       if (column && rows.some((row) => row[column] !== undefined)) {
-        const index = columns.findIndex((one) => one.key === metric);
-        columns.splice(index + 1, 0, { key: `${metric}__change`, label: `${labelOf(meta, metric)} · ${msg('output.change', {}, lang)}`, format: 'pct', numeric: true, change: { metric, column } });
+        const index = columns.findIndex((one) => one.key === measure);
+        columns.splice(index + 1, 0, { key: `${measure}__change`, label: `${labelOf(meta, measure)} · ${msg('output.change', {}, lang)}`, format: 'pct', numeric: true, change: { measure, column } });
       }
     }
     const withChanges = rows.map((row) => {
       const out = { ...row };
       for (const column of columns.filter((one) => one.change)) {
         const before = row[column.change.column];
-        out[column.key] = typeof before === 'number' && before !== 0 && typeof row[column.change.metric] === 'number' ? (row[column.change.metric] - before) / Math.abs(before) : null;
+        out[column.key] = typeof before === 'number' && before !== 0 && typeof row[column.change.measure] === 'number' ? (row[column.change.measure] - before) / Math.abs(before) : null;
       }
       const link = (attrs.link || '').trim();
       const href = link ? linkOf(link, row, keys) : null;

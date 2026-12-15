@@ -436,7 +436,7 @@ class ChartElement extends HTMLElement {
 
   // The columns of the CSV, in the order the component shows them: dimensions, attributes, measures.
   export_columns({ rows }, spec) {
-    const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
+    const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.measures || [])];
     return declared.length ? declared : Object.keys(rows[0] || {});
   }
 
@@ -455,14 +455,14 @@ class ChartElement extends HTMLElement {
     const own = parseFormats(this.getAttribute('format'));
     const { shared } = parseFormat(this.getAttribute('format'));
     const formats = Object.fromEntries(columns.map((column) => [column,
-      namedIn(own, column) ?? ((shared && (spec.metrics || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
+      namedIn(own, column) ?? ((shared && (spec.measures || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
     return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
   }
 
   // The file is named after the title of the component, or its first measure
   export_name() {
     const spec = this.build_spec();
-    return this.getAttribute('title') || displayName(spec.metrics?.[0] || spec.dimensions?.[0] || '');
+    return this.getAttribute('title') || displayName(spec.measures?.[0] || spec.dimensions?.[0] || '');
   }
 
   // The component never saves a file itself: the connector does (in a sandboxed frame, the Host decides).

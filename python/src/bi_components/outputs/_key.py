@@ -1,7 +1,7 @@
 """The key of a query: src/outputs/key.js. The same query has the same key in JavaScript and in Python.
 
 A SHA-256 of the canonical JSON of the query, 16 hexadecimal characters. Canonical JSON: object keys sorted, the
-value lists of ``filters`` sorted, everything else in its order (``metrics`` and ``dimensions`` keep theirs).
+value lists of ``filters`` sorted, everything else in its order (``measures`` and ``dimensions`` keep theirs).
 Numbers are written as JavaScript writes them (1, not 1.0). tests/fixtures/frozen_keys.json holds the cases both
 languages check.
 """

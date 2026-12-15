@@ -34,8 +34,8 @@ function setup(options = {}) {
     iframe: { contentWindow: frame },
     target: null,
     resolveQuery: async (spec) => {
-      if (spec.metrics?.includes('margin')) {
-        throw new Error('Unknown metrics: margin');
+      if (spec.measures?.includes('margin')) {
+        throw new Error('Unknown measures: margin');
       }
       return { rows: [{ store: ROW_VALUE, revenue: 4812.5 }, { store: 'Store Nice', revenue: 12 }], meta: {} };
     },
@@ -50,16 +50,16 @@ function setup(options = {}) {
 test('the Host: each query answered or refused, the first figure, the end of the first render', async () => {
   const { events, receive } = setup();
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'], dimensions: ['store'], filters: { store_code: ['M001'] }, period_comparison_method: 'yoy' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', metrics: ['margin'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'], dimensions: ['store'], filters: { store_code: ['M001'] }, period_comparison_method: 'yoy' } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', measures: ['margin'] } });
   await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'sql', query: 'select 1' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { mode: 'semantic', measures: ['revenue'] } });
   await receive({ type: 'DASHBOARD_READY' });
   await receive({ type: 'RUNTIME_ERROR', message: 'x is not defined', line: 12 });
   assert.deepEqual(stable(events), [
     { type: 'query', dashboard: 'sales-42', mode: 'semantic', measures: ['revenue'], dimensions: ['store'], filters: ['store_code'], compare: 'yoy', row_count: 2 },
     { type: 'first_figure', dashboard: 'sales-42' },
-    { type: 'query_refused', dashboard: 'sales-42', mode: 'semantic', measures: ['margin'], dimensions: [], refused_by: 'resolveQuery', error: 'Unknown metrics: margin' },
+    { type: 'query_refused', dashboard: 'sales-42', mode: 'semantic', measures: ['margin'], dimensions: [], refused_by: 'resolveQuery', error: 'Unknown measures: margin' },
     { type: 'query_refused', dashboard: 'sales-42', mode: null, measures: [], dimensions: [], refused_by: 'browser', error: 'Unsupported query mode: sql' },
     { type: 'query', dashboard: 'sales-42', mode: 'semantic', measures: ['revenue'], dimensions: [], row_count: 2 },
     { type: 'ready', dashboard: 'sales-42' },
@@ -73,7 +73,7 @@ test('the Host: each query answered or refused, the first figure, the end of the
 
 test('the Host: too many queries is a refusal of the browser', async () => {
   const { events, receive } = setup({ maxPendingQueries: 0 });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'] } });
   assert.deepEqual(stable(events), [
     { type: 'query_refused', dashboard: 'sales-42', mode: 'semantic', measures: ['revenue'], dimensions: [], refused_by: 'browser', error: 'Too many queries are running' },
   ]);
@@ -86,7 +86,7 @@ test('an onEvent that throws or rejects never breaks the dashboard', async () =>
   try {
     for (const onEvent of [() => { throw new Error('logger down'); }, async () => { throw new Error('logger down'); }, 'not a function']) {
       const { sent, receive } = setup({ onEvent });
-      await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+      await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'] } });
       await receive({ type: 'DASHBOARD_READY' });
       assert.equal(sent.at(-1).rows.length, 2);
     }
@@ -140,12 +140,12 @@ test('embedDashboard: load, an id per dashboard, the events of the application i
     dashboardId: 'first',
   });
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'] } });
   dashboard.emit('validation', { ok: true, errors: [] });
   dashboard.configure({ dashboardId: 'second' });
   dashboard.load('<bar-chart measure="revenue" by="region"></bar-chart>');
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'], dimensions: ['region'] } });
   assert.deepEqual(stable(events).map(({ type, dashboard: id }) => `${id}:${type}`), [
     'first:load', 'first:query', 'first:first_figure', 'first:validation',
     'second:load', 'second:query', 'second:first_figure',
@@ -158,17 +158,17 @@ test('a <source-api> page: each query and the first figure are a bic:event on th
   const document = { baseURI: 'https://example.com/', dispatchEvent: (event) => events.push(event) };
   const fetch = async (url, init) => {
     const { queries } = JSON.parse(init.body);
-    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, spec.metrics.includes('margin') ? { error: 'Unknown metrics: margin' } : { rows: [{ store: ROW_VALUE }], meta: {} }]));
+    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, spec.measures.includes('margin') ? { error: 'Unknown measures: margin' } : { rows: [{ store: ROW_VALUE }], meta: {} }]));
     return { ok: true, status: 200, json: async () => ({ answers }) };
   };
   const dashboard = createHttpConnector({ url: '/api/queries' }, { win: { setTimeout, clearTimeout, document }, fetch });
-  await Promise.allSettled([dashboard.query({ mode: 'semantic', metrics: ['revenue'] }), dashboard.query({ mode: 'semantic', metrics: ['margin'] })]);
+  await Promise.allSettled([dashboard.query({ mode: 'semantic', measures: ['revenue'] }), dashboard.query({ mode: 'semantic', measures: ['margin'] })]);
   dashboard.ready();
   assert.ok(events.every((event) => event.type === 'bic:event' || event.type === 'dashboard-rendered'));
   assert.deepEqual(stable(events.filter((event) => event.type === 'bic:event').map((event) => event.detail)), [
     { type: 'query', dashboard: null, mode: 'semantic', measures: ['revenue'], dimensions: [], row_count: 1 },
     { type: 'first_figure', dashboard: null },
-    { type: 'query_refused', dashboard: null, mode: 'semantic', measures: ['margin'], dimensions: [], refused_by: 'server', error: 'Unknown metrics: margin' },
+    { type: 'query_refused', dashboard: null, mode: 'semantic', measures: ['margin'], dimensions: [], refused_by: 'server', error: 'Unknown measures: margin' },
     { type: 'ready', dashboard: null },
   ]);
   assert.ok(!JSON.stringify(events.map((event) => event.detail)).includes(ROW_VALUE));

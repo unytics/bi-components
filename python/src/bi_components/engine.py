@@ -61,11 +61,11 @@ class Engine(ABC):
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        """`{"metrics", "dimensions", "attributes", "synonyms"}`: the names of `capabilities()`, in the shape of the
-        `dictionary` option of the validator (the JavaScript contract: a query's metrics are measures)."""
+        """`{"measures", "dimensions", "attributes", "synonyms"}`: the names of `capabilities()`, in the shape of the
+        `dictionary` option of the validator (the JavaScript contract: a query's measures are measures)."""
         from ._attributes import capabilities_dictionary, check_capabilities
 
-        return capabilities_dictionary(check_capabilities(self.capabilities())) or {"metrics": [], "dimensions": [], "attributes": [], "synonyms": {}}
+        return capabilities_dictionary(check_capabilities(self.capabilities())) or {"measures": [], "dimensions": [], "attributes": [], "synonyms": {}}
 
     def answer(self, batch: Any, *, rights: Rights, limits: Limits = Limits(), options: dict | None = None,
                on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:

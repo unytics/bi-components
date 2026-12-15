@@ -68,7 +68,7 @@ export interface SandboxOptions {
   title?: string;
   base?: string;
   state?: Partial<DashboardState>;
-  valuesMetric?: string;
+  valuesMeasure?: string;
   timeColumn?: string;
   comparisons?: Record<string, unknown>;
   maxLimit?: number;

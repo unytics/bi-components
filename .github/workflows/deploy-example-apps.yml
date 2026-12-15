@@ -121,7 +121,7 @@ jobs:
       # dashboards in memory (stores.py): one instance at most, or a dashboard saved on one instance would be missing
       # on the next. PUBLIC_URL is the address of its MCP endpoint (its interface loads the library from there, and
       # the policy of the resource names its origin), PLAYGROUND_PATH the path of the playground.
-      # The dbt Semantic Layer of the playground's "Metrics engine" choice is on only with a token and the secret
+      # The dbt Semantic Layer of the playground's "Measures engine" choice is on only with a token and the secret
       # DBT_SL_ENVIRONMENT_ID (DBT_SL_HOST outside the US): without them, the playground shows the choice disabled,
       # and the deploy goes on. The token is the secret bi-components-runtime-dbt-sl-token of Secret Manager (created
       # by unytics/terraform, its value added by hand): Cloud Run hands it to the service as DBT_SL_TOKEN, read by
@@ -244,7 +244,7 @@ jobs:
             done
             echo "$what did not answer in 3 minutes"; return 1
           }
-          query='{"queries":{"a":{"mode":"semantic","metrics":["revenue"],"dimensions":["country"]}}}'
+          query='{"queries":{"a":{"mode":"semantic","measures":["revenue"],"dimensions":["country"]}}}'
           url="$SITE$AI_SDK_PATH"
           wait_for "$AI_SDK_SERVICE: the page" 'Recorded answers' "$url"
           wait_for "$AI_SDK_SERVICE: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"

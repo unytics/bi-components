@@ -54,7 +54,7 @@ test('supabase, live: the answers of Cube, through PostgREST and bi.bi_query', {
 });
 
 test('supabase, live: row-level security, anon, a JWT signed with another secret, an expired one', { skip: skip || process.env.SUPABASE_TEST_SLOW }, async () => {
-  const spec = { mode: 'semantic', metrics: ['orders'], dimensions: ['country'] };
+  const spec = { mode: 'semantic', measures: ['orders'], dimensions: ['country'] };
   const countries = async (token) => (await engineFor(token).query(spec)).rows.map((row) => row.country);
   assert.deepEqual(await countries(userToken(EVERYONE)), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
   assert.deepEqual(await countries(userToken({ countries: ['France', 'Spain'] })), ['France', 'Spain']);
@@ -76,6 +76,6 @@ test('supabase, live: the conformance suite', { skip: skip || process.env.SUPABA
 
 test('supabase, live: the statement_timeout of bi.bi_query stops a slow query, and the component says so', { skip: skip || (!process.env.SUPABASE_TEST_SLOW && 'SUPABASE_TEST_SLOW is not set') }, async () => {
   const started = Date.now();
-  await assert.rejects(engineFor(userToken(EVERYONE)).query({ mode: 'semantic', metrics: ['slow'] }), /The query took too long/);
+  await assert.rejects(engineFor(userToken(EVERYONE)).query({ mode: 'semantic', measures: ['slow'] }), /The query took too long/);
   assert.ok(Date.now() - started < 2900, `${Date.now() - started} ms: the timeout of the function (1 s) did not apply`);
 });

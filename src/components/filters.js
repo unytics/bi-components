@@ -463,7 +463,7 @@ class ChoiceFilter extends FilterElement {
     this.narrowed_with = JSON.stringify(narrowing);
     const spec = {
       ...(table ? { table } : {}),  // no `table` key at all in semantic mode
-      metrics: measure ? [measure] : [],
+      measures: measure ? [measure] : [],
       dimensions: [this.dimension],
       ...narrowing,
       sort_by: this.dimension,
@@ -868,9 +868,9 @@ class ValueFilter extends ChoiceFilter {
     if (!table) {
       throw new Error(this.msg('filter.range_needs_bounds'));
     }
-    const metrics = [`min(${this.dimension})`, `max(${this.dimension})`];
-    const { rows } = await this.dashboard.query({ table, metrics, dimensions: [], filters: null, date_range: null });
-    return metrics.map((metric, index) => written[index] ?? Number(rows[0]?.[metric]));
+    const measures = [`min(${this.dimension})`, `max(${this.dimension})`];
+    const { rows } = await this.dashboard.query({ table, measures, dimensions: [], filters: null, date_range: null });
+    return measures.map((measure, index) => written[index] ?? Number(rows[0]?.[measure]));
   }
 
   async range_control() {

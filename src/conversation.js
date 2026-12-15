@@ -43,7 +43,7 @@ const names = (list) => (Array.isArray(list) ? list.filter((name) => typeof name
 // The data dictionary as text, from one of three sources:
 // - measures: the JSON of a file of measures (labels, descriptions, synonyms, params)
 // - capabilities: what an engine answers to { mode: 'capabilities' }
-// - dictionary: { metrics, dimensions, attributes, synonyms }, names only
+// - dictionary: { measures, dimensions, attributes, synonyms }, names only
 export function dictionaryText({ measures, capabilities, dictionary } = {}) {
   if (measures) {
     return measuresText(measures);
@@ -63,7 +63,7 @@ export function dictionaryText({ measures, capabilities, dictionary } = {}) {
       return words.length ? { name, synonyms: words } : { name };
     };
     return measuresText({
-      measures: names(dictionary.metrics).map(item),
+      measures: names(dictionary.measures).map(item),
       dimensions: [...names(dictionary.dimensions), ...names(dictionary.attributes)].map(item),
     });
   }

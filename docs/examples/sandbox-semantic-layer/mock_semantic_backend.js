@@ -9,7 +9,7 @@ export const DATA_END = '2026-11-30';
 
 // ------------------------------- dictionary --------------------------------
 
-export const METRICS = {
+export const MEASURES = {
   revenue: { label: 'Revenue', format: 'eur', value: (sums) => sums.revenue },
   net_revenue: { label: 'Net revenue', format: 'eur', value: (sums) => sums.net_revenue },
   gross_margin: { label: 'Gross margin', format: 'eur', value: (sums) => sums.gross_margin },
@@ -161,7 +161,7 @@ function passes(value, filter) {
 
 // The arguments are the fields of a semantic QuerySpec (validated by the Host, with the viewer's rights applied in `resolveQuery`).
 export function query({
-  metrics,
+  measures,
   date_range = null,
   dimensions = null,
   attributes = null,
@@ -180,7 +180,7 @@ export function query({
       throw new Error(`Unknown ${label}: ${outside.join(', ')}`);
     }
   };
-  unknown('metrics', metrics, Object.keys(METRICS));
+  unknown('measures', measures, Object.keys(MEASURES));
   unknown('dimensions', dimensions, DIMENSIONS);
   unknown('attributes', attributes, ATTRIBUTES);
   unknown('filter dimensions', Object.keys(filters || {}), DIMENSIONS);
@@ -234,12 +234,12 @@ export function query({
     for (const attribute of attributes) {
       row[attribute] = storeByCode[row.store_code]?.[attribute] ?? null;
     }
-    for (const metric of metrics) {
-      row[metric] = METRICS[metric].value(sums);
+    for (const measure of measures) {
+      row[measure] = MEASURES[measure].value(sums);
       if (period_comparison_method) {
-        const previous = comparison.has(key) ? METRICS[metric].value(comparison.get(key)) : null;
-        row[`${metric}_prev`] = previous;
-        row[`${metric}_variation`] = previous ? (row[metric] - previous) / Math.abs(previous) : null;
+        const previous = comparison.has(key) ? MEASURES[measure].value(comparison.get(key)) : null;
+        row[`${measure}_prev`] = previous;
+        row[`${measure}_variation`] = previous ? (row[measure] - previous) / Math.abs(previous) : null;
       }
     }
     return row;
@@ -257,13 +257,13 @@ export function query({
     rows = rows.slice(0, limit);
   }
 
-  const columns = (suffix) => Object.fromEntries(metrics.map((metric) => [metric, `${metric}_${suffix}`]));
+  const columns = (suffix) => Object.fromEntries(measures.map((measure) => [measure, `${measure}_${suffix}`]));
   return {
     rows,
     meta: {
       ...(date_granularity ? { time_col: 'date' } : {}),
-      formats: Object.fromEntries(metrics.map((metric) => [metric, METRICS[metric].format])),
-      labels: Object.fromEntries(metrics.map((metric) => [metric, METRICS[metric].label])),
+      formats: Object.fromEntries(measures.map((measure) => [measure, MEASURES[measure].format])),
+      labels: Object.fromEntries(measures.map((measure) => [measure, MEASURES[measure].label])),
       ...(period_comparison_method ? { comparisons: columns('prev') } : {}),
     },
   };
@@ -280,12 +280,12 @@ export const TABLES = {
 };
 
 export function queryTable(spec) {
-  const aggregates = spec.metrics.map((metric) => {
-    const match = metric.match(/^(sum|avg|count|min|max)\(\s*(\*|\w+)\s*\)$/i);
+  const aggregates = spec.measures.map((measure) => {
+    const match = measure.match(/^(sum|avg|count|min|max)\(\s*(\*|\w+)\s*\)$/i);
     if (!match) {
-      throw new Error(`The demo table engine only understands sum/avg/count/min/max(column), got: ${metric}`);
+      throw new Error(`The demo table engine only understands sum/avg/count/min/max(column), got: ${measure}`);
     }
-    return { metric, fn: match[1].toLowerCase(), column: match[2] };
+    return { measure, fn: match[1].toLowerCase(), column: match[2] };
   });
   const groups = new Map();
   for (const fact of FACTS) {
@@ -305,7 +305,7 @@ export function queryTable(spec) {
   reduce.avg = (values) => reduce.sum(values) / values.length;
   let rows = [...groups.values()].map((group) => ({
     ...Object.fromEntries(spec.dimensions.map((dimension, i) => [dimension, group.key.split('\u0001')[i]])),
-    ...Object.fromEntries(aggregates.map((aggregate, i) => [aggregate.metric, reduce[aggregate.fn](group.values[i])])),
+    ...Object.fromEntries(aggregates.map((aggregate, i) => [aggregate.measure, reduce[aggregate.fn](group.values[i])])),
   }));
   if (spec.sort_by) {
     rows.sort((a, b) => (spec.sort_ascending ? 1 : -1) * (a[spec.sort_by] < b[spec.sort_by] ? -1 : 1));

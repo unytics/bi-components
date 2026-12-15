@@ -1,6 +1,6 @@
 # Docusaurus · 1 · A
 
-A Docusaurus 3 site that documents the metrics of a shop. Each page is MDX: what a metric means, then its figures, live, drawn by the React components of the library (`bi-components/react`) on DuckDB-WASM in the browser. No server.
+A Docusaurus 3 site that documents the measures of a shop. Each page is MDX: what a measure means, then its figures, live, drawn by the React components of the library (`bi-components/react`) on DuckDB-WASM in the browser. No server.
 
 [Open live](https://unytics.io/bi-components/examples/docusaurus/). [Source](https://github.com/unytics/bi-components/tree/main/docs/examples/docusaurus) · [All examples](https://unytics.io/bi-components/examples/)
 
@@ -12,8 +12,8 @@ Charts in your documentation, from the same file of measures as the definitions 
 
 ![The static setup: the page holds the components, DuckDB-WASM answers in the browser](https://unytics.io/bi-components/assets/diagrams/static.svg)
 
-1. Docusaurus renders each page in Node. `<Metrics>` keeps the components in `<BrowserOnly>`: the text and the definitions are in the HTML, the figures come in the browser. Never `import 'bi-components/components'` at the top of a file rendered in Node.
-2. `<Metrics>` declares the data once per page, clears the filters when the reader leaves, and calls `dashboard.sync({ theme: { mode } })` when the switch changes.
+1. Docusaurus renders each page in Node. `<Measures>` keeps the components in `<BrowserOnly>`: the text and the definitions are in the HTML, the figures come in the browser. Never `import 'bi-components/components'` at the top of a file rendered in Node.
+2. `<Measures>` declares the data once per page, clears the filters when the reader leaves, and calls `dashboard.sync({ theme: { mode } })` when the switch changes.
 3. `<Definition>` reads `measures.json` when the site is built.
 
 ## Run it locally
@@ -31,7 +31,7 @@ npm start                                        # http://localhost:3000/bi-comp
 | File | Role |
 |---|---|
 | `docs/` | The three pages, in MDX |
-| `src/components/Metrics.jsx` | The data of a page, in the browser only, and the light or dark mode |
+| `src/components/Measures.jsx` | The data of a page, in the browser only, and the light or dark mode |
 | `src/components/Definition.jsx` | The definition of a measure, from `measures.json` |
 | `src/theme/MDXComponents.js` | The components the pages use without importing them |
 | `src/css/custom.css` | The `--bic-*` variables, from the colours of Docusaurus |
@@ -41,5 +41,5 @@ npm start                                        # http://localhost:3000/bi-comp
 
 ## Swap a piece
 
-- **Your server**: put `<SourceApi url="/api/queries" />` in `<Metrics>`; the pages do not change.
+- **Your server**: put `<SourceApi url="/api/queries" />` in `<Measures>`; the pages do not change.
 - **Without React**: the tags work as they are in MDX (`<score-card measure="revenue" compare="year"></score-card>`), with the script in `scripts` of `docusaurus.config.js`, with a version.

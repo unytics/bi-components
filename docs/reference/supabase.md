@@ -35,7 +35,7 @@ supabase-js session
   |-- POST /rest/v1/rpc/bi_query ----->|                                   |
   |   apikey: <publishable key>        | checks the JWT, then              |
   |   Authorization: Bearer <user JWT> | set role authenticated;           |
-  |   {"spec": {"metrics": [...]}}     | request.jwt.claims = its claims   |
+  |   {"spec": {"measures": [...]}}     | request.jwt.claims = its claims   |
   |                                    |-- bi.bi_query(spec) ------------->|
   |                                    |   security invoker: as the user   |
   |                                    |   names -> bi.measures (yours)    |
@@ -138,7 +138,7 @@ On the orders of the examples, the answers are those of Cube and of the measures
 The function takes one simple query (the [definition](write-a-connector.md#a-simple-query)) and returns one `jsonb` value:
 
 ``` sql
-select bi.bi_query('{"metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "month",
+select bi.bi_query('{"measures": ["revenue"], "dimensions": ["country"], "date_granularity": "month",
                      "date_range": ["2026-01-01", "2026-03-31"], "order": [["date", "asc"]], "limit": 100}');
 -- {"rows": [{"date": "2026-01-01", "country": "Belgium", "revenue": 3755.71}, ...], "row_count": 15, "truncated": false}
 ```

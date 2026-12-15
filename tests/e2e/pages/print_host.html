@@ -69,7 +69,7 @@
       css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
       theme: params.get('theme') || 'light',
       resolveQuery: (query) => ({
-        rows: query.dimensions ? rows : [Object.fromEntries(query.metrics.map((metric) => [metric, 12345.5]))],
+        rows: query.dimensions ? rows : [Object.fromEntries(query.measures.map((measure) => [measure, 12345.5]))],
         meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
       }),
       onRuntimeError: (error) => window.errors.push(error.message),

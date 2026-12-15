@@ -64,7 +64,7 @@ function memoryEngine(bugs = {}) {
     }
     return [...groups.values()].map(({ values, rows: members }) => ({
       ...Object.fromEntries(columns.map((name, index) => [name, values[index]])),
-      ...Object.fromEntries((spec.metrics || []).map((name) => [name, MEASURES[name](members)])),
+      ...Object.fromEntries((spec.measures || []).map((name) => [name, MEASURES[name](members)])),
     }));
   }
   return (spec) => {
@@ -74,7 +74,7 @@ function memoryEngine(bugs = {}) {
       }
       return { capabilities: bugs.capabilities || CAPABILITIES };
     }
-    const unknown = [...(spec.metrics || []).filter((name) => !MEASURES[name]), ...(spec.dimensions || []).filter((name) => !DIMENSIONS.includes(name))];
+    const unknown = [...(spec.measures || []).filter((name) => !MEASURES[name]), ...(spec.dimensions || []).filter((name) => !DIMENSIONS.includes(name))];
     if (unknown.length) {
       if (bugs.rowsForUnknown) {
         return { rows: [] };
@@ -96,7 +96,7 @@ function memoryEngine(bugs = {}) {
         rows.reverse();
       }
     }
-    if (spec.period_comparison_method && spec.metrics?.length) {
+    if (spec.period_comparison_method && spec.measures?.length) {
       const [start, end] = spec.date_range || [DATA[0].date, DATA.at(-1).date];
       const days = daysBetween(start, end) + 1;
       const previous = aggregate(spec, [shift(start, -days), shift(end, -days)]);
@@ -104,7 +104,7 @@ function memoryEngine(bugs = {}) {
       rows = rows.map((row) => {
         const before = previous.find((item) => key(item) === key(row));
         const added = { ...row };
-        for (const name of spec.metrics) {
+        for (const name of spec.measures) {
           const prev = before ? before[name] : null;
           added[`${name}_prev`] = prev;
           added[`${name}_variation`] = prev ? (bugs.wrongVariation ? (row[name] - prev) : (row[name] - prev) / Math.abs(prev)) : null;
@@ -114,7 +114,7 @@ function memoryEngine(bugs = {}) {
         }
         return added;
       });
-      meta.comparisons = Object.fromEntries(spec.metrics.map((name) => [name, `${name}_prev`]));
+      meta.comparisons = Object.fromEntries(spec.measures.map((name) => [name, `${name}_prev`]));
     }
     if (spec.sort_by && !bugs.ignoresSort) {
       const direction = spec.sort_ascending ? 1 : -1;

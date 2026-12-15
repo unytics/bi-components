@@ -130,7 +130,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `model` | Your function `({ system, messages }) => text`. Required. |
 | `measures` | The JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures): names, labels, descriptions and synonyms for the prompt and the validator. |
 | `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](../reference/query-contract.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
-| `dictionary` | Or the names alone: `{ metrics, dimensions, attributes, synonyms }`. |
+| `dictionary` | Or the names alone: `{ measures, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
@@ -208,7 +208,7 @@ Some mistakes of a model show nothing at all: a tag that does not exist (`<scatt
 ``` js
 import { validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
 
-const dictionary = { metrics: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
+const dictionary = { measures: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
 const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
 // The model has no elements or attributes of its own: for it, these are mistakes
 const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];

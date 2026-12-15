@@ -25,7 +25,7 @@ engine = DuckDBEngine({"version": 1, "table": "sales", "time_column": "date",
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
 print(Artifact(html='<bar-chart measure="revenue" by="country"></bar-chart>').validate(engine)["ok"])  # True
-print(engine.answer({"queries": {"q1": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}},
+print(engine.answer({"queries": {"q1": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
                     rights={"country": ["France"]}))  # France only: the rights of the viewer
 ```
 
@@ -266,7 +266,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 |---|---|
 | `setup` | `"page"`, `"backend"` or `"sandbox"`. With `"sandbox"`, what a sandboxed frame refuses is reported. |
 | `measures` | A [file of measures](../guides/measures-and-sql.md#a-file-of-measures): a `Measures`, its JSON or its path. Gives the names, the capabilities and the checks of its engine. |
-| `dictionary` | Or the names alone: `{"metrics", "dimensions", "attributes", "synonyms"}`. |
+| `dictionary` | Or the names alone: `{"measures", "dimensions", "attributes", "synonyms"}`. |
 | `capabilities` | Or what your engine answers to `{"mode": "capabilities"}`: its modes, comparisons, params, names and tables. |
 | `tables`, `date_columns` | `{table: [columns]}` for the SQL expressions, `{table: column}` for their date column. |
 | `checks` | `"engine"` (the default) or `"browser"`. |
@@ -1031,7 +1031,7 @@ See [Serve the library from your server](#static-dir).
 
 ## Three examples, one engine
 
-All three run on the same [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `DuckDBEngine(..., connection)` calls `sanitize_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](../reference/semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu, **Metrics engine**.
+All three run on the same [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml), and the engine of the package: `DuckDBEngine(..., connection)` calls `sanitize_spec` and `restrict_filters`, then looks the names up in the file. [`engines/duckdb.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) wraps it and declares a named query; [`demo_data.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/demo_data.py) loads the data. The playground can also answer with [MetricFlow](../reference/semantic-layers.md#metricflow), on a dbt project with the same names: a choice of its account menu, **Measures engine**.
 
 | | What it is | Source |
 |---|---|---|

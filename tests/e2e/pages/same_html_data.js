@@ -4,7 +4,7 @@
   const REGIONS = { North: 100, South: 50 };
   window.sameHtmlAnswer = (spec) => {
     const regions = Object.entries(REGIONS).filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
-    const value = (amount) => Object.fromEntries((spec.metrics || []).map((metric) => [metric, amount]));
+    const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
     const rows = spec.dimensions?.includes('region')
       ? regions.map(([region, amount]) => ({ region, ...value(amount) }))
       : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))];

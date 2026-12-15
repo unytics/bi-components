@@ -34,7 +34,7 @@ class ValueElement extends ChartElement {
 
   // The class of the value: the level of the first rule it matches
   rule_class({ rows }, spec) {
-    const level = ruleOf(rows[0]?.[spec.metrics[0]], this.format_rules.rules);
+    const level = ruleOf(rows[0]?.[spec.measures[0]], this.format_rules.rules);
     return level ? `bic-${level}` : '';
   }
 
@@ -45,8 +45,8 @@ class ValueElement extends ChartElement {
   }
 
   async formatted_value({ rows, meta = {} }, spec) {
-    const metric = spec.metrics[0];
-    return format(rows[0][metric], this.format_rules.format || meta.formats?.[metric], localeOf(this));
+    const measure = spec.measures[0];
+    return format(rows[0][measure], this.format_rules.format || meta.formats?.[measure], localeOf(this));
   }
 
   async generate_html(result, spec) {
@@ -171,16 +171,16 @@ class ScoreCard extends ValueElement {
   }
 
   // The variation against the period of comparison, as a ratio, or null.
-  read_delta(result, metric) {
+  read_delta(result, measure) {
     if (!result.previous) {
-      return readDelta(result.rows[0], result.meta, metric);
+      return readDelta(result.rows[0], result.meta, measure);
     }
     // The same SQL for both periods (duckdb-wasm gives it): no date column is known for this table,
     // the period did not apply and the variation would always be 0.
     if (result.meta?.sql && result.meta.sql === result.previous.meta?.sql) {
       return null;
     }
-    return readDelta({ [metric]: result.rows[0][metric], previous: result.previous.rows?.[0]?.[metric] }, { comparisons: { [metric]: 'previous' } }, metric);
+    return readDelta({ [measure]: result.rows[0][measure], previous: result.previous.rows?.[0]?.[measure] }, { comparisons: { [measure]: 'previous' } }, measure);
   }
 
   badge_html(delta) {
@@ -203,14 +203,14 @@ class ScoreCard extends ValueElement {
     if (!rows) {
       return '';
     }
-    const metric = spec.metrics[0];
-    const values = rows.map((row) => (typeof row[metric] === 'number' && Number.isFinite(row[metric]) ? row[metric] : null));
+    const measure = spec.measures[0];
+    const values = rows.map((row) => (typeof row[measure] === 'number' && Number.isFinite(row[measure]) ? row[measure] : null));
     const lines = sparklinePoints(values, SPARKLINE_WIDTH, SPARKLINE_HEIGHT);
     if (!lines.length) {
       return '';
     }
     // First and last values, with their period: for screen readers and the tooltip
-    const time = result.trend.meta?.time_col || Object.keys(rows[0] || {}).find((key) => key !== metric);
+    const time = result.trend.meta?.time_col || Object.keys(rows[0] || {}).find((key) => key !== measure);
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
       const at = time ? rows[index][time] : null;
@@ -253,12 +253,12 @@ class ScoreCard extends ValueElement {
   }
 
   async generate_html(result, spec) {
-    const metric = spec.metrics[0];
-    const title = this.getAttribute('title') || result.meta?.labels?.[metric] || titleify(displayName(metric));
+    const measure = spec.measures[0];
+    const title = this.getAttribute('title') || result.meta?.labels?.[measure] || titleify(displayName(measure));
     const value = await this.formatted_value(result, spec);
     // Comparison (compare="year"): colored badge with the variation versus the comparison period
-    const badge = this.badge_html(this.read_delta(result, metric));
-    const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[metric]);
+    const badge = this.badge_html(this.read_delta(result, measure));
+    const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[measure]);
     const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
       <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
@@ -266,7 +266,7 @@ class ScoreCard extends ValueElement {
         <p class="value" part="value"><code${level ? ` class="${level}"` : ''}>${escapeHtml(value)}</code></p>
         ${badge}
         ${sparkline}
-        ${this.target_html(result.rows[0][metric])}
+        ${this.target_html(result.rows[0][measure])}
       </div>
     `;
   }
@@ -345,27 +345,27 @@ class BiValue extends ScoreCard {
   }
 
   // The value of the period of comparison: the answer on the previous period (table), or its column (named measures)
-  previous_value(result, metric) {
+  previous_value(result, measure) {
     if (result.previous) {
       if (result.meta?.sql && result.meta.sql === result.previous.meta?.sql) {
         return null;
       }
-      return result.previous.rows?.[0]?.[metric] ?? null;
+      return result.previous.rows?.[0]?.[measure] ?? null;
     }
-    const column = result.meta?.comparisons?.[metric];
+    const column = result.meta?.comparisons?.[measure];
     return column ? result.rows[0]?.[column] ?? null : null;
   }
 
   async generate_html(result, spec) {
-    const metric = spec.metrics[0];
-    const raw = result.rows[0]?.[metric];
+    const measure = spec.measures[0];
+    const raw = result.rows[0]?.[measure];
     if (raw === null || raw === undefined) {
       this.placeholder('—', this.msg('value.empty'));
       return;
     }
-    const pattern = this.format_rules.format || result.meta?.formats?.[metric];
+    const pattern = this.format_rules.format || result.meta?.formats?.[measure];
     const show = this.shown;
-    const delta = this.hasAttribute('compare') ? this.read_delta(result, metric) : null;
+    const delta = this.hasAttribute('compare') ? this.read_delta(result, measure) : null;
     const label = (this.getAttribute('compare-label') || '').trim();
     const good = this.getAttribute('good');
     const span = (part, className, text) => {
@@ -383,7 +383,7 @@ class BiValue extends ScoreCard {
     };
     let nodes;
     if (show === 'previous') {
-      const previous = this.previous_value(result, metric);
+      const previous = this.previous_value(result, measure);
       nodes = [span('value', '', previous === null ? '—' : await format(previous, pattern, localeOf(this)))];
     }
     else if (show === 'change') {

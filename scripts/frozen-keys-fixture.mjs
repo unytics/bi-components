@@ -12,16 +12,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FIXTURE = path.join(ROOT, 'tests/fixtures/frozen_keys.json');
 
 export const SPECS = [
-  { metrics: ['revenue'], dimensions: ['country'] },
-  { dimensions: ['country'], metrics: ['revenue'] },
-  { metrics: ['revenue', 'orders'], dimensions: ['day'], filters: { channel: ['Web', 'Store'] }, dateRange: ['2026-11-01', '2026-11-30'] },
-  { metrics: ['revenue', 'orders'], dimensions: ['day'], filters: { channel: ['Store', 'Web'] }, dateRange: ['2026-11-01', '2026-11-30'] },
-  { metrics: ['orders', 'revenue'], dimensions: ['day'] },
-  { metrics: ['revenue'], filters: { year: [2026, 2025, '2024'], amount: { between: [10, 1.5] } } },
-  { metrics: ['revenue'], dimensions: ['country'], order: [{ field: 'revenue', desc: true }], limit: 10 },
+  { measures: ['revenue'], dimensions: ['country'] },
+  { dimensions: ['country'], measures: ['revenue'] },
+  { measures: ['revenue', 'orders'], dimensions: ['day'], filters: { channel: ['Web', 'Store'] }, dateRange: ['2026-11-01', '2026-11-30'] },
+  { measures: ['revenue', 'orders'], dimensions: ['day'], filters: { channel: ['Store', 'Web'] }, dateRange: ['2026-11-01', '2026-11-30'] },
+  { measures: ['orders', 'revenue'], dimensions: ['day'] },
+  { measures: ['revenue'], filters: { year: [2026, 2025, '2024'], amount: { between: [10, 1.5] } } },
+  { measures: ['revenue'], dimensions: ['country'], order: [{ field: 'revenue', desc: true }], limit: 10 },
   { table: 'orders', select: [{ expr: 'sum(amount)', as: 'total' }], where: "country = 'Français été'" },
-  { metrics: ['revenue'], compare: { period: 'previous_period' }, ratio: 0.25, tiny: 1e-7, big: 1e21, negative: -0.5 },
-  { metrics: ['revenue'], options: { empty: [], none: null, yes: true, no: false } },
+  { measures: ['revenue'], compare: { period: 'previous_period' }, ratio: 0.25, tiny: 1e-7, big: 1e21, negative: -0.5 },
+  { measures: ['revenue'], options: { empty: [], none: null, yes: true, no: false } },
 ];
 
 export const buildFixture = () => ({

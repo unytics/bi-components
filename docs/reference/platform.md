@@ -2,7 +2,7 @@
 
 The guide: [Many apps, one engine](../guides/platform.md). This page holds the detail.
 
-This page is for the team that runs the metrics engine, and wants other teams to put dashboards in their apps without its help: a store app, a back office, an assistant. Each app team writes tags. Your team keeps five things in one place: the engine, the measures, the theme, the version and the checks.
+This page is for the team that runs the measures engine, and wants other teams to put dashboards in their apps without its help: a store app, a back office, an assistant. Each app team writes tags. Your team keeps five things in one place: the engine, the measures, the theme, the version and the checks.
 
 ``` text
                     ┌──────────────┐
@@ -45,7 +45,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine:
     export function StorePerformance({ getToken }) {
       return (
         <Dashboard onEvent={(event) => navigator.sendBeacon('/api/events', JSON.stringify({ ...event, app: 'store-app' }))}>
-          <SourceApi url="https://metrics.example.com/api/queries" credentials="include"
+          <SourceApi url="https://measures.example.com/api/queries" credentials="include"
                      headers={() => ({ authorization: `Bearer ${getToken()}` })} />
           <PeriodFilter presets="30d,90d,ytd" default="30d" />
           <ScoreCard title="Revenue" measure="revenue" compare="year" />
@@ -58,7 +58,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine:
 4. **Check it in CI**, against the names the engine knows:
 
     ``` bash
-    curl -s -X POST https://metrics.example.com/api/queries -H 'content-type: application/json' \
+    curl -s -X POST https://measures.example.com/api/queries -H 'content-type: application/json' \
       -d '{"queries": {"c": {"mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
     npx bi-components validate src/pages/store-performance.html --setup backend --capabilities capabilities.json
     ```
@@ -71,7 +71,7 @@ Nothing else is needed from your team. The rest of this page is what your team s
 
 ## One endpoint for every app
 
-Every app sends its queries to the same address: `<source-api url="https://metrics.example.com/api/queries">`. One endpoint means one place for the rules:
+Every app sends its queries to the same address: `<source-api url="https://measures.example.com/api/queries">`. One endpoint means one place for the rules:
 
 - **Who is looking.** The engine reads the user from the session or the token, never from the page: see [Who is looking](../guides/your-server.md#3-who-is-looking). Apps on another domain use `credentials="include"` (cookies) or `headers` (a token), and the endpoint allows their origins with CORS.
 - **What they may see.** Row-level rules, in the engine, from the user. An app can narrow with `body` (a workspace, a store), never widen.
@@ -81,7 +81,7 @@ An app that shows dashboards written by a model (a [sandbox](../guides/model-in-
 
 ``` js
 const resolveQuery = async (spec) => {
-  const response = await fetch('https://metrics.example.com/api/queries', {
+  const response = await fetch('https://measures.example.com/api/queries', {
     method: 'POST', credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ queries: { q: spec } }),
@@ -154,7 +154,7 @@ For your team, once per version of BI Components:
     done
     ```
 
-3. Run the [conformance suite](../reference/query-contract.md#test-your-engine) against the engine: `npx bi-components@1.17.0 test-engine https://metrics.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](../reference/query-contract.md#the-contract).
+3. Run the [conformance suite](../reference/query-contract.md#test-your-engine) against the engine: `npx bi-components@1.17.0 test-engine https://measures.example.com/api/queries`. It sends the queries the components send and checks each answer against the [contract](../reference/query-contract.md#the-contract).
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app team, when they are ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.

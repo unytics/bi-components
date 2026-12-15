@@ -5,7 +5,7 @@
     measures = Measures.load("measures.yaml")    # or .json, or a dict
     engine = DuckDBEngine(measures, connection)  # any DuckDB connection with the table (or the path of the file)
     engine.query(spec, rights={"country": ["France"]})  # {"rows": [...], "meta": {...}}, with the rights of the viewer
-    measures.dictionary                          # the `dictionary` of the validator: {"metrics", "dimensions", ...}
+    measures.dictionary                          # the `dictionary` of the validator: {"measures", "dimensions", ...}
     measures.prompt_text()                       # the text a model reads
 
 The file is trusted: its SQL goes into the queries as written. What comes from a page never does: names
@@ -72,7 +72,7 @@ KEYS = {
 # How a day of the comparison period is moved onto the current period
 COMPARISONS = {"yoy": "{day} + interval 1 year", "mom": "{day} + interval 1 month", "prev_period": "{day} + $period_days"}
 QUERY_KEYS = {
-    "mode", "metrics", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 DAY = "_bic_day"  # the day of a row, as a date: a column of the engine's own
@@ -313,9 +313,9 @@ class Measures:
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        """`{"metrics", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
+        """`{"measures", "dimensions", "attributes", "synonyms"}`: what `validateDashboard` takes as `dictionary`."""
         return {
-            "metrics": list(self.measures),
+            "measures": list(self.measures),
             "dimensions": [name for name, item in self.dimensions.items() if not item.get("attribute_of")],
             "attributes": [name for name, item in self.dimensions.items() if item.get("attribute_of")],
             "synonyms": dict(self.synonyms),
@@ -539,7 +539,7 @@ class DuckDBEngine(Engine):
             return list(names or [])
 
         dictionary = model.dictionary
-        metrics = known(spec["metrics"], dictionary["metrics"], "metrics")
+        measures = known(spec["measures"], dictionary["measures"], "measures")
         dimensions = known(spec["dimensions"], dictionary["dimensions"], "dimensions")
         attributes = known(spec["attributes"], dictionary["attributes"], "attributes")
         for attribute in attributes:
@@ -553,7 +553,7 @@ class DuckDBEngine(Engine):
             fail("These measures have no time column: no period, no time series")
         return {
             **spec,
-            "metrics": metrics,
+            "measures": measures,
             "dimensions": dimensions,
             "attributes": attributes,
             "date_range": [datetime.date.fromisoformat(day) for day in spec["date_range"]] if spec["date_range"] else None,
@@ -577,7 +577,7 @@ class DuckDBEngine(Engine):
         refuse_unknown_rights(rights, model.dimensions, "a dimension of the file of measures")
         spec = self._check(spec, options)
         filters = restrict_filters(spec["filters"], rights)
-        metrics, dimensions, attributes = spec["metrics"], spec["dimensions"], spec["attributes"]
+        measures, dimensions, attributes = spec["measures"], spec["dimensions"], spec["attributes"]
         granularity, comparison = spec["date_granularity"], spec["period_comparison_method"]
         time_column = model.time_column
         values: dict[str, Any] = {}
@@ -632,7 +632,7 @@ class DuckDBEngine(Engine):
         def aggregate(day: str) -> str:
             selected = [f"strftime(date_trunc('{granularity}', {day}), '%Y-%m-%d') as {_quote(time_column)}"] if granularity else []
             selected += [f"{dimension_sql(name)} as {_quote(name)}" for name in [*dimensions, *attributes]]
-            selected += [f"{model.expand(name)} as {_quote(name)}" for name in metrics]
+            selected += [f"{model.expand(name)} as {_quote(name)}" for name in measures]
             where = [*conditions, *([f"cast({day} as date) between $start and $end"] if start is not None else [])]
             return (
                 f"select {', '.join(selected)} from {source}"
@@ -640,13 +640,13 @@ class DuckDBEngine(Engine):
                 + (f" group by {', '.join(str(i + 1) for i in range(len(columns)))}" if columns else "")
             )
 
-        if comparison and metrics:
+        if comparison and measures:
             values["period_days"] = (end - start).days + 1 if start is not None else 0
             join = " and ".join(f"cur.{_quote(column)} is not distinct from previous.{_quote(column)}" for column in columns) or "true"
             compared = ", ".join(
                 f'previous.{_quote(name)} as "{name}_prev", '
                 f'(cur.{_quote(name)} - previous.{_quote(name)}) / nullif(abs(previous.{_quote(name)}), 0) as "{name}_variation"'
-                for name in metrics
+                for name in measures
             )
             shifted = COMPARISONS[comparison].format(day=DAY)
             sql = f"select cur.*, {compared} from ({aggregate(DAY)}) cur left join ({aggregate(shifted)}) previous on {join}"
@@ -668,16 +668,16 @@ class DuckDBEngine(Engine):
         names = [column[0] for column in cursor.description]
         rows = [{name: _plain(value) for name, value in zip(names, row)} for row in cursor.fetchall()]
 
-        described = [*metrics, *dimensions, *attributes]
+        described = [*measures, *dimensions, *attributes]
         labels = {name: (model.measures.get(name) or model.dimensions.get(name)).get("label") for name in described}
         meta: dict[str, Any] = {
-            "formats": {name: model.measures[name]["format"] for name in metrics if model.measures[name].get("format")},
+            "formats": {name: model.measures[name]["format"] for name in measures if model.measures[name].get("format")},
             "labels": {name: label for name, label in labels.items() if label},
         }
         if granularity:
             meta["time_col"] = time_column
-        if comparison and metrics:
-            meta["comparisons"] = {name: f"{name}_prev" for name in metrics}
+        if comparison and measures:
+            meta["comparisons"] = {name: f"{name}_prev" for name in measures}
         if bins:
             meta["bins"] = dict(bins)  # the bins were computed: the histogram can draw them
         return {"rows": rows, "meta": meta}
@@ -693,10 +693,10 @@ class CombinedEngine(Engine):
 
     @property
     def dictionary(self) -> dict[str, Any]:
-        merged: dict[str, Any] = {"metrics": [], "dimensions": [], "attributes": [], "synonyms": {}}
+        merged: dict[str, Any] = {"measures": [], "dimensions": [], "attributes": [], "synonyms": {}}
         for engine in self.engines:
             dictionary = engine.dictionary
-            for key in ("metrics", "dimensions", "attributes"):
+            for key in ("measures", "dimensions", "attributes"):
                 merged[key] += [name for name in dictionary[key] if name not in merged[key]]
             merged["synonyms"] = {**dictionary["synonyms"], **merged["synonyms"]}
         return merged
@@ -731,7 +731,7 @@ class CombinedEngine(Engine):
             return engine.query(payload, rights=rights, options=options)
         asked = []
         if isinstance(payload, dict):
-            for key in ("metrics", "dimensions", "attributes"):
+            for key in ("measures", "dimensions", "attributes"):
                 if isinstance(payload.get(key), list):
                     asked += [name for name in payload[key] if isinstance(name, str)]
         owners = [engine for engine in self.engines if all(name in engine.measures.measures or name in engine.measures.dimensions for name in asked)]

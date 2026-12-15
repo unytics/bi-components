@@ -35,7 +35,7 @@ test('pivotSpecs, table mode: the Total column, the total row and the corner', (
   // columns: the breakdown alone, no order, no limit
   assert.deepEqual(specs.columns.dimensions, ['channel']);
   assert.deepEqual([specs.columns.breakdown, specs.columns.sort_by, specs.columns.limit], [null, null, null]);
-  assert.deepEqual(specs.columns.metrics, spec.metrics);
+  assert.deepEqual(specs.columns.measures, spec.measures);
   // the corner: totalsSpec
   assert.deepEqual(specs.totals, totalsSpec(spec));
 });
@@ -98,13 +98,13 @@ const answers = {
   sub1: { rows: [{ country: 'Spain', channel: 'Store', revenue: 40, rate: 0.4 }, { country: 'France', channel: 'Web', revenue: 40, rate: 0.2 }, { country: 'France', channel: 'Store', revenue: 20, rate: 0.2 }] },
   'sub1:rows': { rows: [{ country: 'France', revenue: 60, rate: 0.21 }, { country: 'Spain', revenue: 40, rate: 0.4 }] },
 };
-const options = { dimensions: ['country', 'category'], breakdown: 'channel', metrics: ['revenue', 'rate'] };
-const cellOf = (grid, row, metric, value) => row.data[grid.columns.find((column) => column.metric === metric && (value === undefined ? column.total : column.value === value)).name];
+const options = { dimensions: ['country', 'category'], breakdown: 'channel', measures: ['revenue', 'rate'] };
+const cellOf = (grid, row, measure, value) => row.data[grid.columns.find((column) => column.measure === measure && (value === undefined ? column.total : column.value === value)).name];
 
 test('pivotGrid: values in ascending order, a column per (value, measure), then the Total column', () => {
   const grid = pivotGrid(answers, options);
   assert.deepEqual(grid.values, ['Store', 'Web']);
-  assert.deepEqual(grid.columns.map((column) => [column.kind, column.metric ?? column.name, column.value ?? (column.total ? 'Total' : '')]), [
+  assert.deepEqual(grid.columns.map((column) => [column.kind, column.measure ?? column.name, column.value ?? (column.total ? 'Total' : '')]), [
     ['dimension', 'country', ''], ['dimension', 'category', ''],
     ['measure', 'revenue', 'Store'], ['measure', 'rate', 'Store'],
     ['measure', 'revenue', 'Web'], ['measure', 'rate', 'Web'],
@@ -148,7 +148,7 @@ test('pivotGrid: without the answers of the totals, no Total column and no total
 });
 
 test('pivotGrid: one measure, one header row; columnLimit keeps the first values of the answer', () => {
-  const grid = pivotGrid({ '': cells }, { ...options, metrics: ['revenue'], columnLimit: 1 });
+  const grid = pivotGrid({ '': cells }, { ...options, measures: ['revenue'], columnLimit: 1 });
   assert.deepEqual(grid.values, ['Web']);
   assert.deepEqual(grid.cut, { shown: 1, total: 2 });
   assert.equal(grid.headers.length, 1);
@@ -160,7 +160,7 @@ test('pivotGrid: subtotals without breakdown, the measures in their own columns'
     '': { rows: [{ a: 1, b: 'x', m: 5 }, { a: 2, b: 'y', m: 6 }, { a: 1, b: 'z', m: 7 }] },
     sub1: { rows: [{ a: 1, m: 12 }, { a: 2, m: 6 }] },
     totals: { rows: [{ m: 18 }] },
-  }, { dimensions: ['a', 'b'], metrics: ['m'] });
+  }, { dimensions: ['a', 'b'], measures: ['m'] });
   assert.deepEqual(grid.columns.map((column) => column.name), ['a', 'b', 'm']);
   assert.deepEqual(grid.rows.map((row) => [row.kind, row.data.a, row.data.b, row.data.m]), [
     ['subtotal', 1, undefined, 12], ['row', 1, 'x', 5], ['row', 1, 'z', 7], ['subtotal', 2, undefined, 6], ['row', 2, 'y', 6],
@@ -170,7 +170,7 @@ test('pivotGrid: subtotals without breakdown, the measures in their own columns'
 
 test('pivotGrid: two levels of subtotals', () => {
   const rows = [{ a: 1, b: 1, c: 1, m: 1 }, { a: 1, b: 1, c: 2, m: 2 }, { a: 1, b: 2, c: 1, m: 3 }];
-  const grid = pivotGrid({ '': { rows }, sub1: { rows: [{ a: 1, m: 6 }] }, sub2: { rows: [{ a: 1, b: 1, m: 3 }, { a: 1, b: 2, m: 3 }] } }, { dimensions: ['a', 'b', 'c'], metrics: ['m'] });
+  const grid = pivotGrid({ '': { rows }, sub1: { rows: [{ a: 1, m: 6 }] }, sub2: { rows: [{ a: 1, b: 1, m: 3 }, { a: 1, b: 2, m: 3 }] } }, { dimensions: ['a', 'b', 'c'], measures: ['m'] });
   assert.deepEqual(grid.rows.map((row) => `${row.kind}${row.level}`), ['subtotal1', 'subtotal2', 'row2', 'row2', 'subtotal2', 'row2']);
 });
 

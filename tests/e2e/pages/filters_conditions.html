@@ -14,7 +14,7 @@
       const query = dashboard.query;
       dashboard.query = (spec, options) => {
         if (typeof spec === 'object') {
-          window.queries.push({ metrics: spec.metrics, dimensions: spec.dimensions, filters: spec.filters ?? dashboard.filters.getAll(), date_range: spec.date_range === undefined ? dashboard.filters.getDateRange() : spec.date_range });
+          window.queries.push({ measures: spec.measures, dimensions: spec.dimensions, filters: spec.filters ?? dashboard.filters.getAll(), date_range: spec.date_range === undefined ? dashboard.filters.getDateRange() : spec.date_range });
         }
         return query(spec, options);
       };

@@ -40,7 +40,7 @@ function selection({ filters = {}, dateRange = null, options = {} } = {}) {
 
 // "sum(revenue) by country", "revenue, orders by month", "values of channel"
 function heading(spec = {}) {
-  const measures = [].concat(spec.metrics ?? []);
+  const measures = [].concat(spec.measures ?? []);
   const by = [...[].concat(spec.dimensions ?? []), ...(spec.date_granularity ? [spec.date_granularity] : []), ...(spec.breakdown ? [spec.breakdown] : [])];
   if (spec.mode === 'named') {
     return `query ${plain(spec.name)}`;

@@ -24,7 +24,7 @@ engine = DuckDBEngine({"version": 1, "table": "sales", "time_column": "date",
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
 print(Artifact(html='<bar-chart measure="revenue" by="country"></bar-chart>').validate(engine)["ok"])  # True
-print(engine.answer({"queries": {"q1": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["country"]}}},
+print(engine.answer({"queries": {"q1": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
                     rights={"country": ["France"]}))  # France only: the rights of the viewer
 ```
 
@@ -142,7 +142,7 @@ A refused query raises `bi_components.QueryError`, a `ValueError`. Its message i
 Three things differ, on purpose:
 
 - A named query (`{"mode": "named", "name": "top"}`) keeps the filters and the period sent with it, once checked. In JavaScript they come from the Host, which holds the selection of the viewer; a server holds none. Give `state=` to get the JavaScript behaviour.
-- A table-mode query written by hand with a wrong type (`"metrics": "sum(x)"` instead of a list) is refused with a `QueryError`. The JavaScript stops on a `TypeError`, or reads the text letter by letter.
+- A table-mode query written by hand with a wrong type (`"measures": "sum(x)"` instead of a list) is refused with a `QueryError`. The JavaScript stops on a `TypeError`, or reads the text letter by letter.
 - `restrict_filters` also takes a tuple or a set of allowed values.
 
 ## Develop

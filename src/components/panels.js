@@ -21,12 +21,12 @@ export function panelsCss(height) {
 // Draws the answer `{ rows, meta }` of `element` (a Chart) as panels. `echarts` is the library.
 export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
   const repeat = element.repeat_by;
-  const metrics = spec.metrics;
-  const comparison = meta.comparisons?.[metrics[0]];
+  const measures = spec.measures;
+  const comparison = meta.comparisons?.[measures[0]];
   const compared = comparison && rows.some((row) => row[comparison] !== undefined) ? [comparison] : [];
   // Time series have no `by`: the engine names the time column
-  const labelKey = element.by || meta.time_col || Object.keys(rows[0]).find((key) => !metrics.includes(key) && key !== repeat && key !== comparison);
-  const { panels, extent, cut } = splitPanels(rows, { repeat, labelKey, metrics: [...metrics, ...compared] });
+  const labelKey = element.by || meta.time_col || Object.keys(rows[0]).find((key) => !measures.includes(key) && key !== repeat && key !== comparison);
+  const { panels, extent, cut } = splitPanels(rows, { repeat, labelKey, measures: [...measures, ...compared] });
 
   // The instances are kept while the panels are the same: a new selection only draws them again
   const key = JSON.stringify(panels.map((panel) => String(panel.value)));

@@ -10,15 +10,15 @@ const MONTHS = [
 ];
 
 test('one measure: one series, named by its label or its alias, as before', () => {
-  const { labels, labelValues, series } = buildSeries(MONTHS, { metrics: ['revenue'], labelKey: 'month', labels: { revenue: 'Revenue' } });
+  const { labels, labelValues, series } = buildSeries(MONTHS, { measures: ['revenue'], labelKey: 'month', labels: { revenue: 'Revenue' } });
   assert.deepEqual(labels, ['2026-01-01', '2026-02-01']);
-  assert.deepEqual(series, [{ name: 'Revenue', metric: 'revenue', kind: 'main', axis: 0, stack: null, values: [100, 120] }]);
+  assert.deepEqual(series, [{ name: 'Revenue', measure: 'revenue', kind: 'main', axis: 0, stack: null, values: [100, 120] }]);
   assert.equal(labelValues.get('2026-01-01'), '2026-01-01');
   // With an alias and no label from the server
-  const aliased = buildSeries([{ country: 'France', 'sum(revenue) as Total': 5 }], { metrics: ['sum(revenue) as Total'], labelKey: 'country' });
+  const aliased = buildSeries([{ country: 'France', 'sum(revenue) as Total': 5 }], { measures: ['sum(revenue) as Total'], labelKey: 'country' });
   assert.equal(aliased.series[0].name, 'Total');
   // The raw value of a label is kept: a click filters on it, not on its text
-  const numbers = buildSeries([{ year: 2025, n: 1 }, { year: 2026, n: 2 }], { metrics: ['n'], labelKey: 'year' });
+  const numbers = buildSeries([{ year: 2025, n: 1 }, { year: 2026, n: 2 }], { measures: ['n'], labelKey: 'year' });
   assert.deepEqual(numbers.labels, ['2025', '2026']);
   assert.equal(numbers.labelValues.get('2026'), 2026);
 });
@@ -29,33 +29,33 @@ test('a breakdown: one series per value, in the order of the rows, null where a 
     { month: 'Jan', channel: 'Store', revenue: 2 },
     { month: 'Feb', channel: 'Store', revenue: 4 },
   ];
-  const { labels, series } = buildSeries(rows, { metrics: ['revenue'], breakdown: 'channel', labelKey: 'month', stacked: true });
+  const { labels, series } = buildSeries(rows, { measures: ['revenue'], breakdown: 'channel', labelKey: 'month', stacked: true });
   assert.deepEqual(labels, ['Jan', 'Feb']);
   assert.deepEqual(series.map((item) => [item.name, item.values, item.stack]), [['Web', [1, null], 'total'], ['Store', [2, 4], 'total']]);
   // The comparison period is not drawn with a breakdown
-  const compared = buildSeries(rows.map((row) => ({ ...row, previous: 1 })), { metrics: ['revenue'], breakdown: 'channel', labelKey: 'month', comparison: { column: 'previous', name: 'Before' } });
+  const compared = buildSeries(rows.map((row) => ({ ...row, previous: 1 })), { measures: ['revenue'], breakdown: 'channel', labelKey: 'month', comparison: { column: 'previous', name: 'Before' } });
   assert.deepEqual(compared.series.map((item) => item.name), ['Web', 'Store']);
 });
 
 test('one measure with a comparison: the other period is one more series, never stacked', () => {
-  const { series } = buildSeries(MONTHS, { metrics: ['revenue'], labelKey: 'month', comparison: { column: 'revenue_prev', name: 'Comparison period' }, stacked: true });
+  const { series } = buildSeries(MONTHS, { measures: ['revenue'], labelKey: 'month', comparison: { column: 'revenue_prev', name: 'Comparison period' }, stacked: true });
   assert.deepEqual(series.map((item) => [item.name, item.kind, item.stack, item.values]), [
     ['revenue', 'main', 'total', [100, 120]],
     ['Comparison period', 'comparison', null, [80, 90]],
   ]);
   // No comparison column in the rows, or none named: no series
-  assert.equal(buildSeries([{ month: 'Jan', revenue: 1 }], { metrics: ['revenue'], labelKey: 'month', comparison: { column: 'revenue_prev', name: 'x' } }).series.length, 1);
-  assert.equal(buildSeries(MONTHS, { metrics: ['revenue'], labelKey: 'month', comparison: { column: undefined, name: 'x' } }).series.length, 1);
+  assert.equal(buildSeries([{ month: 'Jan', revenue: 1 }], { measures: ['revenue'], labelKey: 'month', comparison: { column: 'revenue_prev', name: 'x' } }).series.length, 1);
+  assert.equal(buildSeries(MONTHS, { measures: ['revenue'], labelKey: 'month', comparison: { column: undefined, name: 'x' } }).series.length, 1);
 });
 
 test('several measures: one series each, and no comparison period', () => {
   const { series } = buildSeries(MONTHS, {
-    metrics: ['revenue', 'margin_rate'],
+    measures: ['revenue', 'margin_rate'],
     labelKey: 'month',
     labels: { margin_rate: 'Margin rate' },
     comparison: { column: 'revenue_prev', name: 'Comparison period' },
   });
-  assert.deepEqual(series.map((item) => [item.name, item.metric, item.values]), [
+  assert.deepEqual(series.map((item) => [item.name, item.measure, item.values]), [
     ['revenue', 'revenue', [100, 120]],
     ['Margin rate', 'margin_rate', [0.2, 0.25]],
   ]);
@@ -64,7 +64,7 @@ test('several measures: one series each, and no comparison period', () => {
 test('format="m:line:right": named by the measure or by its alias', () => {
   const rows = [{ country: 'France', 'sum(revenue) as revenue': 10, 'avg(rate) as rate': 0.5, 'count(*)': 3 }];
   const { series } = buildSeries(rows, {
-    metrics: ['sum(revenue) as revenue', 'avg(rate) as rate', 'count(*)'],
+    measures: ['sum(revenue) as revenue', 'avg(rate) as rate', 'count(*)'],
     labelKey: 'country',
     lines: ['rate'],
     rightAxis: ['rate', 'count(*)'],
@@ -150,7 +150,7 @@ test('axisBounds: an axis is moved only by a reference line beyond the values an
 test('a chart with several measures: sort-by on an alias, and the default sort of a ranking', () => {
   const attrs = { table: 'orders', measure: 'sum(revenue) as Revenue, count(*) as Orders', by: 'country', 'sort-by': 'orders desc' };
   const spec = buildQuerySpec(attrs, {}, { multi: true });
-  assert.deepEqual(spec.metrics, ['sum(revenue) as Revenue', 'count(*) as Orders']);
+  assert.deepEqual(spec.measures, ['sum(revenue) as Revenue', 'count(*) as Orders']);
   assert.equal(spec.sort_by, 'count(*) as Orders');
   assert.equal(spec.sort_ascending, false);
   // Horizontal bars sort on their first measure (BarChart.default_sort): the biggest first
@@ -286,7 +286,7 @@ test('splitPanels: one panel per value, in ascending order, each with every labe
     { month: '2026-02-01', region: 'North', revenue: 7 },
     { month: '2026-03-01', region: 'South', revenue: -2 },
   ];
-  const { panels, labels, extent, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'month', metrics: ['revenue'] });
+  const { panels, labels, extent, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'month', measures: ['revenue'] });
   assert.deepEqual(labels, ['2026-01-01', '2026-02-01', '2026-03-01']);
   assert.deepEqual(panels.map((panel) => panel.value), ['North', 'South']);
   assert.deepEqual(panels[0].rows, [
@@ -298,22 +298,22 @@ test('splitPanels: one panel per value, in ascending order, each with every labe
   assert.deepEqual(extent, { min: -2, max: 10 });
   assert.equal(cut, null);
   // Dates are in the order of time, whichever panel comes first
-  const late = splitPanels([rows[3], ...rows], { repeat: 'region', labelKey: 'month', metrics: ['revenue'] });
+  const late = splitPanels([rows[3], ...rows], { repeat: 'region', labelKey: 'month', measures: ['revenue'] });
   assert.deepEqual(late.labels, labels);
   assert.deepEqual(late.panels[1].rows.map((row) => row.revenue), [10, null, -2]);
   // Numbers are in numeric order; the comparison column counts in the extent
-  const years = splitPanels([{ x: 'a', year: 2025, n: 1, n_prev: 40 }, { x: 'a', year: 999, n: 2, n_prev: 1 }], { repeat: 'year', labelKey: 'x', metrics: ['n', 'n_prev'] });
+  const years = splitPanels([{ x: 'a', year: 2025, n: 1, n_prev: 40 }, { x: 'a', year: 999, n: 2, n_prev: 1 }], { repeat: 'year', labelKey: 'x', measures: ['n', 'n_prev'] });
   assert.deepEqual(years.panels.map((panel) => panel.value), [999, 2025]);
   assert.deepEqual(years.extent, { min: 1, max: 40 });
 });
 
 test('splitPanels: beyond max, the panels with the largest total are kept, and the cut is said', () => {
   const rows = Array.from({ length: 30 }, (_, index) => ({ label: 'a', region: `R${String(index).padStart(2, '0')}`, revenue: index }));
-  const { panels, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'label', metrics: ['revenue'] });
+  const { panels, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'label', measures: ['revenue'] });
   assert.equal(panels.length, 12);
   assert.deepEqual(panels.map((panel) => panel.value), Array.from({ length: 12 }, (_, index) => `R${index + 18}`));
   assert.deepEqual(cut, { shown: 12, total: 30 });
-  assert.equal(splitPanels(rows, { repeat: 'region', labelKey: 'label', metrics: ['revenue'], max: 40 }).cut, null);
+  assert.equal(splitPanels(rows, { repeat: 'region', labelKey: 'label', measures: ['revenue'], max: 40 }).cut, null);
 });
 
 test('sharedBounds: from zero to round ends, references included', () => {

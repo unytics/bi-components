@@ -246,7 +246,7 @@ class ArtifactTest(Folder):
         self.assertEqual(artifact.outputs[0]["attrs"], {"subject": "Sales"})
         self.assertTrue(artifact.validate()["ok"])
         self.assertFalse(Artifact(html="<bar-chart measure=revenue by=nothing-here></bar-chart>").validate(
-            setup="sandbox", dictionary={"metrics": ["orders"], "dimensions": ["country"]})["ok"])
+            setup="sandbox", dictionary={"measures": ["orders"], "dimensions": ["country"]})["ok"])
         with self.assertRaisesRegex(ValueError, "save it first"):
             Conversation().add_artifact(artifact)
 
@@ -256,7 +256,7 @@ class ArtifactTest(Folder):
         class Recorder:
             def validation_options(self):
                 asked.append("validation_options")
-                return {"dictionary": {"metrics": ["revenue"], "dimensions": ["country"]}}
+                return {"dictionary": {"measures": ["revenue"], "dimensions": ["country"]}}
 
         # What the engine knows (validation_options) checks the page; an option given wins over the engine's
         self.assertTrue(Artifact(html=self.PAGE).validate(Recorder(), setup="sandbox")["ok"])
@@ -344,27 +344,27 @@ class MemoryResultStoreTest(unittest.TestCase):
         store = MemoryResultStore(size=2)
         self.assertIsInstance(store, ResultStore)
         for index in range(25):
-            store.save(f"q_{index:08x}", {"metrics": [str(index)]}, {"rows": [index]}, rights=None)
+            store.save(f"q_{index:08x}", {"measures": [str(index)]}, {"rows": [index]}, rights=None)
         self.assertIsNone(store.get("q_00000000", rights=None))
         self.assertEqual(store.get(f"q_{24:08x}", rights=None), {"rows": [24]})
         # The queries are kept ten times longer, to compute a result again
-        self.assertEqual(store.spec(f"q_{5:08x}"), {"metrics": ["5"]})
+        self.assertEqual(store.spec(f"q_{5:08x}"), {"measures": ["5"]})
         self.assertIsNone(store.spec("q_00000000"))
         self.assertEqual(store.forget(f"q_{24:08x}"), {"rows": [24]})
         self.assertIsNone(store.get(f"q_{24:08x}", rights=None))
-        self.assertEqual(store.spec(f"q_{24:08x}"), {"metrics": ["24"]})
+        self.assertEqual(store.spec(f"q_{24:08x}"), {"measures": ["24"]})
 
     def test_a_result_is_given_only_for_the_rights_it_was_computed_with(self):
         store = MemoryResultStore()
-        store.save("q_0000000a", {"metrics": ["revenue"]}, {"rows": [1]}, rights={"country": ["France"]})
+        store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [1]}, rights={"country": ["France"]})
         self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
         self.assertIsNone(store.get("q_0000000a", rights={"country": ["Spain"]}))
         self.assertIsNone(store.get("q_0000000a", rights=None))
         with self.assertRaises(PermissionError):
-            store.save("q_0000000a", {"metrics": ["revenue"]}, {"rows": [2]}, rights=None)
+            store.save("q_0000000a", {"measures": ["revenue"]}, {"rows": [2]}, rights=None)
         self.assertEqual(store.get("q_0000000a", rights={"country": ["France"]}), {"rows": [1]})
         # No rights and {} are the same: every row
-        store.save("q_0000000b", {"metrics": ["revenue"]}, {"rows": [3]}, rights={})
+        store.save("q_0000000b", {"measures": ["revenue"]}, {"rows": [3]}, rights={})
         self.assertEqual(store.get("q_0000000b", rights=None), {"rows": [3]})
 
     def test_another_storage_is_a_subclass(self):

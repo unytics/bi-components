@@ -164,7 +164,7 @@ export const MESSAGES = {
     'describe.last': 'last {value} ({label})',
     'describe.total': 'total {value}',
     'describe.measure': '{measure}: {facts}',
-    // <metrics-explorer>
+    // <measures-explorer>
     'explorer.no_names': 'Name the measures and dimensions to explore: measure="..." by="..."',
     'explorer.too_many': 'More than {n} values: this dimension cannot be excluded',
     'explorer.method.prev_period': 'Previous period',

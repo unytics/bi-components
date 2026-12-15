@@ -15,7 +15,7 @@ When no component fits, write the chart yourself. A script gets the same two thi
   const chart = echarts.init(document.getElementById('my-chart'), 'app');
 
   async function render() {
-    const { rows } = await window.dashboard.query({ table: 'orders', metrics: ['sum(revenue)'], dimensions: ['country'] });
+    const { rows } = await window.dashboard.query({ table: 'orders', measures: ['sum(revenue)'], dimensions: ['country'] });
     chart.setOption({
       xAxis: { type: 'category', data: rows.map((row) => row.country) },
       yAxis: {},
@@ -55,10 +55,10 @@ With the modules of `src/` (no build), ECharts comes with the modules: `window.e
 
 ``` js
 // SQL expressions on a table: a static page, or a server that accepts them
-await dashboard.query({ table: 'orders', metrics: ['sum(revenue)', 'count(*)'], dimensions: ['country'], limit: 10 });
+await dashboard.query({ table: 'orders', measures: ['sum(revenue)', 'count(*)'], dimensions: ['country'], limit: 10 });
 
 // Named measures: names your server knows (your backend, a sandbox)
-await dashboard.query({ metrics: ['revenue', 'orders'], dimensions: ['country'], date_granularity: 'month' });
+await dashboard.query({ measures: ['revenue', 'orders'], dimensions: ['country'], date_granularity: 'month' });
 
 // A query by its name: a <source-view> of a static page, or a query your server defines
 await dashboard.query('top_days');

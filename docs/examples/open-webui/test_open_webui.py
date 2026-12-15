@@ -40,8 +40,8 @@ def config_of(page: str) -> dict:
     return json.loads(CONFIG.search(page).group(1))
 
 
-def semantic(metrics, dimensions=(), filters=None):
-    return {"mode": "semantic", "metrics": list(metrics), "dimensions": list(dimensions), **({"filters": filters} if filters else {})}
+def semantic(measures, dimensions=(), filters=None):
+    return {"mode": "semantic", "measures": list(measures), "dimensions": list(dimensions), **({"filters": filters} if filters else {})}
 
 
 class RecordedConversation(unittest.TestCase):
@@ -123,7 +123,7 @@ class Queries(unittest.TestCase):
             "fine": semantic(["revenue"], ["channel"]),
             "unknown": semantic(["salary"]),
             "belgium": semantic(["revenue"], [], [{"dimension": "country", "values": ["Belgium"]}]),
-            "sql": {"mode": "table", "table": "orders", "metrics": ["sum(revenue)"]},
+            "sql": {"mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
         }).json()["answers"]
         self.assertIn("rows", answers["fine"])
         self.assertIn("salary", answers["unknown"]["error"])

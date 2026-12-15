@@ -7,9 +7,9 @@ import { displayName, splitAlias, splitList } from '../query_spec.js';
 
 // A measure is named in `format` by its whole text, by its alias, or by the expression its alias names:
 // "margin" finds "sum(margin) / sum(revenue) as margin", "ca_2025" and "CA 2025" find "ca_2025 as CA 2025".
-export const namesMeasure = (name, metric) => name === metric || name === displayName(metric) || name === splitAlias(metric).expression;
+export const namesMeasure = (name, measure) => name === measure || name === displayName(measure) || name === splitAlias(measure).expression;
 
-const listed = (names, metric) => names.some((name) => namesMeasure(name, metric));
+const listed = (names, measure) => names.some((name) => namesMeasure(name, measure));
 
 
 // reference="80000:Minimum, 100000:Target" -> [{ value: 80000, label: "Minimum" }, { value: 100000, label: "Target" }].
@@ -56,7 +56,7 @@ export function checkSeriesOptions({ measures = [], breakdown, repeat, named = [
   if (tooltip.length && breakdown) {
     throw new Error(`tooltip="${tooltip.join(', ')}" and breakdown-by="${breakdown}" cannot be used together: the query of a breakdown carries one measure.`);
   }
-  const unknown = named.find((name) => ![...measures, ...tooltip].some((metric) => namesMeasure(name, metric)));
+  const unknown = named.find((name) => ![...measures, ...tooltip].some((measure) => namesMeasure(name, measure)));
   if (unknown !== undefined) {
     // An SQL expression may hold a ":" (a cast, x::int), which format reads as a separator: a name is safer
     const hint = /[(:\s]/.test(unknown) ? ' Name the measure with as: measure="sum(revenue) as revenue" format="revenue:eur".' : '';
@@ -97,7 +97,7 @@ export function parseLabels(raw) {
 
 
 // Long rows -> { labels, labelValues, series }.
-// - metrics: the measures of the query; with `breakdown`, only the first is drawn
+// - measures: the measures of the query; with `breakdown`, only the first is drawn
 // - breakdown: the column whose values make the series, when there is one
 // - labelKey: the column of the labels (the dimension, or the time column)
 // - labels: { measure: displayed name } (`meta.labels`)
@@ -107,15 +107,15 @@ export function parseLabels(raw) {
 //   value axis (format="m:right")
 // - stacked: the series are added up (never the lines over bars, never the comparison period)
 //
-// A series: { name, metric, kind, axis, stack, values }
+// A series: { name, measure, kind, axis, stack, values }
 // - kind: 'main' (drawn as the chart is), 'line' (a measure drawn as a line) or 'comparison'
 // - axis: 0, or 1 for the second value axis
 // - stack: the name of its stack, or null. Each axis has its own: values of two scales are not added up.
 // - values: one per label, null where the rows have none
 // `labelValues` gives back the raw value of a label (a click filters on it).
-export function buildSeries(rows, { metrics, breakdown, labelKey, labels = {}, comparison, lines = [], rightAxis = [], stacked = false }) {
-  const several = metrics.length > 1;
-  const drawn = breakdown ? metrics.slice(0, 1) : metrics;
+export function buildSeries(rows, { measures, breakdown, labelKey, labels = {}, comparison, lines = [], rightAxis = [], stacked = false }) {
+  const several = measures.length > 1;
+  const drawn = breakdown ? measures.slice(0, 1) : measures;
   const compared = !breakdown && !several && comparison?.column ? comparison : undefined;
   const labelValues = new Map();
   const collected = new Map();  // name -> { series, values: label -> value }, in the order the rows give them
@@ -125,21 +125,21 @@ export function buildSeries(rows, { metrics, breakdown, labelKey, labels = {}, c
     }
     collected.get(name).values.set(label, value);
   };
-  const describe = (metric) => {
-    const axis = listed(rightAxis, metric) ? 1 : 0;
-    const kind = listed(lines, metric) ? 'line' : 'main';
-    return { metric, kind, axis, stack: stacked && kind === 'main' ? (axis ? 'right' : 'total') : null };
+  const describe = (measure) => {
+    const axis = listed(rightAxis, measure) ? 1 : 0;
+    const kind = listed(lines, measure) ? 'line' : 'main';
+    return { measure, kind, axis, stack: stacked && kind === 'main' ? (axis ? 'right' : 'total') : null };
   };
-  const descriptions = new Map(drawn.map((metric) => [metric, describe(metric)]));
+  const descriptions = new Map(drawn.map((measure) => [measure, describe(measure)]));
 
   for (const row of rows) {
     const label = String(row[labelKey]);
     labelValues.set(label, row[labelKey]);
-    for (const metric of drawn) {
-      add(breakdown ? String(row[breakdown]) : (labels[metric] || displayName(metric)), label, row[metric], descriptions.get(metric));
+    for (const measure of drawn) {
+      add(breakdown ? String(row[breakdown]) : (labels[measure] || displayName(measure)), label, row[measure], descriptions.get(measure));
     }
     if (compared && row[compared.column] !== undefined) {
-      add(compared.name, label, row[compared.column], { metric: drawn[0], kind: 'comparison', axis: descriptions.get(drawn[0]).axis, stack: null });
+      add(compared.name, label, row[compared.column], { measure: drawn[0], kind: 'comparison', axis: descriptions.get(drawn[0]).axis, stack: null });
     }
   }
   const allLabels = Array.from(labelValues.keys());
@@ -254,8 +254,8 @@ export function parseColors(raw) {
 
 // The color colors="..." gives a series: by its name (a value of breakdown-by, a label of the pie, the name
 // shown for a measure) or by its measure. undefined when it names none.
-export function namedColor(colors, name, metric) {
-  const found = colors.named.find(([key]) => key === name || (metric !== undefined && namesMeasure(key, metric)));
+export function namedColor(colors, name, measure) {
+  const found = colors.named.find(([key]) => key === name || (measure !== undefined && namesMeasure(key, measure)));
   return found?.[1];
 }
 
@@ -376,16 +376,16 @@ export function axisBounds(references, extent) {
 
 
 // repeat-by (small multiples): the long rows of a breakdown -> one panel per value of `repeat`.
-// - labelKey: the column of the labels; metrics: the columns of the values drawn (measure, comparison)
+// - labelKey: the column of the labels; measures: the columns of the values drawn (measure, comparison)
 // - max: the number of panels kept. The engine keeps the biggest values with table; without, the panels
-//   with the largest total of the first column of `metrics` are kept here.
+//   with the largest total of the first column of `measures` are kept here.
 // Returns { panels: [{ value, rows }], labels, extent, cut }:
 // - panels, in ascending order of their value. The rows of a panel have every label of `labels`, in the same
 //   order (null values where the panel has no row), and no `repeat` column.
 // - labels: the union of the labels of all panels, in the order of the rows (of time, for dates), as text
 // - extent: { min, max } of the values of all panels kept
 // - cut: { shown, total } when panels were left out, else null
-export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
+export function splitPanels(rows, { repeat, labelKey, measures, max = 12 }) {
   const labelValues = new Map();
   const groups = new Map();  // text of the value -> { value, cells: label -> row }
   for (const row of rows) {
@@ -400,7 +400,7 @@ export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
     groups.get(key).cells.set(label, row);
   }
   const number = (value) => (value === null || value === undefined || value === '' ? NaN : Number(value));
-  const total = (group) => Array.from(group.cells.values()).reduce((sum, row) => sum + (Number.isFinite(number(row[metrics[0]])) ? number(row[metrics[0]]) : 0), 0);
+  const total = (group) => Array.from(group.cells.values()).reduce((sum, row) => sum + (Number.isFinite(number(row[measures[0]])) ? number(row[measures[0]]) : 0), 0);
   let kept = Array.from(groups.values());
   if (kept.length > max) {
     kept = kept.map((group) => ({ group, total: total(group) })).sort((a, b) => b.total - a.total).slice(0, max).map(({ group }) => group);
@@ -420,8 +420,8 @@ export function splitPanels(rows, { repeat, labelKey, metrics, max = 12 }) {
     value,
     rows: labels.map((label) => {
       const row = cells.get(label);
-      const { [repeat]: _, ...rest } = row || { [labelKey]: labelValues.get(label), ...Object.fromEntries(metrics.map((metric) => [metric, null])) };
-      metrics.forEach((metric) => values.push(number(rest[metric])));
+      const { [repeat]: _, ...rest } = row || { [labelKey]: labelValues.get(label), ...Object.fromEntries(measures.map((measure) => [measure, null])) };
+      measures.forEach((measure) => values.push(number(rest[measure])));
       return rest;
     }),
   }));

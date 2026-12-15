@@ -193,7 +193,7 @@ _TABLE: dict[str, Callable[[dict], dict]] = {
         "slack": _cannot("Slack", "a bar-chart per dimension"),
         "google_chat": _cannot("Google Chat", "a bar-chart per dimension"),
     },
-    "metrics-explorer": _everywhere("is an exploration of the live page: a static output cannot draw it"),
+    "measures-explorer": _everywhere("is an exploration of the live page: a static output cannot draw it"),
     "tables-list": _everywhere("describes the tables of the page: a static output cannot draw it"),
     "table-columns": _everywhere("describes the tables of the page: a static output cannot draw it"),
     "tab-group": lambda attrs: {

@@ -1,0 +1,1 @@
+--8<-- "docs/examples/measures-explorer/README.md"

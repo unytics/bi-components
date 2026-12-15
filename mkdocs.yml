@@ -22,7 +22,7 @@ nav:
       - Playground · 2 · B: examples/code/server.md
       - Sales dashboard · 1 · A: examples/code/sales-dashboard.md
       - Sales dashboard · 2 · A: examples/code/sales-dashboard-sandbox.md
-      - Metrics explorer · 1 · A: examples/code/metrics-explorer.md
+      - Measures explorer · 1 · A: examples/code/measures-explorer.md
     - In a conversation:
       - Claude, ChatGPT:
         - MCP App · 3 · B: https://unytics.io/bi-components/guides/claude-chatgpt/#1-connect-a-client
@@ -185,6 +185,9 @@ plugins:
         examples/outputs/slack/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-slack
         examples/outputs/chat/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat
         examples/code/outputs-chat.md: examples/code/outputs-google-chat.md
+        # <metrics-explorer> became <measures-explorer> (1.18.0): its pages under their former address
+        examples/code/metrics-explorer.md: examples/code/measures-explorer.md
+        examples/metrics-explorer/index.md: https://unytics.io/bi-components/examples/measures-explorer/
         examples/outputs/xlsx/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx
         examples/outputs/png/index.md: https://unytics.io/bi-components/examples/playground/?c=outputs-png
         # Merged guides of the engine: their page leads to the section that holds them

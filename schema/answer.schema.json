@@ -66,7 +66,7 @@
           "minLength": 1
         },
         "comparisons": {
-          "description": "{ metric: column holding its value on the period of comparison }, usually <metric>_prev. A column <metric>_variation, a ratio (0.082), is read as the variation when present.",
+          "description": "{ measure: column holding its value on the period of comparison }, usually <measure>_prev. A column <measure>_variation, a ratio (0.082), is read as the variation when present.",
           "type": "object",
           "additionalProperties": { "type": "string", "minLength": 1 }
         },
@@ -91,7 +91,7 @@
     },
 
     "error": {
-      "description": "A refused or failed query. The message is shown where the component would be: write it for the author, or a model (\"Unknown metrics: margin\"), never a stack trace.",
+      "description": "A refused or failed query. The message is shown where the component would be: write it for the author, or a model (\"Unknown measures: margin\"), never a stack trace.",
       "type": "object",
       "required": ["error"],
       "properties": {

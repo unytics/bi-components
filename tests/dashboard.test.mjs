@@ -127,12 +127,12 @@ test('query fills the global filters and date range for custom scripts', async (
   const { dashboard, queries } = setup();
   dashboard.filters.set('region', 'Bretagne');
   dashboard.filters.setDateRange(['2026-01-01', '2026-01-31']);
-  await dashboard.query({ metrics: ['revenue'] });
-  await dashboard.query({ table: 't', metrics: ['count(*)'], filters: {}, date_range: null });
+  await dashboard.query({ measures: ['revenue'] });
+  await dashboard.query({ table: 't', measures: ['count(*)'], filters: {}, date_range: null });
   await dashboard.query('top_days');
-  assert.deepEqual(queries[0].spec, { metrics: ['revenue'], mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
+  assert.deepEqual(queries[0].spec, { measures: ['revenue'], mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
   assert.equal(queries[0].options.timeoutMs, 30000);
-  assert.deepEqual(queries[1].spec, { table: 't', metrics: ['count(*)'], mode: 'table', filters: {}, date_range: null });
+  assert.deepEqual(queries[1].spec, { table: 't', measures: ['count(*)'], mode: 'table', filters: {}, date_range: null });
   assert.equal(queries[2].spec, 'top_days');
 });
 
@@ -145,7 +145,7 @@ test('identical queries of two components are sent once; a shared query dropped 
       return new Promise((resolve, reject) => pending.push({ resolve, reject }));
     },
   });
-  const spec = { measure: 'revenue', metrics: ['revenue'] };
+  const spec = { measure: 'revenue', measures: ['revenue'] };
   const card = dashboard.query(spec, { key: 'card' });
   const value = dashboard.query(spec, { key: 'value' });
   await new Promise((resolve) => setTimeout(resolve));

@@ -268,24 +268,24 @@ class DataTable extends ChartElement {
   }
 
   // The measures with a sparkline (format="revenue:eur:sparkline")
-  sparkline_metrics(spec) {
+  sparkline_measures(spec) {
     const words = parseFormat(this.getAttribute('format')).entries.filter((entry) => entry.sparkline).map((entry) => entry.column);
-    return words.length ? pickColumns(words, spec.metrics || []) : [];
+    return words.length ? pickColumns(words, spec.measures || []) : [];
   }
 
   // Once the rows are there, one query for the lines of every row. The table is drawn without waiting for it,
   // then again when it comes back; if it fails, the column stays empty.
   with_sparklines(result, spec) {
-    const metrics = this.sparkline_metrics(spec);
+    const measures = this.sparkline_measures(spec);
     const grain = this.sparkline_grain;
     this.sparkline_asked = this.sparkline_stamp(spec);
-    const trend = sparklineSpec(spec, metrics, result.rows || [], grain);
+    const trend = sparklineSpec(spec, measures, result.rows || [], grain);
     if (!trend) {
       return result;
     }
     const answer = { ...result, sparklines: undefined };
     this.dashboard.query(trend, { key: `${this.uid}:sparkline` })
-      .then((lines) => sparklineSeries(lines, spec.dimensions, metrics), () => null)
+      .then((lines) => sparklineSeries(lines, spec.dimensions, measures), () => null)
       .then((series) => {
         answer.sparklines = series;
         if (this.drawn?.[0] === answer) {
@@ -297,8 +297,8 @@ class DataTable extends ChartElement {
 
   // What the sparklines ask: their measures and their grain
   sparkline_stamp(spec) {
-    const metrics = this.sparkline_metrics(spec);
-    return JSON.stringify(metrics.length ? [metrics, this.sparkline_grain] : []);
+    const measures = this.sparkline_measures(spec);
+    return JSON.stringify(measures.length ? [measures, this.sparkline_grain] : []);
   }
 
   // The sparklines are not part of the query of the rows: when they change alone (`format`, `sparkline`, the
@@ -351,12 +351,12 @@ class DataTable extends ChartElement {
       this.page = 0;  // another answer (a filter, another order): back to its first page
     }
     this.drawn = [result, spec];
-    const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.metrics || [])];
+    const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.measures || [])];
     const names = declared.length ? declared : Object.keys(rows[0]);
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
     // A column's own format, else for a measure the format of every measure, else the one the server gives
-    const format_of = (name) => namedIn(own, name) ?? ((shared && spec.metrics?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && spec.measures?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
     const formats = Object.fromEntries(names.map((name) => [name, format_of(name)]));
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
@@ -377,9 +377,9 @@ class DataTable extends ChartElement {
     },
     // With `compare`, the answer names the column that holds the comparison value of a measure: its
     // variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
-    ...(typeof meta.comparisons?.[name] === 'string' && spec.metrics?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
+    ...(typeof meta.comparisons?.[name] === 'string' && spec.measures?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
     // A line over time: no header text, no sort, nothing to search or to export
-    ...(spec.metrics?.includes(name) && entry_of(name)?.sparkline && spec.dimensions?.length ? [{ sparkline_of: name, label: '', format: formats[name] ?? undefined }] : []),
+    ...(spec.measures?.includes(name) && entry_of(name)?.sparkline && spec.dimensions?.length ? [{ sparkline_of: name, label: '', format: formats[name] ?? undefined }] : []),
     ]);
     // link="https://shop.example.com/stores/{store}": the first column named holds the link. Only for a
     // connector that can open a page (in a sandboxed frame, a Host that accepts links)
@@ -597,10 +597,10 @@ class DataTable extends ChartElement {
     if (!totals) {
       return '';
     }
-    const metrics = spec.metrics || [];
+    const measures = spec.measures || [];
     const cells = columns.map((column, index) => (
       index === 0 ? `<td>${escapeHtml(this.msg('table.total'))}</td>` :
-      metrics.includes(column.variation_of ?? column.name) ? cell(column) :
+      measures.includes(column.variation_of ?? column.name) ? cell(column) :
       '<td></td>'
     ));
     return `<tfoot><tr>${cells.join('')}</tr></tfoot>`;
@@ -638,19 +638,19 @@ class DataTable extends ChartElement {
     }
     const dimensions = rowDimensions(spec, breakdown);
     const attributes = spec.attributes || [];
-    const metrics = spec.metrics || [];
-    const grid = pivotGrid({ '': result, ...result.pivot }, { dimensions, attributes, breakdown, metrics, columnLimit: this.column_limit });
+    const measures = spec.measures || [];
+    const grid = pivotGrid({ '': result, ...result.pivot }, { dimensions, attributes, breakdown, measures, columnLimit: this.column_limit });
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
-    const format_of = (name) => namedIn(own, name) ?? ((shared && metrics.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
-    const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), [...dimensions, ...attributes, ...metrics]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && measures.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), [...dimensions, ...attributes, ...measures]);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
     // The scales of bars and colors are measured on every cell of a measure, all values of the breakdown
     // together; never on the "Total" column, the subtotals or the total row
-    const scale = (metric) => columnScale(measureCells(grid, metric), 'value');
+    const scale = (measure) => columnScale(measureCells(grid, measure), 'value');
     const data_rows = grid.rows.filter((row) => row.kind === 'row');
     const columns = grid.columns.map((column) => {
-      const name = column.kind === 'measure' ? column.metric : column.name;
+      const name = column.kind === 'measure' ? column.measure : column.name;
       return {
         ...column,
         format: format_of(name) ?? undefined,
@@ -697,8 +697,8 @@ class DataTable extends ChartElement {
     const th = ({ column, value, total, span = 1, rowspan = 1 }) => {
       const spans = `${span > 1 ? ` colspan="${span}"` : ''}${rowspan > 1 ? ` rowspan="${rowspan}"` : ''}`;
       const key = column && column.kind !== 'measure';
-      const label = key ? label_of(column.name) : value !== undefined ? value_text(value) : total ? this.msg('table.total') : label_of(column.metric);
-      const sort_name = column && (key ? column.name : column.metric);
+      const label = key ? label_of(column.name) : value !== undefined ? value_text(value) : total ? this.msg('table.total') : label_of(column.measure);
+      const sort_name = column && (key ? column.name : column.measure);
       const sortable = column && (key || !breakdown || column.total);
       const classes = [key ? '' : 'number', span > 1 ? 'bic-group' : ''].filter(Boolean).join(' ');
       return sortable ? this.sort_header(sort_name, label, arrow(sort_name), ` class="${classes}"${spans}`) : `<th class="${classes}"${spans}>${escapeHtml(label)}</th>`;

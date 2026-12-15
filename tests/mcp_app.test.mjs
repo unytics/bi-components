@@ -183,7 +183,7 @@ test('requests of the client: ping and teardown are answered, any other is not f
 test('no query leaves the conversation: a tag that cites no result of query_data gets a message, and no tool is called', async () => {
   const { showDashboard, requests } = setup();
   const { settings } = await showDashboard('<bar-chart measure="revenue" by="region"></bar-chart>');
-  await assert.rejects(settings.resolveQuery({ mode: 'semantic', metrics: ['revenue'], dimensions: ['region'] }), (error) => {
+  await assert.rejects(settings.resolveQuery({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] }), (error) => {
     assert.equal(error.message, NO_ENGINE);
     assert.match(error.message, /results of query_data only/);
     return true;

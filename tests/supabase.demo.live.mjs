@@ -91,7 +91,7 @@ test('bi is an exposed schema of the Data API', { skip }, async () => {
 });
 
 test('row-level security: North and South each see their store only, and different totals', { skip }, async () => {
-  const spec = { mode: 'semantic', metrics: ['revenue', 'orders'], dimensions: ['store'] };
+  const spec = { mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['store'] };
   const found = {};
   for (const account of ACCOUNTS) {
     const { rows } = await engineFor(await signIn(account)).query(spec);
@@ -102,20 +102,20 @@ test('row-level security: North and South each see their store only, and differe
   }
   assert.notEqual(found.North.revenue, found.South.revenue);
   // Asking for the other store gives nothing
-  const other = await engineFor(await signIn(ACCOUNTS[0])).query({ mode: 'semantic', metrics: ['revenue'], filters: { store: [ACCOUNTS[1].store] } });
+  const other = await engineFor(await signIn(ACCOUNTS[0])).query({ mode: 'semantic', measures: ['revenue'], filters: { store: [ACCOUNTS[1].store] } });
   assert.equal(other.rows[0]?.revenue ?? null, null);
   // The last 90 days compare with the year before (the rows go back 800 days)
   const today = new Date().toISOString().slice(0, 10);
   const start = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
-  const compared = await engineFor(await signIn(ACCOUNTS[1])).query({ mode: 'semantic', metrics: ['revenue'], date_range: [start, today], period_comparison_method: 'yoy' });
+  const compared = await engineFor(await signIn(ACCOUNTS[1])).query({ mode: 'semantic', measures: ['revenue'], date_range: [start, today], period_comparison_method: 'yoy' });
   assert.ok(compared.rows[0].revenue > 0 && compared.rows[0].revenue_prev > 0, JSON.stringify(compared.rows));
 });
 
 test('anon (the publishable key, no user) is refused', { skip }, async () => {
-  const answer = await rpc('bi_query', { spec: { metrics: ['revenue'] } });
+  const answer = await rpc('bi_query', { spec: { measures: ['revenue'] } });
   assert.ok([401, 403].includes(answer.status), `anon got ${answer.status}: ${answer.text}`);
   assert.equal(answer.json?.code, '42501', answer.text);
-  await assert.rejects(engineFor(null).query({ mode: 'semantic', metrics: ['revenue'] }), /Sign in to see this dashboard/);
+  await assert.rejects(engineFor(null).query({ mode: 'semantic', measures: ['revenue'] }), /Sign in to see this dashboard/);
   // The table itself is not served: bi_demo is not an exposed schema
   const table = await fetch(`${URL_}/rest/v1/sales?select=*`, { headers: { apikey: KEY, 'accept-profile': 'bi_demo', authorization: `Bearer ${await signIn(ACCOUNTS[0])}` } });
   assert.ok(table.status >= 400, `/rest/v1/sales answered ${table.status}`);
@@ -128,16 +128,16 @@ test('named measures only: an unknown measure, SQL and an injection are refused'
     assert.equal(answer.status, 400, `${JSON.stringify(spec)}: ${answer.status} ${answer.text}`);
     assert.match(answer.json?.message || '', pattern);
   };
-  await refused({ metrics: ['salary'] }, /Unknown metrics: salary/);
-  await refused({ metrics: ['sum(revenue)'] }, /metrics is a list of names/);
-  await refused({ metrics: ['revenue'], dimensions: ['store; drop table bi_demo.sales'] }, /dimensions is a list of names/);
-  await refused({ metrics: ['revenue'], order: [['revenue; select 1', 'desc']] }, /order: /);
+  await refused({ measures: ['salary'] }, /Unknown measures: salary/);
+  await refused({ measures: ['sum(revenue)'] }, /measures is a list of names/);
+  await refused({ measures: ['revenue'], dimensions: ['store; drop table bi_demo.sales'] }, /dimensions is a list of names/);
+  await refused({ measures: ['revenue'], order: [['revenue; select 1', 'desc']] }, /order: /);
   // A value with quotes is a value: no row matches it
-  const injected = await rpc('bi_query', { spec: { metrics: ['revenue'], filters: { store: "South' or '1'='1" } } }, token);
+  const injected = await rpc('bi_query', { spec: { measures: ['revenue'], filters: { store: "South' or '1'='1" } } }, token);
   assert.equal(injected.status, 200, injected.text);
   assert.deepEqual(injected.json.rows, [{ revenue: null }]);
   // The connector refuses them first, in the browser
-  await assert.rejects(engineFor(token).query({ mode: 'semantic', metrics: ['salary'] }), /Unknown metrics: salary/);
+  await assert.rejects(engineFor(token).query({ mode: 'semantic', measures: ['salary'] }), /Unknown measures: salary/);
 });
 
 test('sign-ups are off: the settings of Auth say so, and a new account is refused', { skip }, async () => {

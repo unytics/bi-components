@@ -2,11 +2,11 @@
 // definition of a measure, and the components of BI Components (bi-components/react).
 import MDXComponents from '@theme-original/MDXComponents';
 import { BarChart, DataTable, LineChart, PeriodFilter, ScoreCard, ValueFilter, BiValue } from 'bi-components/react';
-import Metrics from '@site/src/components/Metrics';
+import Measures from '@site/src/components/Measures';
 import Definition from '@site/src/components/Definition';
 
 export default {
   ...MDXComponents,
-  Metrics, Definition,
+  Measures, Definition,
   BarChart, DataTable, LineChart, PeriodFilter, ScoreCard, ValueFilter, BiValue,
 };

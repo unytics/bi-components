@@ -642,8 +642,8 @@ export interface BarChartGridAttributes {
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
 }
 
-/** <metrics-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page. */
-export interface MetricsExplorerAttributes {
+/** <measures-explorer>: Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page. */
+export interface MeasuresExplorerAttributes {
   /** The table to query: measure and by are then SQL, computed by the database. */
   table?: string;
   /** Several measures; without it, every one the engine declares (count(*) with table). */
@@ -827,7 +827,7 @@ export interface TagAttributes {
   'source-cube': SourceCubeAttributes;
   'source-supabase': SourceSupabaseAttributes;
   'bar-chart-grid': BarChartGridAttributes;
-  'metrics-explorer': MetricsExplorerAttributes;
+  'measures-explorer': MeasuresExplorerAttributes;
   'tables-list': TablesListAttributes;
   'table-columns': TableColumnsAttributes;
   'output-email': OutputEmailAttributes;

@@ -128,7 +128,7 @@ export function compileSQL(spec, options = {}) {
     throw new Error('limit must be a positive integer');
   }
   const where = whereClause(spec, options);
-  const metrics = spec.metrics || [];
+  const measures = spec.measures || [];
   const by = spec.dimensions || [];
   const time = timeColumn(spec, options);
   const bins = checkBins(spec.bins, by);
@@ -143,21 +143,21 @@ export function compileSQL(spec, options = {}) {
   const columns = [...by, ...(spec.attributes || [])];
   // A dimension cut into bins: the start of the bin of each row
   const binned = (column) => (bins && Object.hasOwn(bins, column) ? `floor((${sql(column)}) / ${literal(bins[column])}) * ${literal(bins[column])}` : sql(column));
-  const aggregated = metrics.some(isAggregate);
-  const measure = (metric) => (
-    spec.normalized && isAggregate(metric) ? `(${sql(metric)}) / nullif(sum(${sql(metric)}) over (), 0)` : sql(metric)
+  const aggregated = measures.some(isAggregate);
+  const selectMeasure = (measure) => (
+    spec.normalized && isAggregate(measure) ? `(${sql(measure)}) / nullif(sum(${sql(measure)}) over (), 0)` : sql(measure)
   );
   const keys = [
     ...(time ? [`${time.expression} as ${alias(time.name)}`] : []),
     ...columns.map((column) => `${binned(column)} as ${alias(column)}`),
   ];
-  const selected = [...keys, ...metrics.map((metric) => `${measure(metric)} as ${alias(metric)}`)];
+  const selected = [...keys, ...measures.map((measure) => `${selectMeasure(measure)} as ${alias(measure)}`)];
 
   let groupBy = '';
   if (aggregated) {
     groupBy = keys.length ? `group by ${keys.map((_, i) => i + 1).join(', ')}` : '';
   }
-  else if (selected.length && (isAggregate(spec.sort_by) || !metrics.length)) {
+  else if (selected.length && (isAggregate(spec.sort_by) || !measures.length)) {
     // No aggregated measure: distinct rows (optionally sorted by an aggregate)
     groupBy = `group by ${selected.map((_, i) => i + 1).join(', ')}`;
   }
@@ -180,13 +180,13 @@ export function compileSQL(spec, options = {}) {
 // chart sends one dimension and one measure, a pivot table may send more. The components pivot the result.
 // With a time series, the periods take the place of the dimensions.
 function compileBreakdown(spec, where, limit, time) {
-  if (!(time || spec.dimensions?.[0]) || !spec.metrics?.[0]) {
+  if (!(time || spec.dimensions?.[0]) || !spec.measures?.[0]) {
     throw new Error('A breakdown needs one dimension (by) and one measure');
   }
   const keys = time ? [time] : [...spec.dimensions, ...(spec.attributes || [])].map((name) => ({ expression: sql(name), name }));
   const by = keys[0].expression;
   const ordered = time && !spec.sort_by ? { ...spec, sort_ascending: true } : spec;
-  const metric = sql(spec.metrics[0]);
+  const first = sql(spec.measures[0]);
   const breakdown = sql(spec.breakdown);
   const breakdownLimit = parseInt(spec.breakdown_limit, 10) || 6;
   const partition = keys.map((key) => key.expression).join(', ');
@@ -197,9 +197,9 @@ function compileBreakdown(spec, where, limit, time) {
   return [
     'with',
     `__by__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('k', i)}`).join(', ')}, row_number() over (order by ${orderClause(ordered, by)}) as rn from ${spec.table} ${where} group by ${numbers(keys.length)}),`,
-    `__breakdown__ as (select ${breakdown} as k from ${spec.table} ${where} group by 1 order by ${metric} desc nulls last limit ${breakdownLimit}),`,
-    `__groups__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('d', i)}`).join(', ')}, ${breakdown} as b, ${spec.metrics.map((text, i) => `${measure(text)} as ${nth('m', i)}`).join(', ')} from ${spec.table} ${where} group by ${numbers(keys.length + 1)})`,
-    `select ${keys.map((key, i) => `g.${nth('d', i)} as ${alias(key.name)}`).join(', ')}, g.b as ${alias(spec.breakdown)}, ${spec.metrics.map((text, i) => `g.${nth('m', i)} as ${alias(text)}`).join(', ')}`,
+    `__breakdown__ as (select ${breakdown} as k from ${spec.table} ${where} group by 1 order by ${first} desc nulls last limit ${breakdownLimit}),`,
+    `__groups__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('d', i)}`).join(', ')}, ${breakdown} as b, ${spec.measures.map((text, i) => `${measure(text)} as ${nth('m', i)}`).join(', ')} from ${spec.table} ${where} group by ${numbers(keys.length + 1)})`,
+    `select ${keys.map((key, i) => `g.${nth('d', i)} as ${alias(key.name)}`).join(', ')}, g.b as ${alias(spec.breakdown)}, ${spec.measures.map((text, i) => `g.${nth('m', i)} as ${alias(text)}`).join(', ')}`,
     `from __groups__ g join __by__ on ${keys.map((_, i) => `g.${nth('d', i)} is not distinct from __by__.${nth('k', i)}`).join(' and ')}`,
     `where g.b in (select k from __breakdown__)${limit ? ` and __by__.rn <= ${limit}` : ''}`,
     'order by __by__.rn, g.b',
@@ -341,7 +341,7 @@ const TABLE_NAME = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2}$/;
 
 function tableExpressions(spec) {
   return [
-    ...(spec.metrics || []),
+    ...(spec.measures || []),
     ...(spec.dimensions || []),
     ...(spec.attributes || []),
     ...Object.keys(spec.filters || {}),

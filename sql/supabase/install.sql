@@ -110,12 +110,12 @@ create policy "bi: read by signed-in users" on bi.params for select to authentic
 
 -- One simple query of the components -> { "rows": [...], "row_count": n, "truncated": false }.
 --
---   select bi.bi_query('{"metrics": ["revenue"], "dimensions": ["country"], "date_granularity": "month",
+--   select bi.bi_query('{"measures": ["revenue"], "dimensions": ["country"], "date_granularity": "month",
 --                        "date_range": ["2026-01-01", "2026-03-31"], "filters": {"channel": ["Web"]},
 --                        "order": [["date", "asc"]], "limit": 100}');
 --
 -- The fields are those of a simple query (https://unytics.io/bi-components/reference/write-a-connector/#a-simple-query):
--- metrics, dimensions, date_granularity (day, week, month, quarter, year), date_range (two days, both
+-- measures, dimensions, date_granularity (day, week, month, quarter, year), date_range (two days, both
 -- included), filters ({dimension: value | [values] | {"between": [a, b]} | {"contains": "text"}}), params,
 -- order ([[column, "asc" | "desc"]]), limit. Comparisons, weeks a year before and histograms are computed in
 -- the browser from several simple queries: none of that is here.
@@ -134,7 +134,7 @@ declare
   grains constant text[] := array['day', 'week', 'month', 'quarter', 'year'];
   item text;
   value jsonb;
-  metrics text[] := '{}';
+  measures text[] := '{}';
   dimensions text[] := '{}';
   source bi.tables;
   relation regclass;
@@ -161,16 +161,16 @@ declare
   found_count integer;
 begin
   if spec is null or jsonb_typeof(spec) <> 'object' then
-    raise exception using errcode = '22023', message = 'bi_query takes a simple query: {"metrics": [...], "dimensions": [...], ...}';
+    raise exception using errcode = '22023', message = 'bi_query takes a simple query: {"measures": [...], "dimensions": [...], ...}';
   end if;
   for item in select jsonb_object_keys(spec) loop
-    if item not in ('role', 'metrics', 'dimensions', 'date_granularity', 'date_range', 'filters', 'params', 'order', 'limit') then
+    if item not in ('role', 'measures', 'dimensions', 'date_granularity', 'date_range', 'filters', 'params', 'order', 'limit') then
       raise exception using errcode = '22023', message = format('Unexpected field: %s', left(item, 100));
     end if;
   end loop;
 
   -- Names: lists of short names, each one looked up below
-  foreach item in array array['metrics', 'dimensions'] loop
+  foreach item in array array['measures', 'dimensions'] loop
     value := coalesce(spec -> item, '[]'::jsonb);
     if jsonb_typeof(value) = 'null' then
       value := '[]'::jsonb;
@@ -179,21 +179,21 @@ begin
        or exists (select 1 from jsonb_array_elements(value) as one where jsonb_typeof(one) <> 'string' or not (one #>> '{}') ~ name_pattern) then
       raise exception using errcode = '22023', message = format('%s is a list of names', item);
     end if;
-    if item = 'metrics' then
-      metrics := array(select jsonb_array_elements_text(value));
+    if item = 'measures' then
+      measures := array(select jsonb_array_elements_text(value));
     else
       dimensions := array(select jsonb_array_elements_text(value));
     end if;
   end loop;
-  if cardinality(metrics) = 0 and cardinality(dimensions) = 0 then
-    raise exception using errcode = '22023', message = 'metrics is required (or a dimension, for its values)';
+  if cardinality(measures) = 0 and cardinality(dimensions) = 0 then
+    raise exception using errcode = '22023', message = 'measures is required (or a dimension, for its values)';
   end if;
 
   -- The table: the one of the measures, else the only one with these dimensions
-  foreach item in array metrics loop
+  foreach item in array measures loop
     select * into measure from bi.measures as m where m.name = item;
     if not found then
-      raise exception using errcode = '22023', message = format('Unknown metrics: %s', item);
+      raise exception using errcode = '22023', message = format('Unknown measures: %s', item);
     end if;
     if source.name is null then
       select * into source from bi.tables as t where t.name = measure.table_name;
@@ -252,7 +252,7 @@ begin
   end loop;
   grouped := cardinality(selected);
 
-  foreach item in array metrics loop
+  foreach item in array measures loop
     select * into measure from bi.measures as m where m.name = item;
     if measure.sql is not null then
       expression := case when measure.filter is null then format('(%s)', measure.sql) else format('(%s filter (where %s))', measure.sql, measure.filter) end;

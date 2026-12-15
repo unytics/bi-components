@@ -25,13 +25,13 @@ function setup(options = {}) {
   return { bridge, sent, resolved, receive, frame };
 }
 
-const semantic = (extra = {}) => ({ mode: 'semantic', metrics: ['revenue'], ...extra });
+const semantic = (extra = {}) => ({ mode: 'semantic', measures: ['revenue'], ...extra });
 
 test('answers a valid semantic query', async () => {
   const { sent, resolved, receive } = setup();
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ dimensions: ['region'], filters: { channel: ['Web', 'Magasin'] }, date_range: ['2026-01-01', '2026-11-30'], limit: 5 }) });
   assert.deepEqual(resolved[0], {
-    mode: 'semantic', metrics: ['revenue'], dimensions: ['region'], attributes: null, date_granularity: null,
+    mode: 'semantic', measures: ['revenue'], dimensions: ['region'], attributes: null, date_granularity: null,
     date_range: ['2026-01-01', '2026-11-30'], filters: { channel: ['Web', 'Magasin'] }, period_comparison_method: null,
     sort_by: null, sort_ascending: false, limit: 5,
   });
@@ -68,25 +68,25 @@ test('SQL is never sent as a string, and an unknown mode is refused', async () =
 
 test('table mode: obvious checks before resolveQuery, which decides on the table and its columns', async () => {
   const { sent, resolved, receive } = setup();
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'table', table: 'sales', metrics: ['sum(revenue)', 'count(*)'], dimensions: ["date_trunc('month', date)"], filters: { region: 'Bretagne' }, limit: 3 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'table', table: 'sales', measures: ['sum(revenue)', 'count(*)'], dimensions: ["date_trunc('month', date)"], filters: { region: 'Bretagne' }, limit: 3 } });
   assert.equal(resolved.length, 1);
   assert.equal(resolved[0].table, 'sales');
   assert.deepEqual(resolved[0].dimensions, ["date_trunc('month', date)"]);
   // Any plain table and column names reach resolveQuery: its engine knows which exist
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'table', table: 'main.users', metrics: ['count(*)'], dimensions: ['password'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'table', table: 'main.users', measures: ['count(*)'], dimensions: ['password'] } });
   assert.equal(resolved.length, 2);
   const attacks = [
-    { table: 'users; drop table sales', metrics: ['count(*)'] },
-    { table: "read_csv('https://evil.example/x')", metrics: ['count(*)'] },
-    { table: 'sales', metrics: ["(select count(*) from read_csv('https://evil.example/x'))"] },
-    { table: 'sales', metrics: ['read_parquet(1)'] },
-    { table: 'sales', metrics: ['sum(revenue) union select 1'] },
-    { table: 'sales', metrics: ['current_user'] },
-    { table: 'sales', metrics: ['sum(revenue) -- comment'] },
-    { table: 'sales', metrics: ['sum(revenue)'], where: '1 = 1' },
-    { table: 'sales', metrics: ['sum(revenue)'], sort_by: 'region; drop table sales' },
-    { table: 'sales', metrics: ['sum(revenue)'], filters: { 'region) or (1': 'x' } },
-    { table: 'sales', metrics: ['sum(revenue)'], limit: '10; drop table sales' },
+    { table: 'users; drop table sales', measures: ['count(*)'] },
+    { table: "read_csv('https://evil.example/x')", measures: ['count(*)'] },
+    { table: 'sales', measures: ["(select count(*) from read_csv('https://evil.example/x'))"] },
+    { table: 'sales', measures: ['read_parquet(1)'] },
+    { table: 'sales', measures: ['sum(revenue) union select 1'] },
+    { table: 'sales', measures: ['current_user'] },
+    { table: 'sales', measures: ['sum(revenue) -- comment'] },
+    { table: 'sales', measures: ['sum(revenue)'], where: '1 = 1' },
+    { table: 'sales', measures: ['sum(revenue)'], sort_by: 'region; drop table sales' },
+    { table: 'sales', measures: ['sum(revenue)'], filters: { 'region) or (1': 'x' } },
+    { table: 'sales', measures: ['sum(revenue)'], limit: '10; drop table sales' },
   ];
   for (const attack of attacks) {
     await receive({ type: 'QUERY_REQ', reqId: 'x', spec: { mode: 'table', ...attack } });
@@ -97,7 +97,7 @@ test('table mode: obvious checks before resolveQuery, which decides on the table
 
 test('validateTableSpec, for a Host that wants a list of tables and columns', () => {
   const tables = { sales: ['region', 'revenue', 'date'] };
-  const spec = { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: ['region'] };
+  const spec = { mode: 'table', table: 'sales', measures: ['sum(revenue)'], dimensions: ['region'] };
   assert.equal(published.validateTableSpec(spec, tables), spec);
   assert.throws(() => published.validateTableSpec({ ...spec, table: 'users' }, tables), /Unknown table: users/);
   assert.throws(() => published.validateTableSpec({ ...spec, dimensions: ['password'] }, tables), /Unknown column or forbidden keyword "password"/);
@@ -138,7 +138,7 @@ test('params: dropped unless the Host validates them', () => {
   assert.equal('params' in sanitizeSpec(semantic(), { sanitizeParams }), false);
   assert.equal('params' in sanitizeSpec(semantic({ params: { scope: 'all' } }), { sanitizeParams: () => ({}) }), false);
   // Table mode too
-  const table = { mode: 'table', table: 'sales', metrics: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
+  const table = { mode: 'table', table: 'sales', measures: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
   assert.deepEqual(sanitizeSpec(table, { sanitizeParams }).params, { scope: 'all' });
 });
 
@@ -158,8 +158,8 @@ function checkFixture(fixture, run, expected) {
 
 for (const fixture of fixtures('validate_spec')) {
   test(`sanitizeSpec, ${fixture.name}`, () => {
-    const { max_limit: maxLimit, time_column: timeColumn, values_metric: valuesMetric, comparisons, state } = fixture.config || {};
-    const config = { maxLimit, timeColumn, valuesMetric, comparisons, state: state && { filters: state.filters, dateRange: state.date_range } };
+    const { max_limit: maxLimit, time_column: timeColumn, values_measure: valuesMeasure, comparisons, state } = fixture.config || {};
+    const config = { maxLimit, timeColumn, valuesMeasure, comparisons, state: state && { filters: state.filters, dateRange: state.date_range } };
     checkFixture(fixture, () => sanitizeSpec(fixture.raw, config), fixture.spec);
   });
 }
@@ -178,21 +178,21 @@ for (const fixture of fixtures('filters')) {
 test('resolveQuery refuses the names it does not know: its error reaches the component', async () => {
   const { sent, receive } = setup({
     resolveQuery: async (spec) => {
-      for (const metric of spec.metrics) {
-        if (metric !== 'revenue') {
-          throw new Error(`Unknown metric: ${metric}`);
+      for (const measure of spec.measures) {
+        if (measure !== 'revenue') {
+          throw new Error(`Unknown measure: ${measure}`);
         }
       }
       return { rows: [] };
     },
   });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ metrics: ['salaries'] }) });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ measures: ['salaries'] }) });
   assert.equal(sent.at(-1).reqId, 'q1');
-  assert.equal(sent.at(-1).error, 'Unknown metric: salaries');
+  assert.equal(sent.at(-1).error, 'Unknown measure: salaries');
 });
 
 test('named queries reach resolveQuery with the selection the Host holds; it decides which names exist', async () => {
-  const QUERIES = { top: (spec) => ({ mode: 'semantic', metrics: ['gross_margin'], filters: spec.filters }) };
+  const QUERIES = { top: (spec) => ({ mode: 'semantic', measures: ['gross_margin'], filters: spec.filters }) };
   const seen = [];
   const { sent, receive, bridge } = setup({
     sanitizeParams: (params) => (params.scope === 'all' ? { scope: 'all' } : {}),
@@ -212,7 +212,7 @@ test('named queries reach resolveQuery with the selection the Host holds; it dec
   const expected = { mode: 'named', name: 'top', filters: { channel: 'Web' }, date_range: ['2026-01-01', '2026-11-30'] };
   assert.deepEqual(seen[0], expected);
   assert.deepEqual(seen[1], { ...expected, params: { scope: 'all' } });
-  assert.deepEqual(sent[0].rows, [{ mode: 'semantic', metrics: ['gross_margin'], filters: { channel: 'Web' } }]);
+  assert.deepEqual(sent[0].rows, [{ mode: 'semantic', measures: ['gross_margin'], filters: { channel: 'Web' } }]);
   // Changing the copy does not change the state of the Host
   seen[0].filters.channel = 'changed';
   assert.deepEqual(bridge.state.filters, { channel: 'Web' });
@@ -440,7 +440,7 @@ test('bi-components-host.js: mountVisual shows a visual part frozen, whatever re
     { components: BIC, resolveQuery: async () => { asked += 1; return { rows: [] }; } });
   assert.match(container.children[0].srcdoc, /bar-chart table=(&quot;|")q_1/);
   assert.equal(container.children[0].title, 'By country');
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'] } });
   assert.equal(asked, 0);
   assert.equal(sent.at(-1).type, 'QUERY_RES');
   assert.match(sent.at(-1).error, /results of query_data only/);
@@ -517,7 +517,7 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   await receive({ type: 'BRIDGE_READY' });
   await receive({ type: 'FILTER_SET', filters: { region: 'West' }, options: { compare: true } });
   assert.deepEqual(dashboard.state.filters, { region: 'West' });
-  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', metrics: ['revenue'] } });
+  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { mode: 'semantic', measures: ['revenue'] } });
   await new Promise((resolve) => setTimeout(resolve, 5));
   const first = container.children[0];
   dashboard.load('second', { theme: { mode: 'dark' } });
@@ -536,12 +536,12 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   assert.deepEqual(dashboard.state.filters, {});
   // The rules can change for the next queries
   dashboard.configure({ resolveQuery: async (spec) => ({ rows: [{ limit: spec.limit }] }) });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', metrics: ['revenue'], limit: 600 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { mode: 'semantic', measures: ['revenue'], limit: 600 } });
   assert.deepEqual(sent.at(-1).rows, [{ limit: 600 }]);
   dashboard.configure({ maxLimit: 500 });
-  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'semantic', metrics: ['revenue'], limit: 600 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { mode: 'semantic', measures: ['revenue'], limit: 600 } });
   assert.match(sent.at(-1).error, /limit/);
-  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { mode: 'semantic', metrics: ['revenue'], limit: 400 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { mode: 'semantic', measures: ['revenue'], limit: 400 } });
   assert.deepEqual(sent.at(-1).rows, [{ limit: 400 }]);
   assert.throws(() => dashboard.configure({ allowTableMode: true }), /configure has no "allowTableMode" option: table-mode queries reach resolveQuery/);
   assert.throws(() => dashboard.configure({ dictionary: {} }), /configure has no "dictionary" option: check the names/);
@@ -571,7 +571,7 @@ test('HostBridge refuses the removed options too: rules given there would be ign
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, enforce: (spec) => spec, resolveQuery: async () => ({}) }),
     /HostBridge has no "enforce" option: apply your rules in resolveQuery/);
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, dictionary: {}, resolveQuery: async () => ({}) }),
-    /HostBridge has no "dictionary" option: check the names of metrics, dimensions and attributes in resolveQuery/);
+    /HostBridge has no "dictionary" option: check the names of measures, dimensions and attributes in resolveQuery/);
   assert.throws(() => new HostBridge({ iframe: { getAttribute: () => 'allow-scripts' }, target: null, tables: {}, resolveQuery: async () => ({}) }),
     /HostBridge has no "tables" option: check the table and columns in resolveQuery, for instance with validateTableSpec/);
 });
@@ -593,7 +593,7 @@ test('embedDashboard refuses what it does not know, before showing anything', ()
     [{ resolveQuery, iframe: {} }, /has no "iframe" option/],
     [{ resolveQuery, csp: '*' }, /has no "csp" option/],
     [{ resolveQuery, enforce: (spec) => spec }, /has no "enforce" option: apply your rules in resolveQuery/],
-    [{ resolveQuery, dictionary: { metrics: ['revenue'] } }, /has no "dictionary" option: check the names/],
+    [{ resolveQuery, dictionary: { measures: ['revenue'] } }, /has no "dictionary" option: check the names/],
     [{ resolveQuery, allowTableMode: false }, /has no "allowTableMode" option/],
     [{ resolveQuery, tables: { sales: ['revenue'] } }, /has no "tables" option/],
     [{ resolveQuery, namedQueries: ['top'] }, /has no "namedQueries" option: named queries reach resolveQuery as \{ mode: "named"/],
@@ -1185,11 +1185,11 @@ test('embedDashboard: the downloads option, at start or with configure', async (
 });
 
 test('sanitizeSpec refuses a measure that reads another table without select', () => {
-  const spec = (metric) => ({ mode: 'table', table: 'orders', metrics: [metric], dimensions: ['country'] });
-  for (const metric of ['(pivot secrets using max(password))', 'max((from secrets))', "$$'$$ || (select 1) || $$'$$"]) {
-    assert.throws(() => sanitizeSpec(spec(metric)), /Forbidden/, metric);
+  const spec = (measure) => ({ mode: 'table', table: 'orders', measures: [measure], dimensions: ['country'] });
+  for (const measure of ['(pivot secrets using max(password))', 'max((from secrets))', "$$'$$ || (select 1) || $$'$$"]) {
+    assert.throws(() => sanitizeSpec(spec(measure)), /Forbidden/, measure);
   }
-  assert.equal(sanitizeSpec(spec('sum(revenue)')).metrics[0], 'sum(revenue)');
+  assert.equal(sanitizeSpec(spec('sum(revenue)')).measures[0], 'sum(revenue)');
 });
 
 
@@ -1829,12 +1829,12 @@ test('clipboard: configure turns it off and on, and the frame is told at once', 
 test('sanitizeSpec keeps date_column: the period and the time series use it, checked against the columns', async () => {
   const { compileSQL } = await import('../src/connectors/sql_compiler.js');
   const tables = { orders: ['ordered_at', 'shipped_at', 'revenue'] };
-  const spec = sanitizeSpec({ mode: 'table', table: 'orders', metrics: ['sum(revenue)'], date_column: 'shipped_at', date_range: ['2026-01-01', '2026-01-31'], date_granularity: 'month' });
+  const spec = sanitizeSpec({ mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'shipped_at', date_range: ['2026-01-01', '2026-01-31'], date_granularity: 'month' });
   assert.equal(spec.date_column, 'shipped_at');
   const sql = compileSQL(spec, { tables, dateColumns: { orders: 'ordered_at' } });
   assert.match(sql, /cast\(shipped_at as date\) between date '2026-01-01' and date '2026-01-31'/);
   assert.match(sql, /date_trunc\('month', shipped_at\)/);
   assert.doesNotMatch(sql, /ordered_at/);
-  const unknown = sanitizeSpec({ mode: 'table', table: 'orders', metrics: ['sum(revenue)'], date_column: 'salary', date_range: ['2026-01-01', '2026-01-31'] });
+  const unknown = sanitizeSpec({ mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'salary', date_range: ['2026-01-01', '2026-01-31'] });
   assert.throws(() => compileSQL(unknown, { tables }), /salary/);
 });

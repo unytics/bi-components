@@ -329,7 +329,7 @@ function suggestAttribute(name, tag) {
 
 // - html: the dashboard, as text
 // - setup: 'page' | 'backend' | 'sandbox'. With 'sandbox', what a sandboxed frame refuses is reported.
-// - dictionary: { metrics, dimensions, attributes }, each a list of names: the names of the tags without
+// - dictionary: { measures, dimensions, attributes }, each a list of names: the names of the tags without
 //   `table` are checked against it. `synonyms` ({ turnover: "revenue" }) gives the name to suggest for a word.
 //   measuresDictionary of src/measures.js builds it from a file of measures.
 // - tables: { [table]: [columns] }: the expressions of the tags with `table` are checked against it
@@ -359,13 +359,13 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   // A dictionary or tables of another shape would skip their checks without a word
   const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
   if (dictionary !== undefined && dictionary !== null) {
-    const lists = ['metrics', 'dimensions', 'attributes'].filter((key) => dictionary[key] !== undefined && dictionary[key] !== null);
+    const lists = ['measures', 'dimensions', 'attributes'].filter((key) => dictionary[key] !== undefined && dictionary[key] !== null);
     if (!isObject(dictionary) || !lists.length || !lists.every((key) => Array.isArray(dictionary[key]))) {
-      throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names');
+      throw new TypeError('dictionary is { measures, dimensions, attributes }, each a list of names');
     }
     const { synonyms } = dictionary;
     if (synonyms !== undefined && synonyms !== null && !(isObject(synonyms) && Object.values(synonyms).every((name) => typeof name === 'string'))) {
-      throw new TypeError('dictionary is { metrics, dimensions, attributes }, each a list of names, and synonyms: { word: name }');
+      throw new TypeError('dictionary is { measures, dimensions, attributes }, each a list of names, and synonyms: { word: name }');
     }
   }
   if (tables !== undefined && tables !== null && !(isObject(tables) && Object.values(tables).every(Array.isArray))) {
@@ -488,7 +488,7 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
   const currentTags = tagNames.filter((name) => shown(manifest.tags[name]));
   const rawText = tagNames.filter((name) => manifest.tags[name].content === 'sql');
   const dictionaryNames = {
-    metrics: names(dictionary?.metrics),
+    measures: names(dictionary?.measures),
     dimensions: names(dictionary?.dimensions),
     attributes: names(dictionary?.attributes),
   };
@@ -943,14 +943,14 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
     };
     if (current === 'sort-by') {
       const { sort_by: sortBy } = parseSort(value);
-      const { metrics, dimensions, attributes } = dictionaryNames;
+      const { measures, dimensions, attributes } = dictionaryNames;
       // A time series may be sorted by its date, whose name is the server's
-      if (sortBy && metrics && dimensions && !timeSeries) {
-        check(sortBy, [...metrics, ...dimensions, ...(attributes || [])], 'unknown-measure', 'measure or dimension');
+      if (sortBy && measures && dimensions && !timeSeries) {
+        check(sortBy, [...measures, ...dimensions, ...(attributes || [])], 'unknown-measure', 'measure or dimension');
       }
     }
     else if (definition.type === 'measure' || definition.type === 'measures') {
-      splitList(value).forEach((written) => check(written, dictionaryNames.metrics, 'unknown-measure', 'measure'));
+      splitList(value).forEach((written) => check(written, dictionaryNames.measures, 'unknown-measure', 'measure'));
     }
     else if (definition.type === 'dimension' || definition.type === 'dimensions') {
       const described = current === 'attributes' || current === 'color';  // columns that describe a dimension: their own list

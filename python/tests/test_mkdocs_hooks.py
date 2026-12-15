@@ -82,7 +82,7 @@ REDIRECT = """<head>
     <meta http-equiv="refresh" content="0; url=../query-engine/#the-contract">
 </head>"""
 
-TARGET = '<h1 id="your-metrics-engine">Engine</h1><h2 id="the-contract">The contract</h2><h3 id="capabilities">Capabilities</h3>'
+TARGET = '<h1 id="your-measures-engine">Engine</h1><h2 id="the-contract">The contract</h2><h3 id="capabilities">Capabilities</h3>'
 
 
 class RedirectAnchorsTest(unittest.TestCase):

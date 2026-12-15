@@ -94,17 +94,17 @@ export function chartQuery(tag, spec, attrs = {}) {
     const attributes = [...(spec.attributes || []), ...(color ? [color] : [])];
     return {
       ...spec,
-      metrics: [...spec.metrics, ...(size ? [size] : [])],
+      measures: [...spec.measures, ...(size ? [size] : [])],
       attributes: spec.mode === 'semantic' && !attributes.length ? null : attributes,
       limit: spec.limit ?? SCATTER_LIMIT,
     };
   }
   if (tag === 'funnel-chart' || tag === 'waterfall-chart') {
     // With by, one measure; without, one row holding every step
-    return splitList(attrs.by).length ? { ...spec, metrics: spec.metrics.slice(0, 1) } : spec;
+    return splitList(attrs.by).length ? { ...spec, measures: spec.measures.slice(0, 1) } : spec;
   }
   if (tag === 'heatmap-chart') {
-    return { ...spec, metrics: spec.metrics.slice(0, 1) };
+    return { ...spec, measures: spec.measures.slice(0, 1) };
   }
   if (tag === 'histogram-chart') {
     // One dimension, cut into bins by the engine (`bins` of the query), and one measure: count(*) with table.
@@ -113,7 +113,7 @@ export function chartQuery(tag, spec, attrs = {}) {
     const width = present(attrs['bin-width']) ? Number(attrs['bin-width']) : null;
     return {
       ...spec,
-      metrics: spec.metrics.length ? spec.metrics.slice(0, 1) : spec.mode === 'table' ? ['count(*)'] : [],
+      measures: spec.measures.length ? spec.measures.slice(0, 1) : spec.mode === 'table' ? ['count(*)'] : [],
       dimensions: by ? [by] : spec.dimensions,
       ...(by && width > 0 ? { bins: { [by]: width } } : {}),
       sort_by: by || null,
@@ -164,7 +164,7 @@ export function pointSize(value, max, { smallest = 6, largest = 32 } = {}) {
 }
 
 // The name of a measure for people: its label from the server, else its alias
-export const measureName = (metric, labels = {}) => labels[metric] || displayName(metric);
+export const measureName = (measure, labels = {}) => labels[measure] || displayName(measure);
 
 
 // ---------------------------------------------------------------------------
@@ -192,7 +192,7 @@ export function binWidth(min, max, count = HISTOGRAM_BINS) {
 export function boundsQuery(spec) {
   const expression = splitAlias(spec.dimensions[0]).expression;
   const { bins: _bins, ...rest } = spec;
-  return { ...rest, metrics: [`min(${expression}) as min`, `max(${expression}) as max`], dimensions: [], attributes: [], sort_by: null, sort_ascending: false, limit: null };
+  return { ...rest, measures: [`min(${expression}) as min`, `max(${expression}) as max`], dimensions: [], attributes: [], sort_by: null, sort_ascending: false, limit: null };
 }
 
 // The answer of boundsQuery -> { min, max }, null when the dimension has no value
@@ -279,7 +279,7 @@ export function funnelSteps(rows, { measures, by, labels = {} }) {
   const read = (value) => (isNumber(value) ? Number(value) : null);
   const steps = by
     ? rows.map((row) => ({ name: String(row[by]), raw: row[by], value: read(row[measures[0]]) }))
-    : measures.map((metric) => ({ name: measureName(metric, labels), raw: undefined, value: read(rows[0]?.[metric]) }));
+    : measures.map((measure) => ({ name: measureName(measure, labels), raw: undefined, value: read(rows[0]?.[measure]) }));
   const ratio = (value, base) => (value !== null && base ? value / base : null);
   return steps.map((step, index) => ({
     ...step,

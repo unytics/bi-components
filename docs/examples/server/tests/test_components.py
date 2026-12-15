@@ -33,7 +33,7 @@ class FakeEngine(Engine):
 
     def query(self, spec, *, rights, options=None):
         self.asked.append((spec, rights))
-        if spec.get("metrics") != ["visits"]:
+        if spec.get("measures") != ["visits"]:
             raise QueryError("Unknown measure: only visits")
         return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
 
@@ -65,7 +65,7 @@ def test_another_engine_store_and_identity_are_other_instances():
         async with Client(app.state.mcp) as client:
             data = await client.call_tool_mcp("query_data", {"measures": ["visits"], "by": ["page"]})
             sql = await client.call_tool_mcp("query_data", {"sql": "select 1"})
-            batch = await client.call_tool_mcp("run_queries", {"queries": {"a": {"mode": "semantic", "metrics": ["visits"]}, "b": {"mode": "semantic", "metrics": ["sales"]}}})
+            batch = await client.call_tool_mcp("run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["visits"]}, "b": {"mode": "semantic", "measures": ["sales"]}}})
             return data, sql, batch
 
     data, sql, batch = asyncio.run(calls())
@@ -80,5 +80,5 @@ def test_another_engine_store_and_identity_are_other_instances():
     assert {json.dumps(rights) for _, rights in engine.asked} == {'{"page": ["home"]}'}
     # The page of a saved artifact asks the same engine; without a playground, no playground page
     client = TestClient(app)
-    assert client.post("/mcp/api/queries", json={"queries": {"a": {"mode": "semantic", "metrics": ["visits"]}}}).json()["answers"]["a"]["rows"][1]["visits"] == 7
+    assert client.post("/mcp/api/queries", json={"queries": {"a": {"mode": "semantic", "measures": ["visits"]}}}).json()["answers"]["a"]["rows"][1]["visits"] == 7
     assert client.get("/api/config").status_code == 404

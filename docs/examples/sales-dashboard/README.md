@@ -33,5 +33,5 @@ npm ci && npm run build && npm run serve      # http://localhost:8000/docs/examp
 
 ## Swap a piece
 
-- **Named measures** instead of SQL: [Metrics explorer](https://unytics.io/bi-components/examples/code/metrics-explorer/), on `measures.json`.
+- **Named measures** instead of SQL: [Measures explorer](https://unytics.io/bi-components/examples/code/measures-explorer/), on `measures.json`.
 - **Sandbox**: [`sales-dashboard-sandbox`](https://unytics.io/bi-components/examples/code/sales-dashboard-sandbox/) shows the same dashboard in a frame with no network.

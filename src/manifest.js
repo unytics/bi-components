@@ -467,10 +467,10 @@ export const MANIFEST = {
         compare,
       },
     },
-    'metrics-explorer': {
+    'measures-explorer': {
       kind: 'explore',
       summary: 'Explores every measure by every dimension: key figures and their trend, a leaderboard per dimension with changes and shares, the table of a dimension, a measure over time. A click filters the page.',
-      example: '<metrics-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></metrics-explorer>',
+      example: '<measures-explorer measure="revenue, orders, avg_order_value" by="country, channel, category" compare="previous"></measures-explorer>',
       attributes: {
         table,
         measure: { ...measures, description: 'Several measures; without it, every one the engine declares (count(*) with table).' },
