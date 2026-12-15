@@ -4,8 +4,8 @@
     from bi_components.metricflow import metricflow_engine
 
     engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))  # reads target/semantic_manifest.json
-    engine.query(spec, row_level_filters={"country": ["France"]})  # {"rows": [...], "meta": {...}}
-    engine.capabilities                                            # the answer to {"mode": "capabilities"}
+    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[metricflow]"` (MetricFlow 0.214, Apache-2.0). No dbt at run time: `dbt parse` writes
 the semantic manifest once, this module reads it. The metrics of the manifest are the measures of the
@@ -32,6 +32,7 @@ from typing import Any, Iterable
 
 from ._js import QueryError, fail
 from .contract import COMPARISON_LABELS, CONTRACT, is_capabilities_query
+from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
 from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
@@ -137,7 +138,7 @@ _text_literal, _number_literal = text_literal, number_literal
 
 # ---------------------------------------------------------------------------------------------- the engine
 
-class MetricFlowEngine:
+class MetricFlowEngine(Engine):
     """Answers the semantic queries of the components with MetricFlow. Build it with `metricflow_engine`.
 
     - `time_column`: the name of the time column for the components (`date` in the examples): the column
@@ -268,7 +269,6 @@ class MetricFlowEngine:
         synonyms = {word: name for name, item in [*self.metrics.items(), *self.dimensions.items()] for word in item["synonyms"] or []}
         return {"metrics": list(self.metrics), "dimensions": list(self.dimensions), "attributes": [], "synonyms": synonyms}
 
-    @property
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones when it has
         some), the three comparisons, the metrics and dimensions of the manifest with their labels, formats,
@@ -415,7 +415,7 @@ class MetricFlowEngine:
             rows.append(out)
         return rows
 
-    def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
@@ -423,8 +423,8 @@ class MetricFlowEngine:
         MetricFlow does not answer in one query (comparisons, weeks a year before, bins) is
         `bi_components.engine_layer`."""
         if is_capabilities_query(payload):
-            return {"capabilities": self.capabilities}
+            return {"capabilities": self.capabilities()}
         spec = self.check(payload, options)
-        spec = {**spec, "filters": restrict_filters(spec["filters"], row_level_filters)}
+        spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
         self._where(spec["filters"], spec["params"])  # a value refused before any query
         return answer_query(spec, self.layer, self._rows)

@@ -30,7 +30,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from bi_components import MemoryResultStore, answer_queries, static_dir
+from bi_components import MemoryResultStore, static_dir
 
 from agent import Agent, model_from_env
 from artifact_page import HEADERS as ARTIFACT_HEADERS
@@ -232,7 +232,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         function, engine and rights as run_queries."""
         rights = identity.session_rights()
         try:
-            return {"answers": answer_queries(body.get("queries"), lambda spec: engine.query(spec, rights))}
+            return engine.answer(body.get("queries"), user=rights)
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from None
 
@@ -291,7 +291,7 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             rights = identity.rights(batch.profile)
             started = time.perf_counter()
             try:
-                answers = answer_queries(batch.queries, lambda spec: chosen.query(spec, rights))
+                answers = chosen.answer(batch.queries, user=rights)["answers"]
             except ValueError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from error
             figures = {"total": len(answers), "engine_ms": round((time.perf_counter() - started) * 1000, 1), "engine": playground.engines.names[engine_id]["name"]}

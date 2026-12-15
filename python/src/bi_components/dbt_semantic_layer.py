@@ -7,8 +7,8 @@
         environment_id=os.environ["DBT_SL_ENVIRONMENT_ID"], token=os.environ["DBT_SL_TOKEN"],
         metrics=["revenue", "orders", "avg_order_value"],     # the metrics a page may ask (each one is billed)
     )
-    engine.query(spec, row_level_filters={"country": ["France"]})  # {"rows": [...], "meta": {...}}
-    engine.capabilities                                            # the answer to {"mode": "capabilities"}
+    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 `pip install "bi-components[dbt]"`: the Python client of dbt Labs (`dbt-sl-sdk`), on the GraphQL API of the dbt
 Semantic Layer. The metrics of the project are the measures of the components, its categorical dimensions are
@@ -41,6 +41,7 @@ from ._js import QueryError, fail
 from ._metricflow_where import metricflow_where
 from .comparisons import COMPARISON_METHODS
 from .contract import CONTRACT, is_capabilities_query
+from .engine import Engine
 from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
@@ -126,7 +127,7 @@ def _number(value: Any) -> Any:
 
 # ---------------------------------------------------------------------------------------------- the engine
 
-class DbtSemanticLayerEngine:
+class DbtSemanticLayerEngine(Engine):
     """Answers the semantic queries of the components with the dbt Semantic Layer. Build it with
     `dbt_semantic_layer_engine`. The metadata is read at the first query (`refresh()` reads it again).
 
@@ -387,7 +388,6 @@ class DbtSemanticLayerEngine:
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
         }
 
-    @property
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones: its saved
         queries), the comparison methods, the metrics of `metrics=` and their dimensions with their labels, its
@@ -560,21 +560,21 @@ class DbtSemanticLayerEngine:
             rows.append(out)
         return rows
 
-    def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
+    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
-        - `row_level_filters`: `{dimension: allowed values}`, applied by the engine (`restrict_filters`) and
+        - `user`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`) and
           sent as filters of dbt with every query. An empty list means no access.
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What dbt
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
         if is_capabilities_query(payload):
-            return {"capabilities": self.capabilities}
+            return {"capabilities": self.capabilities()}
         self._load()
         name = payload if isinstance(payload, str) else payload.get("name") if isinstance(payload, dict) and payload.get("mode") == "named" else None
         trusted_where = self._saved_where.get(name) if isinstance(name, str) else None
         spec = self.check(payload, options)
-        spec = {**spec, "filters": restrict_filters(spec["filters"], row_level_filters)}
+        spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
         self.where(spec["filters"], spec["params"])  # a value refused before any query
         return answer_query(spec, self.layer, lambda simple: self._rows(simple, trusted_where))

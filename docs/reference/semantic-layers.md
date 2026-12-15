@@ -6,23 +6,20 @@ Your metrics are defined in a semantic layer. The components ask for them by nam
 
 ``` python
 import duckdb, os
-from bi_components import answer_batch
-from bi_components.metricflow import metricflow_engine                  # or one of the two others:
-# from bi_components.dbt_semantic_layer import dbt_semantic_layer_engine
-# from bi_components.cube import cube_engine
+from bi_components import metricflow_engine     # or one of the two others: dbt_semantic_layer_engine, cube_engine
 
 engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
 def queries(body: dict, user = Depends(current_user)):
-    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
+    return engine.answer(body, user={"country": user.countries})
 ```
 
 A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and the semantic layer computes `revenue` and `avg_order_value` as it defines them. The definitions stay where they are: no second copy to keep in sync.
 
-The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`load_measures(...).duckdb(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Metrics engine** in its account menu.
+The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`duckdb_engine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Metrics engine** in its account menu.
 
-For all three, `engine.query(spec, row_level_filters=None, options=None)` returns `{"rows", "meta"}`. `engine.capabilities` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
+All three are an `Engine`: `engine.answer(body, user=...)` answers a request of `<source-api>`, and `engine.query(spec, user=None, *, options=None)` one query, `{"rows", "meta"}`; `user` is the rights of the viewer, `{dimension: [allowed values]}`. `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
 
 ## Which one
 
@@ -175,7 +172,7 @@ Nothing to install: the module calls Cube's REST API with the standard library o
 | `url` | The Cube server (`http://localhost:4000`), or its REST API (`.../cubejs-api/v1`). |
 | `api_secret` | The `CUBEJS_API_SECRET` of the server. The engine signs a token for each request (HS256, valid five minutes). |
 | `token` | Or a token you signed yourself, sent as it is. |
-| `security_context` | The claims of every token: what Cube's `query_rewrite` and access policies read. `engine.query(..., security_context=...)` gives one per query. |
+| `security_context` | The claims of every token: what Cube's `query_rewrite` and access policies read. A dict, the same for every query, or a function of the viewer, `security_context(user) -> claims`, called for each query with the `user` of `engine.answer` or `engine.query` (`lambda user: {"rights": user or {}}`). Needs `api_secret`. |
 | `time_dimension` | The Cube time dimension of time series and periods (`orders.order_date`). By default the only one of `/meta`; name it when there are several. |
 | `time_column` | The name of the time column for the components: `"date"` by default. |
 | `cubes` | The cubes and views to offer (all by default). |
@@ -362,13 +359,13 @@ Each refusal is a `QueryError`, shown where the chart would be:
 
 ## Security
 
-The page never writes SQL, nor a filter of the semantic layer. Names are looked up in the manifest, the metadata of dbt or Cube's `/meta`. The rights of the viewer (`row_level_filters`) are added to the filters of every query, the comparison's too, by `restrict_filters`: an empty list means no access, refused, never sent without the filter. The checks are those of the measures engine: see [What your server must check](query-contract.md#what-your-server-must-check).
+The page never writes SQL, nor a filter of the semantic layer. Names are looked up in the manifest, the metadata of dbt or Cube's `/meta`. The rights of the viewer (`user`) are added to the filters of every query, the comparison's too, by `restrict_filters`: an empty list means no access, refused, never sent without the filter. The checks are those of the measures engine: see [What your server must check](query-contract.md#what-your-server-must-check).
 
 **Filter values.** For Cube, they go as the `values` of its filters, which Cube binds as parameters of the SQL it writes. For MetricFlow and dbt, a value becomes a SQL literal written by the engine: quotes doubled (backslashes too, on the warehouses that read them as escapes; with dbt, refused when the dialect is not known), a NUL character refused, and every `{` closing the literal, so that no `{{`, `{%` or `{#` reaches the Jinja they run on their filters. `"{{ Dimension('x') }}"` is a value like any other: nothing is found.
 
 **What is trusted**: the semantic layer (the SQL of your dbt project or your Cube model, the `where` of saved queries) and your `params` (their `where` or `filters` are yours; only their value comes from the page, as a literal).
 
-**Cube** has two places for the rights, and you can use both: `row_level_filters` in the engine, and `security_context` in the token of each query, signed with `api_secret`, which Cube's `query_rewrite` or access policies read. Keep `api_secret` on the server: whoever holds it can sign any context.
+**Cube** has two places for the rights, and you can use both: `user` in the engine, and `security_context` in the token of each query, signed with `api_secret`, which Cube's `query_rewrite` or access policies read. Keep `api_secret` on the server: whoever holds it can sign any context.
 
 **The dbt Semantic Layer** has no rights per viewer. A service token runs every query with one warehouse credential: ["all access policies set in the data platform for this credential will be respected"](https://docs.getdbt.com/docs/use-dbt-semantic-layer/setup-sl), and nothing else. A personal access token runs them with the credential of one person. So the engine on your server is the security boundary:
 

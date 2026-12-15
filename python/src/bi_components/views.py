@@ -6,7 +6,7 @@
     html, views = extract_views(dashboard_html)   # the <source-view> elements, taken out of the dashboard
     token = registry.register(views)              # checked (sqlglot), then signed: nothing runs yet
     engine = views_engine(measures_engine, connection, registry)
-    engine.query({"mode": "table", "table": "top_stores", ...}, row_level_filters, views=token)
+    engine.query({"mode": "table", "table": "top_stores", ...}, user, views=token)
 
 A model writes `<source-view name="top_stores" date-column="date">select ...</source-view>` in its dashboard.
 The server takes the view out before the dashboard is shown, checks its SQL, and keeps it for that dashboard.
@@ -48,6 +48,7 @@ from typing import Any, Callable, Iterable
 from ._js import QueryError, fail, truthy
 from .batch import plain
 from .contract import is_capabilities_query
+from .engine import Engine
 from .spec import restrict_filters, validate_spec
 from .sql import FORBIDDEN_WORDS, SAFE_FUNCTIONS, applicable_filters, compile_sql
 
@@ -501,7 +502,9 @@ def _plain(value: Any) -> Any:
     return plain(value)
 
 
-class _ViewsEngine:
+class _ViewsEngine(Engine):
+    """Your engine, and the views of a dashboard on DuckDB: see `views_engine`."""
+
     def __init__(self, engine: Any, connection: Any, registry: ViewRegistry, *, max_limit: int) -> None:
         self.engine = engine
         self.connection = connection
@@ -512,16 +515,22 @@ class _ViewsEngine:
     def dictionary(self) -> dict[str, Any]:
         return self.engine.dictionary
 
-    @property
     def capabilities(self) -> dict[str, Any]:
         """The capabilities of your engine, with the table mode (on the views of the dashboard) and `views`."""
-        own = dict(self.engine.capabilities)
+        own = dict(self.engine.capabilities())
         own["modes"] = list(dict.fromkeys([*own.get("modes", []), "table"]))
         own.setdefault("tables", {})  # table mode reads the views of the dashboard, no other table
         own["views"] = self.registry.capabilities
         return own
 
-    def query(self, payload: Any, row_level_filters: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
+    def validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+        """`Engine.validate_dashboard`, each `<source-view>` checked as this engine will check it (`views=`), and the
+        checks of your engine (`validate_dashboard` of a `DuckDBEngine` checks its queries as it would)."""
+        inner = getattr(self.engine, "validate_dashboard", None)
+        options = {"capabilities": self.capabilities(), "views": self.registry, **options}
+        return inner(html, **options) if inner is not None else super().validate_dashboard(html, **options)
+
+    def query(self, payload: Any, user: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
         """A query of the dashboard. `views`: the token of its views (`ViewRegistry.register`). A table-mode query
         reads one of them; any other query goes to your engine.
 
@@ -529,7 +538,7 @@ class _ViewsEngine:
         "view": {"sql", "date_column"}}`, as `<source-api>` and a Claude artifact send a `<source-view>` of their
         page. It is checked here (`check_view`, then the database), at each run, before it runs."""
         if is_capabilities_query(payload):
-            return {"capabilities": self.capabilities}
+            return {"capabilities": self.capabilities()}
         if isinstance(payload, dict) and payload.get("mode") == "table" and "view" in payload:
             view = payload["view"]
             if not isinstance(view, dict):
@@ -543,9 +552,9 @@ class _ViewsEngine:
                 dictionary = self.engine.dictionary
                 known = {*dictionary.get("dimensions", []), *dictionary.get("attributes", [])}
                 payload = {**payload, "filters": {name: value for name, value in payload["filters"].items() if name in known}}
-            return self.engine.query(payload, row_level_filters) if options is None else self.engine.query(payload, row_level_filters, options=options)
+            return self.engine.query(payload, user) if options is None else self.engine.query(payload, user, options=options)
         spec = validate_spec(payload, max_limit=self.max_limit)
-        restrict_filters(None, row_level_filters)  # an empty scope is "nothing": refused, as your engine refuses it
+        restrict_filters(None, user)  # an empty scope is "nothing": refused, as your engine refuses it
         known = self.registry.resolve(views)
         view = known.get(spec["table"])
         if view is None:
@@ -558,7 +567,7 @@ class _ViewsEngine:
         # The filters of the page this view can answer: those on its columns (a click on a dimension it lacks is not)
         spec = {**spec, "filters": applicable_filters(spec.get("filters"), columns)}
         compiled = compile_sql(spec, tables={name: columns}, date_columns={name: view["date_column"]} if view.get("date_column") else None, check="ast")
-        relation = _secured(view["sql"], self.registry, row_level_filters)
+        relation = _secured(view["sql"], self.registry, user)
         if compiled.startswith("with\n"):
             sql = f"with {name} as (\n{relation}\n),\n{compiled[len('with') + 1:]}"
         else:
@@ -574,9 +583,9 @@ class _ViewsEngine:
 
 def views_engine(engine: Any, connection: Any, registry: ViewRegistry, *, max_limit: int = 10_000) -> _ViewsEngine:
     """An engine that answers the views of a dashboard on DuckDB (`connection`) and sends every other query to
-    `engine` (your engine: a file of measures, MetricFlow...). `.query(payload, row_level_filters, views=token)`.
+    `engine` (your engine: a file of measures, MetricFlow...). `.query(payload, user, views=token)`.
 
-    The rights of the viewer (`row_level_filters`, `{column: allowed values}`, as `restrict_filters` takes them)
+    The rights of the viewer (`user`, `{column: allowed values}`, as `restrict_filters` takes them)
     apply to each table a view reads, by the columns `registry.tables` gives it. Run the views with a connection
     that only reads the tables of the allow-list."""
     return _ViewsEngine(engine, connection, registry, max_limit=max_limit)

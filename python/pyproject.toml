@@ -44,7 +44,7 @@ mcp = ["fastmcp>=4.2.8,<5"]
 # on DuckDB with a file of measures in YAML.
 chat = ["fastmcp>=4.2.8,<5", "duckdb>=1.1", "PyYAML>=6"]
 
-# `bi_components.channels.GoogleChatApp`: the token of a service account, signed with its key. The other channels
+# `bi_components.channels.GoogleChatBot`: the token of a service account, signed with its key. The other channels
 # need nothing.
 google = ["cryptography>=42"]
 

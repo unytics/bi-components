@@ -60,7 +60,7 @@ _UNSET = object()
 MAX_MERGED_DAYS = 31
 
 
-def as_day(value: Any) -> datetime.date | None:
+def _as_day(value: Any) -> datetime.date | None:
     """A day as a date: a date, a datetime, or text that starts with "YYYY-MM-DD"."""
     if isinstance(value, datetime.datetime):
         return value.date()
@@ -155,7 +155,7 @@ def _read(spec: dict, engine: dict) -> dict:
         "metrics": list(spec.get("metrics") or []),
         "dimensions": list(spec.get("dimensions") or []),
         "granularity": spec.get("date_granularity") or None,
-        "range": (as_day(date_range[0]), as_day(date_range[1])) if date_range else None,
+        "range": (_as_day(date_range[0]), _as_day(date_range[1])) if date_range else None,
         "filters": spec.get("filters") or {},
         "params": spec.get("params") or {},
         "comparison": comparison,
@@ -231,7 +231,7 @@ def plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
 
     current = asked["range"]
     if current is None and comparing and period not in (_UNSET, None):
-        current = tuple(as_day(day) for day in period)
+        current = tuple(_as_day(day) for day in period)
     parts = [_rows_part(spec, engine, asked, current, role="rows", order=order, limit=spec.get("limit") or None)]
     if comparing and current is not None:
         days = (current[1] - current[0]).days + 1
@@ -294,7 +294,7 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
         if part.get("day") is not None:  # the days of a period compared with that move onto one day: that day
             out[time] = part["day"].isoformat()
         elif query["date_granularity"]:
-            day = as_day(row.get(time))
+            day = _as_day(row.get(time))
             if day is not None and part["shift"] is not None:
                 day = truncate(part["shift"](day, 1), granularity)
             out[time] = day.isoformat() if day is not None else None
@@ -321,7 +321,7 @@ def compose_answer(plan: dict, answers: list) -> dict:
     Or `{"period"}` after the queries of the first and last days: plan again with it."""
     spec, engine, asked = plan["spec"], plan["engine"], plan["asked"]
     if "parts" not in plan:
-        days = sorted(day for rows in answers for row in (rows if isinstance(rows, list) else []) if (day := as_day(row.get(engine["time_column"]))) is not None)
+        days = sorted(day for rows in answers for row in (rows if isinstance(rows, list) else []) if (day := _as_day(row.get(engine["time_column"]))) is not None)
         return {"period": (days[0].isoformat(), days[-1].isoformat()) if days else None}
     metrics, dimensions = asked["metrics"], asked["dimensions"]
     rows = sort_rows(_read_rows(plan, plan["parts"][0], answers[0]), plan["sort_order"], plan["ascending"])[: spec.get("limit") or None]

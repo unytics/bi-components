@@ -19,8 +19,8 @@ from ._js import SPACE, QueryError, fail, is_blank, is_number, length, number_te
 from .spec import is_condition
 
 __all__ = [
-    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "check_expression",
-    "check_table_spec", "validate_table_spec", "split_alias", "is_aggregate", "CHECKS",
+    "QueryError", "compile_sql", "applicable_filters", "validate_expression", "validate_table_spec",
+    "split_alias", "is_aggregate", "CHECKS",
 ]
 
 
@@ -335,6 +335,9 @@ _FILTER_WORD = pattern(r"[A-Za-z_]\w*(?!\w*\s*\()")
 # Global filters are shared by every component of a page, whatever its table.
 # Keeps the filters this table can answer: those whose columns all exist in the table.
 def applicable_filters(filters: dict[str, Any] | None, columns: list[str]) -> dict[str, Any]:
+    """The filters of a page that a table can answer: those whose expression names only `columns` of the table (and
+    SQL keywords), the others left out. `{"country": ["France"], "region": [...]}` on a table without `region` keeps
+    `country`. The filters of a page are shared by every component, whatever its table."""
     known = {column.lower() for column in columns}
     applicable = {}
     for dimension, value in (filters or {}).items():
@@ -400,11 +403,20 @@ def _without_strings(expression: Any) -> str:
     return without_strings
 
 
-def validate_expression(expression: str, columns: list[str] | tuple[str, ...] = (), *, check: str = "words") -> str:
-    """One SQL expression over `columns`, and nothing else. Returns it, or raises `QueryError`.
+def validate_expression(expression: str, columns: list[str] | tuple[str, ...] | None = None, *, check: str = "words") -> str:
+    """One SQL expression, and nothing else. Returns it, or raises `QueryError`.
 
-    `check="ast"` checks it on its syntax tree too, after its words (sqlglot: see syntax_tree.py)."""
+    - `columns`: the columns of the table. Every word of the expression must be one of them or a safe keyword or
+      function (strict: for a server that runs it as SQL without checking it itself). None: the obvious checks only,
+      without a list of columns: no statement, sub-query, comment or unsafe function, any other word taken as a
+      column the engine knows or refuses (what `validate_spec` does to a table-mode query).
+    - `check="ast"` checks it on its syntax tree too, after its words (sqlglot: see syntax_tree.py). Needs `columns`."""
     _check_option(check)
+    if columns is None:
+        if check == "ast":
+            raise TypeError('check="ast" needs the columns of the table')
+        _check_words(expression)
+        return expression
     _validate_words(expression, columns)
     if check == "ast":
         from .syntax_tree import validate_expression_tree
@@ -443,9 +455,9 @@ FORBIDDEN_WORDS = frozenset("""
 SAFE_CALLS = frozenset(["replace"])
 
 
-def check_expression(expression: str) -> str:
+def _check_words(expression: str) -> None:
     """One SQL expression, with no statement, sub-query, comment or unsafe function. Its words are not
-    checked against a list of columns: use `validate_expression` for that."""
+    checked against a list of columns (`validate_expression` without `columns`)."""
     without_strings = _without_strings(expression)
     for match in _IDENTIFIER.finditer(without_strings):
         word = match[0].lower()
@@ -458,7 +470,6 @@ def check_expression(expression: str) -> str:
             fail(f'Forbidden keyword "{match[0]}" in expression: {expression}')
         if called and word not in SAFE_WORDS:
             fail(f'Forbidden function "{match[0]}" in expression: {expression}')
-    return expression
 
 
 _TABLE_NAME = pattern(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,2}")
@@ -474,24 +485,26 @@ def _table_expressions(spec: dict) -> list:
     ]
 
 
-# The obvious checks of a whole table-mode spec: a plain table name (`sales`, `schema.sales`), one expression
-# each. Which table and which columns exist, and who may read them, is for the engine to say.
-def check_table_spec(spec: dict) -> dict:
-    table = spec.get("table")
-    if not isinstance(table, str) or not _TABLE_NAME.fullmatch(table):
-        fail(f"Invalid table: {text(table, 'table' not in spec)[:50]}")
-    if truthy(spec.get("where")):
-        fail('Raw "where" clauses are not allowed')
-    for expression in _table_expressions(spec):
-        check_expression(expression)
-    return spec
+def validate_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, *, check: str = "words") -> dict:
+    """A table-mode query (`{"mode": "table", "table", "metrics", ...}`), checked. Returns it, or raises `QueryError`.
 
-
-# Strict: the table and every word of every expression must be known (`tables: { name: [columns] }`). For a
-# server whose engine runs these expressions as SQL without checking them itself.
-# `check="ast"`: each expression is checked on its syntax tree too (see `validate_expression`).
-def validate_table_spec(spec: dict, tables: dict[str, list[str]], *, check: str = "words") -> dict:
+    - `tables`: `{table: [columns]}`. Strict: the table and every word of every expression must be known, for a
+      server whose engine runs these expressions as SQL without checking them itself. None: the obvious checks only,
+      a plain table name (`sales`, `schema.sales`) and one expression each (`validate_expression` without columns):
+      which table and which columns exist, and who may read them, is for the engine to say.
+    - `check="ast"`: each expression is checked on its syntax tree too (see `validate_expression`). Needs `tables`."""
     _check_option(check)
+    if tables is None:
+        if check == "ast":
+            raise TypeError('check="ast" needs the tables and their columns')
+        table = spec.get("table")
+        if not isinstance(table, str) or not _TABLE_NAME.fullmatch(table):
+            fail(f"Invalid table: {text(table, 'table' not in spec)[:50]}")
+        if truthy(spec.get("where")):
+            fail('Raw "where" clauses are not allowed')
+        for expression in _table_expressions(spec):
+            _check_words(expression)
+        return spec
     table = spec.get("table")
     columns = tables.get(table) if isinstance(table, str) else None
     if columns is None:

@@ -14,6 +14,7 @@ import os
 from functools import cached_property
 from pathlib import Path
 
+from bi_components import Engine
 from bi_components.cube import cube_engine
 
 
@@ -39,17 +40,16 @@ class CubeFromThePage:
         meta = json.loads(self.meta_file.read_text(encoding="utf-8"))
         return cube_engine(self.url, transport=lambda path, query, headers: meta if path == "meta" else {"error": "Asked by the browser"})
 
-    @property
     def capabilities(self) -> dict:
         """What Cube answers to {"mode": "capabilities"}: its measures and dimensions, and the comparison methods it
         declares (prev_period, yoy, mom, yoy_364). A model is told these, and the validator checks against them."""
-        return self.engine.capabilities
+        return self.engine.capabilities()
 
     def prompt_text(self) -> str:
         return self.engine.prompt_text()
 
 
-class CubeForTheTools:
+class CubeForTheTools(Engine):
     """Cube as the tools of the playground's model see it (agent.py): what Cube declares, against which show_dashboard
     and save_artifact check a dashboard (its names, its comparisons such as yoy_364), and the rows of `rows`, an
     engine of this server on the same orders as Cube (the dates of the file), for query_data. This server never asks Cube for rows: the page does,
@@ -59,9 +59,8 @@ class CubeForTheTools:
         self.cube = cube
         self.rows = rows
 
-    @property
     def capabilities(self) -> dict:
-        return self.cube.capabilities
+        return self.cube.capabilities()
 
-    def query(self, spec, rights=None):
-        return self.rows.query(spec, rights)
+    def query(self, spec, user=None, *, options=None):
+        return self.rows.query(spec, user)

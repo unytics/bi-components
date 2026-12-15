@@ -18,10 +18,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
 from bi_components import (  # noqa: E402
+    Artifact,
     ArtifactStore,
-    ArtifactSummary,
     Conversation,
-    ConversationSummary,
     ConversationStore,
     FileSystemArtifactStore,
     FileSystemConversationStore,
@@ -29,7 +28,7 @@ from bi_components import (  # noqa: E402
     ResultStore,
 )
 from bi_components.mcp_app import library_version  # noqa: E402
-from bi_components.store import check_id  # noqa: E402
+from bi_components.store import ArtifactSummary, ConversationSummary, check_id  # noqa: E402
 
 
 class Folder(unittest.TestCase):
@@ -184,6 +183,47 @@ class ArtifactStoreTest(Folder):
         self.assertEqual([saved.version for saved in store.versions("race")], list(range(1, 22)))
         self.assertEqual(store.list()[0].version, 21)  # the index follows the latest version on disk
         self.assertEqual(sorted(path.name for path in (self.root / "race").iterdir() if path.name.startswith(".")), [])
+
+
+class ArtifactTest(Folder):
+    """An artifact without storage: what it declares, its problems; saved, the same class with its id and version."""
+
+    PAGE = ('<score-card measure="revenue"></score-card>\n<output-email subject="Sales"></output-email>'
+            '<output-slack id="team"></output-slack>')
+
+    def test_an_artifact_without_storage(self):
+        artifact = Artifact(html=self.PAGE, title="Sales")
+        self.assertEqual((artifact.id, artifact.version), (None, None))
+        self.assertEqual([(output["name"], output["kind"]) for output in artifact.outputs], [("email", "email"), ("team", "slack")])
+        self.assertEqual(artifact.outputs[0]["attrs"], {"subject": "Sales"})
+        self.assertTrue(artifact.validate()["ok"])
+        self.assertFalse(Artifact(html="<bar-chart measure=revenue by=nothing-here></bar-chart>").validate(
+            setup="sandbox", dictionary={"metrics": ["orders"], "dimensions": ["country"]})["ok"])
+        with self.assertRaisesRegex(ValueError, "save it first"):
+            Conversation().add_artifact(artifact)
+
+    def test_validate_and_render_go_to_the_engine(self):
+        asked = []
+
+        class Recorder:
+            def validate_dashboard(self, html, **options):
+                asked.append(("validate", html, options))
+                return {"ok": True, "errors": [], "warnings": []}
+
+            def render_outputs(self, html, output=None, *, user=None, **options):
+                asked.append(("render", output, user, options))
+                return "rendered"
+
+        artifact = Artifact(html=self.PAGE)
+        artifact.validate(Recorder(), setup="sandbox")
+        self.assertEqual(artifact.render(Recorder(), "email", user={"country": ["France"]}, today="2026-12-01"), "rendered")
+        self.assertEqual(asked, [("validate", self.PAGE, {"setup": "sandbox"}), ("render", "email", {"country": ["France"]}, {"today": "2026-12-01"})])
+
+    def test_a_store_gives_artifacts(self):
+        saved = FileSystemArtifactStore(self.root).save(self.PAGE, title="Sales")
+        self.assertIsInstance(saved, Artifact)
+        self.assertEqual(saved.version, 1)
+        self.assertEqual(saved.outputs[1]["name"], "team")
 
 
 class ConversationStoreTest(Folder):

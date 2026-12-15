@@ -34,7 +34,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
-from .batch import answer_batch
+from .batch import _answer_batch
 
 __all__ = ["dashboard", "visual"]
 
@@ -103,8 +103,9 @@ def dashboard(
     - `html`: the dashboard. It is untrusted: it only ever runs in a sandboxed frame, with no network.
     - `resolve_query(spec)`: your function. It gets each query as the page sent it and returns
       `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the query there
-      (`validate_spec`) and apply the rights of the user (`restrict_filters`). Errors are handled as by
-      `answer_batch`: a `QueryError` is shown where the chart would be, anything else is logged.
+      (`validate_spec`) and apply the rights of the user (`restrict_filters`); an engine of the package does both,
+      `resolve_query=lambda spec: engine.query(spec, user)`. Errors are handled as by
+      `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
       When the dashboard has options (`<option-filter option="with_tax" type="toggle">`), the query holds them
       under `"options"`: `validate_spec` drops that key, so read it before, as any input of the page.
     - `height`: in pixels.
@@ -113,7 +114,7 @@ def dashboard(
       "variables": {...}}`. When you change one of these later, it is pushed to the running dashboard, which
       asks its queries again; what the viewer chose in the dashboard for the others stays.
     - `key`: as for any Streamlit element. Give one when a page shows several dashboards.
-    - `on_event(event)`: called with what happens, to log it: each query answered or refused (from `answer_batch`),
+    - `on_event(event)`: called with what happens, to log it: each query answered or refused (as `Engine.answer` gives them),
       and from the browser the dashboard loaded, the first figure, the end of the first render, a runtime error,
       a download. Plain dicts with `type`, `time` and `dashboard` (the `key`), never a data row. See the guide
       "Evaluations and observability". Without it, the browser sends no event.
@@ -163,7 +164,7 @@ def dashboard(
     if missing:
         # A copy: what `resolve_query` does to a query must not change the one its answer is kept for
         log_query = None if on_event is None else (lambda event: on_event({**event, "dashboard": key}))
-        answers = answer_batch(copy.deepcopy(missing), resolve_query, max_queries=MAX_QUERIES, on_event=log_query)["answers"]
+        answers = _answer_batch(copy.deepcopy(missing), resolve_query, max_queries=MAX_QUERIES, on_event=log_query)["answers"]
         for rpc_id, answer in answers.items():
             memory["answers"][rpc_id] = {"spec": pending[rpc_id], "answer": answer}
         st.rerun()
@@ -173,7 +174,7 @@ def _browser_events(memory: dict[str, Any], sent: Any, on_event: Callable[[dict[
     """The events the component kept (each with a number), given once each to `on_event`.
 
     The component sends its last events at every change; those already read are skipped by their number, which
-    starts again with each mounted component (`source`). The queries are not among them: `answer_batch` gives
+    starts again with each mounted component (`source`). The queries are not among them: `on_event` gives
     those, with their duration in Python."""
     events = sent.get("events") if isinstance(sent, dict) else None
     if not isinstance(events, list):

@@ -27,9 +27,8 @@ The Office 365 connectors of Teams (incoming webhooks) are retired: a channel ta
 ```python
 import os
 from bi_components.channels import TeamsWebhook
-from bi_components.outputs import render_with_engine
 
-result = render_with_engine(html, engine, "teams", rights=rights_of_the_channel)
+result = engine.render_outputs(html, "teams", user=rights_of_the_channel)
 print(TeamsWebhook(os.environ["TEAMS_WORKFLOW_URL"]).send(result.teams))   # Accepted by Teams: the workflow runs, then posts
 ```
 
@@ -80,4 +79,4 @@ Check a card in the [Adaptive Cards Designer](https://adaptivecards.microsoft.co
 
 ## Send it from your server
 
-BI Components renders and never sends: your server renders with [`render_with_engine`](../reference/python.md) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.
+BI Components renders and never sends: your server renders with [`engine.render_outputs`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-teams), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or the URL of a workflow you paste (step 1; the playground's server takes the addresses of Azure Logic Apps, `https://prod-….logic.azure.com/workflows/…`, only), used for that send only.

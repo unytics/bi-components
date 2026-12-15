@@ -44,7 +44,7 @@ from .comparisons import COMPARISON_METHODS
 from .measures import DuckDBEngine, Model, load_measures, sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
 from .spec import validate_spec
-from .sql import _table_expressions, check_table_spec, validate_expression, validate_table_spec
+from .sql import _table_expressions, validate_expression, validate_table_spec
 from .state import is_state_result
 from .views import ViewError, check_view, extract_views, view_problems
 
@@ -846,7 +846,7 @@ def validate_dashboard(
             elif tables is not None and not view:
                 validate_table_spec(spec, tables)
             else:
-                check_table_spec(spec)
+                validate_table_spec(spec)
         except (QueryError, A.AttributeProblem) as exception:
             message = str(exception)
             table = trim(query_attrs.get("table") or "")

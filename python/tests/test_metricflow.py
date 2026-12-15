@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, answer_batch, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 
 try:
     import duckdb
@@ -92,9 +92,9 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.metricflow = metricflow_engine(PROJECT / "semantic_manifest.json", cls.connection, params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = duckdb_engine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
-        cls.examples = load_measures({**data, "table": "orders"}).duckdb(cls.connection)
+        cls.examples = duckdb_engine({**data, "table": "orders"}, cls.connection)
 
     def same(self, engine, spec, row_level_filters=None):
         expected = engine.query(spec, row_level_filters)
@@ -194,7 +194,7 @@ class ParityTest(unittest.TestCase):
         # Counted on those days together, as the measures engine counts them: not added up
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        engine = load_measures({**data, "measures": measures, "table": "orders"}).duckdb(self.connection)
+        engine = duckdb_engine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         answer = self.same(engine, spec)
@@ -210,7 +210,7 @@ class ParityTest(unittest.TestCase):
 
     def test_named_queries(self):
         self.same(self.playground, {"mode": "named", "name": "category_mix", "filters": {"country": ["Italy"]}})
-        self.assertEqual(self.metricflow.capabilities["modes"], ["semantic", "named"])
+        self.assertEqual(self.metricflow.capabilities()["modes"], ["semantic", "named"])
         with self.assertRaisesRegex(QueryError, "Unknown named query"):
             self.metricflow.query({"mode": "named", "name": "everything"})
 
@@ -224,7 +224,7 @@ class MetricFlowEngineTest(unittest.TestCase):
         cls.engine = metricflow_engine(PROJECT, orders_connection(), params=PARAMS)
 
     def test_capabilities_come_from_the_manifest(self):
-        capabilities = self.engine.capabilities
+        capabilities = self.engine.capabilities()
         self.assertEqual(capabilities["contract"], "1")
         self.assertEqual(capabilities["modes"], ["semantic"])
         self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
@@ -237,12 +237,12 @@ class MetricFlowEngineTest(unittest.TestCase):
         if jsonschema is not None:
             jsonschema.Draft202012Validator(schema("answer")).validate({"capabilities": capabilities})
 
-    def test_answer_batch_answers_capabilities_and_queries(self):
-        answers = answer_batch({"queries": {
+    def test_answer_answers_capabilities_and_queries(self):
+        answers = self.engine.answer({"queries": {
             "c": {"mode": "capabilities"},
             "q": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]},
             "x": {"mode": "semantic", "metrics": ["profit"]},
-        }}, self.engine.query)["answers"]
+        }})["answers"]
         self.assertIn("dictionary", answers["c"]["capabilities"])
         self.assertEqual(len(answers["q"]["rows"]), 3)
         self.assertEqual(answers["x"], {"error": "Unknown metrics: profit"})

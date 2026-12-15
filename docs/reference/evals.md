@@ -261,7 +261,7 @@ They are `query`, `query_refused` (`refused_by: 'server'`, or a query that timed
 
 ### In Python
 
-`answer_batch` calls `on_event` after each query:
+`engine.answer` calls `on_event` after each query:
 
 ``` python
 @app.post("/api/queries")
@@ -269,7 +269,7 @@ def queries(body: dict, user = Depends(current_user)):
     def log(event):
         # `dashboard`: given by the page, <source-api url="/api/queries" body='{"dashboard": "sales"}'>
         logger.info(json.dumps({**event, "dashboard": body.get("dashboard"), "user": pseudonym(user.id)}))
-    return answer_batch(body, resolve, on_event=log)
+    return engine.answer(body, user=rights_of(user), on_event=log)
 
 @app.post("/api/events")       # the bic:event of the page, sent with navigator.sendBeacon
 async def browser_event(request: Request):
@@ -281,9 +281,9 @@ async def browser_event(request: Request):
 
 `pseudonym` is yours: a keyed hash of the user, which you can count but not read back.
 
-The events of `answer_batch` are `query` and `query_refused` (`refused_by: "engine"`). For an exception that is not a `ValueError`, `error` is "Query failed", as the browser sees it, and `exception` its class name; the detail goes to the logger `bi_components`. Whatever `on_event` raises is logged there too, and the batch goes on.
+The events of `engine.answer` are `query` and `query_refused` (`refused_by: "engine"`). For an exception that is not a `ValueError`, `error` is "Query failed", as the browser sees it, and `exception` its class name; the detail goes to the logger `bi_components`. Whatever `on_event` raises is logged there too, and the batch goes on.
 
-In Streamlit, `dashboard(..., on_event=log)` gets the queries from `answer_batch` and the other events from the browser (`load`, `first_figure`, `ready`, `runtime_error`, `download`, and queries refused by the browser). `dashboard` is the `key` of the element:
+In Streamlit, `dashboard(..., on_event=log)` gets the queries from the package and the other events from the browser (`load`, `first_figure`, `ready`, `runtime_error`, `download`, and queries refused by the browser). `dashboard` is the `key` of the element:
 
 ``` python
 import json

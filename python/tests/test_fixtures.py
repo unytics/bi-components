@@ -47,7 +47,7 @@ class FixturesTest(unittest.TestCase):
             if fixture["check"] == "validate_expression":
                 run = lambda: sql.validate_expression(fixture["expression"], fixture.get("columns", []))  # noqa: E731
             else:
-                run = lambda: sql.check_expression(fixture["expression"])  # noqa: E731
+                run = lambda: sql.validate_expression(fixture["expression"])  # noqa: E731 - check_expression: without columns
             self.check(fixture, run, fixture["expression"])  # an accepted expression is returned as it is
 
     def test_table_specs(self):
@@ -55,7 +55,7 @@ class FixturesTest(unittest.TestCase):
             if fixture["check"] == "validate_table_spec":
                 run = lambda: sql.validate_table_spec(fixture["spec"], fixture["tables"])  # noqa: E731
             else:
-                run = lambda: sql.check_table_spec(fixture["spec"])  # noqa: E731
+                run = lambda: sql.validate_table_spec(fixture["spec"])  # noqa: E731 - check_table_spec: without tables
             self.check(fixture, run, fixture["spec"])
 
     def test_applicable_filters(self):

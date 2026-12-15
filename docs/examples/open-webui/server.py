@@ -3,7 +3,7 @@
 Open WebUI calls two tools of this server, described by its OpenAPI document (/openapi.json):
 
 - `bi_components_reference`: the tags a model may write, and the measures of the data;
-- `show_dashboard(html)`: the dashboard the model wrote. It is checked with `validate_dashboard`. Refused, the
+- `show_dashboard(html)`: the dashboard the model wrote. It is checked with `ENGINE.validate_dashboard`. Refused, the
   problems go back to the model, which calls the tool again. Accepted, the answer is a page of HTML with
   `Content-Disposition: inline`: Open WebUI shows it in the conversation, in a sandboxed frame.
 
@@ -40,9 +40,8 @@ import time
 from pathlib import Path
 
 import duckdb
-from bi_components import QueryError, answer_batch, components_reference, load_measures, validate_dashboard
-from bi_components.conversation import MODEL_WARNINGS
-from bi_components import static_dir
+from bi_components import QueryError, duckdb_engine, load_measures, static_dir
+from bi_components.conversation import MODEL_WARNINGS, components_reference
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
@@ -63,7 +62,7 @@ STATIC_FILES = ("bi-components-host.js", "bi-components.js", "echarts.js", "ssf.
 _connection = duckdb.connect(":memory:")
 _connection.execute("create table orders as select * from read_csv(?, header = true)", [str(DATA / "orders.csv")])
 MODEL = load_measures({**json.loads((DATA / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
-ENGINE = MODEL.duckdb(_connection)
+ENGINE = duckdb_engine(MODEL, _connection)
 _engine_lock = threading.Lock()  # one DuckDB connection, queries from several threads of FastAPI
 
 
@@ -130,7 +129,7 @@ def reference_text(rights: dict) -> str:
 def check(html: str) -> list[dict]:
     """The problems of a dashboard: the errors of the validator, and the warnings that are mistakes when a model
     writes the page (a tag or an attribute that does not exist): `MODEL_WARNINGS` of the package."""
-    result = validate_dashboard(html, setup="sandbox", measures=MODEL)
+    result = ENGINE.validate_dashboard(html, setup="sandbox")
     return result["errors"] + [warning for warning in result["warnings"] if warning["code"] in MODEL_WARNINGS]
 
 
@@ -219,7 +218,7 @@ async def queries(request: Request):
         rights = verify(body.get("token") if isinstance(body, dict) else None)
         options = body.get("options") if isinstance(body.get("options"), dict) else None
         with _engine_lock:
-            answers = answer_batch(body, lambda spec: ENGINE.query(spec, rights, options=options))
+            answers = ENGINE.answer(body, user=rights, options=options)
         return JSONResponse(answers, headers=CORS)
     except HTTPException as error:
         return JSONResponse({"detail": error.detail}, status_code=error.status_code, headers=CORS)

@@ -131,7 +131,7 @@ A `<histogram-chart table="...">` needs `bin-width`, and a `<bar-chart-grid>` ne
 - `<meta name="bi-components-outputs" content="always">` shows the tab bar for one output too, `content="off"` never. `content="preview"`, for a page that previews its outputs (the playground): the tab bar for one output too, the messages (email, Teams, Slack, Chat) first in the order of the page, then Dashboard, then the files (Excel, PNG), and the first tab opens. Otherwise Dashboard comes first and opens.
 - A Teams, Slack or Google Chat tab: **Preview | Code** at its top, Preview first. **Code** shows the JSON, pretty-printed, with **Copy** in its corner, in two forms: **Card** (the Adaptive Card alone, for the Designer; the `blocks` for the Block Kit Builder; the `card` of `cardsV2` for the Card Builder) and **Message** (what a webhook or an API takes: `teams.message.json`, `slack.json`, `google_chat.json`). These tabs offer no download: copy from Code, and paste in the official tool for the exact rendering. In a sandboxed frame the Host copies for the click (`clipboard`, on by default), else the JSON is selected for Ctrl+C.
 - The files keep their buttons: the `.eml`, the `.xlsx`, the `.png`. In a sandboxed frame, the `outputs` option of [`embedDashboard`](embed-dashboard.md) writes that line, and the Host [checks and saves](security-controls.md#downloads) the files with `downloads`.
-- No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). The playground's **Schedule** and its **Send now** render on its server with `render_with_engine` and post each output.
+- No tab sends: the library renders, your server sends ([Sending](security-controls.md#sending)). The playground's **Schedule** and its **Send now** render on its server with `engine.render_outputs` and post each output.
 - An element whose `for` does not name `dashboard` is hidden in the dashboard.
 - The [Open Data Analytics](https://opendata.unytics.io) gallery shows the dashboard only (`outputs: false`): its rules neither require nor refuse output tags, it sends nothing, and a page keeps them in its source for whoever reuses it.
 
@@ -199,10 +199,10 @@ const { ok, files, report, results } = await renderOutputs(html, answers, { link
 `bi_components.outputs`, with no Node to install: a wheel of your platform carries the renderer as one executable (Linux x64 and arm64, macOS, Windows). The pure wheel runs it with the system's `node` (18 or later). `BIC_RENDER_BIN` names a renderer of your own.
 
 ```python
-from bi_components.outputs import plan, answers_from, render, render_with_engine
+from bi_components import Artifact
 
-result = render_with_engine(html, engine, today="2026-12-14", timezone="Europe/Paris",
-                            rights={"store": ["M001", "M002"]}, link="https://example.com/dashboards/sales")
+result = Artifact(html=html).render(engine, today="2026-12-14", timezone="Europe/Paris",
+                                    user={"store": ["M001", "M002"]}, link="https://example.com/dashboards/sales")
 smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
 requests.post(teams_workflow_url, json=result.teams.payload)
 ```
@@ -213,7 +213,7 @@ requests.post(teams_workflow_url, json=result.teams.payload)
 | `answers_from(plan, run, *, frozen_by, computed_at)` | The answers file: `run(spec)` answers each query; an exception is written in `errors`. |
 | `answers(plan, results, *, computed_at, errors)` | The answers file from your own runs, by key. |
 | `render(html, answers, output=None, *, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file. |
-| `render_with_engine(html, engine, output=None, *, rights, ...)` | Plan, answer and render. Each query takes the path of a query of a page: `validate_spec`, `restrict_filters` with `rights`, then the engine. |
+| `engine.render_outputs(html, output=None, *, user, ...)` | A method of every `Engine`: plan, answer and render. Each query takes the path of a query of a page: `engine.query(spec, user)`, which checks it (`validate_spec`) and applies the rights of `user` (`restrict_filters`). `Artifact(html=...).render(engine, ...)` is the same, and `artifact.outputs` lists the outputs it declares. |
 
 `EmailOutput`: `subject`, `html`, `text`, `images` (with their `content_id`), `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(to=, cc=)` (the JSON of Microsoft Graph `sendMail`). `CardOutput`: `card`, `payload` (what to post), `size`. `XlsxOutput`: `filename`, `data`, `sheets`. `PngOutput`: `images`.
 

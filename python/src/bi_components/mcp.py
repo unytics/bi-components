@@ -16,13 +16,14 @@ The tools, which `bi_components_reference` teaches to the model by these names:
   figures only), then writes in it one entry of state per result it cites: the visual shows those figures, with no
   query, now and when the conversation is reopened;
 - `run_queries` (the dashboards of Claude artifacts, not the model): the queries of a live dashboard, answered by
-  `answer_queries` with the `limits`;
+  `engine.answer` with the `limits`;
 - `save_artifact` (the model, only when the person asks), with `artifacts`: keeps the HTML of a Claude artifact, a
   new version of an artifact, and gives its address (`artifact_url`);
 
 and the `ui://` resource of the interface (`mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
-calls it. The engine is any object with `query(spec, rights)` and `capabilities` (an engine of this package; see
-`docs/examples/server/engines/`); with `check_select(sql)` and `select(sql)`, `query_data` also takes a SELECT.
+calls it. The engine is an `Engine` (`bi_components.engine`: one of this package, or yours with `query(spec, user)` and
+`capabilities()`; see `docs/examples/server/engines/`); with `check_select(sql)` and `select(sql)`, `query_data` also
+takes a SELECT. A dashboard is checked by `engine.validate_dashboard`.
 
 The server is a `FastMCP`: add the tools of your application to it (`@mcp.tool`), leave some of these out
 (`tools=`), and give your own way of saving an artifact (`artifacts=` a callable, or an `ArtifactStore` of yours).
@@ -46,11 +47,11 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
-from .batch import Limits, answer_queries
+from .batch import Limits
+from .engine import Engine
 from .mcp_app import RESOURCE_URI, artifact_problems, library_version, mcp_app_page, reference_text, resource_domains, result_problems
 from .state import cited_results, with_state, without_state
 from .store import ArtifactStore, MemoryResultStore, ResultStore, now
-from .validate import validate_dashboard
 
 __all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "MODEL_TOOLS", "INSTRUCTIONS", "token_author", "result_id"]
 
@@ -67,7 +68,7 @@ MODEL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-c
 
 @dataclass(frozen=True)
 class ToolLimits(Limits):
-    """The `Limits` of `answer_queries` (`max_rows` also bounds a result of `query_data`), and those of the tools:
+    """The `Limits` of `Engine.answer` (`max_rows` also bounds a result of `query_data`), and those of the tools:
 
     - `max_html`: the characters of the HTML given to show_dashboard and save_artifact;
     - `max_shown`: the characters of a result of show_dashboard (its text and structuredContent, as JSON). Claude
@@ -190,14 +191,8 @@ def _problem_lines(problems: list[dict]) -> list[str]:
     return [f"line {problem['line']}: {problem['message']}" if problem.get("line") else problem["message"] for problem in problems]
 
 
-def _capabilities(engine: Any) -> dict:
-    value = engine.capabilities
-    value = value() if callable(value) else value
-    return value if isinstance(value, dict) else {}
-
-
 def create_mcp_server(
-    engine: Any,
+    engine: Engine,
     *,
     rights: Callable[[], Any] | None = None,
     author: Callable[[], str | None] | None = token_author,
@@ -226,7 +221,7 @@ def create_mcp_server(
     - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
       by default; your server's (`static_dir()`) to load it from your origin.
     - `context`: what the model is told of the data, at the end of the reference.
-    - `limits`: `ToolLimits` (or the `Limits` of `answer_queries`), the defaults otherwise.
+    - `limits`: `ToolLimits` (or the `Limits` of `Engine.answer`), the defaults otherwise.
     - `tools`: the tools to register, among `TOOLS` (all by default; save_artifact only with `artifacts`). The
       resource comes with show_dashboard.
     - `name`, `version`, `instructions` and `server_options` (`website_url`, `icons`, `auth`...) go to `FastMCP`.
@@ -246,9 +241,7 @@ def create_mcp_server(
     results = results if results is not None else MemoryResultStore()
     script = script or f"https://cdn.jsdelivr.net/npm/bi-components@{library_version()}/dist/bi-components-host.js"
     current = library_version()   # the version of the library of this package: script, unless given another
-    capabilities = _capabilities(engine)
-    measures = getattr(engine, "measures", None) or getattr(engine, "model", None)   # the file of measures, to check names
-    views = getattr(engine, "registry", None)
+    capabilities = engine.capabilities()
     # What a refusal of query_data says of the data: the names the engine declares, and the tables its SQL may read
     dictionary = capabilities.get("dictionary") or {}
     measure_names = ", ".join(item["name"] for item in dictionary.get("measures", [])[:12])
@@ -288,7 +281,7 @@ def create_mcp_server(
         )
         def bi_components_reference() -> str:
             """The reference of the tags for the model (description: above)."""
-            return reference_text(_capabilities(engine), context=context, artifact=True, save_tool=save_tool)
+            return reference_text(engine.capabilities(), context=context, artifact=True, save_tool=save_tool)
 
     if "query_data" in chosen:
         @mcp.tool(title="Read figures", annotations=read_only)
@@ -348,7 +341,7 @@ def create_mcp_server(
             # Only the server writes the entries of state: any written in the HTML is removed, and said
             written = without_state(html)
             removed = written != html
-            checked = validate_dashboard(written, setup="sandbox", capabilities=_capabilities(engine), measures=measures, views=views, frozen_only=True, figures=True)
+            checked = engine.validate_dashboard(written, setup="sandbox", frozen_only=True, figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS)]
             cited = cited_results(written)
             entries: dict[str, dict] = {}
@@ -398,7 +391,7 @@ def create_mcp_server(
             """The queries of a live dashboard, answered with the rights of the caller (description: above)."""
             caller = session_rights()
             try:
-                answers = answer_queries(queries, lambda spec: engine.query(spec, caller), limits=limits)
+                answers = engine.answer(queries, user=caller, limits=limits)["answers"]
             except ValueError as error:
                 return _refused(str(error))
             refused_count = sum(1 for answer in answers.values() if "error" in answer)
@@ -430,7 +423,7 @@ def create_mcp_server(
             if not isinstance(html, str) or not html.strip() or len(html) > limits.max_html:
                 return _refused(f"html must be the HTML of the artifact, of at most {limits.max_html} characters.")
             written = without_state(html)
-            checked = validate_dashboard(written, setup="sandbox", capabilities=_capabilities(engine), measures=measures, views=views, figures=True)
+            checked = engine.validate_dashboard(written, setup="sandbox", figures=True)
             problems = [*checked["errors"], *(warning for warning in checked["warnings"] if warning["code"] in MODEL_WARNINGS), *artifact_problems(written)]
             if problems:
                 return _refused("The artifact was not saved. Fix these errors and call save_artifact again:\n" + "\n".join(_problem_lines(problems)))

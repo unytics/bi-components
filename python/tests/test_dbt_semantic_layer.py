@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, answer_batch, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 
 try:
     import pyarrow as pa
@@ -230,7 +230,7 @@ def close(left, right, path=""):
 class MetadataTest(unittest.TestCase):
     def test_capabilities_come_from_the_metadata(self):
         transport = FakeSemanticLayer()
-        capabilities = engine(transport).capabilities
+        capabilities = engine(transport).capabilities()
         self.assertEqual(transport.calls, ["getMetrics", "getSavedQueries", "getEnvironmentInfo"])
         self.assertEqual(capabilities["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
@@ -288,12 +288,12 @@ class MetadataTest(unittest.TestCase):
         where = [item["sql"] for item in transport.created[0]["where"]]
         # The where of the saved query is the project's: sent as it is, after the filters of the page
         self.assertEqual(where, ["CAST({{ Dimension('order__country') }} AS VARCHAR) IN ('France')", "{{ Dimension('order__channel') }} = 'Web'"])
-        self.assertEqual(engine(FakeSemanticLayer(), saved_queries=False).capabilities["modes"], ["semantic"])
+        self.assertEqual(engine(FakeSemanticLayer(), saved_queries=False).capabilities()["modes"], ["semantic"])
 
     def test_the_token_is_not_shown(self):
         dbt = engine(FakeSemanticLayer())
         self.assertNotIn(TOKEN, repr(dbt))
-        self.assertNotIn(TOKEN, json.dumps(dbt.capabilities))
+        self.assertNotIn(TOKEN, json.dumps(dbt.capabilities()))
         without = {key: value for key, value in os.environ.items() if not key.startswith("DBT_SL_")}
         with unittest.mock.patch.dict(os.environ, without, clear=True), self.assertRaisesRegex(TypeError, "needs environment_id and token"):
             dbt_sl.dbt_semantic_layer_engine()
@@ -313,7 +313,7 @@ class QueryTest(unittest.TestCase):
             "mode": "semantic", "metrics": ["revenue", "orders"], "dimensions": ["channel"], "date_granularity": "month",
             "date_range": ["2026-01-15", "2026-03-31"], "filters": {"country": ["France", "Spain"], "order_amount": {"between": [10, None]}},
             "params": {"exclude_discounts": True}, "sort_by": "revenue", "limit": 20,
-        }, row_level_filters={"category": ["Glasses"]})
+        }, user={"category": ["Glasses"]})
         self.assertEqual(transport.created, [{
             "savedQuery": None,
             "metrics": [{"name": "revenue"}, {"name": "orders"}],
@@ -500,7 +500,7 @@ class ParityTest(unittest.TestCase):
         cls.connection = orders_connection()
         cls.transport = FakeSemanticLayer(metricflow_backend(cls.connection), running=1)
         cls.dbt = engine(cls.transport, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
-        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
+        cls.playground = duckdb_engine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries={"category_mix": {"metrics": ["revenue", "orders", "avg_order_value"], "dimensions": ["category"], "sort_by": "revenue"}})
 
     def same(self, spec, row_level_filters=None):
         expected = self.playground.query(spec, row_level_filters)
@@ -554,7 +554,7 @@ class ParityTest(unittest.TestCase):
         # Asked again on those days together (a third query of dbt, with no grain), as the measures engine counts them
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        reference = load_measures({**data, "measures": measures, "table": "orders"}).duckdb(self.connection)
+        reference = duckdb_engine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         sent = len(self.transport.created)
@@ -573,12 +573,12 @@ class ParityTest(unittest.TestCase):
         expected = self.playground.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "month", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-03-31"]})
         self.assertTrue(close(expected["rows"], answer["rows"])[0])
 
-    def test_answer_batch(self):
-        answers = answer_batch({"queries": {
+    def test_answer(self):
+        answers = self.dbt.answer({"queries": {
             "c": {"mode": "capabilities"},
             "q": {"mode": "semantic", "metrics": ["revenue"], "dimensions": ["channel"]},
             "x": {"mode": "semantic", "metrics": ["profit"]},
-        }}, self.dbt.query)["answers"]
+        }})["answers"]
         self.assertIn("dictionary", answers["c"]["capabilities"])
         self.assertEqual(len(answers["q"]["rows"]), 3)
         self.assertEqual(answers["x"], {"error": "Unknown metrics: profit"})
@@ -586,12 +586,12 @@ class ParityTest(unittest.TestCase):
             jsonschema.Draft202012Validator(schema("answer")).validate(answers["q"])
 
 
-def serve(resolve):
-    """`POST /api/queries`, answered by `answer_batch`, on a port of its own."""
+def serve(engine):
+    """`POST /api/queries`, answered by `engine.answer`, on a port of its own."""
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802 - the name http.server calls
-            body = answer_batch(json.loads(self.rfile.read(int(self.headers["content-length"]))), resolve)
+            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))))
             data = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("content-type", "application/json")
@@ -614,7 +614,7 @@ class ConformanceTest(unittest.TestCase):
 
     def test_the_engine_passes_every_case(self):
         dbt = engine(FakeSemanticLayer(metricflow_backend(orders_connection())))
-        httpd, url = serve(dbt.query)
+        httpd, url = serve(dbt)
         try:
             result = subprocess.run([NODE, str(ROOT / "bin" / "bi-components.mjs"), "test-engine", url, "--json"], capture_output=True, text=True, timeout=300)
         finally:
@@ -638,7 +638,7 @@ class LiveTest(unittest.TestCase):
 
     def test_metadata_and_a_query(self):
         dbt = dbt_sl.dbt_semantic_layer_engine(saved_queries=True)
-        capabilities = dbt.capabilities
+        capabilities = dbt.capabilities()
         self.assertTrue(capabilities["dictionary"]["measures"])
         metric = os.environ.get("DBT_SL_METRIC") or capabilities["dictionary"]["measures"][0]["name"]
         total = dbt.query({"mode": "semantic", "metrics": [metric]})

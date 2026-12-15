@@ -17,11 +17,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
+from bi_components import Engine  # noqa: E402
 from bi_components.channels import (  # noqa: E402
     ChannelError,
     Delivery,
     EmailChannel,
-    GoogleChatApp,
+    GoogleChatBot,
     GoogleChatWebhook,
     SendGridEmail,
     SendResult,
@@ -261,7 +262,7 @@ def service_account():
                  "private_key_id": "fake-key-id", "token_uri": "https://oauth2.googleapis.com/token"}
 
 
-class GoogleChatAppTest(unittest.TestCase):
+class GoogleChatBotTest(unittest.TestCase):
     def answers(self, url):
         if url == "https://oauth2.googleapis.com/token":
             return (200, json.dumps({"access_token": "fake-google-access-token", "expires_in": 3599}))
@@ -272,7 +273,7 @@ class GoogleChatAppTest(unittest.TestCase):
 
         key, info = service_account()
         opener = FakeOpener(self.answers)
-        app = GoogleChatApp(info, "spaces/FAKE", thread_key="weekly", opener=opener)
+        app = GoogleChatBot(info, "spaces/FAKE", thread_key="weekly", opener=opener)
         payload = {"text": "Sales", "cardsV2": [{"cardId": "x", "card": {}}]}
         self.assertEqual(app.send(CardOutput(name="google_chat", kind="google_chat", card={}, payload=payload, size=0)), SendResult(True, "Sent to Google Chat"))
         token, message = opener.requests
@@ -285,11 +286,11 @@ class GoogleChatAppTest(unittest.TestCase):
 
     def test_a_token_of_your_own_and_refusals(self):
         opener = FakeOpener((403, '{"error": {"code": 403, "message": "This Chat app is not a member of this space."}}'))
-        app = GoogleChatApp(None, "spaces/FAKE", token=lambda: "fake-google-access-token", opener=opener)
+        app = GoogleChatBot(None, "spaces/FAKE", token=lambda: "fake-google-access-token", opener=opener)
         self.assertEqual(app.send({"text": "x"}), SendResult(False, "Google Chat refused the message: This Chat app is not a member of this space. (HTTP 403)"))
         for info, space in (({}, "spaces/FAKE"), (service_account()[1], "FAKE")):
             with self.assertRaises(ChannelError):
-                GoogleChatApp(info, space)
+                GoogleChatBot(info, space)
 
 
 class SendGridTest(unittest.TestCase):
@@ -440,6 +441,19 @@ def has_renderer():
         return False
 
 
+class Answers(Engine):
+    """An engine of the test: each query answered by `answer(spec)`."""
+
+    def __init__(self, answer):
+        self.answer_of = answer
+
+    def capabilities(self):
+        return {"contract": "1", "modes": ["semantic"]}
+
+    def query(self, spec, user=None, *, options=None):
+        return self.answer_of(spec)
+
+
 @unittest.skipUnless(has_renderer(), "no renderer (npm run build, node)")
 class RenderAndSendTest(unittest.TestCase):
     def test_one_render_then_each_send(self):
@@ -448,7 +462,7 @@ class RenderAndSendTest(unittest.TestCase):
         rows = answers["answers"]
 
         slack, mail = FakeOpener((200, "ok")), FakeOpener((202, ""))
-        done = render_and_send(html, lambda spec: rows[query_key(spec)], [
+        done = render_and_send(html, Answers(lambda spec: rows[query_key(spec)]), [
             Delivery("slack", SlackWebhook(SLACK, opener=slack)),
             Delivery("email", SendGridEmail(KEY, "reports@example.com", "a@example.com", opener=mail)),
         ], today=answers["as_of"], timezone="UTC")
@@ -458,7 +472,7 @@ class RenderAndSendTest(unittest.TestCase):
         self.assertTrue(inline and all(f'cid:{item["content_id"]}' in mail.requests[0]["body"]["content"][1]["value"] for item in inline))
 
     def test_a_render_that_fails_says_so_for_each(self):
-        done = render_and_send("<p>no outputs</p>", lambda spec: {"rows": []}, [Delivery("slack", SlackWebhook(SLACK))])
+        done = render_and_send("<p>no outputs</p>", Answers(lambda spec: {"rows": []}), [Delivery("slack", SlackWebhook(SLACK))])
         self.assertFalse(done[0].ok)
         self.assertTrue(done[0].message.startswith("The dashboard could not be rendered"))
 

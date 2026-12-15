@@ -5,6 +5,8 @@ Your metrics are in a semantic layer that BI Components does not know yet. A con
 In Python:
 
 ``` python
+from bi_components import Engine
+from bi_components.contract import capabilities
 from bi_components.engine_layer import answer_query
 from bi_components.spec import restrict_filters, validate_spec
 
@@ -29,10 +31,14 @@ def run(simple: dict) -> list[dict]:
     )
     return answer.rows  # [{"date": "2026-03-01", "channel": "Web", "revenue": 1203.5, "orders": 12}, ...]
 
-def query(spec: dict, row_level_filters: dict | None = None) -> dict:
-    spec = validate_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
-    spec["filters"] = restrict_filters(spec["filters"], row_level_filters)
-    return answer_query(spec, ENGINE, run)
+class MyEngine(Engine):
+    def capabilities(self) -> dict:
+        return capabilities(modes=["semantic"], comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+
+    def query(self, spec: dict, user: dict | None = None, *, options: dict | None = None) -> dict:
+        spec = validate_spec(spec, comparisons=["yoy", "mom", "prev_period", "yoy_364"])
+        spec["filters"] = restrict_filters(spec["filters"], user)   # the rights of the viewer
+        return answer_query(spec, ENGINE, run)
 ```
 
 In JavaScript, the same with `answerQuery` of `bi-components/engine-layer`, and `run` returning a promise:
@@ -136,7 +142,7 @@ installDashboard(dashboard);
 
 ## Test it
 
-Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`answer_batch` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
+Serve your engine behind a [`<source-api>`](../guides/your-server.md) endpoint (`MyEngine().answer(body, user=rights)` in Python), then run [the conformance suite](query-contract.md#test-your-engine):
 
 ``` bash
 npx bi-components test-engine http://localhost:8000/api/queries

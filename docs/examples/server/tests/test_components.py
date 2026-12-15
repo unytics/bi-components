@@ -17,20 +17,21 @@ from fastmcp import Client
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server  # noqa: E402
 from identity import DemoIdentity  # noqa: E402
-from bi_components import MemoryResultStore  # noqa: E402
+from bi_components import Engine, MemoryResultStore  # noqa: E402
 from stores import artifact_store  # noqa: E402
 
 
-class FakeEngine:
-    """An engine of your own: `query(spec, rights)` and `capabilities`, nothing more."""
-
-    capabilities = {"modes": ["semantic"], "measures": [{"name": "visits"}], "dimensions": [{"name": "page"}]}
+class FakeEngine(Engine):
+    """An engine of your own: an `Engine` with `query(spec, user)` and `capabilities()`, nothing more."""
 
     def __init__(self):
         self.asked = []
 
-    def query(self, spec, rights=None):
-        self.asked.append((spec, rights))
+    def capabilities(self):
+        return {"modes": ["semantic"], "measures": [{"name": "visits"}], "dimensions": [{"name": "page"}]}
+
+    def query(self, spec, user=None, *, options=None):
+        self.asked.append((spec, user))
         if spec.get("metrics") != ["visits"]:
             raise ValueError("Unknown measure: only visits")
         return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}

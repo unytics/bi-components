@@ -12,9 +12,9 @@ http://127.0.0.1:8000/static is the same dashboard without this server between t
 source-cube element sends the queries to Cube itself, with a token that `GET /cube-token` signs for the viewer. Cube
 applies the countries of the token (`queryRewrite` in cube.js).
 
-The viewer chooses a profile, as in the playground. Its countries are applied by the engine
-(`row_level_filters`); its name also goes to Cube in the token (`security_context`), where a `query_rewrite`
-of Cube could apply rules of its own.
+The viewer chooses a profile, as in the playground. Its countries are applied by the engine (`user`, the rights of
+the viewer); they also go to Cube in the token (`security_context(user)`), where a `query_rewrite` of Cube could
+apply rules of its own.
 
     CUBE_URL             the Cube server (http://localhost:4000)
     CUBEJS_API_SECRET    the secret Cube checks the tokens with (the example's by default)
@@ -39,7 +39,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "python" / "src"))  # the package of the repository: no install needed here
 
-from bi_components import QueryError, answer_batch  # noqa: E402
+from bi_components import QueryError  # noqa: E402
 from bi_components.cube import cube_engine, cube_token  # noqa: E402
 
 # The secret of Cube: on this server only, never in a page
@@ -48,6 +48,8 @@ API_SECRET = os.environ.get("CUBEJS_API_SECRET", "dev-secret-for-the-example")
 engine = cube_engine(
     os.environ.get("CUBE_URL", "http://localhost:4000"),
     api_secret=API_SECRET,
+    # The claims of the token of each query, from the rights of its viewer: what a query_rewrite of Cube could read
+    security_context=lambda user: {"rights": user or {}},
     # The param of the playground's measures, as a Cube filter: the toggle "Without discounts" of the page
     params={"exclude_discounts": {"type": "boolean", "label": "Without discounts",
                                   "filters": [{"member": "orders.has_discount", "operator": "equals", "values": ["false"]}]}},
@@ -99,7 +101,7 @@ async def queries(request: Request) -> dict:
         raise HTTPException(403, "Unknown profile")
     rights = PROFILES[profile]
     try:
-        return answer_batch(body, lambda spec: engine.query(spec, rights, security_context={"profile": profile}))
+        return engine.answer(body, user=rights)
     except QueryError as error:  # not a batch
         raise HTTPException(400, str(error)) from None
 

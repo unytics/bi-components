@@ -447,25 +447,3 @@ def render(html: str, answers: dict, output: str | Iterable[str] | None = None, 
         report=result.get("report", {}),
         outputs={name: _output(name, data, by_name) for name, data in (result.get("results") or {}).items()},
     )
-
-
-def render_with_engine(html: str, engine: Any, output: str | Iterable[str] | None = None, *, rights: dict[str, Any] | None = None,
-                       today: date | str | None = None, timezone: str | None = None, frozen_by: str | None = None,
-                       computed_at: datetime | str | None = None, **options: Any) -> RenderResult:
-    """Plan, answer with ``engine`` and render: the three steps in one call. Each query takes the path of a query of
-    a page: ``validate_spec``, then ``restrict_filters`` with ``rights`` (``{dimension: allowed values}``, the
-    rights of whoever the output is for), then ``engine`` (a Model of ``load_measures``, an engine of the package,
-    or your own function of the spec). ``options`` are those of ``render``."""
-    from ..spec import restrict_filters, validate_spec
-
-    run = engine.query if hasattr(engine, "query") else engine
-
-    def checked(spec: dict) -> Any:
-        clean = validate_spec(spec)
-        if rights:
-            clean["filters"] = restrict_filters(clean.get("filters"), rights)
-        return run(clean)
-
-    the_plan = plan(html, output, today=today, timezone=timezone)
-    file = answers_from(the_plan, checked, frozen_by=frozen_by, computed_at=computed_at)
-    return render(html, file, output, timezone=timezone, **options)

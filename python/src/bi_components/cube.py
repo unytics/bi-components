@@ -3,8 +3,8 @@
     from bi_components.cube import cube_engine
 
     engine = cube_engine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
-    engine.query(spec, row_level_filters={"country": ["France"]})  # {"rows": [...], "meta": {...}}
-    engine.capabilities                                            # the answer to {"mode": "capabilities"}
+    engine.query(spec, user={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 No dependency: the engine calls the REST API of Cube (`/cubejs-api/v1/meta` and `/load`) with the standard
 library. The measures of the components are the measures of Cube, its dimensions are theirs (`orders.country`
@@ -38,6 +38,7 @@ from typing import Any, Callable, Iterable
 from ._js import QueryError, fail
 from .comparisons import COMPARISON_METHODS
 from .contract import CONTRACT, is_capabilities_query
+from .engine import Engine
 from .engine_layer import answer_query
 from .measures import NAME, PARAM_TYPES, measures_text, sanitize_params
 from .spec import restrict_filters, validate_spec
@@ -147,12 +148,15 @@ def _filter_text(item: Any) -> str:
 
 # ---------------------------------------------------------------------------------------------- the engine
 
-class CubeEngine:
+class CubeEngine(Engine):
     """Answers the semantic queries of the components with Cube. Build it with `cube_engine`.
 
     - `api_secret`: the `CUBEJS_API_SECRET` of the Cube server. The engine signs a short token for each
-      request, with `security_context` (and the one given to `query`) as its claims: what Cube's
-      `query_rewrite` and `access_policy` read. Or give `token`, a token you signed.
+      request, with `security_context` as its claims: what Cube's `query_rewrite` and `access_policy` read. Or
+      give `token`, a token you signed.
+    - `security_context`: the claims of every token (a dict), or a function `security_context(user) -> claims`
+      called for each query with the rights of its viewer (the `user` of `query`, `answer`, `render_outputs`): the
+      rules Cube applies itself, per viewer. Needs `api_secret`.
     - `time_dimension`: the Cube time dimension of the time series and periods (`orders.order_date`). By
       default the only time dimension of `/meta`; with several, name one.
     - `time_column`: the name of the time column for the components: `"date"` by default.
@@ -175,7 +179,7 @@ class CubeEngine:
         *,
         api_secret: str | None = None,
         token: str | None = None,
-        security_context: dict | None = None,
+        security_context: dict | Callable[[dict | None], dict] | None = None,
         time_dimension: str | None = None,
         time_column: str = "date",
         cubes: Iterable[str] | None = None,
@@ -191,7 +195,9 @@ class CubeEngine:
         self.url = url
         self.api_secret = api_secret
         self.token = token
-        self.security_context = dict(security_context or {})
+        if security_context is not None and not api_secret:
+            raise TypeError("security_context needs api_secret: the engine signs the token of each query")
+        self.security_context = security_context if callable(security_context) else dict(security_context or {})
         self.time_column = time_column
         self.max_limit = max_limit
         self.row_limit = row_limit
@@ -209,7 +215,8 @@ class CubeEngine:
     def _headers(self, security_context: dict | None) -> dict:
         if self.api_secret:
             now = int(time.time())
-            claims = {**self.security_context, **(security_context or {}), "iat": now, "exp": now + 300}
+            fixed = {} if callable(self.security_context) else self.security_context
+            claims = {**fixed, **(security_context or {}), "iat": now, "exp": now + 300}
             return {"Authorization": _jwt(self.api_secret, claims)}
         if self.token:
             return {"Authorization": self.token}
@@ -379,7 +386,6 @@ class CubeEngine:
             "params": {name: pick(item, ("type", "label", "description")) for name, item in self.params.items()},
         }
 
-    @property
     def capabilities(self) -> dict[str, Any]:
         """What this engine answers to `{"mode": "capabilities"}`: semantic queries (and named ones when it has
         some), the comparison methods of `bi_components.comparisons` when Cube has a time dimension, the measures and dimensions of `/meta`
@@ -558,21 +564,21 @@ class CubeEngine:
 
         return [renamed(row) for row in found]
 
-    def query(self, payload: Any, row_level_filters: dict | None = None, *, options: dict | None = None,
-              security_context: dict | None = None) -> dict[str, Any]:
+    def query(self, payload: Any, user: dict | None = None, *, options: dict | None = None) -> dict[str, Any]:
         """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
         measures engine (`DuckDBEngine.query`) does, with the same arguments.
 
-        - `row_level_filters`: `{dimension: allowed values}`, applied by the engine (`restrict_filters`).
-        - `security_context`: claims added to the token of this query, for the rules Cube applies itself
-          (`query_rewrite`, `access_policy`). Needs `api_secret`.
+        - `user`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`),
+          and given to `security_context(user)` when it is a function: the claims of the token of this query, for
+          the rules Cube applies itself (`query_rewrite`, `access_policy`).
 
         `{"mode": "capabilities"}` is answered with `{"capabilities": ...}`: what the engine accepts. What Cube
         does not answer in one query (comparisons, weeks a year before, bins) is `bi_components.engine_layer`."""
         if is_capabilities_query(payload):
-            return {"capabilities": self.capabilities}
-        if security_context and not self.api_secret:
-            raise TypeError("security_context needs api_secret: the engine signs the token of each query")
+            return {"capabilities": self.capabilities()}
+        claims = self.security_context(user) if callable(self.security_context) else None
+        if claims is not None and not isinstance(claims, dict):
+            raise TypeError("security_context(user) returns the claims of the token, a dict")
         spec = self.check(payload, options)
-        spec = {**spec, "filters": restrict_filters(spec["filters"], row_level_filters)}
-        return answer_query(spec, self.layer, lambda simple: self._run(simple, security_context))
+        spec = {**spec, "filters": restrict_filters(spec["filters"], user)}
+        return answer_query(spec, self.layer, lambda simple: self._run(simple, claims))

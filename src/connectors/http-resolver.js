@@ -4,7 +4,7 @@
 //   embedDashboard(container, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 //
 // The protocol is the one of <source-api>, with one query in each request: any server that answers it
-// (answer_batch in Python) answers this too.
+// (engine.answer in Python) answers this too.
 //
 //   POST <url>   { ...body, "queries": { "q": QuerySpec } }   ->   { "answers": { "q": { rows, meta } | { error } } }
 //

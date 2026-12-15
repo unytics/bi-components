@@ -19,8 +19,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, load_measures  # noqa: E402
+from bi_components import FileSystemArtifactStore, Limits, MemoryResultStore, duckdb_engine, load_measures  # noqa: E402
 from bi_components.mcp_app import library_version  # noqa: E402
+from bi_components.measures import DuckDBEngine  # noqa: E402
 
 try:
     import duckdb
@@ -36,20 +37,19 @@ ARTIFACT = ('<script src="https://cdn.jsdelivr.net/npm/bi-components@1.17.0/dist
             '<value-filter dimension="country"></value-filter>\n<bar-chart measure="revenue" by="country"></bar-chart>')
 
 
-class Engine:
+class Recording(DuckDBEngine):
     """The engine of the package, with the rights it was given recorded."""
 
     def __init__(self):
         connection = duckdb.connect(":memory:")
         connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
-        self.engine = load_measures({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}).duckdb(connection)
-        self.model = self.engine.model
-        self.capabilities = self.engine.capabilities
+        engine = duckdb_engine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
+        super().__init__(engine.model, connection)
         self.rights = []
 
-    def query(self, spec, rights=None):
-        self.rights.append(rights)
-        return self.engine.query(spec, rights)
+    def query(self, spec, user=None, *, options=None):
+        self.rights.append(user)
+        return super().query(spec, user, options=options)
 
 
 def run(mcp, steps):
@@ -68,7 +68,7 @@ class ServerTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        self.engine = Engine()
+        self.engine = Recording()
         self.artifacts = FileSystemArtifactStore(self.folder.name)
 
     def server(self, **options):

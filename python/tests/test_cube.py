@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, answer_batch, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
 from bi_components.cube import cube_engine, cube_token, http_transport  # noqa: E402
 
 try:
@@ -168,9 +168,9 @@ class ParityTest(unittest.TestCase):
     def setUpClass(cls):
         cls.connection = orders_connection()
         cls.cube = engine(params=PARAMS, named_queries=NAMED_QUERIES)
-        cls.playground = load_measures(EXAMPLES / "server" / "engines" / "measures.yaml").duckdb(cls.connection, named_queries=NAMED_QUERIES)
+        cls.playground = duckdb_engine(EXAMPLES / "server" / "engines" / "measures.yaml", cls.connection, named_queries=NAMED_QUERIES)
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
-        cls.examples = load_measures({**data, "table": "orders"}).duckdb(cls.connection)
+        cls.examples = duckdb_engine({**data, "table": "orders"}, cls.connection)
 
     def same(self, engine, spec, row_level_filters=None):
         expected = engine.query(spec, row_level_filters)
@@ -271,7 +271,7 @@ class ParityTest(unittest.TestCase):
         # Counted on those days together, as the measures engine counts them: not added up
         data = json.loads((EXAMPLES / "data" / "measures.json").read_text(encoding="utf-8"))
         measures = [*data["measures"], {"name": "countries", "sql": "count(distinct country)", "label": "Countries", "format": "int"}]
-        engine = load_measures({**data, "measures": measures, "table": "orders"}).duckdb(self.connection)
+        engine = duckdb_engine({**data, "measures": measures, "table": "orders"}, self.connection)
         spec = {"mode": "semantic", "metrics": ["countries", "revenue"], "dimensions": ["channel"], "date_granularity": "day",
                 "period_comparison_method": "mom", "date_range": ["2026-04-29", "2026-04-30"]}
         answer = self.same(engine, spec)
@@ -288,7 +288,7 @@ class ParityTest(unittest.TestCase):
 
     def test_named_queries(self):
         self.same(self.playground, {"mode": "named", "name": "category_mix", "filters": {"country": ["Italy"]}})
-        self.assertEqual(self.cube.capabilities["modes"], ["semantic", "named"])
+        self.assertEqual(self.cube.capabilities()["modes"], ["semantic", "named"])
         with self.assertRaisesRegex(QueryError, "Unknown named query"):
             self.cube.query({"mode": "named", "name": "everything"})
 
@@ -367,11 +367,17 @@ class CubeEngineTest(unittest.TestCase):
             return meta if path == "meta" else {"data": [{"orders.revenue": "1.5"}]}
 
         cube = cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET, security_context={"tenant": "a"})
-        answer = cube.query({"mode": "semantic", "metrics": ["revenue"]}, security_context={"country": "France"})
+        self.assertEqual(cube.query({"mode": "semantic", "metrics": ["revenue"]})["rows"], [{"revenue": 1.5}])
+        self.assertEqual(seen[-1]["tenant"], "a")
+        # A function: the claims of each query, from the rights of its viewer (the `user` of query, answer, render_outputs)
+        cube = cube_engine("http://cube.invalid", transport=transport, api_secret=SECRET,
+                           security_context=lambda user: {"countries": user["country"]} if user else {})
+        answer = cube.answer({"q": {"mode": "semantic", "metrics": ["revenue"]}}, user={"country": ["France"]})["answers"]["q"]
         self.assertEqual(answer["rows"], [{"revenue": 1.5}])
-        self.assertEqual((seen[-1]["tenant"], seen[-1]["country"]), ("a", "France"))
+        self.assertEqual(seen[-1]["countries"], ["France"])
+        self.assertNotIn("countries", seen[0])  # /meta: no viewer
         with self.assertRaisesRegex(TypeError, "api_secret"):
-            cube_engine("http://cube.invalid", transport=transport, token="t").query({"mode": "semantic", "metrics": ["revenue"]}, security_context={"x": 1})
+            cube_engine("http://cube.invalid", transport=transport, token="t", security_context={"x": 1})
 
     def test_a_token_for_a_page(self):
         answer = cube_token(SECRET, {"countries": ["France"]}, expires_in=60)
@@ -397,7 +403,7 @@ class CubeEngineTest(unittest.TestCase):
         cube = cube_engine("http://cube.invalid", transport=lambda path, query, headers: meta if path == "meta" else {"error": "Something went wrong"})
         with self.assertRaisesRegex(QueryError, "Cube cannot answer this query: Something went wrong"):
             cube.query({"mode": "semantic", "metrics": ["orders"]})
-        self.assertEqual(answer_batch({"queries": {"a": {"mode": "semantic", "metrics": ["orders"]}}}, cube.query)["answers"]["a"],
+        self.assertEqual(cube.answer({"queries": {"a": {"mode": "semantic", "metrics": ["orders"]}}})["answers"]["a"],
                          {"error": "Cube cannot answer this query: Something went wrong"})
 
     def test_too_many_rows_are_refused(self):
@@ -408,7 +414,7 @@ class CubeEngineTest(unittest.TestCase):
             cube.query({"mode": "semantic", "metrics": ["revenue"], "date_granularity": "day"})
 
     def test_capabilities_come_from_meta(self):
-        capabilities = self.engine.capabilities
+        capabilities = self.engine.capabilities()
         self.assertEqual(capabilities["contract"], "1")
         self.assertEqual(capabilities["modes"], ["semantic"])
         self.assertEqual([item["name"] for item in capabilities["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
@@ -500,12 +506,12 @@ class SharedCasesTest(unittest.TestCase):
 
 # ---------------------------------------------------------------------------------------------- conformance
 
-def serve(resolve):
-    """`POST /api/queries`, answered by `answer_batch`, on a port of its own."""
+def serve(engine):
+    """`POST /api/queries`, answered by `engine.answer`, on a port of its own."""
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802 - the name http.server calls
-            body = answer_batch(json.loads(self.rfile.read(int(self.headers["content-length"]))), resolve)
+            body = engine.answer(json.loads(self.rfile.read(int(self.headers["content-length"]))))
             data = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("content-type", "application/json")
@@ -526,7 +532,7 @@ class ConformanceTest(unittest.TestCase):
     """`bi-components test-engine` against the Cube engine: every case passes."""
 
     def test_the_cube_engine_passes_every_case(self):
-        httpd, url = serve(engine().query)
+        httpd, url = serve(engine())
         try:
             result = subprocess.run([NODE, str(ROOT / "bin" / "bi-components.mjs"), "test-engine", url, "--json"], capture_output=True, text=True, timeout=180)
         finally:

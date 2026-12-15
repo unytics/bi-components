@@ -28,14 +28,13 @@ The engines answer the same queries as a file of measures and refuse the same on
 Your server answers with the Python package. MetricFlow writes the SQL and your connection runs it; the dbt Semantic Layer runs it in dbt's servers, on your warehouse. The rights are yours to add, on every query:
 
 ``` python
-from bi_components import answer_batch
-from bi_components.metricflow import metricflow_engine   # or dbt_semantic_layer_engine, cube_engine
+from bi_components import metricflow_engine   # or dbt_semantic_layer_engine, cube_engine
 
 engine = metricflow_engine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
 
 @app.post("/api/queries")
 def queries(body: dict, user = Depends(current_user)):
-    return answer_batch(body, lambda spec: engine.query(spec, row_level_filters={"country": user.countries}))
+    return engine.answer(body, user={"country": user.countries})
 ```
 
 An empty list of countries means no access, never no filter. The dbt Semantic Layer bills each metric queried: give it an allowlist. Install, arguments and names: [MetricFlow](../reference/semantic-layers.md#metricflow), [dbt Semantic Layer](../reference/semantic-layers.md#dbt-semantic-layer).

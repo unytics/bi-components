@@ -22,7 +22,8 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import MeasuresError, QueryError, answer_batch, combine_engines, load_measures  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components.measures import MeasuresError, combine_engines  # noqa: E402
 from bi_components.__main__ import main  # noqa: E402
 from bi_components.contract import schema  # noqa: E402
 
@@ -200,12 +201,12 @@ class EngineTest(unittest.TestCase):
         self.connection = duckdb.connect(":memory:")
         self.connection.execute("create table orders (date date, country varchar, channel varchar, store varchar, city varchar, revenue double, discount double)")
         self.connection.executemany("insert into orders values (?, ?, ?, ?, ?, ?, ?)", ROWS)
-        self.engine = load_measures(MODEL).duckdb(self.connection, named_queries={"by_store": {"metrics": ["revenue"], "dimensions": ["store"]}})
+        self.engine = duckdb_engine(MODEL, self.connection, named_queries={"by_store": {"metrics": ["revenue"], "dimensions": ["store"]}})
         if jsonschema is not None:
             self.engine.query = self.follows_the_contract(self.engine.query)
 
     def follows_the_contract(self, query):
-        """Every answer, and every refusal as `answer_batch` sends it, is valid against schema/answer.schema.json."""
+        """Every answer, and every refusal as `Engine.answer` sends it, is valid against schema/answer.schema.json."""
         validator = jsonschema.Draft202012Validator(schema("answer"))
 
         def checked(spec, *args, **kwargs):
@@ -359,9 +360,9 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([comparison["name"] for comparison in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
         self.assertEqual(next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "store"), {"name": "store"})  # never its SQL
         self.assertEqual(capabilities["params"]["min_amount"], {"type": "number"})  # never its where
-        self.assertEqual(load_measures(MODEL).duckdb(self.connection).capabilities["modes"], ["semantic"])
-        # answer_batch passes it on
-        self.assertEqual(answer_batch({"queries": {"c": {"mode": "capabilities"}}}, self.engine.query), {"answers": {"c": answer}})
+        self.assertEqual(duckdb_engine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
+        # Engine.answer gives it
+        self.assertEqual(self.engine.answer({"queries": {"c": {"mode": "capabilities"}}}), {"answers": {"c": answer}})
 
     def test_named_queries(self):
         rows = self.rows({"mode": "named", "name": "by_store", "filters": {"country": "Spain"}, "metrics": ["orders"]})
@@ -370,7 +371,7 @@ class EngineTest(unittest.TestCase):
 
     def test_a_model_without_time_column_and_on_a_select(self):
         model = load_measures({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
-        engine = model.duckdb(self.connection)
+        engine = duckdb_engine(model, self.connection)
         self.assertEqual(engine.query(semantic(dimensions=["country"]))["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
         for spec in (semantic(date_range=["2026-01-01", "2026-01-31"]), semantic(date_granularity="month")):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, "^These measures have no time column: no period, no time series$"):
@@ -381,7 +382,7 @@ class EngineTest(unittest.TestCase):
     def test_several_files(self):
         self.connection.execute("create table visits as select * from (values (date '2026-01-05', 'France', 10), (date '2026-01-06', 'Spain', 5)) v(date, country, visits)")
         visits = load_measures({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
-        engines = combine_engines(self.engine, visits.duckdb(self.connection))
+        engines = combine_engines(self.engine, duckdb_engine(visits, self.connection))
         self.assertEqual(engines.query(semantic(metrics=["sessions"], dimensions=["country"]))["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
         self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1))["rows"], [{"country": "France", "revenue": 450.0}])
         self.assertEqual(engines.query("by_store")["rows"][0]["store"], "M01")

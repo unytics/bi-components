@@ -25,7 +25,8 @@ sys.path.insert(0, str(SERVER))
 
 import bi_components  # noqa: E402
 import bi_components.agent  # noqa: E402
-from bi_components import FileSystemConversationStore, Limits, QueryError, answer_queries, restrict_filters  # noqa: E402
+from bi_components import Engine, FileSystemConversationStore, Limits, QueryError  # noqa: E402
+from bi_components.spec import restrict_filters  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from fastmcp import Client  # noqa: E402
 
@@ -69,7 +70,7 @@ def validate_spec(raw) -> dict:
     return server.engines.get(None)[1].check(raw)
 
 
-def answer_batch(queries: dict, profile, engine=None) -> tuple[dict, dict]:
+def answer_of(queries: dict, profile, engine=None) -> tuple[dict, dict]:
     """POST /api/queries of the playground: (the answers, the figures of the batch)."""
     response = CLIENT.post("/api/queries", json={"profile": profile, "engine": engine, "queries": queries})
     assert response.status_code == 200, response.text
@@ -336,7 +337,7 @@ class EngineTest(unittest.TestCase):
 
     def test_histogram_bins(self):
         """`bins` cut a dimension into bins: the same bars as `compile_sql` on the table, and `meta.bins` says so."""
-        from bi_components import compile_sql
+        from bi_components.sql import compile_sql
 
         result = self.engine.query(semantic(
             metrics=["orders"], dimensions=["order_amount"], bins={"order_amount": 100},
@@ -546,13 +547,13 @@ class ApiTest(unittest.TestCase):
     }
 
     def test_batches_are_answered_for_the_viewer(self):
-        answers, figures = answer_batch(self.BATCH, "western_europe")
+        answers, figures = answer_of(self.BATCH, "western_europe")
         self.assertEqual({row["country"] for row in answers["by_country"]["rows"]}, {"France", "Germany", "Spain"})
         self.assertIn("Unknown metrics: salary", answers["unknown"]["error"])
         self.assertEqual(figures["total"], 3)
         for nobody in ("unprovisioned", "not_a_profile", None):  # an unknown viewer sees nothing
             with self.subTest(profile=nobody):
-                refused, _ = answer_batch(self.BATCH, nobody)
+                refused, _ = answer_of(self.BATCH, nobody)
                 self.assertTrue(all("error" in answer for answer in refused.values()), refused)
         too_many = {str(index): {} for index in range(Limits().max_queries + 1)}
         self.assertEqual(CLIENT.post("/api/queries", json={"profile": "global_hq", "queries": too_many}).status_code, 422)
@@ -569,15 +570,15 @@ class ApiTest(unittest.TestCase):
         asked = [{"whole": whole}, {"weekly": weekly}, {"plain": plain}] * 20
         for engine in ("measures", "explore"):
             with self.subTest(engine=engine), ThreadPoolExecutor(8) as pool:
-                answers = list(pool.map(lambda queries: answer_batch(queries, "global_hq", engine)[0], asked))
+                answers = list(pool.map(lambda queries: answer_of(queries, "global_hq", engine)[0], asked))
                 refused = [answer for batch in answers for answer in batch.values() if "error" in answer]
                 self.assertEqual(refused, [])
                 totals = {batch["whole"]["rows"][0]["revenue_prev"] for batch in answers if "whole" in batch}
                 self.assertEqual(len(totals), 1)
 
     def test_the_page_and_run_queries_share_one_function(self):
-        with mock.patch.object(server, "answer_queries", wraps=answer_queries) as shared:
-            answers, _ = answer_batch(self.BATCH, "global_hq")
+        with mock.patch.object(Engine, "answer", autospec=True, side_effect=Engine.answer) as shared:
+            answers, _ = answer_of(self.BATCH, "global_hq")
         shared.assert_called_once()
         self.assertEqual(set(answers), set(self.BATCH))
         self.assertIn("computed_at", answers["by_country"]["meta"])  # as an answer of run_queries
@@ -592,8 +593,8 @@ class ApiTest(unittest.TestCase):
         """The engine answers the batch as the file of measures does, for each viewer."""
         for profile in ("global_hq", "western_europe", "unprovisioned"):
             with self.subTest(engine=engine_id, profile=profile):
-                measures, figures = answer_batch(self.COMPARED, profile, "measures")
-                other, other_figures = answer_batch(self.COMPARED, profile, engine_id)
+                measures, figures = answer_of(self.COMPARED, profile, "measures")
+                other, other_figures = answer_of(self.COMPARED, profile, engine_id)
                 self.assertEqual((figures["engine"], other_figures["engine"]), ("File of measures", server.engines.names[engine_id]["name"]))
                 self.assertEqual(measures.keys(), other.keys())
                 for query_id, answer in measures.items():
@@ -619,7 +620,7 @@ class ApiTest(unittest.TestCase):
         self.assertIn("dbt_sl", ids)  # on with its token, else disabled, with the reason
         self.assert_same_answers("metricflow")
         # Another value is the default engine, never an error
-        self.assertEqual(answer_batch(self.BATCH, "global_hq", "sql")[1]["engine"], "File of measures")
+        self.assertEqual(answer_of(self.BATCH, "global_hq", "sql")[1]["engine"], "File of measures")
 
     def test_the_dbt_semantic_layer_is_offered_only_with_its_token(self):
         def offered(engine, why_not):
@@ -634,7 +635,7 @@ class ApiTest(unittest.TestCase):
             # Asked anyway: the default engine answers
             self.assertEqual(engines.get("dbt_sl")[0], "measures")
         self.assertNotIn("dbt_sl", server.engines)  # this server has no token either
-        self.assertEqual(answer_batch(self.BATCH, "global_hq", "dbt_sl")[1]["engine"], "File of measures")
+        self.assertEqual(answer_of(self.BATCH, "global_hq", "dbt_sl")[1]["engine"], "File of measures")
         try:
             import bi_components.dbt_semantic_layer  # noqa: F401
         except ImportError:
@@ -693,7 +694,7 @@ class ApiTest(unittest.TestCase):
             # The library's stylesheet first, by its address, then the playground's own
             self.assertLess(page.text.index(f'<link rel="stylesheet" href="{page_of.stylesheets()[0]}">'), page.text.index("playground.css?v="))
             answers = client.post(f"{base}/api/queries", json={"profile": "western_europe", "queries": self.BATCH}).json()["answers"]
-            self.assertEqual(without_computed_at(answers), without_computed_at(answer_batch(self.BATCH, "western_europe")[0]))
+            self.assertEqual(without_computed_at(answers), without_computed_at(answer_of(self.BATCH, "western_europe")[0]))
             # The MCP endpoint is in the same app
             self.assertEqual(client.get("/health").json(), {"ok": True})
             self.assertEqual(client.post("/mcp/api/queries", json={"queries": {}}).json(), {"answers": {}})
@@ -728,28 +729,28 @@ class ExplorationTest(unittest.TestCase):
         }
 
     def test_a_view_is_answered_and_marked_exploratory(self):
-        answers, figures = answer_batch(self.queries, "global_hq", "explore")
+        answers, figures = answer_of(self.queries, "global_hq", "explore")
         self.assertEqual(figures["engine"], server.engines.names["explore"]["name"])
         self.assertEqual(answers["regions"]["meta"]["certified"], False)
         self.assertEqual({row["region"] for row in answers["regions"]["rows"]}, {"North-West", "Central", "South"})
         self.assertNotEqual(answers["certified"].get("meta", {}).get("certified"), False)  # a measure stays certified
 
     def test_the_rights_of_the_viewer_apply_to_the_view(self):
-        answers, _ = answer_batch({"countries": {**self.queries["regions"], "dimensions": ["country"]}}, "western_europe", "explore")
+        answers, _ = answer_of({"countries": {**self.queries["regions"], "dimensions": ["country"]}}, "western_europe", "explore")
         allowed = set(server.identity.rights("western_europe")["country"])
         self.assertLessEqual({row["country"] for row in answers["countries"]["rows"]}, allowed)
-        refused, _ = answer_batch(self.queries, "not_a_profile", "explore")
+        refused, _ = answer_of(self.queries, "not_a_profile", "explore")
         self.assertIn("error", refused["regions"])
 
     def test_a_query_on_a_view_needs_its_sql(self):
         without = {key: value for key, value in self.queries["regions"].items() if key != "view"}
-        answers, _ = answer_batch({"regions": without}, "global_hq", "explore")
+        answers, _ = answer_of({"regions": without}, "global_hq", "explore")
         self.assertIn("Unknown table: regional_sales", answers["regions"]["error"])
 
     def test_what_the_server_refuses_to_run(self):
         for sql in ("delete from orders", "select * from customers", "select * from read_csv('/etc/passwd')", "select 1; select 2"):
             with self.subTest(sql=sql):
-                answers, _ = answer_batch({"regions": {**self.queries["regions"], "view": {"sql": sql}}}, "global_hq", "explore")
+                answers, _ = answer_of({"regions": {**self.queries["regions"], "view": {"sql": sql}}}, "global_hq", "explore")
                 self.assertIn("error", answers["regions"])
 
     def test_the_reference_tells_the_model_the_tables(self):
@@ -782,7 +783,7 @@ class ExplorationEvalsTest(unittest.TestCase):
     def test_the_cases(self):
         if "explore" not in server.engines:
             self.skipTest("the exploration engine needs sqlglot")
-        from bi_components import validate_dashboard
+        from bi_components.validate import validate_dashboard
         from bi_components.views import ViewError, extract_views
 
         explore = server.engines.running["explore"]
@@ -791,7 +792,7 @@ class ExplorationEvalsTest(unittest.TestCase):
         for case in cases:
             with self.subTest(case=case["id"]):
                 html = (EXPLORE_EVALS / "answers" / f"{case['id']}.html").read_text(encoding="utf-8")
-                result = validate_dashboard(html, setup="sandbox", capabilities=explore.capabilities, views=explore.registry)
+                result = validate_dashboard(html, setup="sandbox", capabilities=explore.capabilities(), views=explore.registry)
                 views = extract_views(html)[1]
                 refused = case["expect"].get("refused")
                 if refused:
@@ -985,14 +986,14 @@ class ModelTest(unittest.TestCase):
 
     def test_the_recorded_artifacts_pass_the_validator(self):
         """The live dashboards of the recorded conversations, as save_artifact checked them."""
-        from bi_components import validate_dashboard
+        from bi_components.validate import validate_dashboard
 
         for conversation, engine, html in recorded_artifacts():
             with self.subTest(conversation=conversation):
-                checks = {"capabilities": server.cube.capabilities} if engine == "cube" else {"dictionary": MODEL.dictionary}
+                checks = {"capabilities": server.cube.capabilities()} if engine == "cube" else {"dictionary": MODEL.dictionary}
                 if engine == "explore":
                     explore = server.engines.running["explore"]
-                    checks = {"capabilities": explore.capabilities, "views": explore.registry}
+                    checks = {"capabilities": explore.capabilities(), "views": explore.registry}
                 result = validate_dashboard(html, setup="sandbox", **checks)
                 self.assertTrue(result["ok"], result)
 
@@ -1002,8 +1003,8 @@ class ModelTest(unittest.TestCase):
         Python one must say the same (python/tests/test_validate.py)."""
         fixture = json.loads((playground.REPO_ROOT / "tests" / "fixtures" / "validate_dashboard.json").read_text(encoding="utf-8"))
         self.assertEqual(fixture["options"]["playground"], {"setup": "sandbox", "dictionary": MODEL.dictionary})
-        self.assertEqual(fixture["options"]["playground-cube"], {"setup": "sandbox", "capabilities": server.cube.capabilities})
-        self.assertEqual(fixture["options"]["playground-explore"], {"setup": "sandbox", "capabilities": server.engines.running["explore"].capabilities})
+        self.assertEqual(fixture["options"]["playground-cube"], {"setup": "sandbox", "capabilities": server.cube.capabilities()})
+        self.assertEqual(fixture["options"]["playground-explore"], {"setup": "sandbox", "capabilities": server.engines.running["explore"].capabilities()})
         for conversation, engine, html in recorded_artifacts():
             options = {"cube": "playground-cube", "explore": "playground-explore"}.get(engine, "playground")
             cases = {case["html"] for case in fixture["cases"] if case.get("options") == options}
@@ -1160,7 +1161,7 @@ class CubeTest(unittest.TestCase):
         countries = {profile["id"]: self.claims(profile["cube_token"]).get("countries") for profile in data["profiles"]}
         self.assertEqual(countries, {"global_hq": None, "western_europe": ["France", "Germany", "Spain"], "unprovisioned": []})
         # Cube is never asked through this server: a batch for it is answered by the default engine
-        self.assertEqual(answer_batch({"q": semantic()}, "global_hq", "cube")[1]["engine"], "File of measures")
+        self.assertEqual(answer_of({"q": semantic()}, "global_hq", "cube")[1]["engine"], "File of measures")
 
     def test_the_reference_says_what_cube_declares(self):
         text = reference("cube")
@@ -1168,7 +1169,7 @@ class CubeTest(unittest.TestCase):
             self.assertTrue(expected in text, expected)
         self.assertFalse("exclude_discounts" in text)  # a param of the file of measures, not of this Cube
         self.assertFalse('compare="yoy_364"' in reference())
-        self.assertEqual([item["name"] for item in server.cube.capabilities["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
+        self.assertEqual([item["name"] for item in server.cube.capabilities()["comparisons"]], ["yoy", "mom", "prev_period", "yoy_364"])
 
     @unittest.skipUnless((playground.REPO_ROOT / "tests" / "fixtures" / "cube_answers.json").is_file(), "needs the repository (not in the image)")
     def test_the_data_model_and_the_tokens_are_those_of_the_cube_example(self):

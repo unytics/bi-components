@@ -40,21 +40,21 @@ The tags never say how a figure is computed, so your rules stay where they are: 
 
 ``` python title="server.py"
 import duckdb
-from bi_components import answer_batch, load_measures
+from bi_components import duckdb_engine
 from fastapi import FastAPI, Request
 
 db = duckdb.connect()
 db.execute("create table orders as select * from read_csv('orders.csv')")
-engine = load_measures("measures.yaml").duckdb(db)   # each measure, its SQL, label and format
+engine = duckdb_engine("measures.yaml", db)   # each measure, its SQL, label and format
 app = FastAPI()
 
 @app.post("/api/queries")
 async def queries(request: Request) -> dict:
     rights = {"country": ["France", "Spain"]}   # what the signed-in user may see
-    return answer_batch(await request.json(), lambda spec: engine.query(spec, rights))
+    return engine.answer(await request.json(), user=rights)
 ```
 
-Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a function from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).
+Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a subclass of `Engine`, a method from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).
 
 **Check everything.** Anyone can call your endpoint with any query. Rebuild each query from names you own, pass values as parameters, add the rights to every query, cap the rows: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 

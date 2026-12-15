@@ -6,7 +6,7 @@
 //
 // An event never holds data: no rows, no value of a filter. A query is described by its names only (measures,
 // dimensions, the dimensions it filters on), which is what an evaluation case needs. The same fields are written
-// by `answer_batch(on_event=...)` of the Python package.
+// by `engine.answer(on_event=...)` of the Python package.
 
 // What a query asked, by its names. `spec` may be untrusted (a refused query): only short texts are kept.
 const MAX_NAMES = 50;

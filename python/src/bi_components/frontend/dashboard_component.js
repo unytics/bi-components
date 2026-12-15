@@ -82,7 +82,7 @@ function create(parentElement, data) {
     state: data.state,
     sanitizeParams: plainParams,
     // With `dashboard(on_event=...)`: what happens in the browser, for Python to log. The queries are logged by
-    // answer_batch in Python (with their time there), so only a refusal of the browser's own checks is sent.
+    // Python (with their time there), so only a refusal of the browser's own checks is sent.
     onEvent(event) {
       if (!inst.forward || event.type === "query" || (event.type === "query_refused" && event.refused_by !== "browser")) {
         return;

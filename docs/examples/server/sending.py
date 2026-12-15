@@ -1,7 +1,7 @@
 """Sending the outputs of a dashboard, from this server: the library renders, the host sends.
 
 The library never sends: the page shows the outputs, this server renders them again with the Python package
-(`render_with_engine`) and sends them with the channels of the package (bi_components.channels). Sending needs an
+(`Engine.render_outputs`) and sends them with the channels of the package (bi_components.channels). Sending needs an
 account (auth.py), and a user sends only to themselves: to their verified address (SendGridEmail), and to the
 webhooks of their own Slack, Teams and Google Chat (« Destinations » in the account menu, accounts.py, kept encrypted).
 
@@ -245,11 +245,8 @@ def run_schedules(spaces: Any, *, render: Callable[[str, dict], Any], destinatio
 def dashboard_renderer(engines: Any, identity: Any) -> Callable[[str, dict], Any]:
     """`render(html, schedule)` for `deliver`: every output of the dashboard, rendered on this server by the Python
     package in one call, its queries answered by the engine of the schedule with the rights of its viewer."""
-    from bi_components import render_with_engine
-
     def render(html: str, schedule: dict) -> Any:
         _, engine = engines.get(schedule.get("engine"))
-        rights = identity.rights(schedule.get("profile"))
-        return render_with_engine(html, lambda spec: engine.query(spec, rights))
+        return engine.render_outputs(html, user=identity.rights(schedule.get("profile")))
 
     return render

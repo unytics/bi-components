@@ -16,8 +16,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import CONTRACT, QueryError, answer_batch, capabilities, combine_engines, load_measures, validate_spec  # noqa: E402
-from bi_components.contract import is_capabilities_query, schema  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components.batch import _answer_batch as answer_batch  # noqa: E402
+from bi_components.contract import CONTRACT, capabilities, is_capabilities_query, schema  # noqa: E402
+from bi_components.measures import combine_engines  # noqa: E402
+from bi_components.spec import validate_spec  # noqa: E402
 from bi_components.spec import sanitize_filters  # noqa: E402
 
 try:
@@ -180,7 +183,7 @@ class CapabilitiesTest(unittest.TestCase):
     def test_several_files_answer_together(self):
         first = load_measures({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
         second = load_measures({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
-        engine = combine_engines(first.duckdb(None), second.duckdb(None, named_queries={"top": {"metrics": ["sessions"]}}))
+        engine = combine_engines(duckdb_engine(first, None), duckdb_engine(second, None, named_queries={"top": {"metrics": ["sessions"]}}))
         answer = engine.query({"mode": "capabilities"})
         self.assertEqual(answer["capabilities"]["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in answer["capabilities"]["dictionary"]["measures"]], ["revenue", "sessions"])

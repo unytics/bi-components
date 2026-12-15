@@ -23,10 +23,10 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import outputs  # noqa: E402
+from bi_components import Artifact, duckdb_engine, outputs  # noqa: E402
 from datetime import date  # noqa: E402
 
-from bi_components.outputs import RenderError, answers, answers_from, canonical_json, plan, query_key, render, render_with_engine, renderer_command  # noqa: E402
+from bi_components.outputs import RenderError, answers, answers_from, canonical_json, plan, query_key, render, renderer_command  # noqa: E402
 
 ROOT = HERE.parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -188,18 +188,17 @@ class RenderTest(unittest.TestCase):
             import duckdb
         except ImportError:
             self.skipTest("DuckDB is not installed")
-        from bi_components import load_measures
 
         data = ROOT / "docs" / "examples" / "data"
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
-        result = render_with_engine(WEEKLY, engine, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
+        engine = duckdb_engine({**measures, "table": "orders"}, connection)
+        result = engine.render_outputs(WEEKLY, ["teams", "data"], today="2026-12-01", computed_at=ANSWERS["computed_at"], now=NOW)
         self.assertTrue(result.ok, result.messages)
         self.assertEqual(result.teams.card, json.loads(render(WEEKLY, ANSWERS, "teams", now=NOW).file("teams.json").data))
         # The rights of whoever the output is for: a filter they may not see is refused, as on a page
-        denied = render_with_engine(WEEKLY, engine, "teams", today="2026-12-01", rights={"channel": ["Store"]}, now=NOW)
+        denied = Artifact(html=WEEKLY).render(engine, "teams", user={"channel": ["Store"]}, today="2026-12-01", now=NOW)
         self.assertFalse(denied.ok)
         self.assertIn("Access denied", json.dumps(denied.messages))
 
@@ -210,13 +209,12 @@ class RenderTest(unittest.TestCase):
             import duckdb
         except ImportError:
             self.skipTest("DuckDB is not installed")
-        from bi_components import load_measures
 
         data = ROOT / "docs" / "examples" / "data"
         connection = duckdb.connect()
         connection.execute(f"create table orders as select * from read_csv_auto('{data / 'orders.csv'}')")
         measures = json.loads((data / "measures.json").read_text(encoding="utf-8"))
-        engine = load_measures({**measures, "table": "orders"}).duckdb(connection)
+        engine = duckdb_engine({**measures, "table": "orders"}, connection)
         page = (
             '<h1>Sales</h1>\n<score-card measure="revenue"></score-card>\n'
             '<bi-markdown>\n## What happened\n\nRevenue reached **<bi-value measure="revenue"></bi-value>** '
@@ -224,7 +222,7 @@ class RenderTest(unittest.TestCase):
             '<output-slack></output-slack><output-email></output-email>'
         )
         self.assertEqual(len(plan(page, today="2026-12-01").queries), 2)
-        result = render_with_engine(page, engine, today="2026-12-01", computed_at=NOW, now=NOW)
+        result = engine.render_outputs(page, today="2026-12-01", computed_at=NOW, now=NOW)
         self.assertTrue(result.ok, result.messages)
         texts = [block["text"]["text"] for block in result.slack.payload["blocks"] if block.get("text", {}).get("type") == "mrkdwn"]
         self.assertIn("*What happened*", texts)

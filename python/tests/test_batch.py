@@ -1,4 +1,5 @@
-"""`answer_batch`, `answer_queries` (its limits), and the example of python/README.md run as it is written.
+"""`Engine.answer` and what it is made of (`_answer_batch`, `_answer_queries`: its limits), and the example of
+python/README.md run as it is written.
 
     python3 -m unittest discover python/tests
 """
@@ -17,8 +18,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Limits, QueryError, answer_batch, answer_queries, compile_sql, restrict_filters, validate_spec  # noqa: E402
-from bi_components.batch import plain  # noqa: E402
+from bi_components import Engine, Limits, QueryError  # noqa: E402
+from bi_components.batch import _answer_batch as answer_batch, _answer_queries as answer_queries, plain  # noqa: E402
+from bi_components.contract import capabilities  # noqa: E402
+from bi_components.spec import restrict_filters, validate_spec  # noqa: E402
+from bi_components.sql import compile_sql  # noqa: E402
 
 TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"], "dimensions": ["region"]}
 
@@ -174,6 +178,40 @@ class AnswerQueriesTest(unittest.TestCase):
         self.assertEqual(answers["b"]["rows"], [])
 
 
+class Echo(Engine):
+    """An engine of the test: each query answered with the rights it was asked with."""
+
+    def capabilities(self):
+        return capabilities(modes=["semantic"])
+
+    def query(self, spec, user=None, *, options=None):
+        if spec == "refused":
+            raise QueryError("Refused")
+        return {"rows": [{"user": user}], "meta": {}}
+
+
+class EngineAnswerTest(unittest.TestCase):
+    """`Engine.answer`: the batch, the rights of the viewer, the capabilities, the limits."""
+
+    def test_each_query_with_the_rights_of_the_viewer(self):
+        answers = Echo().answer({"queries": {"a": {}, "b": "refused"}}, user={"region": ["Bretagne"]})["answers"]
+        self.assertEqual(answers["a"]["rows"], [{"user": {"region": ["Bretagne"]}}])
+        self.assertRegex(answers["a"]["meta"]["computed_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(answers["b"], {"error": "Refused"})
+
+    def test_capabilities_are_answered_by_the_engine(self):
+        answers = Echo().answer({"c": {"mode": "capabilities"}})["answers"]
+        self.assertEqual(answers, {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}})
+
+    def test_the_limits_and_what_is_not_a_batch(self):
+        self.assertIn("error", Echo().answer({"a": {}}, limits=Limits(max_rows=0))["answers"]["a"])
+        for body in ([], "no", {"queries": {str(index): {} for index in range(4)}}):
+            with self.subTest(body=body), self.assertRaises(QueryError):
+                Echo().answer(body, limits=Limits(max_queries=3))
+        many = {str(index): {} for index in range(150)}
+        self.assertEqual(len(Echo().answer(many, limits=Limits(max_queries=None))["answers"]), 150)
+
+
 class GoalTest(unittest.TestCase):
     """The example of the brief and of the guide: validate, restrict, compile, run against DuckDB."""
 
@@ -224,16 +262,16 @@ class GoalTest(unittest.TestCase):
             self.skipTest("FastAPI, httpx or DuckDB is not installed")
         readme = (HERE.parent / "README.md").read_text(encoding="utf-8")
         example = re.search(r"```python\n(import duckdb\n.*?)```", readme, re.DOTALL)[1]
-        self.assertLessEqual(len(example.strip().splitlines()), 25)
+        self.assertLessEqual(len(example.strip().splitlines()), 30)
         scope: dict = {}
         exec(compile(example, "python/README.md", "exec"), scope)  # noqa: S102 - the example of this repository
         client = TestClient(scope["app"])
         response = client.post("/api/queries", json={"queries": {"q1": {**TABLE, "sort_by": "region", "sort_ascending": True}, "q2": {**TABLE, "table": "users"}}})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"answers": {
-            "q1": {"rows": [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}], "meta": {}},
-            "q2": {"error": "Unknown table: users"},
-        }})
+        answers = response.json()["answers"]
+        self.assertEqual(set(answers["q1"]["meta"]), {"computed_at"})
+        self.assertEqual(answers["q1"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}])
+        self.assertEqual(answers["q2"], {"error": "Unknown table: users"})
         self.assertEqual(client.post("/api/queries", json={"queries": "select 1"}).status_code, 400)
 
 

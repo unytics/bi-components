@@ -25,7 +25,9 @@ REPOSITORY = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
-from bi_components import correction_message, dictionary_text, extract_html, load_measures, system_prompt, validate_dashboard  # noqa: E402
+from bi_components import load_measures  # noqa: E402
+from bi_components.conversation import correction_message, dictionary_text, extract_html, html_system_prompt as system_prompt  # noqa: E402
+from bi_components.validate import validate_dashboard  # noqa: E402
 from bi_components.conversation import components_reference  # noqa: E402
 from bi_components import conversation as module  # noqa: E402
 from bi_components import validate as validate_module  # noqa: E402
@@ -116,8 +118,9 @@ class ConversationTest(unittest.TestCase):
                 self.assertEqual(components_reference(manifest, capabilities=capabilities, setup=setup), result.stdout)
 
     def test_exported_by_the_package(self):
-        for name in ("system_prompt", "dictionary_text", "extract_html", "correction_message", "validate_dashboard"):
-            self.assertIn(name, bi_components.__all__)
+        for name in ("html_system_prompt", "dictionary_text", "extract_html", "correction_message"):
+            self.assertIn(name, module.__all__)
+        self.assertIn("validate_dashboard", validate_module.__all__)
         # The loop of a conversation is the one of an MCP server (docs/examples/server/agent.py): `Conversation` is
         # what is kept of one (bi_components.store), it asks no model
         self.assertIn("Conversation", bi_components.__all__)

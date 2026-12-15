@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import FileSystemArtifactStore, load_measures  # noqa: E402
+from bi_components import FileSystemArtifactStore, duckdb_engine  # noqa: E402
 
 try:
     import duckdb
@@ -37,7 +37,7 @@ LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>'
 def engine():
     connection = duckdb.connect(":memory:")
     connection.execute("create table orders as select * from read_csv(?)", [str(DATA / "orders.csv")])
-    return load_measures({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}).duckdb(connection)
+    return duckdb_engine({**json.loads((DATA / "measures.json").read_text()), "table": "orders"}, connection)
 
 
 @unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")

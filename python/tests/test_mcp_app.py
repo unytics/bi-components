@@ -184,7 +184,7 @@ if __name__ == "__main__":
 
 class ArtifactHtmlTest(unittest.TestCase):
     def test_the_html_of_an_artifact_passes_the_checks_of_show_dashboard(self):
-        from bi_components import validate_dashboard
+        from bi_components.validate import validate_dashboard
 
         html = (
             '<script src="https://cdn.jsdelivr.net/npm/bi-components@1/dist/bi-components.js" defer></script>\n'

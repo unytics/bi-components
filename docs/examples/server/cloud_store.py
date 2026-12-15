@@ -30,9 +30,10 @@ import secrets
 import threading
 import time
 from typing import Any, Callable
+from dataclasses import replace
 
 from bi_components import ArtifactStore, ConversationStore
-from bi_components.store import ArtifactSummary, ArtifactVersion, Conversation, ConversationSummary, Page, _checked_page, _json_object, _paged, check_id, new_id, now, with_library_version
+from bi_components.store import Artifact, ArtifactSummary, Conversation, ConversationSummary, Page, _checked_page, _json_object, _paged, check_id, new_id, now, with_library_version
 
 
 class Datastore:
@@ -115,10 +116,10 @@ class DatastoreArtifactStore(ArtifactStore):
         return (*self._artifact(artifact_id), "Version", str(version))
 
     @staticmethod
-    def _version(values: dict) -> ArtifactVersion:
-        return ArtifactVersion.from_dict({**values, "metadata": json.loads(values.get("metadata") or "{}")})
+    def _version(values: dict) -> Artifact:
+        return Artifact.from_dict({**values, "metadata": json.loads(values.get("metadata") or "{}")})
 
-    def _write_version(self, saved: ArtifactVersion) -> None:
+    def _write_version(self, saved: Artifact) -> None:
         self.db.put(self._version_path(saved.id, saved.version), {**saved.to_dict(), "metadata": json.dumps(saved.metadata)},
                     unindexed=("html", "metadata", "title"))
 
@@ -127,7 +128,7 @@ class DatastoreArtifactStore(ArtifactStore):
                     unindexed=("metadata", "title"))
 
     def save(self, html: str, *, title: str, artifact_id: str | None = None, author: str | None = None,
-             metadata: dict | None = None) -> ArtifactVersion:
+             metadata: dict | None = None) -> Artifact:
         if not isinstance(html, str) or not isinstance(title, str):
             raise TypeError("html and title are texts")
         metadata = with_library_version(_json_object(metadata, "metadata"))
@@ -139,7 +140,7 @@ class DatastoreArtifactStore(ArtifactStore):
                     artifact_id = new_id()
             current = self.db.get(self._artifact(artifact_id))
             number = int(current["version"]) + 1 if current else 1
-            saved = ArtifactVersion(check_id(artifact_id), number, title, html, author, now(), metadata)
+            saved = Artifact(html=html, title=title, id=check_id(artifact_id), version=number, author=author, created_at=now(), metadata=metadata)
             self._write_version(saved)
             created = (current or {}).get("created_at") or saved.created_at
             self._write_summary(ArtifactSummary(saved.id, title, number, author, created, saved.created_at, metadata), _seq())
@@ -148,7 +149,7 @@ class DatastoreArtifactStore(ArtifactStore):
                 self.delete(old.id)
         return saved
 
-    def get(self, artifact_id: str, version: int | None = None) -> ArtifactVersion | None:
+    def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
         if version is None:
             current = self.db.get(self._artifact(artifact_id))
             if current is None:
@@ -159,7 +160,7 @@ class DatastoreArtifactStore(ArtifactStore):
         values = self.db.get(self._version_path(artifact_id, version))
         return self._version(values) if values else None
 
-    def versions(self, artifact_id: str) -> list[ArtifactVersion]:
+    def versions(self, artifact_id: str) -> list[Artifact]:
         found = [self._version(values) for _, values in self.db.children(self._artifact(artifact_id), "Version")]
         return sorted(found, key=lambda saved: saved.version)
 
@@ -173,14 +174,14 @@ class DatastoreArtifactStore(ArtifactStore):
         entries.sort(key=lambda item: item[0], reverse=True)
         return _paged(entries, limit, cursor)
 
-    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> ArtifactVersion:
+    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
         changes = _json_object(changes, "changes")
         with self._lock:
             current = self.get(artifact_id, version)
             if current is None:
                 raise KeyError(f"{artifact_id} has no version {version}")
             metadata = {key: value for key, value in {**current.metadata, **changes}.items() if value is not None}
-            updated = ArtifactVersion(current.id, current.version, current.title, current.html, current.author, current.created_at, metadata)
+            updated = replace(current, metadata=metadata)
             self._write_version(updated)
             summary = self.db.get(self._artifact(artifact_id))
             if summary is not None and int(summary["version"]) == version:

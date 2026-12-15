@@ -1,10 +1,12 @@
 """The contract between the components and an engine: its version, its two JSON Schemas, and capabilities.
 
-    from bi_components import answer_batch, capabilities
+    from bi_components import Engine
+    from bi_components.contract import capabilities
 
-    CAPABILITIES = capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
+    class MyEngine(Engine):
+        def capabilities(self):    # the answer to {"mode": "capabilities"}, which Engine.answer gives
+            return capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
                                 dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [...]})
-    answer_batch(body, resolve, capabilities=CAPABILITIES)   # answers {"mode": "capabilities"}, `resolve` the rest
 
 The schemas are the files of the `schema/` folder of the repository (`schema("query-spec")`, `schema("answer")`),
 carried by the package. `capabilities` is the port of `checkCapabilities` of `src/capabilities.js`.

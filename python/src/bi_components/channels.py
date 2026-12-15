@@ -7,7 +7,7 @@ sends; these classes are the host's side, on your server, with your secrets.
         Delivery("slack", SlackWebhook(os.environ["SLACK_WEBHOOK"], name="sales-slack")),
         Delivery("email", SendGridEmail(os.environ["SENDGRID_API_KEY"], "reports@example.com", to=["team@example.com"])),
     ]
-    for done in render_and_send(html, engine, deliveries, today="2026-12-14"):
+    for done in render_and_send(html, engine, deliveries, user=rights, today="2026-12-14"):
         print(done.output, done.channel, done.ok, done.message)
 
 A channel is a destination: its address, its key, its recipients are given once, when it is made, and never come
@@ -18,14 +18,14 @@ own words when it refuses), without the address, the key or the recipients. Noth
   ``ChatChannel`` is the transport. ``SlackWebhook``, ``TeamsWebhook``, ``GoogleChatWebhook`` post it to a webhook:
   https, the hosts of the channel only, a timeout, no redirect, 100 KB at most. ``SlackBot`` posts it with the Web
   API of Slack, to any channel the bot is in, and uploads PNG images and Excel files; ``TeamsBot`` with the Bot
-  Framework, ``GoogleChatApp`` with the Chat API and a service account.
+  Framework, ``GoogleChatBot`` with the Chat API and a service account.
 - ``SendGridEmail`` sends the email (``EmailOutput``) with the v3 HTTP API of SendGrid: HTML and text, the images
   of the charts inline by Content-ID, the attachments. ``SmtpEmail`` hands the MIME message to an SMTP server.
   Subclass ``EmailChannel`` (``deliver``) for another provider.
 - ``send_outputs(result, deliveries)`` sends the outputs of one render, each to its channel: one result per
   delivery, and one that fails does not stop the others. ``render_and_send`` renders once, then sends.
 
-No dependency: urllib and smtplib of the standard library; ``GoogleChatApp`` signs its token with ``cryptography``
+No dependency: urllib and smtplib of the standard library; ``GoogleChatBot`` signs its token with ``cryptography``
 (``bi-components[google]``).
 """
 
@@ -56,7 +56,7 @@ __all__ = [
     "Delivery",
     "DeliveryResult",
     "EmailChannel",
-    "GoogleChatApp",
+    "GoogleChatBot",
     "GoogleChatWebhook",
     "SendGridEmail",
     "SendResult",
@@ -508,7 +508,7 @@ def _base64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
-class GoogleChatApp(ChatChannel):
+class GoogleChatBot(ChatChannel):
     """A Chat app of Google Workspace, posting the card of the output (``cardsV2``) in ``space`` (``spaces/AAAA…``),
     in the thread ``thread_key`` when given. Its service account signs a token (the scope ``chat.bot``):
     ``service_account_info`` is the JSON key of that account, read from your secrets. Signing needs ``cryptography``
@@ -847,15 +847,13 @@ def send_outputs(result: RenderResult, deliveries: Iterable[Delivery | tuple | d
 
 
 def render_and_send(html: str, engine: Any, deliveries: Iterable[Delivery | tuple | dict], **options: Any) -> list[DeliveryResult]:
-    """Renders the outputs the deliveries name, once (``render_with_engine(html, engine, output, **options)``:
-    ``rights``, ``today``, ``timezone``, ``link``…), then sends each (``send_outputs``). When the render fails, every
-    delivery says why."""
-    from .outputs import render_with_engine
-
+    """Renders the outputs the deliveries name, once (``engine.render_outputs(html, output, **options)``: ``user``,
+    ``today``, ``timezone``, ``link``…), then sends each (``send_outputs``). When the render fails, every delivery
+    says why."""
     items = [_delivery(item) for item in deliveries]
     asked = list(dict.fromkeys(item.output for item in items))
     try:
-        result = render_with_engine(html, engine, asked, **options)
+        result = engine.render_outputs(html, asked, **options)
     except Exception as error:  # noqa: BLE001 - the render of the dashboard failed: each delivery says so
         message = f"The dashboard could not be rendered: {_clean(error)}"
         return [DeliveryResult(item.output, item.channel.name, item.channel.kind, False, message) for item in items]

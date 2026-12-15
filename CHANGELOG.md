@@ -4,6 +4,37 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: the Python API, one engine interface
+
+- **Breaking:** every engine of the Python package is an `Engine` (new base class, `bi_components.Engine`): you write `query(spec, user=None, *, options=None)` and `capabilities()`, and it gives `answer(batch, *, user, limits, options, on_event)`, `validate_dashboard(html, **options)`, `render_outputs(html, output=None, *, user, **options)` and `dictionary`. `user` is always the rights of the viewer, `{dimension: [allowed values]}`. Each engine of the package is made by a function: `duckdb_engine`, `cube_engine`, `metricflow_engine`, `dbt_semantic_layer_engine`. A dashboard is an `Artifact` (`Artifact(html=...)` needs no store: `validate(engine)`, `outputs`, `render(engine, user=...)`), what the stores give. The root of `bi_components` holds what a server uses; the rest stays public in its module. No alias is kept.
+  **From 1.17.0:**
+
+  | Before | Now |
+  |---|---|
+  | `answer_batch(body, lambda spec: engine.query(spec, rights))`, `answer_queries(queries, resolve, limits=...)` | `engine.answer(body, user=rights, limits=...)`, which returns `{"answers": ...}`. Your own engine: a subclass of `Engine` with `query` and `capabilities` |
+  | `answer_batch(body, resolve, capabilities=CAPABILITIES)` | a `capabilities()` method on your `Engine` |
+  | `load_measures(path).duckdb(connection, ...)` | `duckdb_engine(path_or_model, connection, ...)` (`Model.duckdb` is removed) |
+  | `engine.query(spec, row_level_filters=...)` | `engine.query(spec, user=...)` (the same position) |
+  | `engine.capabilities` (a property) | `engine.capabilities()` (a method), on every engine |
+  | `cube_engine(...).query(spec, rights, security_context={...})` | `cube_engine(..., security_context={...})` or `security_context=lambda user: {...}`, the claims of each query from its `user` |
+  | `validate_dashboard(html, measures=model)` or `capabilities=engine.capabilities` | `engine.validate_dashboard(html, ...)`, or `Artifact(html=html).validate(engine)`; `validate_dashboard` stays in `bi_components.validate` |
+  | `render_with_engine(html, engine, output, rights=...)` | `engine.render_outputs(html, output, user=...)`, or `Artifact(html=html).render(engine, output, user=...)` |
+  | `render_and_send(html, engine, deliveries, rights=...)` | `render_and_send(html, engine, deliveries, user=...)` |
+  | `ArtifactVersion` | `Artifact` (the same fields; `id` and `version` are `None` until it is saved) |
+  | `GoogleChatApp` | `GoogleChatBot`, as `SlackBot` and `TeamsBot` |
+  | `check_table_spec(spec)`, `check_expression(expression)` | `validate_table_spec(spec)`, `validate_expression(expression)`: without `tables` or `columns`, they check what the two `check_*` checked |
+  | `bi_components.conversation.system_prompt` | `html_system_prompt` (the prompt of a model that writes HTML in its text); `bi_components.agent.system_prompt` is the prompt of the loop with tools, unchanged |
+  | `bi_components.engine_layer.as_day` | private |
+  | `from bi_components import validate_spec, restrict_filters, sanitize_filters, sanitize_date_range` | `from bi_components.spec import ...` |
+  | `from bi_components import compile_sql, validate_table_spec, validate_expression, applicable_filters` | `from bi_components.sql import ...` (`validate_expression_tree`: `bi_components.syntax_tree`) |
+  | `from bi_components import capabilities, CONTRACT` | `from bi_components.contract import ...` |
+  | `from bi_components import Model, MeasuresError, combine_engines` | `from bi_components.measures import ...` |
+  | `from bi_components import components_reference, dictionary_text, extract_html, correction_message` | `from bi_components.conversation import ...` |
+  | `from bi_components import outputs`, `ArtifactSummary`, `ConversationSummary`, `Page` | `bi_components.outputs`, `from bi_components.store import ...` |
+  | `from bi_components.metricflow import metricflow_engine` (and the dbt Semantic Layer, Cube) | also `from bi_components import metricflow_engine`, imported when first used: its extra stays optional |
+
+  `Limits` fields accept `None` (no limit). `bi_components.store` exports `now()` and `with_library_version(metadata)` for a storage of your own. The Streamlit `dashboard(html, resolve_query=...)` is unchanged: pass `resolve_query=lambda spec: engine.query(spec, user)`.
+
 ### Changed: `<output-chat>` is now `<output-google-chat>`
 
 - **Breaking:** the Google Chat output is named after its channel, so that it is never mistaken for the chat kit. The tag `<output-chat>` becomes `<output-google-chat>`, with no alias: a page that still writes `<output-chat>` gets the warning of an unknown tag and renders no Google Chat card. Its kind, in `for`, `render(..., output=...)`, the reports, the results and the channels, is `google_chat` (`for="google_chat"`, `result.google_chat`, `RenderResult.google_chat`, `GoogleChatWebhook.kind`), its file `google_chat.json`, its tab « Google Chat ». In React and Vue, `OutputChat` becomes `OutputGoogleChat`. The conversation of the playground is `outputs-google-chat`.

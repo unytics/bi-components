@@ -132,8 +132,9 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
 
 
 def system_prompt(server: Any = None, *, template: str = DEFAULT_TEMPLATE, instructions: str | None = None) -> str:
-    """What a model is told before the conversation: `template`, where `{{instructions}}` is replaced by the
-    instructions of the MCP server (`create_mcp_server(..., instructions=...)`), or by `instructions`."""
+    """What a model that calls the tools of an MCP server is told before the conversation: `template`, where
+    `{{instructions}}` is replaced by the instructions of the server (`create_mcp_server(..., instructions=...)`), or
+    by `instructions`. (A model that answers with one block of HTML, without tools: `conversation.html_system_prompt`.)"""
     if instructions is None:
         instructions = (getattr(server, "instructions", None) or "") if server is not None else ""
     return template.replace("{{instructions}}", instructions)

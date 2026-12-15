@@ -11,7 +11,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from bi_components import QueryError, compile_sql, restrict_filters, validate_spec  # noqa: E402
+from bi_components import QueryError  # noqa: E402
+from bi_components.spec import restrict_filters, validate_spec  # noqa: E402
+from bi_components.sql import compile_sql  # noqa: E402
 from bi_components._js import number_text, parse_int, same, text, truthy  # noqa: E402
 
 TABLE = {"mode": "table", "table": "sales", "metrics": ["sum(revenue)"]}

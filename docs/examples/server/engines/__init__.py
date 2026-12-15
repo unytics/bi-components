@@ -1,14 +1,16 @@
 """The engines: what answers the queries of the dashboards. One file per engine; delete those you do not use.
 
-An engine is any object with
-- `query(spec, rights) -> {"rows": [...], "meta": {...}}`: one query of a component, checked (raise a ValueError,
+An engine is a `bi_components.Engine`, with
+- `query(spec, user) -> {"rows": [...], "meta": {...}}`: one query of a component, checked (raise a ValueError,
   e.g. bi_components.QueryError, to refuse it: its message is shown in the component), with the rights of the
-  viewer (`{dimension: [allowed values]}`, as bi_components.restrict_filters takes them; None: every row);
-- `capabilities`: what it answers (bi_components.capabilities), for {"mode": "capabilities"} and the validator.
+  viewer (`user`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row);
+- `capabilities()`: what it answers (bi_components.contract.capabilities), for {"mode": "capabilities"} and the validator;
+and from the class `answer(batch, user=..., limits=...)` (the queries of a page), `validate_dashboard(html)` and
+`render_outputs(html, user=...)`.
 
-The engines of the Python package have both: `load_measures(...).duckdb(connection)`, `metricflow_engine`,
-`dbt_semantic_layer_engine`, `cube_engine`. To plug your own (a warehouse, an API): write a class with these two,
-or wrap one of the package's, as duckdb.py does, and instantiate it in server.py.
+The engines of the Python package are made by `duckdb_engine(measures, connection)`, `metricflow_engine`,
+`dbt_semantic_layer_engine` and `cube_engine`. To plug your own (a warehouse, an API): subclass `Engine` with these
+two, or wrap one of the package's, as duckdb.py does, and instantiate it in server.py.
 
 - duckdb.py: the file of measures and the views of the dashboards, on DuckDB (the MCP tools, and the playground)
 - metricflow.py, dbt_semantic_layer.py: the semantic layer of dbt, local or hosted (the playground)
@@ -25,6 +27,8 @@ import logging
 import threading
 import time
 from typing import Any, Callable
+
+from bi_components import Engine
 
 
 class Engines:
@@ -64,7 +68,7 @@ class Engines:
                 + [{"id": engine_id, **self.names[engine_id], "disabled": reason} for engine_id, reason in self.off.items()])
 
 
-class LazyEngine:
+class LazyEngine(Engine):
     """The engine `build()` returns, built at its first use (a query, its capabilities, any attribute), once, then
     kept: the server answers its first request before importing MetricFlow or the SDK of dbt. A build that fails raises
     at each use, as a ValueError: the component that asked shows it, the other engines answer."""
@@ -100,12 +104,18 @@ class LazyEngine:
             return False
         return True
 
-    def query(self, spec: Any, rights: Any) -> dict:
-        return self.engine.query(spec, rights)
+    def query(self, spec: Any, user: Any = None, *, options: dict | None = None) -> dict:
+        return self.engine.query(spec, user)
+
+    def capabilities(self) -> dict:
+        return self.engine.capabilities()
+
+    def validate_dashboard(self, html: Any, **options: Any) -> dict:
+        return self.engine.validate_dashboard(html, **options)
 
     @property
-    def capabilities(self) -> dict:
-        return self.engine.capabilities
+    def dictionary(self) -> dict:
+        return self.engine.dictionary
 
     def __getattr__(self, name: str) -> Any:
         if name.startswith("_"):

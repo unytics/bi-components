@@ -5,7 +5,7 @@ classes, and their implementation on the file system; and the results of `query_
     from bi_components import Conversation, FileSystemArtifactStore, FileSystemConversationStore
 
     artifacts = FileSystemArtifactStore("data/artifacts")
-    saved = artifacts.save("<h1>Sales</h1>...", title="Sales")           # a new artifact, version 1
+    saved = artifacts.save("<h1>Sales</h1>...", title="Sales")           # a new artifact, version 1: an Artifact
     artifacts.save("<h1>Sales</h1>...", title="Sales", artifact_id=saved.id)   # version 2
     artifacts.get(saved.id), artifacts.get(saved.id, 1), artifacts.versions(saved.id)
     artifacts.list(limit=20)       # summaries, without their HTML: page.next_cursor gives the next page
@@ -43,10 +43,10 @@ from pathlib import Path
 from typing import Any
 
 __all__ = [
-    "ArtifactVersion", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore",
+    "Artifact", "ArtifactSummary", "ArtifactStore", "FileSystemArtifactStore",
     "Conversation", "ConversationSummary", "ConversationStore", "FileSystemConversationStore", "Page",
     "ResultStore", "MemoryResultStore",
-    "check_id", "new_id",
+    "check_id", "new_id", "now", "with_library_version",
 ]
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -130,23 +130,59 @@ def _json_object(value: Any, name: str) -> dict:
 # ==================================================================================================== Artifacts
 
 @dataclass(frozen=True)
-class ArtifactVersion:
-    """One version of an artifact: `id` is that of the artifact, `version` its number, from 1."""
+class Artifact:
+    """A dashboard: its HTML, its title, and once saved by an `ArtifactStore`, its `id` and its `version` (from 1),
+    who wrote it (`author`), when (`created_at`) and the `metadata` of the application.
 
-    id: str
-    version: int
-    title: str
+        artifact = Artifact(html=html, title="Sales")      # no storage needed
+        artifact.validate(engine)                          # {"ok", "errors", "warnings"}
+        artifact.outputs                                   # the outputs it declares (email, teams, xlsx...)
+        artifact.render(engine, user=rights)               # those outputs, rendered (a RenderResult)
+
+    A version of an artifact never changes once saved: a new `save` makes the next version."""
+
     html: str
+    title: str = ""
+    id: str | None = None
+    version: int | None = None
     author: str | None = None
-    created_at: str = field(default_factory=now)
+    created_at: str = ""
     metadata: dict = field(default_factory=dict)
 
+    def validate(self, engine: Any = None, **options: Any) -> dict:
+        """The problems of the dashboard: `{"ok", "errors", "warnings"}`. With `engine` (an `Engine`), against what it
+        accepts and as it checks each query (`engine.validate_dashboard`); without, the rules of the tags only.
+        `options`: those of `bi_components.validate.validate_dashboard` (`setup="sandbox"`...)."""
+        if engine is not None:
+            return engine.validate_dashboard(self.html, **options)
+        from .validate import validate_dashboard
+
+        return validate_dashboard(self.html, **options)
+
+    @property
+    def outputs(self) -> list[dict]:
+        """The outputs the dashboard declares, in its order: `[{"name", "kind", "id", "tag", "attrs"}]`, `kind` among
+        email, teams, slack, google_chat, xlsx and png, `name` its id or else its kind. Read from the HTML: no render."""
+        from .outputs._select import read_outputs
+        from .outputs._tree import parse_tree
+
+        return [{key: output[key] for key in ("name", "kind", "id", "tag")} | {"attrs": dict(output["attrs"])}
+                for output in read_outputs(parse_tree(self.html))]
+
+    def render(self, engine: Any, output: Any = None, *, user: dict | None = None, **options: Any) -> Any:
+        """Its outputs, rendered statically (an email with its images and attachments, the cards of Teams, Slack and
+        Google Chat, Excel, PNG), their queries answered by `engine` with the rights of `user`: `engine.render_outputs`.
+        Returns a `bi_components.outputs.RenderResult`. It renders, the host sends (`bi_components.channels`)."""
+        return engine.render_outputs(self.html, output, user=user, **options)
+
     def to_dict(self) -> dict:
+        """The artifact as JSON: `{"id", "version", "title", "html", "author", "created_at", "metadata"}`."""
         return {"id": self.id, "version": self.version, "title": self.title, "html": self.html, "author": self.author,
                 "created_at": self.created_at, "metadata": self.metadata}
 
     @classmethod
-    def from_dict(cls, data: dict) -> ArtifactVersion:
+    def from_dict(cls, data: dict) -> Artifact:
+        """An artifact saved by a store (with its `id` and `version`), from `to_dict`."""
         return cls(id=check_id(data["id"]), version=int(data["version"]), title=str(data.get("title") or ""),
                    html=str(data.get("html") or ""), author=data.get("author"), created_at=str(data.get("created_at") or ""),
                    metadata=dict(data.get("metadata") or {}))
@@ -191,17 +227,17 @@ class ArtifactStore(ABC):
 
     @abstractmethod
     def save(self, html: str, *, title: str, artifact_id: str | None = None, author: str | None = None,
-             metadata: dict | None = None) -> ArtifactVersion:
+             metadata: dict | None = None) -> Artifact:
         """Saves a new version of `artifact_id` (its first when the store has none), or a new artifact under a new id
         when `artifact_id` is None. Returns what was saved. Its metadata records the version of the library it was
         written for, `library_version` (`library_version()`), unless the caller gives one."""
 
     @abstractmethod
-    def get(self, artifact_id: str, version: int | None = None) -> ArtifactVersion | None:
+    def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
         """The latest version, or `version`; None when there is none."""
 
     @abstractmethod
-    def versions(self, artifact_id: str) -> list[ArtifactVersion]:
+    def versions(self, artifact_id: str) -> list[Artifact]:
         """Every version, the first first; empty when the store has no such artifact."""
 
     @abstractmethod
@@ -211,7 +247,7 @@ class ArtifactStore(ABC):
         when it is given. `get()` reads the HTML."""
 
     @abstractmethod
-    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> ArtifactVersion:
+    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
         """Merges `changes` into the metadata of a version (a key set to None is removed). Its HTML does not change.
         Raises KeyError when there is no such version."""
 
@@ -247,14 +283,14 @@ class FileSystemArtifactStore(ArtifactStore):
             return []
         return sorted(int(path.stem) for path in folder.glob("*.json") if path.stem.isdigit())
 
-    def _read(self, path: Path) -> ArtifactVersion | None:
+    def _read(self, path: Path) -> Artifact | None:
         try:
-            return ArtifactVersion.from_dict(json.loads(path.read_text(encoding="utf-8")))
+            return Artifact.from_dict(json.loads(path.read_text(encoding="utf-8")))
         except FileNotFoundError:
             return None
 
     def save(self, html: str, *, title: str, artifact_id: str | None = None, author: str | None = None,
-             metadata: dict | None = None) -> ArtifactVersion:
+             metadata: dict | None = None) -> Artifact:
         if not isinstance(html, str) or not isinstance(title, str):
             raise TypeError("html and title are texts")
         metadata = with_library_version(_json_object(metadata, "metadata"))
@@ -268,7 +304,7 @@ class FileSystemArtifactStore(ArtifactStore):
         numbers = self._numbers(folder)
         number = (numbers[-1] if numbers else 0) + 1
         while True:
-            saved = ArtifactVersion(artifact_id, number, title, html, author, now(), metadata)
+            saved = Artifact(html=html, title=title, id=artifact_id, version=number, author=author, created_at=now(), metadata=metadata)
             if _write_new(folder / f"{number}.json", saved.to_dict()):
                 break
             number += 1
@@ -334,7 +370,7 @@ class FileSystemArtifactStore(ArtifactStore):
         with self._lock:
             self._rebuilt()
 
-    def get(self, artifact_id: str, version: int | None = None) -> ArtifactVersion | None:
+    def get(self, artifact_id: str, version: int | None = None) -> Artifact | None:
         folder = self._folder(artifact_id)
         if version is None:
             numbers = self._numbers(folder)
@@ -345,7 +381,7 @@ class FileSystemArtifactStore(ArtifactStore):
             return None
         return self._read(folder / f"{version}.json")
 
-    def versions(self, artifact_id: str) -> list[ArtifactVersion]:
+    def versions(self, artifact_id: str) -> list[Artifact]:
         folder = self._folder(artifact_id)
         return [saved for saved in (self._read(folder / f"{n}.json") for n in self._numbers(folder)) if saved]
 
@@ -359,7 +395,7 @@ class FileSystemArtifactStore(ArtifactStore):
             ordered = [item for item in ordered if item[1].author == author]
         return _paged(ordered, limit, cursor)
 
-    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> ArtifactVersion:
+    def update_metadata(self, artifact_id: str, version: int, changes: dict) -> Artifact:
         changes = _json_object(changes, "changes")
         with self._lock:  # in this process; between processes, the last writer wins
             current = self.get(artifact_id, version)
@@ -409,8 +445,10 @@ class Conversation:
         self.messages.append(message)
         return message
 
-    def add_artifact(self, artifact: ArtifactVersion) -> None:
-        """Links a version of an artifact saved in this conversation (once)."""
+    def add_artifact(self, artifact: Artifact) -> None:
+        """Links a version of an artifact saved in this conversation (once): one an `ArtifactStore` saved."""
+        if artifact.id is None or artifact.version is None:
+            raise ValueError("Only a saved artifact (with its id and version) is linked to a conversation: save it first")
         link = {"id": artifact.id, "version": artifact.version}
         if link not in self.artifacts:
             self.artifacts.append(link)

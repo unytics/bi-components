@@ -7,7 +7,7 @@ run. `DuckDBEngine` only puts them together:
     engine = DuckDBEngine(connection, load_measures("measures.yaml"))
     engine.query({"mode": "semantic", "metrics": ["revenue"], "dimensions": ["region"]}, rights)
 
-Delete this file if your data is not in DuckDB: write an engine with the same `query` and `capabilities` (see
+Delete this file if your data is not in DuckDB: write an `Engine` with `query` and `capabilities` (see
 engines/__init__.py), or use another engine of the package (metricflow.py, dbt_semantic_layer.py).
 """
 
@@ -17,7 +17,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from bi_components import load_measures
+from bi_components import Engine, duckdb_engine, load_measures
 from bi_components.views import ViewRegistry, check_view, duckdb_describe, views_engine
 
 # The measures of the orders, which the MCP tools and the playground read: what the engine answers, what a model is told
@@ -29,14 +29,14 @@ NAMED_QUERIES = {
 
 
 def measures_engine(connection: Any, measures=ORDERS_MEASURES):
-    """The file of measures alone, on `connection`: the engine of the package (`Model.duckdb`), no view."""
-    return measures.duckdb(connection, named_queries=NAMED_QUERIES)
+    """The file of measures alone, on `connection`: the engine of the package (`duckdb_engine`), no view."""
+    return duckdb_engine(measures, connection, named_queries=NAMED_QUERIES)
 
 
-class DuckDBEngine:
+class DuckDBEngine(Engine):
     """The measures of `measures` (a file loaded by `load_measures`), and the views of a dashboard, on `connection`.
 
-    - `query(spec, rights)`: a query of a component. A table-mode query reads a view: its SQL comes with the query
+    - `query(spec, user)`: a query of a component. A table-mode query reads a view: its SQL comes with the query
       (`view`, as a saved artifact or a Claude artifact sends it), or with a token the server signed (`views=`, as
       the playground sends it). The view is checked again at each run; the rights apply to each table it reads.
     - `select(sql)`: one SELECT, checked by `check_view` (the tables of the database only, no table function), for
@@ -53,18 +53,21 @@ class DuckDBEngine:
         names = [row[0] for row in connection.execute("select table_name from information_schema.tables where table_schema = 'main' order by 1").fetchall()]
         self.tables = {name: [row[0] for row in connection.execute(f'describe "{name}"').fetchall()] for name in names}
         self.registry = ViewRegistry(self.tables, secret=secret or secrets.token_hex(32), describe=duckdb_describe(connection))
-        self._engine = views_engine(measures.duckdb(connection, max_limit=max_rows, named_queries=named_queries), connection, self.registry, max_limit=max_rows)
+        self._engine = views_engine(duckdb_engine(measures, connection, max_limit=max_rows, named_queries=named_queries), connection, self.registry, max_limit=max_rows)
 
     @property
     def dictionary(self) -> dict[str, Any]:
         return self._engine.dictionary
 
-    @property
     def capabilities(self) -> dict[str, Any]:
-        return self._engine.capabilities
+        return self._engine.capabilities()
 
-    def query(self, spec: Any, rights: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
-        return self._engine.query(spec, rights, views=views, options=options)
+    def validate_dashboard(self, html: Any, **options: Any) -> dict[str, Any]:
+        """As the engine checks a dashboard: its measures, and each view with the database (`views=`)."""
+        return self._engine.validate_dashboard(html, **options)
+
+    def query(self, spec: Any, user: dict | None = None, *, views: Any = None, options: dict | None = None) -> dict[str, Any]:
+        return self._engine.query(spec, user, views=views, options=options)
 
     def check_select(self, sql: Any) -> str:
         """The SELECT as it runs: checked by `check_view`, written by sqlglot. Raises a ViewError (a ValueError)."""

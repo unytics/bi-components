@@ -16,7 +16,9 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, compile_sql, sql, syntax_tree, validate_expression, validate_expression_tree, validate_table_spec  # noqa: E402
+from bi_components import QueryError, sql, syntax_tree  # noqa: E402
+from bi_components.sql import compile_sql, validate_expression, validate_table_spec  # noqa: E402
+from bi_components.syntax_tree import validate_expression_tree  # noqa: E402
 
 try:
     import sqlglot
@@ -109,6 +111,10 @@ class HostileExpressionsTest(unittest.TestCase):
         with self.assertRaises(QueryError):
             validate_expression("getvariable('x')", TABLES["sales"], check="ast")
         self.assertEqual(validate_expression("getvariable('x')", TABLES["sales"]), "getvariable('x')")  # what the word check alone lets through
+        with self.assertRaisesRegex(TypeError, "columns"):
+            validate_expression("revenue", check="ast")  # the syntax tree needs the columns
+        with self.assertRaisesRegex(TypeError, "tables"):
+            validate_table_spec({"mode": "table", "table": "sales", "metrics": ["revenue"]}, check="ast")
 
     def test_casts(self):
         self.assertEqual(validate_expression_tree("cast(revenue as decimal(10, 2)) + revenue::double", TABLES["sales"]), "cast(revenue as decimal(10, 2)) + revenue::double")

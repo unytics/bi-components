@@ -3,9 +3,9 @@
     POST <url>   { ...body, "queries": { id: QuerySpec } }
              ->  { "answers": { id: { rows, meta } | { error } } }
 
-It is described at the top of `src/connectors/http-api.js`. `answer_batch` takes the body as a `dict` and
-returns the answer as a `dict`: it knows no web framework. `answer_queries` is `answer_batch` with the limits of a
-page (`Limits`: the rows and the size of each answer, the size of the batch), as a server of dashboards answers it.
+It is described at the top of `src/connectors/http-api.js`. `Engine.answer` (`bi_components.engine`) answers it,
+with the limits of a page (`Limits`: the rows and the size of each answer, the size of the batch): it takes the body
+as a `dict` and returns the answer as a `dict`, and knows no web framework. This module holds what it is made of.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from ._js import QueryError
 from .contract import is_capabilities_query
 from .store import now as _now_seconds
 
-__all__ = ["answer_batch", "answer_queries", "Limits", "describe_query", "plain"]
+__all__ = ["Limits", "describe_query", "plain"]
 
 log = logging.getLogger("bi_components")
 
@@ -144,41 +144,25 @@ def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
     return answer
 
 
-def answer_batch(
+def _answer_batch(
     body_or_queries: Any,
     resolve: Callable[[Any], Any],
     *,
-    max_queries: int = 100,
+    max_queries: int | None = 100,
     on_event: Callable[[dict[str, Any]], Any] | None = None,
     capabilities: Any = None,
 ) -> dict[str, Any]:
-    """Answers the queries of one request of `<source-api>`.
+    """The answers of one request of `<source-api>`, without limits on their size: `{"answers": {id: ...}}`.
 
-    - `body_or_queries`: the body of the request (`{"queries": {id: spec}, ...}`), or its queries (`{id: spec}`).
-    - `resolve(spec)`: your function. It gets each query as the page sent it, and returns
-      `{"rows": [...], "meta": {...}}` (or the rows alone). Check the query there: `validate_spec`.
-    - `max_queries`: a bigger batch is refused as a whole.
-    - `on_event(event)`: called after each query, to log it. `{"type": "query", "time", "mode", "measures",
-      "dimensions", "row_count", "duration_ms", ...}`, or `{"type": "query_refused", ..., "refused_by": "engine",
-      "error"}` (and `"exception"`, the class name, for an error that is not a `ValueError`). Never a row, never
-      a value of a filter. What it raises is logged, and the batch goes on. See the guide "Evaluations and observability".
-    - `capabilities`: what your engine accepts (`bi_components.capabilities(...)`, or a function returning it), the
-      answer to `{"mode": "capabilities"}`. Without it, that query goes to `resolve` like the others: an engine of
-      the package answers it, and a `resolve` that refuses it is an engine that accepts everything.
-
-    Returns `{"answers": {id: {"rows", "meta"} or {"error"}}}`, ready for `json.dumps`. One query that fails
-    does not fail the others. A `QueryError`, or any `ValueError`, raised by `resolve` is the answer of that
-    query: its message is shown where the chart would be. Any other exception is logged (logger
-    `bi_components`) and answered with "Query failed": the page never sees its detail.
-
-    Raises `QueryError` when the body itself is not a batch: answer it with a 400.
-    """
+    `resolve(spec)` answers one query (`{"rows", "meta"}`, or the rows alone); `capabilities` (or a function returning
+    them) answers `{"mode": "capabilities"}`. What `resolve` raises is the answer of that query: see `Engine.answer`.
+    Raises `QueryError` when the body is not a batch of at most `max_queries` queries."""
     queries = body_or_queries
     if isinstance(queries, dict) and "queries" in queries:
         queries = queries["queries"]
     if not isinstance(queries, dict):
         raise QueryError('A batch is { "queries": { id: query } }')
-    if len(queries) > max_queries:
+    if max_queries is not None and len(queries) > max_queries:
         raise QueryError(f"A batch is at most {max_queries} queries")
     if capabilities is not None:
         answer_engine = resolve
@@ -192,43 +176,41 @@ def answer_batch(
 
 @dataclass(frozen=True)
 class Limits:
-    """What one answer, and one batch, may hold: a page, not an export.
+    """What one answer, and one batch, may hold: a page, not an export. None: no limit.
 
-    - `max_rows`: the rows of one result (of `answer_queries`, and of `query_data` of `bi_components.mcp`);
+    - `max_rows`: the rows of one result (of `Engine.answer`, and of `query_data` of `bi_components.mcp`);
     - `max_bytes`: the size of one answer, as JSON;
     - `max_batch_bytes`: the size of the answers of one batch, as JSON;
     - `max_queries`: the queries of one batch; a bigger batch is refused as a whole."""
 
-    max_rows: int = 2000
-    max_bytes: int = 256 * 1024
-    max_batch_bytes: int = 1024 * 1024
-    max_queries: int = 100
+    max_rows: int | None = 2000
+    max_bytes: int | None = 256 * 1024
+    max_batch_bytes: int | None = 1024 * 1024
+    max_queries: int | None = 100
 
 
-def answer_queries(queries: Any, resolve: Callable[[Any], Any], *, limits: Limits = Limits()) -> dict[str, dict]:
-    """The answers of a batch of queries of a live dashboard, `{id: query}` -> `{id: {rows, meta} | {error}}`.
-
-    `answer_batch`, then the `limits`: an answer of more than `max_rows` rows or `max_bytes` bytes is refused, and
-    so is each answer past `max_batch_bytes` for the whole batch. Each answer's `meta` gets `computed_at`, the time
-    of the batch to the second. `resolve(spec)` is the engine, with the rights of the viewer. A query refused does
-    not refuse the others. Raises `ValueError` when `queries` is not an object of at most `max_queries` queries:
-    answer it with a 400 (`run_queries` of `bi_components.mcp` answers it as a refusal)."""
-    if not isinstance(queries, dict) or len(queries) > limits.max_queries:
-        raise ValueError(f"queries must be an object of at most {limits.max_queries} queries")
+def _answer_queries(batch: Any, resolve: Callable[[Any], Any], *, limits: Limits = Limits(),
+                    on_event: Callable[[dict[str, Any]], Any] | None = None, capabilities: Any = None) -> dict[str, dict]:
+    """The answers of a batch of queries of a live dashboard, `{id: query}` (or the body `{"queries": ...}`) ->
+    `{id: {rows, meta} | {error}}`: `_answer_batch`, then the `limits`. An answer of more than `max_rows` rows or
+    `max_bytes` bytes is refused, and so is each answer past `max_batch_bytes` for the whole batch. Each answer's
+    `meta` gets `computed_at`, the time of the batch to the second. A query refused does not refuse the others."""
     computed_at = _now_seconds()
-    answers = answer_batch(queries, resolve, max_queries=limits.max_queries)["answers"]
+    answers = _answer_batch(batch, resolve, max_queries=limits.max_queries, on_event=on_event, capabilities=capabilities)["answers"]
     size = 0
     for name, answer in answers.items():
         if "rows" not in answer:
             continue
         answer["meta"] = {**answer["meta"], "computed_at": computed_at}
-        if len(answer["rows"]) > limits.max_rows:
+        if limits.max_rows is not None and len(answer["rows"]) > limits.max_rows:
             answers[name] = {"error": f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
             continue
+        if limits.max_bytes is None and limits.max_batch_bytes is None:
+            continue
         weight = len(json.dumps(answer, ensure_ascii=False, default=str))
-        if weight > limits.max_bytes:
+        if limits.max_bytes is not None and weight > limits.max_bytes:
             answers[name] = {"error": f"The result is more than {limits.max_bytes // 1024} KB: aggregate more, or ask for fewer columns."}
-        elif size + weight > limits.max_batch_bytes:
+        elif limits.max_batch_bytes is not None and size + weight > limits.max_batch_bytes:
             answers[name] = {"error": f"The answers of this batch are more than {limits.max_batch_bytes // 1024} KB: fewer components, or more aggregated figures."}
         else:
             size += weight

@@ -14,7 +14,7 @@ library at the version of this package (`static_dir()`, under static/), and
 
 - POST api/ask {question, history} -> {parts, history, title}: `run_turn` of `bi_components.agent`, the model calling
   the tools of `create_mcp_server(engine)` (`bi_components.mcp`);
-- POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`answer_queries`);
+- POST api/queries {queries} -> {answers}: the queries of a saved dashboard, in the panel (`engine.answer`);
 - GET api/artifacts/{id}: a saved dashboard, as JSON.
 
 What it leaves to you: who is looking (every query reads every row: give `rights`), where artifacts are kept (a
@@ -42,7 +42,6 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
 from .agent import checked_history, run_turn
-from .batch import answer_queries
 from .mcp import create_mcp_server
 from .store import FileSystemArtifactStore
 from .validate import static_dir
@@ -79,7 +78,7 @@ def page_html(title: str = "BI Components chat", *, status: str = "", note: str 
 def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts: Any = None, rights: Callable[[], Any] | None = None,
                     context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
                     **server_options: Any) -> Starlette:
-    """The app of the kit on `engine` (any engine of this package: `query(spec, rights)` and `capabilities`).
+    """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, user)` and `capabilities()`).
 
     - `model`: `ask(*, system, messages, tools)` (see `bi_components.agent`); None: api/ask answers 404;
     - `artifacts`: where save_artifact keeps the dashboards (an `ArtifactStore`); a temporary folder by default;
@@ -116,10 +115,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, artifacts:
         body = await request.json()
         caller = rights()
         try:
-            answers = answer_queries(body.get("queries") if isinstance(body, dict) else None, lambda spec: engine.query(spec, caller))
+            answers = engine.answer(body.get("queries") if isinstance(body, dict) else None, user=caller)
         except ValueError as error:
             return JSONResponse({"detail": str(error)}, status_code=422)
-        return JSONResponse({"answers": answers})
+        return JSONResponse(answers)
 
     async def artifact(request: Request) -> JSONResponse:
         try:
@@ -186,7 +185,7 @@ def load_engine(*, engine: str = "measures", measures: str | None = None, data: 
         return found() if callable(found) and not hasattr(found, "query") else found
     import duckdb  # the extra chat
 
-    from .measures import load_measures
+    from .measures import duckdb_engine, load_measures
 
     model = load_measures(measures).data if measures else None
     connection = duckdb.connect(":memory:")
@@ -201,7 +200,7 @@ def load_engine(*, engine: str = "measures", measures: str | None = None, data: 
         if len(tables) != 1:
             raise ValueError("Give --measures, or one --data file whose measures are guessed")
         model = guess_measures(connection, tables[0])
-    return load_measures(model).duckdb(connection)
+    return duckdb_engine(load_measures(model), connection)
 
 
 USAGE = """Usage: python -m bi_components chat [--model module:function] [--measures file.yaml] [--data [table=]file.csv ...]

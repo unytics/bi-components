@@ -175,7 +175,7 @@ turn = run_turn_sync(ask, [*history, {"role": "user", "content": "Revenue by cou
 
 The playground of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) runs this loop (`agent.py` adds its viewer and its engine), and so does the [chat kit](../guides/chat-kit.md), served by `python -m bi_components chat`.
 
-The package gives the parts of a loop of your own: `system_prompt`, `dictionary_text`, `extract_html`, `correction_message` and the validator, [`validate_dashboard`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. The validator also checks each query of the dashboard as the engine of the file of measures would (`measures=`): a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
+The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: `html_system_prompt`, `dictionary_text`, `extract_html` and `correction_message` of `bi_components.conversation`, and the validator, [`engine.validate_dashboard(html)`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (`system_prompt` of `bi_components.agent` is the prompt of the loop with tools, above.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 

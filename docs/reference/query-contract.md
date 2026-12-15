@@ -81,10 +81,10 @@ def answer(query, user):
     engines = {ENGINES[name] for name in query["metrics"]} or {snowflake_engine}
     if len(engines) > 1:
         raise QueryError("These measures come from two sources: ask for them in two components")
-    return engines.pop().query(query, row_level_filters=rights_of(user))
+    return engines.pop().query(query, rights_of(user))
 ```
 
-Each engine can be one of the Python package (`load_measures(...).duckdb(connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `combine_engines` does the routing for several files of measures.
+Each engine can be one of the Python package (`duckdb_engine(measures, connection)`), or your own code that writes SQL for its database. In the [Python package](../guides/in-your-app.md), `combine_engines` does the routing for several files of measures.
 
 ## From a tag to a query
 
@@ -297,7 +297,7 @@ A switch for the whole page is an *option*: `<option-filter option="exclude_disc
     @app.post("/api/queries")
     def queries(body: dict):
         options = body.get("options") or {}
-        return answer_batch(body, lambda spec: resolve(spec, options))
+        return engine.answer(body, user=rights, options=options)   # each query: engine.query(spec, rights, options=options)
     ```
 
 ## A complete server
@@ -438,7 +438,8 @@ def named(spec: dict, countries: list[str]) -> dict:
 === "Python"
 
     ``` python
-    from bi_components import compile_sql, restrict_filters, validate_spec
+    from bi_components.spec import restrict_filters, validate_spec
+    from bi_components.sql import compile_sql
 
     TABLES = {"orders": ["date", "country", "channel", "category", "quantity", "revenue"]}
 
@@ -470,9 +471,9 @@ def named(spec: dict, countries: list[str]) -> dict:
 
 It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
 
-The loop of that endpoint is in the package too: `answer_batch(body, resolve)` calls your function for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
+The loop of that endpoint is in the package too: `engine.answer(body, user=rights)` of an `Engine` calls its `query` for each query, gives each its own error, and makes dates and decimals plain for JSON. See [Python, FastAPI, Streamlit](../guides/in-your-app.md).
 
-A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `answer_batch(body, lambda spec: engine.query(spec, rights))`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
+A `<source-view>` of the page goes with each table-mode query on its name: `{ "mode": "table", "table": "top_days", ..., "view": { "sql": "select ...", "date_column": "day" } }`. Refuse it, or run it with `views_engine` of `bi_components.views`, which checks its SQL (`check_view`: one SELECT, the tables you allow, no table function) and applies the rights of the viewer at each query: `engine.answer(body, user=rights)`. See [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model).
 
 ## How queries travel
 
@@ -581,12 +582,13 @@ Everything but `contract` and `modes` can be left out, and what is left out is n
 
 ### Answering it
 
-The engines of the library answer it: `load_measures(...).duckdb(connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
+The engines of the library answer it: `duckdb_engine(measures, connection)` and `combine_engines` in Python, the [MetricFlow, dbt Semantic Layer and Cube](../guides/semantic-layers.md) engines, and the engine in the browser with `<source-table measures-file="...">` (which also accepts `table` and `named`, in the dialect of DuckDB). Their `dictionary` and `params` come from the file of measures or the semantic layer, never its SQL nor its `where`.
 
-For an engine of your own, give what it accepts to `answer_batch`. It answers `{"mode": "capabilities"}` and sends the other queries to `resolve`:
+For an engine of your own, its `capabilities()` method returns what it accepts. `engine.answer` answers `{"mode": "capabilities"}` with it and sends the other queries to `query`:
 
 ``` python
-from bi_components import answer_batch, capabilities
+from bi_components import Engine
+from bi_components.contract import capabilities
 
 CAPABILITIES = capabilities(
     modes=["semantic"],
@@ -595,12 +597,19 @@ CAPABILITIES = capabilities(
     params={"calendar": {"type": ["gregorian", "retail_445"]}},
 )
 
+class Stores(Engine):
+    def capabilities(self):
+        return CAPABILITIES
+
+    def query(self, spec, user=None, *, options=None):
+        ...
+
 @app.post("/api/queries")
 def queries(body: dict):
-    return answer_batch(body, resolve, capabilities=CAPABILITIES)
+    return Stores().answer(body, user=rights)
 ```
 
-`capabilities(...)` checks the shape and adds `contract`. A `resolve` may also return `{"capabilities": ...}` itself. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
+`capabilities(...)` checks the shape and adds `contract`. In a Host, `resolveQuery` returns the same object for `{ mode: 'capabilities' }`.
 
 ### Reading it
 

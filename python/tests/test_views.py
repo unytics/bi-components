@@ -16,9 +16,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, capabilities, load_measures, validate_dashboard  # noqa: E402
+from bi_components import QueryError, duckdb_engine, load_measures  # noqa: E402
+from bi_components.contract import capabilities  # noqa: E402
+from bi_components.validate import validate_dashboard  # noqa: E402
 from bi_components.conversation import components_reference  # noqa: E402
-from bi_components import answer_batch  # noqa: E402
 from bi_components.views import ViewError, ViewRegistry, check_view, duckdb_describe, extract_views, view_problems, views_engine  # noqa: E402
 
 try:
@@ -147,7 +148,7 @@ class EngineTest(unittest.TestCase):
         self.database = connection()
         self.registry = ViewRegistry(TABLES, secret=SECRET, describe=duckdb_describe(self.database))
         self.model = load_measures({**json.loads((ROOT / "docs" / "examples" / "data" / "measures.json").read_text(encoding="utf-8")), "table": "orders"})
-        self.engine = views_engine(self.model.duckdb(self.database), self.database, self.registry)
+        self.engine = views_engine(duckdb_engine(self.model, self.database), self.database, self.registry)
         self.token = self.registry.register([
             {"name": "by_region", "sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"},
             {"name": "top_categories", "sql": "select country, category, sum(revenue) as revenue from orders group by 1, 2 qualify row_number() over (partition by country order by sum(revenue) desc) <= 2", "date_column": None},
@@ -201,7 +202,7 @@ class EngineTest(unittest.TestCase):
         answer = self.engine.query(spec, {"country": ["France"]})
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France"])
-        self.assertEqual(answer_batch({"queries": {"q1": spec}}, lambda query: self.engine.query(query, {}))["answers"]["q1"]["meta"]["view"], "by_region")
+        self.assertEqual(self.engine.answer({"queries": {"q1": spec}}, user={})["answers"]["q1"]["meta"]["view"], "by_region")
         refused = (
             ({"sql": "select * from information_schema.tables"}, "may not read"),
             ({"sql": "select * from read_parquet('s3://bucket/x.parquet')"}, "table function"),
@@ -212,7 +213,7 @@ class EngineTest(unittest.TestCase):
         for bad, message in refused:
             with self.subTest(view=bad), self.assertRaisesRegex(QueryError, message):
                 self.engine.query({**spec, "view": bad}, {})
-        answers = answer_batch({"queries": {"q1": {**spec, "view": {"sql": "drop table orders"}}}}, lambda query: self.engine.query(query, {}))["answers"]
+        answers = self.engine.answer({"queries": {"q1": {**spec, "view": {"sql": "drop table orders"}}}}, user={})["answers"]
         self.assertIn("not one SELECT", answers["q1"]["error"])
 
     def test_other_queries_go_to_the_engine(self):
@@ -224,7 +225,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(found["views"]["tables"], TABLES)
 
     def test_the_validator_checks_the_views_as_the_server_runs_them(self):
-        found = self.engine.capabilities
+        found = self.engine.capabilities()
         html = (
             '<source-view name="u" date-column="day">select date, revenue from orders</source-view>\n'
             '<source-view name="w">select region, nope from countries</source-view>\n'
@@ -244,7 +245,7 @@ class EngineTest(unittest.TestCase):
     def test_a_model_is_told_the_views_and_its_view_is_checked(self):
         # What the reference tells a model (the tool bi_components_reference of an MCP server), and what the validator
         # tells it of a view it wrote: the same rules as the server runs
-        capabilities = {**self.engine.capabilities, "views": self.registry.capabilities}
+        capabilities = {**self.engine.capabilities(), "views": self.registry.capabilities}
         reference = components_reference(capabilities=capabilities, setup="sandbox")
         self.assertIn("<source-view>: A view", reference)
         self.assertIn("It reads orders, countries.", reference)

@@ -3,7 +3,8 @@
 - `components_reference`: the tags and attributes of BI Components, for a prompt (the MCP tool
   bi_components_reference of the example server gives it to a model, bi_components.mcp_app);
 - `dictionary_text`: the names of the measures and dimensions, as text;
-- `system_prompt`: the instructions, the reference and the dictionary in one text;
+- `html_system_prompt`: the instructions, the reference and the dictionary in one text, for a model that answers
+  with one block of HTML and calls no tool (`bi_components.agent.system_prompt` is the one of a model with tools);
 - `extract_html`: the HTML block of an answer written as text, and the text a person reads;
 - `correction_message`: the message that sends the problems of a dashboard back to a model;
 - `MODEL_WARNINGS`: the warnings of the validator that are mistakes when a model writes the page.
@@ -23,7 +24,7 @@ from .measures import Model, load_measures, measures_text
 from .validate import built_file, load_manifest
 
 __all__ = [
-    "system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
+    "html_system_prompt", "components_reference", "dictionary_text", "extract_html", "correction_message",
     "DEFAULT_INSTRUCTIONS", "MODEL_WARNINGS",
 ]
 
@@ -80,8 +81,10 @@ def dictionary_text(*, measures: Any = None, capabilities: dict | None = None, d
     return ""
 
 
-def system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | None = None, dictionary: str = "") -> str:
-    """The system prompt: the instructions, the reference of the tags (`components-reference.txt`), the dictionary."""
+def html_system_prompt(*, instructions: str = DEFAULT_INSTRUCTIONS, reference: str | None = None, dictionary: str = "") -> str:
+    """The system prompt of a model that answers with one block of HTML, without tools (`extract_html` reads its
+    answer): the instructions, the reference of the tags (`components-reference.txt`), the dictionary. A model that
+    calls the tools of an MCP server gets `bi_components.agent.system_prompt` instead."""
     if reference is None:
         reference = built_file("components-reference.txt").read_text(encoding="utf-8")
     dictionary = dictionary.strip() or "No dictionary was given."

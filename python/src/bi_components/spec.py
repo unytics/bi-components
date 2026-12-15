@@ -191,7 +191,7 @@ def validate_spec(
     The result has a `mode`, and the fields of that mode:
 
     - `"semantic"`: names of measures and dimensions. Their shape is checked; which ones exist is for you to say.
-    - `"table"`: SQL expressions on a table. The obvious checks are made (see `check_table_spec`); give
+    - `"table"`: SQL expressions on a table. The obvious checks are made (see `validate_table_spec` without tables); give
       `compile_sql` the tables and columns it may read.
     - `"named"`: a query you define, by its name. You decide which names exist.
 
@@ -234,7 +234,7 @@ def validate_spec(
         }
 
     if raw.get("mode") == "table":
-        from .sql import check_bins, check_table_spec  # sql.py imports this module's errors
+        from .sql import check_bins, validate_table_spec  # sql.py imports this module's errors
 
         # SQL expressions on a table. Refuse them if your engine does not take them.
         spec = {
@@ -274,7 +274,7 @@ def validate_spec(
         spec.update(_sanitize_params(raw.get("params"), sanitize_params))
         # Obvious checks only: a plain table name, one expression each, no statement or unsafe function.
         # Which table and columns exist, and who may read them, is for you to say: `compile_sql(spec, tables=...)`.
-        return check_table_spec(spec)
+        return validate_table_spec(spec)
 
     if raw.get("mode") != "semantic":
         fail(f"Unsupported query mode: {text(raw.get('mode'), 'mode' not in raw)[:50]}")

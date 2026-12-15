@@ -2,11 +2,10 @@
 
 A document declares them with output tags (<output-email>, <output-teams>...). Three steps: ``plan`` gives the queries
 with the filters frozen at their defaults, your engine answers them (``answers_from``), ``render`` writes the
-outputs. BI Components renders and never sends: the host delivers.
+outputs. ``Engine.render_outputs`` (and ``Artifact.render``) does the three in one call. BI Components renders and
+never sends: the host delivers.
 
-    from bi_components.outputs import render_with_engine
-
-    result = render_with_engine(html, engine, today="2026-12-14", timezone="Europe/Paris")
+    result = engine.render_outputs(html, today="2026-12-14", timezone="Europe/Paris")   # or Artifact(html=html).render(engine)
     smtp.send_message(result.email.to_mime(sender="reports@example.com", to="team@example.com"))
 """
 
@@ -26,7 +25,6 @@ from ._api import (
     answers_from,
     plan,
     render,
-    render_with_engine,
     renderer_command,
 )
 from ._key import canonical_json, query_key
@@ -49,6 +47,5 @@ __all__ = [
     "plan",
     "query_key",
     "render",
-    "render_with_engine",
     "renderer_command",
 ]
