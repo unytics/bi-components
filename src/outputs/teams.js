@@ -4,6 +4,7 @@
 import { msg } from '../i18n.js';
 import { escapeTeams, plainText, safeUrl } from './escape.js';
 import { cellText, flatBlocks, listLines, mergeParts, tidy } from './content.js';
+import { formatValue } from '../format.js';
 import { LIMITS } from './kinds.js';
 
 const CARD_TYPE = 'application/vnd.microsoft.card.adaptive';
@@ -34,34 +35,68 @@ function markdown(parts) {
 
 const label = (value) => plainText(value, 60);
 
+// The colours of the series, in the order of the theme (theme.css, --bic-palette): a card takes no CSS colour,
+// only the names Teams allows, so each is the closest one. Teal, grey, amber, orange, violet, green, blue, pink,
+// olive, brick.
+export const TEAMS_COLORS = Object.freeze(['categoricalTeal', 'divergingGray', 'categoricalMarigold', 'divergingRed', 'categoricalPurple',
+  'categoricalGreen', 'categoricalBlue', 'categoricalRed', 'categoricalLime', 'divergingMaroon']);
+const colorOf = (index) => TEAMS_COLORS[index % TEAMS_COLORS.length];
+
+// A value as Teams shows it on hover: no cents past 100 (524727.8 is 524728)
+const amount = (value) => {
+  const number = tidy(value ?? 0);
+  return Math.abs(number) >= 100 ? Math.round(number) : number;
+};
+
+// Teams writes one label per point under the x axis of categories, and hides them all when they do not fit. Past
+// 12 points, a time series gives its days as ISO dates: Teams then draws a time axis, with a few dates of its own
+export const TEAMS_POINTS = 12;
+export function axisLabels(categories, days = null) {
+  return categories.length > TEAMS_POINTS && days?.length === categories.length ? [...days] : categories.map(label);
+}
+
+// The unit of a format (€, %, $...), for the title of the value axis: Teams writes its numbers bare
+function unitOf(format, locale) {
+  if (!format) {
+    return '';
+  }
+  return String(formatValue(1, format, { locale }) ?? '').replace(/[\d\s.,\u00a0\u202f+\u2212-]/g, '');
+}
+
 // A chart in the elements of Teams, or null when it has none (then a table)
-function chartElement(block, lang) {
+function chartElement(block, lang, locale) {
   const fallback = textBlock(block.alt, { isSubtle: true });
-  const base = { ...(block.title ? { title: plainText(block.title, 100) } : {}), colorSet: 'categorical', fallback };
+  const base = { ...(block.title ? { title: plainText(block.title, 100) } : {}), fallback };
   const main = block.series.filter((series) => series.kind !== 'comparison' || block.series.length > 1);
-  const points = (series) => block.categories.map((category, index) => ({ x: label(category), y: tidy(series.values[index] ?? 0) }));
+  const unit = unitOf(block.format || main[0]?.format, locale);
+  const axis = unit ? { yAxisTitle: plainText(main.length === 1 && main[0].name ? `${main[0].name} (${unit})` : unit, 60) } : {};
+  const xs = axisLabels(block.categories, block.days);
+  const points = (series) => xs.map((x, index) => ({ x, y: amount(series.values[index]) }));
   switch (block.tag) {
     case 'bar-chart':
     case 'histogram-chart': {
-      if (main.length > 1 || block.stacked) {
-        if (block.horizontal) {
-          return { type: 'Chart.HorizontalBar.Stacked', ...base, data: block.categories.map((category, index) => ({ title: label(category), data: main.map((series) => ({ legend: label(series.name), value: tidy(series.values[index] ?? 0) })) })) };
-        }
-        return { type: 'Chart.VerticalBar.Grouped', ...base, ...(block.stacked ? { stacked: true } : {}), data: main.map((series) => ({ legend: label(series.name), values: points(series) })) };
+      // Shares of 100%: the stacked bars of Teams, each row as long as the others
+      if (block.horizontal && block.stacked === 'percent' && main.length > 1) {
+        return { type: 'Chart.HorizontalBar.Stacked', ...base, data: block.categories.map((category, index) => ({ title: label(category), data: main.map((series, at) => ({ legend: label(series.name), value: amount(series.values[index]), color: colorOf(at) })) })) };
       }
-      return { type: block.horizontal ? 'Chart.HorizontalBar' : 'Chart.VerticalBar', ...base, data: points(main[0] || { values: [] }) };
+      // Several series: vertical bars on one scale, stacked or side by side. (Horizontal ones too: the stacked
+      // horizontal bars of Teams are always shares of their row, their lengths not comparable)
+      if (main.length > 1 || block.stacked) {
+        return { type: 'Chart.VerticalBar.Grouped', ...base, ...axis, ...(block.stacked ? { stacked: true } : {}), data: main.map((series, at) => ({ legend: label(series.name), color: colorOf(at), values: points(series) })) };
+      }
+      return { type: block.horizontal ? 'Chart.HorizontalBar' : 'Chart.VerticalBar', ...base, ...axis, color: colorOf(0), data: points(main[0] || { values: [] }) };
     }
     case 'funnel-chart':
-      return { type: 'Chart.HorizontalBar', ...base, data: points(block.series[0]) };
+      return { type: 'Chart.HorizontalBar', ...base, color: colorOf(0), data: points(block.series[0]) };
     case 'line-chart':
     case 'area-chart':
-      return { type: 'Chart.Line', ...base, data: block.series.map((series) => ({ legend: label(series.name), values: points(series) })) };
+      return { type: 'Chart.Line', ...base, ...axis, data: block.series.map((series, at) => ({ legend: label(series.name), color: colorOf(at), values: points(series) })) };
     case 'pie-chart':
     case 'doughnut-chart':
       return {
         type: block.tag === 'pie-chart' ? 'Chart.Pie' : 'Chart.Donut',
         ...base,
-        data: block.categories.map((category, index) => ({ legend: label(category), value: tidy(block.series[0]?.values[index] ?? 0) })).filter((item) => item.value > 0),
+        data: block.categories.map((category, index) => ({ legend: label(category), value: amount(block.series[0]?.values[index]), color: colorOf(index) })).filter((item) => item.value > 0),
       };
     default:
       return null;
@@ -147,7 +182,7 @@ export function teamsCard(content) {
         out.push(...kpiColumns(block.items));
       }
       else if (block.type === 'chart') {
-        const chart = chartElement(block, lang);
+        const chart = chartElement(block, lang, locale);
         if (chart) {
           out.push(chart);
         }

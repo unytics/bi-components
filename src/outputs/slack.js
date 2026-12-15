@@ -9,7 +9,8 @@ const mrkdwn = (text) => ({ type: 'mrkdwn', text: clip(text, LIMITS.slackText) }
 const section = (text) => ({ type: 'section', text: mrkdwn(text) });
 const context = (texts) => ({ type: 'context', elements: texts.map((text) => mrkdwn(text)) });
 const short = (value) => plainText(value, LIMITS.slackLabel) || '—';
-const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? tidy(value) : 0);
+// A value as the chart shows it on hover: no cents past 100 (524727.8 is 524728)
+const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? (Math.abs(value) >= 100 ? Math.round(value) : tidy(value)) : 0);
 
 // The parts of a text in mrkdwn, each value escaped; a link as <url|text>
 function mrkdwnOf(parts) {

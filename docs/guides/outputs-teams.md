@@ -67,7 +67,12 @@ Send once by hand from your server, then schedule it. The message of `SendResult
 ## What Teams gets
 
 - The title, the selection (period, filters, "Data at"), the key figures in columns, their change coloured by `good`.
-- Native charts, with a text fallback each; a table (AC 1.5 `Table`) of 10 rows by default (`max-rows`), 6 columns at most.
+- Native charts, with a text fallback each:
+    - **Colours.** The series take the colours of the theme, in order (teal, grey, amber...). A card takes no CSS colour, only the names Teams allows, so each is the closest name: `categoricalTeal`, `divergingGray`, `categoricalMarigold`, `divergingRed`, `categoricalPurple`, `categoricalGreen`, `categoricalBlue`, `categoricalRed`, `categoricalLime`, `divergingMaroon`. A `--bic-palette` of your own does not reach the card.
+    - **Bars of several series.** They are vertical bars on one scale, stacked or side by side, even for a `horizontal` chart: the stacked horizontal bars of Teams are always shares of their row, so their lengths could not be compared. Only `stacked="percent"` keeps them.
+    - **Numbers.** Teams writes them bare: values past 100 come without cents, and the title of the value axis gives the unit (`Revenue (€)`).
+    - **Long series.** Under an axis of categories, Teams writes one label per point and hides them all when they do not fit. Past 12 points, a series by day gives its days as ISO dates (`2025-06-02`): Teams draws a time axis with a few dates of its own, and every point is kept.
+- A table (AC 1.5 `Table`) of 10 rows by default (`max-rows`), 6 columns at most.
 - A card of 28 KB at most: the render refuses a larger one. Six components read well on a phone; the validator warns above.
 - Texts of the data are escaped for the Markdown of Teams; a link is an `Action.OpenUrl` button when it is an `https` address.
 

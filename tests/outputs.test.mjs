@@ -396,11 +396,12 @@ test('every component in every output: tests/fixtures/outputs/every.html, with t
   assert.equal(files.filter((one) => /^email\/chart-\d+\.png$/.test(one.name)).length, 16);
   assert.equal(files.filter((one) => !one.name.startsWith('email/') && one.name.endsWith('.png')).length, 12);
   assert.ok(out['every-november-2026.xlsx']);
-  // Teams: the comparison as a second series, grouped horizontal bars stacked, a table of 10 rows at most
+  // Teams: the comparison as a second series, the bars of several series on one scale (never the stacked
+  // horizontal bars of Teams, shares of their row), a table of 10 rows at most
   const card = JSON.parse(text(out['teams.json'].bytes));
   const types = JSON.stringify(card.body).match(/"type":"[A-Za-z.]+"/g).map((one) => one.slice(8, -1));
   assert.ok(types.includes('Chart.VerticalBar.Grouped'));
-  assert.ok(types.includes('Chart.HorizontalBar.Stacked'));
+  assert.ok(!types.includes('Chart.HorizontalBar.Stacked'));
   assert.ok(types.includes('Chart.Pie'));
   assert.ok(types.includes('Table'));
   assert.ok(out['teams.json'].bytes.length < LIMITS.teamsCard);

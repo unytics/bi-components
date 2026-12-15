@@ -48,7 +48,7 @@ function textBars(block, locale) {
   const lines = values.map((item, index) => {
     const width = Math.max(item.value ? 1 : 0, Math.round((Math.abs(item.value ?? 0) / max) * 12));
     const share = pie ? ` (${formatValue((item.value ?? 0) / sum, 'pct', { locale })})` : block.shares ? ` (${formatValue(block.shares[index], 'pct', { locale })})` : '';
-    return `${escapeGoogleChat(clip(item.label, 24))}<br><font color="#4f6bed">${BAR.repeat(width)}</font> <b>${escapeGoogleChat(cellText(item.value, series.format, locale))}</b>${share}`;
+    return `${escapeGoogleChat(clip(item.label, 24))}<br><font color="#0e7490">${BAR.repeat(width)}</font> <b>${escapeGoogleChat(cellText(item.value, series.format, locale))}</b>${share}`;
   });
   return lines.join('<br>');
 }
@@ -66,7 +66,7 @@ function sparkline(block, locale) {
     const spark = values.slice(-24).map((value) => blocks[high === low ? 3 : Math.round(((value - low) / (high - low)) * 7)]).join('');
     const first = cellText(values[0], series.format, locale);
     const last = cellText(values[values.length - 1], series.format, locale);
-    return `<b>${escapeGoogleChat(series.name)}</b><br><font color="#4f6bed">${spark}</font><br>${escapeGoogleChat(block.categories[0] ?? '')}: ${escapeGoogleChat(first)} · ${escapeGoogleChat(block.categories[block.categories.length - 1] ?? '')}: <b>${escapeGoogleChat(last)}</b>`;
+    return `<b>${escapeGoogleChat(series.name)}</b><br><font color="#0e7490">${spark}</font><br>${escapeGoogleChat(block.categories[0] ?? '')}: ${escapeGoogleChat(first)} · ${escapeGoogleChat(block.categories[block.categories.length - 1] ?? '')}: <b>${escapeGoogleChat(last)}</b>`;
   }).join('<br>');
 }
 

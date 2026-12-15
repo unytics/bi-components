@@ -289,6 +289,8 @@ export function buildContent(root, output, options) {
       });
       time = !by && Boolean(labelKey);
       block.categories = built.labels.map((label) => labelText(label, lang));
+      // The days of a time series, as ISO dates: a channel that draws a time axis takes them (Teams)
+      block.days = built.labels.length && built.labels.every((label) => ISO_DAY.test(String(label))) ? built.labels.map((label) => ISO_DAY.exec(String(label))[1]) : null;
       block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, meta, item.metric) }));
       if (!dimensions.length && labelKey) {
         dimensions = [labelKey];
