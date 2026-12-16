@@ -82,6 +82,6 @@ In an artifact, your server answers every query: `<source-table>` does not load 
 | The tools, the resource and their limits | [How it works](../reference/mcp-server.md#how-it-works) |
 | The artifact: capability, errors, saved pages | [Claude artifacts](../reference/claude-artifacts.md) |
 | What depends on the client, and what is tested | [What was tested](../reference/mcp-server.md#what-was-tested) |
-| The same server in your own page: the playground | [In your own chat](../reference/mcp-server.md#in-your-own-chat) |
+| The same tools in your own chat: the playground | [A conversational app](chat-kit.md) |
 | Run the example server, swap its engine or its model | [Playground · 2 · B](../examples/code/server.md) |
 | Saved dashboards, published as a gallery | [Open Data Analytics](https://opendata.unytics.io) |

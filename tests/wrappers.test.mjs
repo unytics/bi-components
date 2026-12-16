@@ -152,9 +152,9 @@ test('the theme file names every --bic-* variable the components read', () => {
   for (const name of used) {
     assert.ok(theme.includes(`${name}:`), `src/theme.css does not name ${name}`);
   }
-  // Each one is in the guide too
-  const guide = read('docs/guides/customization.md');
+  // Each one is in the reference of the theme too
+  const guide = read('docs/reference/theme.md');
   for (const name of used) {
-    assert.ok(guide.includes(name), `docs/guides/customization.md does not name ${name}`);
+    assert.ok(guide.includes(name), `docs/reference/theme.md does not name ${name}`);
   }
 });

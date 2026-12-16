@@ -1,38 +1,20 @@
 # Cube, MetricFlow, dbt Semantic Layer
 
-The guide: [Semantic layers and hosted engines](../guides/semantic-layers.md). This page holds the detail of each engine.
+The three engines of the Python package that answer from a semantic layer, on your server: their install, their arguments, the names they take, what they answer and refuse. Which one to choose, and how a page reaches each: the guide [Semantic layers and hosted engines](../guides/semantic-layers.md).
 
-Your measures are defined in a semantic layer. The components ask for them by name, and the Python package answers from it, on your server:
-
-``` python
-import duckdb, os
-from bi_components import MetricFlowEngine     # or one of the two others: DbtSemanticLayerEngine, CubeEngine
-
-engine = MetricFlowEngine("my_dbt_project", duckdb.connect("warehouse.duckdb"))
-
-@app.post("/api/queries")
-def queries(body: dict, user=Depends(current_user)):   # current_user: your sign-in
-    return engine.answer(body, rights={"country": user.countries})
-```
-
-A page then writes `<score-card measure="revenue" compare="year">` or `<bar-chart measure="avg_order_value" by="country">`, and the semantic layer computes `revenue` and `avg_order_value` as it defines them. The definitions stay where they are: no second copy to keep in sync.
-
-The three engines have the same arguments and the same answers as the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) (`MeasuresEngine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Metrics engine** in its account menu.
+The three have the same arguments and the same answers as the engine of a [file of measures](measures-file.md) (`MeasuresEngine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Measures engine** in its account menu.
 
 All three are an `Engine`: `engine.answer(body, rights=...)` answers a request of `<source-api>`, and `engine.query(spec, *, rights, options=None)` one query, `{"rows", "meta"}`; `rights`, required, is the rights of the viewer, `{dimension: [allowed values]}` (`None` or `{}`: every row; a name that is no dimension of the engine is refused, "Access denied"). `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
 
-## Which one
+## The three engines { #which-one }
 
 | | [MetricFlow](#metricflow) in your server | The [dbt Semantic Layer](#dbt-semantic-layer) | [Cube](#cube) |
 |---|---|---|---|
-| Where the measures are defined | Your dbt project | Your dbt project | Cube's data model |
-| Who computes them | Your server: MetricFlow writes the SQL, your connection runs it | dbt's servers, on your warehouse | Your Cube server |
+| Who computes the measures | Your server: MetricFlow writes the SQL, your connection runs it | dbt's servers, on your warehouse | Your Cube server |
 | What you run | `dbt parse` once, then the package and a database connection | Nothing more: a dbt account with the Semantic Layer | A Cube server, version 1 or later |
 | Install | `pip install "bi-components[metricflow]"` | `pip install "bi-components[dbt]"` | Nothing: the standard library |
-| Cost | Your warehouse | Each metric queried is billed by dbt | Your warehouse, and Cube Cloud if you use it |
 | Rights per viewer | Your server | None in dbt: your server adds them | Your server, or Cube's access policies through `security_context` |
 | From the browser | No | No: [why](#why-there-is-no-connector-for-the-browser) | Yes: [`<source-cube>`](#from-the-browser), or the Host of a sandbox |
-| Choose it when | You want no dependency on a hosted service, or DuckDB | Your project already runs in dbt Cloud, with its credentials and caching | Your measures are already in Cube, or you want its caching, pre-aggregations and access policies |
 
 The three answer the [same queries](#what-they-answer), and refuse the same ones. The example of each is on the orders of the examples, under the names of [`measures.json`](https://github.com/unytics/bi-components/blob/main/docs/examples/data/measures.json) and of the playground's [`measures.yaml`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml): `revenue`, `orders`, `avg_order_value`, `country`...
 

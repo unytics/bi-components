@@ -96,6 +96,7 @@ nav:
     - Tags:
       - Components: reference/components.md
       - Outputs: reference/outputs.md
+      - Theme, layout and language: reference/theme.md
     - JavaScript:
       - window.dashboard and frames: reference/window-dashboard.md
       - "Host library: embedDashboard, engines": reference/embed-dashboard.md
@@ -114,6 +115,7 @@ nav:
       - Errors: reference/python/errors.md
     - Engines:
       - Query contract: reference/query-contract.md
+      - File of measures: reference/measures-file.md
       - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
       - Supabase: reference/supabase.md
     - Claude and MCP:
@@ -122,14 +124,13 @@ nav:
     - Evaluations and observability: reference/evals.md
     - Command line: reference/cli.md
     - Security controls: reference/security-controls.md
-    - Many apps, one engine (detail): reference/platform.md
     - Install and versions: reference/install.md
   - Compare:
     - When to use something else: compare/index.md
     - Building it yourself, or a chart from the model: compare/build-it-yourself.md
     - "AI in the conversation: Claude, ChatGPT, agents": compare/assistants.md
     - Generative UI frameworks: compare/generative-ui.md
-    - BI tools: compare/bi-tools.md
+    - BI tools, and Streamlit: compare/bi-tools.md
     - Reports as code: compare/reports-as-code.md
     - Embedded analytics: compare/embedded-analytics.md
 theme:
@@ -225,7 +226,7 @@ plugins:
         compare/embeddable.md: compare/embedded-analytics.md#embeddable
         compare/metabase.md: compare/embedded-analytics.md#metabase
         compare/cube.md: compare/embedded-analytics.md#cube-cloud
-        compare/streamlit.md: reference/python/streamlit.md#streamlit-alone-or-with-bi-components
+        compare/streamlit.md: compare/bi-tools.md#streamlit
         # Merged guides of the AI and of the apps
         guides/conversation.md: reference/generative-ai.md#the-conversation-loop
         guides/observability.md: reference/evals.md#observability
@@ -252,6 +253,8 @@ plugins:
         guides/api.md: reference/window-dashboard.md
         guides/install.md: reference/install.md
         reference/write-a-connector.md: guides/write-a-connector.md
+        # The guides narrate a task and link to the reference; the detail of a guide went to its reference
+        reference/platform.md: guides/platform.md
 extra_css:
   - stylesheets/extra.css
 extra:

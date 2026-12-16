@@ -57,7 +57,7 @@ const catalog = a2uiCatalog({ catalogId: 'https://example.com/catalogs/sales.jso
 
 `catalog` is an A2UI catalog document: `catalogId`, `instructions`, and one JSON Schema per component. Give it to your agent as any catalog: `Catalog.fromJson(catalog)` with `@a2ui/agent`, or the `instructions` in your own prompt.
 
-- **`measures`** is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ measures, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
+- **`measures`** is the JSON of a [file of measures](measures-file.md). `capabilities` (what your engine answers to `{ mode: 'capabilities' }`) or `dictionary` (`{ measures, dimensions }`) work too. With them, the instructions end with your data dictionary, and the `measure` and `by` props take your names only (`$defs.Measure`, `$defs.Dimension`).
 - **`catalogId`**: give your own with your measures. The catalog is a contract, and yours is no longer the generic one.
 - Without options, it is the generic catalog: `bi-components/a2ui/catalog.json` in the package, and [online](https://unytics.io/bi-components/dist/bi-components.catalog.json) at its `catalogId`. Its instructions end with `{{DATA_DICTIONARY}}`, for you to replace.
 
@@ -243,7 +243,7 @@ Markdoc checks the attributes first, with the types and choices of the manifest:
 {% bar-chart measure="revenue" group-by="country" horizontal="yes" /%}
 ```
 
-gives, with the [file of measures](../guides/measures-and-sql.md#a-file-of-measures) of the examples:
+gives, with the [file of measures](measures-file.md) of the examples:
 
 ``` text
 line 5: "gross_margin" is not a measure the server knows. The measures are: revenue, orders, units, avg_order_value, web_revenue, web_share.
@@ -251,7 +251,7 @@ line 7: Invalid attribute: 'group-by'. Did you mean 'by'?
 line 7: Attribute 'horizontal' must be type of 'Boolean'
 ```
 
-`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](validate.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), as for the catalogs. Give `config` when yours has tags of its own.
+`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](validate.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](measures-file.md), as for the catalogs. Give `config` when yours has tags of its own.
 
 The config is written from the [manifest](generative-ai.md#the-system-prompt), as the catalogs are. `bi-components/markdoc/schema.json` is the same schema as JSON, without functions, for an editor or a tool in another language.
 

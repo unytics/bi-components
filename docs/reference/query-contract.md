@@ -13,7 +13,7 @@ Who answers does not depend on who writes the dashboard. In a static page, writt
 | **Cube** | `<source-cube url token-url>`: Cube applies the rights of the token | `createCubeEngine({ url, token }).query(spec)` | [Cube](../examples/cube.md) |
 | **Supabase** | `<source-supabase url anon-key token>`: row-level security reads the token | `createSupabaseEngine({ url, anonKey, token }).query(spec)` | [Supabase](https://unytics.io/bi-components/examples/supabase/) |
 
-Behind your backend, any engine: a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), [MetricFlow, the dbt Semantic Layer or Cube](../guides/semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([Claude artifacts](claude-artifacts.md)). The pieces, from the examples the tests run:
+Behind your backend, any engine: a [file of measures](measures-file.md), [MetricFlow, the dbt Semantic Layer or Cube](../guides/semantic-layers.md) with the Python package, the views the playground lets a model write, or your own code. In Claude or ChatGPT, the `run_queries` tool of your MCP server answers the same queries ([MCP Apps](../guides/claude-chatgpt.md)), and in a Claude artifact `bi-components.js` sends them to it by itself, with the rights of the viewer ([Claude artifacts](claude-artifacts.md)). The pieces, from the examples the tests run:
 
 === "DuckDB-WASM"
 
@@ -413,7 +413,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`meta` saves attributes in the page**: the format and the label of each measure, and the name of the time column of a time series.
 
-It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which the next section adds. In Python, [a file of measures](../guides/measures-and-sql.md#a-file-of-measures) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
+It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which the next section adds. In Python, [a file of measures](measures-file.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
 
 ## One endpoint for the three kinds
 
@@ -521,7 +521,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown measures: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python/engines.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python/engines.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](measures-file.md), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 
@@ -602,7 +602,7 @@ An engine may answer one more query, `{ "mode": "capabilities" }`, with what it 
 | `modes` | Some of `semantic`, `table`, `named` | Required. A tag that needs another mode is an error of the validator: no `table="..."` for an engine that refuses SQL expressions. |
 | `comparisons` | Names, or `{ name, label, description }` | The values of `period_comparison_method` it knows: `compare="previous"` sends `prev_period`, and is an error if it is not in the list. |
 | `dialect` | `duckdb`, `bigquery`, `snowflake`... | The SQL of the expressions of `table` mode. |
-| `dictionary` | `{ measures, dimensions }`, as in [a file of measures](../guides/measures-and-sql.md#a-file-of-measures), without SQL | The names the validator checks, and suggests from synonyms. |
+| `dictionary` | `{ measures, dimensions }`, as in [a file of measures](measures-file.md), without SQL | The names the validator checks, and suggests from synonyms. |
 | `params` | `{ name: { type, label, description } }` | The `param-*` attributes it reads. Another one is an error. |
 | `tables` | `{ table: [columns] }` | The tables and columns of `table` mode, checked as `validateDashboard(html, { tables })` does. |
 
@@ -663,7 +663,7 @@ With an address, it sends one request of `<source-api>`: `{ ...body, "queries": 
 
 Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: [`npx bi-components validate dashboard.html --capabilities capabilities.json`](cli.md#validate).
 
-Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what [`measuresText`](../guides/measures-and-sql.md#the-text-for-a-model) writes for a file of measures.
+Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what [`measuresText`](measures-file.md#the-text-for-a-model) writes for a file of measures.
 
 ## Comparison methods
 

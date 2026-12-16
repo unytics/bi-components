@@ -36,14 +36,7 @@ Give an `id` to what an output takes, then add the tags after the content:
 - The filters are frozen at their defaults: an output shows `last_month` as it is on the day of the render. `{period}` writes it in a subject.
 - Each channel gets its own form: native charts in Teams and Slack, text bars in Google Chat, PNG images in the email, values in Excel. What a channel cannot draw is an error of the validator, with what to use instead.
 
-| | Key figures | Charts | Tables |
-|---|---|---|---|
-| Email | table | images | 25 rows |
-| Teams | columns | native | 10 rows |
-| Slack | fields | native, experimental | 20 rows |
-| Google Chat | text | text bars | 10 rows |
-| Excel | sheet | values | every row |
-| PNG | no | images | no |
+What each channel does with each component, and its limits: [the table of the reference](../reference/outputs.md#what-each-channel-does-with-each-component), checked by the tests.
 
 A [`<bi-markdown>`](../reference/components.md#text) goes into every message as text, its `<bi-value>` computed at the render; Excel takes the values only.
 

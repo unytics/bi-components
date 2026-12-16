@@ -43,13 +43,6 @@ The artifact declares the capability it uses, the connector by its name in Claud
 
 The tool is the `run_queries` of the example server, with the protocol of `<source-api>`: `{"queries": {id: QuerySpec}}` in, `structuredContent: {"answers": {id: {rows, meta} | {error}}}` out. An artifact is not an MCP App: it does not see a tool whose `visibility` is `["app"]`, which is why the example server shows `run_queries` to the model too, with a description that sends the model to `query_data`. `bi_components_reference` tells the model how to write such a page (`create_mcp_server` writes it when it has `artifacts`): named measures first, no `table="q_..."`, a `<source-view>` with no date in its SQL, and a `<period-filter>` whose default is the relative period of the question (`default="this_month"` for "this month"; `this_year`, `30d`, `90d`, `365d`), two dates (`default="2026-11-01, 2026-11-30"`) only when the question names a fixed period.
 
-## Ask Claude for one
-
-1. Add the server as a custom connector in Claude (Settings, Connectors, Add custom connector): `https://unytics.io/bi-components/examples/mcp-app/mcp`, or your own ([Connect it](mcp-server.md#connect-it)). Turn it on in the conversation.
-2. Ask: "Make me a dashboard of revenue by category, with a period filter, as an artifact."
-3. Claude reads `bi_components_reference` and writes the artifact; the page calls `run_queries`, not the model.
-4. To keep it outside Claude, ask: "Save it in the application."
-
 ## How the figures arrive
 
 The queries of a render are one watch (`mcp.watchTool`), whose identity is its input: the queries of the batch, under ids that depend on the queries only. Claude keeps the answers (5 minutes fresh, then a day unused: fixed): a dashboard opened again shows the figures Claude kept at once, then asks again, and the components are drawn again when new figures arrive. A component that asks for a query a watch holds is answered from it, with no call: going back to a filter costs nothing. The watches no component shows any more are closed, and a page holds at most 48 (Claude allows 64 per view). `refresh()` of the dashboard forgets what Claude kept (`mcp.invalidate`).
@@ -76,3 +69,7 @@ An artifact can carry [output tags](../guides/outputs.md) too (`<output-email>`,
 - **The name of the connector must match.** A colleague who opens a shared artifact needs a connector of that name; otherwise the page says that none of their connectors answers `run_queries`.
 - **No connector, no visual.** When the person removes the connector from Claude, no visual of the server renders any more, frozen (the interface of `show_dashboard` is served by the connector) or live.
 - **No authentication in the example.** Every session sees every country, and a saved artifact has no author: see [Not yet](mcp-server.md#not-yet).
+
+## Former sections of this page { #moved }
+
+[Ask Claude for one](../guides/claude-chatgpt.md#3-live-dashboards-a-claude-artifact){ #ask-claude-for-one .moved }: the steps are in the guide.

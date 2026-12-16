@@ -109,7 +109,7 @@ In the copy a sandboxed dashboard [prints](../reference/embed-dashboard.md#print
 
 The same script, with two differences:
 
-- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](customization.md#in-a-sandboxed-frame) of the Host, as a classic script.
+- **Nothing can be imported.** The frame cannot download a module by its address. ECharts is there for any dashboard that mentions `echarts`, before its scripts run; a library you want every dashboard to have goes in the [`resources`](../reference/theme.md#in-a-sandboxed-frame) of the Host, as a classic script.
 - **A failure is reported to the Host**, through `onRuntimeError`, which is how a generated script gets corrected.
 
 See [Generative AI](../reference/generative-ai.md#the-system-prompt) to teach a model these few lines. Every member of `window.dashboard` is listed in the [`window.dashboard` reference](../reference/window-dashboard.md#windowdashboard).

@@ -18,44 +18,65 @@ When several teams want dashboards in their apps, a store app, a back office, an
 | The version of BI Components, and when to upgrade | Its own pinned version, upgraded when ready |
 | The checks: the contract, the validator | The validator in its CI |
 
-## 1. One endpoint for every app
+## A new app in a day
 
-Every app sends its queries to the same address, with the user's session or token:
+The steps an app team follows, from nothing to a dashboard on the shared engine.
 
-``` html
-<source-api url="https://measures.example.com/api/queries" credentials="include"></source-api>
-```
+1. **Install, at the version you publish.**
 
-One endpoint means one place for the rules. The engine reads who is looking from the session, never from the page; it applies row-level rules from the user, and an app can narrow them, never widen them. Named measures only is the safest mode for apps written by other teams: no SQL leaves the browser. An app that shows dashboards written by a model calls the same endpoint from its `resolveQuery`, so its model knows the same names. Apps on another domain need their origin in the CORS list: [One endpoint for every app](../reference/platform.md#one-endpoint-for-every-app).
+    ``` bash
+    npm install --save-exact bi-components@1.18.0
+    ```
 
-## 2. A measure is defined once
+2. **Load the theme** your team publishes, in `index.html` or the root layout: `<link rel="stylesheet" href="https://design.example.com/bi-components-theme.css">`. A sandboxed dashboard gets it with the `resources` option of the Host.
 
-A measure exists in the engine, and every reader gets it from there: the components from each answer (`meta.formats`, `meta.labels`), the validator and a model from the capabilities, people from the list you publish. Adding one is a change in the engine, and no app is deployed again. Removing one takes two steps: stop offering it, then remove it once no saved dashboard asks for it. [How a measure becomes visible](../reference/platform.md#how-a-measure-becomes-visible).
+3. **Write the page**, with the [React or Vue components](../reference/frameworks.md#react-and-vue-components), or the tags in any framework. Every app sends its queries to the same endpoint, with the user's session or token, and its events to one place of yours:
 
-## 3. One theme file
+    ``` jsx
+    import { Dashboard, SourceApi, PeriodFilter, ScoreCard, BarChart } from 'bi-components/react';
 
-Copy [`theme.css`](https://github.com/unytics/bi-components/blob/main/src/theme.css), set the values of your design system, and publish it where every app can load it:
+    export function StorePerformance() {
+      return (
+        <Dashboard onEvent={(event) => navigator.sendBeacon('/api/events', JSON.stringify({ ...event, app: 'store-app' }))}>
+          <SourceApi url="https://measures.example.com/api/queries" credentials="include" />
+          <PeriodFilter presets="30d,90d,ytd" default="30d" />
+          <ScoreCard title="Revenue" measure="revenue" compare="year" />
+          <BarChart measure="revenue" by="region" />
+        </Dashboard>
+      );
+    }
+    ```
 
-``` css title="bi-components-theme.css"
-:root {
-  --bic-primary: #4f46e5;
-  --bic-palette: #4f46e5, #f59e0b, #10b981, #ef4444, #8b5cf6, #06b6d4;
-  --bic-font: Inter, system-ui, sans-serif;
-}
-```
+4. **Check it in CI**, against the names the engine knows. The validator reads HTML: for JSX, keep the tags of a page in an `.html` file the component imports.
 
-A page loads it with a `<link>`, a sandboxed dashboard with the `resources` option. A change reaches every app at its next load, with no release: [One theme](../reference/platform.md#one-theme).
+    ``` bash
+    curl -s -X POST https://measures.example.com/api/queries -H 'content-type: application/json' \
+      -d '{"queries": {"c": {"mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
+    npx bi-components validate src/pages/store-performance.html --setup backend --capabilities capabilities.json
+    ```
 
-## 4. Versions, and the checks
+5. **Ask for access**: the app's origin added to the CORS list of the endpoint, and the roles of its users mapped to rights in the engine.
 
-Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. For each new version, your team reads the changelog, runs the validator on the dashboards apps saved, and runs the conformance suite against the engine:
+Nothing else is needed from your team. What follows is what your team sets up once, so that these steps work.
 
-``` bash
-npx bi-components test-engine https://measures.example.com/api/queries
-```
+## One endpoint, one place for the rules
 
-Each app runs the validator in its CI, against the capabilities of the engine, and sends its events to one place of yours: the queries the engine refused, by app, are where to start each week. [Upgrading](../reference/platform.md#upgrading), [Checks](../reference/platform.md#checks).
+The engine reads who is looking from the session or the token, never from the page ([Who is looking](your-server.md#3-who-is-looking)); it applies row-level rules from the user, and an app can narrow them with `body`, never widen them. Named measures only is the safest mode for apps written by other teams: no SQL leaves the browser ([What your server must check](../reference/query-contract.md#what-your-server-must-check)). An app that shows dashboards written by a model calls the same endpoint from its `resolveQuery`, so its model knows the same names.
+
+## A measure is defined once
+
+A measure exists in the engine, and every reader gets it from there: the components from each answer (`meta.formats`, `meta.labels`), the validator and a model from the [capabilities](../reference/query-contract.md#capabilities), people from the list you publish (`python -m bi_components measures` writes it from a [file of measures](measures-and-sql.md#a-file-of-measures)). Adding one is a change in the engine, and no app is deployed again. Removing one takes two steps: stop offering it in the capabilities while still answering it, then remove it once the [events](../reference/evals.md#observability) show no dashboard asks for it.
+
+## One theme file
+
+Copy [`theme.css`](https://github.com/unytics/bi-components/blob/main/src/theme.css), set the values of your design system, and publish it where every app can load it: your CDN, or a small package of your design system. Its server must send `Access-Control-Allow-Origin` for sandboxed frames. A change reaches every app at its next load, with no release; to try one on a single app first, publish it under a new name. Every variable: [Theme, layout and language](../reference/theme.md).
+
+## Versions and checks
+
+Each app pins its version of BI Components; the engine follows the version of the contract, so apps on different versions talk to the same engine and move when they are ready. Publish the version you support in the README of the engine, "BI Components 1.18.0, contract 1": a new app starts there. For each new version, your team follows [Upgrading](../reference/install.md#upgrading): the changelog, the validator on the dashboards apps saved, the conformance suite against the engine.
+
+The checks, and who runs them: your team runs [`test-engine`](../reference/cli.md#test-engine) in the CI of the engine; each app runs [`validate`](../reference/cli.md#validate) in its CI, and a Host before it shows a generated dashboard; every app sends its [events](../reference/evals.md#observability) to one place, with its name. The queries the engine refused, by app, are where to start each week.
 
 ## What to give an app team
 
-A short page in your own docs: the endpoint and how to get access, the theme file, the version to pin, the list of measures, the validator command and where to send the events. The steps an app team follows, from nothing to a dashboard: [A new app in a day](../reference/platform.md#a-new-app-in-a-day).
+A short page in your own docs, with what the steps above need: the endpoint and how to get access, the theme file, the version to pin, the list of measures, the validator command and where to send the events.

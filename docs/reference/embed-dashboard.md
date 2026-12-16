@@ -23,9 +23,9 @@ const dashboard = embedDashboard(container, options);
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
 | `css` | Your own rules, placed after the stylesheets. |
-| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](../guides/customization.md#layout). |
+| `layout` | `true` (the default): each frame loads `layout.css`, next to `bi-components.js`, before `resources`. `false`: your own stylesheet lays out the page. See [Layout](theme.md#layout). |
 | `theme` | `'light'` or `'dark'` at start. |
-| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](../guides/customization.md#language). |
+| `lang` | The language of the document (`'en'`): the texts of the components, numbers and dates. See [language](theme.md#language). |
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
 | `valuesMeasure` | The measure to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |

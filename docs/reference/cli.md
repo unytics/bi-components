@@ -27,7 +27,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 |---|---|
 | `--setup page\|backend\|sandbox` | Where the dashboard runs: the `setup` option. With `sandbox`, what a sandboxed frame refuses is reported. |
 | `--dictionary file.json` | `{ "measures": [...], "dimensions": [...], "attributes": [...] }`: the names the engine knows. |
-| `--measures file.json` | A [file of measures](../guides/measures-and-sql.md#a-file-of-measures) in JSON, whose names and synonyms are the dictionary, instead of `--dictionary`. For a YAML file, write its JSON with [`python -m bi_components measures`](#python-measures). |
+| `--measures file.json` | A [file of measures](measures-file.md) in JSON, whose names and synonyms are the dictionary, instead of `--dictionary`. For a YAML file, write its JSON with [`python -m bi_components measures`](#python-measures). |
 | `--tables file.json` | `{ "table": ["column", ...] }`: the tables and columns of the SQL expressions. |
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
 | `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "mode": "capabilities" }`, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
@@ -173,7 +173,7 @@ Exit code: 1 when an asked output has an error: nothing incomplete is sent by de
 python -m bi_components measures <file.yaml | file.json> [--json]
 ```
 
-Checks a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), and prints the [text a model reads](../guides/measures-and-sql.md#the-text-for-a-model), or with `--json` the file as JSON: what `bi-components validate --measures` and `src/measures.js` read, since JavaScript reads no YAML. A YAML file needs `pip install "bi-components[yaml]"`.
+Checks a [file of measures](measures-file.md), and prints the [text a model reads](measures-file.md#the-text-for-a-model), or with `--json` the file as JSON: what `bi-components validate --measures` and `src/measures.js` read, since JavaScript reads no YAML. A YAML file needs `pip install "bi-components[yaml]"`.
 
 ``` bash
 python -m bi_components measures measures.yaml

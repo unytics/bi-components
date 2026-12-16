@@ -70,47 +70,17 @@ What `run` gets. A subset of the [QuerySpec](../reference/query-contract.md#the-
 }
 ```
 
-| Field | |
-|---|---|
-| `role` | Why the layer asks it: `rows` (the period of the page), `compared` (the period compared with), `first_day` or `last_day`. |
-| `measures` | Measures, by their names. When the layer adds up again, the parts of a ratio (`revenue`, `orders` for `avg_order_value`). Empty for the values of a dimension. |
-| `dimensions` | Dimensions to group by. |
-| `date_granularity` | `null`, or one grain: `day`, `week`, `month`, `quarter`, `year`. |
-| `date_range` | `null`, or two days, both included. |
-| `filters`, `params` | As your check left them, the rights of the viewer applied. |
-| `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
-| `limit` | A number, or `null`. |
-
-No comparison, no bins: those are the layer's. The [Supabase connector](../reference/supabase.md) sends each simple query as it is to a Postgres function, `bi.bi_query(spec jsonb)`, which builds the SQL from these fields: a small engine to read, in [`sql/supabase/install.sql`](https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql). `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
+No comparison, no bins: those are the layer's. Each field: [A simple query](../reference/python/engines.md#a-simple-query). The [Supabase connector](../reference/supabase.md) sends each simple query as it is to a Postgres function, `bi.bi_query(spec jsonb)`, which builds the SQL from these fields: a small engine to read, in [`sql/supabase/install.sql`](https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql). `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
 
 The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.
 
 ## The engine
 
-What the layer needs to know, in a dict (Python) or an object (JavaScript, in camelCase):
-
-| Key | |
-|---|---|
-| `name` | In the messages: `My engine cannot answer a histogram (bins) with customers: ...`. |
-| `time_column` | The name of the time column, `"date"`. |
-| `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
-| `dimensions` | `{name: {label}}`. |
-| `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
-| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in measures=)"` for the dbt Semantic Layer. |
-| `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
-| `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
-
-`label` and `format` go to `meta.labels` and `meta.formats`.
+What the layer needs to know about your engine, in a dict (Python) or an object (JavaScript, in camelCase): its name, its time column, its measures and dimensions with their labels and formats. Each key, with `parts`, which says how a measure is added up again from smaller groups (a sum, a minimum or maximum, a ratio of two measures, or nothing for a distinct count), and `native`, what your engine does itself: [The engine](../reference/python/engines.md#the-engine-of-the-layer).
 
 ## What the layer does
 
-- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](../reference/query-contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
-- **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
-- **Several days compared with one day**: by day, `mom` moves 30 and 31 March both onto 30 April, and `yoy` moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from `parts`, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without `parts` (a distinct count) cannot be added up: the layer asks it again for those days together, one more `compared` query for each such day (no `date_granularity`, a `date_range` of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.
-- **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
-- **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
-- **The order** of the [measures engine](measures-and-sql.md#a-file-of-measures): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
-- **`meta`**: formats, labels, `time_col`, `comparisons`, `bins`.
+In short: a comparison is a second query, moved onto the current period; periods that do not match are asked by day and added up again from `parts`; a measure that cannot be added up is refused, or asked again for the days that need it; a histogram is cut into bins; and the order and the limit are those of the measures engine. Each rule, case by case: [What the layer does](../reference/python/engines.md#what-the-layer-does).
 
 Why not the comparison of the engine itself, such as Cube's `compareDateRange`? It gives the rows of two periods in one request, but by day where the periods do not match, and with the order and the limit of the first period applied to both. Two plain queries give the answer of the measures engine.
 

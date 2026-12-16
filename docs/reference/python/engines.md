@@ -96,7 +96,7 @@ MeasuresEngine.combine(*engines) -> CombinedEngine
 engine = MeasuresEngine("measures.yaml", duckdb.connect("sales.duckdb"))
 ```
 
-For named measures, `MeasuresEngine("measures.yaml", connection)` reads a [file of measures](../../guides/measures-and-sql.md#a-file-of-measures) (a path, a dict or a `Measures`) on DuckDB, and is an engine that makes all the [checks](#what-each-function-checks) and looks the names up in the file. `Measures.load(path_or_dict)` reads and checks a file of measures. `MeasuresEngine.combine(a, b)` of `bi_components.measures` answers with several files (a `CombinedEngine`).
+For named measures, `MeasuresEngine("measures.yaml", connection)` reads a [file of measures](../measures-file.md) (a path, a dict or a `Measures`) on DuckDB, and is an engine that makes all the [checks](#what-each-function-checks) and looks the names up in the file. `Measures.load(path_or_dict)` reads and checks a file of measures. `MeasuresEngine.combine(a, b)` of `bi_components.measures` answers with several files (a `CombinedEngine`).
 
 ## CubeEngine, MetricFlowEngine, DbtSemanticLayerEngine { #semantic-layers }
 
@@ -137,6 +137,52 @@ return LAYER.query(spec, run=my_api)  # my_api(simple_query) returns its rows
 
 For another semantic layer, [write a connector](../../guides/write-a-connector.md): it translates simple queries, and `EngineLayer` answers the rest.
 
+In JavaScript, `answerQuery(spec, engine, run)`, `planQueries(spec, engine, { period })` and `composeAnswer(plan, rows)` of `bi-components/engine-layer` take the same keys, in camelCase, and give the same queries and answers.
+
+### A simple query
+
+What `run` gets: a subset of the [QuerySpec](../query-contract.md#the-contract), with the sort written out. No comparison, no bins: those are the layer's.
+
+| Field | |
+|---|---|
+| `role` | Why the layer asks it: `rows` (the period of the page), `compared` (the period compared with), `first_day` or `last_day`. |
+| `measures` | Measures, by their names. When the layer adds up again, the parts of a ratio (`revenue`, `orders` for `avg_order_value`). Empty for the values of a dimension. |
+| `dimensions` | Dimensions to group by. |
+| `date_granularity` | `null`, or one grain: `day`, `week`, `month`, `quarter`, `year`. |
+| `date_range` | `null`, or two days, both included. |
+| `filters`, `params` | As your check left them, the rights of the viewer applied. |
+| `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
+| `limit` | A number, or `null`. |
+
+The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers.
+
+### The engine of the layer
+
+The arguments of `EngineLayer`, a dict in Python or an object in JavaScript:
+
+| Key | |
+|---|---|
+| `name` | In the messages: `My engine cannot answer a histogram (bins) with customers: ...`. |
+| `time_column` | The name of the time column, `"date"`. |
+| `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
+| `dimensions` | `{name: {label}}`. |
+| `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
+| `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in measures=)"` for the dbt Semantic Layer. |
+| `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
+| `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
+
+`label` and `format` go to `meta.labels` and `meta.formats`.
+
+### What the layer does
+
+- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](../query-contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
+- **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
+- **Several days compared with one day**: by day, `mom` moves 30 and 31 March both onto 30 April, and `yoy` moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from `parts`, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without `parts` (a distinct count) cannot be added up: the layer asks it again for those days together, one more `compared` query for each such day (no `date_granularity`, a `date_range` of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.
+- **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
+- **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
+- **The order** of the [measures engine](../measures-file.md): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
+- **`meta`**: formats, labels, `time_col`, `comparisons`, `bins`.
+
 ## ViewRegistry, ViewsEngine { #views }
 
 ``` python
@@ -168,16 +214,39 @@ Three row limits, each in its place: `sanitize_spec(max_limit=...)` (and `max_li
 |---|---|---|
 | `sanitize_spec(raw, max_limit=10000)` | The shape of the query: a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, rights, *, dimensions=None)` | Row-level security, `rights` as `{"region": [...]}`. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"); with `dimensions`, the names your engine knows, a right on any other name. | Who the user is, and what they may see. |
-| `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](../../guides/measures-and-sql.md#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](../query-contract.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
+| `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](../query-contract.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
 | `engine.answer(body, *, rights, limits=Limits(), on_event=None)` | The body is a batch, of at most `limits.max_queries` queries (100). A `QueryError` raised by `query` becomes the error of that query alone, its message shown. Any other exception (a plain `ValueError` too) is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. An answer of more than `max_rows` rows (2,000) or `max_bytes` (256 KB) is refused, and so is each answer past `max_batch_bytes` (1 MB) for the batch. Dates and `Decimal` values are made plain for JSON; each answer gets `meta.computed_at`. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](../evals.md#observability). | The HTTP layer: `answer` takes a `dict` and returns one. Answer a `QueryError` it raises itself (not a batch) with a 400. |
 
 Other arguments of `sanitize_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_measure` (a measure to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](../query-contract.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
 `answer` also answers `{"mode": "capabilities"}` with `capabilities()`, what your engine accepts, built by `bi_components.contract.build_capabilities(modes=[...], comparisons=[...], dictionary=..., tables=..., params=...)`, which checks the shape and adds `contract`, the version of the contract (`CONTRACT`, `"1"`): see [The contract](../query-contract.md#capabilities). `bi_components.comparisons` has the four comparison methods of the library, `COMPARISON_METHODS` (each with its label), and `comparison_range(method, (start, end))`, the period a period compares with: see [Comparison methods](../query-contract.md#comparison-methods). The JSON Schemas of the contract are in the package: `Engine.schema("query-spec")`, `Engine.schema("answer")` and `Engine.schema("answers")`.
 
-The parts of these functions are public in their modules: `sanitize_spec` and `restrict_filters` in `bi_components.spec`; `compile_sql`, `check_table_spec(spec, tables=None)` and `check_expression(expression, columns=None)` in `bi_components.sql`. Without `tables` or `columns`, the two `check_*` check only the shape of the query or the words of the expression; with them, the names too.
+The parts of these functions are public in their modules: `sanitize_spec` and `restrict_filters` in `bi_components.spec`; `compile_sql`, `check_table_spec(spec, tables=None, *, check="words")` and `check_expression(expression, columns=None, *, check="words")` in `bi_components.sql`. Without `tables` or `columns`, the two `check_*` check only the shape of the query or the words of the expression; with them, the names too.
 
 `check="ast"` and `dialect` need [sqlglot](https://github.com/tobymao/sqlglot): `pip install "bi-components[sqlglot]"`. Without it the word check works as before, and either option raises an `ImportError` that says what to install. Use `check="ast"` whenever your engine runs SQL expressions sent by a page.
+
+### The check on the syntax tree
+
+The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only:
+
+- the columns of the table of the query, with no table before them (`revenue`, `"revenue"`; not `other.revenue`);
+- literals and operators: numbers, strings, `date '2026-01-01'`, `interval 1 day`, arithmetic, comparisons, `and`, `or`, `in (...)`, `between`, `like`, `||`, `case`, a cast to a plain type;
+- the functions the word check allows: `sum`, `count`, `round`, `coalesce`, `date_trunc`, `strftime`, `lower`... One list for both checks.
+
+Anything else is refused, however it is written or nested. Most hostile expressions are already refused by their words (`select`, `read_csv`, a comment). The tree also sees what words cannot:
+
+| Expression, on a table with the columns `revenue`, `country`, `getvariable` | Refused with |
+|---|---|
+| `getvariable('key')`: a column name, called | `Forbidden function "getvariable" in expression: …` |
+| `revenue::int[]` | `Forbidden type "INT[]" in expression: …` |
+| `revenue[1]`, `[revenue, country]` | `Lists, structs and indexes are not allowed in expression: …` |
+| `revenue -> 'key'` | `JSON operators (->, ->>) are not allowed in expression: …` |
+| `revenue.country` | `Only the columns of the table are allowed, not "revenue.country", in expression: …` |
+| `revenue country` | `An alias is only allowed at the end, as in "sum(revenue) as total" in expression: …` |
+
+The messages are written for the author of the dashboard: a model that gets one back corrects its expression.
+
+`compile_sql` runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then `compile_sql` reads the whole statement again, and refuses it if it reads another table than the one of the query. `check_expression(expression, columns, check="ast")` of `bi_components.sql` checks one expression, on its words and its tree, for an engine that builds its SQL itself.
 
 ### Another database than DuckDB
 

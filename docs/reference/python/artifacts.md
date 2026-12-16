@@ -77,7 +77,7 @@ Without sqlglot, the SQL expressions are checked word by word, as in the browser
 | Argument | |
 |---|---|
 | `setup` | `"page"`, `"backend"` or `"sandbox"`. With `"sandbox"`, what a sandboxed frame refuses is reported. |
-| `measures` | A [file of measures](../../guides/measures-and-sql.md#a-file-of-measures): a `Measures`, its JSON or its path. Gives the names, the capabilities and the checks of its engine. |
+| `measures` | A [file of measures](../measures-file.md): a `Measures`, its JSON or its path. Gives the names, the capabilities and the checks of its engine. |
 | `dictionary` | Or the names alone: `{"measures", "dimensions", "attributes", "synonyms"}`. |
 | `capabilities` | Or what your engine answers to `{"mode": "capabilities"}`: its modes, comparisons, params, names and tables. |
 | `tables`, `date_columns` | `{table: [columns]}` for the SQL expressions, `{table: column}` for their date column. |

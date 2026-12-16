@@ -66,15 +66,7 @@ client (Claude, ChatGPT...)
 
 ## In your own chat
 
-The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`Agent` of [`bi_components.agent`](python/conversation.md#agent) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
-
-- **The thread** holds the messages. Each visual of `show_dashboard` is a sandboxed frame of its own (`embedDashboard`), under the text of its answer, with its frozen figures: it sends no query, and its `resolveQuery` refuses any.
-- **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
-- **One look.** The playground, the page `/artifacts/{id}` and your own Host link `chat.css` (the thread, the visual cards, the panel; `mountVisual` and `mountArtifactPanel` of the [host library](embed-dashboard.md#conversation-parts) draw them), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
-
-**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python/streamlit.md#visual).
-
-Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/code/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
+A chat of your own calls the same tools, from the same MCP server: `Agent` of [`bi_components.agent`](python/conversation.md#agent) calls them through the in-memory client of FastMCP, so there is no second set of tools to keep in step. Each visual of `show_dashboard` is then a sealed frame of its own, with its frozen figures, and each saved artifact a live dashboard in a panel, whose queries go to `/api/queries` with the rights of the viewer ([conversation parts](embed-dashboard.md#conversation-parts)). The playground, the [Streamlit example](python/streamlit.md#visual) and the chat kit do it: [A conversational app](../guides/chat-kit.md).
 
 ## Run the example
 
@@ -154,20 +146,7 @@ Then ask: "How did each country do this month? Show it in a chart." Then: "Make 
 
 ## Security
 
-The dashboard is written by a model: it is untrusted code, as in [the security model](../guides/security.md).
-
-- **Read-only.** `query_data`, `show_dashboard` and `run_queries` are marked read-only; `save_artifact` writes, and its description tells the model to call it only when the person asks.
-- **Size caps.** A result of `query_data`: 2,000 rows and 100,000 characters. A result of `show_dashboard`: 120,000 characters. An answer of `run_queries`: 2,000 rows and 256 KB, 1 MB per call. The HTML of a dashboard or an artifact: 200,000 characters.
-
-**The dashboard never runs in the interface.** The interface can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` (tell the model something) and any tool the client lets it call. A script of the dashboard, in the frame of `embedDashboard`, has none of these: it only has the messages of the frame, every query passes `sanitizeSpec` in the interface and then the checks of your server. A dashboard written by the author of the server may run without the nested frame; a dashboard written by a model, never.
-
-**The server is the guard.** `run_queries` and `/api/queries` are for the artifacts, not the model, but anyone with the developer tools can call them: the server checks every query, and the SQL of a view at each run (`ViewRegistry`: one `SELECT`, the allowed tables only, no table function), and applies the rights of the user of the session itself. The example has one profile, which sees every country; a real server takes the rights from the authentication of the session (OAuth, with a client such as Claude).
-
-**Only the server writes the figures of the conversation.** The entries of state are written by `show_dashboard`, from results it computed; an entry written by the model is removed. A visual of the conversation never queries and calls no tool: its figures are those of the result, kept by the client with the conversation.
-
-**A saved artifact runs its scripts in a sandboxed frame only.** Its page holds no markup of the model, and runs the scripts of the server; the frame of `embedDashboard` has an opaque origin and its own policy (no network: `connect-src 'none'`), so a script of the artifact reaches neither the page, nor the cookies of the server, nor `/api/queries`: its queries go through the Host. The policy of the page is `script-src 'self' 'unsafe-inline'` and `connect-src 'self'`, and `'unsafe-inline'` is for the frame: a frame given inline (`srcdoc`) inherits the policy of its parent, and the scripts of the dashboard are inline. The page itself has no inline script: the HTML of the artifact is in it as JSON, in a data block.
-
-A script of the dashboard can still post a message to every window above it, the client included (`window.top.postMessage`). The specification asks the client to check that a message comes from the frame of the interface; the [tests](#what-was-tested) check that a client that does so ignores it.
+The dashboard is written by a model: it is untrusted code. What the interface, the tools, the server and a saved artifact each guard: [Security controls: MCP Apps](security-controls.md#mcp-apps).
 
 ## What was tested
 

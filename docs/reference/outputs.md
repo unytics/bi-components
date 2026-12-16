@@ -1,10 +1,10 @@
 # Outputs
 
-The guide: [One dashboard, every output](../guides/outputs.md). This page holds the detail: every attribute, what each channel does with each component, the codes of the validator, the limits, the command line, the module and the Python API, the answers file, and how each channel escapes the data.
+The guide: [One dashboard, every output](../guides/outputs.md). This page holds the detail: the files of each tag, what each channel does with each component, the codes of the validator, the limits, the command line, the module and the Python API, the answers file, and how each channel escapes the data.
 
 ## The tags
 
-An output tag is a direct child of the page (or of `<bi-dashboard>`), after the content. It draws nothing in the dashboard and has no content. One `<output-email>`, `<output-teams>`, `<output-slack>` and `<output-google-chat>` per page; as many `<output-xlsx>` and `<output-png>` as you like, each with its `id`.
+An output tag draws nothing in the dashboard. Each gives one output, written by a render in these files:
 
 | Tag | Gives | Files of a render |
 |---|---|---|
@@ -15,34 +15,7 @@ An output tag is a direct child of the page (or of `<bi-dashboard>`), after the 
 | `<output-xlsx>` | An Excel file: a sheet per chart or table, with every row, the key figures, an About sheet. | `<file-name>.xlsx` |
 | `<output-png>` | A PNG image per chart. | `<name>.png` and `<name>.alt.txt` |
 
-### Attributes of every output tag
-
-| Attribute | |
-|---|---|
-| `include` | What the output takes: selectors separated by commas, in the order of the page. A tag (`bar-chart`), `#id`, `.class`, `[attr]`, `[attr="value"]`, compounds (`section.kpi`), and descendants (`#detail bar-chart`). No `>`, `+`, `~`, `*` nor pseudo-classes. Without it, the whole page. A selector that matches nothing is an error. |
-| `title` | The heading of the card or mail, the name of the file: the first `<h1>` by default. |
-| `link` | The https address of "Open the dashboard". No button without it; `--link` of the render wins over it. |
-| `max-rows` | The rows of each `<data-table>`: email 25, Teams 10, Slack 20, Google Chat 10 by default, at most 500, 50, 100 and 50. The Excel file takes every row. |
-| `lang` | The language of its texts and formats (`en`, `fr`): the `lang` of the page by default. |
-| `timezone` | The IANA time zone of today, of the period and of "Data at" (`UTC` by default). |
-| `id` | Names the output in `attach`, `for` and `--output`; required when a page has two outputs of one kind. |
-
-### Attributes of one tag
-
-| Tag | Attribute | |
-|---|---|---|
-| `<output-email>` | `subject` | The subject: the title by default. |
-| | `preheader` | The text a mailbox shows after the subject: the selection by default. |
-| | `attach` | The `#id`s of `<output-xlsx>` and `<output-png>` to attach: `attach="#data, #chart"`. |
-| `<output-slack>` | `text` | The text of the notification: the title and the first key figure by default. |
-| `<output-xlsx>`, `<output-png>` | `file-name` | The name of the file, without extension: the title by default (`-2`, `-3` after it for several images). |
-| `<output-png>` | `width` | The width of the images in pixels, 300 to 2000 (1200). |
-
-In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November 2026), `{as_of}` (1 December 2026) and `{title}` are replaced. Never write a figure there: the validator warns (`output-literal-figure`), since it would not change with the data.
-
-### `for`
-
-`for="xlsx"` on any element keeps it, and what it holds, to those outputs: the kinds (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`), `dashboard` (the live page), or the `#id` of an output. An element with `for` and without `dashboard` is hidden in the dashboard. `<label for>` and `<output for>` keep their HTML meaning.
+Their attributes, `for` included: [Attributes of the output tags](components.md#output-attributes). Former addresses: [Attributes of every output tag](components.md#output-attributes){ #attributes-of-every-output-tag .moved }, [Attributes of one tag](components.md#output-attributes){ #attributes-of-one-tag .moved }, [`for`](components.md#output-attributes){ #for .moved }.
 
 ## What each channel does with each component
 

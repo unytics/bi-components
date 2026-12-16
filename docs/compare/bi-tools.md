@@ -1,4 +1,4 @@
-# BI tools
+# BI tools, and Streamlit
 
 [Lightdash](https://www.lightdash.com) and [Rill](https://www.rilldata.com) are BI tools built on a semantic layer. They share an idea with BI Components: a figure is defined once and asked for by name (`revenue`, not a SQL statement), and a dashboard is a text file a person or a model can write. They are not the same kind of thing:
 
@@ -57,6 +57,15 @@ Written in December 2026, from the source of Rill (main of 7 December 2026, afte
 **Where Rill wins.** Speed: hundreds of millions of rows, sub-second answers, queries routed to pre-aggregated rollups. BI Components sends queries; something else must be fast. One place for measures: the same `revenue` answers in dashboards, custom APIs, the chat and, through its [MCP server](https://docs.rilldata.com/guide/ai/mcp), in Claude and ChatGPT, with the same policies, and draws charts in clients of MCP Apps; BI Components only uses the dictionary your server has. Leaderboards, filters on a measure, a time syntax ("as of" the latest data, grains of minutes, time zones), a period per widget, 32 more chart types and raw Vega-Lite, maps. Scheduled reports, alerts, bookmarks, public links with a password.
 
 **Where BI Components wins.** It lives in your page, with no Rill Cloud to deploy. The viewer is your user: no service token, no attributes copied, rights in one place instead of two. Any engine answers: a query is a small description, not SQL. The whole dashboard can be untrusted, and written by your own agent in your own chat. A [custom chart](../guides/custom-charts.md) is a few lines of JavaScript. Embedding is free.
+
+## Streamlit { #streamlit }
+
+BI Components is most often used inside [Streamlit](https://streamlit.io), not instead of it: the first application in production is a Streamlit app, where Streamlit draws the app and the chat, and BI Components shows the dashboards the model writes. They build pages from opposite ends. In Streamlit a Python script runs on the server at each interaction and sends what to draw; with BI Components the dashboard is HTML, each tag asks for its data, and a server in any language only answers queries.
+
+- **Streamlit alone** when your team writes Python and nobody wants a frontend; when the application computes (a forecast that reruns with a slider, a model scored on an uploaded file, an approval written back); when you need a chart Altair, Plotly or deck.gl draws; or for an app in Snowflake for colleagues. Forms, file upload, pages, sign-in and a theme come with it.
+- **BI Components** for the dashboards a model or a user writes: in Streamlit they would be Python run on your server with the rights of the application, here they are HTML in a sandbox that can only ask for what the viewer may see. Also when the dashboards go in a product that is not a Streamlit app (Streamlit enters another site as an iframe on the whole application), when many people read the same dashboard (a Streamlit server keeps a session per open tab; a page of tags and a stateless endpoint scale like any API), or when a click must filter the page at once, with no run of the script.
+
+Written in December 2026, from Streamlit 1.67.
 
 ## When to use which
 

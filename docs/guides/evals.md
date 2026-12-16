@@ -20,11 +20,11 @@ npx bi-components eval evals/public --command "./ask-my-model.sh" --model my-mod
 
 For each question, the runner gives the model the system prompt of the set, validates its answer, renders it in a sandboxed frame whose queries DuckDB answers, and compares the queries it sends with those a right answer sends. A case is checked on its queries, never on its HTML: two dashboards that ask the engine the same thing are the same answer.
 
-The table gives, per model: **valid** (the validator found no error), **correctness** (the share of the expected queries sent, from 0 to 1), **rendered with no error**, and the cost in characters and tokens. `evals/public` holds 56 questions in English and French, on the sample orders.
+The table scores each model on whether its dashboards are valid, how many of the expected queries they send, whether they render with no error, and what they cost: [the figures](../reference/evals.md#evaluations). `evals/public` holds 60 questions in English and French, on the sample orders.
 
 ## 2. Plug your model
 
-No provider is built in. `--command` runs a shell command per case, the prompt on its standard input; `--hook ask.mjs` calls your function `({ system, question, model }) => answer`; `--answers <dir>` scores answers recorded earlier, without the model. `--save-answers` keeps them, so a change of the grammar or of the validator can be scored again for free. `--baseline` fails when a case that was valid is not anymore. Every option, and the format of a set: [Evaluations](../reference/evals.md#evaluations).
+No provider is built in, and the library needs no key. The runner calls your model the way your application does: a shell command per case, or a function of yours. It can also score answers recorded earlier, with no model at all: keep the answers of a run, and a change of the prompt or of the validator is scored again for free. In CI, a baseline fails the run when a case that was valid is not anymore. The three ways to plug a model: [Plug your model](../reference/evals.md#plug-your-model); every option: [`bi-components eval`](../reference/cli.md#eval).
 
 ## 3. Log what happens
 
@@ -45,5 +45,5 @@ A question whose dashboard worked (no refused query, no runtime error) becomes a
 | To | See |
 |---|---|
 | Write a set of your own | [A set of cases](../reference/evals.md#a-set-of-cases) |
-| The 52 public questions | [The public set](../reference/evals.md#the-public-set) |
+| The 60 public questions | [The public set](../reference/evals.md#the-public-set) |
 | What the model is given | [The system prompt](../reference/generative-ai.md#the-system-prompt) |

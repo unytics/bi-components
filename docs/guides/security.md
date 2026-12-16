@@ -60,13 +60,4 @@ An email, a card or a file shows what its queries returned, to everyone who rece
 
 ## What your application must do
 
-- **Keep what comes from the frame private to the viewer.** Filter values, errors and events can carry the viewer's data.
-- **Put nothing secret in `variables`.** The dashboard reads them.
-- **Check `event.source` in your other `message` listeners.** The dashboard can post to any window above it.
-- **Say who wrote the dashboard**, outside the frame.
-
-All seven: [What your application must do](../reference/security-controls.md#what-your-application-must-do).
-
-## Report a vulnerability
-
-Found a way out of the sandbox? Tell us privately: [SECURITY.md](https://github.com/unytics/bi-components/blob/main/SECURITY.md). Every control, message by message: [Security controls](../reference/security-controls.md).
+The frame cannot reach your data, but what it sends your page can still carry the viewer's data, and what it draws is the model's: keep its messages private to the viewer, put nothing secret where it reads, and say who wrote the dashboard, outside the frame. The seven obligations: [What your application must do](../reference/security-controls.md#what-your-application-must-do). Every control, message by message, and how to report a vulnerability privately: [Security controls](../reference/security-controls.md).

@@ -34,80 +34,25 @@ It is a starter engine, not a replacement for yours. If your company already has
 
 ### The file
 
-YAML or JSON, with the same structure. One file is one model: one table, its dimensions, its measures and its params.
+One file is one model: one table (or a `select` with its joins), its date column, its dimensions, its measures and its params. A measure is an aggregate, `sum(revenue)`, or a formula on other measures, `{revenue} / nullif({orders}, 0)`, computed on the whole group; each has its label, format, description and synonyms:
 
 ``` yaml
 # measures.yaml
 version: 1
-table: orders              # or sql: select ... from ... (joins go there)
+table: orders
 time_column: date
 dimensions:
   - name: country
-    label: Country
     synonyms: [nation, market]
-  - name: channel
-    description: "Where the order was placed: Web, Store or Marketplace."
-  - name: store
-  - name: city
-    attribute_of: store    # an attribute: shown next to a store, not grouped by alone
 measures:
   - name: revenue
     sql: sum(revenue)
     label: Revenue
     format: eur
-    description: Revenue of the orders, tax included, before discounts.
     synonyms: [sales, turnover]
-  - name: web_revenue
-    sql: sum(revenue)
-    filter: channel = 'Web'
-    format: eur
-  - name: orders
-    sql: count(*)
-    format: int
-  - name: avg_order_value
-    sql: "{revenue} / nullif({orders}, 0)"
-    label: Average order value
-    format: eur
-params:
-  exclude_discounts:
-    type: boolean
-    where: discount = 0
 ```
 
-In YAML, quote a text holding `: ` or starting with `{`, as above.
-
-| Key | |
-|---|---|
-| `version` | `1`. |
-| `table` or `sql` | The name of a table (`schema.table` is fine), or a `select`. One of the two. |
-| `time_column` | The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused. |
-| `dimensions` | What to group and filter by: `name`, `sql` (by default the column of that name), `label`, `description`, `synonyms`, `attribute_of`. |
-| `measures` | `name`, `sql`, `filter`, `label`, `format`, `description`, `synonyms`. |
-| `params` | The `param-*` and options a server understands: `{ name: { type, where, label, description } }`. |
-
-**A measure** is an aggregate (`sum(revenue)`), or a formula on other measures of the file (`{revenue} / nullif({orders}, 0)`). A formula is written in place: `(sum(revenue)) / nullif((count(*)), 0)`, so a ratio is computed on the whole group, never added up. `filter` is a condition on the rows of one aggregate: `sum(revenue) filter (where channel = 'Web')`. A formula has no filter: put it on the measures it uses. `format` is `eur`, `pct`, `int`, `dec`, a currency (`usd`, `gbp`, any code of ISO 4217, or `currency:USD`), or a spreadsheet pattern such as `#,##0.00`.
-
-**An attribute** (`attribute_of`) describes a dimension: the city of a store. A query shows it next to its dimension (`<data-table by="store" attributes="city">`), and refuses it alone.
-
-**A param** has a `type`: `boolean`, `string`, `number`, or a list of values. Its `where` is added to the query when it is set: a boolean when it is true, the others with `{value}`, which becomes a query parameter (`where: amount >= {value}`). A param with no `where` is accepted and changes nothing in the SQL: your own code reads it.
-
-Names are letters, digits and `_`. Measures, dimensions, params and the time column share one list of names, as the columns of an answer do. Synonyms are names too, each of one measure or dimension.
-
-**The file is trusted.** Its SQL goes into the queries as written: keep it with your code, not where a page or a viewer can change it. What comes from a page never becomes SQL: names are looked up in the file, values are query parameters.
-
-`Measures.load` refuses a file with every problem at once: unknown keys, a name used twice, a reference to no measure, a cycle, a `filter` on a formula, a param of an unknown type, a format it does not know.
-
-```
-measures.yaml is refused:
-- measure ratio: {margin} is no measure of the file
-- measure a: a cycle, a -> b -> a
-- dimension city: attribute_of names no dimension (shop)
-```
-
-``` bash
-python -m bi_components measures measures.yaml          # the text a model reads, or the problems
-python -m bi_components measures measures.yaml --json   # the file as JSON, for JavaScript
-```
+The file is trusted: its SQL goes into the queries as written, so keep it with your code. What comes from a page never becomes SQL: names are looked up in the file, values are query parameters. A file with a mistake is refused with every problem at once, before it answers anything; `python -m bi_components measures measures.yaml` shows them. Every key, filters, attributes and params: [File of measures](../reference/measures-file.md).
 
 ### In the browser
 
@@ -157,45 +102,11 @@ For another database than DuckDB, write your engine (a subclass of `Engine`) wit
 
 ### The validator
 
-`measures.dictionary` is `{ measures, dimensions, attributes, synonyms }`, what `validateDashboard` takes. A name of the file under another word gets its name suggested:
-
-```
-"turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, web_revenue, orders, avg_order_value.
-```
-
-``` bash
-python -m bi_components measures measures.yaml --json > measures.json
-npx bi-components validate dashboard.html --measures measures.json
-```
-
-In JavaScript, `measuresDictionary(model)` of `src/measures.js` builds the dictionary from the parsed JSON: `validateDashboard(html, { dictionary: measuresDictionary(model) })`.
+The validator knows the names of the file and their synonyms: a dashboard that asks for `turnover` gets `Did you mean "revenue"?`, so an author or a model corrects it before any viewer sees it. Give it the file as JSON: `bi-components validate dashboard.html --measures measures.json`, or `validateDashboard(html, { dictionary: measuresDictionary(model) })`. See [The dictionary of the validator](../reference/measures-file.md#the-dictionary-of-the-validator).
 
 ### The text for a model
 
-`model.prompt_text()` in Python, and `measuresText(model)` in JavaScript, write the same text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms.
-
-```
-Measures:
-- revenue: Revenue, eur. Revenue of the orders, tax included, before discounts. Also: sales, turnover.
-- web_revenue: eur.
-- orders: int.
-- avg_order_value: Average order value, eur.
-
-Dimensions:
-- country: Country. Also: nation, market.
-- channel. Where the order was placed: Web, Store or Marketplace.
-- store.
-
-Attributes, shown next to their dimension:
-- city: describes store.
-
-Time column: date.
-
-Params:
-- exclude_discounts: true or false.
-```
-
-Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The [playground](generative-ai.md) does the latter: `bi_components_reference`, a tool of its MCP server, ends with it, written from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
+A model reads the file as text: one line per measure, dimension, attribute and param, with its label, format, description and synonyms, written by `Measures.load("measures.yaml").prompt_text()` in Python and `measuresText(model)` in JavaScript ([its format](../reference/measures-file.md#the-text-for-a-model)). Put it in the system prompt, where the dictionary goes, or in the answer of a tool. The [playground](generative-ai.md) does the latter: `bi_components_reference`, a tool of its MCP server, ends with it, written from [its file of measures](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/measures.yaml).
 
 ## Direct SQL
 
@@ -235,47 +146,14 @@ The browser checks expressions before they leave a sandboxed frame: no statement
 from bi_components.sql import compile_sql
 
 TABLES = {"orders": ["date", "country", "channel", "revenue"]}
-
-sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"}, check="ast")
 sql = compile_sql(spec, tables=TABLES, date_columns={"orders": "date"}, check="ast", dialect="snowflake")
 ```
 
-`pip install "bi-components[sqlglot]"` first: the check uses [sqlglot](https://github.com/tobymao/sqlglot). Without it, `compile_sql` checks words, and `check="ast"` raises an `ImportError` that says what to install.
-
-The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only:
-
-- the columns of the table of the query, with no table before them (`revenue`, `"revenue"`; not `other.revenue`);
-- literals and operators: numbers, strings, `date '2026-01-01'`, `interval 1 day`, arithmetic, comparisons, `and`, `or`, `in (...)`, `between`, `like`, `||`, `case`, a cast to a plain type;
-- the functions the word check allows: `sum`, `count`, `round`, `coalesce`, `date_trunc`, `strftime`, `lower`... One list for both checks.
-
-Anything else is refused, however it is written or nested. Most hostile expressions are already refused by their words (`select`, `read_csv`, a comment). The tree also sees what words cannot:
-
-| Expression, on a table with the columns `revenue`, `country`, `getvariable` | Refused with |
-|---|---|
-| `getvariable('key')`: a column name, called | `Forbidden function "getvariable" in expression: …` |
-| `revenue::int[]` | `Forbidden type "INT[]" in expression: …` |
-| `revenue[1]`, `[revenue, country]` | `Lists, structs and indexes are not allowed in expression: …` |
-| `revenue -> 'key'` | `JSON operators (->, ->>) are not allowed in expression: …` |
-| `revenue.country` | `Only the columns of the table are allowed, not "revenue.country", in expression: …` |
-| `revenue country` | `An alias is only allowed at the end, as in "sum(revenue) as total" in expression: …` |
-
-The messages are written for the author of the dashboard: a model that gets one back corrects its expression.
-
-`compile_sql` runs the check on the syntax tree after the word check, never instead of it: a query passes both. The two read the text in different ways, so an expression one of them misreads is refused by the other. Then `compile_sql` reads the whole statement again, and refuses it if it reads another table than the one of the query. `validate_expression_tree(expression, columns)` checks one expression on its tree alone, for an engine that builds its SQL itself.
+`pip install "bi-components[sqlglot]"` first. The word check reads an expression as a list of words: each must be a column of the table or a safe word. The check on the syntax tree reads it as the database does, and allows only the columns of the table of the query, literals, operators and the safe functions, however an expression is written or nested: `getvariable('key')`, `revenue::int[]` or `revenue -> 'key'` are refused, with a message a model can correct its expression from. It runs after the word check, never instead of it. What it allows and refuses, message by message: [The check on the syntax tree](../reference/python/engines.md#the-check-on-the-syntax-tree).
 
 ### Another dialect
 
-`dialect="snowflake"` (or `"bigquery"`, `"postgres"`, any dialect of sqlglot) writes the statement for that database. The expressions are still read as DuckDB, the language of the library, so a dashboard does not change with the database:
-
-``` python
-compile_sql(
-    {"mode": "table", "table": "orders", "measures": ["sum(revenue)"], "dimensions": ["strftime(date, '%Y')"]},
-    tables=TABLES, check="ast", dialect="bigquery",
-)
-# SELECT FORMAT_DATE('%Y', date) AS `strftime(date, '%Y')`, SUM(revenue) AS `sum(revenue)` FROM orders GROUP BY 1
-```
-
-With `check="ast"`, the SQL your database runs is written from the tree that was checked. An engine that runs on several databases keeps one set of dashboards.
+`dialect="snowflake"` (or `"bigquery"`, `"postgres"`, any dialect of sqlglot) writes the statement for that database. The expressions are still read as DuckDB, the language of the library, so a dashboard does not change with the database, and an engine that runs on several databases keeps one set of dashboards: [Another database than DuckDB](../reference/python/engines.md#another-database-than-duckdb).
 
 ## In a sandbox
 
@@ -324,7 +202,7 @@ engine.query(query, rights=rights, options={"views": token})
 
 The engine declares `views` in its capabilities (`{dialect, tables, max_views}`): the reference of the components given to a model then lists `<source-view>`, and the validator accepts it in the sandbox. Without it, `<source-view>` stays `not-allowed-in-sandbox`.
 
-The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](customization.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
+The answers of a view carry `meta.certified: false`, and its components show an "Exploratory" badge (the `badge` [part](../reference/theme.md#parts)): a quick answer, not a measure your team checked. When a view keeps being useful, make it a measure.
 
 Today the views run in DuckDB; running and materializing them on a warehouse (BigQuery, Snowflake) is planned. The rules: [Views written by the model](../reference/security-controls.md#views-written-by-the-model). To try it: the "Exploration (views)" engine of the [playground](https://unytics.io/bi-components/examples/playground/).
 

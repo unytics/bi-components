@@ -85,6 +85,13 @@ If one chart per question is what your users need, and they may see the data the
 
 With BI Components the model writes names of measures, and SQL expressions only where your server allows them ([Measures and SQL](../guides/measures-and-sql.md)). It never sees the rows unless your agent gives them, and never writes the query.
 
+### Why tags suit a model { #why-tags-suit-a-model }
+
+- **What it writes is contained.** The HTML and its scripts run in a frame that can reach no server and cannot read your page; your engine answers with the rights of the viewer. See the [security model](../guides/security.md).
+- **Small and declarative.** `<bar-chart measure="revenue" by="country">` is the whole chart. There is no code to get wrong, no library version, no build. When no tag fits, the model can write a script with [ECharts](https://echarts.apache.org/) and the same data access, in the same sandbox.
+- **Mistakes are visible, not dangerous.** The validator and a refused query say what is wrong, in words the model reads: it corrects the page in one turn.
+- **Iteration is cheap.** "Compare with last year" changes one attribute. The whole page is small enough to be rewritten at each turn.
+
 ### Both
 
 - **Give the model the figures too**, when it should comment on them: your agent runs a query for the sentence, and still answers with tags. The text is about the data; the dashboard stays live.

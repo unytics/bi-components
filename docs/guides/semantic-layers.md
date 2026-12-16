@@ -23,6 +23,13 @@ Your measures are already defined in a semantic layer or a database. The tags as
 
 The engines answer the same queries as a file of measures and refuse the same ones: a dashboard does not change when you switch.
 
+- **MetricFlow**, in your server: no dependency on a hosted service, and it runs on DuckDB too. The cost is your warehouse's.
+- **The dbt Semantic Layer**: your project already runs in dbt Cloud, with its credentials and caching. dbt bills each metric queried.
+- **Cube**: your measures are already in Cube, or you want its caching, pre-aggregations and access policies.
+- **Supabase**: the rights are already in Postgres, and each measure is one aggregate, or a ratio of two.
+
+What each one needs and accepts: [The three engines](../reference/semantic-layers.md#which-one), [Supabase](../reference/supabase.md).
+
 ## MetricFlow and the dbt Semantic Layer
 
 Your server answers with the Python package. MetricFlow writes the SQL and your connection runs it; the dbt Semantic Layer runs it in dbt's servers, on your warehouse. The rights are yours to add, on every query:
@@ -61,7 +68,7 @@ Your users sign in with Supabase Auth. The page sends names to one Postgres func
 <score-card measure="revenue" compare="year"></score-card>
 ```
 
-Use it when the rights are already in Postgres and each measure is one aggregate, or a ratio of two. Install in five steps, the keys, the audit and the limits: [Supabase](../reference/supabase.md).
+Install in five steps, the keys, the audit and the limits: [Supabase](../reference/supabase.md).
 
 --8<-- "docs/examples/_cards/supabase.md"
 

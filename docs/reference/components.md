@@ -1055,7 +1055,7 @@ The text may be indented as the page around it: the indentation of its first lin
 
 ## Layout
 
-A dashboard is its tags in reading order. With [layout.css](../guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<bi-row>` for components side by side. No CSS and no class.
+A dashboard is its tags in reading order. With [layout.css](theme.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<bi-row>` for components side by side. No CSS and no class.
 
 ### Side by side
 
@@ -1066,7 +1066,7 @@ A dashboard is its tags in reading order. With [layout.css](../guides/customizat
 </bi-row>
 ```
 
-`<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](../guides/customization.md#layout).
+`<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](theme.md#layout).
 
 ### Tabs
 
@@ -1145,7 +1145,7 @@ Loads a file, or records given by a script, into the database of the browser: th
     | `columns` | The columns to keep or compute, as in a SQL `select`. `*` by default. |
     | `date-column` | The column the period of the page applies to. |
     | `format` | `parquet`, `csv`, `tsv` or `json`, when the address does not end with it. |
-    | `measures-file` | A [file of measures](../guides/measures-and-sql.md#a-file-of-measures) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
+    | `measures-file` | A [file of measures](measures-file.md) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
 
     Without `url`: set `element.data = records`, then call `element.load(true)`; `element.measures = { ... }` gives a file of measures as an object. It emits `data-loaded` when its data is ready.
 
@@ -1385,20 +1385,31 @@ The same page can also be sent: as an email, a Microsoft Teams card, a Slack mes
 <output-google-chat include="#kpis, #countries"></output-google-chat>
 ```
 
-??? info "Attributes of the output tags"
-    | Attribute | Tags | |
-    |---|---|---|
-    | `include` | all | What the output takes: selectors separated by commas (a tag, `#id`, `.class`, `[attr]`, and descendants), in the order of the page. Without it, the whole page. |
-    | `title` | all | The heading of the card or mail, the name of a file: the first `<h1>` by default. |
-    | `link` | all | The https address of "Open the dashboard". |
-    | `max-rows` | all | Rows of each `<data-table>`: email 25, Teams 10, Slack 20, Google Chat 10 by default. |
-    | `lang`, `timezone` | all | The language of the texts, and the IANA zone of "today", of the period and of "Data at". |
-    | `subject`, `preheader`, `attach` | `<output-email>` | The subject, the text shown after it, and the `#id`s of `<output-xlsx>` and `<output-png>` to attach. |
-    | `text` | `<output-slack>` | The notification text. |
-    | `file-name` | `<output-xlsx>`, `<output-png>` | The name of the file, without extension. |
-    | `width` | `<output-png>` | The width of each image, 300 to 2000 pixels (1200). |
+### Attributes of the output tags { #output-attributes }
 
-    In `subject`, `title`, `text`, `file-name` and `preheader`, `{period}`, `{as_of}` and `{title}` are replaced when the output is rendered. `for="xlsx"` (or `dashboard`, `email`, `teams`, `slack`, `google_chat`, `png`, the `#id` of an output) on any element keeps it to those outputs. Filters are frozen at their default. Every attribute, the validator's messages and the limits of each channel: [Outputs reference](outputs.md).
+One `<output-email>`, `<output-teams>`, `<output-slack>` and `<output-google-chat>` per page; as many `<output-xlsx>` and `<output-png>` as you like, each with its `id`. An output tag is a direct child of the page (or of `<bi-dashboard>`), after the content, and has no content.
+
+| Attribute | Tags | |
+|---|---|---|
+| `include` | all | What the output takes: selectors separated by commas, in the order of the page. A tag (`bar-chart`), `#id`, `.class`, `[attr]`, `[attr="value"]`, compounds (`section.kpi`), and descendants (`#detail bar-chart`). No `>`, `+`, `~`, `*` nor pseudo-classes. Without it, the whole page. A selector that matches nothing is an error. |
+| `title` | all | The heading of the card or mail, the name of the file: the first `<h1>` by default. |
+| `link` | all | The https address of "Open the dashboard". No button without it; `--link` of the render wins over it. |
+| `max-rows` | all | The rows of each `<data-table>`: email 25, Teams 10, Slack 20, Google Chat 10 by default, at most 500, 50, 100 and 50. The Excel file takes every row. |
+| `lang` | all | The language of its texts and formats (`en`, `fr`): the `lang` of the page by default. |
+| `timezone` | all | The IANA time zone of today, of the period and of "Data at" (`UTC` by default). |
+| `id` | all | Names the output in `attach`, `for` and `--output`; required when a page has two outputs of one kind. |
+| `subject` | `<output-email>` | The subject: the title by default. |
+| `preheader` | `<output-email>` | The text a mailbox shows after the subject: the selection by default. |
+| `attach` | `<output-email>` | The `#id`s of `<output-xlsx>` and `<output-png>` to attach: `attach="#data, #chart"`. |
+| `text` | `<output-slack>` | The text of the notification: the title and the first key figure by default. |
+| `file-name` | `<output-xlsx>`, `<output-png>` | The name of the file, without extension: the title by default (`-2`, `-3` after it for several images). |
+| `width` | `<output-png>` | The width of the images in pixels, 300 to 2000 (1200). |
+
+In `subject`, `preheader`, `title`, `text` and `file-name`, `{period}` (November 2026), `{as_of}` (1 December 2026) and `{title}` are replaced when the output is rendered. Never write a figure there: the validator warns (`output-literal-figure`), since it would not change with the data. Filters are frozen at their default.
+
+**`for`**, on any element, keeps it, and what it holds, to some outputs: the kinds (`email`, `teams`, `slack`, `google_chat`, `xlsx`, `png`), `dashboard` (the live page), or the `#id` of an output. An element with `for` and without `dashboard` is hidden in the dashboard. `<label for>` and `<output for>` keep their HTML meaning.
+
+The files each tag writes, what each channel does with each component, the codes of the validator and the limits of each channel: [Outputs](outputs.md).
 
 ## Attributes of every component
 
@@ -1413,7 +1424,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
-    | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](../guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
+    | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](theme.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
     | `download` | A download button on the component: see [Download](#download). | ✓ | ✓ |
     | `where` | A SQL condition for this component only. Static page only. | ✓ | |
@@ -1529,7 +1540,7 @@ The components speak the language of the page, or of the element around them: `l
     </div>
     ```
 
-English and French are shipped; an app changes some texts or adds a language with `BIComponents.setMessages`. See [Language](../guides/customization.md#language) and [the dictionary](../guides/customization.md#the-dictionary).
+English and French are shipped; an app changes some texts or adds a language with `BIComponents.setMessages`. See [Language](theme.md#language) and [the dictionary](theme.md#the-dictionary).
 
 ## What every component does
 
@@ -1540,7 +1551,7 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
 - **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP server](mcp-server.md#frozen-figures-in-the-conversation)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A `<period-filter>`, `<value-filter>` or `<option-filter>` in a page with frozen figures is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
 - **It follows the theme** of the page: see [Theme, layout, formats, language](../guides/customization.md).
-- **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](../guides/customization.md#accessibility).
+- **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](theme.md#accessibility).
 
 When no component fits, write the chart yourself: [Custom charts and scripts](../guides/custom-charts.md).
 
