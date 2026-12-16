@@ -41,8 +41,8 @@
       async resolveQuery(spec) {
         validateTableSpec(spec, tables);
         window.specs.push(spec);
-        const { rows } = await window.dashboard.query(spec);
-        return { rows, meta: {} };
+        const { columns, rows } = await window.dashboard.query(spec);
+        return { columns, rows, meta: {} };
       },
     });
   </script>

@@ -21,8 +21,8 @@
     window.embedded = embedDashboard(document.getElementById('dashboard'), {
       html: document.getElementById('dashboard-template').innerHTML,
       resolveQuery: async (spec) => ({
+        columns: [{ name: 'orders', label: 'Orders', format: 'int' }],
         rows: [{ orders: ORDERS[spec.filters?.channel] ?? 3836 }],
-        meta: { labels: { orders: 'Orders' }, formats: { orders: 'int' } },
       }),
       state: readUrlState(),
       onStateChange: writeUrlState,

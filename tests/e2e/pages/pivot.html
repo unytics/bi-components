@@ -36,8 +36,8 @@
       html,
       resolveQuery: async (spec) => {
         window.hostSpecs = [...(window.hostSpecs || []), spec];
-        const { rows } = await window.dashboard.query(spec);
-        return { rows, meta: {} };
+        const { columns, rows } = await window.dashboard.query(spec);
+        return { columns, rows, meta: {} };
       },
     });
   </script>

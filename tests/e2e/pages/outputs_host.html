@@ -25,6 +25,11 @@
 
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
+    // The columns of an answer (contract 2): the names of the query, then any other key of the rows, described by name
+    const columnsOf = (query, rows, described = {}) => [...new Set([
+      ...(query.date_granularity ? ['date'] : []), ...(query.dimensions || []), ...(query.attributes || []),
+      ...[].concat(query.breakdown ?? []), ...(query.measures || []), ...rows.flatMap((row) => Object.keys(row)),
+    ])].map((name) => ({ name, ...described[name] }));
 
     const params = new URLSearchParams(location.search);
     const rows = [{ store: 'Café Zoë', revenue: 1234.5 }, { store: '<b>Lyon</b>', revenue: 99 }, ...(params.get('cards') ? [{ store: '<img src=x onerror=window.pwned=1>', revenue: 7 }] : [])];
@@ -48,10 +53,10 @@
     }
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html,
-      resolveQuery: (query) => ({
-        rows: query.dimensions ? rows : [{ revenue: 1333.5 }],
-        meta: { formats: { revenue: 'eur' } },
-      }),
+      resolveQuery: (query) => {
+        const answer = query.dimensions ? rows : [{ revenue: 1333.5 }];
+        return { columns: columnsOf(query, answer, { revenue: { format: 'eur' } }), rows: answer };
+      },
       // The clock of the rate limits: real time, until the test sets window.hostNow and moves it (tests/e2e/run.mjs)
       now: () => window.hostNow ?? Date.now(),
       onRuntimeError: (error) => window.errors.push(error.message),

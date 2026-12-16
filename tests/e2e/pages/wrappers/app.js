@@ -23,7 +23,8 @@ function resolveQuery(spec) {
   for (const dimension of dimensions) {
     rows = rows.flatMap((row) => (values[dimension] || ['A', 'B']).map((value) => ({ ...row, [dimension]: value })));
   }
-  return { rows: rows.map((row) => ({ ...row, revenue: 100 })), meta: {} };
+  const columns = [...dimensions, 'revenue'].map((name) => ({ name }));
+  return { columns, rows: rows.map((row) => ({ ...row, revenue: 100 })), meta: {} };
 }
 const components = new URL('/dist/bi-components.js', location.href).href;
 const resources = [new URL('/tests/e2e/pages/theme_brand.css', location.href).href];

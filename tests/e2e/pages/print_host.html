@@ -43,7 +43,7 @@
       ].join('\n');
       addEventListener('message', (event) => {
         if (event.data?.type === 'PRINT_REQ') {
-          parent.postMessage({ contract: 1, type: 'PRINT_RES', reqId: event.data.reqId, html: copy }, '*');
+          parent.postMessage({ contract: 2, type: 'PRINT_RES', reqId: event.data.reqId, html: copy }, '*');
         }
       });
     </script>
@@ -51,6 +51,11 @@
 
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
+    // The columns of an answer (contract 2): the names of the query, then any other key of the rows, described by name
+    const columnsOf = (query, rows, described = {}) => [...new Set([
+      ...(query.date_granularity ? ['date'] : []), ...(query.dimensions || []), ...(query.attributes || []),
+      ...[].concat(query.breakdown ?? []), ...(query.measures || []), ...rows.flatMap((row) => Object.keys(row)),
+    ])].map((name) => ({ name, ...described[name] }));
 
     const rows = Array.from({ length: 60 }, (_, k) => ({ store: k ? `Store ${String(k).padStart(2, '0')}` : 'Café Zoë', revenue: 1000 + k * 10, margin_rate: 0.25 }));
     const params = new URLSearchParams(location.search);
@@ -68,10 +73,10 @@
       html: document.getElementById(params.get('hostile') === 'on' ? 'hostile-template' : 'dashboard-template').innerHTML,
       css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
       theme: params.get('theme') || 'light',
-      resolveQuery: (query) => ({
-        rows: query.dimensions ? rows : [Object.fromEntries(query.measures.map((measure) => [measure, 12345.5]))],
-        meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
-      }),
+      resolveQuery: (query) => {
+        const answer = query.dimensions ? rows : [Object.fromEntries(query.measures.map((measure) => [measure, 12345.5]))];
+        return { columns: columnsOf(query, answer, { store: { label: 'Magasin' }, revenue: { label: 'Revenue', format: 'eur' }, margin_rate: { format: 'pct' } }), rows: answer };
+      },
       onRuntimeError: (error) => window.errors.push(error.message),
       ...(params.get('print') === 'on' ? { print: true } : {}),
     });

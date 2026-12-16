@@ -35,6 +35,11 @@
 
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
+    // The columns of an answer (contract 2): the names of the query, then any other key of the rows, described by name
+    const columnsOf = (query, rows, described = {}) => [...new Set([
+      ...(query.date_granularity ? ['date'] : []), ...(query.dimensions || []), ...(query.attributes || []),
+      ...[].concat(query.breakdown ?? []), ...(query.measures || []), ...rows.flatMap((row) => Object.keys(row)),
+    ])].map((name) => ({ name, ...described[name] }));
 
     // A margin of 0.05 is below 0.1, one of 0.1 is not
     const rows = [
@@ -56,12 +61,14 @@
         if (query.date_granularity) {
           // The lines: one row per store asked and per month
           const stores = [].concat(query.filters?.store ?? []);
-          return { rows: rows.filter((row) => stores.includes(row.store)).flatMap((row, index) => months.map((date, k) => ({ date, store: row.store, revenue: row.revenue + (k - index) * 100 }))), meta: { time_col: 'date' } };
+          const lines = rows.filter((row) => stores.includes(row.store)).flatMap((row, index) => months.map((date, k) => ({ date, store: row.store, revenue: row.revenue + (k - index) * 100 })));
+          return { columns: columnsOf(query, lines), rows: lines };
         }
         if (!query.dimensions) {
-          return { rows: [{ revenue: 3000, margin_rate: 0.08 }], meta: {} };
+          const total = [{ revenue: 3000, margin_rate: 0.08 }];
+          return { columns: columnsOf(query, total), rows: total };
         }
-        return { rows, meta: {} };
+        return { columns: columnsOf(query, rows), rows };
       },
       // The clock of the rate limits: real time, until the test sets window.hostNow and moves it (tests/e2e/run.mjs)
       now: () => window.hostNow ?? Date.now(),

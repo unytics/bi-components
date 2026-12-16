@@ -38,8 +38,8 @@
     window.embedded = embedDashboard(document.getElementById('sandbox'), {
       html,
       resolveQuery: async (spec) => {
-        const { rows } = await window.dashboard.query(spec);
-        return { rows, meta: {} };
+        const { columns, rows } = await window.dashboard.query(spec);
+        return { columns, rows, meta: {} };
       },
     });
   </script>

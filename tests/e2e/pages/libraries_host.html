@@ -33,8 +33,8 @@
     embedDashboard(document.getElementById('dashboard'), {
       html: document.getElementById(which).innerHTML,
       resolveQuery: async (spec) => (spec.dimensions?.length
-        ? { rows: [{ [spec.dimensions[0]]: 'France', revenue: 1200 }, { [spec.dimensions[0]]: 'Spain', revenue: 800 }] }
-        : { rows: [{ revenue: 12345 }] }),
+        ? { columns: [{ name: spec.dimensions[0] }, { name: 'revenue' }], rows: [{ [spec.dimensions[0]]: 'France', revenue: 1200 }, { [spec.dimensions[0]]: 'Spain', revenue: 800 }] }
+        : { columns: [{ name: 'revenue' }], rows: [{ revenue: 12345 }] }),
     });
   </script>
 </body>

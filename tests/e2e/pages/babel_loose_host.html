@@ -28,8 +28,8 @@
       html: document.getElementById('dashboard-template').innerHTML,
       async resolveQuery(spec) {
         validateTableSpec(spec, tables);
-        const { rows } = await window.dashboard.query(spec);
-        return { rows, meta: {} };
+        const { columns, rows } = await window.dashboard.query(spec);
+        return { columns, rows, meta: {} };
       },
     });
   </script>
