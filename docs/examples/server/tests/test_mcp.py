@@ -265,11 +265,11 @@ COUNTRIES = ["Belgium", "France", "Germany", "Italy", "Spain"]
 def test_run_queries_answers_each_query_and_refuses_a_view_outside_the_allowed_tables():
     view = {"sql": WEB, "date_column": "date"}
     result = call("run_queries", {"queries": {
-        "named": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
-        "view": {"contract": 1, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"], "view": view},
-        "outside": {"contract": 1, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
-        "function": {"contract": 1, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from read_parquet('s3://bucket/x.parquet')"}},
-        "unknown": {"contract": 1, "mode": "semantic", "measures": ["profit"], "dimensions": []},
+        "named": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
+        "view": {"contract": 2, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"], "view": view},
+        "outside": {"contract": 2, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
+        "function": {"contract": 2, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from read_parquet('s3://bucket/x.parquet')"}},
+        "unknown": {"contract": 2, "mode": "semantic", "measures": ["profit"], "dimensions": []},
     }})
     assert not result.is_error
     answers = result.structured_content["answers"]
@@ -284,12 +284,12 @@ def test_run_queries_answers_each_query_and_refuses_a_view_outside_the_allowed_t
 
 
 def test_run_queries_refuses_too_many_queries():
-    result = call("run_queries", {"queries": {str(i): {"contract": 1, "mode": "semantic", "measures": ["revenue"]} for i in range(101)}})
+    result = call("run_queries", {"queries": {str(i): {"contract": 2, "mode": "semantic", "measures": ["revenue"]} for i in range(101)}})
     assert result.is_error
 
 
 def test_run_queries_answers_as_structured_content_with_a_short_text():
-    result = call("run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
+    result = call("run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
     assert not result.is_error
     assert result.structured_content == {"answers": result.structured_content["answers"]}
     assert len(result.structured_content["answers"]["a"]["rows"]) == 5
@@ -298,7 +298,7 @@ def test_run_queries_answers_as_structured_content_with_a_short_text():
 
 def test_run_queries_refuses_an_answer_too_large():
     # The limits of bi_components.mcp, with their defaults (python/tests/test_mcp.py tests the others)
-    by_day = {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country", "category"], "date_granularity": "day", "limit": 2001}
+    by_day = {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country", "category"], "date_granularity": "day", "limit": 2001}
     result = call("run_queries", {"queries": {"days": by_day}})
     assert "more than 2000 rows" in result.structured_content["answers"]["days"]["error"]
 
@@ -435,9 +435,9 @@ def test_the_api_of_the_artifacts_is_run_queries():
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
     queries = {
-        "named": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
-        "view": {"contract": 1, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "view": {"sql": WEB, "date_column": "date"}},
-        "outside": {"contract": 1, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
+        "named": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"]},
+        "view": {"contract": 2, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "view": {"sql": WEB, "date_column": "date"}},
+        "outside": {"contract": 2, "mode": "table", "table": "leak", "measures": ["count(*)"], "dimensions": [], "view": {"sql": "select * from information_schema.tables"}},
     }
     answers = client.post("/mcp/api/queries", json={"queries": queries}).json()["answers"]
     by_tool = call("run_queries", {"queries": queries}).structured_content["answers"]
@@ -447,7 +447,7 @@ def test_the_api_of_the_artifacts_is_run_queries():
     assert rows(answers["view"]) == rows(by_tool["view"])
     assert "may not read" in answers["outside"]["error"]
     # As the Host sends it: the query of the frame on table="web", the definition of the view added by the page
-    host = {"contract": 1, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"],
+    host = {"contract": 2, "mode": "table", "table": "web", "measures": ["sum(revenue)"], "dimensions": ["country"], "date_range": ["2026-11-01", "2026-11-30"],
             "view": {"sql": WEB, "date_column": "date"}}
     rows_in_november = client.post("/mcp/api/queries", json={"queries": {"0": host}}).json()["answers"]["0"]["rows"]
     total = server.orders.execute("select sum(revenue) from orders where channel = 'Web' and date between '2026-11-01' and '2026-11-30'").fetchone()[0]

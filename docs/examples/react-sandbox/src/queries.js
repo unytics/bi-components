@@ -2,7 +2,7 @@
 // component draws as soon as its own answer arrives. The server checks each query again and applies the rights of
 // the viewer.
 //
-//   POST url   { profile, queries: { q: query } }  ->  { answers: { q: { contract, rows, meta } | { contract, error } } }
+//   POST url   { profile, queries: { q: query } }  ->  { answers: { q: { contract, columns, rows, meta } | { contract, error } } }
 import { httpResolver } from 'bi-components';
 
 export function createResolveQuery(url, body) {

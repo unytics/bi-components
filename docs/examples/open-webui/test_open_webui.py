@@ -22,6 +22,8 @@ sys.path.insert(0, str(HERE))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from bi_components.answer import format_of  # noqa: E402
+
 import fake_model  # noqa: E402
 import server  # noqa: E402
 
@@ -41,7 +43,7 @@ def config_of(page: str) -> dict:
 
 
 def semantic(measures, dimensions=(), filters=None):
-    return {"contract": 1, "mode": "semantic", "measures": list(measures), "dimensions": list(dimensions), **({"filters": filters} if filters else {})}
+    return {"contract": 2, "mode": "semantic", "measures": list(measures), "dimensions": list(dimensions), **({"filters": filters} if filters else {})}
 
 
 class RecordedConversation(unittest.TestCase):
@@ -115,7 +117,8 @@ class Queries(unittest.TestCase):
         self.assertEqual(response.headers["access-control-allow-origin"], "*")
         answers = response.json()["answers"]
         self.assertEqual(sorted(row["country"] for row in answers["a"]["rows"]), ["France", "Germany", "Italy", "Spain"])
-        self.assertEqual(answers["a"]["meta"]["formats"], {"revenue": "eur"})
+        self.assertEqual(format_of(answers["a"], "revenue"), "eur")
+        self.assertEqual([column["name"] for column in answers["a"]["columns"]], ["country", "revenue"])
         self.assertGreater(answers["b"]["rows"][0]["orders"], 0)
 
     def test_each_query_is_checked_on_its_own(self):
@@ -123,7 +126,7 @@ class Queries(unittest.TestCase):
             "fine": semantic(["revenue"], ["channel"]),
             "unknown": semantic(["salary"]),
             "belgium": semantic(["revenue"], [], [{"dimension": "country", "values": ["Belgium"]}]),
-            "sql": {"contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
+            "sql": {"contract": 2, "mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
         }).json()["answers"]
         self.assertIn("rows", answers["fine"])
         self.assertIn("salary", answers["unknown"]["error"])

@@ -241,23 +241,24 @@ MIX_V1 = """\
       chart?.dispose();
       chart = echarts.init(element, 'app', { height: 320 });
     }
-    const { rows, meta } = await dashboard.query({
+    const answer = await dashboard.query({
       measures: ['revenue', 'avg_order_value'],
       dimensions: ['category'],
       sort_by: 'revenue',
     });
+    const { rows } = answer;
     chart.setOption({
       tooltip: { trigger: 'axis' },
       legend: { top: 0 },
       grid: { containLabel: true, left: 12, right: 12, top: 40, bottom: 12 },
       xAxis: { type: 'category', data: rows.map((row) => row.category) },
       yAxis: [
-        { type: 'value', name: meta.labels.revenue },
-        { type: 'value', name: meta.labels.avg_order_value, splitLine: { show: false } },
+        { type: 'value', name: dashboard.labelOf(answer, 'revenue') },
+        { type: 'value', name: dashboard.labelOf(answer, 'avg_order_value'), splitLine: { show: false } },
       ],
       series: [
-        { name: meta.labels.revenue, type: 'bar', data: rows.map((row) => Math.round(row.revenue)) },
-        { name: meta.labels.avg_order_value, type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },
+        { name: dashboard.labelOf(answer, 'revenue'), type: 'bar', data: rows.map((row) => Math.round(row.revenue)) },
+        { name: dashboard.labelOf(answer, 'avg_order_value'), type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },
       ],
     }, true);
   }
@@ -302,31 +303,32 @@ MIX_V2 = """\
     // Like the components: this chart ignores its own filter, and highlights the selection instead
     const { category: selection, ...filters } = dashboard.filters.getAll();
     const selected = [].concat(selection ?? []);
-    const { rows, meta } = await dashboard.query({
+    const answer = await dashboard.query({
       measures: ['revenue', 'avg_order_value'],
       dimensions: ['category'],
       sort_by: 'revenue',
       filters,
     });
+    const { rows } = answer;
     chart.setOption({
       tooltip: { trigger: 'axis' },
       legend: { top: 0 },
       grid: { containLabel: true, left: 12, right: 12, top: 40, bottom: 12 },
       xAxis: { type: 'category', data: rows.map((row) => row.category) },
       yAxis: [
-        { type: 'value', name: meta.labels.revenue },
-        { type: 'value', name: meta.labels.avg_order_value, splitLine: { show: false } },
+        { type: 'value', name: dashboard.labelOf(answer, 'revenue') },
+        { type: 'value', name: dashboard.labelOf(answer, 'avg_order_value'), splitLine: { show: false } },
       ],
       series: [
         {
-          name: meta.labels.revenue,
+          name: dashboard.labelOf(answer, 'revenue'),
           type: 'bar',
           data: rows.map((row) => ({
             value: Math.round(row.revenue),
             itemStyle: { opacity: selected.length && !selected.includes(row.category) ? 0.3 : 1 },
           })),
         },
-        { name: meta.labels.avg_order_value, type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },
+        { name: dashboard.labelOf(answer, 'avg_order_value'), type: 'line', yAxisIndex: 1, data: rows.map((row) => Math.round(row.avg_order_value)) },
       ],
     }, true);
   }
