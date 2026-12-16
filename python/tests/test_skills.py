@@ -27,6 +27,7 @@ try:
     from fastmcp import Client
 
     from bi_components.agent import Agent
+    from bi_components.chat import create_chat_app
     from bi_components.mcp import INSTRUCTIONS, SKILL_TOOLS, TOOLS, create_mcp_server
     from bi_components.testing import recorded_model
 except ImportError:  # pragma: no cover - the MCP tests are skipped
@@ -342,6 +343,90 @@ class McpTest(unittest.TestCase):
         self.assertIn("get_skill", [tool["name"] for tool in seen[0]["tools"]])
         self.assertEqual(turn.history[2]["content"], CHURN)
         self.assertEqual([part["type"] for part in turn.parts], ["tool", "text"])
+
+    def system_of(self, mcp, **options):
+        seen = []
+
+        def model(**request):
+            seen.append(request["system"])
+            return "Done."
+
+        Agent(model, mcp, **options).turn_sync([{"role": "user", "content": "Hello"}])
+        return seen[0]
+
+    def test_the_prompt_of_the_agent_lists_the_skills_of_whoever_calls(self):
+        stores = {"ana": MemorySkillStore(), "bob": MemorySkillStore()}
+        stores["ana"].save(Skill.write("ana-margins", "Ana's margins, per shop.", "Body"))
+        caller = {"name": "ana"}
+        mcp = self.server(skills=Skills(certified=self.certified, personal=lambda: stores[caller["name"]]))
+        # The instructions of the server are the same for everyone: the certified skills only
+        self.assertNotIn("ana-margins", mcp.instructions)
+        ana = self.system_of(mcp)
+        self.assertTrue(ana.startswith(INSTRUCTIONS + "\n\nSkills: "), ana)
+        self.assertIn("\n- churn-analysis: Explain churn - who leaves, when, and why.\n- ana-margins: Ana's margins, per shop.\n", ana)
+        self.assertIn("save_skill", ana)
+        caller["name"] = "bob"
+        bob = self.system_of(mcp)
+        self.assertIn("- churn-analysis:", bob)
+        self.assertNotIn("ana-margins", bob)
+        # Read at each turn: a skill bob saves, and a certified skill added to the store, are in his next prompt
+        stores["bob"].save(Skill.write("bob-stock", "Bob's stock.", "Body"))
+        self.certified.write(Skill.write("margins", "Margins.", "Body"))
+        self.assertIn("- margins: Margins.\n- bob-stock: Bob's stock.\n", self.system_of(mcp))
+        # A system of the host's own is told as it is
+        self.assertEqual(self.system_of(mcp, system="Be brief."), "Be brief.")
+
+    def test_without_skills_the_prompt_is_the_same(self):
+        for options in ({}, {"skills": Skills()}, {"skills": MemorySkillStore(read_only=True)}, {"instructions": "Be brief."}):
+            with self.subTest(options=options):
+                mcp = self.server(**options)
+                self.assertEqual(self.system_of(mcp), mcp.instructions)
+                self.assertEqual(self.system_of(mcp), options.get("instructions", INSTRUCTIONS))
+
+    def test_the_chat_app_lists_the_skills_of_whoever_sent_the_request(self):
+        stores = {"ana": MemorySkillStore(), "bob": MemorySkillStore()}
+        stores["ana"].save(Skill.write("ana-margins", "Ana's margins.", "Body"))
+        seen = []
+
+        def model(**request):
+            seen.append(request["system"])
+            return "Done."
+
+        app = create_chat_app(self.engine, model, rights=lambda request: None,
+                              skills=Skills(certified=self.certified, personal=lambda request: stores[request.headers["x-user"]]))
+
+        async def ask(user, stream):
+            headers = [(b"content-type", b"application/json"), (b"x-user", user.encode())]
+            if stream:
+                headers.append((b"accept", b"text/event-stream"))
+            body = json.dumps({"question": "Hello"}).encode()
+            scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
+                     "path": "/api/ask", "raw_path": b"/api/ask", "query_string": b"", "root_path": "", "server": ("test", 80),
+                     "client": ("test", 1), "headers": headers}
+            received = [False]
+            statuses = []
+
+            async def receive():
+                if received[0]:   # the client stays until the answer ends
+                    await asyncio.Event().wait()
+                received[0] = True
+                return {"type": "http.request", "body": body, "more_body": False}
+
+            async def send(message):
+                if message["type"] == "http.response.start":
+                    statuses.append(message["status"])
+
+            await app(scope, receive, send)
+            return statuses[0]
+
+        for stream in (False, True):
+            with self.subTest(stream=stream):
+                seen.clear()
+                self.assertEqual(asyncio.run(ask("ana", stream)), 200)
+                self.assertEqual(asyncio.run(ask("bob", stream)), 200)
+                self.assertIn("- ana-margins: Ana's margins.", seen[0])
+                self.assertNotIn("ana-margins", seen[1])
+                self.assertIn("- churn-analysis:", seen[1])
 
 
 if __name__ == "__main__":

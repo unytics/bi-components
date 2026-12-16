@@ -421,17 +421,32 @@ class Skills:
             raise SkillError(f"{skill.name} is the name of a certified skill: choose another name")
         return personal.save(skill)
 
-    def instructions(self) -> str:
-        """What the model is told of the skills, after the instructions of the server: what a skill is, the name and
-        the description of each certified skill, and, with a personal store, that get_skill without a name lists
-        them all and save_skill keeps one. Empty when there is no certified skill and no personal store."""
-        certified = [replace(summary, certified=True) for summary in self.certified.list()] if self.certified else []
-        if not certified and self.personal is None:
+    def listing(self) -> str:
+        """The skills of whoever calls, one per line, `- name (certified): description`; "No skill yet." without any:
+        what get_skill gives without a name."""
+        return "\n".join(_lines(self.list(), marked=True)) or "No skill yet."
+
+    def instructions(self, *, caller: bool = False) -> str:
+        """What the model is told of the skills, after the instructions of the server: what a skill is, then one line
+        per skill, `- name: description`. Empty when there is no certified skill and no personal store.
+
+        - `caller=False` (the instructions of the MCP server, fixed for every caller): the certified skills only, and,
+          with a personal store, that get_skill without a name lists them all and save_skill keeps one.
+        - `caller=True` (the prompt of `Agent`, at each turn): the certified skills and the personal ones of whoever
+          calls, read now."""
+        summaries = self.list() if caller else [replace(summary, certified=True) for summary in self.certified.list()] if self.certified else []
+        if not summaries and self.personal is None:
             return ""
         lines = [("Skills: documents that teach a specific kind of analysis. When a question calls for one, read it "
-                  "with get_skill first, then follow it.")]
-        lines += [f"- {summary.name}: {' '.join(summary.description.split())}" for summary in certified]
+                  "with get_skill first, then follow it."), *_lines(summaries, marked=False)]
+        if self.personal is not None and not caller:
+            lines.append("The person may have skills of their own: get_skill without a name lists every skill.")
         if self.personal is not None:
-            lines.append("The person may have skills of their own: get_skill without a name lists every skill. When "
-                         "they ask to keep a way of analysing for later, save it with save_skill.")
+            lines.append("When the person asks to keep a way of analysing for later, save it as a skill with save_skill.")
         return "\n".join(lines)
+
+
+def _lines(summaries: list[SkillSummary], *, marked: bool) -> list[str]:
+    """The one rendering of a list of skills: `- name: description`, `(certified)` after the name when `marked`."""
+    return [f"- {summary.name}{' (certified)' if marked and summary.certified else ''}: {' '.join(summary.description.split())}"
+            for summary in summaries]

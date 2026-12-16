@@ -185,8 +185,21 @@ def _shortened(value: Any, size: int = SHOWN) -> str:
 
 def _system_prompt(server: Any) -> str:
     """What the model is told when the `Agent` has no `system`: the instructions of the MCP server
-    (`create_mcp_server(..., instructions=...)`)."""
-    return (getattr(server, "instructions", None) or "") if server is not None else ""
+    (`create_mcp_server(..., instructions=...)`); with skills, those of whoever calls, read at each turn (the personal
+    store is resolved as `rights()` is, for the caller of this turn)."""
+    if server is None:
+        return ""
+    if isinstance(server, FastMCP):
+        from .mcp import caller_instructions   # imported late: the module needs the extra mcp too
+
+        return caller_instructions(server) or ""
+    return getattr(server, "instructions", None) or ""
+
+
+def _has_skills(server: Any) -> bool:
+    from .mcp import _SKILLS
+
+    return server in _SKILLS
 
 
 async def _called(client: Client, call: dict, offered: list[str], parts: list[Part]) -> dict:
@@ -217,7 +230,8 @@ class Agent:
     - `model`: `ask(*, system, messages, tools)`, see above (and `ask.stream` for a model that streams);
     - `server`: the MCP server (`create_mcp_server`, a `FastMCP`), called through the in-memory client of FastMCP,
       or a `fastmcp.Client` already open;
-    - `system`: what the model is told; the instructions of the server by default, when `server` is the server;
+    - `system`: what the model is told; the instructions of the server by default, when `server` is the server, with
+      the skills of whoever calls (certified and personal, read at each turn) when it has skills;
     - `hidden`: the tools the model never gets (`run_queries`: for the dashboards themselves);
     - `max_steps`: the calls of the model, at most, for one question.
 
@@ -257,7 +271,14 @@ class Agent:
             async for event in _events(self.model, list(messages), self.server, self.system, self.max_steps, self.hidden):
                 yield event
             return
-        system = self.system if self.system is not None else _system_prompt(self.server)
+        # In a thread: a personal store of skills may read files or a database. The thread keeps the context (the
+        # request of create_chat_app), so the store is that of whoever asks
+        if self.system is not None:
+            system = self.system
+        elif _has_skills(self.server):
+            system = await asyncio.to_thread(_system_prompt, self.server)
+        else:
+            system = _system_prompt(self.server)
         async with Client(self.server) as client:
             async for event in _events(self.model, list(messages), client, system, self.max_steps, self.hidden):
                 yield event

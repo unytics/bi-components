@@ -50,6 +50,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
 from ._rights import Rights
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .mcp import create_mcp_server
+from .skills import Skills, SkillStore
 from .store import ArtifactStore, FileSystemArtifactStore
 from .validate import static_dir
 
@@ -85,7 +86,7 @@ def _page_html(title: str = "BI Components chat", *, status: str = "", note: str
 
 
 def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Callable[[Request], Rights], artifacts: ArtifactStore | None = None,
-                    context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
+                    skills: Skills | SkillStore | None = None, context: str = "", system: str | None = None, title: str = "BI Components chat", max_steps: int = 12, name: str | None = None,
                     **server_options: Any) -> Starlette:
     """The app of the kit on `engine` (an `Engine`: one of this package, or yours with `query(spec, *, rights)` and `capabilities()`).
 
@@ -95,10 +96,13 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
     - `rights(request)`: the rights of whoever sent the request (a Starlette `Request`: its `user`, `state`,
       headers or cookies, as your sign-in sets them), `{dimension: [values]}`, for the tools of api/ask and for
       api/queries. Required: `rights=lambda request: None` reads every row;
+    - `skills`: the skills the model may read (`bi_components.skills`): a `Skills`, or a `SkillStore` of certified
+      skills. As `rights`, a function `personal(request)` gives the personal store of whoever sent the request (a
+      store alone is everyone's). The prompt lists the certified skills and the personal ones of whoever asks, at
+      each question;
     - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
     - `name`: the name of the model the page shows; `title`: the title of the page;
-    - `server_options` go to `create_mcp_server` (limits, tools, skills...): with `skills`, the model reads them
-      with get_skill, and the instructions of the server, its prompt unless `system` is given, list them."""
+    - `server_options` go to `create_mcp_server` (limits, tools...)."""
     if artifacts is not None and not isinstance(artifacts, ArtifactStore):
         raise TypeError("artifacts is an ArtifactStore (FileSystemArtifactStore(folder), MemoryArtifactStore()), or None: nothing saved")
     if not callable(rights):
@@ -110,6 +114,22 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
             raise PermissionError("The tools of the chat app are called for a request of the app")
         return rights(request)
 
+    if isinstance(skills, SkillStore):
+        skills = Skills(certified=skills)
+    elif skills is not None and not isinstance(skills, Skills):
+        raise TypeError("skills is a Skills(certified=..., personal=...), or a SkillStore of certified skills")
+    if skills is not None and skills.personal is not None and not isinstance(skills.personal, SkillStore):
+        personal_of = skills.personal
+
+        def personal_store() -> SkillStore | None:
+            request = _REQUEST.get()
+            if request is None:  # outside a request of this app: no caller, no personal store
+                raise PermissionError("The skills of the chat app are read for a request of the app")
+            return personal_of(request)
+
+        skills = Skills(certified=skills.certified, personal=personal_store)
+    if skills is not None:
+        server_options["skills"] = skills
     saving = {"artifacts": artifacts, "artifact_url": lambda saved: f"api/artifacts/{saved.id}"} if artifacts is not None else {}
     server = create_mcp_server(engine, rights=tool_rights, context=context, **saving, **server_options)
     agent = Agent(model, server, system=system, max_steps=max_steps) if model is not None else None

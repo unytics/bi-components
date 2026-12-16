@@ -45,6 +45,7 @@ import logging
 import hmac
 import json
 import secrets
+import weakref
 import re
 from dataclasses import asdict, dataclass
 from typing import Annotated, Any, Callable, Iterable
@@ -68,7 +69,7 @@ from .errors import SkillError
 from .skills import Skill, Skills, SkillStore
 from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "SKILL_TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
+__all__ = ["create_mcp_server", "caller_instructions", "ToolLimits", "TOOLS", "SKILL_TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
 
 log = logging.getLogger("bi_components")
 
@@ -321,8 +322,9 @@ def create_mcp_server(
     elif skills is not None and not isinstance(skills, Skills):
         raise TypeError("skills is a Skills(certified=..., personal=...), or a SkillStore of certified skills")
     told = skills.instructions() if skills is not None else ""
+    base = instructions
     if told:
-        instructions = f"{instructions}\n\n{told}" if instructions else told
+        instructions = _with_skills(base, told)
 
     mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
     read_only = ToolAnnotations(readOnlyHint=True)
@@ -526,18 +528,34 @@ def create_mcp_server(
 
     if told:
         _skill_tools(mcp, skills)
+        _SKILLS[mcp] = (base, skills)
     return mcp
+
+
+# The skills of each server made here, and its instructions without them: `Agent` tells the model the skills of
+# whoever calls at each turn (`caller_instructions`)
+_SKILLS: weakref.WeakKeyDictionary[FastMCP, tuple[str | None, Skills]] = weakref.WeakKeyDictionary()
+
+
+def _with_skills(instructions: str | None, told: str) -> str:
+    return f"{instructions}\n\n{told}" if instructions else told
+
+
+def caller_instructions(server: Any) -> str | None:
+    """The instructions of `server` for whoever calls now: with skills, the certified ones and the personal ones of
+    the caller, read now (`Skills.instructions(caller=True)`); otherwise `server.instructions`, unchanged."""
+    found = _SKILLS.get(server) if isinstance(server, FastMCP) else None
+    if found is None:
+        return getattr(server, "instructions", None)
+    base, skills = found
+    told = skills.instructions(caller=True)
+    return _with_skills(base, told) if told else base
 
 
 def _skill_tools(mcp: FastMCP, skills: Skills) -> None:
     """get_skill, and save_skill with a personal store: each reads the personal store of whoever calls."""
 
-    def listed() -> str:
-        found = skills.list()
-        if not found:
-            return "No skill yet."
-        return "\n".join(f"- {summary.name}{' (certified)' if summary.certified else ''}: {' '.join(summary.description.split())}"
-                         for summary in found)
+    listed = skills.listing
 
     @mcp.tool(title="Read a skill", annotations=ToolAnnotations(readOnlyHint=True), app=AppConfig(visibility=["model"]))
     def get_skill(

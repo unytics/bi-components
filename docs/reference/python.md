@@ -376,7 +376,7 @@ return turn.to_dict()            # {"parts", "history", "title"}
 | `model` | `ask(*, system, messages, tools)`, sync or async: returns a text, or `{"text", "tool_calls": [{"id", "name", "arguments"}]}` (`arguments` as a dict or as JSON text). A model that streams also has `ask.stream`, the same call as an iterable, sync or async, of chunks: `{"thinking": delta}`, `{"text": delta}` (or a bare text), `{"tool_calls": [...]}`; other keys (`usage`) are ignored. |
 | `messages` | Given to `turn`: the history, then the question. Each is `{"role": "user", "content"}`, `{"role": "assistant", "content", "tool_calls"}` or `{"role": "tool", "tool_call_id", "name", "content", "is_error"}`. Not changed: the new ones are in `turn.history`. |
 | `server` | The server (`create_mcp_server`, a `FastMCP`), or an open `fastmcp.Client`. The model gets each tool as `{"name", "description", "input_schema"}`, all but `hidden` (`run_queries` by default). |
-| `system` | What the model is told: the `instructions` of the server by default (`server.instructions`, to put in a text of yours). (`HtmlPrompt` of `bi_components.prompt` is for the other model: one that writes HTML blocks in its text, without tools.) |
+| `system` | What the model is told: the `instructions` of the server by default (`server.instructions`, to put in a text of yours), with the [skills](#skills) of whoever calls, read at each turn, when the server has skills. (`HtmlPrompt` of `bi_components.prompt` is for the other model: one that writes HTML blocks in its text, without tools.) |
 | `hidden` | The tools the model never gets: `("run_queries",)`, for the dashboards themselves. |
 | `max_steps` | The calls of the model for one question, 12 by default: then a text says it was stopped. |
 
@@ -441,7 +441,7 @@ return StreamingResponse(events(), media_type="text/event-stream", headers=STREA
 
 </div>
 
-`create_chat_app(engine, model, *, rights, artifacts=None, context="", system=None, title=..., max_steps=12, name=None)` is the ASGI app (`rights(request)`: the rights of whoever sent the Starlette `request`, read at each request, by its session or token; `rights=lambda request: None` reads every row; the engine runs in a thread, never in the event loop): `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `artifacts` is the `ArtifactStore` where the model saves dashboards; `None` (the default) saves nothing, as in `create_mcp_server`: the model has no `save_artifact` tool and `api/artifacts` answers 404.
+`create_chat_app(engine, model, *, rights, artifacts=None, skills=None, context="", system=None, title=..., max_steps=12, name=None)` is the ASGI app (`rights(request)`: the rights of whoever sent the Starlette `request`, read at each request, by its session or token; `rights=lambda request: None` reads every row; the engine runs in a thread, never in the event loop): `GET /`, the library under `static/` (`static_dir()`), `POST api/ask`, `POST api/queries` and `GET api/artifacts/{id}`. `artifacts` is the `ArtifactStore` where the model saves dashboards; `None` (the default) saves nothing, as in `create_mcp_server`: the model has no `save_artifact` tool and `api/artifacts` answers 404. `skills`: see [Skills](#skills); its `personal(request)` gives the store of whoever sent the request.
 
 ### A model without tools { #html-prompt }
 A model that answers with one block of HTML in its text, and calls no tool, gets its prompt from `HtmlPrompt` of `bi_components.prompt`: the instructions, the tags the engine accepts and its names. Its answer is read and corrected with the same object:
@@ -608,7 +608,7 @@ skills.get("weekly-review").markdown              # the whole SKILL.md, front ma
 
 `Skill.parse(markdown)` reads a SKILL.md and `Skill.write(name, description, body)` writes one (`body`: markdown without front matter); both raise `SkillError` (`bi_components.errors`) with what is wrong: no front matter, a name that is no slug, no description, no instructions. Other keys of the front matter (`license`, `metadata`) stay in the document, unread.
 
-**The MCP server.** `create_mcp_server(..., skills=skills)` adds the tools of the skills, and `create_chat_app` takes `skills=` too:
+**The MCP server.** `create_mcp_server(..., skills=skills)` adds the tools of the skills, and `create_chat_app(..., skills=skills)` gives them to its server:
 
 <div class="py-api" markdown>
 
@@ -616,7 +616,8 @@ skills.get("weekly-review").markdown              # the whole SKILL.md, front ma
 |---|---|
 | `get_skill(name)` | The markdown of the skill. Without a name, the list of the skills of the caller (`name (certified): description`); an unknown name is refused with that list. With a certified skill or a personal store. |
 | `save_skill(name, description, markdown)` | Saves one of the caller's skills (it replaces theirs of that name). Only with a personal store. |
-| The instructions | End with `Skills: ...` and one line per certified skill, `- name: description`, read once when the server is made, so the model knows when to call `get_skill` (the prompt of `Agent` by default). With a personal store, a line says that `get_skill` without a name lists them all and that `save_skill` keeps one. |
+| The instructions of the server | The same for every caller (a client such as Claude reads them once): they end with `Skills: ...` and one line per certified skill, `- name: description`, read once when the server is made. With a personal store, a line says that `get_skill` without a name lists them all and that `save_skill` keeps one. |
+| The prompt of `Agent` | Without a `system` of yours: the instructions of the server, but its `Skills:` lines are those of whoever calls, read at each turn: every certified skill (a skill added to the folder is in the next turn) and the caller's personal ones, `- name: description`, so the model knows when to call `get_skill`. `caller_instructions(server)` (`bi_components.mcp`) gives that text, for a prompt of yours. |
 | No skills | `skills=None`, or no certified skill and no personal store: no tool, and the instructions are those of a server without skills, to the byte. |
 
 </div>
@@ -628,7 +629,7 @@ mcp = create_mcp_server(engine, rights=lambda: None, skills=skills)
 print(mcp.instructions)          # ends with "Skills: ..." and "- <name>: <description>" per certified skill
 ```
 
-**Certified and personal.** The certified store is read-only (`read_only=True`: `save` and `delete` raise `SkillError`), the same for everyone; a change goes through your review, in Git. `personal` is a writable store, or a function that gives the store of whoever calls, read at each call as `rights()` is: `personal=lambda: FileSystemSkillStore(f"data/skills/{user_id()}")`, or `None` for a caller who keeps none. A certified skill wins its name: `save_skill` refuses it ("choose another name"), and a personal skill of that name, saved before the certified one appeared, is not read or listed. No namespace: a name always says which skill it is. The certified skills are listed in the instructions when the server is made; the personal ones change with the caller, so the model lists them with `get_skill`.
+**Certified and personal.** The certified store is read-only (`read_only=True`: `save` and `delete` raise `SkillError`), the same for everyone; a change goes through your review, in Git. `personal` is a writable store, or a function that gives the store of whoever calls, read at each call and each turn as `rights()` is: `personal=lambda: FileSystemSkillStore(f"data/skills/{user_id()}")`, or `None` for a caller who keeps none. In `create_chat_app`, as its `rights(request)`, the function takes the Starlette request: `personal=lambda request: store_of(request.user)`; the prompt of each question lists the skills of whoever sent it. A certified skill wins its name: `save_skill` refuses it ("choose another name"), and a personal skill of that name, saved before the certified one appeared, is not read or listed. No namespace: a name always says which skill it is. A client that reads only the instructions of the server (Claude, ChatGPT) learns the personal skills with `get_skill`; the `Agent` lists them in its prompt.
 
 **One text per skill.** A store keeps the latest text of each skill, with `updated_at`: the history of a certified skill is that of Git, and a personal one is short enough to be rewritten whole. `list()` gives a `SkillSummary` of each (`name`, `description`, `updated_at`, `certified`), by name, without its body; skills are few, so there is no page.
 
@@ -1002,7 +1003,8 @@ class Skills:
     def list(self) -> list[SkillSummary]
     def get(self, name) -> Skill | None                # the certified one first
     def save(self, skill) -> Skill                     # SkillError: no personal store, or a certified name
-    def instructions(self) -> str                      # what create_mcp_server adds to its instructions
+    def listing(self) -> str                           # what get_skill gives without a name
+    def instructions(self, *, caller=False) -> str     # certified only (the server); caller=True: and the caller's (Agent)
 ```
 
 ``` python
@@ -1084,7 +1086,7 @@ See [A model without tools](#html-prompt).
 
 ``` python
 # bi_components.chat
-create_chat_app(engine, model, *, rights, artifacts=None, context="", system=None,
+create_chat_app(engine, model, *, rights, artifacts=None, skills=None, context="", system=None,
                 title="BI Components chat", max_steps=12, name=None,
                 **server_options) -> Starlette
 ```
