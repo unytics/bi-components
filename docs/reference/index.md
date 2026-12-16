@@ -5,11 +5,11 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 
 <div class="ref-map" markdown>
 <div class="ref-map__zone ref-map__model" markdown>
-<p class="ref-map__where">With a model</p>
-[**Claude and MCP**<span>writes the tags</span>](mcp-server.md){ .ref-map__node .ref-map__node--main }
+<p class="ref-map__where">Who writes the page: <span class="ref-map__who">you, or a model</span></p>
+[**Claude and MCP**<span>a model writes the tags</span>](mcp-server.md){ .ref-map__node .ref-map__node--main }
 [**Evaluations**<span>scores what it writes</span>](evals.md){ .ref-map__node }
 </div>
-<p class="ref-map__arrow ref-map__writes">writes the page</p>
+<p class="ref-map__arrow ref-map__writes">writes the page, then the page runs without it</p>
 <div class="ref-map__zone ref-map__browser" markdown>
 <p class="ref-map__where">In the browser</p>
 [**Tags**<span>the page</span>](components.md){ .ref-map__node .ref-map__node--main }
