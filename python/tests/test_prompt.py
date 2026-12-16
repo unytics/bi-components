@@ -96,7 +96,7 @@ class ConversationTest(unittest.TestCase):
         built_text = validate_module._built_file("components-reference.txt").read_text(encoding="utf-8")
         version = built_text.split("\n", 1)[0].removeprefix("# BI Components ").removesuffix(": tags and attributes")
         self.assertEqual(components_reference(version=version), built_text)
-        named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales"}], "dimensions": []}}
+        named = {"modes": ["semantic"], "dictionary": {"measures": [{"name": "sales"}], "dimensions": []}}
         reference = components_reference(capabilities=named)
         self.assertLess(len(reference), len(built_text) - 2000)
         for absent in ('table="', "<source-table", "<tables-list", "\n- where:", "\n- date-column:"):
@@ -108,8 +108,8 @@ class ConversationTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node") and (REPOSITORY / "src" / "manifest.js").is_file(), "needs Node.js and the repository")
     def test_the_reference_of_an_engine_is_the_one_of_javascript(self):
         manifest = validate_module._load_manifest()
-        engines = (None, {"contract": "1", "modes": ["semantic"]}, {"contract": "1", "modes": ["table"]}, {"contract": "1", "modes": ["semantic", "table"]}, {"contract": "1", "modes": ["named"]},
-                   {"contract": "1", "modes": ["semantic", "table"], "views": {"dialect": "duckdb", "tables": {"orders": ["date"], "countries": ["country"]}}})
+        engines = (None, {"modes": ["semantic"]}, {"modes": ["table"]}, {"modes": ["semantic", "table"]}, {"modes": ["named"]},
+                   {"modes": ["semantic", "table"], "views": {"dialect": "duckdb", "tables": {"orders": ["date"], "countries": ["country"]}}})
         for capabilities, setup in [(engine, setup) for engine in engines for setup in (None, "sandbox")]:
             with self.subTest(capabilities=capabilities, setup=setup):
                 # The manifest on the standard input: the JavaScript reads the same JSON as the Python
@@ -140,7 +140,7 @@ class ConversationTest(unittest.TestCase):
         self.assertEqual(prompt.extract("Here.\n```html\n<p>x</p>\n```"), ("<p>x</p>", "Here."))
         self.assertEqual(prompt.correction(["a refused query"]), correction_message(["a refused query"]))
         # An engine of yours: its names from its capabilities
-        named = {"contract": "1", "modes": ["semantic"], "dictionary": {"measures": [{"name": "sales", "label": "Sales"}], "dimensions": [{"name": "shop"}]}}
+        named = {"modes": ["semantic"], "dictionary": {"measures": [{"name": "sales", "label": "Sales"}], "dimensions": [{"name": "shop"}]}}
 
         class Mine(bi_components.Engine):
             def query(self, spec, *, rights, options=None):

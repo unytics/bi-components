@@ -83,14 +83,14 @@ class DashboardTest(unittest.TestCase):
                 module.dashboard(html)
             with self.assertRaisesRegex(TypeError, "one of the two"):
                 module.dashboard(html, engine=Engine(), rights=None, resolve_query=lambda spec: {})
-        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "measures": ["revenue"]}}}
+        batch = {"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}}}
         st, component = fake_streamlit([batch, batch])
         with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
             with self.assertRaises(Rerun):
                 module.dashboard(html, engine=Engine(), rights={"country": ["France"]}, key="sales")
             module.dashboard(html, engine=Engine(), rights={"country": ["France"]}, key="sales")
-        self.assertEqual(asked, [({"mode": "semantic", "measures": ["revenue"]}, {"country": ["France"]})])
-        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"rows": [{"revenue": 1}], "meta": {}}})
+        self.assertEqual(asked, [({"contract": 1, "mode": "semantic", "measures": ["revenue"]}, {"country": ["France"]})])
+        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"contract": 1, "rows": [{"revenue": 1}], "meta": {}}})
 
     def run_script(self, st, component, resolve, **options):
         with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
@@ -105,7 +105,7 @@ class DashboardTest(unittest.TestCase):
                 raise bi_components.QueryError("Access denied: no access to any region")
             return {"rows": [{"revenue": 1}], "meta": {}}
 
-        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "measures": ["revenue"]}, "r2": "refused"}}
+        batch = {"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}, "r2": "refused"}}
         st, component = fake_streamlit([None, batch, batch, {"seq": 2, "queries": {}}])
         self.run_script(st, component, resolve, height=400, theme="dark", state={"date_range": ["2026-01-01", "2026-01-31"], "variables": {"profile": "emea"}})
         first = st.mounted[0]
@@ -118,12 +118,12 @@ class DashboardTest(unittest.TestCase):
         # The component sends a batch: every query is answered, then the script reruns
         with self.assertRaises(Rerun):
             self.run_script(st, component, resolve)
-        self.assertEqual(asked, [{"mode": "semantic", "measures": ["revenue"]}, "refused"])
+        self.assertEqual(asked, [{"contract": 1, "mode": "semantic", "measures": ["revenue"]}, "refused"])
         # The rerun hands the answers to the component, and asks nothing again
         self.run_script(st, component, resolve)
         self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {
-            "r1": {"rows": [{"revenue": 1}], "meta": {}},
-            "r2": {"error": "Access denied: no access to any region"},
+            "r1": {"contract": 1, "rows": [{"revenue": 1}], "meta": {}},
+            "r2": {"contract": 1, "error": "Access denied: no access to any region"},
         })
         self.assertEqual(len(asked), 2)
         # Once the component no longer waits for them, the answers are forgotten
@@ -133,7 +133,7 @@ class DashboardTest(unittest.TestCase):
     def test_answers_computed_for_another_viewer_are_never_served(self):
         viewer = {"name": "emea"}
         resolve = lambda spec: {"rows": [{"viewer": viewer["name"]}]}  # noqa: E731
-        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "measures": ["revenue"]}}}
+        batch = {"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}}}
         st, component = fake_streamlit([batch, batch, batch])
         with self.assertRaises(Rerun):
             self.run_script(st, component, resolve, state={"variables": {"profile": "emea"}})
@@ -143,23 +143,23 @@ class DashboardTest(unittest.TestCase):
             self.run_script(st, component, resolve, state={"variables": {"profile": "apac"}})
         self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {})
         self.run_script(st, component, resolve, state={"variables": {"profile": "apac"}})
-        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"rows": [{"viewer": "apac"}], "meta": {}}})
+        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"contract": 1, "rows": [{"viewer": "apac"}], "meta": {}}})
 
     def test_resolve_query_may_change_the_query_it_gets(self):
         def resolve(spec):
             return {"rows": [{"options": spec.pop("options")}]}
 
-        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "measures": ["revenue"], "options": {"with_tax": True}}}}
+        batch = {"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "options": {"with_tax": True}}}}
         st, component = fake_streamlit([batch, json.loads(json.dumps(batch))])
         with self.assertRaises(Rerun):
             self.run_script(st, component, resolve)
         self.run_script(st, component, resolve)  # the answer is the one of that query: delivered, not computed again
-        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"rows": [{"options": {"with_tax": True}}], "meta": {}}})
+        self.assertEqual(st.mounted[-1]["data"]["settled_queries"], {"r1": {"contract": 1, "rows": [{"options": {"with_tax": True}}], "meta": {}}})
 
     def test_on_event_gets_the_queries_from_python_and_the_rest_from_the_browser_once_each(self):
         logged = []
         resolve = lambda spec: {"rows": [{"store": "Store Lyon", "revenue": 1}]}  # noqa: E731
-        batch = {"seq": 1, "queries": {"r1": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["store"]}}}
+        batch = {"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["store"]}}}
         first = {"source": "a", "events": [{"id": 1, "type": "load", "time": "2026-12-08T09:00:00.000Z", "dashboard": None, "html_length": 40}]}
         second = {"source": "a", "events": [*first["events"], {"id": 2, "type": "first_figure", "time": "2026-12-08T09:00:00.300Z", "dashboard": None, "duration_ms": 300}]}
         remounted = {"source": "b", "events": [{"id": 1, "type": "load", "time": "2026-12-08T09:01:00.000Z", "dashboard": None, "html_length": 40}]}
@@ -229,7 +229,7 @@ class VisualTest(unittest.TestCase):
     SHOWN = '<bar-chart table="q_1" by="country" measure="revenue"></bar-chart>\n<script type="application/json" data-bi-state="q_1">{}</script>'
 
     def run_script(self, **options):
-        st, component = fake_streamlit([{"seq": 1, "queries": {"r1": {"mode": "semantic"}}}])
+        st, component = fake_streamlit([{"seq": 1, "queries": {"r1": {"contract": 1, "mode": "semantic"}}}])
         with mock.patch.dict(sys.modules, {"streamlit": st}), mock.patch.object(module, "_component", return_value=component):
             module.visual(self.SHOWN, key="answer-1", **options)
         return st

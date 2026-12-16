@@ -127,14 +127,14 @@ class ReadingTest(unittest.TestCase):
             validate_dashboard(html, setup="iframe")
         with self.assertRaisesRegex(ValueError, "checks"):
             validate_dashboard(html, checks="all")
-        for capabilities, message in (({"contract": "2", "modes": []}, 'contract is "1"'), ({"contract": "1", "modes": ["sql"]}, "modes is a list"),
-                                      ({"contract": "1", "modes": [], "comparisons": [1]}, "1 is not a comparison")):
+        for capabilities, message in (({"contract": 1, "modes": []}, 'not 1 inside capabilities'), ({"modes": ["sql"]}, "modes is a list"),
+                                      ({"modes": [], "comparisons": [1]}, "1 is not a comparison")):
             with self.assertRaisesRegex(TypeError, message):
                 validate_dashboard(html, capabilities=capabilities)
 
 
 MEASURES = {
-    "version": 1, "table": "orders", "time_column": "ordered_at",
+    "contract": 1, "table": "orders", "time_column": "ordered_at",
     "dimensions": [{"name": "country", "sql": "country"}, {"name": "city", "sql": "city", "attribute_of": "country"}, {"name": "channel", "sql": "channel"}],
     "measures": [{"name": "revenue", "sql": "sum(amount)", "synonyms": ["turnover"]}, {"name": "orders", "sql": "count(*)"}],
     "params": {"scope": {"type": ["web", "all"]}},
@@ -176,7 +176,7 @@ class EngineTest(unittest.TestCase):
 
     def test_the_params_of_the_engine(self):
         self.assertIn("Invalid value for param scope", self.message('<score-card measure="revenue" param-scope="shop"></score-card>', measures=MEASURES))
-        capabilities = {"contract": "1", "modes": ["semantic"], "params": {"scope": {"type": ["web", "all"]}}}
+        capabilities = {"modes": ["semantic"], "params": {"scope": {"type": ["web", "all"]}}}
         self.assertIn("Invalid value for param scope", self.message('<score-card measure="revenue" param-scope="shop"></score-card>', capabilities=capabilities))
         self.assertEqual(self.errors('<score-card measure="revenue" param-scope="web"></score-card>', capabilities=capabilities), [])
 

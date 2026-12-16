@@ -41,7 +41,7 @@ except ImportError:
 PLAYGROUND = HERE.parents[1] / "docs" / "examples" / "server" / "engines" / "measures.yaml"
 
 MODEL = {
-    "version": 1,
+    "contract": 1,
     "table": "orders",
     "time_column": "date",
     "dimensions": [
@@ -76,7 +76,7 @@ ROWS = [
 
 
 def semantic(**fields) -> dict:
-    return {"mode": "semantic", "measures": ["revenue"], **fields}
+    return {"contract": 1, "mode": "semantic", "measures": ["revenue"], **fields}
 
 
 class LoaderTest(unittest.TestCase):
@@ -88,7 +88,7 @@ class LoaderTest(unittest.TestCase):
 
     def test_every_error_at_once(self):
         errors = self.refused({
-            "version": 2, "table": "orders", "sql": "select 1", "joins": [],
+            "contract": 2, "table": "orders", "sql": "select 1", "joins": [],
             "dimensions": [
                 {"name": "country", "colour": "red"},
                 {"name": "1st"},
@@ -106,8 +106,8 @@ class LoaderTest(unittest.TestCase):
             "params": {"country": {"type": "boolean"}, "flag": {"type": "bool", "where": "x"}, "on": {"type": "boolean", "where": "x = {value}"}},
         })
         self.assertEqual(errors, [
-            "file: unknown key joins. The keys are: version, table, sql, time_column, dimensions, measures, params",
-            "file: version is 1",
+            "file: unknown key joins. The keys are: contract, table, sql, time_column, dimensions, measures, params",
+            "file: contract is 1 (this version of BI Components), not 2",
             "file: give table (a name) or sql (a select), one of the two",
             "dimension country: unknown key colour. The keys are: name, sql, label, description, synonyms, attribute_of",
             'dimension 2: name "1st" is not a name (letters, digits and _, not starting with a digit)',
@@ -125,10 +125,17 @@ class LoaderTest(unittest.TestCase):
         ])
 
     def test_shapes(self):
-        self.assertEqual(self.refused([]), ["the file is an object with version, table or sql, dimensions, measures and params"])
-        self.assertIn("file: measures is a list of one measure or more", self.refused({"version": 1, "table": "t", "measures": []}))
-        self.assertIn("file: table is the name of a table (schema.table is fine). Write a select in sql instead", self.refused({"version": 1, "table": "t; drop", "measures": [{"name": "n", "sql": "count(*)"}]}))
-        base = {"version": 1, "table": "t", "measures": [{"name": "n", "sql": "count(*)", "synonyms": ["count"]}]}
+        self.assertEqual(self.refused([]), ["the file is an object with contract, table or sql, dimensions, measures and params"])
+        # The contract: a file of an earlier version says version, one of no contract or another is refused
+        old = {"table": "t", "measures": [{"name": "n", "sql": "count(*)"}]}
+        self.assertEqual(self.refused({**old, "version": 1}), ['file: version is now contract: write "contract": 1'])
+        self.assertEqual(self.refused(old), ["file: contract is 1 (this version of BI Components), not none"])
+        self.assertEqual(self.refused({**old, "contract": "1"}), ['file: contract is 1 (this version of BI Components), not "1"'])
+        self.assertEqual(self.refused({**old, "contract": True}), ["file: contract is 1 (this version of BI Components), not true"])
+        self.assertEqual(self.refused({**old, "contract": 1.0}), ["file: contract is 1 (this version of BI Components), not 1.0"])
+        self.assertIn("file: measures is a list of one measure or more", self.refused({"contract": 1, "table": "t", "measures": []}))
+        self.assertIn("file: table is the name of a table (schema.table is fine). Write a select in sql instead", self.refused({"contract": 1, "table": "t; drop", "measures": [{"name": "n", "sql": "count(*)"}]}))
+        base = {"contract": 1, "table": "t", "measures": [{"name": "n", "sql": "count(*)", "synonyms": ["count"]}]}
         self.assertEqual(self.refused({**base, "time_column": "n"}), ["measure n: the name is already used by the time column"])
         self.assertEqual(self.refused({**base, "dimensions": [{"name": "d", "synonyms": ["count"]}]}), ["d: the synonym count is also one of n"])
         self.assertEqual(self.refused({**base, "dimensions": [{"name": "d", "synonyms": ["n"]}]}), ["d: the synonym n is a name of the file"])
@@ -155,8 +162,8 @@ class LoaderTest(unittest.TestCase):
             self.assertEqual(Measures.load(path).dictionary, Measures.load(MODEL).dictionary)
             self.assertEqual(Measures.load(str(path)).to_dict(), MODEL)
             wrong = Path(folder) / "wrong.json"
-            wrong.write_text(json.dumps({**MODEL, "version": 3}), encoding="utf-8")
-            with self.assertRaisesRegex(MeasuresError, r"^wrong\.json is refused:\n- file: version is 1$"):
+            wrong.write_text(json.dumps({**MODEL, "contract": 3}), encoding="utf-8")
+            with self.assertRaisesRegex(MeasuresError, r"^wrong\.json is refused:\n- file: contract is 1 \(this version of BI Components\), not 3$"):
                 Measures.load(wrong)
         playground = Measures.load(PLAYGROUND)  # PyYAML is installed with the examples
         self.assertEqual(playground.dictionary["dimensions"], ["country", "channel", "category", "order_amount"])
@@ -185,7 +192,7 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual((code, out), (0, Measures.load(PLAYGROUND).prompt_text() + "\n"))
         with tempfile.TemporaryDirectory() as folder:
             wrong = Path(folder) / "wrong.json"
-            wrong.write_text('{"version": 1, "table": "t", "measures": [{"name": "n", "sql": "{x}"}]}', encoding="utf-8")
+            wrong.write_text('{"contract": 1, "table": "t", "measures": [{"name": "n", "sql": "{x}"}]}', encoding="utf-8")
             self.assertEqual(run("measures", str(wrong)), (1, "", "wrong.json is refused:\n- measure n: {x} is no measure of the file\n"))
             self.assertEqual(run("measures", str(Path(folder) / "missing.json"))[0], 1)
         for args in ((), ("check",), ("measures",), ("measures", "a.yaml", "b.yaml"), ("measures", "a.yaml", "--yaml")):
@@ -208,16 +215,17 @@ class EngineTest(unittest.TestCase):
             self.engine.query = self.follows_the_contract(self.engine.query)
 
     def follows_the_contract(self, query):
-        """Every answer, and every refusal as `Engine.answer` sends it, is valid against schema/answer.schema.json."""
+        """Every answer, and every refusal as `Engine.answer` sends it (with the contract it adds), is valid against
+        schema/answer.schema.json."""
         validator = jsonschema.Draft202012Validator(schema("answer"))
 
         def checked(spec, *args, **kwargs):
             try:
                 answer = query(spec, *args, **kwargs)
             except QueryError as error:
-                validator.validate({"error": str(error)})
+                validator.validate({"contract": 1, "error": str(error)})
                 raise
-            validator.validate(answer)
+            validator.validate({"contract": 1, **answer})
             for measure, column in (answer.get("meta") or {}).get("comparisons", {}).items():
                 self.assertTrue(all(column in row and isinstance(row.get(f"{measure}_variation", 0), (int, float, type(None))) for row in answer["rows"]))
             return answer
@@ -296,8 +304,8 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(set(answers[::2]), {1060.0})
 
     def test_values_of_a_dimension_and_the_total_row(self):
-        self.assertEqual(self.rows({"mode": "semantic", "measures": [], "dimensions": ["channel"]}), [{"channel": "Store"}, {"channel": "Web"}])
-        self.assertEqual(self.rows({"mode": "semantic", "measures": [], "dimensions": ["country"]}, {"country": ["Spain"]}), [{"country": "Spain"}])
+        self.assertEqual(self.rows({"contract": 1, "mode": "semantic", "measures": [], "dimensions": ["channel"]}), [{"channel": "Store"}, {"channel": "Web"}])
+        self.assertEqual(self.rows({"contract": 1, "mode": "semantic", "measures": [], "dimensions": ["country"]}, {"country": ["Spain"]}), [{"country": "Spain"}])
         total = self.rows(semantic(measures=["revenue", "web_share"], filters={"channel": "Web"}))
         self.assertEqual(total, [{"revenue": 560.0, "web_share": 1.0}])
 
@@ -356,31 +364,40 @@ class EngineTest(unittest.TestCase):
             (semantic(attributes=["country"]), "Unknown attributes: country"),
             (semantic(filters={"password": "x"}), "Unknown dimension in filters: password"),
             (semantic(sql="select 1"), "Unexpected fields: sql"),
-            ({"mode": "table", "table": "orders", "measures": ["sum(revenue)"]}, "Only semantic queries are accepted"),
-            ({"mode": "named", "name": "users"}, "Unknown named query"),
+            ({"contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"]}, "Only semantic queries are accepted"),
+            ({"contract": 1, "mode": "named", "name": "users"}, "Unknown named query"),
             (semantic(sort_by="orders"), "Invalid sort_by: orders"),
         ):
             with self.subTest(spec=spec), self.assertRaisesRegex(QueryError, f"^{message}$"):
                 self.engine.query(spec, rights=None)
 
     def test_capabilities(self):
-        answer = self.engine.query({"mode": "capabilities"}, rights=None)
+        answer = self.engine.query({"contract": 1, "mode": "capabilities"}, rights=None)
         capabilities = answer["capabilities"]
         self.assertEqual(capabilities["modes"], ["semantic", "named"])
         self.assertEqual([comparison["name"] for comparison in capabilities["comparisons"]], ["yoy", "mom", "prev_period"])
         self.assertEqual(next(item for item in capabilities["dictionary"]["dimensions"] if item["name"] == "store"), {"name": "store"})  # never its SQL
         self.assertEqual(capabilities["params"]["min_amount"], {"type": "number"})  # never its where
         self.assertEqual(MeasuresEngine(MODEL, self.connection).capabilities()["modes"], ["semantic"])
-        # Engine.answer gives it
-        self.assertEqual(self.engine.answer({"queries": {"c": {"mode": "capabilities"}}}, rights=None), {"answers": {"c": answer}})
+        # Engine.answer gives it, with the contract; a query of another contract is refused
+        self.assertEqual(self.engine.answer({"queries": {"c": {"contract": 1, "mode": "capabilities"}}}, rights=None), {"answers": {"c": {"contract": 1, **answer}}})
+        with self.assertRaisesRegex(QueryError, "^This query is of contract 2: this engine answers contract 1"):
+            self.engine.query({"contract": 2, "mode": "capabilities"}, rights=None)
+        with self.assertRaisesRegex(QueryError, "^This query has no contract"):
+            self.engine.query({"mode": "capabilities"}, rights=None)
+        # A named query, or a query of another contract, is checked first: its name means nothing in another contract
+        with self.assertRaisesRegex(QueryError, "^This query is of contract 2"):
+            self.engine.query({"contract": 2, "mode": "named", "name": "unknown"}, rights=None)
+        with self.assertRaisesRegex(QueryError, "^This query has no contract"):
+            self.engine.query(semantic(contract=None), rights=None)
 
     def test_named_queries(self):
-        rows = self.rows({"mode": "named", "name": "by_store", "filters": {"country": "Spain"}, "measures": ["orders"]})
+        rows = self.rows({"contract": 1, "mode": "named", "name": "by_store", "filters": {"country": "Spain"}, "measures": ["orders"]})
         self.assertEqual(rows, [{"store": "M01", "revenue": 600.0}])  # the stored definition wins
         self.assertEqual(len(self.rows("by_store")), 4)
 
     def test_a_model_without_time_column_and_on_a_select(self):
-        model = Measures.load({"version": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
+        model = Measures.load({"contract": 1, "sql": "select country, revenue from orders where revenue > 20;", "dimensions": [{"name": "country"}], "measures": [{"name": "revenue", "sql": "sum(revenue)"}]})
         engine = MeasuresEngine(model, self.connection)
         self.assertEqual(engine.query(semantic(dimensions=["country"]), rights=None)["rows"], [{"country": "France", "revenue": 450.0}, {"country": "Spain", "revenue": 600.0}])
         for spec in (semantic(date_range=["2026-01-01", "2026-01-31"]), semantic(date_granularity="month")):
@@ -391,7 +408,7 @@ class EngineTest(unittest.TestCase):
 
     def test_several_files(self):
         self.connection.execute("create table visits as select * from (values (date '2026-01-05', 'France', 10), (date '2026-01-06', 'Spain', 5)) v(date, country, visits)")
-        visits = Measures.load({"version": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
+        visits = Measures.load({"contract": 1, "table": "visits", "time_column": "date", "dimensions": [{"name": "country"}], "measures": [{"name": "sessions", "sql": "sum(visits)"}]})
         engines = MeasuresEngine.combine(self.engine, MeasuresEngine(visits, self.connection))
         self.assertEqual(engines.query(semantic(measures=["sessions"], dimensions=["country"]), rights=None)["rows"], [{"country": "France", "sessions": 10}, {"country": "Spain", "sessions": 5}])
         self.assertEqual(engines.query(semantic(dimensions=["country"], limit=1), rights=None)["rows"], [{"country": "France", "revenue": 450.0}])

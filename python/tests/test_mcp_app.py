@@ -17,7 +17,6 @@ from bi_components._state import _cited_results, _is_state_result, _state_block,
 
 HOST_SCRIPT = "https://example.com/mcp/static/bi-components-host.js"
 CAPABILITIES = {
-    "contract": "1",
     "modes": ["semantic", "table"],
     "comparisons": [{"name": "yoy", "label": "Same period, a year before"}, {"name": "own"}],
     "dictionary": {"measures": [{"name": "revenue", "label": "Revenue", "format": "eur"}], "dimensions": [{"name": "region", "label": "Region"}]},

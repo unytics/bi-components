@@ -44,6 +44,7 @@ from .errors import QueryError
 from .comparisons import COMPARISON_METHODS
 from .measures import MeasuresEngine, Measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
+from .contract import CONTRACT
 from .spec import sanitize_spec
 from .sql import _table_expressions, check_expression, check_table_spec
 from ._state import _is_state_result
@@ -875,7 +876,7 @@ def _validate_dashboard(
                 return None
             measure = attrs.get("measure")
             spec = {"measures": [measure] if measure else [], "dimensions": [dimension], "sort_by": dimension, "sort_ascending": True}
-            return {"mode": "table", "table": trim(attrs["table"]), **spec} if has_table else {"mode": "semantic", **spec}
+            return {"contract": CONTRACT, "mode": "table", "table": trim(attrs["table"]), **spec} if has_table else {"contract": CONTRACT, "mode": "semantic", **spec}
         if kind not in ("chart", "value", "table"):
             return None
         # measure-option, removed in 1.8.0 (reported): no measure to check

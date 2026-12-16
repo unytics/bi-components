@@ -57,7 +57,6 @@ def accepted_as_written(raw) -> bool:
 
 
 RETAIL = {
-    "contract": "1",
     "modes": ["semantic", "named"],
     "comparisons": ["yoy", {"name": "comparable_445", "label": "Comparable period (4-4-5 calendar)"}],
     "dialect": "bigquery",
@@ -125,17 +124,26 @@ class SchemaTest(unittest.TestCase):
             return {"rows": [{"revenue": 1.5, "day": __import__("datetime").date(2026, 1, 1)}], "meta": {"formats": {"revenue": "eur"}}}
 
         body = {"profile": "emea", "queries": {
-            "q1": {"mode": "semantic", "measures": ["revenue"]},
-            "q2": {"mode": "semantic", "measures": ["margin"]},
-            "q3": {"mode": "semantic", "measures": ["crash"]},
-            "q4": {"mode": "capabilities"},
+            "q1": {"contract": 1, "mode": "semantic", "measures": ["revenue"]},
+            "q2": {"contract": 1, "mode": "semantic", "measures": ["margin"]},
+            "q3": {"contract": 1, "mode": "semantic", "measures": ["crash"]},
+            "q4": {"contract": 1, "mode": "capabilities"},
         }}
         validator("query-spec", "batch").validate(body)
         with self.assertLogs("bi_components", "ERROR"):
             answers = answer_batch(body, resolve, capabilities=RETAIL)
         validator("answer", "batch").validate(answers)
-        self.assertEqual(answers["answers"]["q2"], {"error": "Unknown measures: margin"})
-        self.assertEqual(answers["answers"]["q4"], {"capabilities": RETAIL})
+        self.assertEqual(answers["answers"]["q2"], {"contract": 1, "error": "Unknown measures: margin"})
+        self.assertEqual(answers["answers"]["q4"], {"contract": 1, "capabilities": RETAIL})
+        # Without the contract, an answer is not one: none, another, a text, or still inside the capabilities
+        for wrong in ({"rows": []}, {"contract": 2, "rows": []}, {"contract": "1", "rows": []}, {"error": "x"},
+                      {"capabilities": RETAIL}, {"contract": 1, "capabilities": {**RETAIL, "contract": 1}}):
+            with self.subTest(wrong=wrong):
+                self.assertFalse(validator("answer").is_valid(wrong))
+        for wrong in ({"mode": "semantic", "measures": ["revenue"]}, {"contract": 2, "mode": "semantic", "measures": ["revenue"]},
+                      {"contract": "1", "mode": "capabilities"}, {"mode": "capabilities"}):
+            with self.subTest(wrong=wrong):
+                self.assertFalse(validator("query-spec").is_valid(wrong))
 
     @needs_jsonschema
     def test_capabilities_of_files_of_measures_follow_the_schema(self):
@@ -144,16 +152,23 @@ class SchemaTest(unittest.TestCase):
             model = Measures.load(fixture["model"])
             for named in (False, True):
                 with self.subTest(fixture["name"], named=named):
-                    answer.validate({"capabilities": model.capabilities(named=named)})
-        answer.validate({"capabilities": build_capabilities(modes=["table"], dialect="duckdb", tables={"orders": ("date", "revenue")})})
-        answer.validate({"capabilities": RETAIL})
+                    answer.validate({"contract": CONTRACT, "capabilities": model.capabilities(named=named)})
+        answer.validate({"contract": CONTRACT, "capabilities": build_capabilities(modes=["table"], dialect="duckdb", tables={"orders": ("date", "revenue")})})
+        answer.validate({"contract": CONTRACT, "capabilities": RETAIL})
 
 
 class CapabilitiesTest(unittest.TestCase):
 
     def test_capabilities_are_checked(self):
-        self.assertEqual(build_capabilities(modes=["semantic", "semantic"]), {"contract": "1", "modes": ["semantic"]})
-        self.assertEqual(build_capabilities(**{key: value for key, value in RETAIL.items() if key != "contract"}), RETAIL)
+        self.assertEqual(build_capabilities(modes=["semantic", "semantic"]), {"modes": ["semantic"]})
+        self.assertEqual(build_capabilities(**RETAIL), RETAIL)
+        self.assertEqual(CONTRACT, 1)
+        # The contract is at the top of the answer, next to capabilities: never inside
+        with self.assertRaisesRegex(TypeError, r'^capabilities: contract is 1 \(this version of BI Components\), not 1 inside capabilities: write "contract": 1 at the top of the answer'):
+            build_capabilities(modes=["semantic"], contract=1)
+        from bi_components._attributes import check_capabilities
+        with self.assertRaisesRegex(TypeError, r'not "1" inside capabilities'):
+            check_capabilities({"contract": "1", "modes": ["semantic"]})
         self.assertEqual(build_capabilities(modes=["named"], time_column="date")["time_column"], "date")  # an engine may say more
         for arguments, message in (
             ({"modes": ["sql"]}, "modes is a list of semantic, table, named"),
@@ -175,18 +190,24 @@ class CapabilitiesTest(unittest.TestCase):
             asked.append(spec)
             return sanitize_spec(spec)  # an engine of before: "Unsupported query mode: capabilities"
 
-        body = {"queries": {"c": {"mode": "capabilities"}}}
-        self.assertEqual(answer_batch(body, resolve), {"answers": {"c": {"error": "Unsupported query mode: capabilities"}}})
-        self.assertEqual(answer_batch(body, resolve, capabilities=lambda: build_capabilities(modes=["semantic"])), {"answers": {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}}})
+        body = {"queries": {"c": {"contract": 1, "mode": "capabilities"}}}
+        self.assertEqual(answer_batch(body, resolve), {"answers": {"c": {"contract": 1, "error": "Unsupported query mode: capabilities"}}})
+        self.assertEqual(answer_batch(body, resolve, capabilities=lambda: build_capabilities(modes=["semantic"])), {"answers": {"c": {"contract": 1, "capabilities": {"modes": ["semantic"]}}}})
+        # A query of capabilities of another contract, or of none, is refused before anything
+        refused = answer_batch({"queries": {"c": {"contract": 2, "mode": "capabilities"}, "d": {"mode": "capabilities"}}}, resolve, capabilities=lambda: build_capabilities(modes=["semantic"]))["answers"]
+        self.assertRegex(refused["c"]["error"], "^This query is of contract 2: this engine answers contract 1")
+        self.assertRegex(refused["d"]["error"], "^This query has no contract")
+        with self.assertRaisesRegex(QueryError, "^This query is of contract 2"):
+            is_capabilities_query({"contract": 2, "mode": "capabilities"})
         self.assertEqual(len(asked), 1)  # answered without `resolve`
-        self.assertTrue(is_capabilities_query({"mode": "capabilities"}))
+        self.assertTrue(is_capabilities_query({"contract": 1, "mode": "capabilities"}))
         self.assertFalse(is_capabilities_query("capabilities"))
 
     def test_several_files_answer_together(self):
-        first = Measures.load({"version": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
-        second = Measures.load({"version": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
+        first = Measures.load({"contract": 1, "table": "orders", "time_column": "date", "measures": [{"name": "revenue", "sql": "sum(revenue)"}], "dimensions": [{"name": "country"}], "params": {"scope": {"type": "string"}}})
+        second = Measures.load({"contract": 1, "table": "visits", "measures": [{"name": "sessions", "sql": "count(*)", "label": "Sessions"}], "dimensions": [{"name": "country", "label": "Country of the visit"}]})
         engine = MeasuresEngine.combine(MeasuresEngine(first, None), MeasuresEngine(second, None, named_queries={"top": {"measures": ["sessions"]}}))
-        answer = engine.query({"mode": "capabilities"}, rights=None)
+        answer = engine.query({"contract": 1, "mode": "capabilities"}, rights=None)
         self.assertEqual(answer["capabilities"]["modes"], ["semantic", "named"])
         self.assertEqual([item["name"] for item in answer["capabilities"]["dictionary"]["measures"]], ["revenue", "sessions"])
         self.assertEqual(answer["capabilities"]["dictionary"]["dimensions"], [{"name": "country"}])  # the first file wins

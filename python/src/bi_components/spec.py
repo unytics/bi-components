@@ -17,6 +17,7 @@ from typing import Any, Callable, Iterable
 
 from ._js import as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 from ._rights import checked_rights, refuse_unknown_rights
+from .contract import CONTRACT, _check_query_contract
 
 __all__ = ["sanitize_spec", "restrict_filters"]
 
@@ -197,7 +198,9 @@ def sanitize_spec(
     """A clean query, rebuilt from what a page sent (`sanitizeSpec` of the JavaScript): a new dict, never the one
     given. Raises `QueryError` when it is refused.
 
-    The result has a `mode`, and the fields of that mode:
+    The query says its `contract` (`bi_components.contract.CONTRACT`, 1): one of another contract, or of none, is
+    refused first, with a message naming both and what to load. The result keeps it, then has a `mode`, and the
+    fields of that mode:
 
     - `"semantic"`: names of measures and dimensions. Their shape is checked; which ones exist is for you to say.
     - `"table"`: SQL expressions on a table. The obvious checks are made (see `check_table_spec` without tables); give
@@ -217,9 +220,11 @@ def sanitize_spec(
     """
     max_limit = max_limit or 10000
     if isinstance(raw, str):
-        raw = {"mode": "named", "name": raw}  # dashboard.query('region_profile'): short for a named query
+        # dashboard.query('region_profile'): short for a named query, of the contract of the message that carried it
+        raw = {"contract": CONTRACT, "mode": "named", "name": raw}
     if not isinstance(raw, dict):
         fail("Invalid query spec")
+    contract = _check_query_contract(raw)
 
     if raw.get("mode") == "named":
         # A query the application defines, by its name: you know which exist. It gets the selection of the
@@ -235,6 +240,7 @@ def sanitize_spec(
             date_range = state.get("date_range") or state.get("dateRange")
             date_range = list(date_range) if date_range else None
         return {
+            "contract": contract,
             "mode": "named",
             "name": name,
             "filters": filters,
@@ -247,6 +253,7 @@ def sanitize_spec(
 
         # SQL expressions on a table. Refuse them if your engine does not take them.
         spec = {
+            "contract": contract,
             "mode": "table",
             "table": raw["table"] if isinstance(raw.get("table"), str) else fail("Invalid table"),
             "measures": _names(raw.get("measures"), None, "measures") or [],
@@ -303,6 +310,7 @@ def sanitize_spec(
     # A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
     sortable = [*measures, *(dimensions or []), *(attributes or []), *([time_column or "date"] if date_granularity else [])]
     return {
+        "contract": contract,
         "mode": "semantic",
         "measures": measures,
         "dimensions": dimensions,

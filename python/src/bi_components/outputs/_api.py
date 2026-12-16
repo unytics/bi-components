@@ -28,6 +28,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from ..contract import CONTRACT
 from ..errors import QueryError, RenderError
 from .._rights import Rights, checked_rights
 from ._key import query_key
@@ -131,7 +132,6 @@ class Plan:
     ``raw`` is the JSON of the plan. ``answers`` gives the answers file, ``render`` the outputs.
     Extension points: none (a value)."""
 
-    version: int
     as_of: str
     timezone: str
     state: dict
@@ -197,7 +197,6 @@ def _plan(html: str, output: str | Iterable[str] | None = None, *, today: date |
     options = {key: value for key, value in {"today": _day(today), "timezone": timezone, "outputs": _asked(output)}.items() if value}
     raw = _call({"command": "plan", "html": html, "options": options})["plan"]
     return Plan(
-        version=raw["version"],
         as_of=raw["as_of"],
         timezone=raw["timezone"],
         state=raw["state"],
@@ -223,8 +222,7 @@ def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime 
         raise ValueError(f"Not a key of the plan: {', '.join(unknown)}")
     when = computed_at.astimezone(tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(computed_at, datetime) else computed_at
     out: dict[str, Any] = {
-        "version": 1,
-        "contract": "1",
+        "contract": CONTRACT,
         "computed_at": when or _now(),
         "as_of": the_plan.as_of,
         "timezone": the_plan.timezone,

@@ -97,7 +97,7 @@ class FixturesTest(unittest.TestCase):
         # The currencies of src/format.js, and the format of a measure in a file of measures
         data = json.loads((FIXTURES / "formats.json").read_text(encoding="utf-8"))
         self.assertEqual(sorted(measures.CURRENCIES), sorted(data["currencies"]))
-        model = lambda fmt: {"version": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
+        model = lambda fmt: {"contract": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
         for fmt in data["measure_formats"]["valid"]:
             with self.subTest(fmt):
                 measures.Measures.load(model(fmt))

@@ -48,6 +48,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.chat needs Starlette and FastMCP: pip install "bi-components[chat]"') from error
 
 from ._rights import Rights
+from .contract import CONTRACT
 from .agent import STREAM_HEADERS, Agent, Turn, sse
 from .mcp import create_mcp_server
 from .skills import Skills, SkillStore
@@ -229,7 +230,7 @@ def _guess_measures(connection: Any, table: str) -> dict:
             dimensions.append({"name": name, "label": name.replace("_", " ").capitalize()})
         elif any(kind.startswith(number) for number in ("INT", "BIGINT", "SMALLINT", "TINYINT", "HUGEINT", "DOUBLE", "FLOAT", "DECIMAL", "REAL", "UBIGINT", "UINTEGER")):
             measures.append({"name": name, "sql": f'sum("{name}")', "label": name.replace("_", " ").capitalize()})
-    return {"version": 1, "table": table, **({"time_column": time_column} if time_column else {}), "dimensions": dimensions, "measures": measures}
+    return {"contract": CONTRACT, "table": table, **({"time_column": time_column} if time_column else {}), "dimensions": dimensions, "measures": measures}
 
 
 def _load_engine(*, engine: str = "measures", measures: str | None = None, data: list[str] = ()) -> Any:

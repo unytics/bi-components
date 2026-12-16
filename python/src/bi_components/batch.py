@@ -1,7 +1,10 @@
 """The protocol of `<source-api>`, answered: one request holds the queries of a whole page.
 
-    POST <url>   { ...body, "queries": { id: QuerySpec } }
-             ->  { "answers": { id: { rows, meta } | { error } } }
+    POST <url>   { ...body, "queries": { id: { "contract": 1, "mode": ... } } }
+             ->  { "answers": { id: { "contract": 1, rows, meta } | { "contract": 1, error } } }
+
+Every answer says the contract (`bi_components.contract.CONTRACT`): `resolve` returns rows, `{rows, meta}` or
+`{capabilities}`, and the answer gets `contract` here.
 
 It is described at the top of `src/connectors/http-api.js`. `Engine.answer` (`bi_components.engine`) answers it,
 with the limits of a page (`Limits`: the rows and the size of each answer, the size of the batch): it takes the body
@@ -21,7 +24,7 @@ from decimal import Decimal
 from typing import Any, Callable
 
 from .errors import QueryError
-from .contract import _is_capabilities_query
+from .contract import CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
 from .store import _now as _now_seconds
 
 __all__ = ["Limits"]
@@ -115,9 +118,17 @@ def _emit(on_event: Callable[[dict[str, Any]], Any] | None, event_type: str, des
 
 
 def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
+    """One answer, with its contract: `{"contract": 1, "rows", "meta"}`, `{"contract": 1, "error"}` or
+    `{"contract": 1, "capabilities"}`."""
+    return {"contract": CONTRACT, **_result(spec, resolve, on_event)}
+
+
+def _result(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
     started = time.perf_counter()
     described = _describe_query(spec) if on_event else {}  # before `resolve`, which may change the query
     try:
+        if isinstance(spec, dict):
+            _check_query_contract(spec)  # before any engine, even one that reads the query itself
         result = resolve(spec)
     except QueryError as error:  # a refused query, its message written to be shown to the component that asked
         message = str(error) or "Invalid query"
@@ -126,6 +137,11 @@ def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
     except Exception as error:  # noqa: BLE001 - the detail goes to the log, never to the browser
         log.exception("A query failed")
         _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
+        return {"error": "Query failed"}
+    if isinstance(result, dict) and "contract" in result and not _is_contract(result["contract"]):
+        # An engine that answers another contract: never read as this one
+        log.error("The engine answered contract %s, this server answers contract %s", _show_contract(result["contract"]), CONTRACT)
+        _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception="contract")
         return {"error": "Query failed"}
     if isinstance(result, dict) and "capabilities" in result:  # the answer to {"mode": "capabilities"}
         return {"capabilities": _plain(result["capabilities"])}
@@ -193,7 +209,7 @@ class Limits:
 def _answer_queries(batch: Any, resolve: Callable[[Any], Any], *, limits: Limits = Limits(),
                     on_event: Callable[[dict[str, Any]], Any] | None = None, capabilities: Any = None) -> dict[str, dict]:
     """The answers of a batch of queries of a live dashboard, `{id: query}` (or the body `{"queries": ...}`) ->
-    `{id: {rows, meta} | {error}}`: `_answer_batch`, then the `limits`. An answer of more than `max_rows` rows or
+    `{id: {contract, rows, meta} | {contract, error}}`: `_answer_batch`, then the `limits`. An answer of more than `max_rows` rows or
     `max_bytes` bytes is refused, and so is each answer past `max_batch_bytes` for the whole batch. Each answer's
     `meta` gets `computed_at`, the time of the batch to the second. A query refused does not refuse the others."""
     computed_at = _now_seconds()
@@ -204,15 +220,15 @@ def _answer_queries(batch: Any, resolve: Callable[[Any], Any], *, limits: Limits
             continue
         answer["meta"] = {**answer["meta"], "computed_at": computed_at}
         if limits.max_rows is not None and len(answer["rows"]) > limits.max_rows:
-            answers[name] = {"error": f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
+            answers[name] = {"contract": CONTRACT, "error": f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit)."}
             continue
         if limits.max_bytes is None and limits.max_batch_bytes is None:
             continue
         weight = len(json.dumps(answer, ensure_ascii=False, default=str))
         if limits.max_bytes is not None and weight > limits.max_bytes:
-            answers[name] = {"error": f"The result is more than {limits.max_bytes // 1024} KB: aggregate more, or ask for fewer columns."}
+            answers[name] = {"contract": CONTRACT, "error": f"The result is more than {limits.max_bytes // 1024} KB: aggregate more, or ask for fewer columns."}
         elif limits.max_batch_bytes is not None and size + weight > limits.max_batch_bytes:
-            answers[name] = {"error": f"The answers of this batch are more than {limits.max_batch_bytes // 1024} KB: fewer components, or more aggregated figures."}
+            answers[name] = {"contract": CONTRACT, "error": f"The answers of this batch are more than {limits.max_batch_bytes // 1024} KB: fewer components, or more aggregated figures."}
         else:
             size += weight
     return answers

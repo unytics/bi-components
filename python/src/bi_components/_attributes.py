@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from ._js import SPACE, js_number, number_text, parse_int, pattern, trim
+from .contract import CONTRACT, _show_contract
 from .measures import CURRENCIES
 from .sql import _is_aggregate, _split_alias
 
@@ -154,6 +155,7 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
 
     if table:
         spec = {
+            "contract": CONTRACT,
             "mode": "table",
             "table": table,
             "measures": measures,
@@ -181,6 +183,7 @@ def build_query_spec(attrs: dict[str, str], *, multi: bool = False, default_sort
 
     semantic_dimensions = [*dimensions, *([breakdown] if breakdown else [])]
     return with_params({
+        "contract": CONTRACT,
         "mode": "semantic",
         "measures": measures,
         "dimensions": semantic_dimensions or None,
@@ -532,7 +535,6 @@ def is_safe_link(url: Any) -> bool:
 # src/capabilities.js and measuresDictionary of src/measures.js
 # ---------------------------------------------------------------------------
 
-CONTRACT = "1"
 MODES = ["semantic", "table", "named"]
 _NAME = re.compile(r"\w{1,100}", re.ASCII)
 
@@ -552,9 +554,10 @@ def check_capabilities(value: Any) -> dict:
         raise TypeError(f"capabilities: {message}")
 
     if not _is_object(value):
-        refuse("an object with contract and modes, as schema/answer.schema.json says")
-    if value.get("contract") != CONTRACT:
-        refuse(f'contract is "{CONTRACT}" (this version of BI Components), not {_json(value["contract"]) if "contract" in value else "undefined"}')
+        refuse("an object with modes, as schema/answer.schema.json says")
+    # The contract is at the top of the answer, next to capabilities: one place, as for every other answer
+    if "contract" in value:
+        refuse(f'contract is {CONTRACT} (this version of BI Components), not {_show_contract(value["contract"])} inside capabilities: write "contract": {CONTRACT} at the top of the answer, next to capabilities')
     modes = value.get("modes")
     if not isinstance(modes, list) or any(mode not in MODES for mode in modes):
         refuse(f"modes is a list of {', '.join(MODES)}")

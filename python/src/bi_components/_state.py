@@ -1,7 +1,7 @@
 """Results kept in the document: the entries of state a server writes in the result of `show_dashboard`. Private:
 `bi_components.mcp` uses it.
 
-    html = _with_state(html, {result_id: {"columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
+    html = _with_state(html, {result_id: {"contract": 1, "columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
 
 A component whose `table` names a result of the tool `query_data` (`q_` and eight hexadecimal digits) reads its
 rows in the page, in `<script type="application/json" data-bi-state="q_...">`, never from the engine: the client
@@ -47,7 +47,9 @@ def _without_state(html: Any) -> str:
 
 
 def _state_block(result_id: str, entry: dict[str, Any]) -> str:
-    """One entry of state: `{"columns", "rows", "meta"}` as JSON in a <script> that nothing in it can close."""
+    """One entry of state: `{"contract", "columns", "rows", "meta"}` as JSON in a <script> that nothing in it can
+    close. The entry says the contract it was computed with (`_compute` of `bi_components.mcp`): the page refuses
+    another one, or none."""
     if not _is_state_result(result_id):
         raise ValueError(f"{str(result_id)[:40]} is not the name of a result of query_data (q_ and 8 hexadecimal digits)")
     text = json.dumps(entry, ensure_ascii=False, separators=(",", ":"), allow_nan=False)

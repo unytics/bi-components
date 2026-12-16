@@ -59,6 +59,7 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
+from .contract import CONTRACT
 from .errors import QueryError
 from ._rights import Rights, canonical_rights, checked_rights
 from .batch import Limits
@@ -140,7 +141,7 @@ def _normalized(engine: Any, request: dict) -> dict:
             return {"sql": check(request["sql"])}
         except NotImplementedError:
             raise QueryError("This server answers named measures only: give measures, not sql.") from None
-    spec = {"mode": "semantic", "measures": list(request.get("measures") or [])}
+    spec = {"contract": CONTRACT, "mode": "semantic", "measures": list(request.get("measures") or [])}
     for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
         if request.get(name):
             spec[key] = request[name]
@@ -182,7 +183,7 @@ def _plain(value: Any) -> Any:
 
 
 def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Callable[[], str] = _now) -> dict:
-    """The whole result of a query: { columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
+    """The whole result of a query: { contract, columns, rows, meta }. Raises ValueError (a QueryError) to refuse it."""
     if "sql" in spec:
         names, found = engine.select(spec["sql"], rights=rights)
         rows = [dict(zip(names, (_plain(value) for value in row))) for row in found]
@@ -200,7 +201,8 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Ca
         meta = {"certified": True}
     if len(rows) > limits.max_rows:
         raise QueryError(f"The result has more than {limits.max_rows} rows: aggregate more (fewer dimensions, a coarser time, a limit).")
-    entry = {"columns": columns, "rows": rows, "meta": {**meta, "computed_at": clock(), "row_count": len(rows)}}
+    # Kept with the conversation and read again by the page, maybe of another version: it says its contract
+    entry = {"contract": CONTRACT, "columns": columns, "rows": rows, "meta": {**meta, "computed_at": clock(), "row_count": len(rows)}}
     if len(json.dumps(entry, ensure_ascii=False)) > limits.max_state_bytes:
         raise QueryError(f"The result is more than {limits.max_state_bytes:,} characters: aggregate more (fewer dimensions, a coarser time, a limit), or ask for fewer columns.")
     return entry

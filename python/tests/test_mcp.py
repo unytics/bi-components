@@ -159,7 +159,7 @@ class ServerTest(unittest.TestCase):
         extract = self.query(mcp, measures=["revenue"], by=["country"])
         self.assertEqual([row["country"] for row in extract["rows"]], ["France"])
         caller["rights"] = {"country": ["Spain"]}
-        answers = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
+        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
         self.assertEqual([row["country"] for row in answers["a"]["rows"]], ["Spain"])
         self.assertEqual(self.engine.rights[-1], {"country": ["Spain"]})
 
@@ -173,7 +173,7 @@ class ServerTest(unittest.TestCase):
         results = MemoryResultStore()
         mcp = self.server(results=results, result_secret=SECRET)
         extract = self.query(mcp, measures=["revenue", "orders"], by=["country"], sort="revenue desc")
-        spec = {"mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
+        spec = {"contract": 1, "mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
         # The name of a result signs its query and the rights of the caller with the key of the server
         self.assertEqual(extract["id"], result_id(spec, None, SECRET.encode()))
         self.assertNotEqual(extract["id"], result_id(spec, {"country": ["France"]}, SECRET.encode()))
@@ -224,7 +224,7 @@ class ServerTest(unittest.TestCase):
         refused = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})
         self.assertTrue(refused.is_error)
         self.assertIn("Access denied", refused.content[0].text)
-        answers = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["revenue"]}}}).structured_content["answers"]
+        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}}}).structured_content["answers"]
         self.assertIn("Access denied", answers["a"]["error"])
         # {} restricts nothing, as None
         everything = self.server(rights=lambda: {})
@@ -255,14 +255,14 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(shown.is_error)
         self.assertIn("more than 500, which a client does not show", shown.content[0].text)
         self.assertIn("at most 100 characters", call(mcp, "save_artifact", {"title": "A", "html": ARTIFACT}).content[0].text)
-        batch = call(mcp, "run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
+        batch = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
         self.assertIn("more than 4 rows", batch.structured_content["answers"]["a"]["error"])
-        too_many = call(mcp, "run_queries", {"queries": {str(index): {"mode": "semantic", "measures": ["revenue"]} for index in range(3)}})
+        too_many = call(mcp, "run_queries", {"queries": {str(index): {"contract": 1, "mode": "semantic", "measures": ["revenue"]} for index in range(3)}})
         self.assertTrue(too_many.is_error)
         self.assertIn("at most 2 queries", too_many.content[0].text)
         # The Limits of answer_queries are enough
         small = self.server(limits=Limits(max_bytes=100))
-        answer = call(small, "run_queries", {"queries": {"a": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]["a"]
+        answer = call(small, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]["a"]
         self.assertIn("more than 0 KB", answer["error"])
 
     def test_save_artifact_in_an_artifact_store_with_its_author(self):

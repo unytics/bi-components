@@ -454,7 +454,7 @@ class Answers(Engine):
         self.answer_of = answer
 
     def capabilities(self):
-        return {"contract": "1", "modes": ["semantic"]}
+        return {"modes": ["semantic"]}
 
     def query(self, spec, *, rights, options=None):
         return self.answer_of(spec)

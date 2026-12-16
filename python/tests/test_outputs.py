@@ -191,6 +191,13 @@ class RenderTest(unittest.TestCase):
         file = the_plan.answers_from_results({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
         self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
         self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
+        # The file says its contract, once: it is saved, and read again by the renderer of any version
+        self.assertEqual(file["contract"], 1)
+        self.assertNotIn("version", file)
+        self.assertNotIn("version", the_plan.raw)
+        self.assertTrue(all(query.spec["contract"] == 1 for query in the_plan.queries))
+        with self.assertRaisesRegex(ValueError, "answers file: contract is 1 \\(this version of BI Components\\), not 2"):
+            render(WEEKLY, {**file, "contract": 2}, "teams", allow_errors=True, now=NOW)
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
             the_plan.answers_from_results({"0000000000000000": {"rows": []}})
 

@@ -94,7 +94,7 @@ class ConformanceTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(report["names"], {"measure": "revenue", "dimension": "country", "comparison": "prev_period"})
         self.assertEqual([case["id"] for case in report["results"]], [
-            "capabilities", "key-figure", "rows-by-dimension", "time-series", "comparison", "sort-and-limit",
+            "capabilities", "contract", "key-figure", "rows-by-dimension", "time-series", "comparison", "sort-and-limit",
             "dimension-values", "totals", "filter", "unknown-name", "failing-query-in-batch",
         ])
         comparison = next(case for case in report["results"] if case["id"] == "comparison")

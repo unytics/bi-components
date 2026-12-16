@@ -50,6 +50,7 @@ from typing import Any, Callable
 
 from ._js import fail
 from .batch import _plain
+from .contract import CONTRACT
 from .comparisons import _aligned_periods, _period_before, _shift_of, _truncate
 
 __all__ = ["EngineLayer"]
@@ -318,7 +319,7 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
 
 
 def _compose_answer(plan: dict, answers: list) -> dict:
-    """The rows of each simple query of the plan, in order -> the answer of the components: `{"rows", "meta"}`.
+    """The rows of each simple query of the plan, in order -> the answer of the components: `{"contract", "rows", "meta"}`.
     Or `{"period"}` after the queries of the first and last days: plan again with it."""
     spec, engine, asked = plan["spec"], plan["engine"], plan["asked"]
     if "parts" not in plan:
@@ -357,7 +358,7 @@ def _compose_answer(plan: dict, answers: list) -> dict:
         meta["time_col"] = engine["time_column"]
     if spec.get("bins"):
         meta["bins"] = dict(spec["bins"])
-    return {"rows": [{key: _plain(value) for key, value in row.items()} for row in rows], "meta": meta}
+    return {"contract": CONTRACT, "rows": [{key: _plain(value) for key, value in row.items()} for row in rows], "meta": meta}
 
 
 def _answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict:
@@ -397,7 +398,7 @@ class EngineLayer:
 
     def query(self, spec: dict, run: Callable[[dict], list]) -> dict:
         """The answer of a query of the components (`spec`, checked, the rights of the viewer applied: the layer
-        trusts it): `{"rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
+        trusts it): `{"contract", "rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
         plan run one after the other, in order."""
         return _answer_query(spec, self._engine, run)
 
@@ -409,6 +410,6 @@ class EngineLayer:
         return _plan_queries(spec, self._engine, period)
 
     def compose(self, plan: dict, rows: list) -> dict:
-        """The rows of each simple query of `plan`, in order -> the answer of the components: `{"rows", "meta"}`. Or
+        """The rows of each simple query of `plan`, in order -> the answer of the components: `{"contract", "rows", "meta"}`. Or
         `{"period"}` after the queries of the first and last days: `plan(spec, period)` again with it."""
         return _compose_answer(plan, rows)

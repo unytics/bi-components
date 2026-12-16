@@ -41,7 +41,7 @@ from ._js import fail
 from .errors import QueryError
 from ._metricflow_where import metricflow_where
 from .comparisons import COMPARISON_METHODS
-from .contract import CONTRACT, _is_capabilities_query
+from .contract import CONTRACT, _check_query_contract, _is_capabilities_query
 from .engine import Engine
 from .engine_layer import _answer_query
 from .measures import NAME, PARAM_TYPES, _measures_text, _sanitize_params
@@ -62,7 +62,7 @@ __all__ = ["DbtSemanticLayerEngine"]
 log = logging.getLogger("bi_components")
 
 QUERY_KEYS = {
-    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "contract", "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 COMPARISONS = list(COMPARISON_METHODS)  # yoy, mom, prev_period, yoy_364: bi_components.comparisons
@@ -390,7 +390,6 @@ class DbtSemanticLayerEngine(Engine):
         params without their where, and the time grains of its metrics (`granularities`, a key of this engine)."""
         described = self._described()
         return {
-            "contract": CONTRACT,
             "modes": ["semantic", "named"] if self.named_queries else ["semantic"],
             "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_METHODS.items()],
             "dictionary": {"measures": described["measures"], "dimensions": described["dimensions"]},
@@ -408,14 +407,16 @@ class DbtSemanticLayerEngine(Engine):
         """A named query becomes the query stored on the server, with the filters, period and params sent
         next to its name (as `MeasuresEngine.resolve`)."""
         if isinstance(payload, str):
-            payload = {"mode": "named", "name": payload}
+            payload = {"contract": CONTRACT, "mode": "named", "name": payload}
+        if isinstance(payload, dict):
+            _check_query_contract(payload)  # first: a query of another contract may mean anything else
         if isinstance(payload, dict) and payload.get("mode") == "named":
             self._load()
             named = self.named_queries.get(payload.get("name")) if isinstance(payload.get("name"), str) else None
             if named is None:
                 fail("Unknown named query")
             context = {key: payload[key] for key in ("filters", "date_range", "params", "options") if payload.get(key) is not None}
-            return {"mode": "semantic", **context, **named}
+            return {"contract": payload["contract"], "mode": "semantic", **context, **named}
         return payload
 
     def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:

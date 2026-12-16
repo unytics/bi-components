@@ -27,7 +27,7 @@ from typing import Any, Iterable
 from ._js import fail
 from ._rights import Rights, checked_rights, refuse_unknown_rights
 from .batch import _plain
-from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
+from .contract import COMPARISON_LABELS, CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
 from .engine import Engine
 from .errors import MeasuresError
 from .spec import restrict_filters, sanitize_spec
@@ -65,7 +65,7 @@ def _is_number_format(fmt):
     """One of eur, pct, int, dec, or a currency (as isNumberFormat)."""
     return fmt in NAMED_FORMATS or _currency_of(fmt) is not None
 KEYS = {
-    "file": ("version", "table", "sql", "time_column", "dimensions", "measures", "params"),
+    "file": ("contract", "table", "sql", "time_column", "dimensions", "measures", "params"),
     "dimension": ("name", "sql", "label", "description", "synonyms", "attribute_of"),
     "measure": ("name", "sql", "filter", "label", "format", "description", "synonyms"),
     "param": ("type", "where", "label", "description"),
@@ -73,7 +73,7 @@ KEYS = {
 # How a day of the comparison period is moved onto the current period
 COMPARISONS = {"yoy": "{day} + interval 1 year", "mom": "{day} + interval 1 month", "prev_period": "{day} + $period_days"}
 QUERY_KEYS = {
-    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "contract", "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 DAY = "_bic_day"  # the day of a row, as a date: a column of the engine's own
@@ -136,7 +136,7 @@ class Measures:
         errors: list[str] = []
         self.data = data
         if not isinstance(data, dict):
-            raise MeasuresError(["the file is an object with version, table or sql, dimensions, measures and params"], source)
+            raise MeasuresError(["the file is an object with contract, table or sql, dimensions, measures and params"], source)
 
         def unknown_keys(item: dict, kind: str, where: str):
             extra = [key for key in item if key not in KEYS[kind]]
@@ -152,9 +152,12 @@ class Measures:
             if value is not None and not (isinstance(value, list) and all(isinstance(word, str) and NAME.fullmatch(word) for word in value)):
                 errors.append(f"{where}: synonyms is a list of names (letters, digits and _)")
 
-        unknown_keys(data, "file", "file")
-        if data.get("version") != 1:
-            errors.append("file: version is 1")
+        # A file of an earlier version says `version`: it gets its own message, not an unknown key
+        unknown_keys({key: value for key, value in data.items() if key != "version"}, "file", "file")
+        if "version" in data:
+            errors.append(f'file: version is now contract: write "contract": {CONTRACT}')
+        elif not _is_contract(data.get("contract")):
+            errors.append(f"file: contract is {CONTRACT} (this version of BI Components), not {_show_contract(data.get('contract'))}")
         if ("table" in data) == ("sql" in data):
             errors.append("file: give table (a name) or sql (a select), one of the two")
         elif "table" in data and not (isinstance(data["table"], str) and TABLE.fullmatch(data["table"])):
@@ -325,7 +328,6 @@ class Measures:
 
         data = self.data
         return {
-            "contract": CONTRACT,
             "modes": ["semantic", "named"] if named else ["semantic"],
             "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()] if data.get("time_column") else [],
             "dictionary": {
@@ -493,13 +495,15 @@ class MeasuresEngine(Engine):
         """A named query (`{"mode": "named", "name": id, ...}`) becomes the query stored on the server,
         with the filters, period and params sent next to its name."""
         if isinstance(payload, str):
-            payload = {"mode": "named", "name": payload}
+            payload = {"contract": CONTRACT, "mode": "named", "name": payload}
+        if isinstance(payload, dict):
+            _check_query_contract(payload)  # first: a query of another contract may mean anything else
         if isinstance(payload, dict) and payload.get("mode") == "named":
             named = self.named_queries.get(payload.get("name")) if isinstance(payload.get("name"), str) else None
             if named is None:
                 fail("Unknown named query")
             context = {key: payload[key] for key in ("filters", "date_range", "params", "options") if payload.get(key) is not None}
-            return {"mode": "semantic", **context, **named}
+            return {"contract": payload["contract"], "mode": "semantic", **context, **named}
         return payload
 
     def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
@@ -706,7 +710,6 @@ class CombinedEngine(Engine):
             return list(first.values())
 
         return {
-            "contract": CONTRACT,
             "modes": ["semantic", "named"] if any("named" in one["modes"] for one in each) else ["semantic"],
             "comparisons": next((one["comparisons"] for one in each if one["comparisons"]), []),
             "dictionary": {key: unique([item for one in each for item in one["dictionary"][key]]) for key in ("measures", "dimensions")},

@@ -28,22 +28,22 @@ from bi_components.contract import build_capabilities  # noqa: E402
 from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 
-TABLE = {"mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["region"]}
+TABLE = {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["region"]}
 
 
 class AnswerBatchTest(unittest.TestCase):
 
     def test_a_body_or_its_queries(self):
         resolve = lambda spec: {"rows": [{"asked": spec}], "meta": {"formats": {"asked": "int"}}}  # noqa: E731
-        expected = {"answers": {"q1": {"rows": [{"asked": 1}], "meta": {"formats": {"asked": "int"}}}, "q2": {"rows": [{"asked": "top"}], "meta": {"formats": {"asked": "int"}}}}}
+        expected = {"answers": {"q1": {"contract": 1, "rows": [{"asked": 1}], "meta": {"formats": {"asked": "int"}}}, "q2": {"contract": 1, "rows": [{"asked": "top"}], "meta": {"formats": {"asked": "int"}}}}}
         self.assertEqual(answer_batch({"profile": "emea", "queries": {"q1": 1, "q2": "top"}}, resolve), expected)
         self.assertEqual(answer_batch({"q1": 1, "q2": "top"}, resolve), expected)
         self.assertEqual(answer_batch({"queries": {}}, resolve), {"answers": {}})
 
     def test_rows_alone_and_missing_meta(self):
-        self.assertEqual(answer_batch({"a": 1}, lambda spec: [{"x": 1}]), {"answers": {"a": {"rows": [{"x": 1}], "meta": {}}}})
-        self.assertEqual(answer_batch({"a": 1}, lambda spec: {"rows": ({"x": 1},)}), {"answers": {"a": {"rows": [{"x": 1}], "meta": {}}}})
-        self.assertEqual(answer_batch({"a": 1}, lambda spec: None), {"answers": {"a": {"rows": [], "meta": {}}}})
+        self.assertEqual(answer_batch({"a": 1}, lambda spec: [{"x": 1}]), {"answers": {"a": {"contract": 1, "rows": [{"x": 1}], "meta": {}}}})
+        self.assertEqual(answer_batch({"a": 1}, lambda spec: {"contract": 1, "rows": ({"x": 1},)}), {"answers": {"a": {"contract": 1, "rows": [{"x": 1}], "meta": {}}}})
+        self.assertEqual(answer_batch({"a": 1}, lambda spec: None), {"answers": {"a": {"contract": 1, "rows": [], "meta": {}}}})
 
     def test_one_refused_query_does_not_fail_the_others(self):
         def resolve(spec):
@@ -56,21 +56,21 @@ class AnswerBatchTest(unittest.TestCase):
             return {"rows": [{"ok": True}]}
         with self.assertLogs("bi_components", level="ERROR"):
             answers = answer_batch({"a": "refused", "b": "fine", "c": "invalid", "d": "not a refusal"}, resolve)["answers"]
-        self.assertEqual(answers["a"], {"error": "Access denied: no access to any region"})
-        self.assertEqual(answers["b"], {"rows": [{"ok": True}], "meta": {}})
-        self.assertEqual(answers["c"], {"error": "Unknown measure: salary"})
-        self.assertEqual(answers["d"], {"error": "Query failed"})
+        self.assertEqual(answers["a"], {"contract": 1, "error": "Access denied: no access to any region"})
+        self.assertEqual(answers["b"], {"contract": 1, "rows": [{"ok": True}], "meta": {}})
+        self.assertEqual(answers["c"], {"contract": 1, "error": "Unknown measure: salary"})
+        self.assertEqual(answers["d"], {"contract": 1, "error": "Query failed"})
 
     def test_the_detail_of_any_other_error_goes_to_the_log_never_to_the_browser(self):
         def resolve(spec):
             raise RuntimeError("connection to db-internal-7:5432 refused, password=hunter2")
         with self.assertLogs("bi_components", level="ERROR") as logs:
             answers = answer_batch({"a": TABLE, "b": TABLE}, resolve)
-        self.assertEqual(answers, {"answers": {"a": {"error": "Query failed"}, "b": {"error": "Query failed"}}})
+        self.assertEqual(answers, {"answers": {"a": {"contract": 1, "error": "Query failed"}, "b": {"contract": 1, "error": "Query failed"}}})
         self.assertNotIn("hunter2", json.dumps(answers))
         self.assertIn("hunter2", "\n".join(logs.output))
         with self.assertLogs("bi_components", level="ERROR"):
-            self.assertEqual(answer_batch({"a": 1}, lambda spec: {"rows": 42})["answers"]["a"], {"error": "Query failed"})
+            self.assertEqual(answer_batch({"a": 1}, lambda spec: {"contract": 1, "rows": 42})["answers"]["a"], {"contract": 1, "error": "Query failed"})
 
     def test_on_event_for_each_query_answered_or_refused_without_its_rows(self):
         secret = "Store Lyon-Part-Dieu"
@@ -84,13 +84,13 @@ class AnswerBatchTest(unittest.TestCase):
             return {"rows": [{"store": secret, "revenue": 4812.5}, {"store": "Nice", "revenue": 1}], "meta": {}}
 
         events = []
-        semantic = {"mode": "semantic", "measures": ["revenue"], "dimensions": ["store"], "filters": {"store_code": ["M001"]},
+        semantic = {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["store"], "filters": {"store_code": ["M001"]},
                     "date_range": ["2026-01-01", "2026-03-31"], "period_comparison_method": "yoy"}
         with self.assertLogs("bi_components", level="ERROR"):
             answers = answer_batch({"queries": {
                 "a": semantic,
-                "b": {"mode": "semantic", "measures": ["margin"]},
-                "c": {"mode": "semantic", "measures": ["broken"]},
+                "b": {"contract": 1, "mode": "semantic", "measures": ["margin"]},
+                "c": {"contract": 1, "mode": "semantic", "measures": ["broken"]},
             }}, resolve, on_event=events.append)["answers"]
         self.assertEqual(answers["a"]["rows"][0]["store"], secret)
         for event in events:
@@ -110,9 +110,26 @@ class AnswerBatchTest(unittest.TestCase):
         def on_event(event):
             raise OSError("disk full")
         with self.assertLogs("bi_components", level="ERROR") as logs:
-            answers = answer_batch({"a": {"mode": "semantic", "measures": ["revenue"]}}, lambda spec: {"rows": [{"x": 1}]}, on_event=on_event)
-        self.assertEqual(answers, {"answers": {"a": {"rows": [{"x": 1}], "meta": {}}}})
+            answers = answer_batch({"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}}, lambda spec: {"rows": [{"x": 1}]}, on_event=on_event)
+        self.assertEqual(answers, {"answers": {"a": {"contract": 1, "rows": [{"x": 1}], "meta": {}}}})
         self.assertIn("on_event failed", "\n".join(logs.output))
+
+    def test_every_answer_says_its_contract_and_a_query_of_another_is_refused(self):
+        # Checked before `resolve`, which may read the query itself; the answer says the contract of this server
+        seen = []
+        resolve = lambda spec: seen.append(spec) or {"rows": [{"x": 1}]}  # noqa: E731
+        answers = answer_batch({"a": {"contract": 1}, "b": {"contract": 2}, "c": {"mode": "semantic"}, "d": {"contract": "1"}, "e": {"contract": True}}, resolve)["answers"]
+        self.assertEqual(answers["a"], {"contract": 1, "rows": [{"x": 1}], "meta": {}})
+        self.assertEqual(answers["b"], {"contract": 1, "error": "This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine."})
+        self.assertEqual(answers["c"], {"contract": 1, "error": "This query has no contract: this engine answers contract 1. Load a version of BI Components that sends contract 1."})
+        self.assertIn('This query is of contract "1":', answers["d"]["error"])
+        self.assertIn("This query is of contract true:", answers["e"]["error"])
+        self.assertEqual(seen, [{"contract": 1}])
+        # An engine that answers another contract: never read as this one
+        with self.assertLogs("bi_components", level="ERROR") as logs:
+            other = answer_batch({"a": {"contract": 1}}, lambda spec: {"contract": 2, "rows": []})["answers"]
+        self.assertEqual(other, {"a": {"contract": 1, "error": "Query failed"}})
+        self.assertIn("The engine answered contract 2, this server answers contract 1", "\n".join(logs.output))
 
     def test_what_is_not_a_batch_is_refused_as_a_whole(self):
         for body in (None, "select 1", [TABLE], {"queries": "select 1"}, {"queries": [TABLE]}, {"queries": None}):
@@ -121,7 +138,7 @@ class AnswerBatchTest(unittest.TestCase):
         many = {str(index): TABLE for index in range(101)}
         with self.assertRaisesRegex(QueryError, "A batch is at most 100 queries"):
             answer_batch(many, lambda spec: {"rows": []})
-        self.assertEqual(len(answer_batch(many, lambda spec: {"rows": []}, max_queries=200)["answers"]), 101)
+        self.assertEqual(len(answer_batch(many, lambda spec: {"contract": 1, "rows": []}, max_queries=200)["answers"]), 101)
         self.assertIsInstance(QueryError("x"), ValueError)
 
     def test_values_are_made_plain_for_json(self):
@@ -153,26 +170,26 @@ class AnswerQueriesTest(unittest.TestCase):
         self.assertEqual(Limits(), Limits(max_rows=2000, max_bytes=256 * 1024, max_batch_bytes=1024 * 1024, max_queries=100))
 
     def test_each_answer_has_the_time_of_the_batch_to_the_second(self):
-        answers = answer_queries({"a": {}, "b": {}}, self.rows(2))
+        answers = answer_queries({"a": {"contract": 1}, "b": {"contract": 1}}, self.rows(2))
         self.assertRegex(answers["a"]["meta"]["computed_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
         self.assertEqual(answers["a"]["meta"]["computed_at"], answers["b"]["meta"]["computed_at"])
         self.assertTrue(answers["a"]["meta"]["certified"])
 
     def test_an_answer_of_too_many_rows_or_bytes_is_refused_and_not_the_others(self):
         limits = Limits(max_rows=3, max_bytes=300)
-        self.assertIn("more than 3 rows", answer_queries({"a": {}}, self.rows(4), limits=limits)["a"]["error"])
-        self.assertEqual(len(answer_queries({"a": {}}, self.rows(3), limits=limits)["a"]["rows"]), 3)
-        self.assertIn("more than 0 KB", answer_queries({"a": {}}, self.rows(3, width=200), limits=limits)["a"]["error"])
+        self.assertIn("more than 3 rows", answer_queries({"a": {"contract": 1}}, self.rows(4), limits=limits)["a"]["error"])
+        self.assertEqual(len(answer_queries({"a": {"contract": 1}}, self.rows(3), limits=limits)["a"]["rows"]), 3)
+        self.assertIn("more than 0 KB", answer_queries({"a": {"contract": 1}}, self.rows(3, width=200), limits=limits)["a"]["error"])
 
     def test_the_batch_past_its_size_is_refused_answer_by_answer(self):
-        one = len(json.dumps(answer_queries({"a": {}}, self.rows(10))["a"], ensure_ascii=False))
-        answers = answer_queries({"a": {}, "b": {}, "c": {}}, self.rows(10), limits=Limits(max_batch_bytes=2 * one + 10))
+        one = len(json.dumps(answer_queries({"a": {"contract": 1}}, self.rows(10))["a"], ensure_ascii=False))
+        answers = answer_queries({"a": {"contract": 1}, "b": {"contract": 1}, "c": {"contract": 1}}, self.rows(10), limits=Limits(max_batch_bytes=2 * one + 10))
         self.assertIn("rows", answers["a"])
         self.assertIn("rows", answers["b"])
         self.assertIn("answers of this batch are more than", answers["c"]["error"])
 
     def test_a_batch_that_is_not_one_is_a_value_error(self):
-        for queries in ([], "no", {str(index): {} for index in range(4)}):
+        for queries in ([], "no", {str(index): {"contract": 1} for index in range(4)}):
             with self.subTest(queries=queries), self.assertRaises(ValueError):
                 answer_queries(queries, self.rows(1), limits=Limits(max_queries=3))
 
@@ -181,8 +198,8 @@ class AnswerQueriesTest(unittest.TestCase):
             if spec.get("measures") == ["salary"]:
                 raise QueryError("Unknown measures: salary")
             return {"rows": [], "meta": {}}
-        answers = answer_queries({"a": {"measures": ["salary"]}, "b": {}}, resolve)
-        self.assertEqual(answers["a"], {"error": "Unknown measures: salary"})
+        answers = answer_queries({"a": {"contract": 1, "measures": ["salary"]}, "b": {"contract": 1}}, resolve)
+        self.assertEqual(answers["a"], {"contract": 1, "error": "Unknown measures: salary"})
         self.assertEqual(answers["b"]["rows"], [])
 
 
@@ -202,21 +219,21 @@ class EngineAnswerTest(unittest.TestCase):
     """`Engine.answer`: the batch, the rights of the viewer, the capabilities, the limits."""
 
     def test_each_query_with_the_rights_of_the_viewer(self):
-        answers = Echo().answer({"queries": {"a": {}, "b": "refused"}}, rights={"region": ["Bretagne"]})["answers"]
+        answers = Echo().answer({"queries": {"a": {"contract": 1}, "b": "refused"}}, rights={"region": ["Bretagne"]})["answers"]
         self.assertEqual(answers["a"]["rows"], [{"rights": {"region": ["Bretagne"]}}])
         self.assertRegex(answers["a"]["meta"]["computed_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
-        self.assertEqual(answers["b"], {"error": "Refused"})
+        self.assertEqual(answers["b"], {"contract": 1, "error": "Refused"})
 
     def test_capabilities_are_answered_by_the_engine(self):
-        answers = Echo().answer({"c": {"mode": "capabilities"}}, rights=None)["answers"]
-        self.assertEqual(answers, {"c": {"capabilities": {"contract": "1", "modes": ["semantic"]}}})
+        answers = Echo().answer({"c": {"contract": 1, "mode": "capabilities"}}, rights=None)["answers"]
+        self.assertEqual(answers, {"c": {"contract": 1, "capabilities": {"modes": ["semantic"]}}})
 
     def test_the_limits_and_what_is_not_a_batch(self):
-        self.assertIn("error", Echo().answer({"a": {}}, rights=None, limits=Limits(max_rows=0))["answers"]["a"])
-        for body in ([], "no", {"queries": {str(index): {} for index in range(4)}}):
+        self.assertIn("error", Echo().answer({"a": {"contract": 1}}, rights=None, limits=Limits(max_rows=0))["answers"]["a"])
+        for body in ([], "no", {"queries": {str(index): {"contract": 1} for index in range(4)}}):
             with self.subTest(body=body), self.assertRaises(QueryError):
                 Echo().answer(body, rights=None, limits=Limits(max_queries=3))
-        many = {str(index): {} for index in range(150)}
+        many = {str(index): {"contract": 1} for index in range(150)}
         self.assertEqual(len(Echo().answer(many, rights=None, limits=Limits(max_queries=None))["answers"]), 150)
 
 
@@ -244,23 +261,23 @@ class GoalTest(unittest.TestCase):
 
         body = {"queries": {
             "by_region": {**TABLE, "sort_by": "sum(revenue)"},
-            "by_day": {"mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["date"], "date_range": ["2026-01-06", "2026-12-31"]},
+            "by_day": {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["date"], "date_range": ["2026-01-06", "2026-12-31"]},
             "one_region": {**TABLE, "filters": {"region": "Bretagne"}},
             "other_region": {**TABLE, "filters": {"region": "Corse"}},
             "other_table": {**TABLE, "table": "users"},
             "sub_query": {**TABLE, "measures": ["(select count(*) from users)"]},
             "too_many_rows": {**TABLE, "limit": 5001},
-            "semantic": {"mode": "semantic", "measures": ["revenue"]},
+            "semantic": {"contract": 1, "mode": "semantic", "measures": ["revenue"]},
         }}
         answers = answer_batch(body, resolve)["answers"]
         self.assertEqual(answers["by_region"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}])
         self.assertEqual(answers["by_day"]["rows"], [{"date": "2026-01-06", "sum(revenue)": 80.0}])  # a date, as ISO text
         self.assertEqual(answers["one_region"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}])
-        self.assertEqual(answers["other_region"], {"error": "Access denied: no access to the requested region"})
-        self.assertEqual(answers["other_table"], {"error": "Unknown table: users"})
-        self.assertEqual(answers["sub_query"], {"error": 'Forbidden keyword "select" in expression: (select count(*) from users)'})
-        self.assertEqual(answers["too_many_rows"], {"error": "Invalid limit"})
-        self.assertEqual(answers["semantic"], {"error": 'compileSQL only accepts a QuerySpec with mode "table"'})
+        self.assertEqual(answers["other_region"], {"contract": 1, "error": "Access denied: no access to the requested region"})
+        self.assertEqual(answers["other_table"], {"contract": 1, "error": "Unknown table: users"})
+        self.assertEqual(answers["sub_query"], {"contract": 1, "error": 'Forbidden keyword "select" in expression: (select count(*) from users)'})
+        self.assertEqual(answers["too_many_rows"], {"contract": 1, "error": "Invalid limit"})
+        self.assertEqual(answers["semantic"], {"contract": 1, "error": 'compileSQL only accepts a QuerySpec with mode "table"'})
 
     def test_the_fastapi_example_of_the_readme(self):
         try:
@@ -279,7 +296,7 @@ class GoalTest(unittest.TestCase):
         answers = response.json()["answers"]
         self.assertEqual(set(answers["q1"]["meta"]), {"computed_at"})
         self.assertEqual(answers["q1"]["rows"], [{"region": "Bretagne", "sum(revenue)": 120.0}, {"region": "Normandie", "sum(revenue)": 80.0}])
-        self.assertEqual(answers["q2"], {"error": "Unknown table: users"})
+        self.assertEqual(answers["q2"], {"contract": 1, "error": "Unknown table: users"})
         self.assertEqual(client.post("/api/queries", json={"queries": "select 1"}).status_code, 400)
 
 

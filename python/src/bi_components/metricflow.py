@@ -32,7 +32,7 @@ from typing import Any, Iterable
 
 from ._js import fail
 from .errors import QueryError
-from .contract import COMPARISON_LABELS, CONTRACT, _is_capabilities_query
+from .contract import COMPARISON_LABELS, CONTRACT, _check_query_contract, _is_capabilities_query
 from .engine import Engine
 from ._metricflow_where import metricflow_where, number_literal, text_literal
 from .engine_layer import _answer_query
@@ -58,7 +58,7 @@ __all__ = ["MetricFlowEngine"]
 log = logging.getLogger("bi_components")
 
 QUERY_KEYS = {
-    "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
+    "contract", "mode", "measures", "dimensions", "attributes", "date_granularity", "date_range", "filters",
     "period_comparison_method", "sort_by", "sort_ascending", "limit", "params", "options", "bins",
 }
 METRIC_TIME = "metric_time"
@@ -278,7 +278,6 @@ class MetricFlowEngine(Engine):
             return {key: item[key] for key in keys if item.get(key) is not None}
 
         return {
-            "contract": CONTRACT,
             "modes": ["semantic", "named"] if self.named_queries else ["semantic"],
             "comparisons": [{"name": name, "label": label} for name, label in COMPARISON_LABELS.items()],
             "dictionary": {
@@ -307,13 +306,15 @@ class MetricFlowEngine(Engine):
         """A named query becomes the query stored on the server, with the filters, period and params sent
         next to its name (as `MeasuresEngine.resolve`)."""
         if isinstance(payload, str):
-            payload = {"mode": "named", "name": payload}
+            payload = {"contract": CONTRACT, "mode": "named", "name": payload}
+        if isinstance(payload, dict):
+            _check_query_contract(payload)  # first: a query of another contract may mean anything else
         if isinstance(payload, dict) and payload.get("mode") == "named":
             named = self.named_queries.get(payload.get("name")) if isinstance(payload.get("name"), str) else None
             if named is None:
                 fail("Unknown named query")
             context = {key: payload[key] for key in ("filters", "date_range", "params", "options") if payload.get(key) is not None}
-            return {"mode": "semantic", **context, **named}
+            return {"contract": payload["contract"], "mode": "semantic", **context, **named}
         return payload
 
     def _check(self, payload: Any, options: dict | None = None) -> dict[str, Any]:
