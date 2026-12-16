@@ -22,6 +22,9 @@ test('dayOf: the day of what engines answer', () => {
   assert.equal(dayOf(new Date('2026-03-01T00:00:00Z')), '2026-03-01');
   assert.equal(dayOf(Date.UTC(2026, 2, 1)), '2026-03-01');
   assert.equal(dayOf(null), null);
+  // A timestamp gives its day; a text that only starts like a day stays a text
+  assert.equal(dayOf('2026-03-15T13:45:30Z'), '2026-03-15');
+  assert.equal(dayOf('2026-01-01 promo'), '2026-01-01 promo');
 });
 
 test('timeColumn: meta.time_col, else the first column not asked', () => {

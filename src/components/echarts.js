@@ -6,7 +6,7 @@ import { loadLibrary } from './libraries.js';
 import { libraryOn } from '../libraries.js';
 import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { escapeHtml, parseFormat } from '../format.js';
+import { escapeHtml, isDateColumn, parseFormat } from '../format.js';
 import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
@@ -218,7 +218,6 @@ followDashboard((dashboard) => {
 });
 
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
 const SELECT_ICON = 'path://M432.45,595.444c0,2.177-4.661,6.82-11.305,6.82c-6.475,0-11.306-4.567-11.306-6.82s4.852-6.812,11.306-6.812C427.841,588.632,432.452,593.191,432.45,595.444L432.45,595.444z M421.155,589.876c-3.009,0-5.448,2.495-5.448,5.572s2.439,5.572,5.448,5.572c3.01,0,5.449-2.495,5.449-5.572C426.604,592.371,424.165,589.876,421.155,589.876L421.155,589.876z M421.146,591.891c-1.916,0-3.47,1.589-3.47,3.549c0,1.959,1.554,3.548,3.47,3.548s3.469-1.589,3.469-3.548C424.614,593.479,423.062,591.891,421.146,591.891L421.146,591.891zM421.146,591.891';
 
 
@@ -555,7 +554,7 @@ class Chart extends ChartElement {
       dimensions.push(breakdown);
     }
     const first = dimensions[0];
-    const time = Boolean(first) && rows.length > 0 && rows.every((row) => ISO_DATE.test(String(row[first] ?? '')));
+    const time = Boolean(first) && isDateColumn(rows.map((row) => row[first]));
     return describeChart({
       tag: this.localName,
       title: this.getAttribute('title'),
@@ -596,6 +595,14 @@ class Chart extends ChartElement {
       return named ? resolve(named, k) : palette[k % palette.length];
     };
 
+    // Labels that are dates draw a time axis (not a pie). A row whose label is null has no place in time: it is
+    // left out, rather than drawn at "null".
+    const is_pie = ['pie', 'doughnut'].includes(this.chart_type);
+    const is_time = !is_pie && isDateColumn(rows.map((row) => row[label_key]));
+    if (is_time) {
+      rows = rows.filter((row) => row[label_key] !== null && row[label_key] !== undefined);
+    }
+
     // Long rows (label, breakdown, value) -> one series per measure, or per breakdown value
     const built = buildSeries(rows, {
       measures,
@@ -609,7 +616,6 @@ class Chart extends ChartElement {
     });
     this.label_values = built.labelValues;
     // The legend lists the values of a dimension: a click on one filters on it
-    const is_pie = ['pie', 'doughnut'].includes(this.chart_type);
     this.legend_dimension = is_pie ? by : breakdown || undefined;
     this.legend_values = is_pie ? built.labelValues : breakdown ? new Map(rows.map((row) => [String(row[breakdown]), row[breakdown]])) : undefined;
     const legend_selection = this.selected_values(this.legend_dimension);
@@ -617,7 +623,6 @@ class Chart extends ChartElement {
     // The values not selected are faded in the legend too
     const legend_data = (names) => names.map((name) => (faded(name) ? { name, textStyle: { opacity: 0.4 } } : { name }));
     const labels = built.labels;
-    const is_time = labels.length > 0 && labels.every((label) => ISO_DATE.test(label));
     // Only values are highlighted: a condition on the dimension (a range) selects no bar
     const selection = has_by ? this.selected_values(by) : [];
     const horizontal = this.is_horizontal;

@@ -103,6 +103,23 @@ export function unitless(value) {
   return /^\d+(\.\d+)?$/.test(text) ? `${text}px` : null;
 }
 
+// A date in a result: a day, optionally followed by a time and a time zone. "2026-03-15", "2026-03-15 13:45:30",
+// "2026-03-15T13:45:30.123Z" (what DuckDB-WASM gives for a timestamp), "2026-03-15T13:45:30+02:00". Not
+// "2026-01-01 promo", which only starts like a day. (the same pattern as `_column_type` in
+// python/src/bi_components/mcp.py)
+const DATE_TEXT = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$/;
+
+export function isDateText(value) {
+  return typeof value === 'string' && DATE_TEXT.test(value);
+}
+
+// The values of a column of a result are dates: at least one is there, and every one there is a date text. A null
+// (a period without a value, a row of a total) does not make the column a text.
+export function isDateColumn(values) {
+  const present = values.filter((value) => value !== null && value !== undefined);
+  return present.length > 0 && present.every(isDateText);
+}
+
 // How a chart draws a measure, after its number format: format="margin_rate:pct:line:right"
 // (line: a line over the bars; right: on a second value axis, on the right)
 export const SERIES_STYLES = ['line', 'right'];

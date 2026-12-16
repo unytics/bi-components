@@ -274,7 +274,7 @@ Each setting is one attribute, on `<bar-chart>`, `<line-chart>` and `<area-chart
 
 ### Line chart
 
-A trend. `time="month"` gives the measure per month: with `table`, on the date column of the table (`date-column` of the chart or of its `<source-table>`). A dimension holding dates gets a time axis too. With `breakdown-by`, one line per value; with several measures, one line per measure.
+A trend. `time="month"` gives the measure per month: with `table`, on the date column of the table (`date-column` of the chart or of its `<source-table>`). A dimension holding dates (`2026-03-15`, or a day and its time) gets a time axis too; a row without a date is left out of it. With `breakdown-by`, one line per value; with several measures, one line per measure.
 
 === "Result"
     <div class="grid" markdown>

@@ -67,7 +67,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 - `python/src/bi_components/spec.py` and `sql.py` are ports of `sanitizeSpec`, `restrictFilters` and `src/connectors/sql_compiler.js`. A change to one goes to the other, with a case in `tests/fixtures/`, which both test suites read.
 - `python/src/bi_components/validate.py` gives the verdicts of `src/validate.js`, with the rules of the manifest. After a change of the validator, of the manifest or of a recorded answer, run `node scripts/validate-fixture.mjs`: it writes what the JavaScript says in `tests/fixtures/validate_dashboard.json`, and the Python must say the same. A new rule gets a case there.
 - Anything that touches the sandboxed frame or the validation of its queries: explain the threat it addresses. See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
-- Existing dashboards should keep working. Until 2.0.0 a minor version may break the API, with what to change in `CHANGELOG.md`; from 2.0.0, no breaking change outside a major version.
+- Until 2.0.0, the clean design wins over backward compatibility: a minor version may break the API, without a fallback for the old shape, and says what breaks and what to change in `CHANGELOG.md`, in a `### Changed: ...` section (see [CLAUDE.md](CLAUDE.md)). From 2.0.0, no breaking change outside a major version.
 
 ## Write the docs
 

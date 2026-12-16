@@ -5,6 +5,7 @@
 // of Rill is copied.
 
 import { previousRange } from '../periods.js';
+import { isDateText } from '../format.js';
 
 export const GRAINS = ['day', 'week', 'month', 'quarter', 'year'];
 export const VIEWS = ['overview', 'measure', 'dimension'];
@@ -33,7 +34,8 @@ export function autoGrain(range, bounds = null) {
   return days <= 62 ? 'day' : days <= 2 * 366 ? 'week' : days <= 8 * 366 ? 'month' : 'quarter';
 }
 
-// A day, from what an engine answers: "2026-03-01", "2026-03-01T00:00:00Z", a Date, a number of milliseconds
+// A day, from what an engine answers: "2026-03-01", "2026-03-01T00:00:00Z", a Date, a number of milliseconds. A text
+// that only starts like a day ("2026-01-01 promo") stays a text.
 export function dayOf(value) {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
@@ -41,7 +43,7 @@ export function dayOf(value) {
   if (typeof value === 'number' && Number.isFinite(value) && value > 1e10) {
     return new Date(value).toISOString().slice(0, 10);
   }
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+  if (isDateText(value)) {
     return value.slice(0, 10);
   }
   return value === null || value === undefined ? null : String(value);

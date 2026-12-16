@@ -154,7 +154,7 @@ What `run` gets: a subset of the [QuerySpec](../query-contract.md#the-contract),
 | `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
 | `limit` | A number, or `null`. |
 
-The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers.
+The rows of `run` are named as the components name them: the time column (the first day of the period, as a date, or a text `YYYY-MM-DD` optionally followed by a time: `2026-03-01T00:00:00Z`), the dimensions, the measures. Numbers are numbers.
 
 ### The engine of the layer
 

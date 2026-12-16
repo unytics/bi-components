@@ -123,3 +123,24 @@ test('axis graduations keep the decimals that tell them apart: 2, 2,025, 2,05 (n
   assert.equal(unitless('380px'), null);
   assert.equal(unitless(''), null);
 });
+
+test('isDateText: a day, optionally followed by a time and a time zone; not a text that only starts like a day', async () => {
+  const { isDateText } = await import('../src/format.js');
+  for (const text of ['2026-03-15', '2026-03-15T13:45', '2026-03-15T13:45:30Z', '2026-03-15T13:45:30.123Z', '2026-03-15 13:45:30',
+    '2026-03-15T13:45:30+02:00', '2026-03-15T13:45:30+0200', '2026-03-15T13:45:30-05', '2026-03-15 13:45:30.123456']) {
+    assert.equal(isDateText(text), true, text);
+  }
+  for (const value of ['2026-01-01 promo', '2026-1-1', '20260101', '2026-03-15T', '2026-03-15T13', ' 2026-03-15', 20260101, null, undefined]) {
+    assert.equal(isDateText(value), false, String(value));
+  }
+});
+
+test('isDateColumn: every value there is a date text, nulls ignored; a column of nulls only is not one', async () => {
+  const { isDateColumn } = await import('../src/format.js');
+  assert.equal(isDateColumn(['2026-01-01', null, '2026-01-03']), true);
+  assert.equal(isDateColumn(['2026-03-15T13:45:30.000Z', undefined]), true);
+  assert.equal(isDateColumn([null, null]), false);
+  assert.equal(isDateColumn(['2026-01-01', 'France']), false);
+  assert.equal(isDateColumn(['2026-01-01 promo']), false);
+  assert.equal(isDateColumn([]), false);
+});

@@ -3,6 +3,7 @@
 // `src/components/echarts.js` turns the result into ECharts series.
 
 import { displayName, splitAlias, splitList } from '../query_spec.js';
+import { isDateColumn } from '../format.js';
 
 
 // A measure is named in `format` by its whole text, by its alias, or by the expression its alias names:
@@ -410,9 +411,10 @@ export function splitPanels(rows, { repeat, labelKey, measures, max = 12 }) {
     : String(a.value).localeCompare(String(b.value), undefined, { numeric: true }));
   kept.sort(ascending);
 
-  // Dates are put in order: a panel may have a period that the first rows do not have
+  // Dates are put in order: a panel may have a period that the first rows do not have. A null label does not stop
+  // it ("null" comes after the days).
   const labels = Array.from(labelValues.keys());
-  if (labels.every((label) => /^\d{4}-\d{2}-\d{2}/.test(label))) {
+  if (isDateColumn(Array.from(labelValues.values()))) {
     labels.sort();
   }
   const values = [];

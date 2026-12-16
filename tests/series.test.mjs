@@ -307,6 +307,20 @@ test('splitPanels: one panel per value, in ascending order, each with every labe
   assert.deepEqual(years.extent, { min: 1, max: 40 });
 });
 
+test('splitPanels: a null label does not stop the dates from being sorted; a text that starts like a day is not a date', () => {
+  const rows = [
+    { month: '2026-03-01', region: 'North', revenue: 1 },
+    { month: null, region: 'South', revenue: 2 },
+    { month: '2026-01-01', region: 'South', revenue: 3 },
+  ];
+  assert.deepEqual(splitPanels(rows, { repeat: 'region', labelKey: 'month', measures: ['revenue'] }).labels, ['2026-01-01', '2026-03-01', 'null']);
+  const texts = [
+    { label: '2026-03-01 promo', region: 'North', revenue: 1 },
+    { label: '2026-01-01 promo', region: 'South', revenue: 2 },
+  ];
+  assert.deepEqual(splitPanels(texts, { repeat: 'region', labelKey: 'label', measures: ['revenue'] }).labels, ['2026-03-01 promo', '2026-01-01 promo']);
+});
+
 test('splitPanels: beyond max, the panels with the largest total are kept, and the cut is said', () => {
   const rows = Array.from({ length: 30 }, (_, index) => ({ label: 'a', region: `R${String(index).padStart(2, '0')}`, revenue: index }));
   const { panels, cut } = splitPanels(rows, { repeat: 'region', labelKey: 'label', measures: ['revenue'] });

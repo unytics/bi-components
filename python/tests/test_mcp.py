@@ -303,6 +303,18 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(proposals), 1)
 
 
+@unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
+class ColumnTypeTest(unittest.TestCase):
+    def test_a_day_or_a_timestamp_is_a_date_and_a_text_that_starts_like_a_day_is_a_text(self):
+        from bi_components.mcp import _column_type
+
+        for value in ["2026-03-15", "2026-03-15T13:45:30Z", "2026-03-15 13:45:30", "2026-03-15T13:45:30.123456+02:00"]:
+            self.assertEqual(_column_type(value), "date", value)
+        for value in ["2026-01-01 promo", "2026-1-1", "20260101", None, True]:
+            self.assertEqual(_column_type(value), "text", value)
+        self.assertEqual(_column_type(3.5), "number")
+
+
 class OptionalTest(unittest.TestCase):
     def test_the_package_imports_without_fastmcp_and_says_how_to_install_it(self):
         script = ("import sys; sys.modules['fastmcp'] = None\n"

@@ -7,7 +7,7 @@
 // · divider. A list of a <bi-markdown> may have a second level: sub[i] is the list inside its item i, or null.
 // A part of a text: { text, strong, em, code, href, mailto, tone } (tone: good, bad or neutral, of a change)
 import { displayName, namedIn, splitList } from '../query_spec.js';
-import { formatValue, formatDelta, parseFormat, parseFormats, readDelta, ruleOf, splitRules } from '../format.js';
+import { formatValue, formatDelta, isDateColumn, parseFormat, parseFormats, readDelta, ruleOf, splitRules } from '../format.js';
 import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
@@ -338,7 +338,7 @@ export function buildContent(root, output, options) {
     block.categoryLabel = by ? labelOf(meta, by) : dimensions[0] ? labelOf(meta, dimensions[0]) : null;
     const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? measures : spec.measures;
     const first = dimensions[0];
-    time = time || (Boolean(first) && rows.length > 0 && rows.every((row) => ISO_DAY.test(String(row[first] ?? ''))));
+    time = time || (Boolean(first) && isDateColumn(rows.map((row) => row[first])));
     block.alt = describeChart({
       tag,
       title: attrs.title || null,

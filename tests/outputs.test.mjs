@@ -575,3 +575,21 @@ test('a <bi-value compare> with table asks the period compared, as a key figure 
   assert.equal(plan.queries.length, 2);
   assert.notDeepEqual(plan.queries[0].spec.date_range, plan.queries[1].spec.date_range);
 });
+
+test('a chart by a date column is described as a time series: with a null period, and with timestamps', async () => {
+  const html = `<line-chart id="daily" measure="revenue" by="day"></line-chart>
+<output-slack include="#daily"></output-slack>`;
+  const plan = planOutputs(html, { today: '2026-12-01' });
+  const described = async (days) => {
+    const answers = { computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
+    const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
+    return text(files.find((one) => one.name === 'slack.json').bytes);
+  };
+  // A time series gives its first and last values, not a total
+  const withNull = await described(['2026-11-01', null, '2026-11-03']);
+  assert.match(withNull, /first /);
+  assert.doesNotMatch(withNull, /total /);
+  const timestamps = await described(['2026-03-15T13:45:30.000Z', '2026-03-16T13:45:30.000Z']);
+  assert.match(timestamps, /first /);
+  assert.doesNotMatch(timestamps, /total /);
+});

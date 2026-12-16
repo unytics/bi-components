@@ -158,12 +158,17 @@ def _result_id(spec: dict, rights: Rights, key: bytes) -> str:
     return "q_" + hmac.new(key, signed.encode(), hashlib.sha256).hexdigest()[:8]
 
 
+# A date in a result: a day, optionally followed by a time and a time zone ("2026-03-15", "2026-03-15T13:45:30Z").
+# The same pattern as `isDateText` in src/format.js.
+_DATE_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?")
+
+
 def _column_type(value: Any) -> str:
     if isinstance(value, bool) or value is None:
         return "text"
     if isinstance(value, (int, float)):
         return "number"
-    return "date" if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else "text"
+    return "date" if isinstance(value, str) and _DATE_TEXT.fullmatch(value) else "text"
 
 
 def _plain(value: Any) -> Any:
