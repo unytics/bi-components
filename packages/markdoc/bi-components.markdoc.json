@@ -1222,6 +1222,19 @@
           ],
           "description": "A short text after the change: compare-label=\"vs last year\"."
         },
+        "variation": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.",
+          "matches": [
+            "ratio",
+            "absolute",
+            true,
+            false
+          ]
+        },
         "good": {
           "type": [
             "String",
@@ -1320,6 +1333,19 @@
             "Number"
           ],
           "description": "A short text after the change: compare-label=\"vs last year\"."
+        },
+        "variation": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.",
+          "matches": [
+            "ratio",
+            "absolute",
+            true,
+            false
+          ]
         },
         "good": {
           "type": [
@@ -1424,6 +1450,19 @@
             "Number"
           ],
           "description": "The height from which the table scrolls, under a fixed header."
+        },
+        "variation": {
+          "type": [
+            "String",
+            "Boolean"
+          ],
+          "description": "How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.",
+          "matches": [
+            "ratio",
+            "absolute",
+            true,
+            false
+          ]
         },
         "totals": {
           "type": "Boolean",

@@ -24,6 +24,7 @@ import { isPageTag } from './page_tags.js';
 import { checkOutputs } from './outputs/check.js';
 import { parseTree } from './outputs/tree.js';
 import { checkMarkdown } from './markdown_check.js';
+import { variationError } from './answer.js';
 
 export const SETUPS = ['page', 'backend', 'sandbox'];
 
@@ -671,6 +672,10 @@ export function validateDashboard(html, { setup, dictionary, tables, dateColumns
         if (!comparisonNames && !Object.hasOwn(COMPARISON_METHODS, wrong)) {
           warning('invalid-value', at, name, attribute, `${attribute}="${wrong}" is not ${definition.values.join(', ')} nor a comparison the components know (${Object.keys(COMPARISON_METHODS).join(', ')}): it works only if the engine declares it. Give the capabilities of the engine to check it.`);
         }
+      }
+      else if (wrong && current === 'variation') {
+        // (the words of the file of measures and of the columns of an answer: src/answer.js)
+        error('invalid-value', at, name, attribute, variationError(wrong));
       }
       else if (wrong) {
         const suggestion = closest(wrong, definition.values);

@@ -43,6 +43,7 @@
 
 import { CELL_FORMATS, NAMED_FORMATS, SERIES_STYLES } from './format.js';
 import { COMPARISONS as COMPARISON_WORDS } from './query_spec.js';
+import { VARIATIONS } from './answer.js';
 
 const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
 const COMPARISONS = Object.keys(COMPARISON_WORDS);
@@ -117,6 +118,8 @@ const { by: _valueBy, 'sort-by': _valueSort, limit: _valueLimit, download: _valu
 // Shared by <score-card> and <bi-value>
 const valueCompare = { type: 'enum', values: COMPARISONS, open: true, description: 'The change against a period, as compare above, without a value too; with table, it needs a selected period and a date column.' };
 const compareLabel = { type: 'text', description: 'A short text after the change: compare-label="vs last year".' };
+// Shared by <score-card>, <bi-value> and <data-table>: how the change of their measures reads
+const variation = { type: 'enum', values: VARIATIONS, description: 'How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count.' };
 const good = { type: 'enum', values: ['up', 'down', 'none'], description: 'Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour.' };
 
 const DATA_TABLE = {
@@ -126,6 +129,7 @@ const DATA_TABLE = {
   attributes: { type: 'dimensions', description: 'Columns that describe a dimension: attributes="city, manager".' },
   format: tableFormat,
   'max-height': maxHeight,
+  variation,
   totals: { type: 'boolean', description: 'A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too.' },
   'breakdown-by': { type: 'dimension', description: 'A dimension in columns: a group of columns per value, a column per measure in each.' },
   'breakdown-limit': { type: 'integer', description: 'With breakdown-by: how many values to show in columns, the biggest first with table (12).' },
@@ -270,6 +274,7 @@ export const MANIFEST = {
         format: valueFormat,
         compare: valueCompare,
         'compare-label': compareLabel,
+        variation,
         good,
         sparkline: { type: 'enum', values: GRANULARITIES, description: 'A small line under the value, per grain as time (without a value: the date_granularity option, else month).' },
         target: { type: 'text', description: 'A number to reach, and its name after a colon: target="1200000:Budget". A progress bar and "82% of Budget" under the value.' },
@@ -286,6 +291,7 @@ export const MANIFEST = {
         compare: valueCompare,
         show: { type: 'enum', values: ['value', 'change', 'both', 'previous'], description: 'What it writes: the value (default), the change (+4.2% then compare-label), both (default with compare: "€851,204 (+4.2% vs last year)"), or the value of the period compared.' },
         'compare-label': compareLabel,
+        variation,
         good,
       },
     },

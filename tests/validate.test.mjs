@@ -242,6 +242,15 @@ test('invalid-value: enum, integer, json', () => {
   assert.deepEqual(codes(`<source-api url="/api" body='{"profile": 1}' credentials="include"></source-api>`), []);
 });
 
+test('invalid-value: variation is ratio or absolute, on a key figure, a value and a table', () => {
+  for (const tag of ['score-card', 'bi-value', 'data-table']) {
+    assert.deepEqual(codes(`<${tag} measure="placement_rate" compare="year" variation="absolute"></${tag}>`), [], tag);
+    assert.deepEqual(codes(`<${tag} measure="revenue" compare="year" variation="ratio"></${tag}>`), [], tag);
+    const error = only(`<${tag} measure="placement_rate" compare="year" variation="points"></${tag}>`);
+    assert.deepEqual([error.code, error.attribute, error.message], ['invalid-value', 'variation', 'variation is ratio or absolute, not "points"'], tag);
+  }
+});
+
 test('invalid-value: the settings of a chart, with the message of the chart', () => {
   assert.deepEqual(codes('<line-chart measure="revenue, rate" time="month" format="rate:right" axis="0..150000, right 0..1" labels="last"></line-chart>'), []);
   assert.deepEqual(codes('<bar-chart measure="revenue" by="store" axis="log" horizontal labels></bar-chart>'), []);
@@ -723,7 +732,7 @@ test('bi-components validate --measures: the names and synonyms of a file of mea
       writeFileSync(path.join(folder, name), content);
       return path.join(folder, name);
     };
-    const measures = file('measures.json', JSON.stringify({ contract: 1, table: 'orders', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)', synonyms: ['turnover'] }] }));
+    const measures = file('measures.json', JSON.stringify({ contract: 2, table: 'orders', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)', synonyms: ['turnover'] }] }));
     const wrong = run(['validate', '-', '--measures', measures], '<bar-chart measure="turnover" by="country"></bar-chart>');
     assert.equal(wrong.status, 1);
     assert.match(wrong.stdout, /unknown-measure  "turnover" is not a measure the server knows\. Did you mean "revenue"\?/);

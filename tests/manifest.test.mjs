@@ -163,8 +163,9 @@ test('docs/reference/components.md mentions every tag and attribute a dashboard 
 // that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/reference/components.md):
 // commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
 // an earlier tag is printed "as <tag>". <output-chat> renamed <output-google-chat>, its kind google_chat: 29 more (21,879).
-// The tag of the explorer named after its measures (1.18.0): 3 more (21,882).
-const REFERENCE_BUDGET = 21882;
+// The tag of the explorer named after its measures (1.18.0): 3 more (21,882). The attribute variation of <score-card>,
+// <bi-value> and <data-table>, a change read in points (answer contract 2): 210 more (22,092).
+const REFERENCE_BUDGET = 22092;
 
 test('the reference for a model is short and leaves out what is internal', () => {
   const reference = componentsReference(MANIFEST, { version: '0.0.0' });
@@ -200,7 +201,7 @@ test('the reference prints a list of shared attributes once, then names the tag 
   assert.match(reference, /<line-chart>: .*\nShared attributes: as <bar-chart>\.\n/);
   assert.match(reference, /<doughnut-chart>: .*\nShared attributes: as <pie-chart>\.\n/);
   // what a tag lacks, when that is shorter than what it has
-  assert.match(reference, /<bar-chart>: .*\nShared attributes: all except max-height\.\n/);
+  assert.match(reference, /<bar-chart>: .*\nShared attributes: all except variation, max-height\.\n/);
   assert.match(reference, /<data-table>: .*\nShared attributes: table, measure, sort-by, /);
 });
 
