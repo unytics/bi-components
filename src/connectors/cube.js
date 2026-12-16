@@ -22,13 +22,13 @@
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';
-import { CONTRACT } from '../capabilities.js';
+import { CONTRACT, checkQueryContract } from '../capabilities.js';
 import { COMPARISON_METHODS } from './comparisons.js';
 import { composeAnswer, planQueries } from './engine_layer.js';
 import { tokenClaims, tokenFetcher as sharedTokenFetcher } from './tokens.js';
 
 const QUERY_KEYS = new Set([
-  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'contract', 'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const COMPARISONS = Object.keys(COMPARISON_METHODS);  // yoy, mom, prev_period, yoy_364: comparisons.js
@@ -274,7 +274,6 @@ const pick = (item, keys) => Object.fromEntries(keys.filter((name) => item[name]
 // methods of comparisons.js when Cube has a time dimension, the params without their filters.
 export function cubeCapabilities(model) {
   return {
-    contract: CONTRACT,
     modes: Object.keys(model.namedQueries).length ? ['semantic', 'named'] : ['semantic'],
     comparisons: model.timeDimension ? Object.entries(COMPARISON_METHODS).map(([name, label]) => ({ name, label })) : [],
     dictionary: {
@@ -300,7 +299,7 @@ export function cubeDictionary(model) {
 
 function resolveNamed(model, payload) {
   if (typeof payload === 'string') {
-    payload = { mode: 'named', name: payload };
+    payload = { contract: CONTRACT, mode: 'named', name: payload };
   }
   if (isObject(payload) && payload.mode === 'named') {
     const named = typeof payload.name === 'string' && own(model.namedQueries, payload.name) ? model.namedQueries[payload.name] : null;
@@ -308,7 +307,7 @@ function resolveNamed(model, payload) {
       fail('Unknown named query');
     }
     const context = Object.fromEntries(['filters', 'date_range', 'params', 'options'].filter((name) => payload[name] !== undefined && payload[name] !== null).map((name) => [name, payload[name]]));
-    return { mode: 'semantic', ...context, ...named };
+    return { contract: payload.contract, mode: 'semantic', ...context, ...named };
   }
   return payload;
 }
@@ -338,6 +337,9 @@ function sanitizeParams(model, asked) {
 // The query, rebuilt and checked against the model: what toCubeQueries and fromCubeResults read. Throws an
 // Error whose message can be shown. `options`: the options of the page; those named in params are params.
 export function checkCubeQuery(model, payload, { options = {} } = {}) {
+  if (isObject(payload)) {
+    checkQueryContract(payload);  // first: a query of another contract may mean anything else
+  }
   const raw = resolveNamed(model, payload);
   if (!isObject(raw) || raw.mode !== 'semantic') {
     fail('Only semantic queries are accepted');
@@ -571,7 +573,8 @@ export function createCubeEngine(settings = {}) {
 
   async function query(payload, { rowLevelFilters = null, options = {} } = {}) {
     if (isObject(payload) && payload.mode === 'capabilities') {
-      return { capabilities: cubeCapabilities(await readModel()) };
+      checkQueryContract(payload);
+      return { contract: CONTRACT, capabilities: cubeCapabilities(await readModel()) };
     }
     const current = await readModel();
     const context = { rowLevelFilters, options: options || {} };

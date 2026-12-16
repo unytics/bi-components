@@ -13,12 +13,12 @@ function fakeFetch(reply, status = 200) {
 }
 
 test('one POST per query, in the protocol of <source-api>, with the body and headers of the moment', async () => {
-  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: { rows: [{ n: body.queries.q.measures.length }], meta: { from: body.profile } } } }));
+  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: { contract: 1, rows: [{ n: body.queries.q.measures.length }], meta: { from: body.profile } } } }));
   let profile = 'global_hq';
   const resolve = httpResolver('/api/queries', { body: () => ({ profile }), headers: { 'x-team': 'sales' }, fetch });
-  const spec = { mode: 'semantic', measures: ['revenue'] };
+  const spec = { contract: 1, mode: 'semantic', measures: ['revenue'] };
   const [first, second] = await Promise.all([resolve(spec), resolve({ ...spec, measures: ['revenue', 'orders'] })]);
-  assert.deepEqual(first, { rows: [{ n: 1 }], meta: { from: 'global_hq' } });
+  assert.deepEqual(first, { contract: 1, rows: [{ n: 1 }], meta: { from: 'global_hq' } });  // passed on with its contract
   assert.deepEqual(second.rows, [{ n: 2 }]);
   assert.equal(calls.length, 2);   // never gathered: each component gets its answer as soon as it comes
   assert.deepEqual(calls[0].body, { profile: 'global_hq', queries: { q: spec } });
@@ -36,4 +36,10 @@ test('a refusal, an HTTP error or a reply without the answer is an error of that
   await assert.rejects(httpResolver('/q', fakeFetch({}, 500))({}), /The server answered 500/);
   await assert.rejects(httpResolver('/q', fakeFetch({ answers: {} }))({}), /The server answered 200/);
   assert.throws(() => httpResolver(), /address of your endpoint/);
+});
+
+test('an answer of another contract, or of none, is an error of that query', async () => {
+  const message = (got) => `The engine answered contract ${got}, this page reads contract 1: update the engine or the version of BI Components on the page.`;
+  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { contract: 2, rows: [] } } }))({}), { message: message('2') });
+  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { rows: [] } } }))({}), { message: message('none') });
 });

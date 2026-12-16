@@ -14,6 +14,7 @@ import { compileSQL, applicableFilters } from './sql_compiler.js';
 import { loadMeasures, queryMeasures, modelFor } from './measures_engine.js';
 import { measuresCapabilities } from '../measures.js';
 import { msg } from '../i18n.js';
+import { CONTRACT } from '../capabilities.js';
 import { fetchWithRetry, readSourceFile } from './source_files.js';
 
 
@@ -384,7 +385,12 @@ export class DuckDBEngine {
   // options: { timeoutMs, options } (`options`: the options of the page, <option-filter>, for the params of a file of
   // measures; the connector of a page reads them itself)
   // `models`: the names of the sources whose files of measures may answer (all by default)
-  async query(spec, { timeoutMs = 30000, options, models } = {}) {
+  // Every answer says its contract, as an answer of a server does: window.dashboard checks it.
+  async query(spec, settings = {}) {
+    return { contract: CONTRACT, ...(await this.answer(spec, settings)) };
+  }
+
+  async answer(spec, { timeoutMs = 30000, options, models } = {}) {
     if (typeof spec === 'string' || spec?.mode === 'named') {
       // Named query = a source or SQL view declared in the page (<source-view name="...">). A frame of embedDashboard
       // sends it as { mode: 'named', name }.
@@ -441,7 +447,6 @@ export class DuckDBEngine {
     const unique = (items) => items.filter((item, index) => items.findIndex((other) => other.name === item.name) === index);
     return {
       capabilities: {
-        contract: '1',
         modes: files.length ? ['semantic', 'table', 'named'] : ['table', 'named'],
         comparisons: files.find((file) => file.comparisons.length)?.comparisons || [],
         dialect: 'duckdb',

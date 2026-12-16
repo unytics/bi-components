@@ -29,6 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { validateDashboard, SETUPS } from '../src/validate.js';
 import { measuresDictionary } from '../src/measures.js';
+import { checkContract } from '../src/capabilities.js';
 import { testEngine, httpEngine } from '../src/conformance.js';
 import { evalCommand, USAGE as EVAL_USAGE, UsageError as EvalUsageError } from './eval.mjs';
 import { checkSupabaseCommand, USAGE as CHECK_SUPABASE_USAGE, UsageError as CheckSupabaseUsageError } from './check_supabase.mjs';
@@ -152,7 +153,16 @@ function parse(args) {
     }
     else if (name === '--capabilities') {
       const json = readJson(value(), name);
-      options.capabilities = json && typeof json === 'object' && 'capabilities' in json ? json.capabilities : json;  // the answer, or what it holds
+      const answer = json && typeof json === 'object' && 'capabilities' in json;  // the answer, or what it holds
+      if (answer) {
+        try {
+          checkContract(json.contract, 'capabilities');
+        }
+        catch (error) {
+          throw new UsageError(`--${error.message}`);
+        }
+      }
+      options.capabilities = answer ? json.capabilities : json;
     }
     else if (name === '--date-columns') {
       options.dateColumns = dateColumns(value());

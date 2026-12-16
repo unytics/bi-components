@@ -1,7 +1,7 @@
 // Results kept in the document: a component whose `table` names a result of the tool query_data (`q_` and eight
 // hexadecimal digits) reads the rows the server wrote in the page, in an entry of state:
 //
-//   <script type="application/json" data-bi-state="q_1a2b3c4d">{"columns": [...], "rows": [...], "meta": {...}}</script>
+//   <script type="application/json" data-bi-state="q_1a2b3c4d">{"contract": 1, "columns": [...], "rows": [...], "meta": {...}}</script>
 //
 // The server writes these entries in the result of show_dashboard, one per result the dashboard cites, and the
 // client keeps that result with the conversation: reopened, the dashboard shows the same figures, without a query.
@@ -12,6 +12,7 @@
 // Pure: `answerFromState(id, entry, spec)` takes the entry, and `readState(doc, id)` reads it from a document.
 
 import { splitAlias } from './query_spec.js';
+import { CONTRACT, showContract } from './capabilities.js';
 
 // The name of a result of query_data, as `table="..."` cites it
 export const STATE_RESULT = /^q_[0-9a-f]{8}$/;
@@ -56,6 +57,11 @@ export function columnOf(columns, name) {
 // labels, formats and time of the result in `meta`. No re-aggregation: `by` must cover the grain of the result.
 // `measure="ca_2025 as CA 2025"` reads the column ca_2025 and shows "CA 2025"; the rows keep the names the tag wrote.
 export function answerFromState(id, entry, spec) {
+  // Kept with the conversation, and read again later, maybe by another version of the library: its contract says
+  // whether this one reads it
+  if (entry.contract !== CONTRACT) {
+    throw new Error(`${id} was kept with contract ${showContract(entry.contract)}, this page reads contract ${CONTRACT}: ask for the result again.`);
+  }
   const columns = Object.fromEntries(entry.columns.filter((column) => column && typeof column.name === 'string').map((column) => [column.name, column]));
   const keys = [...(spec.dimensions || []), ...(spec.breakdown ? [spec.breakdown] : []), ...(spec.attributes || [])];
   const measures = spec.measures || [];
@@ -88,6 +94,7 @@ export function answerFromState(id, entry, spec) {
   const labels = { ...pick('label'), ...Object.fromEntries(asked.filter((name) => name !== read[name]).map((name) => [name, splitAlias(name).alias])) };
   const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
   return {
+    contract: CONTRACT,
     rows,
     meta: {
       labels,

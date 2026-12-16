@@ -9,7 +9,7 @@ function setup() {
   const { dashboard, sync } = createDashboard({
     query: async (spec, options) => {
       queries.push({ spec, options });
-      return { rows: [], meta: {} };
+      return { contract: 1, rows: [], meta: {} };
     },
     onLocalChange: (state) => sent.push(state),
   });
@@ -130,10 +130,28 @@ test('query fills the global filters and date range for custom scripts', async (
   await dashboard.query({ measures: ['revenue'] });
   await dashboard.query({ table: 't', measures: ['count(*)'], filters: {}, date_range: null });
   await dashboard.query('top_days');
-  assert.deepEqual(queries[0].spec, { measures: ['revenue'], mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
+  assert.deepEqual(queries[0].spec, { measures: ['revenue'], contract: 1, mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
   assert.equal(queries[0].options.timeoutMs, 30000);
-  assert.deepEqual(queries[1].spec, { table: 't', measures: ['count(*)'], mode: 'table', filters: {}, date_range: null });
-  assert.equal(queries[2].spec, 'top_days');
+  assert.deepEqual(queries[1].spec, { table: 't', measures: ['count(*)'], contract: 1, mode: 'table', filters: {}, date_range: null });
+  assert.equal(queries[2].spec, 'top_days');  // a name: the connector writes the query, with its contract
+});
+
+test('an answer of another contract, or of none, is not read: the component shows why', async () => {
+  const answers = [{ contract: 1, rows: [{ a: 1 }], meta: {} }, { contract: 2, rows: [], meta: {} }, { rows: [], meta: {} }, { contract: '1', rows: [] }];
+  const seen = [];
+  const { dashboard } = createDashboard({ query: async (spec) => (seen.push(spec), answers.shift()) });
+  assert.deepEqual((await dashboard.query({ measures: ['a'] })).rows, [{ a: 1 }]);
+  const message = (got) => `The engine answered contract ${got}, this page reads contract 1: update the engine or the version of BI Components on the page.`;
+  await assert.rejects(dashboard.query({ measures: ['b'] }), { message: message('2') });
+  await assert.rejects(dashboard.query({ measures: ['c'] }), { message: message('none') });
+  await assert.rejects(dashboard.query({ measures: ['d'] }), { message: message('"1"') });
+  // A script that names a contract keeps it: the engine refuses it, never a silent guess
+  dashboard.query({ contract: 2, measures: ['e'] }).catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.deepEqual(seen.map((spec) => spec.contract), [1, 1, 1, 1, 2]);
+  // In French too
+  const { msg } = await import('../src/i18n.js');
+  assert.equal(msg('error.contract', { got: 2, contract: 1 }, 'fr'), 'Le moteur a répondu le contrat 2, cette page lit le contrat 1 : mettez à jour le moteur ou la version de BI Components de la page.');
 });
 
 test('identical queries of two components are sent once; a shared query dropped for its sender is sent again for the other', async () => {
@@ -150,7 +168,7 @@ test('identical queries of two components are sent once; a shared query dropped 
   const value = dashboard.query(spec, { key: 'value' });
   await new Promise((resolve) => setTimeout(resolve));
   assert.deepEqual(sent, ['card']);
-  pending[0].resolve({ rows: [{ revenue: 1 }], meta: {} });
+  pending[0].resolve({ contract: 1, rows: [{ revenue: 1 }], meta: {} });
   const [a, b] = await Promise.all([card, value]);
   assert.deepEqual(a.rows, b.rows);
   assert.notEqual(a.rows, b.rows, 'each its own copy');
@@ -165,7 +183,7 @@ test('identical queries of two components are sent once; a shared query dropped 
   pending[2].reject(Object.assign(new Error('replaced'), { name: 'AbortError' }));
   await new Promise((resolve) => setTimeout(resolve));
   assert.deepEqual(sent, ['card', 'card', 'card', 'value']);
-  pending[3].resolve({ rows: [{ revenue: 2 }], meta: {} });
+  pending[3].resolve({ contract: 1, rows: [{ revenue: 2 }], meta: {} });
   assert.deepEqual((await shared).rows, [{ revenue: 2 }]);
 });
 

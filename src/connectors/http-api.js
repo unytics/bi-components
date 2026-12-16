@@ -7,7 +7,9 @@
 // The protocol, one request per batch:
 //
 //   POST <url>   { ...body, "queries": { id: QuerySpec } }
-//            ->  { "answers": { id: { rows, meta } | { error } } }
+//            ->  { "answers": { id: { contract, rows, meta } | { contract, error } } }
+//
+// Each query and each answer says its contract (`contract: 1`): window.dashboard refuses an answer of another one.
 //
 // Each time a <source-api> is added to the page, it installs a new `window.dashboard`: a site that changes
 // pages without reloading them (mkdocs-material's instant navigation, a single-page application) gets the
@@ -26,6 +28,7 @@ import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { createPageViews } from '../views.js';
+import { CONTRACT } from '../capabilities.js';
 
 // Charts (sent at once) and score cards of the same render leave in the same request.
 const BATCH_WINDOW_MS = 10;
@@ -73,7 +76,7 @@ export function createHttpConnector(settings, options = {}) {
 
 
 // The dashboard of a connector that answers batches of queries: `send({ id: QuerySpec })` resolves to
-// `{ answers: { id: { rows, meta } | { error } } }`, or throws (every query of the batch fails with its message).
+// `{ answers: { id: { contract, rows, meta } | { contract, error } } }`, or throws (every query of the batch fails with its message).
 // Batching, the latest query of each component, timeouts and the `bic:event` events are here: <source-api>
 // and <source-cube> (cube.js) share them.
 // A <source-view> of the page: its view goes with every table-mode query on its name, as `view: { sql, date_column }`
@@ -97,7 +100,8 @@ export function createBatchConnector(send, options = {}) {
   // A listener that throws does not stop the dispatch, nor the dashboard
   const report = (type, fields) => emitEvent((detail) => win.document?.dispatchEvent(new CustomEvent('bic:event', { detail })), null, type, fields);
 
-  function settle(caller, { rows = [], meta = {}, error, capabilities } = {}) {
+  // The answer goes on with its contract, which window.dashboard checks
+  function settle(caller, { contract, rows = [], meta = {}, error, capabilities } = {}) {
     if (caller.done) {
       return;  // replaced by a newer query of the same component, or timed out
     }
@@ -120,10 +124,10 @@ export function createBatchConnector(send, options = {}) {
       caller.reject(new Error(String(error)));
     }
     else if (capabilities) {
-      caller.resolve({ capabilities });
+      caller.resolve({ contract, capabilities });
     }
     else {
-      caller.resolve({ rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
+      caller.resolve({ contract, rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
     }
   }
 
@@ -154,7 +158,7 @@ export function createBatchConnector(send, options = {}) {
       if (typeof spec === 'string') {
         // A query the server defines, by its name: it gets the selection of the page
         const filters = dashboard.filters.getAll();
-        spec = { mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
+        spec = { contract: CONTRACT, mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
       }
       spec = pageViews.attach(spec);
       const caller = { id: `q${++sequence}`, spec, resolve, reject, key, started: clock() };

@@ -108,7 +108,7 @@ test('the validator: the names of a file of measures and their synonyms, or the 
   assert.ok(answer.ok);
   assert.match(calls[1].messages[2].content, /Did you mean "revenue"\?/);
 
-  const capabilities = { contract: '1', modes: ['semantic'], comparisons: [], dictionary: { measures: [{ name: 'sales' }], dimensions: [{ name: 'store' }] } };
+  const capabilities = { modes: ['semantic'], comparisons: [], dictionary: { measures: [{ name: 'sales' }], dimensions: [{ name: 'store' }] } };
   const refused = await createConversation({ model: fakeModel([block('<line-chart measure="sales" time="month" compare="year"></line-chart>')]).model, capabilities, maxCorrections: 0 }).ask('Sales');
   assert.equal(refused.ok, false);
   assert.ok(refused.problems.length > 0);

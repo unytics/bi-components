@@ -99,11 +99,11 @@ test('the queries of the components are valid', () => {
     assertValid('query', buildQuerySpec(attrs, state, { multi: true }), null, JSON.stringify(attrs));
   }
   for (const query of [
-    { mode: 'semantic', measures: [], dimensions: ['channel'] },  // the values of a dimension
-    { mode: 'semantic', measures: ['orders'], dimensions: ['basket'], bins: { basket: 50 }, sort_by: 'basket', sort_ascending: true, limit: 1000 },
-    { mode: 'semantic', measures: ['revenue'], period_comparison_method: 'comparable_445' },  // a comparison of the engine
-    { mode: 'named', name: 'category_mix', filters: { channel: 'Web' }, date_range: null },
-    { mode: 'capabilities' },
+    { contract: 1, mode: 'semantic', measures: [], dimensions: ['channel'] },  // the values of a dimension
+    { contract: 1, mode: 'semantic', measures: ['orders'], dimensions: ['basket'], bins: { basket: 50 }, sort_by: 'basket', sort_ascending: true, limit: 1000 },
+    { contract: 1, mode: 'semantic', measures: ['revenue'], period_comparison_method: 'comparable_445' },  // a comparison of the engine
+    { contract: 1, mode: 'named', name: 'category_mix', filters: { channel: 'Web' }, date_range: null },
+    { contract: 1, mode: 'capabilities' },
   ]) {
     assertValid('query', query, null, JSON.stringify(query));
   }
@@ -112,7 +112,11 @@ test('the queries of the components are valid', () => {
 test('what the contract refuses', () => {
   for (const query of [
     {},
-    { mode: 'sql', sql: 'select 1' },
+    { mode: 'semantic', measures: ['revenue'] },  // no contract
+    { contract: 2, mode: 'semantic', measures: ['revenue'] },
+    { contract: '1', mode: 'semantic', measures: ['revenue'] },
+    { mode: 'capabilities' },
+    { contract: 1, mode: 'sql', sql: 'select 1' },
     { mode: 'semantic' },
     { mode: 'semantic', measures: [] },
     { mode: 'semantic', measures: ['revenue'], sql: 'select 1' },
@@ -138,36 +142,45 @@ test('what the contract refuses', () => {
 });
 
 test('a batch of <source-api>, and its answer', () => {
-  const body = { profile: 'emea', queries: { q1: { mode: 'semantic', measures: ['revenue'] }, q2: { mode: 'capabilities' } } };
+  const body = { profile: 'emea', queries: { q1: { contract: 1, mode: 'semantic', measures: ['revenue'] }, q2: { contract: 1, mode: 'capabilities' } } };
   assertValid('query', body, 'batch');
-  assertInvalid('query', { queries: { q1: { mode: 'sql' } } }, 'batch');
-  assertInvalid('query', { q1: { mode: 'semantic', measures: ['revenue'] } }, 'batch');
+  assertInvalid('query', { queries: { q1: { contract: 1, mode: 'sql' } } }, 'batch');
+  assertInvalid('query', { queries: { q1: { mode: 'semantic', measures: ['revenue'] } } }, 'batch');
+  assertInvalid('query', { q1: { contract: 1, mode: 'semantic', measures: ['revenue'] } }, 'batch');
   assertValid('answer', {
     answers: {
-      q1: { rows: [{ revenue: 1 }], meta: {} },
-      q2: { capabilities: { contract: '1', modes: ['semantic'] } },
-      q3: { error: 'Unknown measures: margin' },
+      q1: { contract: 1, rows: [{ revenue: 1 }], meta: {} },
+      q2: { contract: 1, capabilities: { modes: ['semantic'] } },
+      q3: { contract: 1, error: 'Unknown measures: margin' },
     },
   }, 'batch');
-  assertInvalid('answer', { answers: { q1: { rows: 'none' } } }, 'batch');
+  assertInvalid('answer', { answers: { q1: { contract: 1, rows: 'none' } } }, 'batch');
+  assertInvalid('answer', { answers: { q1: { rows: [] } } }, 'batch');
 });
 
 test('answers: rows and meta, errors, capabilities', () => {
-  assertAnswer({ rows: [{ country: 'France', revenue: 417942.98, revenue_prev: 389120.5 }], meta: { formats: { revenue: 'eur' }, labels: { revenue: 'Revenue' }, comparisons: { revenue: 'revenue_prev' } } });
-  assertAnswer({ rows: [{ date: '2026-09-01', revenue: 31840.2 }], meta: { time_col: 'date' } });
-  assertAnswer({ rows: [{ basket_amount: 0, orders: 412 }], meta: { bins: { basket_amount: 50 } } });
-  assertAnswer({ rows: [{ 'sum(revenue)': 1, active: true, note: null }] });
-  assertAnswer({ error: 'Unknown measures: margin' });
+  assertAnswer({ contract: 1, rows: [{ country: 'France', revenue: 417942.98, revenue_prev: 389120.5 }], meta: { formats: { revenue: 'eur' }, labels: { revenue: 'Revenue' }, comparisons: { revenue: 'revenue_prev' } } });
+  assertAnswer({ contract: 1, rows: [{ date: '2026-09-01', revenue: 31840.2 }], meta: { time_col: 'date' } });
+  assertAnswer({ contract: 1, rows: [{ basket_amount: 0, orders: 412 }], meta: { bins: { basket_amount: 50 } } });
+  assertAnswer({ contract: 1, rows: [{ 'sum(revenue)': 1, active: true, note: null }] });
+  assertAnswer({ contract: 1, error: 'Unknown measures: margin' });
+  assertAnswer({ contract: 1, capabilities: { modes: ['semantic'] } });
   for (const answer of [
-    { rows: [{ nested: { a: 1 } }] },
-    { rows: [], error: 'both' },
-    { error: '' },
-    { rows: [], meta: { bins: { amount: 0 } } },
-    { rows: [], meta: { formats: { revenue: 3 } } },
+    { contract: 1, rows: [{ nested: { a: 1 } }] },
+    { contract: 1, rows: [], error: 'both' },
+    { contract: 1, error: '' },
+    { contract: 1, rows: [], meta: { bins: { amount: 0 } } },
+    { contract: 1, rows: [], meta: { formats: { revenue: 3 } } },
+    { contract: 1, capabilities: { modes: ['sql'] } },
+    { contract: 1, capabilities: { modes: ['semantic'], comparisons: ['a year'] } },
+    // the contract: none, another, a string, or still inside the capabilities
+    { rows: [] },
+    { error: 'Unknown measures: margin' },
     { capabilities: { modes: ['semantic'] } },
-    { capabilities: { contract: '2', modes: ['semantic'] } },
-    { capabilities: { contract: '1', modes: ['sql'] } },
-    { capabilities: { contract: '1', modes: ['semantic'], comparisons: ['a year'] } },
+    { contract: 2, rows: [] },
+    { contract: '1', rows: [] },
+    { contract: 1, capabilities: { contract: 1, modes: ['semantic'] } },
+    { contract: 1, capabilities: { contract: '1', modes: ['semantic'] } },
   ]) {
     assertInvalid('answer', answer, null, JSON.stringify(answer));
   }
@@ -176,7 +189,6 @@ test('answers: rows and meta, errors, capabilities', () => {
 // ------------------------------------------------------------------------------------------------ capabilities
 
 const RETAIL = {
-  contract: '1',
   modes: ['semantic', 'named'],
   comparisons: ['yoy', { name: 'comparable_445', label: 'Comparable period (4-4-5 calendar)' }],
   dialect: 'bigquery',
@@ -188,14 +200,14 @@ const RETAIL = {
 };
 
 test('capabilities: the example of the guide and those of a file of measures follow the schema', () => {
-  assertValid('answer', { capabilities: RETAIL });
+  assertValid('answer', { contract: 1, capabilities: RETAIL });
   for (const fixture of fixtures('measures')) {
-    assertValid('answer', { capabilities: measuresCapabilities(fixture.model) }, null, fixture.name);
-    assertValid('answer', { capabilities: measuresCapabilities(fixture.model, { named: true }) }, null, fixture.name);
+    assertValid('answer', { contract: 1, capabilities: measuresCapabilities(fixture.model) }, null, fixture.name);
+    assertValid('answer', { contract: 1, capabilities: measuresCapabilities(fixture.model, { named: true }) }, null, fixture.name);
   }
   // the guide shows it
   const guide = readFileSync(new URL('docs/reference/query-contract.md', ROOT), 'utf8');
-  const example = JSON.parse(guide.match(/```\s*json\s*\n(\{\s*"capabilities"[\s\S]*?)\n```/)[1]);
+  const example = JSON.parse(guide.match(/```\s*json\s*\n(\{\s*"contract": 1,\s*"capabilities"[\s\S]*?)\n```/)[1]);
   assertValid('answer', example, null, 'docs/reference/query-contract.md');
 });
 
@@ -203,15 +215,16 @@ test('capabilities: checked, each comparison as { name, label }, the dictionary 
   const checked = checkCapabilities(RETAIL);
   assert.deepEqual(checked.comparisons, [{ name: 'yoy' }, { name: 'comparable_445', label: 'Comparable period (4-4-5 calendar)' }]);
   assert.deepEqual(capabilitiesDictionary(checked), { measures: ['revenue', 'like_for_like_sales'], dimensions: ['store', 'region'], attributes: ['city'], synonyms: { turnover: 'revenue' } });
-  assert.equal(capabilitiesDictionary({ contract: '1', modes: [] }), null);
+  assert.equal(capabilitiesDictionary({ modes: [] }), null);
   for (const [value, message] of [
-    [null, /an object with contract and modes/],
-    [{ modes: ['semantic'] }, /contract is "1"/],
-    [{ contract: '1', modes: ['sql'] }, /modes is a list of semantic, table, named/],
-    [{ contract: '1', modes: [], comparisons: ['a year'] }, /"a year" is not a comparison/],
-    [{ contract: '1', modes: [], dictionary: { measures: ['revenue'] } }, /dictionary is/],
-    [{ contract: '1', modes: [], params: { scope: 'text' } }, /params is/],
-    [{ contract: '1', modes: [], tables: { orders: 'date' } }, /tables is/],
+    [null, /an object with modes/],
+    [{ contract: 1, modes: ['semantic'] }, /contract is 1 \(this version of BI Components\), not 1 inside capabilities: write "contract": 1 at the top of the answer/],
+    [{ contract: '1', modes: ['semantic'] }, /not "1" inside capabilities/],
+    [{ modes: ['sql'] }, /modes is a list of semantic, table, named/],
+    [{ modes: [], comparisons: ['a year'] }, /"a year" is not a comparison/],
+    [{ modes: [], dictionary: { measures: ['revenue'] } }, /dictionary is/],
+    [{ modes: [], params: { scope: 'text' } }, /params is/],
+    [{ modes: [], tables: { orders: 'date' } }, /tables is/],
   ]) {
     assert.throws(() => checkCapabilities(value), (error) => error instanceof TypeError && message.test(error.message), JSON.stringify(value));
   }
@@ -221,15 +234,15 @@ test('fetchCapabilities: from resolveQuery, or from the endpoint of <source-api>
   const asked = [];
   const resolveQuery = async (query) => {
     asked.push(query);
-    return { capabilities: RETAIL };
+    return { contract: 1, capabilities: RETAIL };
   };
   assert.deepEqual((await fetchCapabilities(resolveQuery)).modes, ['semantic', 'named']);
-  assert.deepEqual(asked, [{ mode: 'capabilities' }]);
+  assert.deepEqual(asked, [{ contract: 1, mode: 'capabilities' }]);
 
   const requests = [];
   const fetch = async (url, init) => {
     requests.push({ url, init });
-    return { ok: true, json: async () => ({ answers: { capabilities: { capabilities: RETAIL } } }) };
+    return { ok: true, json: async () => ({ answers: { capabilities: { contract: 1, capabilities: RETAIL } } }) };
   };
   const capabilities = await fetchCapabilities('https://example.com/api/queries', { fetch, body: { profile: 'emea' }, headers: { authorization: 'Bearer x' } });
   assert.equal(capabilities.dialect, 'bigquery');
@@ -237,11 +250,14 @@ test('fetchCapabilities: from resolveQuery, or from the endpoint of <source-api>
   assert.equal(requests[0].init.method, 'POST');
   assert.equal(requests[0].init.headers.authorization, 'Bearer x');
   const body = JSON.parse(requests[0].init.body);
-  assert.deepEqual(body, { profile: 'emea', queries: { capabilities: { mode: 'capabilities' } } });
+  assert.deepEqual(body, { profile: 'emea', queries: { capabilities: { contract: 1, mode: 'capabilities' } } });
   assertValid('query', body, 'batch');
 
   // A wrong shape is a bug of the engine: said
-  await assert.rejects(fetchCapabilities(async () => ({ capabilities: { contract: '1' } })), /capabilities: modes is a list/);
+  await assert.rejects(fetchCapabilities(async () => ({ contract: 1, capabilities: {} })), /capabilities: modes is a list/);
+  // An answer of another contract, or of none, is refused: the engine and the page must be updated together
+  await assert.rejects(fetchCapabilities(async () => ({ capabilities: RETAIL })), /^TypeError: capabilities: contract is 1 \(this version of BI Components\), not none$/);
+  await assert.rejects(fetchCapabilities(async () => ({ contract: 2, capabilities: RETAIL })), /not 2$/);
   await assert.rejects(fetchCapabilities(42), /fetchCapabilities takes a function/);
 });
 
@@ -270,18 +286,18 @@ test('fetchCapabilities: an engine that does not answer them keeps working, with
 
 test('validateDashboard: a mode the engine refuses', () => {
   const html = '<score-card measure="revenue"></score-card>\n<bar-chart table="orders" measure="sum(revenue)" by="country"></bar-chart>\n<value-filter dimension="region"></value-filter>\n<value-filter dimension="channel" choices="Web, Store"></value-filter>';
-  const semanticOnly = validateDashboard(html, { capabilities: { contract: '1', modes: ['semantic'] } });
+  const semanticOnly = validateDashboard(html, { capabilities: { modes: ['semantic'] } });
   assert.deepEqual(semanticOnly.errors.map((error) => [error.code, error.line, error.tag, error.attribute]), [['mode-not-accepted', 2, 'bar-chart', 'table']]);
   assert.match(semanticOnly.errors[0].message, /does not accept SQL expressions \(table="..."\): it accepts named measures\. Remove table/);
 
-  const tableOnly = validateDashboard(html, { capabilities: { contract: '1', modes: ['table'] } });
+  const tableOnly = validateDashboard(html, { capabilities: { modes: ['table'] } });
   assert.deepEqual(tableOnly.errors.map((error) => [error.code, error.line, error.tag]), [['mode-not-accepted', 1, 'score-card'], ['mode-not-accepted', 3, 'value-filter']]);
   assert.match(tableOnly.errors[0].message, /does not accept named measures and dimensions: it accepts SQL expressions\. Add table/);
 
   // An old engine, which does not answer: nothing more is checked
   assert.deepEqual(validateDashboard(html, { capabilities: null }).errors, []);
   assert.deepEqual(validateDashboard(html).errors, []);
-  assert.throws(() => validateDashboard(html, { capabilities: { modes: ['semantic'] } }), /^TypeError: capabilities: contract is "1"/);
+  assert.throws(() => validateDashboard(html, { capabilities: { contract: 1, modes: ['semantic'] } }), /^TypeError: capabilities: contract is 1 \(this version of BI Components\), not 1 inside capabilities/);
 });
 
 test('validateDashboard: the dictionary, the comparisons and the params of the engine', () => {
@@ -318,10 +334,10 @@ test('validateDashboard: the dictionary, the comparisons and the params of the e
   const own = validateDashboard('<score-card measure="turnover"></score-card>', { capabilities: RETAIL, dictionary: { measures: ['turnover'] } });
   assert.deepEqual(own.errors, []);
   // What the engine leaves out is not checked
-  const bare = validateDashboard(html, { capabilities: { contract: '1', modes: ['semantic', 'table', 'named'] } });
+  const bare = validateDashboard(html, { capabilities: { modes: ['semantic', 'table', 'named'] } });
   assert.deepEqual(bare.errors, []);
   // tables, for table mode
-  const tables = validateDashboard('<bar-chart table="orders" measure="sum(amount)" by="country"></bar-chart>', { capabilities: { contract: '1', modes: ['table'], dialect: 'duckdb', tables: { orders: ['country', 'revenue'] } } });
+  const tables = validateDashboard('<bar-chart table="orders" measure="sum(amount)" by="country"></bar-chart>', { capabilities: { modes: ['table'], dialect: 'duckdb', tables: { orders: ['country', 'revenue'] } } });
   assert.deepEqual(tables.errors.map((error) => error.code), ['invalid-table-query']);
 });
 
@@ -334,15 +350,18 @@ test('bi-components validate --capabilities: the answer of the engine, or what i
     };
     const run = (args, input) => spawnSync(process.execPath, [fileURLToPath(new URL('bin/bi-components.mjs', ROOT)), 'validate', '-', ...args], { input, encoding: 'utf8' });
     const html = '<score-card measure="turnover"></score-card>\n<bar-chart table="orders" measure="sum(revenue)"></bar-chart>';
-    for (const given of [{ capabilities: RETAIL }, RETAIL]) {
+    for (const given of [{ contract: 1, capabilities: RETAIL }, RETAIL]) {
       const { status, stdout } = run(['--capabilities', file('capabilities.json', given)], html);
       assert.equal(status, 1);
       assert.match(stdout, /^<stdin>:1  error  unknown-measure  "turnover" is not a measure the server knows\. Did you mean "revenue"\?/);
       assert.match(stdout, /<stdin>:2  error  mode-not-accepted  The engine does not accept SQL expressions/);
     }
-    const wrong = run(['--capabilities', file('wrong.json', { modes: ['semantic'] })], html);
+    const wrong = run(['--capabilities', file('wrong.json', { modes: ['sql'] })], html);
     assert.equal(wrong.status, 2);
-    assert.match(wrong.stderr, /^--capabilities: contract is "1"/);
+    assert.match(wrong.stderr, /^--capabilities: modes is a list/);
+    const other = run(['--capabilities', file('other.json', { contract: 2, capabilities: RETAIL })], html);
+    assert.equal(other.status, 2);
+    assert.match(other.stderr, /^--capabilities: contract is 1 \(this version of BI Components\), not 2/);
   }
   finally {
     rmSync(folder, { recursive: true });

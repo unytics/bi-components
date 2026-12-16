@@ -4,7 +4,7 @@
 // (python/src/bi_components/engine_layer.py, the same rules) use them. Guide: docs/guides/write-a-connector.md.
 //
 //   const plan = planQueries(spec, engine);                 // the simple queries
-//   const answer = composeAnswer(plan, rowsOfEachQuery);    // { rows, meta }, or { period }: plan again
+//   const answer = composeAnswer(plan, rowsOfEachQuery);    // { contract, rows, meta }, or { period }: plan again
 //   await answerQuery(spec, engine, run);                   // both, with `run(simpleQuery)` resolving to rows
 //
 // What the layer does, so that the engine does not have to:
@@ -46,6 +46,7 @@
 // - native: what the engine does itself. A comparison method it computes (a retail calendar) is sent in the
 //   simple query (`period_comparison_method`) and its rows give `<measure>_prev`; `bins: true` sends `bins`.
 import { addDays, alignedPeriods, daysIn, periodBefore, shiftOf, truncate } from './comparisons.js';
+import { CONTRACT } from '../capabilities.js';
 
 // The most queries a comparison by day asks for the days compared with several days (a measure that cannot be
 // added up): mom by day finds about five a year, yoy one each leap year.
@@ -337,7 +338,7 @@ function readRows(plan, part, found) {
   return regroup(rows, columns, query.measures, measures, parts);
 }
 
-// The rows of each simple query of the plan, in order -> the answer of the components: { rows, meta }. Or
+// The rows of each simple query of the plan, in order -> the answer of the components: { contract, rows, meta }. Or
 // { period } after the queries of the first and last days: plan again with it.
 export function composeAnswer(plan, answers) {
   const { spec, engine, asked } = plan;
@@ -385,7 +386,7 @@ export function composeAnswer(plan, answers) {
   if (spec.bins) {
     meta.bins = { ...spec.bins };
   }
-  return { rows, meta };
+  return { contract: CONTRACT, rows, meta };
 }
 
 // planQueries and composeAnswer around `run(simpleQuery)`, which resolves to its rows: the queries of one plan

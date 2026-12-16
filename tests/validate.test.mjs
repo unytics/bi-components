@@ -723,7 +723,7 @@ test('bi-components validate --measures: the names and synonyms of a file of mea
       writeFileSync(path.join(folder, name), content);
       return path.join(folder, name);
     };
-    const measures = file('measures.json', JSON.stringify({ version: 1, table: 'orders', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)', synonyms: ['turnover'] }] }));
+    const measures = file('measures.json', JSON.stringify({ contract: 1, table: 'orders', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)', synonyms: ['turnover'] }] }));
     const wrong = run(['validate', '-', '--measures', measures], '<bar-chart measure="turnover" by="country"></bar-chart>');
     assert.equal(wrong.status, 1);
     assert.match(wrong.stdout, /unknown-measure  "turnover" is not a measure the server knows\. Did you mean "revenue"\?/);

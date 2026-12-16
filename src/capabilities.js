@@ -8,7 +8,8 @@
 //
 // The answer, from schema/answer.schema.json#/$defs/capabilities:
 //
-//   { "capabilities": { "contract": "1", "modes": ["semantic", "named"],
+//   { "contract": 1,
+//     "capabilities": { "modes": ["semantic", "named"],
 //                       "comparisons": ["yoy", { "name": "comparable", "label": "Comparable period (4-4-5)" }],
 //                       "dialect": "bigquery", "dictionary": { "measures": [...], "dimensions": [...] },
 //                       "params": { "scope": { "type": ["web", "all"] } }, "tables": { "orders": ["date", ...] },
@@ -17,9 +18,37 @@
 // Pure, and no DOM: it runs in a Host page and in Node.
 import { measuresDictionary } from './measures.js';
 
-export const CONTRACT = '1';
+// The contract number: one integer for every format two versions of the library may exchange, or that is saved and
+// read again (each query and answer, each message between a frame and its Host, the measures file, the answers file
+// of the outputs). Raised when any of them breaks. Before 2.0.0, a reader takes this one only.
+export const CONTRACT = 1;
 export const MODES = ['semantic', 'table', 'named'];
-export const CAPABILITIES_QUERY = Object.freeze({ mode: 'capabilities' });
+export const CAPABILITIES_QUERY = Object.freeze({ contract: CONTRACT, mode: 'capabilities' });
+
+// How a contract read is written in a message: the number, a text in quotes, "none" when there is none.
+export const showContract = (value) => (value === undefined || value === null ? 'none' : JSON.stringify(value) ?? String(value));
+
+// The contract of a file or an answer, checked: throws a TypeError "<what>: contract is 1 (this version of
+// BI Components), not 2". `what` names what is read: "capabilities", "file", "answers file".
+export function checkContract(value, what) {
+  if (value !== CONTRACT) {
+    throw new TypeError(`${what}: contract is ${CONTRACT} (this version of BI Components), not ${showContract(value)}`);
+  }
+  return value;
+}
+
+// The contract of a query, checked as an engine checks it (sanitizeSpec): throws an Error naming both numbers and
+// what to load. The same messages as bi_components.contract in Python.
+export function checkQueryContract(query) {
+  const value = query?.contract;
+  if (value === undefined || value === null) {
+    throw new Error(`This query has no contract: this engine answers contract ${CONTRACT}. Load a version of BI Components that sends contract ${CONTRACT}.`);
+  }
+  if (value !== CONTRACT) {
+    throw new Error(`This query is of contract ${showContract(value).slice(0, 50)}: this engine answers contract ${CONTRACT}. Load a version of BI Components that sends contract ${CONTRACT}, or update the engine.`);
+  }
+  return value;
+}
 const NAME = /^\w{1,100}$/;
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -31,10 +60,11 @@ const refuse = (message) => {
 // Throws a TypeError naming what is wrong: an engine that answers them wrongly is a bug to fix, not an old engine.
 export function checkCapabilities(value) {
   if (!isObject(value)) {
-    refuse('an object with contract and modes, as schema/answer.schema.json says');
+    refuse('an object with modes, as schema/answer.schema.json says');
   }
-  if (value.contract !== CONTRACT) {
-    refuse(`contract is "${CONTRACT}" (this version of BI Components), not ${JSON.stringify(value.contract)}`);
+  // The contract is at the top of the answer, next to capabilities: one place, as for every other answer
+  if ('contract' in value) {
+    refuse(`contract is ${CONTRACT} (this version of BI Components), not ${showContract(value.contract)} inside capabilities: write "contract": ${CONTRACT} at the top of the answer, next to capabilities`);
   }
   if (!Array.isArray(value.modes) || value.modes.some((mode) => !MODES.includes(mode))) {
     refuse(`modes is a list of ${MODES.join(', ')}`);
@@ -98,9 +128,14 @@ export function capabilitiesDictionary(capabilities) {
   return measuresDictionary({ measures: dictionary.measures || [], dimensions: dictionary.dimensions || [] });
 }
 
-// The capabilities in an answer, or null when the engine does not answer them (an error, nothing, rows).
-function fromAnswer(answer) {
-  return isObject(answer) && isObject(answer.capabilities) ? checkCapabilities(answer.capabilities) : null;
+// The capabilities in an answer, its contract checked, or null when the engine does not answer them (an error,
+// nothing, rows).
+export function capabilitiesOfAnswer(answer) {
+  if (!isObject(answer) || !isObject(answer.capabilities)) {
+    return null;
+  }
+  checkContract(answer.contract, 'capabilities');
+  return checkCapabilities(answer.capabilities);
 }
 
 // Asks an engine what it accepts. `source` is:
@@ -142,5 +177,5 @@ export async function fetchCapabilities(source, { headers = {}, body = {}, crede
   finally {
     clearTimeout(timer);
   }
-  return fromAnswer(answer);
+  return capabilitiesOfAnswer(answer);
 }

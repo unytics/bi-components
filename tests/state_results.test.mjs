@@ -6,6 +6,7 @@ import { answerFromState, readState, isStateResult } from '../src/state_results.
 import { createDashboard } from '../src/dashboard.js';
 
 const ENTRY = {
+  contract: 1,
   columns: [
     { name: 'region', type: 'text', label: 'Region' },
     { name: 'revenue', type: 'number', label: 'Revenue', format: 'eur' },
@@ -67,6 +68,7 @@ test('answerFromState: "column as Label" reads the column and shows the label; s
 
 test('answerFromState: a result of two columns of grain is drawn by both', () => {
   const entry = {
+    contract: 1,
     columns: [{ name: 'region', type: 'text' }, { name: 'mois', type: 'date' }, { name: 'ca', type: 'number' }],
     rows: [{ region: 'North', mois: '2026-10-01', ca: 1 }, { region: 'North', mois: '2026-11-01', ca: 2 }, { region: 'South', mois: '2026-10-01', ca: 3 }],
     meta: {},
@@ -74,6 +76,15 @@ test('answerFromState: a result of two columns of grain is drawn by both', () =>
   const answer = answerFromState('q_1a2b3c4d', entry, { measures: ['ca as CA'], dimensions: ['region', 'mois'] });
   assert.deepEqual(answer.rows, [{ region: 'North', mois: '2026-10-01', 'ca as CA': 1 }, { region: 'North', mois: '2026-11-01', 'ca as CA': 2 }, { region: 'South', mois: '2026-10-01', 'ca as CA': 3 }]);
   assert.throws(() => answerFromState('q_1a2b3c4d', entry, { measures: ['ca'], dimensions: ['region'] }), /one row per region, mois: "by" must name mois/);
+});
+
+test('answerFromState: an entry kept with another contract, or with none, is not read: ask for the result again', () => {
+  const spec = { measures: ['revenue'], dimensions: ['region'] };
+  assert.equal(answerFromState('q_1a2b3c4d', ENTRY, spec).contract, 1);
+  const { contract, ...old } = ENTRY;
+  assert.throws(() => answerFromState('q_1a2b3c4d', old, spec), { message: 'q_1a2b3c4d was kept with contract none, this page reads contract 1: ask for the result again.' });
+  assert.throws(() => answerFromState('q_1a2b3c4d', { ...ENTRY, contract: 2 }, spec), { message: 'q_1a2b3c4d was kept with contract 2, this page reads contract 1: ask for the result again.' });
+  assert.equal(contract, 1);
 });
 
 test('readState: the entry of a result in the document, or null', () => {
@@ -86,7 +97,7 @@ test('readState: the entry of a result in the document, or null', () => {
 
 test('window.dashboard.query: a result of the page is read there, without the engine; a missing one is "not kept"', async (t) => {
   const asked = [];
-  const engine = { query: async (spec) => { asked.push(spec); return { rows: [{ revenue: 1 }], meta: {} }; } };
+  const engine = { query: async (spec) => { asked.push(spec); return { contract: 1, rows: [{ revenue: 1 }], meta: {} }; } };
   const previous = globalThis.document;
   t.after(() => { globalThis.document = previous; });
   globalThis.document = fakeDocument({ q_1a2b3c4d: JSON.stringify(ENTRY) });

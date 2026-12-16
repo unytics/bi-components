@@ -25,6 +25,8 @@ export const MESSAGES = {
     // Errors shown to viewers (the errors of an author, in attributes, stay in English: the validator reports them)
     'error.timeout': 'No answer after {seconds} s',
     'error.refused': 'The server refused the queries (HTTP {status})',
+    // An answer of another contract than the one of this library, or of none (dashboard.js)
+    'error.contract': 'The engine answered contract {got}, this page reads contract {contract}: update the engine or the version of BI Components on the page.',
     // A tag that cites a result of query_data (table="q_...") the page does not hold
     'error.not_kept': 'Figures not kept: the result {id} is not in this page.',
     // A page of its own with no source tag, outside Claude (connectors/no_source.js)
@@ -294,6 +296,7 @@ export const MESSAGES = {
     'badge.exploratory_title': 'Calculé à partir d\'une vue écrite pour ce tableau de bord, pas d\'une mesure certifiée',
     'error.timeout': 'Pas de réponse après {seconds} s',
     'error.refused': 'Le serveur a refusé les requêtes (HTTP {status})',
+    'error.contract': 'Le moteur a répondu le contrat {got}, cette page lit le contrat {contract} : mettez à jour le moteur ou la version de BI Components de la page.',
     'error.not_kept': 'Chiffres non conservés : le résultat {id} n\'est pas dans cette page.',
     'error.no_source': 'Aucune source de données : cette page n\'en nomme aucune (<source-table>, <source-api>...).',
     'error.view_unsupported': 'La vue {table} ne peut pas être lue : cette source ne prend pas en charge les vues (<source-view>).',

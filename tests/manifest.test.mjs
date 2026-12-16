@@ -206,7 +206,7 @@ test('the reference prints a list of shared attributes once, then names the tag 
 
 test('the reference given with the capabilities of an engine leaves out what it refuses', () => {
   const full = componentsReference(MANIFEST);
-  const named = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } });
+  const named = componentsReference(MANIFEST, { capabilities: { modes: ['semantic'] } });
   assert.ok(named.length < full.length - 2000, `${named.length} characters, ${full.length} with everything`);
   // Named measures only: no SQL, no source (the engine is connected), no tag that lists the tables of the engine
   for (const absent of [/^- table:/m, /^- where:/m, /^- date-column:/m, /^- bins:/m, /table="/, /<source-/, /<tables-list/, /<table-columns/, /Only (with|without) table/]) {
@@ -217,7 +217,7 @@ test('the reference given with the capabilities of an engine leaves out what it 
   assert.match(named, /^<bar-chart-grid measure="orders" /m);
   assert.match(named, /^- compare \(year \| month \| previous\): /m);
   // SQL expressions only: no attribute only for named measures
-  const sql = componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['table'] } });
+  const sql = componentsReference(MANIFEST, { capabilities: { modes: ['table'] } });
   assert.match(sql, /^- where: /m);
   assert.match(sql, /<table-columns table="orders">/);
   assert.doesNotMatch(sql, /^- compare \(year \| month \| previous\): A comparison/m);
@@ -225,12 +225,12 @@ test('the reference given with the capabilities of an engine leaves out what it 
   assert.doesNotMatch(sql, /<source-/);
   // The examples for named measures are valid for such an engine
   for (const [name, tag] of tags.filter(([, definition]) => definition.semanticExample)) {
-    const { errors } = validateDashboard(tag.semanticExample, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
+    const { errors } = validateDashboard(tag.semanticExample, { setup: 'sandbox', capabilities: { modes: ['semantic'] } });
     assert.deepEqual(errors, [], name);
   }
   // An engine that does not say (null): everything
   assert.equal(componentsReference(MANIFEST, { capabilities: null }), full);
-  assert.equal(componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic', 'table'] } }).includes('<source-table'), false);
+  assert.equal(componentsReference(MANIFEST, { capabilities: { modes: ['semantic', 'table'] } }).includes('<source-table'), false);
 });
 
 test('the reference of a sandboxed dashboard leaves out what the frame refuses or ignores', () => {
@@ -243,8 +243,8 @@ test('the reference of a sandboxed dashboard leaves out what the frame refuses o
   }
   assert.match(sandboxed, /^- table:/m);
   assert.equal(componentsReference(MANIFEST, { setup: 'page' }), full);
-  const evals = componentsReference(MANIFEST, { setup: 'sandbox', capabilities: { contract: '1', modes: ['semantic'] } });
-  assert.ok(evals.length < componentsReference(MANIFEST, { capabilities: { contract: '1', modes: ['semantic'] } }).length - 300);
+  const evals = componentsReference(MANIFEST, { setup: 'sandbox', capabilities: { modes: ['semantic'] } });
+  assert.ok(evals.length < componentsReference(MANIFEST, { capabilities: { modes: ['semantic'] } }).length - 300);
 });
 
 test('the reference is the same from the published JSON manifest', () => {

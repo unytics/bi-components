@@ -20,13 +20,13 @@
 import { sanitizeSpec } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';
-import { CONTRACT } from '../capabilities.js';
+import { CONTRACT, checkQueryContract } from '../capabilities.js';
 import { COMPARISON_METHODS } from './comparisons.js';
 import { answerQuery, asDay } from './engine_layer.js';
 import { tokenClaims, tokenFetcher } from './tokens.js';
 
 const QUERY_KEYS = new Set([
-  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'contract', 'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const COMPARISONS = Object.keys(COMPARISON_METHODS);  // yoy, mom, prev_period, yoy_364: comparisons.js
@@ -177,7 +177,6 @@ const pick = (item, keys) => Object.fromEntries(keys.filter((name) => item[name]
 // methods of comparisons.js (computed in the browser) when a table has a time column, the params.
 export function supabaseCapabilities(model) {
   return {
-    contract: CONTRACT,
     modes: ['semantic'],
     comparisons: model.hasTime ? Object.entries(COMPARISON_METHODS).map(([name, label]) => ({ name, label })) : [],
     dictionary: {
@@ -225,6 +224,9 @@ function sanitizeParams(model, asked) {
 // The query, rebuilt and checked against the model: the first line, before Postgres checks it again. Throws an
 // Error whose message can be shown. `options`: the options of the page; those named in params are params.
 export function checkSupabaseQuery(model, payload, { options = {} } = {}) {
+  if (isObject(payload)) {
+    checkQueryContract(payload);  // first: a query of another contract may mean anything else
+  }
   if (!isObject(payload) || payload.mode !== 'semantic') {
     fail('Only semantic queries are accepted: measures by name (Supabase runs no SQL written in a page)');
   }
@@ -387,7 +389,8 @@ export function createSupabaseEngine(settings = {}) {
 
   async function query(payload, { options = {} } = {}) {
     if (isObject(payload) && payload.mode === 'capabilities') {
-      return { capabilities: supabaseCapabilities(await readModel()) };
+      checkQueryContract(payload);
+      return { contract: CONTRACT, capabilities: supabaseCapabilities(await readModel()) };
     }
     const current = await readModel();
     const spec = checkSupabaseQuery(current, payload, { options });

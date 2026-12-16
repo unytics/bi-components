@@ -22,7 +22,7 @@ try {
 const needsDuckDB = { skip: duckdb ? false : 'DuckDB-WASM is not installed: run npm ci' };
 
 const MODEL = {
-  version: 1,
+  contract: 1,
   table: 'orders',
   time_column: 'date',
   dimensions: [
@@ -54,7 +54,7 @@ const ROWS = [
   ['2026-02-15', 'Italy', 'Web', 'r01', 'Rome', 10.0, 0],
 ];
 
-const semantic = (fields = {}) => ({ mode: 'semantic', measures: ['revenue'], ...fields });
+const semantic = (fields = {}) => ({ contract: 1, mode: 'semantic', measures: ['revenue'], ...fields });
 const close = (a, b) => Math.abs(a - b) < 1e-9;
 
 async function connect() {
@@ -84,10 +84,11 @@ async function query(spec, options = {}) {
     answer = await queryMeasures(model, spec, engine.run, options);
   }
   catch (error) {
-    assertAnswer({ error: error.message }, JSON.stringify(spec));
+    assertAnswer({ contract: 1, error: error.message }, JSON.stringify(spec));
     throw error;
   }
-  assertAnswer({ rows: answer.rows, meta: answer.meta }, JSON.stringify(spec));
+  assert.equal(answer.contract, 1);
+  assertAnswer({ contract: answer.contract, rows: answer.rows, meta: answer.meta }, JSON.stringify(spec));
   return answer;
 }
 const rows = async (spec, options) => (await query(spec, options)).rows;
@@ -97,12 +98,12 @@ const refused = async (spec, message, options) => assert.rejects(query(spec, opt
 });
 
 test('a file of measures is checked as in Python: every problem, in one error', () => {
-  assert.throws(() => loadMeasures({ ...MODEL, version: 3, joins: [] }), (error) => {
+  assert.throws(() => loadMeasures({ ...MODEL, contract: 3, joins: [] }), (error) => {
     assert.ok(error instanceof MeasuresError);
-    assert.deepEqual(error.errors, ['file: unknown key joins. The keys are: version, table, sql, time_column, dimensions, measures, params', 'file: version is 1']);
+    assert.deepEqual(error.errors, ['file: unknown key joins. The keys are: contract, table, sql, time_column, dimensions, measures, params', 'file: contract is 1 (this version of BI Components), not 3']);
     return true;
   });
-  const base = { version: 1, table: 't', measures: [{ name: 'n', sql: 'count(*)', synonyms: ['count'] }] };
+  const base = { contract: 1, table: 't', measures: [{ name: 'n', sql: 'count(*)', synonyms: ['count'] }] };
   const errors = (data) => {
     try {
       loadMeasures(data);
@@ -112,8 +113,14 @@ test('a file of measures is checked as in Python: every problem, in one error', 
       return error.errors;
     }
   };
-  assert.deepEqual(errors([]), ['the file is an object with version, table or sql, dimensions, measures and params']);
-  assert.ok(errors({ version: 1, table: 't', measures: [] }).includes('file: measures is a list of one measure or more'));
+  assert.deepEqual(errors([]), ['the file is an object with contract, table or sql, dimensions, measures and params']);
+  // The contract: a file of an earlier version says version, one of no contract or another is refused
+  const { contract, ...old } = base;
+  assert.deepEqual(errors({ ...old, version: 1 }), ['file: version is now contract: write "contract": 1']);
+  assert.deepEqual(errors(old), ['file: contract is 1 (this version of BI Components), not none']);
+  assert.deepEqual(errors({ ...base, contract: '1' }), ['file: contract is 1 (this version of BI Components), not "1"']);
+  assert.equal(contract, 1);
+  assert.ok(errors({ contract: 1, table: 't', measures: [] }).includes('file: measures is a list of one measure or more'));
   assert.ok(errors({ ...base, table: 't; drop' }).includes('file: table is the name of a table (schema.table is fine). Write a select in sql instead'));
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: 'sum(x)', format: 2 }] }), ['measure n: format 2 is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00']);
   assert.deepEqual(errors({ ...base, measures: [{ name: 'n', sql: '{n} + 1' }] }), ['measure n: a cycle, n -> n']);
@@ -123,10 +130,10 @@ test('a file of measures is checked as in Python: every problem, in one error', 
 });
 
 test('a <source-table> gives its name and its date column to a file that has neither', () => {
-  const loaded = loadMeasures({ version: 1, measures: [{ name: 'n', sql: 'count(*)' }] }, { defaults: { table: 'orders', time_column: 'date' } });
+  const loaded = loadMeasures({ contract: 1, measures: [{ name: 'n', sql: 'count(*)' }] }, { defaults: { table: 'orders', time_column: 'date' } });
   assert.equal(loaded.source, 'orders');
   assert.equal(loaded.time_column, 'date');
-  const own = loadMeasures({ version: 1, sql: 'select * from orders', measures: [{ name: 'n', sql: 'count(*)' }] }, { defaults: { table: 'orders' } });
+  const own = loadMeasures({ contract: 1, sql: 'select * from orders', measures: [{ name: 'n', sql: 'count(*)' }] }, { defaults: { table: 'orders' } });
   assert.equal(own.source, '(select * from orders) as source');
 });
 
@@ -180,8 +187,8 @@ test('time series and comparisons', needsDuckDB, async () => {
 });
 
 test('the values of a dimension, and the total row', needsDuckDB, async () => {
-  assert.deepEqual(await rows({ mode: 'semantic', measures: [], dimensions: ['channel'] }), [{ channel: 'Store' }, { channel: 'Web' }]);
-  assert.deepEqual(await rows({ mode: 'semantic', measures: [], dimensions: ['country'] }, { rowLevelFilters: { country: ['Spain'] } }), [{ country: 'Spain' }]);
+  assert.deepEqual(await rows({ contract: 1, mode: 'semantic', measures: [], dimensions: ['channel'] }), [{ channel: 'Store' }, { channel: 'Web' }]);
+  assert.deepEqual(await rows({ contract: 1, mode: 'semantic', measures: [], dimensions: ['country'] }, { rowLevelFilters: { country: ['Spain'] } }), [{ country: 'Spain' }]);
   assert.deepEqual(await rows(semantic({ measures: ['revenue', 'web_share'], filters: { channel: 'Web' } })), [{ revenue: 560, web_share: 1 }]);
 });
 
@@ -230,9 +237,12 @@ test('refusals', needsDuckDB, async () => {
     [semantic({ attributes: ['country'] }), 'Unknown attributes: country'],
     [semantic({ filters: { password: 'x' } }), 'Unknown dimension in filters: password'],
     [semantic({ sql: 'select 1' }), 'Unexpected fields: sql'],
-    [{ mode: 'table', table: 'orders', measures: ['sum(revenue)'] }, 'Only semantic queries are accepted'],
-    [{ mode: 'named', name: 'users' }, 'Unknown named query'],
+    [{ contract: 1, mode: 'table', table: 'orders', measures: ['sum(revenue)'] }, 'Only semantic queries are accepted'],
+    [{ contract: 1, mode: 'named', name: 'users' }, 'Unknown named query'],
     [semantic({ sort_by: 'orders' }), 'Invalid sort_by: orders'],
+    [semantic({ contract: undefined }), 'This query has no contract: this engine answers contract 1. Load a version of BI Components that sends contract 1.'],
+    [semantic({ contract: 2 }), 'This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.'],
+    [{ contract: 2, mode: 'named', name: 'users' }, 'This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.'],
   ]) {
     await refused(spec, message);
   }
@@ -240,26 +250,29 @@ test('refusals', needsDuckDB, async () => {
 
 test('capabilities: what the engine accepts, with nothing run', async () => {
   const ran = [];
-  const answer = await queryMeasures(model, { mode: 'capabilities' }, (sql) => ran.push(sql));
+  const answer = await queryMeasures(model, { contract: 1, mode: 'capabilities' }, (sql) => ran.push(sql));
   assertValid('answer', answer);
   assert.deepEqual(ran, []);
-  const { capabilities } = answer;
+  const { contract, capabilities } = answer;
+  assert.equal(contract, 1);
+  assert.equal('contract' in capabilities, false);
+  await assert.rejects(queryMeasures(model, { mode: 'capabilities' }, () => []), /^Error: This query has no contract/);
   assert.deepEqual(capabilities.modes, ['semantic']);
   assert.deepEqual(capabilities.comparisons.map((comparison) => comparison.name), ['yoy', 'mom', 'prev_period']);
   assert.deepEqual(capabilities.dictionary.dimensions.find((item) => item.name === 'store'), { name: 'store' });  // never its SQL
   assert.deepEqual(capabilities.params.min_amount, { type: 'number' });  // never its where
-  const named = await queryMeasures(model, { mode: 'capabilities' }, () => [], { namedQueries: { by_store: { measures: ['revenue'] } } });
+  const named = await queryMeasures(model, { contract: 1, mode: 'capabilities' }, () => [], { namedQueries: { by_store: { measures: ['revenue'] } } });
   assert.deepEqual(named.capabilities.modes, ['semantic', 'named']);
 });
 
 test('named queries', needsDuckDB, async () => {
   const namedQueries = { by_store: { measures: ['revenue'], dimensions: ['store'] } };
-  assert.deepEqual(await rows({ mode: 'named', name: 'by_store', filters: { country: 'Spain' }, measures: ['orders'] }, { namedQueries }), [{ store: 'M01', revenue: 600 }]);
+  assert.deepEqual(await rows({ contract: 1, mode: 'named', name: 'by_store', filters: { country: 'Spain' }, measures: ['orders'] }, { namedQueries }), [{ store: 'M01', revenue: 600 }]);
   assert.equal((await rows('by_store', { namedQueries })).length, 4);
 });
 
 test('a file without time column, on a select', needsDuckDB, async () => {
-  const onSelect = loadMeasures({ version: 1, sql: 'select country, revenue from orders where revenue > 20;', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)' }] });
+  const onSelect = loadMeasures({ contract: 1, sql: 'select country, revenue from orders where revenue > 20;', dimensions: [{ name: 'country' }], measures: [{ name: 'revenue', sql: 'sum(revenue)' }] });
   const result = await queryMeasures(onSelect, semantic({ dimensions: ['country'] }), engine.run);
   assert.deepEqual(result.rows, [{ country: 'France', revenue: 450 }, { country: 'Spain', revenue: 600 }]);
   for (const spec of [semantic({ date_range: ['2026-01-01', '2026-01-31'] }), semantic({ date_granularity: 'month' })]) {
@@ -269,7 +282,7 @@ test('a file without time column, on a select', needsDuckDB, async () => {
 });
 
 test('several files: a query goes to the one that has all its names', () => {
-  const visits = loadMeasures({ version: 1, table: 'visits', time_column: 'date', dimensions: [{ name: 'country' }], measures: [{ name: 'sessions', sql: 'sum(visits)' }] });
+  const visits = loadMeasures({ contract: 1, table: 'visits', time_column: 'date', dimensions: [{ name: 'country' }], measures: [{ name: 'sessions', sql: 'sum(visits)' }] });
   assert.equal(modelFor([model, visits], semantic({ measures: ['sessions'], dimensions: ['country'] })), visits);
   assert.equal(modelFor([model, visits], semantic({ dimensions: ['country'] })), model);
   assert.throws(() => modelFor([model, visits], semantic({ measures: ['revenue', 'sessions'] })), /^Error: revenue and sessions come from two models$/);

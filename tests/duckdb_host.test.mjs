@@ -102,6 +102,10 @@ test('load: the tables and views of a dashboard, answered as in a page of its ow
   // A view, by table="top" and as a named query (dashboard.query('top') in the frame)
   assert.deepEqual((await engine.resolveQuery({ mode: 'table', table: 'top', measures: ['sum(total)'], dimensions: [], filters: {} })).rows, [{ 'sum(total)': 175 }]);
   assert.equal((await engine.resolveQuery({ mode: 'named', name: 'top', filters: null, date_range: null })).rows.length, 2);
+  // Every answer says its contract, as an answer of a server does
+  assert.equal(answer.contract, 1);
+  assert.equal((await engine.resolveQuery({ contract: 1, mode: 'named', name: 'top', filters: null, date_range: null })).contract, 1);
+  assert.equal((await engine.resolveQuery('top')).contract, 1);
   assert.equal(files.asked.length, 2);
 
   // Another dashboard with the same orders file: not downloaded again, DuckDB-WASM not started again

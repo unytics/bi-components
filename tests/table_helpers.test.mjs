@@ -15,6 +15,7 @@ test('totalsSpec: the same query without dimensions, attributes, order and limit
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
+    contract: 1,
     mode: 'table',
     table: 'orders',
     measures: ['sum(revenue) as Revenue', 'sum(margin) / sum(revenue) as Rate'],
@@ -43,6 +44,7 @@ test('totalsSpec: named measures keep the comparison and the parameters', () => 
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
+    contract: 1,
     mode: 'semantic',
     measures: ['revenue', 'margin_rate'],
     dimensions: null,

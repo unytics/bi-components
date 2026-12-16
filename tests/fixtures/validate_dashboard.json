@@ -121,7 +121,6 @@
   "capabilities": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "semantic"
     ],
@@ -173,7 +172,6 @@
   "table-engine": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "table"
     ],
@@ -189,7 +187,6 @@
   "named-engine": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "named"
     ],
@@ -256,7 +253,6 @@
     }
    },
    "capabilities": {
-    "contract": "1",
     "modes": [
      "semantic"
     ],
@@ -363,7 +359,6 @@
   "playground-cube": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "semantic"
     ],
@@ -510,7 +505,6 @@
   "views": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "semantic",
      "table"
@@ -556,7 +550,6 @@
   "playground-explore": {
    "setup": "sandbox",
    "capabilities": {
-    "contract": "1",
     "modes": [
      "semantic",
      "named",
@@ -1377,7 +1370,6 @@
    "html": "<score-card measure=\"revenue\" compare=\"yoy_364\"></score-card>",
    "options": {
     "capabilities": {
-     "contract": "1",
      "modes": [
       "semantic"
      ],

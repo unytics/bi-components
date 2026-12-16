@@ -13,7 +13,7 @@ function checkShape(model) {
   // Each measure is an object: { measures: ["revenue"] } is a dictionary, not a file of measures
   if (typeof model !== 'object' || model === null || Array.isArray(model) || !Array.isArray(model.measures)
     || !model.measures.every((item) => typeof item === 'object' && item !== null && !Array.isArray(item))) {
-    throw new TypeError('measures is the JSON of a file of measures: { version, table, dimensions, measures, params }');
+    throw new TypeError('measures is the JSON of a file of measures: { contract, table, dimensions, measures, params }');
   }
 }
 
@@ -104,7 +104,6 @@ const pick = (item, keys) => Object.fromEntries(keys.filter((key) => item[key] !
 export function measuresCapabilities(model, { named = false } = {}) {
   checkShape(model);
   return {
-    contract: '1',
     modes: named ? ['semantic', 'named'] : ['semantic'],
     comparisons: model.time_column ? Object.entries(COMPARISON_LABELS).map(([name, label]) => ({ name, label })) : [],
     dictionary: {

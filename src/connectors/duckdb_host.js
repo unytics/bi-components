@@ -22,6 +22,7 @@
 // the safe functions (validateTableSpec), as a Host that runs them as they are must.
 import { DuckDBEngine } from './duckdb_engine.js';
 import { validateTableSpec } from './sql_compiler.js';
+import { CONTRACT } from '../capabilities.js';
 import { extractSourceTables, extractViews } from '../views.js';
 
 // What the tables no dashboard uses may hold, at most, before the least recently used are dropped: the size of their
@@ -135,12 +136,12 @@ export function createDuckDBEngine(settings = {}) {
 
   async function query(spec, { names = current, options, timeoutMs: wait = timeoutMs } = {}) {
     if (typeof spec === 'string') {
-      spec = { mode: 'named', name: spec };
+      spec = { contract: CONTRACT, mode: 'named', name: spec };
     }
     const mode = spec?.mode;
     if (mode === 'named') {
       allowed(spec.name, names);
-      return core.query({ mode: 'named', name: spec.name }, { timeoutMs: wait });
+      return core.query({ contract: spec.contract, mode: 'named', name: spec.name }, { timeoutMs: wait });
     }
     if (mode === 'semantic') {
       return core.query(spec, { timeoutMs: wait, options, models: names });

@@ -6,14 +6,15 @@
   "$ref": "#/$defs/query",
   "$defs": {
     "contract": {
-      "description": "The version of the contract these schemas describe. An engine says the one it follows in its capabilities.",
-      "const": "1"
+      "description": "The contract number these schemas describe: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. Every query says it; an engine refuses a query of another contract, or of none.",
+      "const": 1
     },
     "query": {
       "description": "One query. `mode` says how it names data.",
       "type": "object",
-      "required": ["mode"],
+      "required": ["contract", "mode"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "mode": { "enum": ["semantic", "table", "named", "capabilities"] }
       },
       "oneOf": [
@@ -39,8 +40,9 @@
     "semantic": {
       "description": "Names of measures and dimensions, looked up in the dictionary of the engine. With no measure and one dimension or more: the values of these dimensions (<value-filter>).",
       "type": "object",
-      "required": ["mode"],
+      "required": ["contract", "mode"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "mode": { "const": "semantic" },
         "measures": { "$ref": "#/$defs/names", "description": "Names of measures (`measure`)." },
         "dimensions": { "$ref": "#/$defs/names", "description": "Names to group by (`by`, then `breakdown-by` or `repeat-by`)." },
@@ -72,8 +74,9 @@
     "table": {
       "description": "SQL expressions on a table (`table=\"...\"`). Rows are keyed by the exact strings of the query. The dialect is the one the engine names in its capabilities.",
       "type": "object",
-      "required": ["mode", "table"],
+      "required": ["contract", "mode", "table"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "mode": { "const": "table" },
         "table": { "type": "string", "minLength": 1, "maxLength": 200 },
         "measures": { "$ref": "#/$defs/expressions" },
@@ -100,8 +103,9 @@
     "named": {
       "description": "A query the engine defines, by its name (`dashboard.query('category_mix')` in a script), with the selection of the page.",
       "type": "object",
-      "required": ["mode", "name"],
+      "required": ["contract", "mode", "name"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "mode": { "const": "named" },
         "name": { "type": "string", "pattern": "^\\w{1,100}$" },
         "filters": { "oneOf": [{ "$ref": "#/$defs/filters" }, { "type": "null" }] },
@@ -115,8 +119,9 @@
     "capabilities": {
       "description": "What does this engine accept? Optional: an engine that does not know it answers an error, and is treated as one that accepts everything. The answer is answer.schema.json#/$defs/capabilities_answer.",
       "type": "object",
-      "required": ["mode"],
+      "required": ["contract", "mode"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "mode": { "const": "capabilities" }
       },
       "additionalProperties": false

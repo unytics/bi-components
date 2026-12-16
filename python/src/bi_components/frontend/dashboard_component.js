@@ -138,7 +138,7 @@ export default function ({ parentElement, data, setStateValue }) {
       inst.inFlight.delete(rpcId);
       inst.unsettledSpecs.delete(rpcId);
       if (outcome.error) { waiting.reject(new Error(outcome.error)); }
-      else { waiting.resolve({ rows: outcome.rows, meta: outcome.meta }); }
+      else { waiting.resolve({ contract: outcome.contract, rows: outcome.rows, meta: outcome.meta }); }
     }
   }
 

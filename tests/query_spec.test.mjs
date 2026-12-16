@@ -40,6 +40,7 @@ test('table attribute -> mode "table"', () => {
     { filters: { country: ['US', 'FR'], company: 'AMZN' }, dateRange: ['2026-01-01', '2026-11-30'] },
   );
   assert.deepEqual(spec, {
+    contract: 1,
     mode: 'table',
     table: 'stocks',
     measures: ['avg(stock_value)'],
@@ -88,6 +89,7 @@ test('no table attribute -> mode "semantic", aligned with the Python signature',
     { filters: { brand: 'Vision Plus', region: 'Bretagne' }, dateRange: ['2026-01-01', '2026-11-30'] },
   );
   assert.deepEqual(spec, {
+    contract: 1,
     mode: 'semantic',
     measures: ['revenue'],
     dimensions: ['region', 'channel'],

@@ -6,10 +6,16 @@
 // The protocol is the one of <source-api>, with one query in each request: any server that answers it
 // (engine.answer in Python) answers this too.
 //
-//   POST <url>   { ...body, "queries": { "q": QuerySpec } }   ->   { "answers": { "q": { rows, meta } | { error } } }
+//   POST <url>   { ...body, "queries": { "q": QuerySpec } }   ->   { "answers": { "q": { contract, rows, meta } | { contract, error } } }
+//
+// The answer of the server is passed on as it is, with its contract: the Host refuses one of another contract, and
+// this function one of none (a server that writes no contract is of another version).
 //
 // `headers` and `body` are objects, or functions called for each query (who is looking, a token that changes).
 // The cookies of the page go with each request to its own origin (`credentials: 'same-origin'`).
+
+import { CONTRACT, showContract } from '../capabilities.js';
+import { msg } from '../i18n.js';
 
 export function httpResolver(url, { headers = {}, body = {}, fetch: fetchFn = globalThis.fetch?.bind(globalThis) } = {}) {
   if (typeof url !== 'string' && !(url instanceof URL)) {
@@ -27,6 +33,9 @@ export function httpResolver(url, { headers = {}, body = {}, fetch: fetchFn = gl
     const answer = reply?.answers?.q;
     if (!response.ok || !answer || answer.error) {
       throw new Error(answer?.error || (typeof reply?.detail === 'string' ? reply.detail : '') || `The server answered ${response.status}`);
+    }
+    if (answer.contract !== CONTRACT) {
+      throw new Error(msg('error.contract', { got: showContract(answer.contract), contract: CONTRACT }, globalThis.document?.documentElement));
     }
     return answer;
   };

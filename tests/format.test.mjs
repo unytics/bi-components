@@ -89,7 +89,7 @@ test('parseFormat: currencies, short or with currency:, for every measure or one
 
 test('measure formats of the fixture: the same as the Python package', async () => {
   const { loadMeasures } = await import('../src/connectors/measures_engine.js');
-  const file = (format) => ({ version: 1, table: 'orders', measures: [{ name: 'revenue', sql: 'sum(revenue)', format }] });
+  const file = (format) => ({ contract: 1, table: 'orders', measures: [{ name: 'revenue', sql: 'sum(revenue)', format }] });
   for (const format of fixture.measure_formats.valid) {
     assert.doesNotThrow(() => loadMeasures(file(format)), format);
   }

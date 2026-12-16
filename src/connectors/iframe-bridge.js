@@ -11,11 +11,16 @@
 //   Host -> iframe : PRINT_REQ, answered with PRINT_RES { html }: a static copy of the page, which the Host
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
+//
+// Every message, both ways, says its contract (`contract: 1`): the frame and the Host may load different versions of
+// the library. A message of another contract, or of none, is not read: a QUERY_RES of another contract fails its
+// queries with a message, any other is ignored.
 
 import { createDashboard, installDashboard } from '../dashboard.js';
 import { snapshotHtml, whenSettled } from '../print.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
+import { CONTRACT, showContract } from '../capabilities.js';
 
 // Subscribers are all notified in the same tick: a few milliseconds are enough to gather the score cards.
 const BATCH_WINDOW_MS = 4;
@@ -33,7 +38,7 @@ function batchKey(spec) {
 }
 
 // Gives back to a batched caller only what belongs to its own measures.
-function slice({ rows, meta }, measures) {
+function slice({ contract, rows, meta }, measures) {
   const related = measures.map((measure) => meta.comparisons?.[measure]).filter(Boolean);
   const mine = (key) => measures.some((measure) => key === measure || key.startsWith(`${measure}_`)) || related.includes(key);
   const pick = (object = {}) => Object.fromEntries(Object.entries(object).filter(([key]) => mine(key)));
@@ -43,7 +48,7 @@ function slice({ rows, meta }, measures) {
       picked[key] = pick(meta[key]);
     }
   }
-  return { rows: rows.map(pick), meta: picked };
+  return { contract, rows: rows.map(pick), meta: picked };
 }
 
 
@@ -93,7 +98,7 @@ export function createIframeBridge(win = window) {
 
   // Messages are serialized: nothing but plain JSON ever crosses the frame boundary.
   // The sandboxed iframe cannot know the origin of its Host, hence the "*" target.
-  const post = (message) => host.postMessage(JSON.parse(JSON.stringify(message)), '*');
+  const post = (message) => host.postMessage(JSON.parse(JSON.stringify({ contract: CONTRACT, ...message })), '*');
 
   function send(spec, callers, timeoutMs) {
     const reqId = `q${++sequence}`;
@@ -102,7 +107,7 @@ export function createIframeBridge(win = window) {
     post({ type: 'QUERY_REQ', reqId, spec, batched: callers.length });
   }
 
-  function settle(reqId, { rows = [], meta = {}, error }) {
+  function settle(reqId, { contract, rows = [], meta = {}, error }) {
     const request = pending.get(reqId);
     if (!request) {
       return;  // unknown, timed out or already answered
@@ -121,7 +126,7 @@ export function createIframeBridge(win = window) {
         caller.reject(new Error(error));
       }
       else {
-        caller.resolve(caller.measures ? slice({ rows, meta: meta || {} }, caller.measures) : { rows, meta: meta || {} });
+        caller.resolve(caller.measures ? slice({ contract, rows, meta: meta || {} }, caller.measures) : { contract, rows, meta: meta || {} });
       }
     }
   }
@@ -214,6 +219,13 @@ export function createIframeBridge(win = window) {
 
   win.addEventListener('message', (event) => {
     if (event.source !== host || !event.data) {
+      return;
+    }
+    if (event.data.contract !== CONTRACT) {
+      // A Host of another version of the library: its answers may not have the shape the components draw
+      if (event.data.type === 'QUERY_RES') {
+        settle(event.data.reqId, { error: msg('error.contract', { got: showContract(event.data.contract), contract: CONTRACT }) });
+      }
       return;
     }
     if (event.data.type === 'QUERY_RES') {

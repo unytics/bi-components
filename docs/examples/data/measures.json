@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "contract": 1,
   "time_column": "date",
   "dimensions": [
     { "name": "country", "label": "Country", "description": "Country of the customer: Belgium, France, Germany, Italy or Spain.", "synonyms": ["market"] },

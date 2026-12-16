@@ -12,7 +12,7 @@
 // The page asks Claude for its MCP capability (`await window.claude.use("mcp")`, null when it cannot run here), then
 // calls `run_queries` with the same protocol as <source-api>:
 //
-//   run_queries({ "queries": { id: QuerySpec } })  ->  structuredContent { "answers": { id: { rows, meta } | { error } } }
+//   run_queries({ "queries": { id: QuerySpec } })  ->  structuredContent { "answers": { id: { contract, rows, meta } | { contract, error } } }
 //
 // The artifact declares what it calls: { mcp: { servers: [{ server: "Sales MCP", tools: ["run_queries"] }] } }.
 //
@@ -38,6 +38,7 @@ import { saveFile } from '../export.js';
 import { formatValue } from '../format.js';
 import { msg } from '../i18n.js';
 import { clock, describeQuery, emitEvent, since } from '../events.js';
+import { CONTRACT } from '../capabilities.js';
 import { createPageViews } from '../views.js';
 
 const BATCH_WINDOW_MS = 10;
@@ -216,7 +217,8 @@ export function createClaudeMcpConnector(options = {}) {
 
   // --- the answers ---
 
-  function settle(caller, { rows = [], meta = {}, error, capabilities } = {}) {
+  // The answer goes on with its contract, which window.dashboard checks
+  function settle(caller, { contract, rows = [], meta = {}, error, capabilities } = {}) {
     if (caller.done) {
       return;
     }
@@ -239,10 +241,10 @@ export function createClaudeMcpConnector(options = {}) {
       caller.reject(new Error(String(error)));
     }
     else if (capabilities) {
-      caller.resolve({ capabilities });
+      caller.resolve({ contract, capabilities });
     }
     else {
-      caller.resolve({ rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
+      caller.resolve({ contract, rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
     }
   }
 
@@ -474,7 +476,7 @@ export function createClaudeMcpConnector(options = {}) {
       if (typeof spec === 'string') {
         // A query the server defines, by its name: it gets the selection of the page
         const filters = dashboard.filters.getAll();
-        spec = { mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
+        spec = { contract: CONTRACT, mode: 'named', name: spec, filters: Object.keys(filters).length ? filters : null, date_range: dashboard.filters.getDateRange() };
       }
       // A query on a <source-view> of the page leaves with its SQL, which the server checks at each run
       spec = pageViews.attach(spec);

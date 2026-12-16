@@ -3,6 +3,7 @@
 // - `mode: "semantic"` otherwise (measures dictionary, resolved by the Host)
 //
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
+import { CONTRACT } from './capabilities.js';
 
 
 // Splits on top-level commas only: "sum(a), round(avg(b), 2)" -> ["sum(a)", "round(avg(b), 2)"].
@@ -255,6 +256,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
 
   if (table) {
     const spec = {
+      contract: CONTRACT,
       mode: 'table',
       table,
       measures,
@@ -288,6 +290,7 @@ export function buildQuerySpec(attrs, state = {}, { multi = false, defaultSort =
 
   const semanticDimensions = [...dimensions, ...(breakdown ? [breakdown] : [])];
   return withParams({
+    contract: CONTRACT,
     mode: 'semantic',
     measures,
     dimensions: semanticDimensions.length ? semanticDimensions : null,

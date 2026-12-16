@@ -65,13 +65,13 @@ test('supabase demo: demo.sql runs again without adding a row', needsPostgres, a
 });
 
 test('supabase demo: each account sees its store, and the totals differ', needsPostgres, async () => {
-  const spec = { mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['store'] };
+  const spec = { contract: 1, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['store'] };
   const [north, south] = await Promise.all(ACCOUNTS.map(async (account) => (await engineFor({ store: account.store }).query(spec)).rows));
   assert.deepEqual(north.map((row) => row.store), ['North']);
   assert.deepEqual(south.map((row) => row.store), ['South']);
   assert.notEqual(north[0].revenue, south[0].revenue);
   // A filter on the other store: no row, not an error
-  const other = await engineFor({ store: 'North' }).query({ mode: 'semantic', measures: ['revenue'], filters: { store: ['South'] } });
+  const other = await engineFor({ store: 'North' }).query({ contract: 1, mode: 'semantic', measures: ['revenue'], filters: { store: ['South'] } });
   assert.equal(other.rows[0]?.revenue ?? null, null);
   // No claim: nothing; anon: refused
   assert.deepEqual((await engineFor({}).query(spec)).rows, []);
@@ -79,7 +79,7 @@ test('supabase demo: each account sees its store, and the totals differ', needsP
   // A comparison with the year before has rows to compare with
   const today = new Date().toISOString().slice(0, 10);
   const yearAgo = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
-  const compared = await engineFor({ store: 'South' }).query({ mode: 'semantic', measures: ['revenue'], date_range: [yearAgo, today], period_comparison_method: 'yoy' });
+  const compared = await engineFor({ store: 'South' }).query({ contract: 1, mode: 'semantic', measures: ['revenue'], date_range: [yearAgo, today], period_comparison_method: 'yoy' });
   assert.ok(compared.rows[0].revenue > 0 && compared.rows[0].revenue_prev > 0, JSON.stringify(compared.rows));
 });
 

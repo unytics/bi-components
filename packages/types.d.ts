@@ -13,9 +13,28 @@ export interface DashboardState {
   theme: { mode?: 'light' | 'dark'; palette?: string[] };
 }
 
+/** The contract number of this version of the library: every query and every answer says it */
+export type Contract = 1;
+
+/** A query (schema/query-spec.schema.json): window.dashboard.query adds the contract to the one a script writes */
+export type BIQuery = { contract?: Contract; mode?: 'semantic' | 'table' | 'named' | 'capabilities'; [field: string]: unknown };
+
+/** An answer (schema/answer.schema.json): rows and meta, said in the contract of the library */
+export interface BIAnswer {
+  contract: Contract;
+  rows: Record<string, unknown>[];
+  meta?: Record<string, unknown>;
+}
+
+/** The answer to { contract: 1, mode: 'capabilities' }: the contract at its top, not inside capabilities */
+export interface BICapabilitiesAnswer {
+  contract: Contract;
+  capabilities: { modes: ('semantic' | 'table' | 'named')[]; [field: string]: unknown };
+}
+
 /** window.dashboard: see the JavaScript API */
 export interface BIDashboard {
-  query(spec: Record<string, unknown> | string, options?: Record<string, unknown>): Promise<{ rows: Record<string, unknown>[]; meta?: Record<string, unknown> }>;
+  query(spec: BIQuery | string, options?: Record<string, unknown>): Promise<BIAnswer>;
   filters: {
     get(dimension: string): unknown;
     getAll(): Record<string, unknown>;
@@ -55,7 +74,8 @@ export interface EmbeddedDashboard {
 /** The options of embedDashboard, as props */
 export interface SandboxOptions {
   html?: string;
-  resolveQuery: (spec: Record<string, unknown>) => unknown;
+  /** Gets each checked query (with its contract) and returns { rows, meta }, or the answer of an engine of contract 1 */
+  resolveQuery: (spec: BIQuery) => unknown;
   /** The address of bi-components.js the frame loads */
   components?: string;
   /** Stylesheets (.css: the theme file) and classic scripts (.js) of every frame */

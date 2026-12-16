@@ -25,7 +25,6 @@ const DATA = [];
   });
 });
 const CAPABILITIES = {
-  contract: '1',
   modes: ['semantic'],
   comparisons: ['yoy', 'prev_period'],
   dictionary: {
@@ -68,6 +67,9 @@ function memoryEngine(bugs = {}) {
     }));
   }
   return (spec) => {
+    if (spec.contract !== 1 && !bugs.ignoresContract) {
+      throw new Error(`This query is of contract ${spec.contract ?? 'none'}: this engine answers contract 1`);
+    }
     if (spec.mode === 'capabilities') {
       if (bugs.noCapabilities) {
         throw new Error('Unsupported query mode: capabilities');
@@ -168,6 +170,7 @@ test('each case catches the mistake it is about, and says what is wrong', async 
     [{ ignoresFilter: true }, 'filter', /filtered on country = "France", revenue is \d+; the row "France" of the rows by dimension says \d+/],
     [{ duplicateRows: true }, 'rows-by-dimension', /two rows for country = "France"/],
     [{ numberAsText: true }, 'key-figure', /"revenue" is a number \(or null\), not "\d+"/],
+    [{ ignoresContract: true }, 'contract', /a query of contract 99: the engine answered rows instead of \{ "error": \.\.\. \}/],
   ];
   for (const [bugs, id, reason] of cases) {
     const report = await run(bugs);
@@ -185,7 +188,7 @@ test('an engine without capabilities: every case is skipped, unless they are giv
   assert.match(reasonOf(without, 'capabilities'), /does not answer it \(optional in the contract\): "Unsupported query mode: capabilities"/);
   assert.match(reasonOf(without, 'key-figure'), /give them with --capabilities/);
 
-  const given = await run({ noCapabilities: true }, { capabilities: { capabilities: CAPABILITIES } });
+  const given = await run({ noCapabilities: true }, { capabilities: { contract: 1, capabilities: CAPABILITIES } });
   assert.deepEqual(Object.values(statuses(given)).filter((status) => status !== 'pass'), ['skip']);
 });
 
@@ -195,7 +198,7 @@ test('what the engine does not claim is skipped, with the reason', async () => {
   assert.match(reasonOf(noComparison, 'comparison'), /list no comparison/);
   assert.equal(statuses(noComparison)['time-series'], 'pass');  // a time series answered anyway is checked
 
-  const tableOnly = await run({ capabilities: { contract: '1', modes: ['table'] } });
+  const tableOnly = await run({ capabilities: { modes: ['table'] } });
   assert.deepEqual(Object.values(statuses(tableOnly)), ['pass', ...Array(CASES.length - 1).fill('skip')]);
   assert.match(reasonOf(tableOnly, 'totals'), /does not accept semantic queries \(modes: table\)/);
 
@@ -205,7 +208,7 @@ test('what the engine does not claim is skipped, with the reason', async () => {
   assert.equal(statuses(noDimension).filter, 'skip');
 
   // A wrong shape is a failure, and the cases that need the names are skipped
-  const wrong = await run({ capabilities: { contract: '1', modes: ['sql'] } });
+  const wrong = await run({ capabilities: { modes: ['sql'] } });
   assert.equal(statuses(wrong).capabilities, 'fail');
   assert.match(reasonOf(wrong, 'capabilities'), /modes\/0: is not one of \["semantic","table","named"\]/);
   assert.match(reasonOf(wrong, 'key-figure'), /capabilities of the engine are wrong/);
@@ -259,13 +262,17 @@ test('the checker of src/json-schema.js agrees with Ajv on the schemas of the co
   await testEngine(record, { schema: ANSWER_SCHEMA });
   const wrong = [
     {}, { rows: 'x' }, { rows: [{ a: [1] }] }, { error: '' }, { error: 'x', rows: [] }, { rows: [], error: 'x' },
-    { capabilities: { contract: '2', modes: [] } }, { capabilities: { contract: '1', modes: ['semantic', 'semantic'] } },
-    { capabilities: { contract: '1', modes: ['semantic'], comparisons: ['a b'] } }, { rows: [], meta: { bins: { x: 0 } } },
-    { rows: [], meta: { time_col: '' } }, { answers: { a: { rows: [] }, b: { nope: 1 } } }, null, [], 'text',
-    { capabilities: { contract: '1', modes: ['table'], params: { 'a-b': {} } } },
-    { capabilities: { contract: '1', modes: ['table'], dictionary: { measures: [{ label: 'x' }] } } },
+    { contract: 1, capabilities: { modes: [] } }, { contract: 1, capabilities: { modes: ['semantic', 'semantic'] } },
+    { contract: 1, capabilities: { modes: ['semantic'], comparisons: ['a b'] } }, { contract: 1, rows: [], meta: { bins: { x: 0 } } },
+    { contract: 1, rows: [], meta: { time_col: '' } }, { answers: { a: { contract: 1, rows: [] }, b: { contract: 1, nope: 1 } } }, null, [], 'text',
+    { contract: 1, capabilities: { modes: ['table'], params: { 'a-b': {} } } },
+    { contract: 1, capabilities: { modes: ['table'], dictionary: { measures: [{ label: 'x' }] } } },
+    // the contract: none, another, a string, or still inside the capabilities
+    { rows: [] }, { contract: 2, rows: [] }, { contract: '1', rows: [] }, { error: 'x' }, { contract: 2, error: 'x' },
+    { capabilities: { modes: ['table'] } }, { contract: 1, capabilities: { contract: 1, modes: ['table'] } },
+    { answers: { a: { rows: [] } } },
   ];
-  for (const value of [...answers, ...wrong, { capabilities: CAPABILITIES }]) {
+  for (const value of [...answers, ...wrong, { contract: 1, capabilities: CAPABILITIES }]) {
     for (const ref of [null, 'batch', 'result', 'error', 'capabilities_answer']) {
       const ajv = validator('answer', ref)(value);
       const ours = schemaErrors(ANSWER_SCHEMA, value, ref ? `#/$defs/${ref}` : '#');
@@ -280,7 +287,8 @@ test('the checker of src/json-schema.js agrees with Ajv on the schemas of the co
   for (const value of queries) {
     assert.equal(schemaErrors(QUERY_SCHEMA, value).length === 0, validator('query')(value), JSON.stringify(value));
   }
-  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { rows: 'x' }, '#/$defs/result'), ['/rows: is not array']);
+  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { contract: 1, rows: 'x' }, '#/$defs/result'), ['/rows: is not array']);
+  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { rows: [] }, '#/$defs/result'), ['/: has no contract']);
   assert.throws(() => schemaErrors({ type: 'string', format: 'email' }, 'x'), /does not know the keyword "format"/);
 });
 
@@ -322,7 +330,7 @@ test('bi-components test-engine: one line per case, the headers and the body sen
     assert.match(lines[0], /^pass {2}capabilities {12}modes semantic; 2 measures, 2 dimensions$/);
     assert.equal(lines.at(-1), `${url}: ${CASES.length} passed, 0 failed, 0 skipped`);
     assert.ok(seen.every((request) => request.headers.authorization === 'Bearer secret' && request.body.profile === 'manager'));
-    assert.deepEqual(seen[0].body.queries, { capabilities: { mode: 'capabilities' } });
+    assert.deepEqual(seen[0].body.queries, { capabilities: { contract: 1, mode: 'capabilities' } });
 
     const json = await command(['test-engine', url, '--json', '--measure', 'orders']);
     assert.equal(json.status, 0);
@@ -387,8 +395,9 @@ test('outputs send ordinary queries: nothing to add to the conformance suite', a
     }
     const answers = JSON.parse(readFileSync(new URL(`fixtures/outputs/${name}.answers.json`, import.meta.url), 'utf8'));
     assert.deepEqual(schemaErrors(answersSchema, answers), [], name);
+    // An answer of the file may leave out its contract: the file says it once, at the top
     for (const answer of Object.values(answers.answers)) {
-      assert.ok(validator('answer', 'result')(answer), `${name}: ${JSON.stringify(answer).slice(0, 200)}`);
+      assert.ok(validator('answer', 'result')({ contract: answers.contract, ...answer }), `${name}: ${JSON.stringify(answer).slice(0, 200)}`);
     }
   }
   assert.ok(!CASES.some((item) => /output/i.test(`${item.id} ${item.title}`)));

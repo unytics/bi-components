@@ -16,7 +16,7 @@
 // No dependency, no DOM: the same module runs in Node (the command) and in a page (tests/e2e, the engine of the
 // browser). `send(queries)` is the engine: it takes { id: query } and returns { answers: { id: answer } }.
 import { schemaErrors } from './json-schema.js';
-import { checkCapabilities, CAPABILITIES_QUERY } from './capabilities.js';
+import { capabilitiesOfAnswer, checkCapabilities, CAPABILITIES_QUERY, CONTRACT } from './capabilities.js';
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 // A name no engine knows: the cases of refusals use it
@@ -89,16 +89,18 @@ export function httpEngine(url, { headers = {}, body = {}, fetch: fetchFn, timeo
 }
 
 // An engine as a function of one query, such as the resolveQuery of embedDashboard or window.dashboard.query:
-// what it returns is the answer, what it throws is { error: message }. As a Host answers a batch.
+// what it returns is the answer, what it throws is { error: message }. As a Host answers a batch: an answer
+// without contract (the Host's own code) gets the one of this library, an answer of another keeps its own.
 export function functionEngine(query) {
   return async (queries) => {
     const answers = {};
     for (const [id, spec] of Object.entries(queries)) {
       try {
-        answers[id] = await query(spec);
+        const answer = await query(spec);
+        answers[id] = isObject(answer) ? { contract: CONTRACT, ...answer } : answer;
       }
       catch (error) {
-        answers[id] = { error: String(error?.message || error) };
+        answers[id] = { contract: CONTRACT, error: String(error?.message || error) };
       }
     }
     return { answers };
@@ -107,11 +109,12 @@ export function functionEngine(query) {
 
 // ------------------------------------------------------------------------------------------------- the checks
 
-// Sends a batch and checks it as a whole: every id has an answer, every answer follows the schema
+// Sends a batch and checks it as a whole: every id has an answer, every answer follows the schema (and so says
+// contract 1). Each query says the contract of this library, unless it names one itself (the case "contract").
 async function ask(context, queries) {
   let batch;
   try {
-    batch = await context.send(queries);
+    batch = await context.send(Object.fromEntries(Object.entries(queries).map(([id, query]) => [id, 'contract' in query ? query : { contract: CONTRACT, ...query }])));
   }
   catch (error) {
     fail(`the request failed: ${error.message}`);
@@ -248,13 +251,31 @@ export const CASES = [
         fail(`the answer is not { "capabilities": ... }: ${show(answer)}`);
       }
       try {
-        context.engineCapabilities = checkCapabilities(answer.capabilities);
+        context.engineCapabilities = capabilitiesOfAnswer(answer);
       }
       catch (error) {
         fail(error.message);
       }
       const { modes, dictionary } = answer.capabilities;
       return `modes ${modes.join(', ')}; ${plural(dictionary?.measures?.length || 0, 'measure')}, ${plural(dictionary?.dimensions?.length || 0, 'dimension')}`;
+    },
+  },
+  {
+    id: 'contract',
+    title: `The contract: every answer says contract ${CONTRACT}, a query of another contract or of none is refused, and the batch answers the others`,
+    async run(context) {
+      needsMeasure(context);
+      const { measure } = context;
+      // JSON leaves out a key whose value is undefined: the query "none" leaves with no contract
+      const answers = await ask(context, {
+        current: semantic({ measures: [measure] }),
+        other: { contract: 99, ...semantic({ measures: [measure] }) },
+        none: { contract: undefined, ...semantic({ measures: [measure] }) },
+      });
+      rowsOf(answers.current, `the query of contract ${CONTRACT}, in the same batch`);
+      readableError(answers.other, 'contract', 'a query of contract 99');
+      readableError(answers.none, 'contract', 'a query without contract');
+      return `contract ${CONTRACT}; 99 and none refused`;
     },
   },
   {
@@ -551,7 +572,7 @@ export async function testEngine(send, options = {}) {
       // What the next cases read: the capabilities given, else those of the engine
       let given = options.capabilities;
       if (given !== undefined && given !== null) {
-        given = checkCapabilities(isObject(given) && isObject(given.capabilities) ? given.capabilities : given);
+        given = isObject(given) && isObject(given.capabilities) ? capabilitiesOfAnswer(given) : checkCapabilities(given);
       }
       context.capabilities = given || context.engineCapabilities || null;
       context.noCapabilities = result.status === 'fail'

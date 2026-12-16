@@ -25,6 +25,7 @@ import { clock, describeQuery, emitEvent, since } from '../events.js';
 import { extractSourceTables, extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
+import { CONTRACT, checkQueryContract, showContract } from '../capabilities.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -175,17 +176,20 @@ function sanitizeParams(params, config) {
 
 // Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: an iframe cannot
 // add arguments to the query. What depends on the user (rights, cache keys...) is added by
-// `resolveQuery`, which is Host code.
+// `resolveQuery`, which is Host code. The query says its contract (`contract: 1`): another one, or none, is
+// refused, and the clean query keeps it.
 //
 // config: { valuesMeasure, timeColumn, comparisons, sanitizeParams, maxLimit, state }
 export function sanitizeSpec(raw, config = {}) {
   const maxLimit = config.maxLimit || 10000;
   if (typeof raw === 'string') {
-    raw = { mode: 'named', name: raw };  // dashboard.query('region_profile'): short for a named query
+    // dashboard.query('region_profile'): short for a named query, of the contract of the message that carried it
+    raw = { contract: CONTRACT, mode: 'named', name: raw };
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     fail('Invalid query spec');
   }
+  const contract = checkQueryContract(raw);
 
   if (raw.mode === 'named') {
     // A query the Host defines, by its name: resolveQuery knows which exist. It gets the selection of the
@@ -193,6 +197,7 @@ export function sanitizeSpec(raw, config = {}) {
     const name = typeof raw.name === 'string' && IDENTIFIER.test(raw.name) ? raw.name : fail(`Invalid named query: ${String(raw.name).slice(0, 50)}`);
     const { filters = {}, dateRange = null } = config.state || {};
     return {
+      contract,
       mode: 'named',
       name,
       filters: Object.keys(filters).length ? structuredClone(filters) : null,
@@ -204,6 +209,7 @@ export function sanitizeSpec(raw, config = {}) {
   if (raw.mode === 'table') {
     // SQL expressions on a table. Refuse them in resolveQuery if your engine does not take them.
     const spec = {
+      contract,
       mode: 'table',
       table: typeof raw.table === 'string' ? raw.table : fail('Invalid table'),
       measures: names(raw.measures, null, 'measures') || [],
@@ -265,6 +271,7 @@ export function sanitizeSpec(raw, config = {}) {
   // A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
   const sortable = [...measures, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [config.timeColumn || 'date'] : [])];
   return {
+    contract,
     mode: 'semantic',
     measures,
     dimensions,
@@ -802,7 +809,9 @@ export class HostBridge {
     }
   }
 
+  // Every message says the contract of this library: the frame may load another version
   post(message) {
+    message = { contract: CONTRACT, ...message };
     this.onLog?.({ direction: 'out', message });
     // A sandboxed iframe has the opaque origin "null": "*" is the only usable target origin.
     this.iframe.contentWindow?.postMessage(message, '*');
@@ -879,6 +888,9 @@ export class HostBridge {
       return false;
     }
     this.onLog?.({ direction: 'in', message });
+    if (message.contract !== CONTRACT) {
+      return this.refuseContract(message);
+    }
     switch (message.type) {
       case 'BRIDGE_READY':
         // A new dashboard document has loaded in the iframe. Answers to the queries of the previous
@@ -941,6 +953,21 @@ export class HostBridge {
     return true;
   }
 
+  // A message of a frame of another contract, or of none (another version of the library): a query is answered with
+  // an error, the first BRIDGE_READY is reported, anything else is ignored.
+  refuseContract(message) {
+    const text = `The dashboard frame speaks contract ${clip(showContract(message.contract), 50)}, this Host speaks contract ${CONTRACT}: load the same version of BI Components in both.`;
+    if (message.type === 'QUERY_REQ' && typeof message.reqId === 'string' && message.reqId.length <= 50) {
+      this.post({ type: 'QUERY_RES', reqId: message.reqId, error: text });
+    }
+    else if (message.type === 'BRIDGE_READY' && !this.contractReported) {
+      this.contractReported = true;
+      this.onRuntimeError?.({ type: 'RUNTIME_ERROR', message: text });
+      this.emit('runtime_error', { message: text, line: null });
+    }
+    return false;
+  }
+
   async handleQuery({ reqId, spec }) {
     if (typeof reqId !== 'string' || reqId.length > 50) {
       return;
@@ -957,7 +984,13 @@ export class HostBridge {
     let clean;
     try {
       clean = sanitizeSpec(spec, this);
-      const { rows, meta } = await this.resolveQuery(clean);
+      const answer = await this.resolveQuery(clean);
+      // resolveQuery is the Host's code, which may write { rows, meta } alone; an answer it passes on from an
+      // engine of another contract is refused, as the frame would refuse it
+      if (answer?.contract !== undefined && answer.contract !== CONTRACT) {
+        fail(msg('error.contract', { got: showContract(answer.contract), contract: CONTRACT }, this.iframe?.ownerDocument?.documentElement));
+      }
+      const { rows, meta } = answer || {};
       post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
       // Counts and names only: the rows stay out of the events
       this.emit('query', { ...describeQuery(clean), row_count: Array.isArray(rows) ? rows.length : 0, duration_ms: since(started) });

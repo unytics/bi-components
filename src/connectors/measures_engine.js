@@ -13,13 +13,14 @@
 import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { measuresDictionary, measuresCapabilities } from '../measures.js';
 import { isNumberFormat } from '../format.js';
+import { CONTRACT, checkContract, checkQueryContract } from '../capabilities.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 const TABLE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
 const REFERENCE = /\{([^{}]*)\}/g;
 const PARAM_TYPES = ['boolean', 'string', 'number'];
 const KEYS = {
-  file: ['version', 'table', 'sql', 'time_column', 'dimensions', 'measures', 'params'],
+  file: ['contract', 'table', 'sql', 'time_column', 'dimensions', 'measures', 'params'],
   dimension: ['name', 'sql', 'label', 'description', 'synonyms', 'attribute_of'],
   measure: ['name', 'sql', 'filter', 'label', 'format', 'description', 'synonyms'],
   param: ['type', 'where', 'label', 'description'],
@@ -27,7 +28,7 @@ const KEYS = {
 // How a day of the comparison period is moved onto the current period
 const COMPARISONS = { yoy: (day) => `${day} + interval 1 year`, mom: (day) => `${day} + interval 1 month`, prev_period: (day, days) => `${day} + ${days}` };
 const QUERY_KEYS = new Set([
-  'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
+  'contract', 'mode', 'measures', 'dimensions', 'attributes', 'date_granularity', 'date_range', 'filters',
   'period_comparison_method', 'sort_by', 'sort_ascending', 'limit', 'params', 'options', 'bins',
 ]);
 const DAY = '_bic_day';  // the day of a row, as a date: a column of the engine's own
@@ -74,7 +75,7 @@ const references = (sql) => Array.from(sql.matchAll(REFERENCE)).map((match) => m
 export function loadMeasures(data, { source = 'The file of measures', defaults = {} } = {}) {
   const errors = [];
   if (!isObject(data)) {
-    throw new MeasuresError(['the file is an object with version, table or sql, dimensions, measures and params'], source);
+    throw new MeasuresError(['the file is an object with contract, table or sql, dimensions, measures and params'], source);
   }
   if (defaults.table && !('table' in data) && !('sql' in data)) {
     data = { ...data, table: defaults.table };
@@ -100,9 +101,18 @@ export function loadMeasures(data, { source = 'The file of measures', defaults =
     }
   };
 
-  unknownKeys(data, 'file', 'file');
-  if (data.version !== 1) {
-    errors.push('file: version is 1');
+  // A file of an earlier version says `version`: it gets its own message, not an unknown key
+  unknownKeys(Object.fromEntries(Object.entries(data).filter(([key]) => key !== 'version')), 'file', 'file');
+  if ('version' in data) {
+    errors.push(`file: version is now contract: write "contract": ${CONTRACT}`);
+  }
+  else {
+    try {
+      checkContract(data.contract, 'file');
+    }
+    catch (error) {
+      errors.push(error.message);
+    }
   }
   if (('table' in data) === ('sql' in data)) {
     errors.push('file: give table (a name) or sql (a select), one of the two');
@@ -357,7 +367,10 @@ const daysBetween = (start, end) => Math.round((Date.parse(`${end}T00:00:00Z`) -
 export function checkMeasuresQuery(model, payload, { options = {}, maxLimit = 10000, namedQueries = {} } = {}) {
   let raw = payload;
   if (typeof raw === 'string') {
-    raw = { mode: 'named', name: raw };
+    raw = { contract: CONTRACT, mode: 'named', name: raw };
+  }
+  if (isObject(raw)) {
+    checkQueryContract(raw);  // first: a query of another contract may mean anything else
   }
   if (isObject(raw) && raw.mode === 'named') {
     const named = typeof raw.name === 'string' && Object.hasOwn(namedQueries, raw.name) ? namedQueries[raw.name] : null;
@@ -365,7 +378,7 @@ export function checkMeasuresQuery(model, payload, { options = {}, maxLimit = 10
       throw new Error('Unknown named query');
     }
     const context = Object.fromEntries(['filters', 'date_range', 'params', 'options'].filter((key) => raw[key] !== undefined && raw[key] !== null).map((key) => [key, raw[key]]));
-    raw = { mode: 'semantic', ...context, ...named };
+    raw = { contract: raw.contract, mode: 'semantic', ...context, ...named };
   }
   if (!isObject(raw) || raw.mode !== 'semantic') {
     throw new Error('Only semantic queries are accepted');
@@ -542,7 +555,8 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
 // `{ mode: 'capabilities' }` is answered with what the engine accepts (measuresCapabilities), and runs nothing.
 export async function queryMeasures(model, payload, run, { rowLevelFilters = null, options = {}, maxLimit, namedQueries } = {}) {
   if (isObject(payload) && payload.mode === 'capabilities') {
-    return { capabilities: measuresCapabilities(model.data, { named: Object.keys(namedQueries || {}).length > 0 }) };
+    checkQueryContract(payload);
+    return { contract: CONTRACT, capabilities: measuresCapabilities(model.data, { named: Object.keys(namedQueries || {}).length > 0 }) };
   }
   const spec = checkMeasuresQuery(model, payload, { options, maxLimit, namedQueries });
   let compiled = compileMeasuresQuery(model, spec, { rowLevelFilters });
@@ -550,7 +564,7 @@ export async function queryMeasures(model, payload, run, { rowLevelFilters = nul
     const [row] = await run(boundsSQL(model));
     compiled = compileMeasuresQuery(model, spec, { rowLevelFilters, bounds: [row?.start ?? null, row?.end ?? null] });
   }
-  return { rows: await run(compiled.sql), meta: compiled.meta, sql: compiled.sql };
+  return { contract: CONTRACT, rows: await run(compiled.sql), meta: compiled.meta, sql: compiled.sql };
 }
 
 // The model of several, whose names a query asks for: the one that has them all. Throws when they come from two.

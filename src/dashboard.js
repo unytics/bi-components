@@ -8,6 +8,7 @@ import { readUrlState } from './url_state.js';
 import { isEmptyCondition } from './query_spec.js';
 import { isStateResult, readState, answerFromState } from './state_results.js';
 import { msg } from './i18n.js';
+import { CONTRACT, showContract } from './capabilities.js';
 
 // The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
 // the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
@@ -200,10 +201,12 @@ export function createDashboard(engine, initialState = {}) {
     }
   }
 
-  // Custom scripts can omit `filters` / `date_range`: the current global state is used.
+  // Custom scripts can omit `filters` / `date_range`: the current global state is used. Every query says the
+  // contract of this library, unless the script names one itself: the engine refuses one it does not answer.
   function withState(spec) {
     return {
       ...spec,
+      contract: Object.hasOwn(spec, 'contract') ? spec.contract : CONTRACT,
       mode: spec.mode || (spec.table ? 'table' : 'semantic'),
       filters: spec.filters === undefined ? clone(state.filters) : spec.filters,
       date_range: spec.date_range === undefined ? clone(state.dateRange) : spec.date_range,
@@ -262,7 +265,14 @@ export function createDashboard(engine, initialState = {}) {
           }
           return answerFromState(id, entry, spec);
         }
-        return send(spec, options);
+        return send(spec, options).then((answer) => {
+          // An answer of another contract, or of none, is not read: its shape may not be the one the components
+          // draw. The component shows the message in its place.
+          if (answer?.contract !== CONTRACT) {
+            throw new Error(msg('error.contract', { got: showContract(answer?.contract), contract: CONTRACT }, doc?.documentElement));
+          }
+          return answer;
+        });
       });
     },
     filters,

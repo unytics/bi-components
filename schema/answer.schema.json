@@ -6,8 +6,8 @@
   "$ref": "#/$defs/answer",
   "$defs": {
     "contract": {
-      "description": "The version of the contract these schemas describe.",
-      "const": "1"
+      "description": "The contract number these schemas describe: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. Every answer says it, at its top: the components refuse an answer of another contract, or of none.",
+      "const": 1
     },
     "answer": {
       "oneOf": [
@@ -31,8 +31,9 @@
     "result": {
       "description": "Rows, keyed by the names the query used (`row.country`, `row[\"sum(revenue)\"]`), in the order to display, and help for the display.",
       "type": "object",
-      "required": ["rows"],
+      "required": ["contract", "rows"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
         "meta": { "$ref": "#/$defs/meta" }
       },
@@ -93,8 +94,9 @@
     "error": {
       "description": "A refused or failed query. The message is shown where the component would be: write it for the author, or a model (\"Unknown measures: margin\"), never a stack trace.",
       "type": "object",
-      "required": ["error"],
+      "required": ["contract", "error"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "error": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
@@ -103,18 +105,19 @@
     "capabilities_answer": {
       "description": "The answer to { \"mode\": \"capabilities\" }.",
       "type": "object",
-      "required": ["capabilities"],
+      "required": ["contract", "capabilities"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "capabilities": { "$ref": "#/$defs/capabilities" }
       },
       "additionalProperties": false
     },
     "capabilities": {
-      "description": "What an engine accepts. Only contract and modes are required; what is left out is not checked. An engine may add keys of its own.",
+      "description": "What an engine accepts. Only modes is required; what is left out is not checked. An engine may add keys of its own, but not contract: it is at the top of the answer.",
       "type": "object",
-      "required": ["contract", "modes"],
+      "required": ["modes"],
+      "not": { "required": ["contract"] },
       "properties": {
-        "contract": { "$ref": "#/$defs/contract" },
         "modes": {
           "description": "The modes of query it accepts. A dashboard that needs another one is refused by validateDashboard.",
           "type": "array",

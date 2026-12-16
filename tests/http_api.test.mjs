@@ -22,7 +22,7 @@ function setup({ reply = answerAll, status = 200, settings = {}, ...options } = 
 }
 
 function answerAll({ queries }) {
-  return { answers: Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: [{ measures: spec.measures }], meta: { formats: {} } }])) };
+  return { answers: Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { contract: 1, rows: [{ measures: spec.measures }], meta: { formats: {} } }])) };
 }
 
 const card = (measure) => ({ mode: 'semantic', measures: [measure] });
@@ -60,19 +60,29 @@ test('a named query carries the selection of the page', async () => {
   const { dashboard, requests } = setup();
   dashboard.filters.set('country', ['France', 'Spain']);
   await dashboard.query('category_mix');
-  assert.deepEqual(Object.values(requests[0].body.queries)[0], { mode: 'named', name: 'category_mix', filters: { country: ['France', 'Spain'] }, date_range: null });
+  assert.deepEqual(Object.values(requests[0].body.queries)[0], { contract: 1, mode: 'named', name: 'category_mix', filters: { country: ['France', 'Spain'] }, date_range: null });
 });
 
 test('an error of one query goes to its caller only', async () => {
   const { dashboard } = setup({
     reply: ({ queries }) => {
       const [first, second] = Object.keys(queries);
-      return { answers: { [first]: { rows: [{ x: 1 }], meta: {} }, [second]: { error: 'Unknown measures: margin' } } };
+      return { answers: { [first]: { contract: 1, rows: [{ x: 1 }], meta: {} }, [second]: { contract: 1, error: 'Unknown measures: margin' } } };
     },
   });
   const [ok, refused] = await Promise.allSettled([dashboard.query(card('revenue')), dashboard.query(card('margin'))]);
   assert.deepEqual(ok.value.rows, [{ x: 1 }]);
   assert.equal(refused.reason.message, 'Unknown measures: margin');
+});
+
+test('contract: every query says it, and the answer goes on with its own, which window.dashboard checks', async () => {
+  const answers = [{ contract: 1, rows: [{ a: 1 }], meta: {} }, { contract: 2, rows: [{ a: 2 }], meta: {} }, { rows: [{ a: 3 }], meta: {} }];
+  const { dashboard, requests } = setup({ reply: ({ queries }) => ({ answers: Object.fromEntries(Object.keys(queries).map((id) => [id, answers.shift()])) }) });
+  const [current, other, none] = await Promise.allSettled([dashboard.query(card('a')), dashboard.query(card('b')), dashboard.query(card('c'))]);
+  assert.ok(Object.values(requests[0].body.queries).every((spec) => spec.contract === 1));
+  assert.deepEqual(current.value, { contract: 1, rows: [{ a: 1 }], meta: {} });
+  assert.equal(other.reason.message, 'The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.');
+  assert.equal(none.reason.message, 'The engine answered contract none, this page reads contract 1: update the engine or the version of BI Components on the page.');
 });
 
 test('a refused request rejects its queries with the reason given by the server', async () => {
@@ -128,7 +138,7 @@ test('a link of a table opens in a new tab that does not know the page', async (
 });
 
 test('<source-view>: its view leaves with every table-mode query on its name, and a view given late asks again', async () => {
-  const { dashboard, requests } = setup({ reply: ({ queries }) => ({ answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { rows: [{ n: 1 }] }])) }) });
+  const { dashboard, requests } = setup({ reply: ({ queries }) => ({ answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { contract: 1, rows: [{ n: 1 }] }])) }) });
   const changes = [];
   dashboard.subscribe((change) => changes.push(change.type));
   // Asked before the view was given: sent without it, then asked again once it is there
