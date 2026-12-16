@@ -58,11 +58,12 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `server.py` | The wiring: the block "Configuration", one line per part; `create_app()`; the routes |
 | `tools.py` | The MCP server: `create_mcp_server` of `bi_components.mcp`, wired |
 | `engines/` | One file per engine: DuckDB on `measures.yaml`, MetricFlow, the dbt Semantic Layer, Cube |
-| `stores.py` | Dashboards, conversations |
+| `stores.py` | Dashboards, conversations, skills |
+| `skills/`, `data/skills/` | The skills of the playground: certified (reviewed in a pull request, read-only, everyone's), and demo ones; each user's own are in their space (`accounts.py`, `cloud_store.py`) |
 | `identity.py`, `settings.yaml` | The viewer profiles, the admins, the quotas |
 | `auth.py`, `accounts.py`, `account_api.py`, `usage.py` | Sign-in, each user's folder, `api/me`, the quotas and logs |
 | `agent.py`, `system_prompt.md` | The model and its prompt; the loop is `Agent` of `bi_components.agent` |
-| `record.py`, `data/` | The recordings, and the files it writes |
+| `record.py`, `data/` | The recordings, and the files it writes; a few are `"certified": True`, the others are demos |
 | `playground.py`, `static/playground_ui.*` | The page of the playground: the chat kit, with its sidebar and menu |
 | `artifact_page.py`, `static/artifact.js` | The page of a dashboard saved by `save_artifact` |
 | `sending.py` | **Schedule** and **Send now**, with `bi_components.channels` |

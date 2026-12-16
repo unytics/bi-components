@@ -535,7 +535,7 @@ if (API_URL && !SITE) {
     await page.goto(`${API_URL}/?c=sales-overview`);
     await dashboardFrame(page, 60000);
     const items = await page.locator('.pg-nav > .pg-nav-item').evaluateAll((nodes) => nodes.map((node) => node.textContent.trim()));
-    assert.deepEqual(items, ['New chat', 'Artifacts', 'How it works']);
+    assert.deepEqual(items, ['New chat', 'Artifacts', 'Skills', 'How it works']);
     await page.locator('.pg-nav [data-action="artifacts"]').click();
     const view = page.locator('[data-slot="library"]');
     await view.waitFor({ timeout: 10000 });
@@ -545,6 +545,23 @@ if (API_URL && !SITE) {
     const cards = view.locator('.pg-art-card');
     assert.equal(await cards.count(), config.artifacts.length);
     assert.equal(await view.locator('#pg-art-mine').count(), 0);   // signed out: the examples only
+    // The examples: a few certified, the others shared demos, each with « Request certification » (a note, no backend)
+    const certifiedCards = config.artifacts.filter((card) => card.certified);
+    assert.ok(certifiedCards.length >= 3 && certifiedCards.length < config.artifacts.length / 2);
+    const certifiedSection = view.locator('[aria-labelledby="pg-art-certified"]');
+    const demoSection = view.locator('[aria-labelledby="pg-art-demos"]');
+    assert.deepEqual(await certifiedSection.locator('.pg-art-text > b').allTextContents(), certifiedCards.map((card) => card.title));
+    assert.equal(await certifiedSection.locator('.pg-certified').count(), certifiedCards.length);
+    assert.equal(await certifiedSection.locator('[data-action="request-certification"]').count(), 0);
+    assert.equal(await demoSection.locator('.pg-art-card').count(), config.artifacts.length - certifiedCards.length);
+    assert.equal(await demoSection.locator('[data-action="request-certification"]').count(), config.artifacts.length - certifiedCards.length);
+    await demoSection.locator('[data-action="request-certification"]').first().click();
+    const note = page.locator('.pg-certify-dialog');
+    await note.waitFor({ timeout: 5000 });
+    assert.match(await note.textContent(), /pull request to the repository[\s\S]*Coming next/);
+    await page.keyboard.press('Escape');
+    assert.equal(await note.count(), 0);
+    assert.equal(new URL(page.url()).search, '?view=artifacts');
     const first = config.artifacts[0];
     assert.match(await cards.first().textContent(), new RegExp(`${first.title}\\s*from ${first.conversation.title}`));
     assert.ok(await cards.first().locator('.pg-g').count() > 0);
@@ -575,6 +592,10 @@ if (API_URL && !SITE) {
     assert.equal(new URL(page.url()).search, '?view=artifacts&output=email');
     assert.equal(await cards.count(), of('email').length);
     for (const text of await cards.locator('.pg-art-outputs').allTextContents()) { assert.ok(text.includes('Email'), text); }
+    // The chips filter across the sections: certified and demo cards of that output, each in its section
+    assert.equal(await certifiedSection.locator('.pg-art-card').count(), of('email', certifiedCards).length);
+    assert.equal(await demoSection.locator('.pg-art-card').count(), of('email').length - of('email', certifiedCards).length);
+    assert.ok(of('email', certifiedCards).length > 0 && of('email').length > of('email', certifiedCards).length);
     assert.equal(await view.locator('[data-slot="library-count"]').textContent(), `${of('email').length} of ${config.artifacts.length} artifacts`);
     // With the search: both, and the counts of the chips are those of the titles that match
     await search.fill('monthly');
@@ -653,7 +674,8 @@ if (API_URL && !SITE) {
     await yours.first().waitFor({ timeout: 15000 });
     assert.deepEqual(tokens, ['Bearer fake-token']);
     assert.match(await yours.first().textContent(), /My revenue\s*Email\s*Excel\s*from Revenue by country\s*2 Dec 2026 · version 2/);
-    assert.equal(await signed.locator('[aria-labelledby="pg-art-examples"] .pg-art-card').count(), config.artifacts.length);
+    assert.equal(await signed.locator('[aria-labelledby="pg-art-certified"] .pg-art-card, [aria-labelledby="pg-art-demos"] .pg-art-card').count(), config.artifacts.length);
+    assert.equal(await yours.first().locator('xpath=..').locator('[data-action="request-certification"]').count(), 1);
     await yours.first().click();
     await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
     assert.equal(new URL(signed.url()).searchParams.get('c'), 'c-ana');
@@ -667,6 +689,129 @@ if (API_URL && !SITE) {
     await signed.locator('[data-slot="library-filter"] [data-output="xlsx"]').click();
     assert.deepEqual(await yours.locator('.pg-art-text > b').allTextContents(), ['My revenue']);
     assert.deepEqual([...page.problems, ...signed.problems], []);
+    await signed.close();
+  });
+  // Skills, under Artifacts: the certified skills and the shared demos (api/config), the user's own signed in
+  // (api/me/skills), the same search box; a skill opens on its page (?view=skills&skill=<name>), its markdown rendered
+  // as text, « Use in a new conversation », « Request certification » when it is not certified. « New skill » asks to
+  // sign in, then opens a conversation that frames the writing of a skill
+  await check('playground: Skills lists the certified and personal skills, opens one, starts a conversation with it, and New skill', async () => {
+    const config = await (await fetch(`${API_URL}/api/config`)).json();
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
+    page.on('console', (message) => { if (message.type() === 'error' && !/404/.test(message.text())) { page.problems.push(`console: ${message.text()}`); } });
+    await page.goto(`${API_URL}/?c=sales-overview`);
+    await page.locator('.pg-nav [data-action="skills"]').click();
+    const view = page.locator('[data-slot="skills"]');
+    await view.locator('.pg-skill-card').first().waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('.pg-chat').isHidden(), true);
+    assert.equal(await page.locator('[data-action="skills"]').getAttribute('aria-current'), 'page');
+    assert.equal(new URL(page.url()).search, '?view=skills');
+    const certified = config.skills.filter((skill) => skill.certified).map((skill) => skill.name);
+    const demos = config.skills.filter((skill) => !skill.certified).map((skill) => skill.name);
+    assert.deepEqual(certified, ['pareto-analysis']);
+    assert.ok(demos.length >= 1);
+    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-certified"] .pg-skill-card > b').allTextContents(), certified);
+    assert.deepEqual(await view.locator('[aria-labelledby="pg-skills-demos"] .pg-skill-card > b').allTextContents(), demos);
+    assert.equal(await view.locator('#pg-skills-mine').count(), 0);
+    assert.equal(await view.locator('[aria-labelledby="pg-skills-demos"] [data-action="request-certification"]').count(), demos.length);
+    assert.equal(await view.locator('[aria-labelledby="pg-skills-certified"] [data-action="request-certification"]').count(), 0);
+    assert.match(await view.locator('.pg-skill-card').first().textContent(), /pareto-analysis\s*Find the few items[\s\S]*Updated \d+ \w+ \d{4}/);
+    // The search: names and descriptions; none, said so; Escape clears it
+    const search = view.locator('[data-slot="skills-search"]');
+    await search.fill('BLACK FRIDAY');
+    assert.deepEqual(await view.locator('.pg-skill-card > b').allTextContents(), ['promotion-impact']);
+    assert.equal(await view.locator('[data-slot="skills-count"]').textContent(), `1 of ${config.skills.length} skills`);
+    await search.fill('zzz');
+    await view.locator('.pg-art-none', { hasText: 'No skill matches “zzz”.' }).waitFor({ timeout: 5000 });
+    await search.press('Escape');
+    assert.equal(await view.locator('.pg-skill-card').count(), config.skills.length);
+    // A certified skill: its markdown rendered (headings, lists, bold, code), no front matter, no Request certification
+    await view.locator('.pg-skill-card', { hasText: 'pareto-analysis' }).click();
+    const skillPage = view.locator('[data-slot="skill-page"]');
+    await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
+    assert.equal(new URL(page.url()).search, '?view=skills&skill=pareto-analysis');
+    assert.equal(await skillPage.locator('h2').textContent(), 'pareto-analysis');
+    assert.equal(await skillPage.locator('.pg-skill-head .pg-certified').count(), 1);
+    const rendered = skillPage.locator('.pg-skill-body');
+    assert.ok(await rendered.locator('h4').count() >= 3 && await rendered.locator('ol li').count() >= 5 && await rendered.locator('strong').count() > 0 && await rendered.locator('code').count() > 0);
+    assert.doesNotMatch(await rendered.textContent(), /\*\*|^---|name: pareto/);
+    assert.equal(await skillPage.locator('[data-action="request-certification"]').count(), 0);
+    // A demo skill, by its address: Request certification, a note only
+    await page.goto(`${API_URL}/?view=skills&skill=${demos[0]}`);
+    await skillPage.locator('.pg-skill-body').waitFor({ timeout: 10000 });
+    assert.equal(await skillPage.locator('.pg-skill-head .pg-badge').textContent(), 'Shared demo');
+    await skillPage.locator('[data-action="request-certification"]').click();
+    await page.locator('.pg-certify-dialog', { hasText: 'Coming next' }).waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    // Back to the list; an unknown skill says so
+    await skillPage.locator('[data-action="skills"]').click();
+    assert.equal(new URL(page.url()).search, '?view=skills');
+    await view.locator('.pg-skill-card').first().waitFor({ timeout: 5000 });
+    await page.goto(`${API_URL}/?view=skills&skill=nothing-here`);
+    await skillPage.locator('.pg-art-empty', { hasText: 'No skill is named “nothing-here”' }).waitFor({ timeout: 10000 });
+    assert.deepEqual(page.problems, []);
+    await page.close();
+
+    // Signed in, with a model: theirs above, the markdown of a skill never read as HTML, Use in a new conversation, New skill
+    const signed = await context.newPage();
+    signed.problems = [];
+    signed.on('pageerror', (error) => signed.problems.push(`exception: ${error.message}`));
+    await signed.route('**/api/config', (route) => route.fulfill({ json: { ...config, model: 'Test model', auth: { apiKey: 'fake', authDomain: '127.0.0.1', projectId: 'fake', providers: ['google'], sdk: 'https://sdk.invalid' } } }));
+    const module = (body) => ({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body });
+    await signed.route('https://sdk.invalid/firebase-app.js', (route) => route.fulfill(module('export const initializeApp = () => ({});')));
+    await signed.route('https://sdk.invalid/firebase-auth.js', (route) => route.fulfill(module(`
+      const ana = { uid: 'u1', email: 'ana@example.com', getIdToken: async () => 'fake-token' };
+      let user = null;
+      const listeners = [];
+      const auth = { get currentUser() { return user; } };
+      export const getAuth = () => auth;
+      export const isSignInWithEmailLink = () => false;
+      export const getRedirectResult = async () => null;
+      export const onAuthStateChanged = (a, callback) => { listeners.push(callback); setTimeout(() => callback(user)); return () => {}; };
+      export class GoogleAuthProvider {}
+      export class GithubAuthProvider {}
+      export const signInWithPopup = async () => { user = ana; listeners.forEach((callback) => callback(user)); return { user }; };
+      export const signOut = async () => { user = null; listeners.forEach((callback) => callback(null)); };`)));
+    await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
+    await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [] } }));
+    const mine = { name: 'weekly-review', description: 'Review the week <b>bold</b>.', updated_at: '2026-12-12T09:30:00Z', kind: 'mine', certified: false };
+    await signed.route('**/api/me/skills', (route) => route.fulfill({ json: { skills: [mine] } }));
+    await signed.route('**/api/skills/weekly-review', (route) => route.fulfill({ json: { ...mine, markdown: '', body: '## Steps\n\n1. Read <img src=x onerror="window.injected=1"> revenue.\n2. **Compare** `orders`.' } }));
+    await signed.goto(`${API_URL}/?view=skills`);
+    const newSkill = signed.locator('[data-slot="skills"] [data-action="new-skill"]');
+    // Signed out: New skill asks to sign in first, then opens its conversation
+    await newSkill.click();
+    await signed.locator('.pg-sign-in-dialog [data-provider="google"]').click();
+    await signed.locator('bi-message[from="assistant"]', { hasText: "Let's write a skill together" }).waitFor({ timeout: 10000 });
+    assert.match(await signed.locator('bi-message[from="assistant"]').last().textContent(), /save_skill/);
+    assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'New skill');
+    assert.equal(await signed.locator('[data-slot="skills"]').isHidden(), true);
+    // Theirs, in Yours, with Request certification; its page renders its markdown as text
+    await signed.locator('.pg-nav [data-action="skills"]').click();
+    const yours = signed.locator('[aria-labelledby="pg-skills-mine"] .pg-skill-card');
+    await yours.first().waitFor({ timeout: 10000 });
+    assert.equal(await yours.locator('b').textContent(), 'weekly-review');
+    assert.match(await yours.textContent(), /Review the week <b>bold<\/b>\./);
+    assert.equal(await signed.locator('[aria-labelledby="pg-skills-mine"] [data-action="request-certification"]').count(), 1);
+    await yours.click();
+    const opened = signed.locator('[data-slot="skill-page"]');
+    await opened.locator('.pg-skill-body').waitFor({ timeout: 10000 });
+    assert.equal(await opened.locator('.pg-skill-head .pg-badge').textContent(), 'Yours');
+    assert.equal(await opened.locator('.pg-skill-body img, .pg-skill-lead b').count(), 0);
+    assert.match(await opened.locator('.pg-skill-body').textContent(), /Read <img src=x onerror="window\.injected=1"> revenue\./);
+    assert.equal(await signed.evaluate(() => window.injected), undefined);
+    assert.equal(await opened.locator('[data-action="delete-skill"]').count(), 1);
+    assert.equal(await opened.locator('[data-action="request-certification"]').count(), 1);
+    // Use in a new conversation: a new chat, its question begun with the skill
+    await opened.locator('[data-action="use-skill"]').click();
+    const input = signed.locator('.bic-chat-composer textarea');
+    await signed.waitForFunction(() => document.querySelector('.bic-chat-composer textarea')?.value === 'Follow the skill weekly-review: ');
+    assert.equal(await signed.locator('[data-slot="skills"]').isHidden(), true);
+    assert.equal(await signed.evaluate(() => document.activeElement === document.querySelector('.bic-chat-composer textarea')), true);
+    assert.equal(await input.inputValue(), 'Follow the skill weekly-review: ');
+    assert.deepEqual(signed.problems, []);
     await signed.close();
   });
   // The Email tab of « Monthly sales by email »: as high as the email, no scroll bar inside it, only the frame scrolls

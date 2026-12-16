@@ -1,5 +1,5 @@
 """Where the server keeps what it must find again: the results of query_data, and the artifacts saved by
-save_artifact and the conversations of the playground.
+save_artifact and the conversations of the playground; and the skills of the playground, certified and demo.
 
 What the signed-in users keep, and the quotas and logs of usage.py, are elsewhere: the folders of accounts.py, or a
 database when DATASTORE_PROJECT is set (`user_spaces`, `usage_log` below; cloud_store.py).
@@ -29,7 +29,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore
+from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore, Skill, SkillStore
+from bi_components.skills import SkillSummary
 
 
 def store_folder(name: str) -> Path:
@@ -254,3 +255,69 @@ def artifact_cards(artifacts: Any, conversations: Any, *, limit: int | None = No
         if conversation is not None or not only_linked:
             cards.append(artifact_card(item, conversation, link.get("outline"), link.get("outputs")))
     return cards
+
+
+# --- the skills of the playground (bi_components.skills): certified, demo, and each user's own ---
+#
+#   skills/<name>/SKILL.md          certified: reviewed in a pull request, read-only, the same for everyone
+#   data/skills/<name>/SKILL.md     the demo skills: not certified, read-only, shown to everyone, as the examples
+#                                   that are not certified (« Shared demos »)
+#   each user's own                 their personal skills: in their folder (accounts.py), or in the database
+#                                   (cloud_store.DatastoreSkillStore); only they read and write them
+#
+# The model of a signed-in user reads the certified ones and, as personal, theirs and the demo ones (PersonalSkills).
+
+CERTIFIED_SKILLS = Path(__file__).resolve().parent / "skills"
+DEMO_SKILLS = SEED / "skills"
+
+
+def certified_skills(folder: Path = CERTIFIED_SKILLS) -> FileSystemSkillStore:
+    return FileSystemSkillStore(folder, read_only=True)
+
+
+def demo_skills(folder: Path = DEMO_SKILLS) -> FileSystemSkillStore:
+    return FileSystemSkillStore(folder, read_only=True)
+
+
+class PersonalSkills(SkillStore):
+    """The personal skills of one user as the model reads them: their own store, then the demo skills (read-only,
+    everyone's) for a name they have none of. save_skill writes in their store only, and a skill of theirs of the
+    same name as a demo one is theirs to read; they delete theirs only."""
+
+    def __init__(self, own: SkillStore, shared: SkillStore | None = None):
+        self.own = own
+        self.shared = shared
+
+    def read(self, name: str) -> Skill | None:
+        found = self.own.read(name)
+        return found if found is not None or self.shared is None else self.shared.read(name)
+
+    def write(self, skill: Skill) -> None:
+        self.own.write(skill)
+
+    def names(self) -> list[str]:
+        return list(dict.fromkeys([*self.own.names(), *(self.shared.names() if self.shared is not None else [])]))
+
+    def remove(self, name: str) -> bool:
+        return self.own.remove(name)
+
+    def summaries(self) -> list[SkillSummary]:
+        mine = self.own.summaries()
+        taken = {summary.name for summary in mine}
+        return [*mine, *(summary for summary in (self.shared.summaries() if self.shared is not None else []) if summary.name not in taken)]
+
+
+SKILL_KINDS = ("mine", "certified", "demo")
+
+
+def skill_card(summary: SkillSummary | Skill, kind: str) -> dict:
+    """A skill as the Skills view lists it: its name, description, date, and `kind`: "certified", "demo" (shared, not
+    certified) or "mine" (the user's own)."""
+    return {"name": summary.name, "description": summary.description, "updated_at": summary.updated_at, "kind": kind,
+            "certified": kind == "certified"}
+
+
+def skill_json(skill: Skill, kind: str) -> dict:
+    """A skill as the page shows it: its card, its whole markdown and its body (the instructions, without the front
+    matter), which the page renders as text, escaped."""
+    return {**skill_card(skill, kind), "markdown": skill.markdown, "body": skill.body}

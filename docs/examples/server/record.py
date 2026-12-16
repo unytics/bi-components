@@ -679,9 +679,12 @@ Revenue reached **<bi-value measure="revenue" compare="previous" compare-label="
 <output-google-chat title="Monthly sales" include="#kpis, #comment, #channels"></output-google-chat>
 """
 
+# The examples of the playground. A few are "certified": True (kept in their metadata), the dashboards reviewed and kept in
+# the repository for everyone; the others are demos of what any user keeps, not certified (the Artifacts view)
 CONVERSATIONS = [
     {
         "id": "sales-overview",
+        "certified": True,
         "title": "Sales overview",
         "messages": [
             user("How are our sales doing this year? Revenue, orders and average order value, with the monthly trend."),
@@ -752,6 +755,7 @@ CONVERSATIONS = [
     },
     {
         "id": "executive-report",
+        "certified": True,
         "title": "A report with tabs and a ranking",
         "messages": [
             user("Build an executive report: the four figures that matter on one line, then tabs for the trend, the channels and the countries."),
@@ -770,6 +774,7 @@ CONVERSATIONS = [
     },
     {
         "id": "category-mix",
+        "certified": True,
         "title": "A chart no component offers",
         "messages": [
             user("A dashboard with one chart: revenue as bars and the average order value as a line, by category, drawn my own way."),
@@ -844,6 +849,7 @@ CONVERSATIONS = [
     },
     {
         "id": "outputs-complete",
+        "certified": True,
         "title": "One dashboard, every output",
         "messages": [
             user("Every month I want the sales of last month by email with the Excel file and the chart, a card in Teams, Slack and Google Chat, all from one dashboard."),

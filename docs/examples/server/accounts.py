@@ -1,11 +1,13 @@
 """What the server keeps for each signed-in user, under their user id: their conversations, their dashboards and
-their schedules (FileSystemConversationStore and FileSystemArtifactStore of bi_components, a folder each), and their
+their schedules (FileSystemConversationStore and FileSystemArtifactStore of bi_components, a folder each), their
+personal skills (FileSystemSkillStore), and their
 destinations (« Destinations » in the account menu: their Slack, Teams and Google Chat webhooks, encrypted). The recorded
 conversations and their dashboards stay shared, and nobody writes to them.
 
     STORE_DIR/users/<hash of the uid>/account.json        their verified address, kept for their schedules
     STORE_DIR/users/<hash of the uid>/conversations/      FileSystemConversationStore
     STORE_DIR/users/<hash of the uid>/artifacts/          FileSystemArtifactStore, the schedules in the metadata
+    STORE_DIR/users/<hash of the uid>/skills/             FileSystemSkillStore: their personal skills (save_skill)
     STORE_DIR/users/<hash of the uid>/destinations.json   the webhooks, each address encrypted
     STORE_DIR/admin/sends.jsonl, model.jsonl              the logs of the Admin view (usage.py)
 
@@ -28,7 +30,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from bi_components import FileSystemArtifactStore, FileSystemConversationStore
+from bi_components import FileSystemArtifactStore, FileSystemConversationStore, FileSystemSkillStore
 from bi_components.channels import WEBHOOKS, ChatWebhook
 from bi_components.errors import ChannelError
 
@@ -102,7 +104,7 @@ class Space:
     `key`, `documents`, `artifacts` and `conversations`, wherever those are (cloud_store.py)."""
 
     def __init__(self, root: Path | None, vault: Vault | None, *, limit: int = 100, max_destinations: int = 10, key: str | None = None,
-                 documents: Any = None, artifacts: Any = None, conversations: Any = None):
+                 documents: Any = None, artifacts: Any = None, conversations: Any = None, skills: Any = None):
         self.root = root
         self.key = key or (root.name if root is not None else "")
         self.vault = vault
@@ -111,6 +113,15 @@ class Space:
         self.documents = documents if documents is not None else FileDocuments(root)
         self.artifacts = artifacts if artifacts is not None else FileSystemArtifactStore(root / "artifacts", limit=limit)
         self.conversations = conversations if conversations is not None else FileSystemConversationStore(root / "conversations")
+        self._skills = skills
+
+    @property
+    def skills(self) -> Any:
+        """Their personal skills (a SkillStore), made at the first use: the folder of a user who never saves one is
+        not created."""
+        if self._skills is None:
+            self._skills = FileSystemSkillStore(self.root / "skills")
+        return self._skills
 
     # --- the account ---
 
@@ -223,13 +234,14 @@ class Spaces:
     def _space(self, key: str) -> Space:
         if self.db is None:
             return Space(self.root / key, self.vault, **self.options)
-        from cloud_store import DatastoreArtifactStore, DatastoreConversationStore, DatastoreDocuments
+        from cloud_store import DatastoreArtifactStore, DatastoreConversationStore, DatastoreDocuments, DatastoreSkillStore
 
         options = dict(self.options)
         limit = options.pop("limit", 100)
         return Space(None, self.vault, key=key, documents=DatastoreDocuments(self.db, key),
                      artifacts=DatastoreArtifactStore(self.db, ("User", key, "Store", "artifacts"), limit=limit),
-                     conversations=DatastoreConversationStore(self.db, ("User", key, "Store", "conversations")), **options)
+                     conversations=DatastoreConversationStore(self.db, ("User", key, "Store", "conversations")),
+                     skills=DatastoreSkillStore(self.db, ("User", key, "Store", "skills")), **options)
 
     def keys(self) -> list[str]:
         if self.db is not None:

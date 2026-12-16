@@ -32,10 +32,12 @@ from typing import Any
 
 from bi_components import Conversation, ConversationStore
 
-from bi_components.mcp import MODEL_TOOLS
+from bi_components.mcp import MODEL_TOOLS, SKILL_TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
-from stores import artifact_cards, outline, output_kinds, seeded_conversation_store, usage_log, user_spaces
+from bi_components.errors import SkillError
+
+from stores import artifact_cards, outline, output_kinds, seeded_conversation_store, skill_card, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -199,6 +201,37 @@ class Playground:
         """Where the dashboards of the panel are kept: those save_artifact saved for this page (GET api/artifacts/{id})."""
         return self.agent.artifacts
 
+    # --- the skills: certified (skills/), demo (data/skills), and each user's own (api/me/skills) ---
+
+    @property
+    def certified_skills(self) -> Any:
+        return getattr(self.agent, "certified_skills", None)
+
+    @property
+    def demo_skills(self) -> Any:
+        return getattr(self.agent, "demo_skills", None)
+
+    @cached_property
+    def shared_skills(self) -> list[dict]:
+        """The certified skills, then the demo ones whose name no certified skill has: a card each, for the Skills
+        view (api/config). Read once: they change with a deployment only."""
+        certified = [skill_card(summary, "certified") for summary in self.certified_skills.list()] if self.certified_skills else []
+        taken = {card["name"] for card in certified}
+        demos = [skill_card(summary, "demo") for summary in self.demo_skills.list() if summary.name not in taken] if self.demo_skills else []
+        return [*certified, *demos]
+
+    def find_skill(self, name: str, own: Any = None) -> tuple[Any, str] | None:
+        """(the skill, its kind) as the model of that user reads it: the certified one, theirs (`own`, their store),
+        the demo one; None."""
+        try:
+            for kind, store in (("certified", self.certified_skills), ("mine", own), ("demo", self.demo_skills)):
+                found = store.get(name) if store is not None else None
+                if found is not None:
+                    return found, kind
+        except SkillError:
+            return None
+        return None
+
     @staticmethod
     def shown(conversation: Conversation) -> dict:
         """A conversation as the page reads it: its id, title and engine, its messages, and the history."""
@@ -216,9 +249,14 @@ class Playground:
     @cached_property
     def recorded_artifacts(self) -> list[dict]:
         """The dashboards of the recorded conversations, for the Artifacts view: a card each (stores.artifact_card),
-        the most recent first, with the conversation it comes from, its outline and its outputs, read once from its HTML."""
+        the most recent first, with the conversation it comes from, its outline and its outputs, read once from its HTML,
+        and whether it is certified."""
         cards = artifact_cards(self.artifacts, self.conversations, only_linked=True)
+        # Certified: an example whose recording says so (record.py, "certified": True), reviewed and kept in the
+        # repository for everyone. The others are demos: personal dashboards, shared to show what any user keeps
+        certified = {conversation["id"] for conversation in self.recorded_conversations if conversation.get("certified")}
         for card in cards:
+            card["certified"] = bool(card["conversation"] and card["conversation"]["id"] in certified)
             saved = self.artifacts.get(card["id"])
             card["outline"] = card["outline"] or (outline(saved.html) if saved is not None else [])
             card["outputs"] = card["outputs"] or (output_kinds(saved.html) if saved is not None else [])
@@ -236,7 +274,9 @@ class Playground:
             "model": self.agent.name,  # the name of the connected model: the reply box then asks it
             "conversations": self.recorded_conversations,
             "artifacts": self.recorded_artifacts,   # the Artifacts view: a card per dashboard of the examples
-            "tools": list(MODEL_TOOLS),
+            "skills": self.shared_skills,           # the Skills view: the certified skills and the demo ones
+            # The tools of the model: those of the skills too when there are skills (a signed-in user may save one)
+            "tools": [*MODEL_TOOLS, *(SKILL_TOOLS if self.certified_skills is not None or self.demo_skills is not None else ())],
             "mcp_url": self.agent.public_url,  # the same MCP server, for Claude or any client
             "logo": logo(),
             "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},

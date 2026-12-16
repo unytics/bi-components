@@ -36,12 +36,14 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from bi_components import MemoryResultStore
+from bi_components import MemoryResultStore, MemorySkillStore, Skills
 from bi_components.agent import HIDDEN_TOOLS, MAX_STEPS, Turn  # noqa: F401 - HIDDEN_TOOLS: for the tests
 from bi_components.agent import Agent as Loop  # the loop of the package; Agent, below, is the playground's
 from bi_components.mcp import MODEL_TOOLS  # noqa: F401 - run_queries is for the dashboards themselves (a Claude artifact)
+from bi_components.mcp import caller_instructions
 
 from engines.cube import CubeForTheTools
+from stores import PersonalSkills
 from tools import mcp_server
 
 MAX_QUESTION = 2_000
@@ -110,11 +112,15 @@ class Agent:
     `identity`: the rights of each viewer; `artifacts`: where save_artifact keeps the dashboards of the panel (an
     ArtifactStore of bi_components);
     `context`: what the model is told of the data; `artifact_url(saved)`: the address of a saved dashboard;
-    `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it)."""
+    `clock()`: the time a result of query_data is computed at, now by default (record.py fixes it).
+    The skills (bi_components.skills): `certified_skills`, the certified store, read-only, everyone's; `demo_skills`,
+    the demo ones, read-only, read by every signed-in user as personal ones of theirs; and, at each question, the
+    personal store of whoever asks (`skills=`), where save_skill writes. None of them: no tool of the skills."""
 
     def __init__(self, model: Callable[..., Any] | None = None, name: str | None = None, *, engines: Any, identity: Any,
                  artifacts: Any, cube: Any = None, context: str = "", public_url: str = "http://localhost:8080/mcp",
-                 artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT, clock: Callable[[], str] | None = None):
+                 artifact_url: Callable[[Any], str] | None = None, template: Path = PROMPT, clock: Callable[[], str] | None = None,
+                 certified_skills: Any = None, demo_skills: Any = None):
         self.model = model
         self.name = name if model else None   # shown in the page: the reply box then asks the model
         self.engines = engines
@@ -126,6 +132,8 @@ class Agent:
         self.artifact_url = artifact_url or (lambda saved: f"?artifact={saved.id}")
         self.template = template.read_text(encoding="utf-8")
         self.clock = clock
+        self.certified_skills = certified_skills
+        self.demo_skills = demo_skills
         # One store per engine, the results of every viewer in it: a result is kept with the rights it was computed
         # with, and its name signs the query and the rights with one key, that of every server tools() gives
         self.results: dict[str, MemoryResultStore] = {}
@@ -137,10 +145,18 @@ class Agent:
         """The engine the tools use: the one the page names, Cube, or the default."""
         return "cube" if engine_id == "cube" and self.cube is not None else self.engines.get(engine_id)[0]
 
-    def tools(self, engine_id: Any = None, profile: Any = None, artifacts: Any = None):
+    def skills(self, own: Any = None) -> Skills | None:
+        """The skills of one question: the certified ones, and the personal ones of whoever asks, `own` (their store,
+        where save_skill writes) with the demo ones. Without `own` (no one signed in), the certified ones only."""
+        if self.certified_skills is None and own is None:
+            return None
+        return Skills(certified=self.certified_skills, personal=PersonalSkills(own, self.demo_skills) if own is not None else None)
+
+    def tools(self, engine_id: Any = None, profile: Any = None, artifacts: Any = None, skills: Any = None):
         """The MCP server of the tools, on the engine chosen, with the rights of `profile`: the same function as the
         endpoint /mcp, given another engine, store and identity. `artifacts`: where save_artifact keeps the
-        dashboards (the store of the signed-in user; the shared one by default)."""
+        dashboards (the store of the signed-in user; the shared one by default). `skills`: the personal skills of
+        whoever asks (a SkillStore): get_skill reads them, save_skill writes in it."""
         engine_id = self.engine_id(engine_id)
         if engine_id == "cube":
             # The rows of Cube's own copy of the orders when the server has them, those of the default engine otherwise
@@ -151,13 +167,22 @@ class Agent:
         results = self.results.setdefault(engine_id, MemoryResultStore())
         return mcp_server(engine=engine, results=results, artifacts=artifacts if artifacts is not None else self.artifacts, identity=Viewer(self.identity, profile),
                           public_url=self.public_url, context=self.context, artifact_url=self.artifact_url, result_secret=self.result_secret,
-                          clock=self.clock)
+                          clock=self.clock, skills=self.skills(skills))
 
-    def system_prompt(self) -> str:
-        """What a model is told before the conversation: the instructions of the MCP server, and the page."""
+    def system_prompt(self, tools: Any = None) -> str:
+        """What a model is told before the conversation: the instructions of the MCP server, and the page. Given the
+        `tools` of a question, with the skills of whoever asks, read now (`caller_instructions`): the certified ones
+        and theirs. Without, as « How it works » shows it: what a signed-in user's model is told, before any skill of
+        their own."""
+        if tools is not None:
+            return self.template.replace("{{instructions}}", caller_instructions(tools) or "")
         if not hasattr(self, "_prompt"):
-            self._prompt = self.template.replace("{{instructions}}", self.tools().instructions or "")
+            self._prompt = self.template.replace("{{instructions}}", self.shown_tools().instructions or "")
         return self._prompt
+
+    def shown_tools(self):
+        """The tools of a signed-in user who keeps no skill yet: what « How it works » shows (save_skill included)."""
+        return self.tools(skills=MemorySkillStore() if self.certified_skills is not None or self.demo_skills is not None else None)
 
     def model_tools(self) -> list[dict]:
         """The tools the model is given with each question, as Agent lists them (tools/list of the MCP server,
@@ -167,7 +192,7 @@ class Agent:
             from fastmcp import Client
 
             async def read() -> list[dict]:
-                async with Client(self.tools()) as client:
+                async with Client(self.shown_tools()) as client:
                     return [{"name": tool.name, "description": tool.description or ""} for tool in await client.list_tools() if tool.name not in HIDDEN_TOOLS]
             self._model_tools = asyncio.run(read())
         return self._model_tools
@@ -184,19 +209,20 @@ class Agent:
         return [*Turn.check_history(list(history) if isinstance(history, (list, tuple)) else history), {"role": "user", "content": question.strip()}]
 
     def stream(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
-               artifacts: Any = None) -> Iterator[dict]:
+               artifacts: Any = None, skills: Any = None) -> Iterator[dict]:
         """`ask`, as the events of Agent.stream, as they happen: checked at once (LookupError, ValueError, before
         anything is sent), then run in a thread of its own, with its own event loop, as `ask` runs (the tools may
         block). Closing the iterator (the page went away, or pressed Stop) stops the turn."""
         messages = self.messages(question, history)
-        tools = self.tools(engine_id, profile, artifacts)
+        tools = self.tools(engine_id, profile, artifacts, skills)
         events: queue.Queue = queue.Queue()
         END = object()
         state: dict[str, Any] = {}
 
         async def run() -> None:
             state["task"] = asyncio.current_task()
-            async for event in Loop(model or self.model, tools, system=self.system_prompt(), max_steps=MAX_STEPS).stream(messages):
+            # The prompt of this question: the skills of whoever asks, read in this thread (a database, files)
+            async for event in Loop(model or self.model, tools, system=self.system_prompt(tools), max_steps=MAX_STEPS).stream(messages):
                 events.put(event)
 
         def thread() -> None:
@@ -229,14 +255,14 @@ class Agent:
         return read()
 
     def ask(self, question: Any, history: Any = (), engine_id: Any = None, profile: Any = None, *, model: Callable[..., Any] | None = None,
-            artifacts: Any = None) -> dict:
+            artifacts: Any = None, skills: Any = None) -> dict:
         """One question to the model, which calls the tools until it answers. Returns the parts the page shows (texts,
         calls, visuals, artifacts), the history to send with the next question, and a title.
         `model`: the model, wrapped (counted: usage.py); `artifacts`: the store of the signed-in user, for
-        save_artifact.
+        save_artifact; `skills`: their personal skills, for get_skill and save_skill.
         Raises LookupError when no model is connected, ValueError for what the page should not have sent."""
         messages = self.messages(question, history)
-        return asyncio.run(self.turn(model or self.model, messages, engine_id, profile, artifacts=artifacts))
+        return asyncio.run(self.turn(model or self.model, messages, engine_id, profile, artifacts=artifacts, skills=skills))
 
     def title(self, question: str, answer: dict, *, model: Callable[..., Any] | None = None) -> str:
         """A short title for a conversation, from its first question and answer: one call of the model, without tools;
@@ -256,9 +282,9 @@ class Agent:
             return short_question(question)
 
     async def turn(self, model: Callable[..., Any], messages: list[dict], engine_id: Any = None, profile: Any = None, *,
-                   artifacts: Any = None) -> dict:
+                   artifacts: Any = None, skills: Any = None) -> dict:
         """The answer to the last message of `messages` (Agent.turn of the package), with the tools of the engine and the
         rights of `profile`: `{"parts", "history", "title"}`."""
-        tools = self.tools(engine_id, profile, artifacts)
-        turn = await Loop(model, tools, system=self.system_prompt(), max_steps=MAX_STEPS).turn(messages)
+        tools = self.tools(engine_id, profile, artifacts, skills)
+        turn = await Loop(model, tools, system=self.system_prompt(tools), max_steps=MAX_STEPS).turn(messages)
         return turn.to_dict()

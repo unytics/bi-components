@@ -95,7 +95,7 @@ class InterfaceTest(unittest.TestCase):
         return playground.build_interface_js(**options)
 
     def test_the_page_imports_the_library_of_the_package_from_this_server(self):
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer }} from "{CHAT}";', self.build())
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer, textHtml }} from "{CHAT}";', self.build())
         # Served under the page: the files of bi_components.static_dir(), at the version of the package
         for path in ("bi/bi-components-chat.js", "bi/bi-components-host.js", "bi/bi-components.js", "bi/echarts.js", "bi/layout.css", "bi/chat.css", "src/connectors/cube.js"):
             response = CLIENT.get(f"/{path}")
@@ -105,9 +105,9 @@ class InterfaceTest(unittest.TestCase):
         # The sandboxed frames (no origin) read layout.css and Inter with CORS
         self.assertEqual(CLIENT.get("/bi/layout.css").headers.get("access-control-allow-origin"), "*")
         self.assertNotIn("access-control-allow-origin", CLIENT.get("/api/config").headers)
-        # "How it works": the four tools of the model, and the address of the same MCP server for any client
+        # "How it works": the six tools of the model (those of the skills too), and the address of the same MCP server for any client
         config = CLIENT.get("/api/config").json()
-        self.assertEqual(config["tools"], ["bi_components_reference", "query_data", "show_dashboard", "save_artifact"])
+        self.assertEqual(config["tools"], ["bi_components_reference", "query_data", "show_dashboard", "save_artifact", "get_skill", "save_skill"])
         self.assertTrue(config["mcp_url"].endswith("/mcp"))
 
     def test_resources_are_the_full_address_of_a_stylesheet_or_a_script(self):
@@ -130,7 +130,7 @@ class InterfaceTest(unittest.TestCase):
         self.assertNotIn("export default", js)  # served as a file, by this server only
         for left in ("__BI_COMPONENTS_CHAT__", "__BI_COMPONENTS_CUBE__", "__RESOURCES__"):
             self.assertNotIn(left, js)
-        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer }} from "{CHAT}";', js)
+        self.assertIn(f'import {{ artifactsOf, createChat, escapeHtml, readAnswer, textHtml }} from "{CHAT}";', js)
         self.assertIn("const RESOURCES = [];", js)
         # The rules of the integration: the kit of the library creates the sandboxed frames (mountVisual, the panel)
         self.assertIn('const chat = createChat(root.querySelector(".pg-chat"), {', js)
@@ -1198,7 +1198,8 @@ class ModelTest(unittest.TestCase):
     def test_the_api_gives_what_the_model_is_given_and_the_saved_artifacts(self):
         given = CLIENT.get("/api/model-input").json()
         self.assertEqual(given["system_prompt"], server.agent.system_prompt())
-        self.assertEqual([tool["name"] for tool in given["tools"]], list(agent_module.MODEL_TOOLS))
+        # With the skills: get_skill, and save_skill as a signed-in user's model has it
+        self.assertEqual([tool["name"] for tool in given["tools"]], [*agent_module.MODEL_TOOLS, "get_skill", "save_skill"])
         self.assertTrue(all(tool["description"] for tool in given["tools"]))
         self.assertEqual(CLIENT.get("/api/reference").status_code, 404)
         conversation = next(item for item in PAGE.recorded_conversations if item["id"] == "sales-overview")

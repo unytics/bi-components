@@ -13,7 +13,8 @@
 // POST api/ask for a question, GET api/artifacts/{id} for a dashboard opened by its address (?artifact=...),
 // GET api/model-input for "How it works", GET and POST api/artifacts/{id}/schedule for "Schedule", POST
 // api/artifacts/{id}/send for its "Send now" (sending.py), api/me/... for the account (account_api.py), and
-// GET api/me/artifacts for the Artifacts view of a signed-in user (the examples' come with api/config).
+// GET api/me/artifacts for the Artifacts view of a signed-in user (the examples' come with api/config), and for the
+// Skills view GET api/skills/{name} (a certified or demo skill, listed by api/config) and api/me/skills (theirs).
 //
 // The demo is open: no account to read the recorded conversations and their dashboards. Asking the model, Send now
 // and Schedule need one: they open a sign-in dialog, then go on (playground_account.js, appended to this module).
@@ -24,7 +25,7 @@
 // One engine is not on the server: Cube. With it, this page answers the queries of the panel itself, as a Host with
 // DuckDB-WASM does: each query of the frame, checked by embedDashboard, goes to Cube with the token of the viewer
 // (createCubeEngine of bi-components/cube). The frame keeps no network access and never sees a token.
-import { artifactsOf, createChat, escapeHtml, readAnswer } from "__BI_COMPONENTS_CHAT__";
+import { artifactsOf, createChat, escapeHtml, readAnswer, textHtml } from "__BI_COMPONENTS_CHAT__";
 
 // The Cube engine of BI Components (src/connectors/cube.js), loaded when Cube is first chosen
 const CUBE_MODULE = "__BI_COMPONENTS_CUBE__";
@@ -56,6 +57,9 @@ ICONS.pencil = '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5
 ICONS.more = '<circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>';
 ICONS.artifacts = '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>';
 ICONS.search = '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>';
+ICONS.certified = '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>';
+ICONS.back = '<path d="m15 18-6-6 6-6"/>';
+ICONS.chat = '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>';
 ICONS.logout = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>';
 const narrow = () => window.matchMedia("(max-width: 920px)").matches;
 
@@ -106,6 +110,7 @@ function skeleton(data) {
   </div>
   <button class="pg-nav-item pg-new" data-action="new-chat"><span class="pg-plus">${icon("plus", 14, 2.25)}</span>New chat</button>
   <button class="pg-nav-item" data-action="artifacts" data-slot="artifacts-item" aria-current="false">${icon("artifacts")}Artifacts</button>
+  <button class="pg-nav-item" data-action="skills" data-slot="skills-item" aria-current="false"${data.skills?.length ? "" : " hidden"}>${icon("book")}Skills</button>
   <button class="pg-nav-item" data-action="how-it-works">${icon("sparkles")}How it works</button>
   <div class="pg-recents">
     <section data-slot="mine-section" aria-labelledby="pg-mine-label" hidden><h2 class="pg-label" id="pg-mine-label">Your conversations</h2><div data-slot="mine"></div></section>
@@ -127,12 +132,26 @@ function skeleton(data) {
     <h1 id="pg-library-title" tabindex="-1">Artifacts</h1>
   </header>
   <div class="pg-library-body">
-    <p class="pg-library-lead">The dashboards of your conversations and of the examples. Open one to see it live, in its conversation.</p>
+    <p class="pg-library-lead">The dashboards of your conversations and of the examples. Open one to see it live, in its conversation. <b>Certified</b> ones are reviewed and kept in the repository, for everyone; the others are personal: yours, and demos anyone can open.</p>
     <label class="pg-search" data-slot="library-search-box" hidden>${icon("search")}<input type="search" data-slot="library-search" placeholder="Search artifacts" aria-label="Search artifacts by title" autocomplete="off" spellcheck="false"></label>
     <div class="pg-art-filter" data-slot="library-filter" role="group" aria-label="Filter artifacts by output"></div>
     <p class="pg-library-count" data-slot="library-count" role="status" aria-live="polite"></p>
     <div data-slot="library-list"></div>
   </div>
+</main>
+<main class="pg-library pg-skills" data-slot="skills" aria-labelledby="pg-skills-title" hidden>
+  <header class="pg-library-head">
+    <button class="pg-icon-btn pg-open-nav" data-action="toggle-nav" title="Open sidebar" aria-label="Open sidebar">${icon("sidebar", 18)}</button>
+    <h1 id="pg-skills-title" tabindex="-1">Skills</h1>
+    <button type="button" class="pg-secondary pg-head-action" data-action="new-skill">${icon("plus", 16, 2)}New skill</button>
+  </header>
+  <div class="pg-library-body" data-slot="skills-index">
+    <p class="pg-library-lead">A skill teaches the model a specific analysis, step by step. The model reads one when a question calls for it (get_skill), and keeps yours when you ask (save_skill). <b>Certified</b> skills are reviewed and kept in the repository, for everyone; the others are personal.</p>
+    <label class="pg-search" data-slot="skills-search-box" hidden>${icon("search")}<input type="search" data-slot="skills-search" placeholder="Search skills" aria-label="Search skills by name and description" autocomplete="off" spellcheck="false"></label>
+    <p class="pg-library-count" data-slot="skills-count" role="status" aria-live="polite"></p>
+    <div data-slot="skills-list"></div>
+  </div>
+  <article class="pg-library-body pg-skill-page" data-slot="skill-page" aria-live="polite" hidden></article>
 </main>
 <div class="pg-modal" data-slot="how" data-action="close-modal" hidden>
   <div class="pg-dialog" role="dialog" aria-modal="true" aria-labelledby="pg-how-title">
@@ -605,6 +624,11 @@ function create(root, data, { api = "api" }) {
       renderNav();
     }
     if (libraryOpen) { loadMine(); renderLibrary(); }
+    renderSkillsItem();
+    if (skillsOpen) {
+      loadMySkills();
+      if (openedSkill) { showSkill(openedSkill, { focus: false }); } else { renderSkills(); }
+    }
     if (pending?.action === "ask" && pending.question) {
       const input = chat.composer.querySelector("textarea");
       input.value = pending.question;
@@ -623,7 +647,7 @@ function create(root, data, { api = "api" }) {
 
   function renderNav() {
     const entry = (conversation) => {
-      const current = !libraryOpen && conversation.id === chat.conversation.id;
+      const current = !libraryOpen && !skillsOpen && conversation.id === chat.conversation.id;
       const from = conversation.source && conversation.source !== conversation.title ? `from ${conversation.source}` : "";
       return `<div class="pg-recent-row${from ? " pg-two-lines" : ""}" data-row-id="${escapeHtml(conversation.id)}">
         <button class="pg-recent" data-action="conversation" data-id="${escapeHtml(conversation.id)}" aria-current="${current}" title="${escapeHtml(conversation.title)}${from ? ` (${escapeHtml(from)})` : ""}">
@@ -760,6 +784,7 @@ function create(root, data, { api = "api" }) {
 
   function openConversation(conversation) {
     closeLibrary();
+    closeSkills();
     if (conversation.stub) { return openKept(conversation); }
     // A conversation written for Cube or the exploration is shown with that engine
     ui.engine = engineOf(conversation) || ui.engine;
@@ -784,7 +809,7 @@ function create(root, data, { api = "api" }) {
   }
 
   function newChat() {
-    if (libraryOpen) { closeLibrary(); renderNav(); window.history.replaceState(null, "", window.location.pathname); }
+    if (libraryOpen || skillsOpen) { closeLibrary(); closeSkills(); renderNav(); window.history.replaceState(null, "", window.location.pathname); }
     // A new chat that has nothing yet is the one open: no second empty one
     const empty = chat.conversation.live && !chat.conversation.messages.length;
     if (model) { if (!empty) { startLive(); } chat.composer.querySelector("textarea").focus(); }
@@ -798,7 +823,9 @@ function create(root, data, { api = "api" }) {
   // read from its HTML by the server: no frame, no query), its title, the conversation it comes from, its date and
   // version, the outputs it declares. A card opens its conversation, the dashboard in the panel. A search box filters
   // the titles of a long list; a row of chips, the outputs (?view=artifacts&output=email): a dashboard with two
-  // outputs is under each, "Web only" is one that declares none.
+  // outputs is under each, "Web only" is one that declares none. Three sections: Yours, Certified (the examples
+  // reviewed and kept in the repository, for everyone) and Shared demos (the other examples: personal dashboards,
+  // open to everyone, not certified); the search and the chips filter the three.
   let libraryOpen = false;
   let mineCards = null;       // the user's, from the server: null until asked
   let mineError = "";
@@ -863,25 +890,31 @@ function create(root, data, { api = "api" }) {
     // A dashboard of an example the user scheduled is in their store too: shown once, with the examples
     const mine = (mineCards || []).filter((card) => !known.has(card.id));
     mine.forEach((card) => known.add(card.id));
-    return { mine: [...mine, ...localCards(known)], examples };
+    const certified = examples.filter((card) => card.certified);
+    const demos = examples.filter((card) => !card.certified);
+    return { mine: [...mine, ...localCards(known)], certified, demos, all: [...mine, ...certified, ...demos] };
   }
 
+  // Under a card: « Certified », or « Request certification » for any other dashboard or skill (yours or a demo)
+  const certifiedMark = `<span class="pg-certified">${icon("certified", 15)}Certified</span>`;
+  const certifyButton = (kind, id, title, style = "pg-certify") => `<button type="button" class="${style}" data-action="request-certification" data-kind="${kind}" data-id="${escapeHtml(id)}" data-title="${escapeHtml(title)}">Request certification</button>`;
+
   function renderLibrary() {
-    const { mine, examples } = librarySections();
-    const total = mine.length + examples.length;
+    const { mine, certified, demos, all } = librarySections();
+    const total = all.length;
     const search = slot("library-search");
     slot("library-search-box").hidden = total < LIBRARY_SEARCH && !search.value;
     const query = folded(search.value.trim());
     const titled = (card) => !query || folded(card.title).includes(query);
     const match = (card) => titled(card) && outputsIn(card, libraryOutput);
-    renderOutputFilter([...mine, ...examples], titled);
+    renderOutputFilter(all, titled);
     const card = (item) => {
       const from = item.conversation?.title ? `from ${item.conversation.title}` : item.local ? "" : "Opened on its own";
       const meta = [day(item.updated_at || item.created_at), item.version > 1 ? `version ${item.version}` : "", item.local ? "not saved yet" : ""].filter(Boolean).join(" · ");
-      return `<li><button type="button" class="pg-art-card" data-action="open-artifact" data-id="${escapeHtml(item.id)}">
+      return `<li class="pg-art-item"><button type="button" class="pg-art-card" data-action="open-artifact" data-id="${escapeHtml(item.id)}">
         ${thumbnail(item.outline)}
         <span class="pg-art-text"><b>${escapeHtml(item.title || "Dashboard")}</b>${item.outputs?.length ? `<span class="pg-art-outputs">${item.outputs.map((kind) => `<span class="pg-art-output">${escapeHtml(OUTPUT_LABELS[kind] || kind)}</span>`).join("")}</span>` : ""}${from ? `<small class="pg-art-from">${escapeHtml(from)}</small>` : ""}${meta ? `<small class="pg-art-meta">${escapeHtml(meta)}</small>` : ""}</span>
-      </button></li>`;
+      </button><div class="pg-art-foot">${item.certified ? certifiedMark : certifyButton("artifact", item.id, item.title || "Dashboard")}</div></li>`;
     };
     const section = (id, label, items, empty) => {
       const shown = items.filter(match);
@@ -891,10 +924,10 @@ function create(root, data, { api = "api" }) {
     };
     const signedIn = Boolean(account.state.user);
     const mineEmpty = !signedIn ? "" : mineCards === null && !mineError ? "Loading your artifacts…" : mineError || (query || libraryOutput ? "" : "None yet: ask the model for a dashboard to keep, it lands here.");
-    const shownCount = [...mine, ...examples].filter(match).length;
+    const shownCount = all.filter(match).length;
     const kind = libraryOutput === "web" ? "for the web only" : libraryOutput ? `with ${libraryOutput === "email" ? "an" : "a"} ${OUTPUT_FILTERS[libraryOutput]} output` : "";
     const none = [`No artifact${kind ? ` ${kind}` : ""}`, query ? ` matches “${escapeHtml(search.value.trim())}”` : "", "."].join("");
-    slot("library-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("examples", "Examples", examples, "")
+    slot("library-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("certified", "Certified", certified, "") + section("demos", "Shared demos", demos, "")
       + ((query || libraryOutput) && !shownCount ? `<p class="pg-art-none">${none}${libraryOutput ? ` <button type="button" class="pg-link" data-action="library-output" data-output="">Show all artifacts</button>` : ""}</p>` : "");
     slot("library-count").textContent = query || libraryOutput ? `${shownCount} of ${total} artifact${total === 1 ? "" : "s"}` : `${total} artifact${total === 1 ? "" : "s"}`;
   }
@@ -932,6 +965,7 @@ function create(root, data, { api = "api" }) {
   }
 
   function openLibrary({ focus = true, fresh = true } = {}) {
+    closeSkills();
     libraryOpen = true;
     root.dataset.view = "library";
     slot("library").hidden = false;
@@ -955,8 +989,8 @@ function create(root, data, { api = "api" }) {
 
   // A card: its conversation, the dashboard in the panel; one of no conversation, on its own
   async function openArtifact(id) {
-    const { mine, examples } = librarySections();
-    const item = [...mine, ...examples].find((card) => card.id === id);
+    const { mine, all } = librarySections();
+    const item = all.find((card) => card.id === id);
     if (!item) { return; }
     let conversation = item.conversation && conversations.find((one) => one.id === item.conversation.id);
     if (item.conversation && !conversation && mine.includes(item)) {
@@ -968,6 +1002,204 @@ function create(root, data, { api = "api" }) {
     if (!await openConversation(conversation)) { return; }
     const version = artifactsOf(chat.conversation).get(id)?.at(-1)?.version;
     if (version !== undefined) { chat.showArtifact(id, version); }
+  }
+
+  // ---------------------------------------------------------------- the Skills view
+  // The skills the model may read (get_skill): the certified ones (skills/ of the repository: reviewed, read-only,
+  // everyone's), the demo ones (data/skills: not certified, everyone's), both listed by api/config, and, signed in,
+  // the user's own (GET api/me/skills): those save_skill keeps, from any of their conversations. A card each: its
+  // name, its description, its date; the same search box as the Artifacts view, on the names and descriptions. A card
+  // opens the skill (?view=skills&skill=<name>, GET api/skills/{name}): its instructions, rendered from their markdown
+  // by the chat kit (textHtml escapes everything: no HTML of a skill reaches the page), « Use in a new conversation »,
+  // and « Request certification » for one that is not certified. « New skill » opens a conversation that helps write
+  // one, which the model keeps with save_skill. The item shows when there are skills, or when the user is signed in
+  // (they may always write one).
+  let skillsOpen = false;
+  let mySkills = null;        // the user's, from the server: null until asked
+  let mySkillsError = "";
+  let mySkillsRequest = 0;
+  let mySkillsFor = null;
+  let mySkillsLoading = null;
+  let openedSkill = null;     // the name of the skill shown, null for the list
+  const SKILLS_SEARCH = 3;    // the search box, from this many skills
+  const SKILL_KINDS = { mine: "Yours", certified: "Certified", demo: "Shared demo" };
+  // What « New skill » starts with: the request, and the answer that frames the conversation (in its history too: the
+  // model goes on from it)
+  const SKILL_REQUEST = "Help me write a new skill.";
+  const SKILL_GUIDE = `Let's write a skill together: a method I follow each time you ask for this kind of analysis, in any conversation.
+
+Tell me, in your own words:
+1. **The question** it answers, and when to use it.
+2. **The figures**: the measures, the breakdowns (country, channel, category) and the period.
+3. **The steps**, and what the answer should show.
+
+I will draft it (a short name, a description of when to use it, the steps), try it on the data and show it to you. Once you agree, I save it with save_skill: it is then yours, under Skills.`;
+
+  function renderSkillsItem() {
+    slot("skills-item").hidden = !(data.skills?.length || account.state.user);
+  }
+
+  function skillSections() {
+    const shared = data.skills || [];
+    const certified = shared.filter((skill) => skill.kind === "certified");
+    const taken = new Set(certified.map((skill) => skill.name));
+    // A certified skill wins its name; one of theirs wins the name of a demo (as the model reads them)
+    const mine = (mySkills || []).filter((skill) => !taken.has(skill.name));
+    const own = new Set(mine.map((skill) => skill.name));
+    const demos = shared.filter((skill) => skill.kind === "demo" && !own.has(skill.name));
+    return { mine, certified, demos, all: [...mine, ...certified, ...demos] };
+  }
+
+  function renderSkills() {
+    const { mine, certified, demos, all } = skillSections();
+    const search = slot("skills-search");
+    slot("skills-search-box").hidden = all.length < SKILLS_SEARCH && !search.value;
+    const query = folded(search.value.trim());
+    const match = (skill) => !query || folded(`${skill.name} ${skill.description}`).includes(query);
+    const card = (skill) => `<li class="pg-art-item pg-skill-item"><button type="button" class="pg-skill-card" data-action="open-skill" data-name="${escapeHtml(skill.name)}">
+        <b>${escapeHtml(skill.name)}</b><span class="pg-skill-desc">${escapeHtml(skill.description)}</span>${skill.updated_at ? `<small class="pg-art-meta">Updated ${escapeHtml(day(skill.updated_at))}</small>` : ""}
+      </button><div class="pg-art-foot">${skill.kind === "certified" ? certifiedMark : certifyButton("skill", skill.name, skill.name)}</div></li>`;
+    const section = (id, label, items, empty) => {
+      const shown = items.filter(match);
+      if (!shown.length && !empty) { return ""; }
+      return `<section class="pg-art-section" aria-labelledby="pg-skills-${id}"><h2 class="pg-art-label" id="pg-skills-${id}">${label}</h2>
+        ${shown.length ? `<ul class="pg-art-grid pg-skill-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
+    };
+    const signedIn = Boolean(account.state.user);
+    const mineEmpty = !signedIn ? "" : mySkills === null && !mySkillsError ? "Loading your skills…" : mySkillsError || (query ? "" : "None yet: ask the model to keep a way of analysing as a skill, or write one with New skill.");
+    const shownCount = all.filter(match).length;
+    slot("skills-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("certified", "Certified", certified, "") + section("demos", "Shared demos", demos, "")
+      + (query && !shownCount ? `<p class="pg-art-none">No skill matches “${escapeHtml(search.value.trim())}”.</p>` : "")
+      + (!all.length && !signedIn ? '<p class="pg-art-empty">No skill yet.</p>' : "");
+    slot("skills-count").textContent = query ? `${shownCount} of ${all.length} skill${all.length === 1 ? "" : "s"}` : `${all.length} skill${all.length === 1 ? "" : "s"}`;
+  }
+
+  function loadMySkills({ fresh = false } = {}) {
+    const uid = account.state.user?.uid || null;
+    if (!uid) { mySkills = null; mySkillsError = ""; mySkillsFor = null; return null; }
+    if (mySkillsFor === uid && (mySkillsLoading || (!fresh && mySkills))) { return mySkillsLoading; }
+    mySkillsFor = uid;
+    const asked = ++mySkillsRequest;
+    mySkillsLoading = account.request("me/skills").then(({ skills = [] }) => {
+      if (asked === mySkillsRequest) { mySkills = skills; mySkillsError = ""; }
+    }, (error) => {
+      if (asked === mySkillsRequest) { mySkillsError = `Your skills could not be loaded: ${error.message}`; }
+    }).finally(() => {
+      if (asked === mySkillsRequest) { mySkillsLoading = null; if (skillsOpen && !openedSkill) { renderSkills(); } }
+    });
+    return mySkillsLoading;
+  }
+
+  function openSkills({ focus = true, fresh = true, skill = null } = {}) {
+    closeLibrary();
+    skillsOpen = true;
+    root.dataset.view = "library";
+    slot("skills").hidden = false;
+    slot("skills-item").setAttribute("aria-current", "page");
+    if (narrow()) { root.dataset.nav = "closed"; }
+    if (!account.state.user) { mySkills = null; }
+    showSkill(skill, { focus });
+    renderNav();
+    account.ready.then(() => loadMySkills({ fresh }));
+  }
+
+  function closeSkills() {
+    if (!skillsOpen) { return; }
+    skillsOpen = false;
+    openedSkill = null;
+    if (!libraryOpen) { delete root.dataset.view; }
+    slot("skills").hidden = true;
+    slot("skills-item").setAttribute("aria-current", "false");
+  }
+
+  // The list (name null), or one skill, read from the server: certified, the user's own, or a demo, as the model reads it
+  let skillRequest = 0;
+  function showSkill(name, { focus = true } = {}) {
+    openedSkill = name || null;
+    window.history.replaceState(null, "", `?view=skills${openedSkill ? `&skill=${encodeURIComponent(openedSkill)}` : ""}`);
+    const page = slot("skill-page");
+    slot("skills-index").hidden = Boolean(openedSkill);
+    page.hidden = !openedSkill;
+    const asked = ++skillRequest;
+    if (!openedSkill) {
+      page.replaceChildren();
+      renderSkills();
+      if (focus) { root.querySelector("#pg-skills-title").focus({ preventScroll: true }); }
+      return Promise.resolve();
+    }
+    const back = `<button type="button" class="pg-back" data-action="skills">${icon("back", 16, 2)}All skills</button>`;
+    page.innerHTML = `${back}<p class="pg-hint">Loading…</p>`;
+    return account.ready.then(() => account.request(`skills/${encodeURIComponent(openedSkill)}`)).then((skill) => {
+      if (asked !== skillRequest) { return; }
+      const badge = skill.kind === "certified" ? certifiedMark : `<span class="pg-badge">${escapeHtml(SKILL_KINDS[skill.kind] || "")}</span>`;
+      page.innerHTML = `${back}
+        <header class="pg-skill-head"><h2 id="pg-skill-name" tabindex="-1">${escapeHtml(skill.name)}</h2>${badge}</header>
+        <p class="pg-skill-lead">${escapeHtml(skill.description)}</p>
+        ${skill.updated_at ? `<p class="pg-skill-meta">Updated ${escapeHtml(day(skill.updated_at))}</p>` : ""}
+        <div class="pg-skill-actions">
+          <button type="button" class="pg-primary" data-action="use-skill" data-name="${escapeHtml(skill.name)}">${icon("chat", 16, 2)}Use in a new conversation</button>
+          ${skill.kind === "certified" ? "" : certifyButton("skill", skill.name, skill.name, "pg-secondary")}
+          ${skill.kind === "mine" ? `<button type="button" class="pg-secondary pg-danger" data-action="delete-skill" data-name="${escapeHtml(skill.name)}">${icon("trash")}Delete</button>` : ""}
+        </div>
+        <div class="pg-skill-body">${textHtml(skill.body)}</div>`;
+      if (focus) { page.querySelector("#pg-skill-name").focus({ preventScroll: true }); }
+    }, (error) => {
+      if (asked !== skillRequest) { return; }
+      page.innerHTML = `${back}<p class="pg-art-empty">${error.status === 404 ? `No skill is named “${escapeHtml(openedSkill)}”${account.state.user ? "" : ": sign in to open one of yours"}.` : escapeHtml(error.message)}</p>`;
+    });
+  }
+
+  // « Use in a new conversation »: a new chat, its question begun with the skill to follow; the user writes the rest
+  function useSkill(name) {
+    if (!model) { slot("modal").hidden = false; return; }
+    const empty = chat.conversation.live && !chat.conversation.messages.length;
+    if (empty) { openConversation(chat.conversation); } else { startLive(); }
+    window.history.replaceState(null, "", window.location.pathname);
+    const input = chat.composer.querySelector("textarea");
+    input.value = `Follow the skill ${name}: `;
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  // « New skill »: a conversation of the user whose first answer frames the writing of a skill; the model ends it with
+  // save_skill. It needs an account (the skill is kept for them) and a model
+  async function newSkill() {
+    if (!model) { slot("modal").hidden = false; return; }
+    if (!await account.need("write a skill", newSkill)) { return; }
+    const live = {
+      id: `live-${++liveSeq}`, title: "New skill", live: true, untitled: true, source: null,
+      messages: [{ role: "user", text: SKILL_REQUEST }, { role: "assistant", parts: [{ type: "text", text: SKILL_GUIDE }] }],
+      history: [{ role: "user", content: SKILL_REQUEST }, { role: "assistant", content: SKILL_GUIDE }],
+    };
+    conversations.unshift(live);
+    openConversation(live);
+    window.history.replaceState(null, "", window.location.pathname);
+    chat.composer.querySelector("textarea").focus();
+  }
+
+  async function deleteSkill(name) {
+    const yes = await openDialog(`<h2 id="pg-form-title">Delete this skill?</h2>
+      <p>“${escapeHtml(name)}” is deleted for good: the model no longer reads it.</p>
+      <div class="pg-dialog-actions"><button type="button" class="pg-secondary" data-close>Cancel</button><button type="button" class="pg-primary pg-danger-fill" data-yes>Delete</button></div>`,
+    (dialog, close) => { dialog.querySelector("[data-yes]").addEventListener("click", () => close(true)); });
+    if (!yes) { return; }
+    try { await account.request(`me/skills/${encodeURIComponent(name)}`, { method: "DELETE" }); }
+    catch (error) { if (error.status !== 404) { chat.toast(error.message); return; } }
+    mySkills = (mySkills || []).filter((skill) => skill.name !== name);
+    showSkill(null);
+    chat.toast("Skill deleted");
+  }
+
+  // « Request certification », on a dashboard or a skill that is not certified. In this version the page only says
+  // how it will go: a review, through a pull request that adds it to the repository (the certified examples of
+  // record.py, the folder skills/), approved by a maintainer. No backend yet: nothing is sent, nothing is kept.
+  function requestCertification(kind, title) {
+    return openDialog(`<h2 id="pg-form-title">Request certification</h2>
+      <p>Certified ${kind === "skill" ? "skills" : "dashboards"} are reviewed, then kept in the repository and offered to everyone, read-only.</p>
+      <p>Certifying “${escapeHtml(title)}” will go through a review: a pull request to the repository, approved by a maintainer. <b>Coming next</b>: nothing is sent yet.</p>
+      <div class="pg-dialog-actions"><button type="button" class="pg-primary" data-close data-focus>OK</button></div>`,
+    (dialog) => dialog.classList.add("pg-certify-dialog"));
   }
 
   // "How it works": what the model is given, as the server sends it (GET api/model-input): the system prompt, and the
@@ -1083,6 +1315,12 @@ function create(root, data, { api = "api" }) {
   const actions = {
     "new-chat": newChat,
     artifacts: () => openLibrary(),
+    skills: () => (skillsOpen ? showSkill(null) : openSkills()),
+    "open-skill": (target) => showSkill(target.dataset.name),
+    "use-skill": (target) => useSkill(target.dataset.name),
+    "new-skill": () => newSkill(),
+    "delete-skill": (target) => deleteSkill(target.dataset.name),
+    "request-certification": (target) => requestCertification(target.dataset.kind, target.dataset.title),
     "open-artifact": (target) => openArtifact(target.dataset.id),
     "library-output": (target) => {
       const wasChip = target.classList.contains("pg-art-chip");
@@ -1178,6 +1416,11 @@ function create(root, data, { api = "api" }) {
   const address = new URLSearchParams(window.location.search);
   if (address.get("artifact")) { openSaved(address.get("artifact"), address.get("version")); }
   else if (address.get("view") === "artifacts") { setLibraryOutput(address.get("output") || ""); openLibrary({ focus: false, fresh: false }); }
+  else if (address.get("view") === "skills") { openSkills({ focus: false, fresh: false, skill: address.get("skill") }); }
+  slot("skills-search").addEventListener("input", renderSkills);
+  slot("skills-search").addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && event.target.value) { event.preventDefault(); event.stopPropagation(); event.target.value = ""; renderSkills(); }
+  });
   slot("library-search").addEventListener("input", renderLibrary);
   slot("library-search").addEventListener("keydown", (event) => {
     // Escape clears the search first

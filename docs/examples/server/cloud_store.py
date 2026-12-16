@@ -4,13 +4,14 @@ On Cloud Run, the folder of STORE_DIR is in the memory of the instance: what the
 their dashboards and schedules, their destinations) and the quotas and logs of the Admin view would be lost at each
 restart. With DATASTORE_PROJECT set, they go to a database of that project instead (DATASTORE_DATABASE: its id,
 `(default)` when unset), through `google-cloud-datastore`; without it, nothing changes: the folders of accounts.py and
-usage.py. The interfaces stay the same: `ArtifactStore` and `ConversationStore` of bi_components, the documents of
-a user, the logs of usage.py. The recorded conversations and dashboards stay files (stores.py): nobody writes them.
+usage.py. The interfaces stay the same: `ArtifactStore`, `ConversationStore` and `SkillStore` of bi_components, the
+documents of a user, the logs of usage.py. The recorded conversations and dashboards stay files (stores.py): nobody writes them.
 
     User/<key>                                         {"account": {email, name}, "destinations": [...]} (JSON texts)
     User/<key>/Store/artifacts/Artifact/<id>           the summary of an artifact, and `seq` (its order)
     User/<key>/Store/artifacts/Artifact/<id>/Version/<n>   one version: title, html, author, created_at, metadata
     User/<key>/Store/conversations/Conversation/<id>   a conversation: its summary, `seq`, and its body (JSON)
+    User/<key>/Store/skills/Skill/<name>               a personal skill: name, description, updated_at, markdown
     UsageLog/<sends.jsonl|model.jsonl>/Day/<day>/Event/<at>-<random>   one event of usage.py
 
 Every query is an ancestor query on one kind, with no filter and no order (sorted here): the built-in indexes answer
@@ -31,7 +32,8 @@ import threading
 import time
 from typing import Any, Callable
 
-from bi_components import Artifact, ArtifactStore, Conversation, ConversationStore
+from bi_components import Artifact, ArtifactStore, Conversation, ConversationStore, Skill, SkillStore
+from bi_components.skills import SkillSummary
 from bi_components.store import ArtifactSummary, ConversationSummary
 
 
@@ -185,6 +187,43 @@ class DatastoreConversationStore(ConversationStore):
             return False
         self.db.delete(path)
         return True
+
+
+# ==================================================================================================== Skills
+
+class DatastoreSkillStore(SkillStore):
+    """The personal skills of one user: one entity per skill, under their user, named as the skill. The base class of
+    the package checks the names and sets `updated_at`; `summaries` reads every skill of the user in one ancestor
+    query (no index to declare), the markdown left out of the summaries."""
+
+    def __init__(self, db: Datastore, parent: tuple):
+        self.db = db
+        self.parent = tuple(parent)
+
+    def _path(self, name: str) -> tuple:
+        return (*self.parent, "Skill", name)
+
+    def read(self, name: str) -> Skill | None:
+        values = self.db.get(self._path(name))
+        return Skill.parse(values["markdown"], updated_at=values.get("updated_at") or "") if values else None
+
+    def write(self, skill: Skill) -> None:
+        self.db.put(self._path(skill.name), {"name": skill.name, "description": skill.description, "updated_at": skill.updated_at,
+                                             "markdown": skill.markdown}, unindexed=("description", "markdown"))
+
+    def names(self) -> list[str]:
+        return [name for name, _ in self.db.children(self.parent, "Skill")]
+
+    def remove(self, name: str) -> bool:
+        path = self._path(name)
+        if self.db.get(path) is None:
+            return False
+        self.db.delete(path)
+        return True
+
+    def summaries(self) -> list[SkillSummary]:
+        return [SkillSummary(name, values.get("description") or "", values.get("updated_at") or "")
+                for name, values in self.db.children(self.parent, "Skill")]
 
 
 # ==================================================================================================== Documents of a user

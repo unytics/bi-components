@@ -24,7 +24,9 @@ import stores  # noqa: E402
 from accounts import DestinationError, Spaces, Vault  # noqa: E402
 from auth import User  # noqa: E402
 from bi_components import Artifact, Conversation  # noqa: E402
-from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog  # noqa: E402
+from cloud_store import Datastore, DatastoreArtifactStore, DatastoreConversationStore, DatastoreLog, DatastoreSkillStore  # noqa: E402
+from bi_components import Skill, Skills  # noqa: E402
+from bi_components.errors import SkillError  # noqa: E402
 from identity import load_settings  # noqa: E402
 from sending import destinations_of, run_schedules, set_schedule  # noqa: E402
 from usage import QuotaError, Usage  # noqa: E402
@@ -153,6 +155,32 @@ class DatastoreTest(unittest.TestCase):
         self.assertTrue(store.delete(later.id))
         self.assertFalse(store.delete(later.id))
         self.assertIsNone(store.get(later.id))
+
+    def test_skills(self):
+        """The personal skills of a user: one entity each under their user, listed by one ancestor query, the markdown
+        unindexed (a skill is longer than 1500 bytes); another user's are not theirs."""
+        mine = DatastoreSkillStore(self.db, ("User", "a" * 32, "Store", "skills"))
+        theirs = DatastoreSkillStore(self.db, ("User", "b" * 32, "Store", "skills"))
+        saved = mine.save(Skill.write("weekly-review", "Review the week.", "1. Read revenue by day.\n" + "x" * 3000))
+        self.assertTrue(saved.updated_at)
+        self.assertEqual(mine.get("weekly-review").markdown, saved.markdown)
+        self.assertEqual(mine.get("weekly-review").updated_at, saved.updated_at)
+        self.assertEqual([(item.name, item.description, item.updated_at) for item in mine.list()], [("weekly-review", "Review the week.", saved.updated_at)])
+        self.assertEqual(theirs.list(), [])
+        self.assertIsNone(theirs.get("weekly-review"))
+        self.assertFalse(theirs.delete("weekly-review"))
+        with self.assertRaises(SkillError):
+            mine.get("../x")
+        # Through Skills, as save_skill writes: a certified name is refused
+        certified = stores.certified_skills()
+        with self.assertRaises(SkillError):
+            Skills(certified=certified, personal=mine).save(Skill.write("pareto-analysis", "Mine.", "Steps."))
+        self.assertTrue(mine.delete("weekly-review"))
+        self.assertEqual(mine.list(), [])
+        # In a space of the database
+        space = Spaces(db=self.db, vault=None).of(ALICE)
+        self.assertIsInstance(space.skills, DatastoreSkillStore)
+        self.assertEqual(space.skills.parent, ("User", ALICE.key, "Store", "skills"))
 
     def test_spaces_and_destinations(self):
         vault = Vault(Fernet.generate_key())

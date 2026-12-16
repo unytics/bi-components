@@ -50,7 +50,8 @@ from identity import SETTINGS, DemoIdentity
 from origin_auth import OriginAuth
 from playground import LIBRARY_FOLDER, SOURCE_FOLDER, Playground
 from sending import RateLimit, SendError, check_deliveries, dashboard_renderer, deliver, destinations_of, email_sender, outputs_of, run_schedules, send_to, set_schedule
-from stores import artifact_json, artifact_store, find_artifact, seeded_artifact_store, seeded_conversation_store, usage_log, user_spaces
+from stores import (artifact_json, artifact_store, certified_skills, demo_skills, find_artifact, seeded_artifact_store, seeded_conversation_store,
+                    skill_json, usage_log, user_spaces)
 from tools import mcp_server
 from usage import QuotaError
 
@@ -109,8 +110,10 @@ CONTEXT, PLAYGROUND_CONTEXT = contexts(*data_dates(orders), cube.dates)
 
 # 5. The model of the playground (agent.py): BIC_MODEL="module:function", or none. It calls the same tools as the
 #    MCP endpoint, on the engine and with the rights the page chooses, and saves its dashboards in playground_artifacts.
+#    Its skills (stores.py): the certified ones of skills/ (kept in Git, reviewed in a pull request, read-only), the
+#    demo ones of data/skills, and those each signed-in user saves with save_skill (their space, accounts.py).
 agent = Agent(*model_from_env(), engines=engines, identity=identity, artifacts=playground_artifacts, cube=cube,
-              context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL)
+              context=PLAYGROUND_CONTEXT, public_url=PUBLIC_URL, certified_skills=certified_skills(), demo_skills=demo_skills())
 
 # 6. The accounts (auth.py, accounts.py, usage.py): the demo is open; asking the model, Send now, the schedules and
 #    Destinations need a sign-in (Firebase: FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN; off
@@ -322,7 +325,17 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
         renderer = render or dashboard_renderer(playground.engines, identity)
         signed_in = user_dependency(playground.auth, playground.spaces)
         router.include_router(account_router(auth=playground.auth, spaces=playground.spaces, usage=playground.usage, identity=identity,
-                                             email=playground.email is not None))
+                                             email=playground.email is not None, certified_skills=playground.certified_skills))
+
+        @router.get("/api/skills/{name}")
+        def shared_skill(name: str, authorization: Annotated[str | None, Header()] = None) -> dict:
+            """A skill of the Skills view, as the model reads it (get_skill): the certified one of that name, else the
+            signed-in user's own, else the demo one. Its markdown is data: the page shows it as text, escaped."""
+            user = playground.auth.optional_user(authorization)
+            found = playground.find_skill(name, playground.spaces.of(user).skills if user else None)
+            if found is None:
+                raise HTTPException(status_code=404, detail="No such skill")
+            return skill_json(*found)
 
         def mine(user: Any, space: Any) -> Any:
             return destinations_of(space, user.verified_email, playground.email)
@@ -429,7 +442,8 @@ def create_app(*, engine: Any, results: Any, artifacts: Any, identity: Any, play
             except QuotaError as error:
                 raise http_error(error) from None
             counted, meter = playground.usage.metered(playground.agent.model)
-            options = {"engine_id": body.engine, "profile": body.profile, "model": counted, "artifacts": space.artifacts}
+            # Their dashboards and their skills: save_artifact and save_skill write in their space, from any conversation
+            options = {"engine_id": body.engine, "profile": body.profile, "model": counted, "artifacts": space.artifacts, "skills": space.skills}
 
             def log(ok: bool) -> None:
                 if meter["calls"]:
