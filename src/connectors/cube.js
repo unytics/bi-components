@@ -23,6 +23,7 @@ import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { createBatchConnector } from './http-api.js';
 import { installDashboard } from '../dashboard.js';
 import { CONTRACT, checkQueryContract } from '../capabilities.js';
+import { DATE } from '../answer.js';
 import { COMPARISON_METHODS } from './comparisons.js';
 import { composeAnswer, planQueries } from './engine_layer.js';
 import { tokenClaims, tokenFetcher as sharedTokenFetcher } from './tokens.js';
@@ -138,15 +139,25 @@ function checkParams(params) {
 // What the components can ask of a Cube: its answer to /meta, read once, with the options of the engine.
 // Pure: no network. The other functions of this module take it.
 //
-// options: { timeDimension, timeColumn ('date'), cubes, measures, dimensions, params, namedQueries,
-// maxLimit (10,000), rowLimit (50,000) }, as `cube_engine` takes them in Python, in camelCase.
+// options: { timeDimension, cubes, measures, dimensions, params, namedQueries, maxLimit (10,000), rowLimit (50,000) },
+// as `cube_engine` takes them in Python, in camelCase. The periods of the time dimension are in the column `date`
+// of the answers (contract 2): no measure or dimension may be named date.
 // - measures, dimensions: { name: Cube member }, to choose the names; by default each member by its short name
 //   when no other member has it (`country`), else as `cube__member` (`orders__country`).
 // - params: the `param-*` the engine reads, { name: { type, filters, label, description } }, where `filters` are
 //   Cube filters; "{value}" in their `values` is the value of the param.
+// The option timeColumn of contract 1: refused, so that a Host that kept it knows it is not read
+function refuseTimeColumn(options) {
+  if (isObject(options) && 'timeColumn' in options) {
+    fail('The Cube engine has no timeColumn option: the periods of a time series are always in the column "date" of the answer (contract 2). Remove it');
+  }
+}
+
 export function cubeModel(meta, options = {}) {
+  refuseTimeColumn(options);
+  const timeColumn = DATE;
   const {
-    timeDimension = null, timeColumn = 'date', cubes = null, measures: chosenMeasures = null, dimensions: chosenDimensions = null,
+    timeDimension = null, cubes = null, measures: chosenMeasures = null, dimensions: chosenDimensions = null,
     params = {}, namedQueries = {}, maxLimit = 10000, rowLimit = 50000,
   } = options;
   checkParams(params);
@@ -355,7 +366,7 @@ export function checkCubeQuery(model, payload, { options = {} } = {}) {
   }
   const { options: _, ...rest } = raw;
   const spec = sanitizeSpec({ ...rest, params: { ...fromOptions, ...(raw.params || {}) } }, {
-    maxLimit: model.maxLimit, comparisons: COMPARISONS, timeColumn: model.timeColumn, sanitizeParams: (asked) => sanitizeParams(model, asked),
+    maxLimit: model.maxLimit, comparisons: COMPARISONS, sanitizeParams: (asked) => sanitizeParams(model, asked),
   });
   const known = (names, allowed, label) => {
     const unknown = (names || []).filter((name) => !own(allowed, name));
@@ -498,7 +509,7 @@ export function toCubeQueries(spec, model, context = {}) {
 }
 
 // The answers of Cube to toCubeQueries (their `data`, or the whole answers of /load, in the same order) -> the
-// answer of the components: { rows, meta }, comparison columns aligned on the rows, bins, totals. Or { period }
+// answer of the components: { contract, columns, rows, meta }, comparison columns aligned on the rows, bins, totals. Or { period }
 // after the queries of the first and last days (see toCubeQueries). Pure: no network.
 export function fromCubeResults(spec, results, model, context = {}) {
   const planned = plan(model, spec, context);
@@ -516,12 +527,13 @@ export function fromCubeResults(spec, results, model, context = {}) {
 // - the options of cubeModel.
 // - transport: `(path, query, headers) => answer`, to call Cube another way (a recording, in tests).
 //
-// engine.query(payload, { rowLevelFilters, options }) resolves to { rows, meta } (or { capabilities }), and
+// engine.query(payload, { rowLevelFilters, options }) resolves to { contract, columns, rows, meta } (or { capabilities }), and
 // throws an Error whose message can be shown.
 export function createCubeEngine(settings = {}) {
   const { url = 'http://localhost:4000', token = null, headers = null, timeoutMs = 30000, continueWaitMs = CONTINUE_WAIT_MS, fetch: fetchFn } = settings;
   const transport = settings.transport || httpTransport(url, { fetch: fetchFn, timeoutMs });
   checkParams(settings.params || {});
+  refuseTimeColumn(settings);
   let model = null;
   let reading = null;
 

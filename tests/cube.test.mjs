@@ -110,14 +110,14 @@ test('cube: toCubeQueries and fromCubeResults alone, on the recorded answers: no
     assert.equal(close(got, answer, 'answer'), null, name);
   }
   // A comparison without a period: first the first and last days, then the queries of the period and of the year before
-  const spec = { contract: 1, mode: 'semantic', measures: ['revenue'], period_comparison_method: 'yoy' };
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], period_comparison_method: 'yoy' };
   const bounds = toCubeQueries(spec, model);
   assert.deepEqual(bounds.map((query) => query.order), [[['orders.order_date', 'asc']], [['orders.order_date', 'desc']]]);
   const { period } = fromCubeResults(spec, [{ data: [{ 'orders.order_date.day': '2025-06-01T00:00:00.000' }] }, [{ 'orders.order_date.day': '2026-11-29T00:00:00.000' }]], model);
   assert.deepEqual(period, ['2025-06-01', '2026-11-29']);
   assert.deepEqual(toCubeQueries(spec, model, { period }).map((query) => query.timeDimensions[0].dateRange), [['2025-06-01', '2026-11-29'], ['2024-06-01', '2025-11-29']]);
   // A histogram of a distinct count is refused before any request
-  assert.throws(() => toCubeQueries({ contract: 1, mode: 'semantic', measures: ['countries'], dimensions: ['order_amount'], bins: { order_amount: 100 } }, model), /cannot answer a histogram/);
+  assert.throws(() => toCubeQueries({ contract: 2, mode: 'semantic', measures: ['countries'], dimensions: ['order_amount'], bins: { order_amount: 100 } }, model), /cannot answer a histogram/);
 });
 
 test('cube: the refusals of the Python engine', async () => {
@@ -141,11 +141,11 @@ test('cube: the Cube queries of the Python engine', async () => {
 // ---------------------------------------------------------------------------------------------- the engine alone
 
 test('cube: capabilities come from /meta, never the filters of a param', async () => {
-  const { contract, capabilities } = await engine().query({ contract: 1, mode: 'capabilities' });
-  assert.equal(contract, 1);
+  const { contract, capabilities } = await engine().query({ contract: 2, mode: 'capabilities' });
+  assert.equal(contract, 2);
   assert.equal('contract' in capabilities, false);  // at the top of the answer, not inside capabilities
   await assert.rejects(engine().query({ mode: 'capabilities' }), /^Error: This query has no contract/);
-  await assert.rejects(engine().query({ contract: 2, mode: 'semantic', measures: ['revenue'] }), /^Error: This query is of contract 2/);
+  await assert.rejects(engine().query({ contract: 3, mode: 'semantic', measures: ['revenue'] }), /^Error: This query is of contract 3/);
   assert.deepEqual(capabilities.modes, ['semantic', 'named']);
   assert.deepEqual(capabilities.comparisons.map((item) => item.name), ['yoy', 'mom', 'prev_period', 'yoy_364']);
   const revenue = capabilities.dictionary.measures.find((item) => item.name === 'revenue');
@@ -173,16 +173,16 @@ test('cube: "Continue wait" is asked again; an error of Cube is shown with its m
   const meta = recorded('meta', null);
   const answers = [{ error: 'Continue wait' }, { data: [{ 'orders.orders': '3836' }] }];
   const waiting = createCubeEngine({ continueWaitMs: 1, transport: async (path) => (path === 'meta' ? meta : answers.shift()) });
-  assert.deepEqual((await waiting.query({ contract: 1, mode: 'semantic', measures: ['orders'] })).rows, [{ orders: 3836 }]);
+  assert.deepEqual((await waiting.query({ contract: 2, mode: 'semantic', measures: ['orders'] })).rows, [{ orders: 3836 }]);
   const refusing = createCubeEngine({ transport: async (path) => (path === 'meta' ? meta : { error: 'Something went wrong' }) });
-  await assert.rejects(refusing.query({ contract: 1, mode: 'semantic', measures: ['orders'] }), /^Error: Cube cannot answer this query: Something went wrong$/);
+  await assert.rejects(refusing.query({ contract: 2, mode: 'semantic', measures: ['orders'] }), /^Error: Cube cannot answer this query: Something went wrong$/);
 });
 
 test('cube: a query whose rows reach rowLimit is refused, never cut', async () => {
   const meta = recorded('meta', null);
   const rows = [1, 2, 3].map((day) => ({ 'orders.order_date.day': `2026-01-0${day}T00:00:00.000`, 'orders.revenue': '1' }));
   const cube = createCubeEngine({ rowLimit: 3, transport: async (path) => (path === 'meta' ? meta : { data: rows }) });
-  await assert.rejects(cube.query({ contract: 1, mode: 'semantic', measures: ['revenue'], date_granularity: 'day' }), /More than 3 rows/);
+  await assert.rejects(cube.query({ contract: 2, mode: 'semantic', measures: ['revenue'], date_granularity: 'day' }), /More than 3 rows/);
 });
 
 test('cube: months are added as DuckDB adds them', () => {
@@ -210,14 +210,14 @@ test('cube: the token goes in the Authorization header, the query in a POST, no 
   const meta = recorded('meta', null);
   const { fetchFn, calls } = fakeFetch((url) => ({ body: url.endsWith('/meta') ? meta : { data: [{ 'orders.revenue': '1.5' }] } }));
   const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: 'abc.def.ghi', fetch: fetchFn });
-  assert.deepEqual((await cube.query({ contract: 1, mode: 'semantic', measures: ['revenue'] })).rows, [{ revenue: 1.5 }]);
+  assert.deepEqual((await cube.query({ contract: 2, mode: 'semantic', measures: ['revenue'] })).rows, [{ revenue: 1.5 }]);
   assert.deepEqual(calls.map((call) => [call.method, call.url]), [['GET', 'https://cube.example.com/cubejs-api/v1/meta'], ['POST', 'https://cube.example.com/cubejs-api/v1/load']]);
   assert.equal(calls[1].headers.Authorization, 'abc.def.ghi');
   assert.equal(calls[1].credentials, 'omit');
   assert.deepEqual(JSON.parse(calls[1].body), { query: { measures: ['orders.revenue'], dimensions: [], limit: 50000 } });
   // An app that already holds a token gives the header itself
   const own = createCubeEngine({ url: 'https://cube.example.com', headers: () => ({ authorization: 'Bearer app' }), token: 'ignored', fetch: fetchFn });
-  await own.query({ contract: 1, mode: 'semantic', measures: ['revenue'] });
+  await own.query({ contract: 2, mode: 'semantic', measures: ['revenue'] });
   assert.equal(calls.at(-1).headers.authorization, 'Bearer app');
   assert.equal(calls.at(-1).headers.Authorization, undefined);
 });
@@ -249,11 +249,11 @@ test('cube: token-url gives a token, kept until a minute before it expires, fetc
       return path === 'meta' ? meta : { data: [] };
     },
   });
-  await cube.query({ contract: 1, mode: 'semantic', measures: ['revenue'] });
+  await cube.query({ contract: 2, mode: 'semantic', measures: ['revenue'] });
   assert.deepEqual(seen, [3, 4, 4]);
   // A token refused twice is an error, with Cube's message
   const refused = createCubeEngine({ token, transport: async () => ({ error: 'Invalid token', status: 403 }) });
-  await assert.rejects(refused.query({ contract: 1, mode: 'semantic', measures: ['revenue'] }), /Cube cannot answer this query: Invalid token/);
+  await assert.rejects(refused.query({ contract: 2, mode: 'semantic', measures: ['revenue'] }), /Cube cannot answer this query: Invalid token/);
 });
 
 test('cube: an endpoint that gives no token, and a Cube that cannot be reached, are errors that say so', async () => {
@@ -287,10 +287,10 @@ test('cube: the connector answers the components, page options named in params i
   const settings = { url: 'https://cube.example.com/cubejs-api/v1', token: sign({ iat: now(), exp: now() + 300 }), params: CASES.params };
   const dashboard = createCubeConnector(settings, { win, transport });
   dashboard.filters.setOption('exclude_discounts', true);
-  const answer = await dashboard.query({ contract: 1, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['channel'] });
+  const answer = await dashboard.query({ contract: 2, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['channel'] });
   const expected = CASES.answers.find((item) => item.name === 'a param').answer;
   assert.equal(close(answer, expected), null);
-  await assert.rejects(dashboard.query({ contract: 1, mode: 'semantic', measures: ['nothing'] }), /Unknown measures: nothing/);
+  await assert.rejects(dashboard.query({ contract: 2, mode: 'semantic', measures: ['nothing'] }), /Unknown measures: nothing/);
   const types = win.events.filter((event) => event.type === 'bic:event').map((event) => event.detail.type);
   assert.ok(types.includes('query') && types.includes('query_refused'), types.join());
   const refused = win.events.find((event) => event.detail?.type === 'query_refused');
@@ -300,7 +300,7 @@ test('cube: the connector answers the components, page options named in params i
   await assert.rejects(dashboard.query({ table: 'top_regions', measures: ['count(*)'] }), /The view top_regions cannot be read: views \(<source-view>\) are not supported by this source/);
   // No address: every query says what to write
   const lost = createCubeConnector({}, { win });
-  await assert.rejects(lost.query({ contract: 1, mode: 'semantic', measures: ['revenue'] }), /No address for Cube: <source-cube url=/);
+  await assert.rejects(lost.query({ contract: 2, mode: 'semantic', measures: ['revenue'] }), /No address for Cube: <source-cube url=/);
 });
 
 test('cube: the connector passes the conformance suite', async () => {
@@ -316,7 +316,7 @@ test('cube: the connector passes the conformance suite', async () => {
 
 test('cube, live: the countries of the token restrict the rows, in Cube (queryRewrite of docs/examples/cube/cube.js)', { skip: !CUBE_URL && 'CUBE_URL is not set' }, async () => {
   const asViewer = (claims) => createCubeEngine({ url: CUBE_URL, token: sign({ ...claims, iat: now(), exp: now() + 300 }) });
-  const spec = { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] };
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] };
   const everyone = await asViewer({}).query(spec);
   assert.ok(everyone.rows.length > 1);
   const france = await asViewer({ countries: ['France'] }).query(spec);
@@ -327,4 +327,21 @@ test('cube, live: the countries of the token restrict the rows, in Cube (queryRe
   await assert.rejects(asViewer({ countries: [] }).query(spec), /Access denied/);
   // A token signed with another secret is refused by Cube
   await assert.rejects(createCubeEngine({ url: CUBE_URL, token: sign({ exp: now() + 300 }, 'not-the-secret') }).query(spec), /Cube cannot answer this query: Invalid token/);
+});
+
+// Answer contract 2: the periods are in the column "date", the option timeColumn is gone
+test('cube: the periods in the column date; timeColumn is refused', async () => {
+  const meta = recorded('meta', null);
+  assert.throws(() => cubeModel(meta, { timeColumn: 'month' }), /^Error: The Cube engine has no timeColumn option: the periods of a time series are always in the column "date"/);
+  assert.throws(() => createCubeEngine({ timeColumn: 'month', transport: async () => meta }), /no timeColumn option/);
+  assert.equal(cubeModel(meta).timeColumn, 'date');
+  // A member whose short name is date takes its long name: date is the column of the periods
+  const dated = structuredClone(meta);
+  dated.cubes[0].dimensions.push({ name: 'orders.date', type: 'string', title: 'Date label' });
+  assert.ok(Object.hasOwn(cubeModel(dated).dimensions, 'orders__date'));
+  const cube = createCubeEngine({ transport: async (path) => (path === 'meta' ? meta : { data: [{ 'orders.order_date.month': '2026-01-01T00:00:00.000', 'orders.revenue': '10' }] }) });
+  const answer = await cube.query({ contract: 2, mode: 'semantic', measures: ['revenue'], date_granularity: 'month', date_range: ['2026-01-01', '2026-01-31'], sort_by: 'date' });
+  assert.deepEqual(answer.rows, [{ date: '2026-01-01', revenue: 10 }]);
+  assert.deepEqual(answer.columns.map((column) => column.name), ['date', 'revenue']);
+  assert.equal(answer.meta.time_col, undefined);
 });

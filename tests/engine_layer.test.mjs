@@ -70,8 +70,42 @@ test('engine layer: rows grouped again, joined with the period before, sorted', 
   const days = [{ week: 'a', revenue: 10, orders: 1 }, { week: 'a', revenue: 30, orders: 3 }, { week: 'b', revenue: 5, orders: null }];
   const rows = regroup(days, ['week'], ['revenue', 'orders'], ['revenue', 'aov'], parts);
   assert.deepEqual(rows, [{ week: 'a', revenue: 40, aov: 10 }, { week: 'b', revenue: 5, aov: null }]);
-  const meta = joinComparison(rows, [{ week: 'a', revenue: 20, aov: 5 }], ['week'], ['revenue']);
-  assert.deepEqual(meta, { revenue: 'revenue_prev' });
+  const columns = joinComparison(rows, [{ week: 'a', revenue: 20, aov: 5 }], ['week'], ['revenue']);
+  assert.deepEqual(columns, [{ name: 'revenue_prev', role: 'previous', of: 'revenue' }, { name: 'revenue_variation', role: 'variation', of: 'revenue' }]);
   assert.deepEqual(rows.map((row) => [row.revenue_prev, row.revenue_variation]), [[20, 1], [null, null]]);
   assert.deepEqual(sortRows(rows, ['revenue', 'week'], false).map((row) => row.week), ['a', 'b']);
+});
+
+// An engine whose rows name the time their way (Supabase's time column): the simple queries keep its name, the answer
+// has the periods in `date`
+const ownTime = {
+  name: 'Engine', timeColumn: 'day', rowLimit: 1000,
+  measures: { revenue: { parts: { add: 'sum' }, label: 'Revenue', format: 'eur' } }, dimensions: { country: {} },
+};
+
+test('engine layer: the time of the engine, in the column date of the answer', () => {
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['country'], date_granularity: 'month', date_range: ['2026-01-01', '2026-02-28'], sort_by: 'date', sort_ascending: false };
+  const plan = planQueries(spec, ownTime);
+  assert.deepEqual(plan.queries[0].order, [['day', 'desc'], ['country', 'asc']]);
+  const answer = composeAnswer(plan, [[{ day: '2026-01-01T00:00:00', country: 'FR', revenue: 1 }, { day: '2026-02-01', country: 'FR', revenue: 2 }]]);
+  assert.deepEqual(answer, {
+    contract: 2,
+    columns: [{ name: 'date' }, { name: 'country' }, { name: 'revenue', label: 'Revenue', format: 'eur' }],
+    rows: [{ date: '2026-02-01', country: 'FR', revenue: 2 }, { date: '2026-01-01', country: 'FR', revenue: 1 }],
+    meta: {},
+  });
+});
+
+test('engine layer: a variation the engine computes itself is kept as it is, never recomputed', () => {
+  const engine = { ...ownTime, native: { comparisons: ['like_for_like'] } };
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], date_range: ['2026-01-01', '2026-01-31'], period_comparison_method: 'like_for_like' };
+  const plan = planQueries(spec, engine);
+  assert.equal(plan.queries[0].period_comparison_method, 'like_for_like');
+  // 107 against 100 is +7 %; the stores open both years grew 1.5 %: the engine's variation stays. Null stays null.
+  const answer = composeAnswer(plan, [[{ revenue: 107, revenue_prev: 100, revenue_variation: 0.015 }]]);
+  assert.deepEqual(answer.rows, [{ revenue: 107, revenue_prev: 100, revenue_variation: 0.015 }]);
+  assert.deepEqual(answer.columns.slice(1), [{ name: 'revenue_prev', role: 'previous', of: 'revenue' }, { name: 'revenue_variation', role: 'variation', of: 'revenue' }]);
+  assert.equal(composeAnswer(plan, [[{ revenue: 107, revenue_prev: 100, revenue_variation: null }]]).rows[0].revenue_variation, null);
+  // Where the engine wrote none: a ratio
+  assert.equal(composeAnswer(plan, [[{ revenue: 107, revenue_prev: 100 }]]).rows[0].revenue_variation, 0.07);
 });

@@ -241,7 +241,7 @@ export function checkSupabaseQuery(model, payload, { options = {} } = {}) {
   const fromOptions = Object.fromEntries(Object.entries(allOptions).filter(([name]) => own(model.params, name)));
   const { options: _, ...rest } = payload;
   const spec = sanitizeSpec({ ...rest, params: { ...fromOptions, ...(payload.params || {}) } }, {
-    maxLimit: model.maxLimit, comparisons: COMPARISONS, timeColumn: model.timeColumn, sanitizeParams: (asked) => sanitizeParams(model, asked),
+    maxLimit: model.maxLimit, comparisons: COMPARISONS, sanitizeParams: (asked) => sanitizeParams(model, asked),
   });
   const known = (names, allowed, label) => {
     const unknown = (names || []).filter((name) => !own(allowed, name));
@@ -308,7 +308,7 @@ export function isSecretKey(key) {
 // - client: a supabase-js client; its session gives the token (and is refreshed by it).
 // - transport: `(name, body, headers) => answer`, to call PostgREST another way (tests).
 //
-// engine.query(payload, { options }) resolves to { rows, meta } (or { capabilities }), and throws an Error whose
+// engine.query(payload, { options }) resolves to { contract, columns, rows, meta } (or { capabilities }), and throws an Error whose
 // message can be shown.
 export function createSupabaseEngine(settings = {}) {
   const { url, anonKey = null, token = null, client = null, timeoutMs = 30000, fetch: fetchFn, restPath } = settings;

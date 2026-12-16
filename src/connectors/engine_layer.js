@@ -4,12 +4,13 @@
 // (python/src/bi_components/engine_layer.py, the same rules) use them. Guide: docs/guides/write-a-connector.md.
 //
 //   const plan = planQueries(spec, engine);                 // the simple queries
-//   const answer = composeAnswer(plan, rowsOfEachQuery);    // { contract, rows, meta }, or { period }: plan again
+//   const answer = composeAnswer(plan, rowsOfEachQuery);    // { contract, columns, rows, meta }, or { period }: plan again
 //   await answerQuery(spec, engine, run);                   // both, with `run(simpleQuery)` resolving to rows
 //
 // What the layer does, so that the engine does not have to:
 // - a comparison (period_comparison_method): a second query on the period compared with (comparisons.js), its
-//   rows moved onto the current period and joined on the columns: `<measure>_prev`, `<measure>_variation`;
+//   rows moved onto the current period and joined on the columns: `<measure>_prev`, `<measure>_variation` (a ratio),
+//   described in `columns` by their role;
 // - a comparison whose periods are not periods of the current one (weeks a year before): the period compared
 //   with asked by day, and its days grouped again here. Only for measures that can be added up again (`parts`);
 // - a comparison by day where several days of the period compared with move onto the same day (31 March and
@@ -17,7 +18,8 @@
 //   (`parts`), as the measures engine does; a measure that cannot be added up asked for those days together;
 // - a comparison without a period: the first and last days are asked first;
 // - a histogram (bins): the values of the dimension asked, cut into bins and added up again here;
-// - the order of the measures engine, the limit, meta (formats, labels, time_col, comparisons, bins);
+// - the order of the measures engine, the limit, the columns of the answer (labels, formats, the periods in `date`,
+//   the columns of a comparison by their role, `bin_width`);
 // - the values of a dimension, for an engine that cannot ask without a measure (`valuesMeasure`).
 //
 // Why not Cube's own `compareDateRange`: it gives the rows of two periods in one request, but by day where the
@@ -33,7 +35,8 @@
 // - order: [[column, 'asc' | 'desc']], columns by the names of the components (the time column by its name);
 //   [] for any order. limit: a number, or null for none.
 // The engine answers each with rows by the names of the components: the time column (the first day of its
-// period, "YYYY-MM-DD" or text that starts with it), the dimensions, the measures, numbers as numbers.
+// period, "YYYY-MM-DD" or text that starts with it), the dimensions, the measures, numbers as numbers. The answer of
+// the layer has the periods in the column `date`, whatever the time column of the engine.
 //
 // The engine, as the layer reads it:
 //   { name: 'Cube', timeColumn: 'date', measures: { name: { parts, label, format } }, dimensions: { name: { label } },
@@ -44,9 +47,12 @@
 //   first one: a measure that cannot be added up, on days of the period compared with that move onto one day.
 // - rowLimit: the most rows of one query the layer groups again; reached, the query is refused, never cut.
 // - native: what the engine does itself. A comparison method it computes (a retail calendar) is sent in the
-//   simple query (`period_comparison_method`) and its rows give `<measure>_prev`; `bins: true` sends `bins`.
+//   simple query (`period_comparison_method`) and its rows give `<measure>_prev`, and `<measure>_variation` when it
+//   computes it (kept as it is: a like-for-like variation may differ from the one of `_prev`; computed as a ratio
+//   when the rows have none); `bins: true` sends `bins`.
 import { addDays, alignedPeriods, daysIn, periodBefore, shiftOf, truncate } from './comparisons.js';
 import { CONTRACT } from '../capabilities.js';
+import { DATE, columnsFor } from '../answer.js';
 
 // The most queries a comparison by day asks for the days compared with several days (a measure that cannot be
 // added up): mom by day finds about five a year, yoy one each leap year.
@@ -109,8 +115,15 @@ export function regroup(rows, columns, asked, measures, parts) {
 
 const variation = (current, last) => (current === null || current === undefined || last === null || last === undefined || last === 0 ? null : (current - last) / Math.abs(last));
 
-// The rows of the current period with `<measure>_prev` and `<measure>_variation`, from the rows of the period
-// before (already moved onto the current one), matched on `columns`. Changes the rows; returns meta.comparisons.
+// The columns of a comparison of `measures`, by their role: the period compared with, and its variation
+const comparisonColumns = (measures) => measures.flatMap((name) => [
+  { name: `${name}_prev`, role: 'previous', of: name },
+  { name: `${name}_variation`, role: 'variation', of: name },
+]);
+
+// The rows of the current period with `<measure>_prev` and `<measure>_variation` (a ratio), from the rows of the
+// period before (already moved onto the current one), matched on `columns`. Changes the rows; returns the two
+// columns of each measure, by their role.
 export function joinComparison(rows, before, columns, measures) {
   const previous = new Map(before.map((row) => [keyOf(row, columns), row]));
   for (const row of rows) {
@@ -121,7 +134,7 @@ export function joinComparison(rows, before, columns, measures) {
       row[`${name}_variation`] = variation(row[name], last);
     }
   }
-  return Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
+  return comparisonColumns(measures);
 }
 
 // The rows by the first column (ascending or not), then by the others ascending, missing values last: the
@@ -223,7 +236,8 @@ export function planQueries(spec, engine, { period } = {}) {
   const asked = read(spec, engine);
   const { measures, dimensions, granularity, comparison } = asked;
   const time = engine.timeColumn;
-  const columns = [...(granularity ? [time] : []), ...dimensions];
+  // The columns of the answer: the periods in `date`. The simple queries name the time column of the engine.
+  const columns = [...(granularity ? [DATE] : []), ...dimensions];
   const comparing = Boolean(comparison && measures.length && !asked.nativeComparison);
   if (comparing && !asked.range && period === undefined) {
     // A comparison without a period: the whole data, whose first and last days are asked first
@@ -235,10 +249,10 @@ export function planQueries(spec, engine, { period } = {}) {
   }
 
   // The order of the measures engine: by the time, else by the first dimension, then by the other columns
-  const sortBy = spec.sort_by || (granularity ? time : dimensions[0] || null);
+  const sortBy = spec.sort_by || (granularity ? DATE : dimensions[0] || null);
   const ascending = Boolean(spec.sort_ascending || spec.sort_by === null || spec.sort_by === undefined);
   const sortOrder = sortBy ? [sortBy, ...columns.filter((column) => column !== sortBy)] : [];
-  const order = sortOrder.map((column, index) => [column, ascending || index ? 'asc' : 'desc']);
+  const order = sortOrder.map((column, index) => [granularity && column === DATE ? time : column, ascending || index ? 'asc' : 'desc']);
 
   const current = asked.range || (comparing ? period : null);
   const parts = [rowsPart(spec, engine, asked, current, { role: 'rows', order, limit: spec.limit || null })];
@@ -307,14 +321,14 @@ function readRows(plan, part, found) {
   const rows = found.map((row) => {
     const out = {};
     if (part.day) {  // the days of a period compared with that move onto one day: that day
-      out[time] = part.day;
+      out[DATE] = part.day;
     }
-    else if (query.date_granularity) {
+    else if (query.date_granularity) {  // the time of the engine, in the column of the periods
       let day = asDay(row[time]);
       if (day !== null && part.shift) {
         day = truncate(part.shift(day, 1), granularity);
       }
-      out[time] = day;
+      out[DATE] = day;
     }
     for (const name of dimensions) {
       let value = row[name] ?? null;
@@ -326,8 +340,11 @@ function readRows(plan, part, found) {
       }
       out[name] = value;
     }
-    for (const name of [...query.measures, ...extra]) {
+    for (const name of query.measures) {
       out[name] = row[name] ?? null;
+    }
+    for (const name of extra) {  // a variation the engine did not write stays undefined: composeAnswer computes it
+      out[name] = row[name] === undefined && name.endsWith('_variation') ? undefined : row[name] ?? null;
     }
     return out;
   });
@@ -338,7 +355,8 @@ function readRows(plan, part, found) {
   return regroup(rows, columns, query.measures, measures, parts);
 }
 
-// The rows of each simple query of the plan, in order -> the answer of the components: { contract, rows, meta }. Or
+// The rows of each simple query of the plan, in order -> the answer of the components: { contract, columns, rows,
+// meta }. Or
 // { period } after the queries of the first and last days: plan again with it.
 export function composeAnswer(plan, answers) {
   const { spec, engine, asked } = plan;
@@ -352,10 +370,10 @@ export function composeAnswer(plan, answers) {
     rows = rows.slice(0, spec.limit);
   }
   const described = (name) => engine.measures[name] || engine.dimensions?.[name] || {};
-  const meta = {
-    formats: Object.fromEntries(measures.filter((name) => described(name).format).map((name) => [name, described(name).format])),
-    labels: Object.fromEntries([...measures, ...dimensions].filter((name) => described(name).label).map((name) => [name, described(name).label])),
-  };
+  const labels = Object.fromEntries([...measures, ...dimensions].filter((name) => described(name).label).map((name) => [name, described(name).label]));
+  const formats = Object.fromEntries(measures.filter((name) => described(name).format).map((name) => [name, described(name).format]));
+  // The columns of the rows: the periods, the dimensions (`bin_width` on the one cut into bins), the measures
+  const columns = columnsFor({ measures, dimensions, date_granularity: asked.granularity, bins: spec.bins }, { labels, formats });
   if (plan.comparing) {
     const before = plan.parts[1] ? readRows(plan, plan.parts[1], answers[1]) : [];
     if (plan.parts.length > 2) {  // the measures that cannot be added up, on the days compared with several days
@@ -363,30 +381,28 @@ export function composeAnswer(plan, answers) {
       const whole = merged[0].query.measures;
       const days = new Set(merged.map((part) => part.day));
       const values = new Map(merged.flatMap((part, index) => readRows(plan, part, answers[index + 2]).map((row) => [keyOf(row, plan.columns), row])));
-      for (const row of before.filter((one) => days.has(one[engine.timeColumn]))) {
+      for (const row of before.filter((one) => days.has(one[DATE]))) {
         const value = values.get(keyOf(row, plan.columns)) || {};
         for (const name of whole) {
           row[name] = value[name] ?? null;
         }
       }
     }
-    meta.comparisons = joinComparison(rows, before, plan.columns, measures);
+    columns.push(...joinComparison(rows, before, plan.columns, measures));
   }
   else if (asked.nativeComparison && measures.length) {
-    for (const row of rows) {  // the engine gave <measure>_prev: the variation, when it did not
+    // The engine gave <measure>_prev, and maybe <measure>_variation: that one is kept as it is (it may be computed
+    // on another base, a like-for-like comparison); a ratio only where the engine wrote none
+    for (const row of rows) {
       for (const name of measures) {
-        row[`${name}_variation`] ??= variation(row[name], row[`${name}_prev`]);
+        if (row[`${name}_variation`] === undefined) {
+          row[`${name}_variation`] = variation(row[name], row[`${name}_prev`]);
+        }
       }
     }
-    meta.comparisons = Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
+    columns.push(...comparisonColumns(measures));
   }
-  if (asked.granularity) {
-    meta.time_col = engine.timeColumn;
-  }
-  if (spec.bins) {
-    meta.bins = { ...spec.bins };
-  }
-  return { contract: CONTRACT, rows, meta };
+  return { contract: CONTRACT, columns, rows, meta: {} };
 }
 
 // planQueries and composeAnswer around `run(simpleQuery)`, which resolves to its rows: the queries of one plan
