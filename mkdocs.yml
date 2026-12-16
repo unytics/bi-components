@@ -97,9 +97,10 @@ nav:
       - Components: reference/components.md
       - Outputs: reference/outputs.md
     - JavaScript:
-      - JavaScript API: reference/window-dashboard.md
-      - embedDashboard options: reference/embed-dashboard.md
-      - Dashboards written by a model: reference/generative-ai.md
+      - window.dashboard and frames: reference/window-dashboard.md
+      - "Host library: embedDashboard, engines": reference/embed-dashboard.md
+      - Validator and JSON form: reference/validate.md
+      - Prompt, conversation loop, chat kit: reference/generative-ai.md
       - React, Vue, Svelte: reference/frameworks.md
       - Generative UI catalogs: reference/generative-ui-catalogs.md
     - Python library:
@@ -119,6 +120,7 @@ nav:
       - MCP server: reference/mcp-server.md
       - Claude artifacts: reference/claude-artifacts.md
     - Evaluations and observability: reference/evals.md
+    - Command line: reference/cli.md
     - Security controls: reference/security-controls.md
     - Many apps, one engine (detail): reference/platform.md
     - Install and versions: reference/install.md

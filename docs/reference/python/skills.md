@@ -3,7 +3,7 @@
 `bi_components.skills`: markdown documents that teach the model a kind of analysis, and their certified and personal stores. Guide: [A conversational app](../../guides/chat-kit.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
 
 ## Skills and their stores { #skills }
-A skill is a markdown document that teaches the model a specific kind of analysis, as the [Agent Skills](https://agentskills.io) convention writes it: a `SKILL.md` whose YAML front matter gives its `name` (a slug: lowercase letters, digits and single hyphens, 64 characters at most) and its `description` (when to use it, 1024 at most), then its instructions. `bi_components.skills` reads and writes them, and keeps them in stores; the rights on who may read or share a skill stay with your application.
+A skill is a markdown document that teaches the model a specific kind of analysis, as the [Agent Skills](https://agentskills.io) convention writes it: a `SKILL.md` (`SKILL_FILE`) whose YAML front matter gives its `name` (a slug: lowercase letters, digits and single hyphens, 64 characters at most) and its `description` (when to use it, 1024 at most), then its instructions. `bi_components.skills` reads and writes them, and keeps them in stores; the rights on who may read or share a skill stay with your application.
 
 ``` python
 # bi_components; FileSystemSkillStore(root, *, read_only=False), MemorySkillStore(skills=(), *, read_only=False)

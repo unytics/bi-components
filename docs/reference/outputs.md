@@ -147,22 +147,7 @@ bi-components render plan page.html --today 2026-12-14 --timezone Europe/Paris >
 bi-components render page.html --answers answers.json --link https://example.com/dashboards/sales --out outputs/
 ```
 
-| Option | |
-|---|---|
-| `--today YYYY-MM-DD` | The day the periods are computed from: today in `--timezone` for `plan`, `as_of` of the answers for a render. |
-| `--timezone zone` | The IANA time zone of today and of "Data at" (`UTC`). |
-| `--output id\|kind` | Only this output (repeat it); all by default. |
-| `--answers file.json` | The answers of the plan. |
-| `--link https://...` | The address of "Open the dashboard" (wins over the `link` attribute). |
-| `--link-host host` | Links only to this host (repeat it). |
-| `--allow-errors` | Render an output whose queries failed, with "Not available" in their place. |
-| `--out dir` | Where the files go (`.`). |
-| `--json` | Print `{ ok, report, files }` (files base64-encoded) instead of writing files. |
-| `--stdin` | One request `{ "command": "plan" \| "render", "html", "answers", "options" }` on stdin, one JSON result on stdout. |
-
-Exit code: 0; 1 when an asked output has an error (nothing incomplete is sent by default); 2 for a wrong usage. `report.json` holds the verdicts of each output, its size and its messages.
-
-The plan: `{ version, as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. A query the outputs share is in it once.
+Every option, the plan it prints and the files it writes: [`bi-components render`](cli.md#render). Exit code: 1 when an asked output has an error, so nothing incomplete is sent by default.
 
 ## The answers file
 
@@ -192,39 +177,23 @@ const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris' }
 const { ok, files, report, results } = await renderOutputs(html, answers, { link: 'https://example.com/dashboards/sales' });
 ```
 
-`files`: `[{ name, type, bytes }]`. `results`: each output by name, as data (the card, the HTML of the email and its images). Also `checkOutputs`, `queryKey`, `toEml`, `verdictTable`. Charts as images need `echarts` and `@resvg/resvg-wasm`, optional dependencies of the npm package; cards and Excel files need neither.
+Charts as images need `echarts` and `@resvg/resvg-wasm`, optional dependencies of the npm package; cards and Excel files need neither.
+
+| Export | |
+|---|---|
+| `planOutputs(html, { today, timezone, outputs })` | The plan: `{ version, as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }`. |
+| `renderOutputs(html, answers, { today, timezone, outputs, link, linkHosts, allowErrors, lang, now })` | Resolves to `{ ok, files, report, results }`. `files`: `[{ name, type, bytes }]`. `results`: each output by name, as data (the card, the HTML of the email and its images). |
+| `checkOutputs(root)` | The problems of the output tags of a tree, as the [validator](#the-validator) reports them. |
+| `parseTree(html)` | The tree the outputs read: `{ tag, attrs, children, offset }`, without a DOM. |
+| `toEml(email, { date })` | The bytes of an `.eml` from the email of `results`. |
+| `queryKey(spec)`, `canonicalJson(spec)` | The [key](#the-answers-file) of a query, and the canonical JSON it hashes. |
+| `verdictTable()` | The [table of verdicts](#what-each-channel-does-with-each-component), as data. |
+| `KINDS`, `LIMITS`, `DEFAULT_ROWS` | The kinds of output in the order of the tab bar, the [limits](#limits) of each channel, the rows of a `<data-table>` per output. |
+| `handleRequest(request)`, `PROTOCOL_VERSION` | The JSON protocol of `render --stdin` and of the renderer of the Python package: one request in, one result out, files base64-encoded. It never throws. |
 
 ## Python
 
-`bi_components.outputs`, with no Node to install: a wheel of your platform carries the renderer as one executable (Linux x64 and arm64, macOS, Windows). The pure wheel runs it with the system's `node` (18 or later). `BIC_RENDER_BIN` names a renderer of your own.
-
-```python
-from bi_components import Artifact
-
-result = Artifact(html=html).render(engine, today="2026-12-14", timezone="Europe/Paris",
-                                    rights={"store": ["M001", "M002"]}, link="https://example.com/dashboards/sales")
-smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
-requests.post(teams_workflow_url, json=result.teams.payload)
-```
-
-The steps one by one, for a host that runs the queries itself:
-
-```python
-plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
-answers = plan.answers(engine, rights=rights)        # or plan.answers_from(run), or plan.answers_from_results({key: result}, errors={key: message})
-result = plan.render(answers, link="https://example.com/dashboards/sales")
-```
-
-| Method | |
-|---|---|
-| `artifact.plan(*, outputs=None, today=None, timezone=None)` | The `Plan` (the outputs named in `outputs`, or all): `as_of`, `state`, `queries` (`Query(key, spec, components)`), `outputs`. |
-| `plan.answers(engine, *, rights, frozen_by=None, computed_at=None)` | The answers file, each query answered by `engine.query(spec, rights=rights)`. A query that raises is written in `errors` as "Query failed", what a reader of the output may see; the exception goes to the log (logger `bi_components`). |
-| `plan.answers_from(run, *, frozen_by=None, computed_at=None)` | The same from your function `run(spec) -> {"rows", "meta"}`, which applies the rights itself. |
-| `plan.answers_from_results(results, *, errors=None, frozen_by=None, computed_at=None)` | The same from your own results by key, and your own `errors` by key: write messages a reader may see. |
-| `plan.render(answers, *, outputs=None, link, link_hosts, allow_errors, today, timezone, lang, now)` | The `RenderResult`: `ok`, `files`, `report`, `messages`, `outputs`, and `email`, `teams`, `slack`, `google_chat`. `write(folder)` writes every file; `send(deliveries)` sends them ([channels](python/outputs.md#channels)). |
-| `Artifact(html=html).render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and render. `rights` is required ([Rights](python/index.md#rights): `rights=None` reads every row). Each query takes the path of a query of a page: `engine.query(spec, rights=rights)`, which checks it (`sanitize_spec`) and applies `rights` (`restrict_filters`). The outputs say "Query failed" for a query that failed; `result.query_errors` gives the host the exception of each, by query key. `artifact.outputs` lists the outputs it declares. |
-
-`EmailOutput`: `subject`, `html`, `text`, `images` (with their `content_id`), `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(to=, cc=)` (the JSON of Microsoft Graph `sendMail`). `CardOutput`: `card`, `payload` (what to post), `size`. `XlsxOutput`: `filename`, `data`, `sheets`. `PngOutput`: `images`.
+`bi_components.outputs`, with no Node to install: [Outputs and channels](python/outputs.md#outputs).
 
 ## Security
 

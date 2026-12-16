@@ -30,32 +30,41 @@ class Plan:
     def render(self, answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False,
                today=None, timezone=None, lang=None, now=None) -> RenderResult
 class RenderResult:
-    ok: bool; files: list[File]; report: dict
+    ok: bool; files: list[File]; report: dict; outputs: dict
     query_errors: dict[str, Exception]  # Artifact.render: each failed query, for the host
     email, teams, slack, google_chat, messages  # by name
+    def file(self, name) -> File
     def write(self, folder) -> list[Path]
     def send(self, deliveries) -> list[DeliveryResult]
+Query(key, spec, components)
 ```
 
 ``` python
 plan = Artifact(html=html).plan(today="2026-12-14", timezone="Europe/Paris")
-result = plan.render(plan.answers(engine, rights=rights))
+answers = plan.answers(engine, rights=rights)   # or plan.answers_from(run), or plan.answers_from_results({key: result}, errors={key: message})
+result = plan.render(answers, link="https://example.com/dashboards/sales")
+smtp.send_message(result.email.to_mime(sender="reports@example.com", to=["team@example.com"]))
+requests.post(teams_workflow_url, json=result.teams.payload)
 ```
 
 <div class="py-sig" markdown>
 
 | | |
 |---|---|
-| `artifact.plan(*, outputs=None, today=None, timezone=None)` | A `Plan`: the queries of the outputs (all, or those named in `outputs`) and the frozen selection. |
-| `plan.answers(engine, *, rights)` | The answers file. `plan.answers_from(run)`: from your function `run(spec)`; `plan.answers_from_results(results, errors=...)`: from your own results by key. A query that fails is written "Query failed" (what the outputs show); the exception goes to the log. |
-| `plan.render(answers, *, outputs=None, ...)` | `RenderResult`: `ok`, `files`, `report`, `messages`, and `email`, `teams`, `slack`, `google_chat` by name; `send(deliveries)`. |
+| `artifact.plan(*, outputs=None, today=None, timezone=None)` | A `Plan` (the outputs named in `outputs`, or all): `as_of`, `timezone`, `state` (the selection frozen at its defaults), `queries` (each a `Query(key, spec, components)`, the [key](../outputs.md#the-answers-file) of its spec and the ids of the components that ask it), `outputs`. |
+| `plan.answers(engine, *, rights, frozen_by=None, computed_at=None)` | The [answers file](../outputs.md#the-answers-file), each query answered by `engine.query(spec, rights=rights)`. `plan.answers_from(run)`: from your function `run(spec) -> {"rows", "meta"}`, which applies the rights itself; `plan.answers_from_results(results, errors=...)`: from your own results by key, and your own `errors` by key (messages a reader may see). A query that fails is written "Query failed" (what the outputs show); the exception goes to the log (logger `bi_components`). |
+| `plan.render(answers, *, outputs=None, link=None, link_hosts=None, allow_errors=False, today=None, timezone=None, lang=None, now=None)` | The `RenderResult`, with the options of [`bi-components render`](../cli.md#render). |
+| `RenderResult` | `ok`, `files` (each a `File(name, type, data)`), `report` (the verdicts of each output), `outputs` and `messages`; `email`, `teams`, `slack`, `google_chat`, the output of that kind or `None`; `file(name)`; `write(folder)` writes every file; `send(deliveries)` sends them ([channels](#channels)). |
 | `artifact.render(engine, *, rights, outputs=None, ...)` | Plan, answer with the engine and `rights` (those of whoever the output is for; see [Rights](index.md#rights)), and render. The outputs say "Query failed"; `result.query_errors` gives the host each exception, by query key. `artifact.outputs` lists the outputs a dashboard declares. |
-| `result.email` | `to_mime(...)` (an `EmailMessage` for `smtplib`), `to_eml(...)`, `to_graph_message(...)` (Microsoft Graph `sendMail`). |
-| `python -m bi_components render` | The command line of `bi-components render`, with the same arguments. |
+| `EmailOutput` | `result.email`: `name`, `subject`, `preheader`, `html`, `text`, `images`, `attachments`, `eml`; `to_mime(sender=, to=, cc=, reply_to=)` (an `email.message.EmailMessage` for `smtplib`), `to_eml(...)` (its bytes, with those addresses), `to_graph_message(to=, cc=, save_to_sent_items=True)` (the JSON of Microsoft Graph `sendMail`). |
+| `CardOutput` | `result.teams`, `slack`, `google_chat`: `name`, `kind`, `card`, `payload` (what to post), `size`; `to_json()`. |
+| `XlsxOutput`, `PngOutput` | `name`, `filename`, `data` (the bytes of the workbook), `sheets`; `name`, `images`. |
+| `Image`, `Attachment` | The values of an output: `Image(filename, data, alt, width, height, content_id)` (an image of an email carries its `content_id`); `Attachment(filename, type, data)`. |
+| `python -m bi_components render` | The [command line](../cli.md#python-render) of `bi-components render`, with the same arguments. |
 
 </div>
 
-The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. Every argument, every class: [Outputs, Python](../outputs.md#python). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
+The render runs a small renderer: a wheel of your platform (Linux x64 and arm64, macOS, Windows) carries it as one executable, so there is no Node to install; the pure wheel uses the system's `node` (18 or later), and `BIC_RENDER_BIN` names one of your own. Each call starts it and waits for it to exit. The tags, the verdict of each channel and the limits: [Outputs](../outputs.md). An example host: [`render.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/outputs/render.py).
 
 ## Send them: channels { #channels }
 

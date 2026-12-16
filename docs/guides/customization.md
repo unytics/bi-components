@@ -208,7 +208,7 @@ The layout could have been components with a script (`<dashboard-row>`, `<dashbo
 
 - **A currency** is any code of ISO 4217, in lower or upper case: `usd`, `GBP`, `chf`. `currency:USD` says the same thing, longer. Amounts from 1,000 on have no cents; below, the digits of the currency (none for `jpy`). Charts write their axes short: $1.2M.
 - **The symbol and its place** follow the language of the page, not the currency: `usd` is `$1,234` in English and `1 234 $US` in French.
-- **A wrong code** (`currency:XYZ`) is reported by the [validator](../reference/window-dashboard.md#validatedashboardhtml-options), and the number is written without a currency.
+- **A wrong code** (`currency:XYZ`) is reported by the [validator](../reference/validate.md#validatedashboardhtml-options), and the number is written without a currency.
 - **The Excel file** of a download keeps the currency: `#,##0.00 "$"`.
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`. Its separators are those of the language of the page: `1 234,5` in French.
@@ -271,7 +271,7 @@ embedDashboard(container, {
 
 `dashboard.setState({ variables: { messages } })` changes them later. A text is written as text, never as HTML. `{name}` in a text is replaced by a value: `'period.days': 'Last {n} days'`.
 
-The errors written by your server or your database are shown as they are: write them in the language of the viewer. The errors of an author (a wrong attribute) stay in English: the [validator](../reference/window-dashboard.md#validatedashboardhtml-options) reports them before any viewer sees them.
+The errors written by your server or your database are shown as they are: write them in the language of the viewer. The errors of an author (a wrong attribute) stay in English: the [validator](../reference/validate.md#validatedashboardhtml-options) reports them before any viewer sees them.
 
 ## Accessibility
 
@@ -312,7 +312,7 @@ The rule behind every option: **the Host decides, the dashboard never does.** Th
 | A CSS framework | Your page loads what it wants | The `resources` option (below) |
 | The title read by screen readers | The page's own | The `title` option |
 
-All the options of `embedDashboard`: [JavaScript API](../reference/embed-dashboard.md#options).
+All the options of `embedDashboard`: [Host library](../reference/embed-dashboard.md#options).
 
 ### A CSS framework for generated dashboards
 

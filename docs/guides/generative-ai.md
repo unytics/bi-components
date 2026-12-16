@@ -62,12 +62,12 @@ The words are written for the selection the model saw: a filter changes the figu
 | Claude, ChatGPT, an MCP client | [Claude and ChatGPT](claude-chatgpt.md) |
 | Open WebUI | [Open WebUI · 2 · B](../examples/code/open-webui.md) |
 | Among the components of an agent: A2UI, json-render, Markdoc | [Generative UI catalogs](../reference/generative-ui-catalogs.md) |
-| A tool whose input is JSON, not HTML | [JSON instead of HTML](../reference/generative-ai.md#json-instead-of-html) |
+| A tool whose input is JSON, not HTML | [JSON instead of HTML](../reference/validate.md#json-instead-of-html) |
 
 ## Go further
 
 | To | See |
 |---|---|
 | Measure a model and a prompt before you ship | [Evaluations](evals.md) |
-| Check a dashboard yourself | [Check before you show](../reference/generative-ai.md#check-before-you-show) |
+| Check a dashboard yourself | [Check before you show](../reference/validate.md#validatedashboardhtml-options) |
 | What the sandbox guarantees | [Security model](security.md) |

@@ -1,6 +1,8 @@
-# `embedDashboard` options
+# Host library: `embedDashboard` and engines
 
-Shows a dashboard written by someone else in a sandboxed frame, and answers its queries: [A model in your app](../guides/model-in-your-app.md).
+`bi-components-host.js`, the module of a page that shows dashboards written by someone else, each in a sandboxed frame, and answers their queries: [A model in your app](../guides/model-in-your-app.md). Also `import ... from 'bi-components'` with npm. This page has every export of it but those of the [validator and the JSON form](validate.md) and of the [conversation loop](generative-ai.md#the-conversation-loop), and the engine modules a Host imports. Other exports of these files may change without notice.
+
+## `embedDashboard(container, options)` { #embeddashboard }
 
 ``` js
 import { embedDashboard, restrictFilters, validateTableSpec } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -10,13 +12,13 @@ const dashboard = embedDashboard(container, options);
 
 `container` is the element the iframe goes in; the iframe takes its width and height.
 
-## Options
+### Options
 
 | Option | |
 |---|---|
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
-| `json` | The dashboard in its [JSON form](window-dashboard.md#the-json-form), in place of `html`. |
+| `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
@@ -46,7 +48,7 @@ const dashboard = embedDashboard(container, options);
 
 An unknown option is refused, with the list of those that exist.
 
-## The handle
+### The handle
 
 | | |
 |---|---|
@@ -59,7 +61,7 @@ An unknown option is refused, with the list of those that exist.
 | `iframe` | The frame of the dashboard shown: each `load` after the first creates a new one. |
 | `destroy()` | Removes the iframe and stops listening. |
 
-## Events
+### Events
 
 ``` js
 embedDashboard(element, {
@@ -198,7 +200,7 @@ dashboard.load(otherHtml);
 
 | Setting | |
 |---|---|
-| `maxBytes` | What the tables no dashboard uses may hold before the least recently used are dropped: the size of their files once unzipped, 256 MB by default (DuckDB keeps each file in the memory of the page). `Infinity`: never on its own. |
+| `maxBytes` | What the tables no dashboard uses may hold before the least recently used are dropped: the size of their files once unzipped, 256 MB by default (`DEFAULT_MAX_BYTES` of `bi-components/duckdb`; DuckDB keeps each file in the memory of the page). `Infinity`: never on its own. |
 | `lang` | The language of the messages (`'fr'`); by default that of the Host page. |
 | `timeoutMs` | How long a query waits for its table (30 s). |
 | `fetch` | The function that downloads the files, for headers of your own. |
@@ -214,21 +216,100 @@ dashboard.load(otherHtml);
 | `tables` | `[{ name, kind, url, bytes, ready, error }]`. |
 | `starts` | How many times DuckDB-WASM was started: 1, unless a start failed and a later `load` tried again. |
 
-### Cube
+## Engine modules { #engine-modules }
 
-With Cube, the token of the viewer stays on your page:
+Engines a Host calls in `resolveQuery`, outside `bi-components-host.js`, each in a module of its own. Their public names are below; the others may change.
+
+### Cube: `bi-components/cube` { #cube }
+
+The token of the viewer stays on your page:
 
 ``` js
-import { createCubeEngine } from 'bi-components/cube';
+import { createCubeEngine, tokenFetcher } from 'bi-components/cube';
 
-const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: tokenOfTheViewer });
+const cube = createCubeEngine({ url: 'https://cube.example.com/cubejs-api/v1', token: tokenFetcher('/cube-token') });
 const dashboard = embedDashboard(container, {
   html,
   resolveQuery: (spec) => cube.query(spec, { options: dashboard.state.options }),
 });
 ```
 
+| Export | |
+|---|---|
+| `createCubeEngine({ url, token, headers, timeoutMs, fetch, transport, ...modelOptions })` | Reads `/meta` once and posts each query to `/load`. `token` is a token, or a function `({ refresh }) => token`. The engine: `query(spec, { rowLevelFilters, options })` (`{ rows, meta }`, or `{ capabilities }`), `capabilities()`, `dictionary()`, `model()`, `refresh()`. |
+| `tokenFetcher(url, { credentials, fetch })` | A `token` function that asks your backend for `{ token }`, and again a minute before it expires or when Cube refuses it. |
+| `cubeModel(meta, options)`, `toCubeQueries(spec, model, context)`, `fromCubeResults(spec, results, model, context)` | The mapping, without network: see [Without the tag](semantic-layers.md#without-the-tag). |
+| `checkCubeQuery(model, spec, { options })`, `cubeCapabilities(model)`, `cubeDictionary(model)` | The checks of a query, and what the engine accepts. |
+| `createCubeConnector(settings, options)` | The `window.dashboard` of `<source-cube>`: `settings` are its attributes (`url`, `token`, `tokenUrl`, `headers`, `params`, `timeDimension`). |
+
 The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-layers.md#in-a-sandboxed-frame).
+
+### Supabase: `bi-components/supabase` { #supabase }
+
+| Export | |
+|---|---|
+| `createSupabaseEngine({ url, anonKey, token, client, timeoutMs, fetch, transport })` | Reads `bi.bi_capabilities()` once and posts each query to `bi.bi_query`, with the session of a supabase-js `client`, or `token`: the JWT of the user, or a function `({ refresh }) => token` (`tokenFetcher` of `bi-components/cube` is one). Refuses a secret key. The engine: `query(spec, { options })`, `capabilities()`, `dictionary()`, `model()`, `refresh()`. See [Supabase: in a sandboxed frame](supabase.md#in-a-sandboxed-frame). |
+| `checkSupabaseQuery(model, spec, { options })`, `supabaseCapabilities(model)`, `supabaseDictionary(model)`, `supabaseModel(capabilities)` | The checks of a query, and what the engine accepts. |
+| `createSupabaseConnector(settings, options)` | The `window.dashboard` of `<source-supabase>`: `settings` are its attributes (`url`, `anonKey`, `token`, `tokenUrl`, `client`). |
+
+### Comparisons: `bi-components/comparisons` { #comparisons }
+
+| Export | |
+|---|---|
+| `COMPARISON_METHODS` | The four methods of the library and their label: `{ yoy: "Same period, a year before", mom, prev_period, yoy_364 }`. |
+| `comparisonRange(method, [start, end])` | The period a period compares with: see [Comparison methods](query-contract.md#comparison-methods). |
+| `alignedPeriods(comparison, granularity, days)` | Whether the periods of the period before, moved by the comparison, are periods of the current one (a month a year before is a month; a week is not): then the engine groups both at the same granularity. |
+
+### The layer of the engines: `bi-components/engine-layer` { #engine-layer }
+
+| Export | |
+|---|---|
+| `answerQuery(spec, engine, run)` | Answers a query of the components with `run(simpleQuery)`, which resolves to rows: comparisons, regrouped days, bins, totals. |
+| `planQueries(spec, engine, { period })`, `composeAnswer(plan, answers)` | The same in two steps, for an engine that runs the simple queries itself. |
+
+How to describe `engine`, and the same layer in Python: [Write a connector](../guides/write-a-connector.md).
+
+## `describeView(state, answers, options)` { #describeview }
+
+What the viewer sees, as a short text for a model: the filters, the period and the options, then for each answer its measures and dimensions and its first rows. Pure, in a browser or in Node; exported by `bi-components-host.js`.
+
+``` js
+import { embedDashboard, describeView } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+const answers = new Map();  // the latest answer of each query
+const dashboard = embedDashboard(container, {
+  html,
+  async resolveQuery(query) {
+    const answer = await yourEngine(query);
+    const { filters, date_range, ...same } = query;  // the same chart with another selection replaces its answer
+    answers.set(JSON.stringify(same), { spec: query, rows: answer.rows });
+    return answer;
+  },
+});
+// For your own agent: "what did I just click?"
+const text = describeView(dashboard.state, answers);
+```
+
+`answers` is a list or a `Map` of `{ spec, rows }`. `options`: `maxRows` per answer (10), `maxLength` of the text (4,000 characters). Each value is put on one line and clipped to 80 characters. Build it from what your Host holds, never from text the frame sends: then a script of the dashboard cannot write in the context of your model. The values come from your database: text in the data reaches the model.
+
+## `showMcpDashboard(element, options)` { #showmcpdashboard }
+
+The interface of an [MCP App](../guides/claude-chatgpt.md): a dashboard in the conversation of an assistant. Exported by `bi-components-host.js`. The server writes the `ui://` resource whose page calls it: in Python, `create_mcp_server(engine, script=...)` of `bi_components.mcp` serves it, with the origins of its policy.
+
+The page of that resource calls `showMcpDashboard(element, { resources, css, lang, hostStyles })`. By default the dashboard takes the colours and the font of the client (`hostContext.styles.variables`); `hostStyles: false` keeps the look of the library and of your `resources` (the MCP App of `create_mcp_server` does). The theme of the client, light or dark, applies either way. It speaks the protocol of MCP Apps to the client, with no SDK, and shows in `embedDashboard` the `structuredContent.html` of each result of the tool, never its arguments. It shows frozen figures only: a tag whose `table` names an entry of state in the page (`table="q_..."`, a `<script type="application/json" data-bi-state>` written by the server) reads its rows; a tag that cites no result says that the conversation shows results of `query_data` only. No query leaves, no tool is called. A result whose `structuredContent.version` is another version than `version` (the version of the library the server serves) is shown with that version, from jsDelivr, or with the files of the server when jsDelivr cannot give it. Other options: `version`, `timeoutMs` (30,000), `onError(error)`.
+
+## `fetchCapabilities(source, options)` { #fetchcapabilities }
+
+Asks an engine what it accepts, once: `source` is a `resolveQuery`, called with `{ mode: 'capabilities' }`, or the address of a `<source-api>` endpoint. Resolves to the checked [capabilities](query-contract.md#capabilities), or `null` for an engine that does not answer them (an error, no capabilities, no answer in `timeoutMs`, 10 s). Capabilities of a wrong shape throw a `TypeError`. `options`, for an address: `headers`, `body`, `credentials`, `timeoutMs`, `fetch`. Its use: [Reading it](query-contract.md#reading-it).
+
+## `extractViews(html)`, `extractSourceTables(html)` { #extractviews }
+
+The `<source-view>` and `<source-table>` elements of a dashboard, in the order of the document, and the dashboard without them. An element in an HTML comment is not one.
+
+| | |
+|---|---|
+| `extractViews(html)` | `{ html, views: [{ name, sql, date_column, line }] }`. `embedDashboard` uses it: a view never reaches the frame. Your server checks the views themselves: see [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model). |
+| `extractSourceTables(html)` | `{ html, tables: [{ name, url, format, columns, date_column, measures_file, line }] }`, what `createDuckDBEngine` loads. |
 
 ## Conversation parts { #conversation-parts }
 
@@ -236,7 +317,7 @@ The parts of a conversation tied to the sealed frame, for a Host whose model cal
 
 ### `mountVisual(element, part, options)`
 
-A `visual` part (`{ html, title }`), frozen: `embedDashboard` with `autoHeight: true` and a `resolveQuery` that refuses every query (its figures are in its HTML). `options` are those of `embedDashboard`: `resources`, `lang`, `theme`, `css`... It returns the handle of `embedDashboard`.
+A `visual` part (`{ html, title }`), frozen: `embedDashboard` with `autoHeight: true` and a `resolveQuery` that refuses every query (its figures are in its HTML) with `FROZEN_MESSAGE`, the text a tag that cites no result of `query_data` shows. `options` are those of `embedDashboard`: `resources`, `lang`, `theme`, `css`... It returns the handle of `embedDashboard`.
 
 ### `mountArtifactPanel(element, settings)`
 
@@ -280,7 +361,7 @@ A Host uses these files, in one folder, and loads only the first two itself:
 
 | File | Runs | Compressed |
 |---|---|---|
-| `bi-components-host.js` | In your page: `embedDashboard`, `restrictFilters`, `validateTableSpec`, `createDuckDBEngine`, `mountVisual`, `mountArtifactPanel` | 83 kB |
+| `bi-components-host.js` | In your page: the functions of this page, the [validator](validate.md) and the [conversation loop](generative-ai.md#the-conversation-loop) | 83 kB |
 | `bi-components-duckdb.js` | In your page, with the first `createDuckDBEngine()`: the engine of `<source-table>` (DuckDB-WASM itself comes from jsDelivr) | 27 kB |
 | `bi-components.js` | In each frame: the components | 128 kB, downloaded once for every frame |
 | `layout.css` | In each frame, unless `layout: false`: the page around the components | 3 kB, once |

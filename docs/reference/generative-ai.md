@@ -1,6 +1,6 @@
-# Generative AI: dashboards written by a model
+# Prompt, conversation loop and chat kit
 
-The guide: [Generative AI](../guides/generative-ai.md). This page holds the detail.
+What a model is told, the loop that checks what it writes, and the chat kit, in JavaScript. The guide: [Generative AI](../guides/generative-ai.md). The same in Python: [MCP server, agent and chat](python/conversation.md).
 
 Language models are good at writing HTML. BI Components turn that into dashboards: the model writes a short page with a few of the 27 tags, and your application displays it in the [sandbox](../guides/model-in-your-app.md), on real data, with the rights of the person looking at it.
 
@@ -56,6 +56,8 @@ import { MANIFEST, componentsReference } from 'bi-components/manifest';
 const reference = componentsReference(MANIFEST, { capabilities, setup: 'sandbox' });
 ```
 
+`componentsReference(manifest = MANIFEST, { version, capabilities, setup, outputs = true })` writes the text of `components-reference.txt`. `MANIFEST` is the data of `bi-components.manifest.json`: every tag, its attributes, their types and values. Both from `bi-components/manifest` (`src/manifest.js`).
+
 For an engine of named measures, it leaves out `table`, `where`, `date-column`, `bins`, the sources, `<tables-list>` and `<table-columns>`: about 2,400 characters. With `setup: 'sandbox'`, it leaves out what a sandboxed frame refuses or ignores: the sources, `where` and `<url-state>` (the app keeps the selection in its address). In Python: `engine.reference(setup="sandbox")`. The conversation loop, the MCP server and the evaluations do it for you.
 
 The reference also teaches the [output tags](../guides/outputs.md), so a model asked for "this every Monday by email and in Teams" writes them: the content first, with ids; one output tag per channel after it, with `include` and `for`; no figure in a subject or a title (`{period}` instead), since a render freezes the filters at their defaults. The validator answers with what each channel simplifies or refuses, with an `output` key, and the four output cases of the [evaluations](evals.md) score it. A host that sends nothing leaves the group out: `componentsReference(MANIFEST, { outputs: false })`, `engine.reference(outputs=False)`.
@@ -68,7 +70,7 @@ Things that work well in practice:
 
 ## The conversation loop
 
-A question goes to your model, the model writes a dashboard, the validator checks it, the problems go back to the model, and only a dashboard that passes is shown. The library does this loop for you: `createConversation` in JavaScript, [`Conversation`](#in-python) in Python, [`conversation`](#in-streamlit) in Streamlit. The model call stays yours: no provider is built in.
+A question goes to your model, the model writes a dashboard, the validator checks it, the problems go back to the model, and only a dashboard that passes is shown. The library does this loop for you: `createConversation`, exported by `bi-components-host.js` and by `bi-components/conversation` (`src/conversation.js`, which runs in Node). The model call stays yours: no provider is built in. In Python, the loop of a model that calls tools is [`Agent`](python/conversation.md#agent), and that of a model without tools [`HtmlPrompt`](python/conversation.md#html-prompt); in Streamlit, [`visual` and `dashboard`](python/streamlit.md#visual) show its parts.
 
 ``` js
 import { createConversation, embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -96,7 +98,7 @@ async function model({ system, messages }) {
 
 1. Sends the **system prompt** and the conversation to `model`. The prompt has three parts: short instructions, the [reference of the tags](#the-system-prompt) without what the frame and your engine refuse, and your data dictionary.
 2. Takes the **HTML block** of the answer: the last ` ```html ` block, or the answer itself when it is only HTML. The text around it is the `reply`.
-3. **Validates** it with [`validateDashboard`](#check-before-you-show), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
+3. **Validates** it with [`validateDashboard`](validate.md#validatedashboardhtml-options), with your names and `setup: 'sandbox'`. An unknown tag or attribute is a problem too: a model has none of its own.
 4. When there are problems, sends them back as the next message, and goes back to 1. **Two corrections** at most (`maxCorrections`).
 5. Returns the last answer:
 
@@ -134,13 +136,22 @@ const fixed = await conversation.ask(correctionMessage(shown));
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. |
 | `maxCorrections` | 2. |
-| `strictWarnings` | The warnings treated as problems: `['unknown-tag', 'unknown-attribute']`. |
+| `setup` | What the validator checks: `'sandbox'` by default, the dashboard runs in `embedDashboard`. The reference in the prompt leaves out what that frame refuses or ignores. |
+| `strictWarnings` | The warnings treated as problems: `MODEL_WARNINGS`, `['unknown-tag', 'unknown-attribute', 'markdown-figure']`. |
 | `validate` | Another validator: `(html) => ({ errors, warnings })`. |
 | `onEvent` | The events of the loop, below. |
 | `id` | Names the conversation in the events. |
 | `history` | A stored conversation to go on from. |
 
-`systemPrompt`, `dictionaryText`, `extractHtml` and `correctionMessage` are exported too, to build your own loop from the same parts.
+The parts of the loop are exported too, to build your own from them:
+
+| Export | |
+|---|---|
+| `systemPrompt({ instructions, reference, dictionary })` | The system prompt: the instructions (`DEFAULT_INSTRUCTIONS`), the reference of the tags (`componentsReference(MANIFEST)` by default) and the dictionary, as text. |
+| `dictionaryText({ measures, capabilities, dictionary })` | The data dictionary as text, from one of the three. |
+| `extractHtml(text)` | `{ html, reply }`: the last `` ```html `` block of an answer (or the answer itself when it is only HTML), and the text around it. `html` is `null` when there is none. |
+| `correctionMessage(problems)` | The message that sends problems back: validator problems (`{ line, message }`) or texts (a refused query, a runtime error). |
+| `DEFAULT_INSTRUCTIONS`, `MODEL_WARNINGS` | The instructions of the prompt, and the warnings that are mistakes when a model writes the page. From `bi-components/conversation` only. |
 
 ### Events
 
@@ -156,118 +167,28 @@ With `onEvent`, as for [embedDashboard](evals.md#observability):
 
 With the `query` events of the dashboard that shows the answer, an `answer` is what an [evaluation case](evals.md#from-a-logged-question-to-an-evaluation-case) needs.
 
-### In Python
+## The chat kit: `createChat` { #createchat }
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python/conversation.md#mcp)) and the loop ([`Agent`](python/conversation.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
-
-``` python
-from bi_components.agent import Agent
-from bi_components.mcp import create_mcp_server
-
-def ask(*, system, messages, tools):
-    # messages: {"role": "user" | "assistant" | "tool", ...}; tools: name, description, input_schema, as tools/list gives them
-    reply = my_client.complete(system=system, messages=messages, tools=tools)   # your provider
-    return {"text": reply.text, "tool_calls": [{"id": ..., "name": ..., "arguments": {...}}]}
-
-agent = Agent(ask, create_mcp_server(engine, rights=lambda: None))   # rights: those of the user; None, every row
-turn = agent.turn_sync([*history, {"role": "user", "content": "Revenue by country"}])
-# turn.parts: texts, tool calls, visuals (frozen HTML), artifacts (live HTML); turn.history: for the next question
-```
-
-The playground of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) runs this loop (`agent.py` adds its viewer and its engine), and so does the [chat kit](../guides/chat-kit.md), served by `python -m bi_components chat`.
-
-The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: [`HtmlPrompt`](python/conversation.md#html-prompt) of `bi_components.prompt` (`HtmlPrompt.for_engine(engine).system()`, then `extract(reply)` and `correction(problems)`), and the validator, [`Artifact(html=html).validate(engine)`](python/artifacts.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (The loop with tools, above, tells its model the instructions of the MCP server.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
-
-### In Streamlit
-
-``` python
-from bi_components.streamlit import dashboard, visual
-
-answer = agent.turn_sync([*history, {"role": "user", "content": question}]).to_dict()   # the Agent above
-for part in answer["parts"]:
-    if part["type"] == "text":
-        st.markdown(part["text"])
-    elif part["type"] == "visual":          # show_dashboard: frozen figures, a frame of its own
-        visual(part["html"], title=part["title"], key=f"visual-{number}")
-    elif part["type"] == "artifact":        # save_artifact: a live dashboard, asked with the rights of the viewer
-        dashboard(part["html"], engine=engine, rights=rights, key=f"artifact-{part['id']}")
-```
-
-`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python/streamlit.md#streamlit), whose queries `engine` answers with `rights`, those of the viewer. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
-
-### In a chat you do not build
-
-In an assistant such as Claude or ChatGPT, the loop is the conversation itself: an MCP server gives the model a tool that checks and shows the dashboard. See [MCP server](mcp-server.md). In [Open WebUI](../examples/code/open-webui.md), the open-source chat interface you host, with the model of your choice, a tool server does the same, in Python: its tool checks the dashboard with `Artifact.validate`, and its answer is the page Open WebUI shows in the conversation.
-
-Store the HTML of a dashboard, a few kilobytes, to show it again later or to another person: it runs with *their* rights.
-
-## Check before you show
-
-Some mistakes of a model show nothing at all: a tag that does not exist (`<scatter-plot>`, for `<scatter-chart>`), a self-closed tag (`<bar-chart ... />`, which swallows the rest of the page), an attribute that does not exist (`group-by`). `validateDashboard` reads the HTML and finds them before anyone sees the dashboard. Each problem says where, what and how to fix it.
+`bi-components/chat` (`dist/bi-components-chat.js`, next to `bi-components-host.js`, with `chat.css`) is a starting point for a conversational app, to copy and adapt: a thread, a composer, the calls of the model folded under each answer, its visuals each in a sealed frame ([`mountVisual`](embed-dashboard.md#mountvisualelement-part-options)), and a panel for the dashboards it saves ([`mountArtifactPanel`](embed-dashboard.md#mountartifactpanelelement-settings)). It renders the [parts](python/conversation.md#agent) of `bi_components.agent`, as they stream. The guide: [A conversational app](../guides/chat-kit.md).
 
 ``` js
-import { validateDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+import { createChat } from 'bi-components/chat';
 
-const dictionary = { measures: ['revenue', 'orders'], dimensions: ['country', 'channel'], attributes: [] };
-const { errors, warnings } = validateDashboard(html, { setup: 'sandbox', dictionary });
-// The model has no elements or attributes of its own: for it, these are mistakes
-const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'unknown-attribute'].includes(warning.code))];
-const report = problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n');   // for the model
+const chat = createChat(document.getElementById('chat'), { api: '/api', newChatButton: true });
 ```
 
-An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, since a page may have its own; the conversation loop treats both as problems. With `dictionary` (a [file of measures](../guides/measures-and-sql.md#the-validator) gives it), an unknown measure is an error, with the names it knows and its synonyms: `measure="turnover"` gets `Did you mean "revenue"?`. With `setup: 'sandbox'`, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: [JavaScript API](window-dashboard.md#validatedashboardhtml-options).
+| Setting | |
+|---|---|
+| `api` | The address of the endpoints: `POST <api>/ask` (`{ question, history }`, answered with the events of `Agent.stream` or JSON) and `POST <api>/queries`, one per query of the panel. `python -m bi_components chat` serves both. |
+| `ask(request, { onEvent, signal })`, `resolveQuery(spec)` | Or your own: `onEvent(event)` for each event as it streams, `signal` aborts it (the Stop button). `readAnswer(response, onEvent)` reads an answer of either kind. |
+| `body()` | What goes with each question and each query (who is looking, the engine...). |
+| `conversation` | The one shown first, `{ id, title, messages, history }`; a new one by default. |
+| `visual`, `dashboard`, `state(artifact, current)` | The options of `mountVisual`; those of the `embedDashboard` of the panel; the state a dashboard opens with. |
+| `texts`, `status`, `note`, `connected` | The words of the interface; the line of the composer and the line under it (HTML); the dot of the status in green. |
+| `newChatButton` | `true` for a **New chat** button (+) in the composer, for a page with no list of conversations of its own. |
+| `onSubmit(question)`, `onNewChat()`, `onRetry(message)`, `onAnswer(conversation)`, `onWide(wide)`, `onOpen(conversation)` | Your hooks; `onSubmit` returns `false` to keep the question. |
 
-On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
-
-``` bash
-npx bi-components validate dashboard.html --setup sandbox --dictionary dictionary.json
-npx bi-components validate dashboard.html --setup sandbox --measures measures.json   # a file of measures, in JSON
-```
-
-``` text
-dashboard.html:12  error  missing-attribute  <bar-chart> needs one of these attributes: measure, measures. "metric" is not "measure". As in <bar-chart measure="revenue" by="region" breakdown-by="channel" stacked sort-by="revenue desc" limit="10"></bar-chart>
-```
-
-Which model, which prompt? [Evaluations](evals.md) measure it on a set of questions: how many dashboards pass the validator, how many send the queries a right answer sends, and what the prompt costs.
-
-## JSON instead of HTML
-
-A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has a JSON form, one to one with the HTML:
-
-``` json
-{ "dashboard": [
-  { "tag": "div", "class": "grid grid-cols-2 gap-4", "children": [
-    { "tag": "score-card", "measure": "revenue", "compare": "year" },
-    { "tag": "bar-chart", "measure": "revenue", "by": "country", "horizontal": true }
-  ] }
-] }
-```
-
-Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](window-dashboard.md#the-json-form).
-
-The [**Vercel AI SDK** example](../examples/code/ai-sdk.md) draws a dashboard as the result of a tool, in a React app: the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
-
-On **CopilotKit**, the same tool is a frontend tool that takes the HTML. Its handler answers the model with the errors, its render draws a dashboard that passed. `validateDashboard` comes from `bi-components/validate`, and `Dashboard` calls `embedDashboard`, as in the AI SDK example:
-
-``` tsx
-const check = (html) =>
-  validateDashboard(html, { setup: 'sandbox', capabilities });
-
-useFrontendTool({
-  name: 'show_dashboard',
-  description: 'Shows a dashboard. html: BI Components tags. Fix its errors.',
-  parameters: z.object({ html: z.string() }),
-  handler: async ({ html }) => {
-    const { ok, errors } = check(html);
-    if (ok) return 'Shown.';
-    return errors.map((e) => `line ${e.line}: ${e.message}`).join('\n');
-  },
-  render: ({ args, status }) =>
-    status === 'complete' && check(args.html).ok ? <Dashboard html={args.html} /> : null,
-});
-```
-
-An agent built on A2UI or json-render places components from a catalog instead: BI Components ships one for each, `bi-components/a2ui` and `bi-components/json-render`, with your measures in their instructions and the validator on what the agent wrote. `bi-components/markdoc` gives the tags as Markdoc tags, for an agent or a site that writes Markdoc. See [A2UI, json-render and Markdoc catalogs](generative-ui-catalogs.md), and [the same conversation in the three formats](../examples/generative-ui/README.md).
+It returns the chat: `root`, `main`, `header`, `title`, `thread`, `composer`, `panel`, `conversation`, and `open(conversation)`, `send(question)`, `showArtifact(id, version)`, `setTheme(mode)`, `toast(text)`, `render()`, `destroy()`. Its other exports (`icon`, `escapeHtml`, `textHtml`...) may change.
 
 ## Named measures, or SQL expressions
 
@@ -278,3 +199,7 @@ A generated dashboard runs with the rights of its **viewer**, not of its author:
 ## Want this on your data?
 
 The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](semantic-layers.md#metricflow), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).
+
+## Former sections of this page { #moved }
+
+[In Python](python/conversation.md#agent){ #in-python .moved }, [In Streamlit](python/streamlit.md#visual){ #in-streamlit .moved }, [In a chat you do not build](mcp-server.md){ #in-a-chat-you-do-not-build .moved }, [Check before you show](validate.md#validatedashboardhtml-options){ #check-before-you-show .moved }, [JSON instead of HTML](validate.md#json-instead-of-html){ #json-instead-of-html .moved }.

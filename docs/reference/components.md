@@ -1211,7 +1211,7 @@ Sends the queries of the page to your server, one `POST` per render: the answer 
     | `body` | A JSON object added to every request. |
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
-    Its `headers` and `body` properties take an object or a function: see [Who is looking](../guides/your-server.md#3-who-is-looking).
+    Its `headers` and `body` properties take an object or a function: see [Who is looking](../guides/your-server.md#3-who-is-looking). Its properties, its methods and the protocol: [Query contract](query-contract.md#source-api).
 
 ### Source Cube
 

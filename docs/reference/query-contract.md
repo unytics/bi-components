@@ -160,7 +160,7 @@ The filter on a component's own dimension is left out of its query: a bar chart 
 | `time_col` | The name of the time column of a time series | Charts with `time` and no `by`. |
 | `comparisons` | `{ measure: column holding its comparison value }` | The badge of a score card, the dashed series of a chart, the "Δ" column of a table. |
 
-Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
+In a static page, `meta.sql` holds the SQL that was run. Giving formats and labels from the server keeps them out of every dashboard, which matters most when a model writes them.
 
 To refuse a query, answer `{ "error": "Unknown measures: margin" }` to `<source-api>`, or throw an `Error` in `resolveQuery`. The message is shown in the component that asked.
 
@@ -265,7 +265,7 @@ With `table` and `bins="20"` instead of a width, the chart first sends `measures
 }
 ```
 
-Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check: `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, checks them and writes the SQL.
+Measures and dimensions are SQL expressions; a trailing alias (`measure="sum(ca) as ca"`) is the displayed name. `breakdown-by` adds `breakdown` and `breakdown_limit` (6). Optional fields: `where` (a condition, refused from a sandboxed frame), `date_column`, `normalized` (shares of the total instead of values). Rows are keyed by the exact strings of the query: `row["sum(revenue)"]`. A tag with `time` adds `date_granularity`: the rows are then grouped by the first day of each period of the date column, in a column named after it, and sorted by it. In the sandbox, `embedDashboard` has already refused statements, sub-queries and unsafe functions; a page with `<source-api>` sends the expressions as written, so your server is their only check: `compileSQL(spec, { tables, dateColumns })`, in Python `compile_sql(spec, tables=..., date_columns=...)`, checks them and writes the SQL.
 
 **`"named"`: a query by its name.** A script calls `dashboard.query('category_mix')`, and your code receives `{ "mode": "named", "name": "category_mix", "filters": ..., "date_range": ... }` with the selection of the page. The definition stays on your side; answer `{ rows, meta }` of any shape, and refuse a name you do not know.
 
@@ -491,6 +491,24 @@ A `<source-view>` of the page goes with each table-mode query on its name: `{ "m
 - **The latest query of a component wins.** A new query replaces the previous one, whose answer is ignored.
 - **A query times out** after 30 seconds, with an error in its component.
 
+### `<source-api>` { #source-api }
+
+The tag that sends the queries of a page to your server ([Your server](../guides/your-server.md)); its attributes are in [Components](components.md#source-api).
+
+``` text
+POST <url>   { ...body, "queries": { "q1": query, "q2": query } }
+         ->  { "answers": { "q1": { "rows": [...], "meta": {...} }, "q2": { "error": "Unknown measures: margin" } } }
+```
+
+| Property or method | |
+|---|---|
+| `body` and `headers` properties | An object, or a function of the dashboard called for each request: ``api.headers = () => ({ authorization: `Bearer ${getToken()}` })``. A `body` property replaces the attribute. |
+| `dashboard` property | The dashboard it installed. |
+| `refresh()` | Every component asks again. Changing an attribute or a property does it too. |
+
+- An error of one query goes to the component that asked; a refused request (HTTP 4xx / 5xx) to every query it held, with the `detail` or `error` of its body.
+- Each `<source-api>` added to the page installs a new `window.dashboard`, with a fresh selection; the components move to it, wherever the element is in the page.
+
 ## What your server must check
 
 The page, and the Host of a sandbox, run in the viewer's browser. Whatever they check, anyone can call your endpoint with any query. Treat it as any public API:
@@ -643,7 +661,7 @@ With an address, it sends one request of `<source-api>`: `{ ...body, "queries": 
 - `unknown-param`: a `param-*` the engine does not read;
 - `unknown-measure`, `unknown-dimension`: a name outside its dictionary, as with the `dictionary` option. A `dictionary` or `tables` given next to `capabilities` wins.
 
-Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: `npx bi-components validate dashboard.html --capabilities capabilities.json`.
+Named queries come from scripts, which the validator does not read. From the command line, save the answer in a file: [`npx bi-components validate dashboard.html --capabilities capabilities.json`](cli.md#validate).
 
 Give the same capabilities to the prompt of a model, so it is never told about a mode or a comparison the engine refuses: the dictionary with labels and descriptions is what [`measuresText`](../guides/measures-and-sql.md#the-text-for-a-model) writes for a file of measures.
 
@@ -693,15 +711,7 @@ http://localhost:8000/api/queries: 10 passed, 1 failed, 0 skipped
 
 The command sends the queries the components send, to the address of your `<source-api>` endpoint, one `POST` per case: `{ "queries": { id: query } }`. It checks each answer against the schemas, and against what must hold on any data. It never expects a value: run it on your own data, in development or against a staging server. The exit code is 1 when a case fails: put it in your continuous integration. Node 18 or later, no install: `npx` takes the command from the npm package.
 
-| Option | |
-|---|---|
-| `--header "Authorization: Bearer ..."` | A header of every request. Repeat it for several. |
-| `--body '{"profile": "manager"}'` | Fields sent next to `queries`, as the `body` attribute of `<source-api>` does. JSON, or `@file.json`. |
-| `--capabilities capabilities.json` | For an engine that does not answer `{ "mode": "capabilities" }`: what it accepts, written by hand. |
-| `--measure margin`, `--dimension store` | The names of the cases, instead of the first measure and the first dimension of the capabilities. |
-| `--comparison yoy` | The comparison of the case `comparison`, instead of `prev_period`, `yoy` or `mom`, in this order. |
-| `--timeout 60` | Seconds to wait for each request (30). |
-| `--json` | `{ ok, url, capabilities, names, results: [{ id, title, status, reason }] }`, for a script. |
+Its options (headers, a body, capabilities written by hand, the names of the cases): [`bi-components test-engine`](cli.md#test-engine).
 
 **Names.** The first query asks for the [capabilities](#capabilities). The cases take their names from the answer: the first measure of `dictionary.measures`, a second one for the totals, the first dimension that is not an attribute. A measure whose sum makes sense and a dimension with a few values give the clearest results.
 

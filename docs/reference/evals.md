@@ -81,14 +81,7 @@ export default async ({ system, question, model }) => {
 
 Rendering needs Playwright and DuckDB-WASM, which `bi-components` does not install: `npm install --no-save playwright @duckdb/duckdb-wasm`, then `npx playwright install chromium`. `--no-render` skips the browser: validity and cost only.
 
-| Other options | |
-|---|---|
-| `--out <dir>` | Writes `<model>.md` (the table) and `<model>.json` (every case: its errors, the expected queries missed, the queries sent) |
-| `--json` | Prints the JSON instead of the table |
-| `--only <text>` | The cases whose id contains the text |
-| `--engine <url>` | Your own engine answers the queries instead of DuckDB: one `POST { "queries": { id: query } }` per query, the protocol of [`<source-api>`](../guides/your-server.md) |
-| `--baseline <file.json>` | An earlier `<model>.json` of the same answers: exits with 1 when a case that was valid is not anymore |
-| `--print-prompt` | Prints the system prompt of the set |
+Every option of the command (`--out`, `--json`, `--only`, `--engine`, `--baseline`, `--print-prompt`...): [`bi-components eval`](cli.md#eval).
 
 ### A set of cases
 

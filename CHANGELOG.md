@@ -12,6 +12,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 ### Examples and site
 
 - The reference is grouped by surface: Tags, JavaScript, Python library, Engines, Claude and MCP. The Python library is a folder of pages, one per module (engines and queries, artifacts and stores, outputs and channels, MCP server, agent and chat, skills, Streamlit, errors), each name documented once; its former single page is the overview, at the same address, and its former section addresses lead to their new page. Pages now live under the path of their menu: `components/`, `guides/api/` and `guides/install/` moved to `reference/components/`, `reference/window-dashboard/` and `reference/install/`, and `reference/write-a-connector/` to `guides/write-a-connector/`; the former addresses redirect.
+- The JavaScript reference gives each export one entry, on the page of its surface: `window.dashboard` and frames, the Host library (with `describeView`, `showMcpDashboard`, `fetchCapabilities`, `extractViews`, `extractSourceTables` and the engine modules `bi-components/cube`, `/supabase`, `/comparisons`, `/engine-layer`), a new page for the validator and the JSON form, and the prompt, the conversation loop and the chat kit (`createChat`). A new Command line page documents every command of the npm and the Python packages with their options. The former section addresses lead to their new place.
 
 ## 1.18.0 (2026-12-15)
 
