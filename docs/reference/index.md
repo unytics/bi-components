@@ -1,61 +1,97 @@
 # Reference
 
-Every tag, API, command and setting, by surface. The guides tell a task step by step, from [Get started](../guides/index.md); these pages hold the detail they link to.
+Every tag, API, command and setting. Open a piece of the map, or find it below by what you are doing. The guides tell a task step by step, from [Get started](../guides/index.md).
+{ .ref-intro }
 
-<div class="grid cards" markdown>
+<div class="ref-map" markdown>
+<div class="ref-map__zone ref-map__model" markdown>
+<p class="ref-map__where">With a model</p>
+[**Claude and MCP**<span>writes the tags</span>](mcp-server.md){ .ref-map__node .ref-map__node--main }
+[**Evaluations**<span>scores what it writes</span>](evals.md){ .ref-map__node }
+</div>
+<p class="ref-map__arrow ref-map__writes">writes the page</p>
+<div class="ref-map__zone ref-map__browser" markdown>
+<p class="ref-map__where">In the browser</p>
+[**Tags**<span>the page</span>](components.md){ .ref-map__node .ref-map__node--main }
+[**JavaScript**<span>the host around it</span>](embed-dashboard.md){ .ref-map__node }
+[**Install**<span>the script, its versions</span>](install.md){ .ref-map__node }
+</div>
+<p class="ref-map__arrow ref-map__ask">asks for figures, by name</p>
+[**Query contract**<span>names and values in, rows out</span>](query-contract.md){ .ref-map__node .ref-map__node--main .ref-map__contract }
+<p class="ref-map__arrow ref-map__answer">answered on your side</p>
+<div class="ref-map__zone ref-map__server" markdown>
+<p class="ref-map__where">On your server</p>
+[**Engines**<span>a file, Cube, dbt, Supabase</span>](semantic-layers.md){ .ref-map__node }
+[**Python library**<span>answers, renders, serves</span>](python/index.md){ .ref-map__node }
+[**Command line**<span>validate, test, render</span>](cli.md){ .ref-map__node }
+</div>
+<div class="ref-map__zone ref-map__guard" markdown>
+<p class="ref-map__where">Your engine checks</p>
+[**Security controls**<span>who checks what</span>](security-controls.md){ .ref-map__node }
+</div>
+</div>
 
--   **Tags**
+## Write a dashboard: tags, then one script
 
-    The HTML tags of a dashboard and their attributes.
+<div class="ref-groups" markdown>
+<div class="ref-row" markdown>
+**Tags**: the HTML tags of a dashboard and their attributes.
 
-    [Components](components.md) · [Outputs](outputs.md) · [Theme, layout and language](theme.md)
+[Components](components.md){ .ref-main } [Outputs](outputs.md) [Theme, layout and language](theme.md)
+</div>
+<div class="ref-row" markdown>
+**Install and versions**: the script to load, from a CDN or npm.
 
--   **JavaScript**
+[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading)
+</div>
+</div>
 
-    What a page, a Host and a model call in the browser.
+## Answer it: a contract, your engine, a host
 
-    [window.dashboard and frames](window-dashboard.md) · [Host library](embed-dashboard.md) · [Validator](validate.md) · [Prompt and chat kit](generative-ai.md) · [React, Vue, Svelte](frameworks.md) · [Generative UI catalogs](generative-ui-catalogs.md)
+<div class="ref-groups" markdown>
+<div class="ref-row" markdown>
+**Engines**: what a tag asks, what an engine answers, and the engines.
 
--   **Python library**
+[Query contract](query-contract.md){ .ref-main } [File of measures](measures-file.md) [Cube, MetricFlow, dbt](semantic-layers.md) [Supabase](supabase.md)
+</div>
+<div class="ref-row" markdown>
+**JavaScript**: what a page, a Host and a model call in the browser.
 
-    The package that answers queries, renders outputs and serves a model.
+[Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
+</div>
+<div class="ref-row" markdown>
+**Python library**: the package that answers queries, renders outputs and serves a model.
 
-    [Overview](python/index.md) · [Engines and queries](python/engines.md) · [Artifacts and stores](python/artifacts.md) · [Outputs and channels](python/outputs.md) · [MCP server, agent and chat](python/conversation.md) · [Skills](python/skills.md) · [Streamlit](python/streamlit.md) · [Errors](python/errors.md)
+[Overview](python/index.md){ .ref-main } [Engines and queries](python/engines.md) [Artifacts and stores](python/artifacts.md) [Outputs and channels](python/outputs.md) [MCP server, agent and chat](python/conversation.md) [Skills](python/skills.md) [Streamlit](python/streamlit.md) [Errors](python/errors.md)
+</div>
+</div>
 
--   **Engines**
+## Let a model write it
 
-    What a tag asks, what an engine answers, and the engines that answer.
+<div class="ref-groups" markdown>
+<div class="ref-row" markdown>
+**Claude and MCP**: the MCP server and the live dashboards of Claude.
 
-    [Query contract](query-contract.md) · [File of measures](measures-file.md) · [Cube, MetricFlow, dbt](semantic-layers.md) · [Supabase](supabase.md)
+[MCP server](mcp-server.md){ .ref-main } [Claude artifacts](claude-artifacts.md)
+</div>
+<div class="ref-row" markdown>
+**Evaluations and observability**: how to score what a model writes, and trace it.
 
--   **Claude and MCP**
+[Evaluations](evals.md#evaluations){ .ref-main } [Observability](evals.md#observability)
+</div>
+</div>
 
-    The MCP server and the live dashboards of Claude.
+## Run it and keep it safe
 
-    [MCP server](mcp-server.md) · [Claude artifacts](claude-artifacts.md)
+<div class="ref-groups" markdown>
+<div class="ref-row" markdown>
+**Command line**: every command of the npm and Python packages.
 
--   **Evaluations and observability**
+[npm: validate, test-engine, eval, render](cli.md){ .ref-main } [Python: measures, render, chat](cli.md#python-measures)
+</div>
+<div class="ref-row" markdown>
+**Security controls**: each check behind the security model, and who makes it.
 
-    How to score what a model writes, and trace it.
-
-    [Evaluations](evals.md#evaluations) · [Observability](evals.md#observability)
-
--   **Command line**
-
-    Every command of the npm and Python packages.
-
-    [npm: validate, test-engine, eval, render](cli.md) · [Python: measures, render, chat](cli.md#python-measures)
-
--   **Security controls**
-
-    Each check behind the security model, and who makes it.
-
-    [What your engine must check](security-controls.md#what-your-engine-must-check) · [The frame](security-controls.md#how-the-frame-is-written) · [Report a vulnerability](security-controls.md#report-a-vulnerability)
-
--   **Install and versions**
-
-    The script to load, from a CDN or npm, and its versions.
-
-    [From a CDN](install.md#from-a-cdn) · [With npm](install.md#with-npm) · [Versions](install.md#versions) · [Upgrading](install.md#upgrading)
-
+[What your engine must check](security-controls.md#what-your-engine-must-check){ .ref-main } [The frame](security-controls.md#how-the-frame-is-written) [Report a vulnerability](security-controls.md#report-a-vulnerability)
+</div>
 </div>

@@ -184,3 +184,50 @@
   .md-typeset .py-sig td:first-child code { word-break: normal; overflow-wrap: anywhere; }
   .md-typeset .py-sig td + td { border: none; }
 }
+
+/* ---- the index of the reference: a map of the pieces, each a link to its page, then the pages by what one is doing.
+   Outlines and one tint (cyan) for the pages read most, as in the diagrams; the colours of the theme, light or dark */
+.md-typeset .ref-intro { max-width: 36rem; }
+.md-typeset .ref-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem); grid-template-areas: "browser model" "ask ." "contract contract" "answer ." "server guard"; gap: 0 .8rem; margin: 1.2em 0 2em; font-size: .7rem; line-height: 1.3; }
+.md-typeset .ref-map > p { margin: 0; }
+.md-typeset .ref-map__zone { display: flex; flex-direction: column; padding: .55rem; border-radius: .5rem; background: var(--md-default-fg-color--lightest); }
+.md-typeset .ref-map__zone > p { margin: 0; }
+.md-typeset .ref-map__zone > p:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: .45rem; }
+.md-typeset :is(.ref-map__model, .ref-map__guard) > p:last-child { grid-template-columns: minmax(0, 1fr); }
+.md-typeset .ref-map__where { padding: 0 .15rem .4rem; color: var(--md-default-fg-color--light); font-size: .65rem; font-weight: 600; }
+.md-typeset .ref-map__browser { grid-area: browser; }
+.md-typeset .ref-map__model { grid-area: model; }
+.md-typeset .ref-map__server { grid-area: server; }
+.md-typeset .ref-map__guard { grid-area: guard; }
+.md-typeset .ref-map__ask { grid-area: ask; }
+.md-typeset .ref-map__answer { grid-area: answer; }
+.md-typeset .ref-map > .ref-map__writes { display: none; }
+.md-typeset .ref-map > p:has(.ref-map__contract) { grid-area: contract; }
+.md-typeset .ref-map__node { display: flex; flex-direction: column; justify-content: center; min-height: 2.6rem; padding: .45rem .65rem; border: .05rem solid var(--md-default-fg-color--lighter); border-radius: .4rem; background: var(--md-default-bg-color); color: var(--md-default-fg-color); transition: border-color .15s; }
+.md-typeset .ref-map__node strong { font-size: .76rem; }
+.md-typeset .ref-map__node span { color: var(--md-default-fg-color--light); font-size: .65rem; }
+.md-typeset .ref-map__node--main { border: .075rem solid #0891b2; background: linear-gradient(rgba(8, 145, 178, .1), rgba(8, 145, 178, .1)), var(--md-default-bg-color); }
+.md-typeset .ref-map__node:is(:hover, :focus-visible) { border-color: var(--md-accent-fg-color); color: var(--md-default-fg-color); }
+.md-typeset .ref-map__node:hover strong { color: var(--md-accent-fg-color); }
+.md-typeset .ref-map__contract { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 .6rem; border-width: .1rem; text-align: center; }
+.md-typeset .ref-map__arrow { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .35rem 0; color: var(--md-default-fg-color--light); font-size: .65rem; }
+.md-typeset .ref-map__arrow::before { content: "\2193"; color: #0891b2; font-size: 1rem; line-height: 1; }
+.md-typeset .ref-map a:focus-visible, .md-typeset .ref-groups a:focus-visible { outline: .1rem solid var(--md-accent-fg-color); outline-offset: .1rem; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .ref-map { grid-template-columns: minmax(0, 1fr); grid-template-areas: "model" "writes" "browser" "ask" "contract" "answer" "server" "guard"; }
+  .md-typeset .ref-map > .ref-map__writes { display: flex; grid-area: writes; }
+  .md-typeset .ref-map__zone:not(.ref-map__guard) > p:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md-typeset .ref-map__zone > p:last-child > a:nth-child(3):last-child { grid-column: 1 / -1; }
+  .md-typeset .ref-map__guard { margin-top: .5rem; }
+}
+/* The pages by what one is doing: a name and a sentence, then its links, the one read most in the tint */
+.md-typeset .ref-groups { margin: 0 0 1.6em; }
+.md-typeset .ref-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .3rem 1.2rem; padding: .7rem 0; border-top: .05rem solid var(--md-default-fg-color--lightest); }
+.md-typeset .ref-row > p { margin: 0; font-size: .74rem; line-height: 1.5; }
+.md-typeset .ref-row > p:first-child { max-width: 30rem; color: var(--md-default-fg-color--light); }
+.md-typeset .ref-row > p:first-child strong { color: var(--md-default-fg-color); }
+.md-typeset .ref-row > p:last-child { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.md-typeset .ref-row .ref-main { font-weight: 700; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .ref-row { grid-template-columns: minmax(0, 1fr); }
+}
