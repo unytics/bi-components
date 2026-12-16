@@ -3,7 +3,7 @@
 // then render.js writes the outputs from the answers. Pure module, browser and Node.
 //
 //   const plan = planOutputs(html, { today: '2026-12-14', timezone: 'Europe/Paris', outputs: ['email'] });
-//   // { version, as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
+//   // { as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }
 import { buildQuerySpec, splitList, comparisonMethod } from '../query_spec.js';
 import { presetRange, previousRange } from '../periods.js';
 import { chartQuery } from '../components/chart_shapes.js';
@@ -14,7 +14,6 @@ import { CHART_TAGS, DATA_TAGS, FILTER_TAGS, verdictOf } from './kinds.js';
 import { queryKey } from './key.js';
 import { todayIn } from './text.js';
 
-export const PLAN_VERSION = 1;
 const OPTIONS_OF_THE_PAGE = ['date_granularity', 'period_comparison_method'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -198,7 +197,8 @@ export function outputComponents(root, output) {
   return Array.from(selected(nodes, output)).filter((node) => DATA_TAGS.includes(node.tag) && verdictOf(node, output.kind)?.level !== 'refused');
 }
 
-// The plan of a document: { version, as_of, today, timezone, state, selection, queries, outputs }
+// The plan of a document: { as_of, today, timezone, state, selection, queries, outputs }. Each query says its
+// contract, as every query: its key changes with it.
 export function planOutputs(html, { today, timezone = 'UTC', outputs: asked } = {}) {
   const root = typeof html === 'string' ? parseTree(html) : html;
   const day = today || todayIn(timezone);
@@ -227,5 +227,5 @@ export function planOutputs(html, { today, timezone = 'UTC', outputs: asked } = 
     }
     return { id: output.id, kind: output.kind, name: output.name, queries: keys };
   });
-  return { version: PLAN_VERSION, as_of: day, today: day, timezone, state, selection: said, queries: Array.from(queries.values()), outputs };
+  return { as_of: day, today: day, timezone, state, selection: said, queries: Array.from(queries.values()), outputs };
 }

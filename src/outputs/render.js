@@ -17,6 +17,7 @@ import { flatBlocks } from './content.js';
 import { fillPlaceholders, shortPeriod, dayText, todayIn, dateTimeText } from './text.js';
 import { fileName } from '../export.js';
 import { LIMITS } from './kinds.js';
+import { CONTRACT, checkContract, showContract } from '../capabilities.js';
 
 const encoder = new TextEncoder();
 const json = (value) => encoder.encode(`${JSON.stringify(value, null, 2)}\n`);
@@ -28,9 +29,26 @@ function computedAt(answers) {
   return times.sort()[0] || null;
 }
 
-// answers: the file of the answers ({ version, computed_at, as_of, state, answers, errors }), or { answers } alone
+// The answers file, saved by a host and read again, maybe by another version: its contract checked, and the one of
+// each answer that says one. A file of before ("version": 1, "contract": "1") is refused with the same message.
+export function checkAnswersFile(answers) {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "rows", "meta" } } }`);
+  }
+  checkContract(answers.contract, 'answers file');
+  for (const [key, answer] of Object.entries(answers.answers || {})) {
+    if (answer && typeof answer === 'object' && 'contract' in answer && answer.contract !== CONTRACT) {
+      throw new TypeError(`answers file: contract is ${CONTRACT} (this version of BI Components), not ${showContract(answer.contract)} in the answer ${String(key).slice(0, 20)}`);
+    }
+  }
+  return answers;
+}
+
+// answers: the file of the answers ({ contract, computed_at, as_of, state, answers, errors }), checked by
+// checkAnswersFile
 // options: { today, timezone, outputs, link, linkHosts, allowErrors, lang, now, png(block, options) }
-export async function renderOutputs(html, answers = {}, options = {}) {
+export async function renderOutputs(html, answers, options = {}) {
+  checkAnswersFile(answers);
   const root = typeof html === 'string' ? parseTree(html) : html;
   const source = typeof html === 'string' ? html : '';
   const timezone = options.timezone || answers.timezone || 'UTC';
@@ -194,7 +212,6 @@ export async function renderOutputs(html, answers = {}, options = {}) {
   const ok = reports.every((one) => one.ok);
   const counts = (level) => reports.reduce((sum, one) => sum + one.verdicts.filter((verdict) => verdict.level === level).length, 0);
   const report = {
-    version: 1,
     ok,
     as_of: today,
     timezone,

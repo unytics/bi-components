@@ -135,7 +135,8 @@ test('the key of a query: the cases of tests/fixtures/frozen_keys.json, which Py
 
 test('the plan: filters frozen at their default, one query once, the outputs that need each', () => {
   const plan = planOutputs(WEEKLY, { today: '2026-12-01' });
-  assert.equal(plan.version, 1);
+  assert.equal('version' in plan, false);
+  assert.ok(plan.queries.every((query) => query.spec.contract === 1), 'every query says its contract');
   assert.equal(plan.as_of, '2026-12-01');
   assert.deepEqual(plan.state, { filters: { channel: 'Web' }, dateRange: ['2026-11-23', '2026-11-29'], options: {} });
   const keys = plan.queries.map((query) => query.key);
@@ -171,6 +172,28 @@ test('render is deterministic: the same answers, the same files', async () => {
   for (const [index, one] of (await weekly()).files.entries()) {
     assert.deepEqual(again.files[index].bytes, one.bytes, one.name);
   }
+});
+
+test('the answers file says its contract: another, none, or the version of before is refused', async () => {
+  assert.equal('version' in (await weekly()).report, false);
+  const { contract: _, ...before } = { ...ANSWERS, version: 1 };
+  const current = ANSWERS;
+  for (const [answers, message] of [
+    [{ ...current, contract: 2 }, 'answers file: contract is 1 (this version of BI Components), not 2'],
+    [{ ...current, contract: '1' }, 'answers file: contract is 1 (this version of BI Components), not "1"'],
+    [{ ...current, contract: undefined }, 'answers file: contract is 1 (this version of BI Components), not none'],
+    [before, 'answers file: contract is 1 (this version of BI Components), not none'],
+    [{ ...before, contract: '1' }, 'answers file: contract is 1 (this version of BI Components), not "1"'],
+    [undefined, 'answers file: an object { "contract": 1, "answers": { key: { "rows", "meta" } } }'],
+  ]) {
+    await assert.rejects(renderOutputs(WEEKLY, answers, { now: NOW }), (error) => error instanceof TypeError && error.message === message, JSON.stringify(answers?.contract));
+  }
+  // An answer copied as the engine gave it may say its contract: the same one
+  const key = Object.keys(ANSWERS.answers)[0];
+  const copied = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { contract: 1, ...ANSWERS.answers[key] } } };
+  assert.equal((await renderOutputs(WEEKLY, copied, { now: NOW })).ok, true);
+  const other = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { ...ANSWERS.answers[key], contract: 2 } } };
+  await assert.rejects(renderOutputs(WEEKLY, other, { now: NOW }), new RegExp(`^TypeError: answers file: contract is 1 \\(this version of BI Components\\), not 2 in the answer ${key}$`));
 });
 
 test('a query that failed: the output is not rendered, unless allowErrors', async () => {
@@ -311,7 +334,7 @@ test('an injection in the data and the titles reaches no channel as markup', asy
 <output-google-chat include="#countries"></output-google-chat>`;
   const plan = planOutputs(html, { today: '2026-12-01' });
   const evil = ['<script>alert(1)</script>', '<!channel>', '[x](javascript:alert(1))', '<users/all>', '*bold*'];
-  const answers = { computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
+  const answers = { contract: 1, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
   const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
   const out = Object.fromEntries(files.map((one) => [one.name, text(one.bytes)]));
   assert.doesNotMatch(out['email.html'], /<script/i);
@@ -359,6 +382,9 @@ test('the JSON protocol of the Python package: plan and render in, base64 files 
   assert.deepEqual(result.files.map((one) => one.name), ['teams.json', 'teams.message.json', 'report.json']);
   assert.equal(JSON.parse(Buffer.from(result.files[0].data, 'base64').toString()).type, 'AdaptiveCard');
   assert.equal((await handleRequest({ command: 'send', html: WEEKLY })).usage, true);
+  // An answers file of another contract is a wrong usage: the host wrote it for another version
+  const other = await handleRequest({ command: 'render', html: WEEKLY, answers: { ...ANSWERS, contract: 2 }, options: { outputs: ['teams'] } });
+  assert.deepEqual([other.ok, other.usage, other.error], [false, true, 'answers file: contract is 1 (this version of BI Components), not 2']);
   assert.equal((await handleRequest({})).usage, true);
   assert.equal((await handleRequest({ command: 'plan', html: '<p>No output</p>', options: { outputs: ['teams'] } })).usage, true);
 });
@@ -512,6 +538,7 @@ const COMMENTARY = `<h1>Weekly sales</h1>
 <output-xlsx include="#comment"></output-xlsx>`;
 
 const commentaryAnswers = (plan, values = {}) => ({
+  contract: 1,
   computed_at: NOW,
   answers: Object.fromEntries(plan.queries.map((query) => {
     const measure = query.spec.measures[0];

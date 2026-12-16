@@ -20,7 +20,8 @@ Renders the outputs a document declares (<output-email>, <output-teams>, <output
 
 1. "plan" prints the queries of the outputs, with the filters frozen at their defaults, as JSON.
 2. The host runs plan.queries with its own engine and credentials, and writes the answers file
-   ({ "version": 1, "computed_at", "as_of", "answers": { key: { "rows", "meta" } }, "errors": { key: { "message" } } }).
+   ({ "contract": 1, "computed_at", "as_of", "answers": { key: { "rows", "meta" } }, "errors": { key: { "message" } } }).
+   A file of another contract, or of none, is refused: write it with the version of BI Components that renders it.
 3. Without "plan", the outputs are written: email.eml, email.html, teams.json, teams.message.json, slack.json,
    google_chat.json, <file-name>.xlsx, <file-name>.png, report.json.
 
@@ -133,7 +134,7 @@ export async function renderCommand(args) {
     result = await renderOutputs(html, answers, renderOptions);
   }
   catch (error) {
-    if (error instanceof UsageError || /^(today is|The document has no output)/.test(error.message)) {
+    if (error instanceof UsageError || /^(today is|The document has no output|answers file: )/.test(error.message)) {
       throw new UsageError(error.message);
     }
     throw error;

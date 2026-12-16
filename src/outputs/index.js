@@ -14,6 +14,7 @@ import { parseTree } from './tree.js';
 import { base64 } from './mime.js';
 
 export { planOutputs, renderOutputs, checkOutputs, parseTree };
+export { checkAnswersFile } from './render.js';
 export { toEml } from './mime.js';
 export { KINDS, LIMITS, DEFAULT_ROWS, verdictTable } from './kinds.js';
 export { queryKey, canonicalJson } from './key.js';
@@ -45,12 +46,12 @@ export async function handleRequest(request) {
       return { ok: true, plan: planOutputs(request.html, options) };
     }
     if (request.command === 'render') {
-      const { ok, files, report, results } = await renderOutputs(request.html, request.answers || {}, options);
+      const { ok, files, report, results } = await renderOutputs(request.html, request.answers, options);
       return { ok, report, files: files.map(({ name, type, bytes }) => ({ name, type, data: base64(bytes) })), results: plain(results) };
     }
     return { ok: false, usage: true, error: `Unknown command "${request.command}": plan or render` };
   }
   catch (error) {
-    return { ok: false, usage: /^(today is|The document has no output)/.test(error.message), error: error.message };
+    return { ok: false, usage: /^(today is|The document has no output|answers file: )/.test(error.message), error: error.message };
   }
 }

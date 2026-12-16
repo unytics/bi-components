@@ -1,6 +1,5 @@
 {
-    "version": 1,
-    "contract": "1",
+    "contract": 1,
     "computed_at": "2026-12-01T06:58:00Z",
     "as_of": "2026-12-01",
     "state": {
@@ -18,7 +17,7 @@
         "options": {}
     },
     "answers": {
-        "4526d074abfb1e37": {
+        "99803140c2a45066": {
             "rows": [
                 {
                     "revenue": 42454.53999999998,
@@ -38,7 +37,7 @@
                 }
             }
         },
-        "7547b09d04db270d": {
+        "3a8b9c62516fed22": {
             "rows": [
                 {
                     "orders": 155,
@@ -58,7 +57,7 @@
                 }
             }
         },
-        "cb6abcd42a4a291b": {
+        "97be749c9f9c8be4": {
             "rows": [
                 {
                     "avg_order_value": 273.900258064516
@@ -73,7 +72,7 @@
                 }
             }
         },
-        "324f0081fca79729": {
+        "fcecaea447d5b719": {
             "rows": [
                 {
                     "country": "Belgium",
@@ -119,7 +118,7 @@
                 }
             }
         },
-        "2903d3b2f4ec06c3": {
+        "a4246263db48e4d3": {
             "rows": [
                 {
                     "category": "Glasses",
@@ -193,7 +192,7 @@
                 }
             }
         },
-        "0ac4c18971603955": {
+        "2dd4dea3346400a1": {
             "rows": [
                 {
                     "category": "Accessories",
@@ -267,7 +266,7 @@
                 }
             }
         },
-        "c720f9108608a431": {
+        "d227faa3bfbf6c90": {
             "rows": [
                 {
                     "date": "2026-11-01",
@@ -432,7 +431,7 @@
                 "time_col": "date"
             }
         },
-        "d794dbaee7fc3a3d": {
+        "410b2f822f9dd026": {
             "rows": [
                 {
                     "date": "2026-11-01",
@@ -447,7 +446,7 @@
                 {
                     "date": "2026-11-02",
                     "channel": "Store",
-                    "revenue": 1189.0
+                    "revenue": 1189
                 },
                 {
                     "date": "2026-11-02",
@@ -517,7 +516,7 @@
                 {
                     "date": "2026-11-08",
                     "channel": "Web",
-                    "revenue": 1329.0
+                    "revenue": 1329
                 },
                 {
                     "date": "2026-11-09",
@@ -791,7 +790,7 @@
                 "time_col": "date"
             }
         },
-        "8cf79c483541cebe": {
+        "ff38ef5206d2404e": {
             "rows": [
                 {
                     "channel": "Store",
@@ -816,7 +815,7 @@
                 }
             }
         },
-        "87cfe08f8b606ee2": {
+        "bdef4bee6f9cc528": {
             "rows": [
                 {
                     "customer_type": "New",
@@ -837,46 +836,46 @@
                 }
             }
         },
-        "24af0f3db76da216": {
+        "4f2899e78534e21e": {
             "rows": [
                 {
-                    "order_amount": 0.0,
+                    "order_amount": 0,
                     "orders": 36
                 },
                 {
-                    "order_amount": 100.0,
+                    "order_amount": 100,
                     "orders": 38
                 },
                 {
-                    "order_amount": 200.0,
+                    "order_amount": 200,
                     "orders": 27
                 },
                 {
-                    "order_amount": 300.0,
+                    "order_amount": 300,
                     "orders": 19
                 },
                 {
-                    "order_amount": 400.0,
+                    "order_amount": 400,
                     "orders": 12
                 },
                 {
-                    "order_amount": 500.0,
+                    "order_amount": 500,
                     "orders": 3
                 },
                 {
-                    "order_amount": 600.0,
+                    "order_amount": 600,
                     "orders": 9
                 },
                 {
-                    "order_amount": 700.0,
+                    "order_amount": 700,
                     "orders": 1
                 },
                 {
-                    "order_amount": 800.0,
+                    "order_amount": 800,
                     "orders": 6
                 },
                 {
-                    "order_amount": 900.0,
+                    "order_amount": 900,
                     "orders": 4
                 }
             ],
@@ -893,7 +892,7 @@
                 }
             }
         },
-        "89a5b9ab3336cc28": {
+        "0fbd0f2698725e72": {
             "rows": [
                 {
                     "orders": 155,
@@ -911,7 +910,7 @@
                 }
             }
         },
-        "9021e193a126c708": {
+        "326bde22e1ecb370": {
             "rows": [
                 {
                     "category": "Accessories",
@@ -940,7 +939,7 @@
                 }
             }
         },
-        "80bfee994a41d9b4": {
+        "8a4222ecfc540c8a": {
             "rows": [
                 {
                     "country": "France",
@@ -980,7 +979,7 @@
                 }
             }
         },
-        "8f97390415cd3c0b": {
+        "8a83d32823666ffb": {
             "rows": [
                 {
                     "country": "Belgium",
@@ -1069,7 +1068,7 @@
                 }
             }
         },
-        "1d9e5e3cd112f34e": {
+        "a13747a78d9bb0b3": {
             "rows": [
                 {
                     "channel": "Marketplace",
@@ -1094,7 +1093,7 @@
                 }
             }
         },
-        "0692cea13636f75e": {
+        "987a34e74047935c": {
             "rows": [
                 {
                     "customer_type": "New",
@@ -1115,7 +1114,7 @@
                 }
             }
         },
-        "1b8480312c238956": {
+        "ff5480adfd61288d": {
             "rows": [
                 {
                     "category": "Accessories",
@@ -1217,7 +1216,7 @@
                 }
             }
         },
-        "4a621ef21af5bed4": {
+        "fd6508cbb0303dbd": {
             "rows": [
                 {
                     "revenue": 42454.53999999998,
@@ -1238,7 +1237,7 @@
                 }
             }
         },
-        "b166bec64a199135": {
+        "e390cf162818d5e9": {
             "rows": [
                 {
                     "category": "Accessories",
@@ -1312,7 +1311,7 @@
                 }
             }
         },
-        "c6729a22286f111d": {
+        "1bc43809bdc2f7ea": {
             "rows": [
                 {
                     "country": "Belgium",
@@ -1345,7 +1344,7 @@
                 }
             }
         },
-        "4c82b7da1b962a55": {
+        "bdbc34e3d3dd521c": {
             "rows": [
                 {
                     "channel": "Store",

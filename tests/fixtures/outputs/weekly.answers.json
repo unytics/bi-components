@@ -1,6 +1,5 @@
 {
-    "version": 1,
-    "contract": "1",
+    "contract": 1,
     "computed_at": "2026-12-01T06:58:00Z",
     "as_of": "2026-12-01",
     "state": {
@@ -14,7 +13,7 @@
         "options": {}
     },
     "answers": {
-        "255d6a8dabfced9b": {
+        "1755ece14b8cfcf5": {
             "rows": [
                 {
                     "country": "France",
@@ -43,7 +42,7 @@
                 }
             }
         },
-        "a87045d09a91be1c": {
+        "10a06aefba00c340": {
             "rows": [
                 {
                     "date": "2026-11-23",
@@ -93,7 +92,7 @@
                 "time_col": "date"
             }
         },
-        "4d8d895add220f6d": {
+        "b00bcbbd3cae4a7e": {
             "rows": [
                 {
                     "category": "Accessories",
@@ -127,7 +126,7 @@
                 }
             }
         },
-        "84fa2f2e5846514c": {
+        "8b4a54a8b6d7c05c": {
             "rows": [
                 {
                     "revenue": 6145.869999999999,
@@ -147,7 +146,7 @@
                 }
             }
         },
-        "f13473c977e9b988": {
+        "a81c225db85f02fb": {
             "rows": [
                 {
                     "orders": 17,
@@ -167,7 +166,7 @@
                 }
             }
         },
-        "8cf3d8d2352524ac": {
+        "31234b202cae6d88": {
             "rows": [
                 {
                     "avg_order_value": 361.5217647058823,
@@ -187,10 +186,10 @@
                 }
             }
         },
-        "38c8d8da18e4ad3b": {
+        "d9153195ebc5dd72": {
             "rows": [
                 {
-                    "web_share": 1.0
+                    "web_share": 1
                 }
             ],
             "meta": {

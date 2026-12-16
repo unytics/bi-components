@@ -4,9 +4,8 @@
   "title": "The answers of a plan of outputs, contract 1",
   "description": "What a host writes after running the queries of `bi-components render plan` (or bi_components.outputs.plan): the answer of each query by its key, and the queries that failed. The same block as a frozen dashboard. Described in https://unytics.io/bi-components/reference/outputs/#the-answers-file",
   "type": "object",
-  "required": ["answers"],
+  "required": ["contract", "answers"],
   "properties": {
-    "version": { "const": 1 },
     "contract": { "$ref": "#/$defs/contract" },
     "computed_at": { "description": "When the queries ran: the \"Data at\" line of the outputs (ISO 8601).", "type": "string" },
     "as_of": { "description": "The day the periods were computed from: as_of of the plan (YYYY-MM-DD).", "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
@@ -32,14 +31,15 @@
   },
   "$defs": {
     "contract": {
-      "description": "The version of the contract these schemas describe.",
-      "const": "1"
+      "description": "The contract number this schema describes: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. The renderer refuses an answers file of another contract, or of none.",
+      "const": 1
     },
     "result": {
-      "description": "The answer of the engine to the query (answer.schema.json, result): rows and meta.",
+      "description": "The answer of the engine to the query (answer.schema.json, result): rows and meta. Its contract may be left out: the file says it once, at the top.",
       "type": "object",
       "required": ["rows"],
       "properties": {
+        "contract": { "$ref": "#/$defs/contract" },
         "rows": { "type": "array", "items": { "type": "object" } },
         "meta": { "type": "object" },
         "computed_at": { "type": "string" }

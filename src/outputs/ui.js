@@ -21,6 +21,7 @@ import { shortPeriod, todayIn } from './text.js';
 import { cellText } from './content.js';
 import { base64 } from './mime.js';
 import { sanitizeSnapshot } from '../snapshot.js';
+import { CONTRACT } from '../capabilities.js';
 
 const ORDER = ['email', 'teams', 'slack', 'google_chat', 'xlsx', 'png'];
 const CHANNELS = { teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat' };
@@ -824,13 +825,13 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     await Promise.all(plan.queries.map(async (query) => {
       try {
         const result = await engine.query(query.spec);
-        answers[query.key] = { rows: result?.rows || [], meta: result?.meta || {} };
+        answers[query.key] = { contract: result?.contract, rows: result?.rows || [], meta: result?.meta || {} };
       }
       catch (error) {
         errors[query.key] = { message: String(error?.message || error) };
       }
     }));
-    const file = { version: 1, computed_at: new Date().toISOString(), as_of: today, answers, errors };
+    const file = { contract: CONTRACT, computed_at: new Date().toISOString(), as_of: today, answers, errors };
     const result = await renderOutputs(root, file, { today, timezone, allowErrors: true, png: draw });
     // The period of the default selection, as the outputs write it ("November 2026"), for the line under a preview
     const range = plan.selection.find((item) => item.kind === 'period')?.range;
