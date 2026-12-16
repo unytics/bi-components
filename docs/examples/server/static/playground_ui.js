@@ -177,7 +177,7 @@ function skeleton(data) {
       <a class="pg-primary" href="${escapeHtml(links.readme)}" target="_blank" rel="noopener">How it is built</a>
       <a class="pg-secondary" href="${escapeHtml(links.docs)}" target="_blank" rel="noopener">Documentation</a>
     </div>
-    <p class="pg-how-links"><a href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${SOURCE_MARK}Source on GitHub</a><a href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Guide: a model in your app</a></p>
+    <p class="pg-how-links"><a href="${escapeHtml(links.source)}" target="_blank" rel="noopener">${SOURCE_MARK}Source on GitHub</a><a href="${escapeHtml(links.guide)}" target="_blank" rel="noopener">Guide: a model in your app</a><a href="${escapeHtml(privacyUrl(links))}" target="_blank" rel="noopener">Privacy</a></p>
   </div>
 </div>
 <div class="pg-modal" data-slot="form" hidden></div>

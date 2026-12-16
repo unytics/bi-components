@@ -45,6 +45,8 @@ STATIC = HERE / "static"
 REPO_ROOT = HERE.parents[2]
 DOCS_URL = "https://unytics.io/bi-components/"
 REPO_URL = "https://github.com/unytics/bi-components"
+PRIVACY_URL = "https://unytics.io/privacy/#playground"
+PRIVACY_URL_FR = "https://unytics.io/fr/confidentialite/#playground"
 # Where server.py serves the library of the package (bi_components.static_dir()) and the modules of src/ (Cube), under
 # the page: the page and its interface name them relatively, so the playground works at any path
 LIBRARY_FOLDER = "bi"
@@ -266,6 +268,8 @@ class Playground:
         """What the interface shows and never changes during a visit (GET /api/config). Never the rules of a viewer."""
         # Where "set this up at my company" leads. Given by the deployment; without it, the repository.
         contact_url = os.environ.get("CONTACT_URL")
+        # What the playground keeps and for how long: the privacy policy, in French for a French browser
+        privacy_url = os.environ.get("PRIVACY_URL")
         # Cube has its own copy of the orders, with the dates of the file: its dashboards open on its own period
         cube = [{"id": "cube", "name": self.cube.name, "description": self.cube.description, "url": self.cube.url,
                  **({"date_range": opening_range(self.cube.dates[1])} if getattr(self.cube, "dates", None) else {})}] if self.cube is not None else []
@@ -279,7 +283,8 @@ class Playground:
             "tools": [*MODEL_TOOLS, *(SKILL_TOOLS if self.certified_skills is not None or self.demo_skills is not None else ())],
             "mcp_url": self.agent.public_url,  # the same MCP server, for Claude or any client
             "logo": logo(),
-            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server"},
+            "links": {"docs": DOCS_URL, "guide": f"{DOCS_URL}guides/model-in-your-app/", "readme": f"{DOCS_URL}examples/code/server/", "source": f"{REPO_URL}/tree/main/docs/examples/server",
+                      "privacy": privacy_url or PRIVACY_URL, "privacy_fr": privacy_url or PRIVACY_URL_FR},
             "contact": {
                 "url": contact_url or f"{REPO_URL}/issues",
                 "label": os.environ.get("CONTACT_LABEL", "Get in touch") if contact_url else "Open an issue on GitHub",

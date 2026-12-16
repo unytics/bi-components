@@ -235,6 +235,7 @@
 .pg-sign-in .pg-error { margin: 0; font-size: 13.5px; color: #b42318; }
 .pg-sign-in .pg-error:empty { display: none; }
 .pg-sign-in .pg-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+.pg-sign-in .pg-fine a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .pg-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Schedule: a webhook added from the row of its output, and My destinations as a link */
 .pg button.pg-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
