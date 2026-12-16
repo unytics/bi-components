@@ -32,7 +32,7 @@ server, so several instances answer the same dashboard (they share the secret).
 `ViewRegistry.engine` answers the queries of a dashboard on DuckDB (a `ViewsEngine`): the table-mode queries on its views, the view as a
 CTE of the query (`with top_stores as (<view>) select ...`), with the rights of the viewer applied to each table
 the view reads (a right on no column of any table of the allow-list is refused: "Access denied"); every other query
-goes to your engine. Its answers carry `meta.certified: false`: the components
+goes to your engine. Its answers carry `columns` (`columns_for` of the query) and `meta.certified: false`: the components
 show them as exploratory. Materializing views on a warehouse (Snowflake, BigQuery, Postgres) is planned.
 """
 
@@ -47,8 +47,9 @@ import re
 from functools import lru_cache
 from typing import Any, Callable, Iterable
 
-from ._js import fail, truthy
+from ._js import fail
 from ._rights import Rights, checked_rights
+from .answer import columns_for
 from .batch import _plain as _json_plain
 from .contract import _is_capabilities_query
 from .engine import Engine
@@ -624,7 +625,7 @@ class ViewsEngine(Engine):
         cursor = self.connection.cursor().execute(sql)
         names = [column[0] for column in cursor.description]
         rows = [{key: _plain(value) for key, value in zip(names, row)} for row in cursor.fetchmany(self.max_limit)]
-        meta: dict[str, Any] = {"certified": False, "view": name}
-        if truthy(spec.get("bins")):
-            meta["bins"] = dict(spec["bins"])
-        return {"rows": rows, "meta": meta}
+        # The columns of the answer, read from the query as compile_sql read it (`bin_width` when bins were cut);
+        # a query of no measure nor dimension selects every column of the view
+        described = columns_for(spec) or [{"name": column} for column in names]
+        return {"contract": spec["contract"], "columns": described, "rows": rows, "meta": {"certified": False, "view": name}}

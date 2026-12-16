@@ -28,6 +28,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from ..answer import check_answer, columns_for
 from ..contract import CONTRACT
 from ..errors import QueryError, RenderError
 from .._rights import Rights, checked_rights
@@ -155,15 +156,17 @@ class Plan:
 
     def answers_from(self, run: Callable[[dict], Any], *, frozen_by: str | None = None,
                      computed_at: datetime | str | None = None) -> dict:
-        """The answers file of the plan from your own function ``run(spec) -> {"rows", "meta"}`` (which applies the
-        rights itself). What it raises is written as ``answers`` writes it."""
+        """The answers file of the plan from your own function ``run(spec) -> {"columns", "rows", "meta"}`` (which
+        applies the rights itself; the rows alone get the columns of the query, ``columns_for(spec)``). What it raises,
+        or an answer that does not describe its rows in ``columns``, is written as ``answers`` writes it."""
         return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)[0]
 
     def answers_from_results(self, results: dict[str, dict], *, errors: dict[str, str] | None = None,
                              frozen_by: str | None = None, computed_at: datetime | str | None = None) -> dict:
         """The answers file of the plan from the results of your own runs: ``results`` by the key of each query
-        (``{"rows", "meta"}``), ``errors`` by key (the message the outputs show: write one a reader may see). A key
-        the plan does not have is refused."""
+        (``{"columns", "rows", "meta"}``, or the rows alone, which get ``columns_for(spec)``), ``errors`` by key (the
+        message the outputs show: write one a reader may see). A key the plan does not have is refused, and so is an
+        answer that does not describe its rows in ``columns`` (``check_answer``: a ``ValueError``)."""
         return _answers(self, results, computed_at=computed_at, errors=errors, frozen_by=frozen_by)
 
     def render(self, answers: dict, *, outputs: str | Iterable[str] | None = None, link: str | None = None,
@@ -214,9 +217,11 @@ def _now() -> str:
 
 def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime | str | None = None, errors: dict[str, str] | None = None,
             frozen_by: str | None = None) -> dict:
-    """The answers file of a plan from your own runs: ``results`` by key (``{"rows", "meta"}``), ``errors`` by key
-    (a message). meta.sql is dropped. A key the plan does not have is refused."""
-    keys = {query.key for query in the_plan.queries}
+    """The answers file of a plan from your own runs: ``results`` by key (``{"columns", "rows", "meta"}``), ``errors``
+    by key (a message). meta.sql is dropped. A key the plan does not have is refused, and so is an answer that does
+    not describe its rows (``check_answer``)."""
+    specs = {query.key: query.spec for query in the_plan.queries}
+    keys = set(specs)
     unknown = [key for key in [*results, *(errors or {})] if key not in keys]
     if unknown:
         raise ValueError(f"Not a key of the plan: {', '.join(unknown)}")
@@ -227,7 +232,7 @@ def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime 
         "as_of": the_plan.as_of,
         "timezone": the_plan.timezone,
         "state": the_plan.state,
-        "answers": {key: _clean(answer) for key, answer in results.items()},
+        "answers": {key: _clean(answer, specs[key]) for key, answer in results.items()},
     }
     if frozen_by:
         out["frozen_by"] = frozen_by
@@ -236,17 +241,28 @@ def _answers(the_plan: Plan, results: dict[str, dict], *, computed_at: datetime 
     return out
 
 
-def _clean(answer: Any) -> dict:
-    answer = dict(answer or {}) if isinstance(answer, dict) else {"rows": list(answer or [])}
+def _clean(answer: Any, spec: Any) -> dict:
+    """An answer of the file: the rows alone get the columns of their query; meta.sql is dropped; checked against
+    the query (``check_answer``, a ``ValueError`` saying what to write)."""
+    if isinstance(answer, dict):
+        answer = dict(answer)
+    else:
+        rows = list(answer or [])
+        if isinstance(spec, dict) and spec.get("mode") in ("semantic", "table"):
+            columns = columns_for(spec)
+        else:  # a named query names no column: the keys of its rows
+            columns = [{"name": str(name)} for name in dict.fromkeys(key for row in rows if isinstance(row, dict) for key in row)]
+        answer = {"columns": columns, "rows": rows}
     if isinstance(answer.get("meta"), dict):
         answer["meta"] = {key: value for key, value in answer["meta"].items() if key != "sql"}
-    return json.loads(json.dumps(answer, default=str))
+    return check_answer(spec, json.loads(json.dumps(answer, default=str)))
 
 
 def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str | None = None,
                   computed_at: datetime | str | None = None) -> tuple[dict, dict[str, Exception]]:
     """The answers file of a plan, and the exceptions by key: ``run(spec)`` answers each query (``engine.query``, or
-    your own function that returns ``{"rows": [...], "meta": {...}}``). A query that raises is written in ``errors``
+    your own function that returns ``{"columns", "rows", "meta"}``). A query that raises, or whose answer does not
+    describe its rows, is written in ``errors``
     as "Query failed", whatever the exception (the outputs go to people who are not the author of the dashboard),
     and the exception goes to the log. The outputs that need it are then not rendered, unless ``allow_errors``.
     meta.sql is dropped."""
@@ -257,7 +273,7 @@ def _answers_from(the_plan: Plan, run: Callable[[dict], Any], *, frozen_by: str 
         if query_key(query.spec) != query.key:
             raise RenderError(f"The key of a query of the plan is not its own ({query.key}): the plan was changed")
         try:
-            results[query.key] = run(query.spec)
+            results[query.key] = _clean(run(query.spec), query.spec)
         except Exception as error:  # noqa: BLE001 - every refusal of the engine becomes an error of the file
             failures[query.key] = error
             errors[query.key] = FAILED

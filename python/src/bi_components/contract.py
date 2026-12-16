@@ -4,7 +4,7 @@
     from bi_components.contract import build_capabilities
 
     class MyEngine(Engine):
-        def capabilities(self):    # {"contract": 1, "capabilities": ...} answers {"contract": 1, "mode": "capabilities"}
+        def capabilities(self):    # {"contract": 2, "capabilities": ...} answers {"contract": 2, "mode": "capabilities"}
             return build_capabilities(modes=["semantic"], comparisons=["yoy", {"name": "comparable", "label": "Comparable period"}],
                                 dictionary={"measures": [{"name": "revenue", "format": "eur"}], "dimensions": [...]})
 
@@ -37,7 +37,7 @@ SCHEMAS = ("query-spec", "answer", "answers")
 
 
 def _is_contract(value: Any) -> bool:
-    """Whether a value is the contract of this version: the integer 1, not "1", 1.0 nor True."""
+    """Whether a value is the contract of this version: the integer 2, not "2", 2.0 nor True."""
     return type(value) is int and value == CONTRACT
 
 
@@ -48,7 +48,7 @@ def _show_contract(value: Any) -> str:
 
 
 def _check_contract(value: Any, what: str) -> int:
-    """The contract of a file or an answer, checked: raises TypeError "<what>: contract is 1 (this version of
+    """The contract of a file or an answer, checked: raises TypeError "<what>: contract is 2 (this version of
     BI Components), not 2" (`checkContract` of `src/capabilities.js`)."""
     if not _is_contract(value):
         raise TypeError(f"{what}: contract is {CONTRACT} (this version of BI Components), not {_show_contract(value)}")
@@ -67,7 +67,7 @@ def _check_query_contract(query: Any) -> int:
 
 
 def _is_capabilities_query(spec: Any) -> bool:
-    """Whether a query asks what the engine accepts: `{"contract": 1, "mode": "capabilities"}`. Raises `QueryError` for
+    """Whether a query asks what the engine accepts: `{"contract": 2, "mode": "capabilities"}`. Raises `QueryError` for
     one of another contract, or of none."""
     if isinstance(spec, dict) and spec.get("mode") == "capabilities":
         _check_query_contract(spec)
@@ -90,8 +90,8 @@ def build_capabilities(
     views: dict | None = None,
     **more: Any,
 ) -> dict[str, Any]:
-    """What an engine answers to `{"contract": 1, "mode": "capabilities"}` in `capabilities`, checked
-    (`schema/answer.schema.json#/$defs/capabilities`). The answer says `"contract": 1` beside it, as every answer.
+    """What an engine answers to `{"contract": 2, "mode": "capabilities"}` in `capabilities`, checked
+    (`schema/answer.schema.json#/$defs/capabilities`). The answer says `"contract": 2` beside it, as every answer.
 
     - `modes`: those it accepts, among semantic, table and named.
     - `comparisons`: the values of `period_comparison_method` it knows: names, or `{"name", "label", "description"}`

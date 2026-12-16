@@ -51,7 +51,9 @@ class Engine(ABC):
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
         """One query of a component, as the page sent it, checked (`sanitize_spec`), with `rights` applied
         (`restrict_filters`; a right on a name the engine does not know raises `QueryError("Access denied: ...")`).
-        Returns `{"rows": [...], "meta": {...}}`. Raises `QueryError` (a `ValueError`) to refuse it: its message is
+        Returns `{"contract", "columns", "rows", "meta"}`: `columns` describes each column of the rows, in the order to
+        display (`bi_components.answer.columns_for(spec)` writes those of a query); the periods of a time series are
+        in the column `date`. Raises `QueryError` (a `ValueError`) to refuse it: its message is
         shown where the chart would be. `options`: the options of the page (`<option-filter>`)."""
 
     @abstractmethod
@@ -70,12 +72,13 @@ class Engine(ABC):
     def answer(self, batch: Any, *, rights: Rights, limits: Limits = Limits(), options: dict | None = None,
                on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
         """Answers one request of `<source-api>`: `{"queries": {id: spec}}` (or the queries alone) ->
-        `{"answers": {id: {"rows", "meta"} | {"error"}}}`, ready for `json.dumps`.
+        `{"answers": {id: {"contract", "columns", "rows", "meta"} | {"contract", "error"}}}`, ready for `json.dumps`.
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied to each query. Required:
           `rights=None` reads every row (`{}` too).
         - `limits`: what one answer and the batch may hold (`Limits`; a field set to None: no limit). An answer
-          past them is refused, not cut. Each `meta` gets `computed_at`.
+          past them is refused, not cut. Each `meta` gets `computed_at`. An answer of `query` that does not describe its
+          rows in `columns` is refused (`bi_components.answer.check_answer`).
         - `options`: the options of the page (`<option-filter>`), when the request gives them next to its queries.
         - `on_event(event)`: called after each query, to log it (`{"type": "query" | "query_refused", "mode",
           "measures", "dimensions", "row_count", "duration_ms", ...}`), never a row nor a value of a filter.

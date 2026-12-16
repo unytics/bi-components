@@ -16,7 +16,8 @@ import re
 from typing import Any
 
 from ._js import SPACE, fail, is_blank, is_number, length, number_text, parse_int, pattern, text, truthy
-from .spec import _is_condition
+from .answer import DATE
+from .spec import _check_date_name, _is_condition
 
 __all__ = [
     "compile_sql", "check_expression", "check_table_spec",
@@ -136,8 +137,9 @@ def _where_clause(spec: dict, date_columns: dict[str, str] | None = None) -> str
 
 
 # time="month" with table (`date_granularity` of a table-mode query): the date column of the table, truncated.
-# The column is named after the date column, or "date" when that is an expression. The grain is one of a fixed
-# list: it is written in the SQL.
+# The column of the periods is always named "date" (answer contract 2), whatever the date column of the table: so
+# no dimension, attribute or measure alias may take that name (`check_date_name`). The grain is one of a fixed list:
+# it is written in the SQL.
 _GRANULARITIES = ["day", "week", "month", "quarter", "year"]
 
 
@@ -151,7 +153,7 @@ def _time_column(spec: dict, date_columns: dict[str, str] | None = None) -> dict
     if not truthy(column):
         fail(f"A time series needs the date column of {text(spec.get('table'))}: date-column on the component or on its <source-table>")
     column = text(column)
-    return {"expression": f"date_trunc('{granularity}', {column})", "name": column if _WORD.fullmatch(column) else "date"}
+    return {"expression": f"date_trunc('{granularity}', {column})", "name": DATE}
 
 
 # bins: { amount: 50 } (a histogram): the dimension named is grouped by bins of this width, `floor(amount / 50) * 50`,
@@ -203,7 +205,10 @@ def compile_sql(
     Give `tables` (`{"sales": ["date", "region", "revenue"]}`) for a query that comes from a page: the table
     and every word of every expression must then be known. Without it nothing is checked: the query must
     come from your own code. `date_columns` (`{"sales": "date"}`) names the column `date_range` and
-    `date_granularity` apply to.
+    `date_granularity` apply to; the periods of a time series are in the column `date`.
+
+    It returns the SQL text alone: the columns of its answer are `columns_for(spec)` (`bi_components.answer`), read
+    from the same query, so the two cannot disagree.
 
     With sqlglot (`pip install "bi-components[sqlglot]"`): `check="ast"` also checks each expression on its
     syntax tree, and the whole statement once written; `dialect="snowflake"` (any dialect of sqlglot) writes
@@ -219,6 +224,7 @@ def compile_sql(
         fail('compileSQL only accepts a QuerySpec with mode "table"')
     if not isinstance(spec["table"], str):  # the JavaScript writes String(table): ["sales"] reads as sales
         fail(f"Invalid table: {text(spec['table'])[:50]}")
+    _check_date_name(spec)
     if tables is not None:  # an empty dict is a list of tables too: it allows none
         check_table_spec(spec, tables, check=check)
     sql = _compile(spec, date_columns)
@@ -495,6 +501,7 @@ def check_table_spec(spec: dict, tables: dict[str, list[str]] | None = None, *, 
       which table and which columns exist, and who may read them, is for the engine to say.
     - `check="ast"`: each expression is checked on its syntax tree too (see `check_expression`). Needs `tables`."""
     _check_option(check)
+    _check_date_name(spec)
     if tables is None:
         if check == "ast":
             raise TypeError('check="ast" needs the tables and their columns')

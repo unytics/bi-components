@@ -4,10 +4,10 @@ MetricFlow engines use it. Guide: https://unytics.io/bi-components/guides/write-
 
     from bi_components.engine_layer import EngineLayer
 
-    layer = EngineLayer(name="My engine", time_column="date", measures={...}, dimensions={...})
+    layer = EngineLayer(name="My engine", time_column="order_date", measures={...}, dimensions={...})
     layer.query(spec, run)                    # the answer, with run(simple_query) -> rows
     plan = layer.plan(spec)                   # or step by step: the simple queries,
-    answer = layer.compose(plan, rows_of_each)    # {"rows", "meta"}, or {"period"}: plan again with it
+    answer = layer.compose(plan, rows_of_each)    # {"contract", "columns", "rows", "meta"}, or {"period"}: plan again with it
 
 The components ask more than a semantic layer answers in one query. The layer asks the engine *simple* queries
 and makes the answer of their rows:
@@ -21,7 +21,8 @@ and makes the answer of their rows:
   as the measures engine does; a measure that cannot be added up is asked for those days together;
 - a comparison without a period: the first and last days are asked first;
 - a histogram (`bins`): the values of the dimension asked, cut into bins and added up again here;
-- the order of the measures engine, the limit, and `meta`;
+- the order of the measures engine, the limit, and the `columns` of the answer (labels and formats of the engine,
+  the periods in `date`, the previous period and the variation of each measure by their `role`, `bin_width`);
 - the values of a dimension, for an engine that cannot ask without a measure (`values_measure`).
 
 Not Cube's own `compareDateRange`: it answers by day where the periods do not match, and applies the order and
@@ -30,8 +31,9 @@ the limit of the first period to both. Two plain queries give the answer of the 
 A simple query, what an engine translates (a subset of the QuerySpec, with the sort written out):
 `{"role", "measures", "dimensions", "date_granularity", "date_range", "filters", "params", "order", "limit"}`.
 `role` is `rows`, `compared`, `first_day` or `last_day`; `order` is `[[column, "asc" | "desc"]]` by the names
-of the components; `limit` a number or None. The engine answers with rows by the names of the components: the
-time column (a date, or text that starts with "YYYY-MM-DD"), the dimensions and the measures. A query of role
+of the components, the time being `time_column` of the engine; `limit` a number or None. The engine answers with rows
+by the names of the components: its time column (a date, or text that starts with "YYYY-MM-DD"), the dimensions and
+the measures. The answer has the periods in the column `date`, whatever the time column of the engine. A query of role
 `compared` with no `date_granularity` and a `date_range` of a few days may follow the first one: a measure that
 cannot be added up, on days of the period compared with that move onto one day.
 
@@ -50,6 +52,7 @@ from typing import Any, Callable
 
 from ._js import fail
 from .batch import _plain
+from .answer import DATE
 from .contract import CONTRACT
 from .comparisons import _aligned_periods, _period_before, _shift_of, _truncate
 
@@ -113,9 +116,18 @@ def _variation(current: Any, last: Any) -> float | None:
     return None if current is None or last is None or last == 0 else (float(current) - float(last)) / abs(float(last))
 
 
-def _join_comparison(rows: list[dict], before: list[dict], columns: list[str], measures: list[str]) -> dict:
-    """The rows with `<measure>_prev` and `<measure>_variation`, from the rows of the period before (already
-    moved onto the current one), matched on `columns`. Changes the rows; returns `meta.comparisons`."""
+def _role_columns(measures: list[str]) -> list[dict]:
+    """The columns of a comparison: for each measure, its previous period and its variation, said by their `role`."""
+    return [column for name in measures for column in (
+        {"name": f"{name}_prev", "role": "previous", "of": name},
+        {"name": f"{name}_variation", "role": "variation", "of": name},
+    )]
+
+
+def _join_comparison(rows: list[dict], before: list[dict], columns: list[str], measures: list[str]) -> list[dict]:
+    """The rows with `<measure>_prev` and `<measure>_variation` (a ratio), from the rows of the period before
+    (already moved onto the current one), matched on `columns`. Changes the rows; returns the two columns of each
+    measure (`role` previous and variation)."""
     previous = {_key(row, columns): row for row in before}
     for row in rows:
         match = previous.get(_key(row, columns), {})
@@ -123,7 +135,7 @@ def _join_comparison(rows: list[dict], before: list[dict], columns: list[str], m
             last = match.get(name)
             row[f"{name}_prev"] = last
             row[f"{name}_variation"] = _variation(row[name], last)
-    return {name: f"{name}_prev" for name in measures}
+    return _role_columns(measures)
 
 
 def _sort_rows(rows: list[dict], order: list[str], ascending: bool) -> list[dict]:
@@ -215,7 +227,7 @@ def _plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
     asked = _read(spec, engine)
     measures, dimensions, granularity, comparison = asked["measures"], asked["dimensions"], asked["granularity"], asked["comparison"]
     time = engine["time_column"]
-    columns = [*([time] if granularity else []), *dimensions]
+    columns = [*([DATE] if granularity else []), *dimensions]  # the columns of the answer, the periods in `date`
     comparing = bool(comparison and measures and not asked["native_comparison"])
     if comparing and asked["range"] is None and period is _UNSET:
         # A comparison without a period: the whole data, whose first and last days are asked first
@@ -225,11 +237,13 @@ def _plan_queries(spec: dict, engine: dict, period: Any = _UNSET) -> dict:
 
         return {"spec": spec, "engine": engine, "asked": asked, "queries": [bound("first_day", "asc"), bound("last_day", "desc")]}
 
-    # The order of the measures engine: by the time, else by the first dimension, then by the other columns
-    sort_by = spec.get("sort_by") or (time if granularity else (dimensions[0] if dimensions else None))
+    # The order of the measures engine: by the time, else by the first dimension, then by the other columns. The
+    # answer is sorted by its columns (the periods in `date`); a simple query by the time column of the engine.
+    sort_by = spec.get("sort_by") or (DATE if granularity else (dimensions[0] if dimensions else None))
     ascending = bool(spec.get("sort_ascending") or spec.get("sort_by") is None)
     sort_order = [sort_by, *(column for column in columns if column != sort_by)] if sort_by else []
-    order = [[column, "asc" if ascending or index else "desc"] for index, column in enumerate(sort_order)]
+    order = [[time if granularity and column == DATE else column, "asc" if ascending or index else "desc"]
+             for index, column in enumerate(sort_order)]
 
     current = asked["range"]
     if current is None and comparing and period not in (_UNSET, None):
@@ -289,17 +303,18 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
     if row_limit and len(found) >= row_limit and query["limit"] == row_limit:
         fail(f"More than {row_limit} rows: ask for fewer (a coarser time, fewer dimensions, a filter)")
     time = engine["time_column"]
+    # A comparison the engine answers itself: its `<measure>_prev`, and `<measure>_variation` when it gives one
     extra = [f"{name}_{suffix}" for name in measures for suffix in ("prev", "variation")] if query.get("period_comparison_method") else []
 
     def renamed(row: dict) -> dict:
         out = {}
         if part.get("day") is not None:  # the days of a period compared with that move onto one day: that day
-            out[time] = part["day"].isoformat()
+            out[DATE] = part["day"].isoformat()
         elif query["date_granularity"]:
             day = _as_day(row.get(time))
             if day is not None and part["shift"] is not None:
                 day = _truncate(part["shift"](day, 1), granularity)
-            out[time] = day.isoformat() if day is not None else None
+            out[DATE] = day.isoformat() if day is not None else None
         for name in dimensions:
             value = row.get(name)
             if name in bins and value is not None:
@@ -307,20 +322,23 @@ def _read_rows(plan: dict, part: dict, found: Any) -> list[dict]:
                     fail(f"bins: {name} is not a number")
                 value = float(math.floor(value / bins[name]) * bins[name])
             out[name] = value
-        for name in [*query["measures"], *extra]:
+        for name in query["measures"]:
             out[name] = row.get(name)
+        for name in extra:  # a variation the engine did not give is computed in _compose_answer, never one it gave
+            if name in row:
+                out[name] = row[name]
         return out
 
     rows = [renamed(row) for row in found]
     if not part["regrouped"]:
-        return [{key: row.get(key) for key in [*columns, *measures, *extra]} for row in rows]
+        return [{key: row.get(key) for key in [*columns, *measures, *extra] if key in row or key not in extra} for row in rows]
     parts = {name: item.get("parts") for name, item in engine["measures"].items()}
     return _regroup(rows, columns, query["measures"], measures, parts)
 
 
 def _compose_answer(plan: dict, answers: list) -> dict:
-    """The rows of each simple query of the plan, in order -> the answer of the components: `{"contract", "rows", "meta"}`.
-    Or `{"period"}` after the queries of the first and last days: plan again with it."""
+    """The rows of each simple query of the plan, in order -> the answer of the components: `{"contract", "columns",
+    "rows", "meta"}`. Or `{"period"}` after the queries of the first and last days: plan again with it."""
     spec, engine, asked = plan["spec"], plan["engine"], plan["asked"]
     if "parts" not in plan:
         days = sorted(day for rows in answers for row in (rows if isinstance(rows, list) else []) if (day := _as_day(row.get(engine["time_column"]))) is not None)
@@ -331,10 +349,21 @@ def _compose_answer(plan: dict, answers: list) -> dict:
     def described(name: str) -> dict:
         return engine["measures"].get(name) or (engine.get("dimensions") or {}).get(name) or {}
 
-    meta: dict[str, Any] = {
-        "formats": {name: described(name)["format"] for name in measures if described(name).get("format")},
-        "labels": {name: described(name)["label"] for name in [*measures, *dimensions] if described(name).get("label")},
-    }
+    bins = spec.get("bins") or {}
+
+    def column(name: str, measure: bool = False) -> dict:
+        """A column of the answer: its label and format from the engine; `bin_width` on the dimension cut into bins."""
+        item = described(name) if name != DATE else {}
+        out: dict[str, Any] = {"name": name}
+        if item.get("label"):
+            out["label"] = item["label"]
+        if measure and item.get("format"):
+            out["format"] = item["format"]
+        if name in bins:
+            out["bin_width"] = bins[name]
+        return out
+
+    columns = [*(column(name) for name in plan["columns"]), *(column(name, measure=True) for name in measures)]
     if plan["comparing"]:
         before = _read_rows(plan, plan["parts"][1], answers[1]) if len(plan["parts"]) > 1 else []
         if len(plan["parts"]) > 2:  # the measures that cannot be added up, on the days compared with several days
@@ -343,22 +372,19 @@ def _compose_answer(plan: dict, answers: list) -> dict:
             days = {part["day"].isoformat() for part in merged}
             values = {_key(row, plan["columns"]): row for index, part in enumerate(merged) for row in _read_rows(plan, part, answers[index + 2])}
             for row in before:
-                if row.get(engine["time_column"]) in days:
+                if row.get(DATE) in days:
                     value = values.get(_key(row, plan["columns"]), {})
                     for name in whole:
                         row[name] = value.get(name)
-        meta["comparisons"] = _join_comparison(rows, before, plan["columns"], measures)
+        columns += _join_comparison(rows, before, plan["columns"], measures)
     elif asked["native_comparison"] and measures:
-        for row in rows:  # the engine gave <measure>_prev: the variation, when it did not
-            for name in measures:
-                if row.get(f"{name}_variation") is None:
+        for row in rows:  # the engine gave <measure>_prev: the variation, when it did not. One it gave is kept as it
+            for name in measures:  # is, even null: it may be computed on another base (a like-for-like comparison)
+                if f"{name}_variation" not in row:
                     row[f"{name}_variation"] = _variation(row[name], row.get(f"{name}_prev"))
-        meta["comparisons"] = {name: f"{name}_prev" for name in measures}
-    if asked["granularity"]:
-        meta["time_col"] = engine["time_column"]
-    if spec.get("bins"):
-        meta["bins"] = dict(spec["bins"])
-    return {"contract": CONTRACT, "rows": [{key: _plain(value) for key, value in row.items()} for row in rows], "meta": meta}
+        columns += _role_columns(measures)
+    return {"contract": CONTRACT, "columns": columns,
+            "rows": [{key: _plain(value) for key, value in row.items()} for row in rows], "meta": {}}
 
 
 def _answer_query(spec: dict, engine: dict, run: Callable[[dict], list]) -> dict:
@@ -378,7 +404,8 @@ class EngineLayer:
     """The layer of the engines for a connector of yours: it asks your engine simple queries and makes the answer of
     the components from their rows. Its arguments describe the engine, as the layer reads it:
 
-    - `name`: the name of the engine, in its messages; `time_column`: the column of the time in its rows;
+    - `name`: the name of the engine, in its messages; `time_column`: the column of the time in its rows (the
+      answer has the periods in the column `date`, whatever this name);
     - `measures`: `{name: {"parts", "label", "format"}}`, `parts` being `{"add": "sum" | "min" | "max"}`,
       `{"ratio": [numerator, denominator]}` or None (never added up again: a distinct count);
     - `dimensions`: `{name: {"label"}}`; and optionally `row_limit`, `ratio_hint`, `native` (`{"comparisons",
@@ -398,7 +425,7 @@ class EngineLayer:
 
     def query(self, spec: dict, run: Callable[[dict], list]) -> dict:
         """The answer of a query of the components (`spec`, checked, the rights of the viewer applied: the layer
-        trusts it): `{"contract", "rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
+        trusts it): `{"contract", "columns", "rows", "meta"}`. `run(simple_query)` returns the rows of one simple query; the queries of a
         plan run one after the other, in order."""
         return _answer_query(spec, self._engine, run)
 
@@ -410,6 +437,6 @@ class EngineLayer:
         return _plan_queries(spec, self._engine, period)
 
     def compose(self, plan: dict, rows: list) -> dict:
-        """The rows of each simple query of `plan`, in order -> the answer of the components: `{"contract", "rows", "meta"}`. Or
+        """The rows of each simple query of `plan`, in order -> the answer of the components: `{"contract", "columns", "rows", "meta"}`. Or
         `{"period"}` after the queries of the first and last days: `plan(spec, period)` again with it."""
         return _compose_answer(plan, rows)

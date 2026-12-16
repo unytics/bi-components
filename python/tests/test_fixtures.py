@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import QueryError, batch, measures, spec as spec_module, sql  # noqa: E402
+from bi_components import QueryError, answer, batch, measures, spec as spec_module, sql  # noqa: E402
 from bi_components.errors import MeasuresError  # noqa: E402
 
 FIXTURES = HERE.parents[1] / "tests" / "fixtures"
@@ -42,6 +42,9 @@ class FixturesTest(unittest.TestCase):
     def test_compile_sql(self):
         for fixture in fixtures("compile_sql"):
             self.check(fixture, lambda: sql.compile_sql(fixture["spec"], **fixture.get("options", {})), fixture.get("sql"))
+            if "columns" in fixture:  # the columns of its answer, read from the same query (columnsFor in JavaScript)
+                with self.subTest(fixture["name"], columns=True):
+                    self.assertEqual(answer.columns_for(fixture["spec"]), fixture["columns"])
 
     def test_expressions(self):
         for fixture in fixtures("expressions"):
@@ -97,7 +100,7 @@ class FixturesTest(unittest.TestCase):
         # The currencies of src/format.js, and the format of a measure in a file of measures
         data = json.loads((FIXTURES / "formats.json").read_text(encoding="utf-8"))
         self.assertEqual(sorted(measures.CURRENCIES), sorted(data["currencies"]))
-        model = lambda fmt: {"contract": 1, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
+        model = lambda fmt: {"contract": 2, "table": "orders", "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": fmt}]}  # noqa: E731
         for fmt in data["measure_formats"]["valid"]:
             with self.subTest(fmt):
                 measures.Measures.load(model(fmt))

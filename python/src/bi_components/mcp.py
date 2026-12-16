@@ -59,6 +59,7 @@ try:
 except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
+from .answer import DATE, check_answer
 from .contract import CONTRACT
 from .errors import QueryError
 from ._rights import Rights, canonical_rights, checked_rights
@@ -190,13 +191,21 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Ca
         columns = [{"name": name, "type": _column_type(next((row[name] for row in rows if row[name] is not None), None))} for name in names]
         meta: dict[str, Any] = {"certified": False}
     else:
-        answer = engine.query(spec, rights=rights)
-        rows, given = answer["rows"], answer["meta"]
-        keys = [*([given["time_col"]] if given.get("time_col") else []), *spec.get("dimensions", [])]
-        labels, formats = given.get("labels", {}), given.get("formats", {})
+        answer = check_answer(spec, engine.query(spec, rights=rights))
+        rows = answer["rows"]
+        # The columns of the entry, from those of the answer: the periods (`date`) are dates, the measures numbers,
+        # the others text (the grain of the result, which a tag reading it must group by)
+        measures = set(spec.get("measures") or [])
+
+        def column_type(column: dict) -> str:
+            if column["name"] == DATE and spec.get("date_granularity"):
+                return "date"
+            return "number" if column["name"] in measures or column.get("role") in ("previous", "variation") else "text"
+
         columns = [
-            *({"name": name, "type": "date" if name == given.get("time_col") else "text", **({"label": labels[name]} if name in labels else {})} for name in keys),
-            *({"name": name, "type": "number", **({"label": labels[name]} if name in labels else {}), **({"format": formats[name]} if name in formats else {})} for name in spec["measures"]),
+            {"name": column["name"], "type": column_type(column),
+             **{key: column[key] for key in ("label", "format") if column.get(key) is not None}}
+            for column in answer["columns"]
         ]
         meta = {"certified": True}
     if len(rows) > limits.max_rows:
@@ -468,7 +477,7 @@ def create_mcp_server(
         @mcp.tool(
             title="Run the queries of a dashboard", annotations=read_only,
             description=(f"Called by the dashboards themselves (a Claude artifact), not by the model: {reader}. Answers each "
-                         "query of a batch: structuredContent { answers: { id: { rows, meta } | { error } } }."),
+                         "query of a batch: structuredContent { answers: { id: { contract, columns, rows, meta } | { contract, error } } }."),
         )
         def run_queries(
             queries: Annotated[dict[str, Any], Field(description="{ id: query }: the queries of the components of a dashboard")],

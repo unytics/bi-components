@@ -96,9 +96,64 @@ class EngineLayerTest(unittest.TestCase):
         days = [{"week": "a", "revenue": 10, "orders": 1}, {"week": "a", "revenue": 30, "orders": 3}, {"week": "b", "revenue": 5, "orders": None}]
         rows = _regroup(days, ["week"], ["revenue", "orders"], ["revenue", "aov"], parts)
         self.assertEqual(rows, [{"week": "a", "revenue": 40, "aov": 10.0}, {"week": "b", "revenue": 5, "aov": None}])
-        self.assertEqual(_join_comparison(rows, [{"week": "a", "revenue": 20, "aov": 5}], ["week"], ["revenue"]), {"revenue": "revenue_prev"})
+        self.assertEqual(_join_comparison(rows, [{"week": "a", "revenue": 20, "aov": 5}], ["week"], ["revenue"]), [
+            {"name": "revenue_prev", "role": "previous", "of": "revenue"},
+            {"name": "revenue_variation", "role": "variation", "of": "revenue"},
+        ])
         self.assertEqual([(row["revenue_prev"], row["revenue_variation"]) for row in rows], [(20, 1.0), (None, None)])
         self.assertEqual([row["week"] for row in _sort_rows(rows, ["revenue", "week"], False)], ["a", "b"])
+
+    def test_the_periods_are_in_date_whatever_the_time_column_of_the_engine(self):
+        """`time_column` is the column of the time in the rows of the engine: the simple queries are sorted on it, the
+        answer has the periods in `date`, described in `columns` with the labels and formats of the engine."""
+        layer = EngineLayer(name="Mine", time_column="ordered_at", measures={"revenue": {"parts": {"add": "sum"}, "label": "Revenue", "format": "eur"}},
+                            dimensions={"country": {"label": "Country"}})
+        plan = layer.plan({"measures": ["revenue"], "dimensions": ["country"], "date_granularity": "month", "sort_by": "date", "sort_ascending": False,
+                           "date_range": ["2026-01-01", "2026-02-28"], "period_comparison_method": "yoy"})
+        self.assertEqual(plan["queries"][0]["order"], [["ordered_at", "desc"], ["country", "asc"]])
+        answer = layer.compose(plan, [
+            [{"ordered_at": "2026-01-01T00:00:00", "country": "France", "revenue": 20}, {"ordered_at": "2026-02-01", "country": "France", "revenue": 30}],
+            [{"ordered_at": "2025-01-01", "country": "France", "revenue": 10}],
+        ])
+        self.assertEqual(answer["rows"], [
+            {"date": "2026-02-01", "country": "France", "revenue": 30, "revenue_prev": None, "revenue_variation": None},
+            {"date": "2026-01-01", "country": "France", "revenue": 20, "revenue_prev": 10, "revenue_variation": 1.0},
+        ])
+        self.assertEqual(answer["columns"], [
+            {"name": "date"},
+            {"name": "country", "label": "Country"},
+            {"name": "revenue", "label": "Revenue", "format": "eur"},
+            {"name": "revenue_prev", "role": "previous", "of": "revenue"},
+            {"name": "revenue_variation", "role": "variation", "of": "revenue"},
+        ])
+        self.assertEqual((answer["contract"], answer["meta"]), (2, {}))
+        # The first and last days of a comparison without a period: asked and read on the time column of the engine
+        first = layer.plan({"measures": ["revenue"], "period_comparison_method": "yoy"})
+        self.assertEqual([query["order"] for query in first["queries"]], [[["ordered_at", "asc"]], [["ordered_at", "desc"]]])
+        self.assertEqual(layer.compose(first, [[{"ordered_at": "2025-01-03", "revenue": 1}], [{"ordered_at": "2026-02-01", "revenue": 1}]]),
+                         {"period": ("2025-01-03", "2026-02-01")})
+
+    def test_a_variation_the_engine_gives_is_kept_as_it_is(self):
+        """A comparison the engine answers itself (`native`): its `<measure>_variation` is authoritative, even when it
+        differs from the one computed from `<measure>_prev` (a like-for-like comparison) or is null. Computed only
+        when the engine gives none."""
+        layer = EngineLayer(time_column="date", measures={"revenue": {"parts": {"add": "sum"}}}, dimensions={"store": {}}, native={"comparisons": ["yoy"]})
+        spec = {"measures": ["revenue"], "dimensions": ["store"], "date_range": ["2026-01-01", "2026-01-31"], "period_comparison_method": "yoy"}
+        plan = layer.plan(spec)
+        self.assertEqual(plan["queries"][0]["period_comparison_method"], "yoy")
+        given = layer.compose(plan, [[{"store": "A", "revenue": 107, "revenue_prev": 100, "revenue_variation": 0.015},
+                                      {"store": "B", "revenue": 50, "revenue_prev": 40, "revenue_variation": None}]])
+        self.assertEqual([row["revenue_variation"] for row in given["rows"]], [0.015, None])
+        computed = layer.compose(layer.plan(spec), [[{"store": "A", "revenue": 120, "revenue_prev": 100}]])
+        self.assertEqual(computed["rows"], [{"store": "A", "revenue": 120, "revenue_prev": 100, "revenue_variation": 0.2}])
+        self.assertEqual([column.get("role") for column in computed["columns"]], [None, None, "previous", "variation"])
+
+    def test_the_dimension_cut_into_bins_says_its_width(self):
+        layer = EngineLayer(time_column="date", measures={"orders": {"parts": {"add": "sum"}}}, dimensions={"amount": {"label": "Amount"}})
+        plan = layer.plan({"measures": ["orders"], "dimensions": ["amount"], "bins": {"amount": 50}})
+        answer = layer.compose(plan, [[{"amount": 12, "orders": 1}, {"amount": 40, "orders": 2}, {"amount": 60, "orders": 1}]])
+        self.assertEqual(answer["rows"], [{"amount": 0.0, "orders": 3}, {"amount": 50.0, "orders": 1}])
+        self.assertEqual(answer["columns"], [{"name": "amount", "label": "Amount", "bin_width": 50}, {"name": "orders"}])
 
 
 if __name__ == "__main__":

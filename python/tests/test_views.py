@@ -157,18 +157,24 @@ class EngineTest(unittest.TestCase):
         ])
 
     def query(self, spec, rights=None, token=None):
-        return self.engine.query({"contract": 1, "mode": "table", **spec}, rights=rights or {}, options={"views": self.token if token is None else token})
+        return self.engine.query({"contract": 2, "mode": "table", **spec}, rights=rights or {}, options={"views": self.token if token is None else token})
 
     def test_a_view_is_a_table_for_the_components(self):
         answer = self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)"}, rights=None)
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
+        self.assertEqual(answer["columns"], [{"name": "region"}, {"name": "sum(revenue)"}])
         expected = dict(self.database.execute("select c.region, sum(o.revenue) from orders o join countries c using (country) group by 1").fetchall())
         self.assertEqual({row["region"]: round(row["sum(revenue)"], 2) for row in answer["rows"]}, {key: round(value, 2) for key, value in expected.items()})
         # The period and the time series apply to the date column of the view; a breakdown, a click filter too
         monthly = self.query({"table": "by_region", "measures": ["sum(revenue)"], "date_granularity": "month", "date_range": ["2026-01-01", "2026-03-31"], "filters": {"region": ["West"]}}, rights=None)
         self.assertEqual([row["date"][:10] for row in monthly["rows"]], ["2026-01-01", "2026-02-01", "2026-03-01"])
+        self.assertEqual(monthly["columns"], [{"name": "date"}, {"name": "sum(revenue)"}])
         stacked = self.query({"table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"], "breakdown": "region"}, rights=None)
         self.assertTrue(stacked["rows"])
+        self.assertEqual(stacked["columns"], [{"name": "country"}, {"name": "region"}, {"name": "sum(revenue)"}])
+        histogram = self.query({"table": "by_region", "measures": ["count(*) as Orders"], "dimensions": ["revenue"], "bins": {"revenue": 100}}, rights=None)
+        self.assertEqual(histogram["columns"], [{"name": "revenue", "bin_width": 100}, {"name": "count(*) as Orders", "label": "Orders"}])
+        self.assertTrue(all(row["revenue"] % 100 == 0 for row in histogram["rows"]))
         self.assertEqual(len(self.query({"table": "top_categories", "measures": ["sum(revenue)"], "dimensions": ["country", "category"]}, rights=None)["rows"]), 2 * self.database.execute("select count(distinct country) from orders").fetchone()[0])
 
     def test_the_rights_of_the_viewer_apply_to_each_table_the_view_reads(self):
@@ -206,7 +212,7 @@ class EngineTest(unittest.TestCase):
         # <source-api> and a Claude artifact send the <source-view> of their page with each query on its name: checked
         # here (check_view, then the database) at each run, with the rights of the viewer
         view = {"sql": "select o.date, o.country, c.region, o.revenue from orders o join countries c using (country)", "date_column": "date"}
-        spec = {"contract": 1, "mode": "table", "table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"], "view": view}
+        spec = {"contract": 2, "mode": "table", "table": "by_region", "measures": ["sum(revenue)"], "dimensions": ["country"], "view": view}
         answer = self.engine.query(spec, rights={"country": ["France"]})
         self.assertEqual(answer["meta"], {"certified": False, "view": "by_region"})
         self.assertEqual([row["country"] for row in answer["rows"]], ["France"])
@@ -225,9 +231,9 @@ class EngineTest(unittest.TestCase):
         self.assertIn("not one SELECT", answers["q1"]["error"])
 
     def test_other_queries_go_to_the_engine(self):
-        answer = self.engine.query({"contract": 1, "mode": "semantic", "measures": ["revenue"]}, rights={}, options={"views": self.token})
+        answer = self.engine.query({"contract": 2, "mode": "semantic", "measures": ["revenue"]}, rights={}, options={"views": self.token})
         self.assertNotIn("certified", answer["meta"])
-        found = self.engine.query({"contract": 1, "mode": "capabilities"}, rights=None)["capabilities"]
+        found = self.engine.query({"contract": 2, "mode": "capabilities"}, rights=None)["capabilities"]
         self.assertIn("table", found["modes"])
         self.assertEqual(found["tables"], {})
         self.assertEqual(found["views"]["tables"], TABLES)
