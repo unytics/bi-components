@@ -8,8 +8,9 @@
 
 import { buildQuerySpec, displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { isStateResult } from '../state_results.js';
-import { CSV, PNG, XLSX, fileName, toCsv, toTable } from '../export.js';
-import { escapeHtml, formatDelta, formatValue, parseFormat, parseFormats, slugify, titleify, unitless } from '../format.js';
+import { CSV, PNG, XLSX, answerLabels, fileName, toCsv, toTable } from '../export.js';
+import { formatOf } from '../answer.js';
+import { escapeHtml, formatValue, formatVariation, parseFormat, parseFormats, slugify, titleify, unitless } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
 import { RenderGuard, attributesOf, watchAttributes } from './render_guard.js';
@@ -217,8 +218,10 @@ class ChartElement extends HTMLElement {
     return formatValue(value, format, { locale: localeOf(this), ...options });
   }
 
-  format_delta(ratio) {
-    return formatDelta(ratio, { locale: localeOf(this) });
+  // A variation, { value, format } as readVariation gives it, with its sign: "+6.7%", "+2.0 pts" on a measure of
+  // format pct when it is absolute
+  format_variation(variation, measureFormat) {
+    return formatVariation(variation, measureFormat, { locale: localeOf(this) });
   }
 
   // A message for the author in the console, once per component
@@ -434,16 +437,17 @@ class ChartElement extends HTMLElement {
     return asked.length ? this.export_formats.filter((format) => asked.includes(format)) : this.export_formats;
   }
 
-  // The columns of the CSV, in the order the component shows them: dimensions, attributes, measures.
-  export_columns({ rows }, spec) {
+  // The columns of the CSV, in the order the component shows them: dimensions, attributes, measures. A named
+  // query names none: the columns of its answer.
+  export_columns(result, spec) {
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.measures || [])];
-    return declared.length ? declared : Object.keys(rows[0] || {});
+    return declared.length ? declared : (result.columns || []).map((column) => column.name);
   }
 
   // The rows of the last answer: what the component shows. No new query.
   export_csv() {
     const result = this.last_result || { rows: [] };
-    return toCsv(result.rows, this.export_columns(result, this.build_spec()), { labels: result.meta?.labels });
+    return toCsv(result.rows, this.export_columns(result, this.build_spec()), { labels: answerLabels(result) });
   }
 
   // The same rows for Excel: the table as JSON, which whoever saves turns into a file (export.js, toTable).
@@ -455,8 +459,8 @@ class ChartElement extends HTMLElement {
     const own = parseFormats(this.getAttribute('format'));
     const { shared } = parseFormat(this.getAttribute('format'));
     const formats = Object.fromEntries(columns.map((column) => [column,
-      namedIn(own, column) ?? ((shared && (spec.measures || []).includes(column)) ? shared : null) ?? result.meta?.formats?.[column] ?? result.meta?.formats?.[displayName(column)]]));
-    return toTable(result.rows, columns, { labels: result.meta?.labels, formats });
+      namedIn(own, column) ?? ((shared && (spec.measures || []).includes(column)) ? shared : null) ?? formatOf(result, column)]));
+    return toTable(result.rows, columns, { labels: answerLabels(result), formats });
   }
 
   // The file is named after the title of the component, or its first measure

@@ -32,7 +32,7 @@ export const MESSAGES = {
     // A page of its own with no source tag, outside Claude (connectors/no_source.js)
     'error.no_source': 'No data source: this page names none (<source-table>, <source-api>...).',
     'error.view_unsupported': 'The view {table} cannot be read: views (<source-view>) are not supported by this source.',
-    'error.no_bins': 'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and answers meta.bins.',
+    'error.no_bins': 'This server does not compute bins: a histogram needs an engine that reads the bins field of the query and writes bin_width on the column of the dimension.',
     // <source-table>: DuckDB-WASM, which runs in the browser (connectors/duckdb-wasm.js)
     'error.engine_start': 'The data engine of this page (DuckDB-WASM) could not start: {reason}',
     'error.engine_claude': 'A Claude artifact cannot run DuckDB-WASM (<source-table>): its page may not download the engine. Read the figures through the MCP connector of the dashboards instead.',
@@ -139,6 +139,8 @@ export const MESSAGES = {
     'scorecard.target': '{share} of target',
     'scorecard.target_named': '{share} of {label}',
     'scorecard.change': 'compared with the previous period',
+    // A variation read in points: a rate that went from 30 % to 32 % is "+2.0 pts"
+    'variation.points': 'pts',
     // <bi-value> and <bi-markdown>
     'value.empty': 'No value',
     'value.error': 'Value unavailable: {message}',
@@ -300,7 +302,7 @@ export const MESSAGES = {
     'error.not_kept': 'Chiffres non conservés : le résultat {id} n\'est pas dans cette page.',
     'error.no_source': 'Aucune source de données : cette page n\'en nomme aucune (<source-table>, <source-api>...).',
     'error.view_unsupported': 'La vue {table} ne peut pas être lue : cette source ne prend pas en charge les vues (<source-view>).',
-    'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et renvoie meta.bins.',
+    'error.no_bins': 'Ce serveur ne calcule pas les intervalles : un histogramme a besoin d\'un moteur qui lit le champ bins de la requête et écrit bin_width sur la colonne de la dimension.',
     'error.engine_start': 'Le moteur de données de cette page (DuckDB-WASM) n\'a pas pu démarrer : {reason}',
     'error.engine_claude': 'Un artefact Claude ne peut pas faire tourner DuckDB-WASM (<source-table>) : sa page n\'a pas le droit de télécharger le moteur. Lisez plutôt les chiffres par le connecteur MCP des tableaux de bord.',
     'error.engine_blocked': 'la page n\'a pas le droit de le télécharger (sa politique de sécurité, ou le réseau)',
@@ -397,6 +399,7 @@ export const MESSAGES = {
     'scorecard.target': '{share} de l\'objectif',
     'scorecard.target_named': '{share} de {label}',
     'scorecard.change': 'par rapport à la période précédente',
+    'variation.points': 'pts',
     'value.empty': 'Aucune valeur',
     'value.error': 'Valeur indisponible : {message}',
     'markdown.cut': 'Texte coupé : {length} caractères sur {max}',

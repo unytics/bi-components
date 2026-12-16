@@ -4,9 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answerFromState, readState, isStateResult } from '../src/state_results.js';
 import { createDashboard } from '../src/dashboard.js';
+import { columnsFor } from '../src/answer.js';
 
 const ENTRY = {
-  contract: 1,
+  contract: 2,
   columns: [
     { name: 'region', type: 'text', label: 'Region' },
     { name: 'revenue', type: 'number', label: 'Revenue', format: 'eur' },
@@ -39,10 +40,13 @@ test('the name of a result: q_ and 8 hexadecimal digits', () => {
   }
 });
 
-test('answerFromState: the columns asked, never aggregated again, with the labels, formats and time of the result', () => {
+test('answerFromState: the columns asked, never aggregated again, described with the labels and formats of the result', () => {
   const answer = answerFromState('q_1a2b3c4d', ENTRY, { mode: 'table', table: 'q_1a2b3c4d', measures: ['revenue'], dimensions: ['region'], sort_by: 'revenue', sort_ascending: false, limit: 2 });
   assert.deepEqual(answer.rows, [{ region: 'Paris area', revenue: 554800 }, { region: 'South', revenue: 428700 }]);
-  assert.deepEqual(answer.meta, { labels: { region: 'Region', revenue: 'Revenue' }, formats: { revenue: 'eur' }, computed_at: '2026-12-09T10:00:00Z', row_count: 3 });
+  // An answer of contract 2: its columns, without the type of the entry (its grain)
+  assert.deepEqual(answer.columns, [{ name: 'region', label: 'Region' }, { name: 'revenue', label: 'Revenue', format: 'eur' }]);
+  assert.deepEqual(answer.meta, { computed_at: '2026-12-09T10:00:00Z', row_count: 3 });
+  assert.equal(answer.contract, 2);
   // by must cover the grain: a total of a result by region would be an aggregation
   assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['revenue'], dimensions: [] }), /one row per region: "by" must name region/);
   assert.throws(() => answerFromState('q_1a2b3c4d', ENTRY, { measures: ['margin'], dimensions: ['region'] }), /has no column margin\. Its columns: region, revenue, tickets/);
@@ -55,8 +59,11 @@ test('answerFromState: "column as Label" reads the column and shows the label; s
   // The rows keep the names the tag wrote: the components find their columns there
   assert.deepEqual(answer.rows[0], { 'region as Région': 'Paris area', 'revenue as CA 2026': 554800, 'tickets as Tickets vendus': 7640 });
   assert.deepEqual(answer.rows.map((row) => row['region as Région']), ['Paris area', 'South', 'North']);
-  assert.deepEqual(answer.meta.labels, { 'region as Région': 'Région', 'revenue as CA 2026': 'CA 2026', 'tickets as Tickets vendus': 'Tickets vendus' });
-  assert.deepEqual(answer.meta.formats, { 'revenue as CA 2026': 'eur', 'tickets as Tickets vendus': 'int' });
+  assert.deepEqual(answer.columns, [
+    { name: 'region as Région', label: 'Région' },
+    { name: 'revenue as CA 2026', label: 'CA 2026', format: 'eur' },
+    { name: 'tickets as Tickets vendus', label: 'Tickets vendus', format: 'int' },
+  ]);
   // sort-by="CA 2026 asc": buildQuerySpec gives the measure that carries the label
   const ascending = answerFromState('q_1a2b3c4d', ENTRY, { ...spec, sort_by: 'revenue as CA 2026', sort_ascending: true });
   assert.deepEqual(ascending.rows.map((row) => row['revenue as CA 2026']), [350500, 428700, 554800]);
@@ -68,7 +75,7 @@ test('answerFromState: "column as Label" reads the column and shows the label; s
 
 test('answerFromState: a result of two columns of grain is drawn by both', () => {
   const entry = {
-    contract: 1,
+    contract: 2,
     columns: [{ name: 'region', type: 'text' }, { name: 'mois', type: 'date' }, { name: 'ca', type: 'number' }],
     rows: [{ region: 'North', mois: '2026-10-01', ca: 1 }, { region: 'North', mois: '2026-11-01', ca: 2 }, { region: 'South', mois: '2026-10-01', ca: 3 }],
     meta: {},
@@ -80,11 +87,11 @@ test('answerFromState: a result of two columns of grain is drawn by both', () =>
 
 test('answerFromState: an entry kept with another contract, or with none, is not read: ask for the result again', () => {
   const spec = { measures: ['revenue'], dimensions: ['region'] };
-  assert.equal(answerFromState('q_1a2b3c4d', ENTRY, spec).contract, 1);
+  assert.equal(answerFromState('q_1a2b3c4d', ENTRY, spec).contract, 2);
   const { contract, ...old } = ENTRY;
-  assert.throws(() => answerFromState('q_1a2b3c4d', old, spec), { message: 'q_1a2b3c4d was kept with contract none, this page reads contract 1: ask for the result again.' });
-  assert.throws(() => answerFromState('q_1a2b3c4d', { ...ENTRY, contract: 2 }, spec), { message: 'q_1a2b3c4d was kept with contract 2, this page reads contract 1: ask for the result again.' });
-  assert.equal(contract, 1);
+  assert.throws(() => answerFromState('q_1a2b3c4d', old, spec), { message: 'q_1a2b3c4d was kept with contract none, this page reads contract 2: ask for the result again.' });
+  assert.throws(() => answerFromState('q_1a2b3c4d', { ...ENTRY, contract: 1 }, spec), { message: 'q_1a2b3c4d was kept with contract 1, this page reads contract 2: ask for the result again.' });
+  assert.equal(contract, 2);
 });
 
 test('readState: the entry of a result in the document, or null', () => {
@@ -97,7 +104,7 @@ test('readState: the entry of a result in the document, or null', () => {
 
 test('window.dashboard.query: a result of the page is read there, without the engine; a missing one is "not kept"', async (t) => {
   const asked = [];
-  const engine = { query: async (spec) => { asked.push(spec); return { contract: 1, rows: [{ revenue: 1 }], meta: {} }; } };
+  const engine = { query: async (spec) => { asked.push(spec); return { contract: 2, columns: columnsFor(spec), rows: [], meta: {} }; } };
   const previous = globalThis.document;
   t.after(() => { globalThis.document = previous; });
   globalThis.document = fakeDocument({ q_1a2b3c4d: JSON.stringify(ENTRY) });

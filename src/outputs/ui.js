@@ -825,7 +825,7 @@ export function mountOutputs({ document: doc = globalThis.document, dashboard = 
     await Promise.all(plan.queries.map(async (query) => {
       try {
         const result = await engine.query(query.spec);
-        answers[query.key] = { contract: result?.contract, rows: result?.rows || [], meta: result?.meta || {} };
+        answers[query.key] = { contract: result?.contract, columns: result?.columns, rows: result?.rows || [], meta: result?.meta || {} };
       }
       catch (error) {
         errors[query.key] = { message: String(error?.message || error) };

@@ -15,7 +15,7 @@ test('totalsSpec: the same query without dimensions, attributes, order and limit
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
-    contract: 1,
+    contract: 2,
     mode: 'table',
     table: 'orders',
     measures: ['sum(revenue) as Revenue', 'sum(margin) / sum(revenue) as Rate'],
@@ -44,7 +44,7 @@ test('totalsSpec: named measures keep the comparison and the parameters', () => 
     state, { multi: true });
   const totals = totalsSpec(spec);
   assert.deepEqual(totals, {
-    contract: 1,
+    contract: 2,
     mode: 'semantic',
     measures: ['revenue', 'margin_rate'],
     dimensions: null,
@@ -277,15 +277,18 @@ test('sparklineSeries: one line per row, every line on the same periods', () => 
       { date: '2026-03-01', store: 'B', revenue: 5, margin: 0.5 },
       { date: '2026-01-01', store: 'B', revenue: 4, margin: 0.4 },
     ],
-    meta: {},
   };
-  const { lines, key } = sparklineSeries(answer, ['store'], ['revenue', 'margin']);
+  // The query of the lines (sparklineSpec): a time series, its periods in the column date
+  const trend = { measures: ['revenue', 'margin'], dimensions: ['store'], date_granularity: 'month' };
+  const { lines, key } = sparklineSeries(answer, trend, ['revenue', 'margin']);
   assert.deepEqual(lines.get(key({ store: 'A' })), { revenue: [1, 2, null], margin: [0.1, 0.2, null] });
   assert.deepEqual(lines.get(key({ store: 'B' })), { revenue: [4, null, 5], margin: [0.4, null, 0.5] });
   assert.equal(lines.get(key({ store: 'C' })), undefined);
-  // The period named by the answer, dates and big integers as DuckDB gives them
-  const typed = sparklineSeries({ rows: [{ month: new Date('2026-02-01'), store: 1n, n: 2n }, { month: new Date('2026-01-01'), store: 1n, n: 1n }], meta: { time_col: 'month' } }, ['store'], ['n']);
+  // Dates and big integers as DuckDB gives them
+  const typed = sparklineSeries({ rows: [{ date: new Date('2026-02-01'), store: 1n, n: 2n }, { date: new Date('2026-01-01'), store: 1n, n: 1n }] }, { ...trend, measures: ['n'] }, ['n']);
   assert.deepEqual(typed.lines.get(typed.key({ store: 1 })), { n: [1, 2] });
-  assert.equal(sparklineSeries({ rows: [] }, ['store'], ['n']).lines.size, 0);
-  assert.equal(sparklineSeries(null, ['store'], ['n']).lines.size, 0);
+  assert.equal(sparklineSeries({ rows: [] }, trend, ['n']).lines.size, 0);
+  assert.equal(sparklineSeries(null, trend, ['n']).lines.size, 0);
+  // No period column without a time series: no line
+  assert.equal(sparklineSeries(answer, { dimensions: ['store'] }, ['revenue']).lines.size, 0);
 });

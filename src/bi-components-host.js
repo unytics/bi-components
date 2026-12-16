@@ -31,6 +31,9 @@ export { restrictFilters, validateTableSpec };
 // resolveQuery on an endpoint of yours, one request per query (each component draws when its answer arrives):
 // embedDashboard(container, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) })
 export { httpResolver } from './connectors/http-resolver.js';
+// An answer of your own server: columnsFor(spec, { labels, formats, variations }) gives the `columns` that go with its
+// rows (the ones compileSQL selects); labelOf(answer, column) and formatOf(answer, column) read them back.
+export { columnsFor, labelOf, formatOf } from './answer.js';
 // The selection in the address of the Host page, so a view can be shared as a link:
 // embedDashboard(container, { html, resolveQuery, state: readUrlState(), onStateChange: writeUrlState }).
 export { readUrlState, writeUrlState } from './url_state.js';

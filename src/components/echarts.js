@@ -6,7 +6,9 @@ import { loadLibrary } from './libraries.js';
 import { libraryOn } from '../libraries.js';
 import { ChartElement, followDashboard } from './base_chart.js';
 import { DEFAULT_PALETTE } from '../dashboard.js';
-import { escapeHtml, isDateColumn, parseFormat } from '../format.js';
+import { columnLabel, escapeHtml, isDateColumn, parseFormat } from '../format.js';
+import { formatOf, labelKey, previousColumn } from '../answer.js';
+import { answerLabels } from '../export.js';
 import { displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { axisBounds, axisTitle, buildSeries, echartsLocale as localeFor, checkSeriesOptions, namedColor, parseAnnotations, parseAxis, parseColors, parseLabels, parseReferences, placeAnnotations, stackTotals, toPercent, tooltipRows } from './series.js';
 import { drawPanels, panelsCss } from './panels.js';
@@ -307,11 +309,12 @@ class Chart extends ChartElement {
 
   // The rows as the engine returned them: the label (a dimension, or the time of a time series), the
   // breakdown, then each measure with its comparison.
-  export_columns({ rows, meta = {} }, spec) {
+  export_columns(result, spec) {
+    const rows = result.rows || [];
     const measures = spec.measures || [];
     const breakdown = this.attr('breakdown-by', 'repeat-by');
-    const label = this.by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !measures.includes(key) && key !== breakdown);
-    const compared = (measure) => [meta.comparisons?.[measure]].filter((column) => column && rows.some((row) => row[column] !== undefined));
+    const label = labelKey(spec, this.by);
+    const compared = (measure) => [previousColumn(result, measure)].filter((column) => column && rows.some((row) => row[column] !== undefined));
     return [label, breakdown, ...measures.flatMap((measure) => [measure, ...compared(measure)])].filter(Boolean);
   }
 
@@ -538,17 +541,18 @@ class Chart extends ChartElement {
   }
 
   // The format of a measure, as chart_option finds it
-  described_format(name, meta, spec) {
+  described_format(name, result, spec) {
     const options = this.series_options;
-    return namedIn(options.formats, name) ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+    return namedIn(options.formats, name) ?? (options.shared_format || formatOf(result, name) || (spec.normalized ? 'pct' : undefined));
   }
 
   // "Bar chart, Revenue by country. 5 points. Revenue: lowest €1,234 (Spain), highest..." (describe.js)
-  describe({ rows, meta = {} }, spec) {
-    const label = (name) => meta.labels?.[name] || displayName(name);
+  describe(result, spec) {
+    const rows = result.rows || [];
+    const label = (name) => columnLabel(result, name);
     const breakdown = this.attr('breakdown-by') || this.repeat_by;
     // The columns that name a point: the dimensions of the query, else the time column of a time series
-    const fallback = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && key !== breakdown);
+    const fallback = labelKey(spec);
     const dimensions = spec.dimensions?.length ? [...spec.dimensions] : [fallback].filter(Boolean);
     if (breakdown && !dimensions.includes(breakdown) && rows.some((row) => row[breakdown] !== undefined)) {
       dimensions.push(breakdown);
@@ -558,7 +562,7 @@ class Chart extends ChartElement {
     return describeChart({
       tag: this.localName,
       title: this.getAttribute('title'),
-      measures: this.described_measures(spec).map((name) => ({ key: name, label: label(name), format: this.described_format(name, meta, spec) })),
+      measures: this.described_measures(spec).map((name) => ({ key: name, label: label(name), format: this.described_format(name, result, spec) })),
       dimensions,
       dimensionLabel: dimensions.map(label).join(', '),
       rows,
@@ -569,7 +573,10 @@ class Chart extends ChartElement {
   }
 
   // The ECharts option of one chart: the whole chart, or one panel of repeat-by
-  chart_option({ rows, meta = {} }, spec) {
+  chart_option(result, spec) {
+    let { rows } = result;
+    // The displayed names of the columns: { column: label }
+    const labels_of_columns = answerLabels(result);
     // (the measures of `tooltip` come after the ones drawn)
     const all_measures = spec.measures;
     const measures = all_measures.slice(0, this.drawn_count);
@@ -577,13 +584,13 @@ class Chart extends ChartElement {
     const measure = measures[0];
     const by = this.by;
     const breakdown = this.attr('breakdown-by');
-    // Time series (time="month") have no `by`: the engine names the time column.
+    // Time series (time="month") have no `by`: their periods are in the column date.
     const has_by = Boolean(by);
-    const label_key = has_by ? by : (meta.time_col || Object.keys(rows[0]).find((key) => !all_measures.includes(key) && key !== breakdown));
+    const label_key = labelKey(spec, by);
     const options = this.series_options;
     // The format of a measure: its own (format="revenue:eur"), else the one of the chart (format="eur"), else
     // the one the server gives
-    const format_of = (name) => namedIn(options.formats, name) ?? (options.shared_format || meta.formats?.[name] || (spec.normalized ? 'pct' : undefined));
+    const format_of = (name) => namedIn(options.formats, name) ?? (options.shared_format || formatOf(result, name) || (spec.normalized ? 'pct' : undefined));
     const format = format_of(measure);
     // colors="Web:#2563eb" or colors="#2563eb, #f59e0b": given to ECharts, which draws on a canvas. var(--name)
     // is read from the page, so that it follows the theme.
@@ -608,8 +615,8 @@ class Chart extends ChartElement {
       measures,
       breakdown,
       labelKey: label_key,
-      labels: meta.labels,
-      comparison: { column: meta.comparisons?.[measure], name: this.msg('chart.comparison') },
+      labels: labels_of_columns,
+      comparison: { column: previousColumn(result, measure), name: this.msg('chart.comparison') },
       lines: options.lines,
       rightAxis: options.right_axis,
       stacked: options.stacked,
@@ -635,7 +642,7 @@ class Chart extends ChartElement {
     const extra_values = extra_measures.length ? tooltipRows(rows, label_key, extra_measures) : null;
     const extra_lines = (label) => extra_measures.map((name) => {
       const value = extra_values.get(label)?.[name];
-      return `<div>${escapeHtml(meta.labels?.[name] || displayName(name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
+      return `<div>${escapeHtml(columnLabel(result, name))} <b style="float: right; margin-left: 16px">${escapeHtml(this.format_value(value, format_of(name)))}</b></div>`;
     }).join('');
 
     if (['pie', 'doughnut'].includes(this.chart_type)) {
@@ -756,7 +763,7 @@ class Chart extends ChartElement {
       const end = (side, fallback) => bounds[side] ?? fallback;
       return {
         type: bounds.log ? 'log' : 'value',
-        name: index === 1 || multiple_series ? undefined : axisTitle(measure, meta.labels),
+        name: index === 1 || multiple_series ? undefined : axisTitle(measure, labels_of_columns),
         axisLabel: { formatter: (value) => this.format_value(value, format_of_axis(index), { compact: true, axis: true }) },
         min: end('min', is_percent(index) ? 0 : beyond ? (extent) => axisBounds(references, extent).min : undefined),
         max: end('max', is_percent(index) ? 1 : beyond ? (extent) => axisBounds(references, extent).max : undefined),
@@ -817,7 +824,7 @@ class Chart extends ChartElement {
       // Never `axisLabel: undefined`: ECharts takes it as the whole setting and draws no label on the axis.
       ...(is_time ? { axisLabel: { hideOverlap: true } } : {}),
       // (the dates of a time series need no title: the time column is named by the engine, not by the author)
-      name: is_time && !has_by ? undefined : axisTitle(label_key, meta.labels),
+      name: is_time && !has_by ? undefined : axisTitle(label_key, labels_of_columns),
       nameLocation: 'middle',
       nameGap: 28,
     };

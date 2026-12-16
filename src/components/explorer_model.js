@@ -6,6 +6,7 @@
 
 import { previousRange } from '../periods.js';
 import { isDateText } from '../format.js';
+import { DATE, answerColumn, previousColumn } from '../answer.js';
 
 export const GRAINS = ['day', 'week', 'month', 'quarter', 'year'];
 export const VIEWS = ['overview', 'measure', 'dimension'];
@@ -49,21 +50,18 @@ export function dayOf(value) {
   return value === null || value === undefined ? null : String(value);
 }
 
-// The column of the period in the rows of a time series: meta.time_col, else the first column that is not asked
-export function timeColumn(rows, meta, known) {
-  if (meta?.time_col && rows[0] && Object.hasOwn(rows[0], meta.time_col)) {
-    return meta.time_col;
-  }
-  return Object.keys(rows[0] || {}).find((key) => !known.includes(key) && !key.endsWith('_prev') && !key.endsWith('_variation')) || null;
+// The column of the periods of an answer: `date`, the column of every time series; null when it has none
+export function timeColumn(answer) {
+  return answerColumn(answer, DATE) ? DATE : null;
 }
 
 // ---- Comparison ----
 
-// The value of the period compared with, for a measure of a row: `meta.comparisons` names its column (an engine of
-// named measures), else the `<measure>_prev` column the explorer adds for a table
-export function previousOf(row, meta, measure) {
-  const column = meta?.comparisons?.[measure] || `${measure}_prev`;
-  const value = row?.[column];
+// The value of the period compared with, for a measure of a row: in the column of role previous of the measure, which
+// an engine of named measures writes, or mergePrevious for a table. null when the answer has none.
+export function previousOf(row, answer, measure) {
+  const column = previousColumn(answer, measure);
+  const value = column ? row?.[column] : null;
   return isNumber(value) ? value : null;
 }
 
@@ -87,10 +85,16 @@ export function previousSpec(spec, method) {
   return range ? { ...spec, date_range: range, limit: null } : null;
 }
 
-// Adds the `<measure>_prev` columns to the rows of a table query, from the rows of the same query on the period
-// before. Rows are matched on their dimensions; the periods of a time series by their rank (the first week of the
-// period with the first week of the period before, as Rill draws the comparison over the current one).
-export function mergePrevious(rows, previousRows, { measures, dimensions = [], time = null }) {
+// Adds to the answer of a table query a column of role previous per measure, `<measure>_prev`, from the rows of the
+// same query on the period before. Rows are matched on their dimensions; with `time`, the periods of a time series
+// by their rank (the first week of the period with the first week of the period before, as Rill draws the comparison
+// over the current one). Returns the answer, its `columns` saying what the new ones are.
+export function mergePrevious(answer, previousRows, { measures, dimensions = [], time = false }) {
+  const columns = [...(answer.columns || []), ...measures.map((measure) => ({ name: `${measure}_prev`, role: 'previous', of: measure }))];
+  return { ...answer, columns, rows: mergeRows(answer.rows || [], previousRows, { measures, dimensions, time }) };
+}
+
+function mergeRows(rows, previousRows, { measures, dimensions, time }) {
   const key = (row) => JSON.stringify(dimensions.map((dimension) => row[dimension] ?? null));
   if (time) {
     const groups = new Map();
@@ -119,10 +123,10 @@ export function mergePrevious(rows, previousRows, { measures, dimensions = [], t
 // The rows of a leaderboard: the first `size` values in the order of the answer, then the selected values the answer
 // did not have among them (Rill shows them under a rule, from a query of their own: `extra`).
 // Each row: { value, measure, previous, delta, ratio, share, selected, below }
-export function leaderboardRows({ rows = [], extra = [], meta, dimension, measure, total = null, size = LEADERBOARD_ROWS, selected = [], additive = true }) {
+export function leaderboardRows({ rows = [], extra = [], answer, dimension, measure, total = null, size = LEADERBOARD_ROWS, selected = [], additive = true }) {
   const chosen = new Set(selected.map(String));
   const make = (row, below) => {
-    const { value, previous, delta, ratio } = change(row[measure], previousOf(row, meta, measure));
+    const { value, previous, delta, ratio } = change(row[measure], previousOf(row, answer, measure));
     return {
       value: row[dimension],
       measure: value,

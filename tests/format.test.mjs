@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CURRENCIES, currencyOf, currencyProblem, formatDelta, formatValue, isNumberFormat, parseFormat, splitRules } from '../src/format.js';
+import {
+  CURRENCIES, columnLabel, currencyOf, currencyProblem, formatValue, formatVariation, isNumberFormat, parseFormat, readVariation, splitRules,
+  variationBetween,
+} from '../src/format.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/formats.json', import.meta.url), 'utf8'));
 // The spaces of French numbers: narrow no-break space (thousands, before %), no-break space (before €)
@@ -55,8 +58,6 @@ test('formatValue: a currency in the locale of the page or of the component, cen
   assert.equal(formatValue(1234, 'currency:XYZ'), '1,234');
   // A locale the runtime cannot read: English rather than an error
   assert.equal(formatValue(1234, 'usd', { locale: 'not a locale!' }), '$1,234');
-  assert.equal(plain(formatDelta(0.042, { locale: 'fr' })), '+4,2 %');
-  assert.equal(formatDelta(-0.042), '-4.2%');
 });
 
 test('formatValue: the page decides when the component does not (variables.locale, then <html lang>)', () => {
@@ -89,7 +90,7 @@ test('parseFormat: currencies, short or with currency:, for every measure or one
 
 test('measure formats of the fixture: the same as the Python package', async () => {
   const { loadMeasures } = await import('../src/connectors/measures_engine.js');
-  const file = (format) => ({ contract: 1, table: 'orders', measures: [{ name: 'revenue', sql: 'sum(revenue)', format }] });
+  const file = (format) => ({ contract: 2, table: 'orders', measures: [{ name: 'revenue', sql: 'sum(revenue)', format }] });
   for (const format of fixture.measure_formats.valid) {
     assert.doesNotThrow(() => loadMeasures(file(format)), format);
   }
@@ -143,4 +144,83 @@ test('isDateColumn: every value there is a date text, nulls ignored; a column of
   assert.equal(isDateColumn(['2026-01-01', 'France']), false);
   assert.equal(isDateColumn(['2026-01-01 promo']), false);
   assert.equal(isDateColumn([]), false);
+});
+
+// An answer of contract 2 with a comparison: the columns say which column is the previous value of which measure
+const compared = (extra = {}) => ({
+  contract: 2,
+  columns: [
+    { name: 'placement_rate', format: 'pct', ...extra },
+    { name: 'placement_rate_prev', role: 'previous', of: 'placement_rate' },
+  ],
+  rows: [{ placement_rate: 0.32, placement_rate_prev: 0.30 }],
+});
+
+test('variationBetween: a ratio, null without N or N-1 or when N-1 is 0; absolute, null only without one', () => {
+  assert.equal(variationBetween(32, 30), (32 - 30) / 30);
+  assert.equal(variationBetween(-10, -20), 0.5);
+  assert.equal(variationBetween(5, 0), null);
+  assert.equal(variationBetween(null, 3), null);
+  assert.equal(variationBetween(3, undefined, 'absolute'), null);
+  assert.equal(variationBetween(5, 0, 'absolute'), 5);
+  assert.equal(Math.round(variationBetween(0.32, 0.30, 'absolute') * 1000) / 1000, 0.02);
+  assert.equal(variationBetween(5n, 4n, 'absolute'), 1);
+});
+
+test('readVariation: from the column of role previous, in the format of the column or of the tag', () => {
+  const ratio = readVariation(compared().rows[0], compared(), 'placement_rate');
+  assert.equal(ratio.format, 'ratio');
+  assert.equal(Math.round(ratio.value * 1000) / 1000, 0.067);
+  const absolute = readVariation(compared({ variation: 'absolute' }).rows[0], compared({ variation: 'absolute' }), 'placement_rate');
+  assert.equal(absolute.format, 'absolute');
+  assert.equal(Math.round(absolute.value * 1000) / 1000, 0.02);
+  // The attribute of the tag wins over the column
+  assert.equal(readVariation(compared().rows[0], compared(), 'placement_rate', { attr: 'absolute' }).format, 'absolute');
+  assert.equal(readVariation(compared({ variation: 'absolute' }).rows[0], compared({ variation: 'absolute' }), 'placement_rate', { attr: 'ratio' }).format, 'ratio');
+  assert.throws(() => readVariation({}, compared(), 'placement_rate', { attr: 'points' }), { message: 'variation is ratio or absolute, not "points"' });
+  // No column of the previous period, no row: no variation
+  assert.deepEqual(readVariation({ revenue: 3 }, { columns: [{ name: 'revenue' }] }, 'revenue'), { value: null, format: 'ratio' });
+  assert.deepEqual(readVariation(undefined, compared(), 'placement_rate'), { value: null, format: 'ratio' });
+  // A name that looks like one means nothing: only the role says it
+  assert.equal(readVariation({ revenue: 3, revenue_prev: 2 }, { columns: [{ name: 'revenue' }, { name: 'revenue_prev' }] }, 'revenue').value, null);
+});
+
+test('readVariation: a column of role variation is shown as it is, never recomputed from previous', () => {
+  // A like-for-like variation: +1.5 %, where the value and the previous one of all the stores give +6.7 %
+  const answer = {
+    contract: 2,
+    columns: [
+      { name: 'revenue' },
+      { name: 'revenue_ly', role: 'previous', of: 'revenue' },
+      { name: 'lfl', role: 'variation', of: 'revenue' },
+    ],
+    rows: [{ revenue: 1067, revenue_ly: 1000, lfl: 0.015 }, { revenue: 1067, revenue_ly: 1000, lfl: null }],
+  };
+  assert.deepEqual(readVariation(answer.rows[0], answer, 'revenue'), { value: 0.015, format: 'ratio' });
+  assert.equal(formatVariation(readVariation(answer.rows[0], answer, 'revenue')), '+1.5%');
+  // A null variation stays null: the previous value does not fill it
+  assert.deepEqual(readVariation(answer.rows[1], answer, 'revenue'), { value: null, format: 'ratio' });
+});
+
+test('formatVariation: a ratio in percent, absolute in points on a rate, else in the format of the measure', () => {
+  assert.equal(formatVariation({ value: 0.067, format: 'ratio' }), '+6.7%');
+  assert.equal(plain(formatVariation({ value: 0.042, format: 'ratio' }, 'eur', { locale: 'fr' })), '+4,2 %');
+  assert.equal(formatVariation({ value: -0.042, format: 'ratio' }), '-4.2%');
+  assert.equal(formatVariation({ value: 0, format: 'ratio' }), '0%');
+  assert.equal(formatVariation({ value: 0.02, format: 'absolute' }, 'pct', { locale: 'en' }), '+2.0 pts');
+  assert.equal(plain(formatVariation({ value: 0.02, format: 'absolute' }, 'pct', { locale: 'fr' })), '+2,0 pts');
+  assert.equal(formatVariation({ value: -0.0125, format: 'absolute' }, 'pct', { locale: 'en' }), '-1.3 pts');
+  assert.equal(formatVariation({ value: 3, format: 'absolute' }, 'int', { locale: 'en' }), '+3');
+  assert.equal(formatVariation({ value: 1200, format: 'absolute' }, 'eur', { locale: 'en' }), '+€1,200');
+  assert.equal(formatVariation({ value: -3, format: 'absolute' }, undefined, { locale: 'en' }), '-3');
+  assert.equal(formatVariation({ value: null, format: 'ratio' }), '—');
+  assert.equal(formatVariation({ value: Number.NaN, format: 'absolute' }, 'pct'), '—');
+});
+
+test('columnLabel: the label of the column, else the alias of the query, else the name', () => {
+  const answer = { columns: [{ name: 'revenue', label: 'Revenue' }, { name: 'sum(ca) as CA' }, { name: 'country' }] };
+  assert.equal(columnLabel(answer, 'revenue'), 'Revenue');
+  assert.equal(columnLabel(answer, 'sum(ca) as CA'), 'CA');
+  assert.equal(columnLabel(answer, 'country'), 'country');
+  assert.equal(columnLabel(null, 'store'), 'store');
 });

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboard } from '../src/dashboard.js';
-import { formatValue, formatDelta, parseFormat, parseFormats, parseRule, readDelta, ruleOf, splitRules } from '../src/format.js';
+import { formatValue, formatVariation, parseFormat, parseFormats, parseRule, readVariation, ruleOf, splitRules } from '../src/format.js';
+import { columnsFor } from '../src/answer.js';
 
 function setup() {
   const sent = [];
@@ -9,7 +10,8 @@ function setup() {
   const { dashboard, sync } = createDashboard({
     query: async (spec, options) => {
       queries.push({ spec, options });
-      return { contract: 1, rows: [], meta: {} };
+      // (a query by its name has no names the answer must describe)
+      return { contract: 2, columns: typeof spec === 'string' ? [] : columnsFor(spec), rows: [], meta: {} };
     },
     onLocalChange: (state) => sent.push(state),
   });
@@ -130,28 +132,50 @@ test('query fills the global filters and date range for custom scripts', async (
   await dashboard.query({ measures: ['revenue'] });
   await dashboard.query({ table: 't', measures: ['count(*)'], filters: {}, date_range: null });
   await dashboard.query('top_days');
-  assert.deepEqual(queries[0].spec, { measures: ['revenue'], contract: 1, mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
+  assert.deepEqual(queries[0].spec, { measures: ['revenue'], contract: 2, mode: 'semantic', filters: { region: 'Bretagne' }, date_range: ['2026-01-01', '2026-01-31'] });
   assert.equal(queries[0].options.timeoutMs, 30000);
-  assert.deepEqual(queries[1].spec, { table: 't', measures: ['count(*)'], contract: 1, mode: 'table', filters: {}, date_range: null });
+  assert.deepEqual(queries[1].spec, { table: 't', measures: ['count(*)'], contract: 2, mode: 'table', filters: {}, date_range: null });
   assert.equal(queries[2].spec, 'top_days');  // a name: the connector writes the query, with its contract
 });
 
 test('an answer of another contract, or of none, is not read: the component shows why', async () => {
-  const answers = [{ contract: 1, rows: [{ a: 1 }], meta: {} }, { contract: 2, rows: [], meta: {} }, { rows: [], meta: {} }, { contract: '1', rows: [] }];
+  const answers = [{ contract: 2, columns: [{ name: 'a' }], rows: [{ a: 1 }], meta: {} }, { contract: 1, rows: [], meta: {} }, { rows: [], meta: {} }, { contract: '2', rows: [] }];
   const seen = [];
   const { dashboard } = createDashboard({ query: async (spec) => (seen.push(spec), answers.shift()) });
   assert.deepEqual((await dashboard.query({ measures: ['a'] })).rows, [{ a: 1 }]);
-  const message = (got) => `The engine answered contract ${got}, this page reads contract 1: update the engine or the version of BI Components on the page.`;
-  await assert.rejects(dashboard.query({ measures: ['b'] }), { message: message('2') });
+  const message = (got) => `The engine answered contract ${got}, this page reads contract 2: update the engine or the version of BI Components on the page.`;
+  await assert.rejects(dashboard.query({ measures: ['b'] }), { message: message('1') });
   await assert.rejects(dashboard.query({ measures: ['c'] }), { message: message('none') });
-  await assert.rejects(dashboard.query({ measures: ['d'] }), { message: message('"1"') });
+  await assert.rejects(dashboard.query({ measures: ['d'] }), { message: message('"2"') });
   // A script that names a contract keeps it: the engine refuses it, never a silent guess
-  dashboard.query({ contract: 2, measures: ['e'] }).catch(() => {});
+  dashboard.query({ contract: 1, measures: ['e'] }).catch(() => {});
   await new Promise((resolve) => setTimeout(resolve));
-  assert.deepEqual(seen.map((spec) => spec.contract), [1, 1, 1, 1, 2]);
+  assert.deepEqual(seen.map((spec) => spec.contract), [2, 2, 2, 2, 1]);
   // In French too
   const { msg } = await import('../src/i18n.js');
   assert.equal(msg('error.contract', { got: 2, contract: 1 }, 'fr'), 'Le moteur a répondu le contrat 2, cette page lit le contrat 1 : mettez à jour le moteur ou la version de BI Components de la page.');
+});
+
+test('query checks each answer against its query: columns that describe its rows, never the meta of contract 1', async () => {
+  const answers = [
+    { contract: 2, rows: [{ revenue: 1 }], meta: {} },
+    { contract: 2, columns: [{ name: 'revenue' }], rows: [], meta: { formats: { revenue: 'eur' } } },
+    { contract: 2, columns: [{ name: 'country' }], rows: [], meta: {} },
+    { contract: 2, columns: [{ name: 'revenue', label: 'Revenue', format: 'eur' }], rows: [{ revenue: 1 }], meta: { sql: 'select 1' } },
+  ];
+  const { dashboard } = createDashboard({ query: async () => answers.shift() });
+  await assert.rejects(dashboard.query({ measures: ['revenue'] }), { message: /^The answer has no columns: contract 2 describes each column of the rows in "columns"/ });
+  await assert.rejects(dashboard.query({ measures: ['revenue'] }), { message: 'meta.formats is contract 1: write it as "format" on the column revenue (contract 2).' });
+  await assert.rejects(dashboard.query({ measures: ['revenue'] }), { message: 'The answer does not describe revenue in "columns": each name of the query has a column.' });
+  // An answer that describes its rows keeps its contract, its columns and its meta
+  const answer = await dashboard.query({ measures: ['revenue'] });
+  assert.deepEqual(answer, { contract: 2, columns: [{ name: 'revenue', label: 'Revenue', format: 'eur' }], rows: [{ revenue: 1 }], meta: { sql: 'select 1' } });
+  // A script reads the label and the format of a column there, never the structure of the answer
+  assert.equal(dashboard.labelOf(answer, 'revenue'), 'Revenue');
+  assert.equal(dashboard.labelOf(answer, 'orders'), 'orders');
+  assert.equal(dashboard.formatOf(answer, 'revenue'), 'eur');
+  assert.equal(dashboard.formatOf(answer, 'revenue', 'usd'), 'usd');
+  assert.equal(dashboard.formatOf(answer, 'orders'), null);
 });
 
 test('identical queries of two components are sent once; a shared query dropped for its sender is sent again for the other', async () => {
@@ -168,7 +192,7 @@ test('identical queries of two components are sent once; a shared query dropped 
   const value = dashboard.query(spec, { key: 'value' });
   await new Promise((resolve) => setTimeout(resolve));
   assert.deepEqual(sent, ['card']);
-  pending[0].resolve({ contract: 1, rows: [{ revenue: 1 }], meta: {} });
+  pending[0].resolve({ contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }], meta: {} });
   const [a, b] = await Promise.all([card, value]);
   assert.deepEqual(a.rows, b.rows);
   assert.notEqual(a.rows, b.rows, 'each its own copy');
@@ -183,7 +207,7 @@ test('identical queries of two components are sent once; a shared query dropped 
   pending[2].reject(Object.assign(new Error('replaced'), { name: 'AbortError' }));
   await new Promise((resolve) => setTimeout(resolve));
   assert.deepEqual(sent, ['card', 'card', 'card', 'value']);
-  pending[3].resolve({ contract: 1, rows: [{ revenue: 2 }], meta: {} });
+  pending[3].resolve({ contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 2 }], meta: {} });
   assert.deepEqual((await shared).rows, [{ revenue: 2 }]);
 });
 
@@ -197,21 +221,23 @@ test('formats', () => {
   assert.equal(formatValue(12.3, 'dec'), '12.30');
   assert.equal(formatValue(1234567), '1,234,567');
   assert.equal(formatValue(null, 'eur'), '—');
-  assert.equal(formatDelta(0.042), '+4.2%');
+  assert.equal(formatVariation({ value: 0.042, format: 'ratio' }), '+4.2%');
   // Another locale: `variables.locale`
   globalThis.dashboard = { variables: { locale: 'fr-FR' } };
   try {
     assert.equal(nbsp(formatValue(1234567.8, 'eur')), '1 234 568 €');
     assert.equal(nbsp(formatValue(0.5812, 'pct')), '58,1 %');
-    assert.equal(nbsp(formatDelta(-0.018)), '-1,8 %');
+    assert.equal(nbsp(formatVariation({ value: -0.018, format: 'ratio' })), '-1,8 %');
+    assert.equal(nbsp(formatVariation({ value: 0.02, format: 'absolute' }, 'pct')), '+2,0 pts');
   }
   finally {
     delete globalThis.dashboard;
   }
   assert.deepEqual(parseFormats('revenue:eur, margin_rate:pct'), { revenue: 'eur', margin_rate: 'pct' });
-  assert.equal(readDelta({ ca: 110, ca_prev: 100 }, { comparisons: { ca: 'ca_prev' } }, 'ca'), 0.1);
-  assert.equal(readDelta({ ca: 110, ca_variation: -0.2 }, {}, 'ca'), -0.2);
-  assert.equal(readDelta({ ca: 110 }, {}, 'ca'), null);
+  const compared = { columns: [{ name: 'ca' }, { name: 'ca_prev', role: 'previous', of: 'ca' }, { name: 'ca_variation', role: 'variation', of: 'ca' }] };
+  assert.equal(readVariation({ ca: 110, ca_prev: 100 }, { columns: compared.columns.slice(0, 2) }, 'ca').value, 0.1);
+  assert.equal(readVariation({ ca: 110, ca_prev: 100, ca_variation: -0.2 }, compared, 'ca').value, -0.2);
+  assert.equal(readVariation({ ca: 110 }, { columns: [{ name: 'ca' }] }, 'ca').value, null);
 });
 
 test('parseFormat: a number format and how to draw it, per column, in any order', () => {

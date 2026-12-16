@@ -1,7 +1,7 @@
 // Results kept in the document: a component whose `table` names a result of the tool query_data (`q_` and eight
 // hexadecimal digits) reads the rows the server wrote in the page, in an entry of state:
 //
-//   <script type="application/json" data-bi-state="q_1a2b3c4d">{"contract": 1, "columns": [...], "rows": [...], "meta": {...}}</script>
+//   <script type="application/json" data-bi-state="q_1a2b3c4d">{"contract": 2, "columns": [...], "rows": [...], "meta": {...}}</script>
 //
 // The server writes these entries in the result of show_dashboard, one per result the dashboard cites, and the
 // client keeps that result with the conversation: reopened, the dashboard shows the same figures, without a query.
@@ -53,8 +53,8 @@ export function columnOf(columns, name) {
   return alias && Object.hasOwn(columns, expression.trim()) ? expression.trim() : null;
 }
 
-// The answer of a table-mode query from the rows of an entry: the columns it names, sorted, cut to `limit`, with the
-// labels, formats and time of the result in `meta`. No re-aggregation: `by` must cover the grain of the result.
+// The answer of a table-mode query from the rows of an entry: the columns it names, sorted, cut to `limit`, each
+// described in `columns` with the label and the format of the result. No re-aggregation: `by` must cover the grain of the result.
 // `measure="ca_2025 as CA 2025"` reads the column ca_2025 and shows "CA 2025"; the rows keep the names the tag wrote.
 export function answerFromState(id, entry, spec) {
   // Kept with the conversation, and read again later, maybe by another version of the library: its contract says
@@ -90,15 +90,19 @@ export function answerFromState(id, entry, spec) {
     rows = rows.slice(0, spec.limit);
   }
   rows = rows.map((row) => Object.fromEntries(asked.map((name) => [name, row?.[read[name]] ?? null])));
-  const pick = (key) => Object.fromEntries(asked.filter((name) => columns[read[name]][key]).map((name) => [name, columns[read[name]][key]]));
-  const labels = { ...pick('label'), ...Object.fromEntries(asked.filter((name) => name !== read[name]).map((name) => [name, splitAlias(name).alias])) };
+  // The columns of the answer: the names the tag wrote; "ca_2025 as CA 2025" is labelled "CA 2025", else the
+  // label of the result. (The entry's own `type` is its grain, not part of an answer.)
+  const described = asked.map((name) => {
+    const { label, format } = columns[read[name]];
+    const shown = name !== read[name] ? splitAlias(name).alias : label;
+    return { name, ...(shown ? { label: shown } : {}), ...(format ? { format } : {}) };
+  });
   const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
   return {
     contract: CONTRACT,
+    columns: described,
     rows,
     meta: {
-      labels,
-      formats: pick('format'),
       ...(typeof meta.computed_at === 'string' ? { computed_at: meta.computed_at } : {}),
       row_count: entry.rows.length,
     },

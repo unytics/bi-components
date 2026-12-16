@@ -392,6 +392,8 @@ export interface ScoreCardAttributes {
   compare?: 'year' | 'month' | 'previous' | true | (string & {});
   /** A short text after the change: compare-label="vs last year". */
   compareLabel?: string;
+  /** How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count. */
+  variation?: 'ratio' | 'absolute' | (string & {});
   /** Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour. */
   good?: 'up' | 'down' | 'none' | (string & {});
   /** A small line under the value, per grain as time (without a value: the date_granularity option, else month). */
@@ -418,6 +420,8 @@ export interface BiValueAttributes {
   show?: 'value' | 'change' | 'both' | 'previous' | (string & {});
   /** A short text after the change: compare-label="vs last year". */
   compareLabel?: string;
+  /** How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count. */
+  variation?: 'ratio' | 'absolute' | (string & {});
   /** Which change is good news, in green: up (default), down for a cost or a churn rate, none for no colour. */
   good?: 'up' | 'down' | 'none' | (string & {});
 }
@@ -450,6 +454,8 @@ export interface DataTableAttributes {
   attributes?: string;
   /** The height from which the table scrolls, under a fixed header. */
   maxHeight?: string;
+  /** How the change reads: ratio (+6.7%, default), or absolute, in the unit of the measure: +2.0 pts for a pct, +3 for a count. */
+  variation?: 'ratio' | 'absolute' | (string & {});
   /** A total row, computed by the engine on everything the table covers, not on the rows loaded. With breakdown-by, a Total column too. */
   totals?: boolean;
   /** A dimension in columns: a group of columns per value, a column per measure in each. */

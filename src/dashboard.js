@@ -9,6 +9,7 @@ import { isEmptyCondition } from './query_spec.js';
 import { isStateResult, readState, answerFromState } from './state_results.js';
 import { msg } from './i18n.js';
 import { CONTRACT, showContract } from './capabilities.js';
+import { checkAnswer, formatOf, labelOf } from './answer.js';
 
 // The colours of the series, light then dark: the first leads, the second is quiet (a comparison, "others"),
 // the rest tell series apart. DEFAULT_PALETTE is the light one, for whoever reads the palette in JavaScript.
@@ -271,11 +272,17 @@ export function createDashboard(engine, initialState = {}) {
           if (answer?.contract !== CONTRACT) {
             throw new Error(msg('error.contract', { got: showContract(answer?.contract), contract: CONTRACT }, doc?.documentElement));
           }
-          return answer;
+          // Its `columns` describe its rows (src/answer.js): an answer without them, or with the `meta` keys of
+          // contract 1, is refused with what to write instead.
+          return checkAnswer(spec, answer);
         });
       });
     },
     filters,
+    // The displayed name and the format of a column of an answer: a script reads them here, never the structure
+    // of the answer
+    labelOf,
+    formatOf,
     get variables() {
       return Object.freeze(clone(state.variables));
     },

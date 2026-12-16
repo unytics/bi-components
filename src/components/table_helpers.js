@@ -2,6 +2,7 @@
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
 
 import { displayName, isAggregate, splitAlias, splitList } from '../query_spec.js';
+import { labelKey } from '../answer.js';
 
 
 // The query of the total row: the same one without dimensions, attributes, order and limit. It returns one
@@ -209,11 +210,12 @@ const keyOf = (row, keys) => JSON.stringify(keys.map((key) => {
 
 // The lines of the rows, every line on the same periods (those of the answer, in order); a period missing
 // for a row is a break in its line. Returns { lines: Map(key -> { [measure]: [value per period] }), key(row) }:
-// `key` gives the key of a row of the table, from its dimensions (`keys`).
-// The period is in `meta.time_col` of the answer, else in the column that is neither a key nor a measure.
-export function sparklineSeries(result, keys, measures) {
+// `key` gives the key of a row of the table, from the dimensions of `trend`, the query of sparklineSpec.
+// The periods are in the column of a time series, `date` (labelKey).
+export function sparklineSeries(result, trend, measures) {
   const rows = result?.rows || [];
-  const time = result?.meta?.time_col || Object.keys(rows[0] || {}).find((name) => !keys.includes(name) && !measures.includes(name));
+  const keys = trend?.dimensions || [];
+  const time = labelKey(trend);
   const lines = new Map();
   const key = (row) => keyOf(row, keys);
   if (!rows.length || !time) {

@@ -5,6 +5,7 @@
 
 import { escapeHtml } from '../format.js';
 import { sharedBounds, splitPanels } from './series.js';
+import { labelKey as labelKeyOf, previousColumn } from '../answer.js';
 
 
 // The style of the chart with repeat-by: `height` is the height of one panel.
@@ -18,14 +19,15 @@ export function panelsCss(height) {
 }
 
 
-// Draws the answer `{ rows, meta }` of `element` (a Chart) as panels. `echarts` is the library.
-export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
+// Draws the answer `{ columns, rows, meta }` of `element` (a Chart) as panels. `echarts` is the library.
+export function drawPanels(element, result, spec, echarts) {
+  const { rows } = result;
   const repeat = element.repeat_by;
   const measures = spec.measures;
-  const comparison = meta.comparisons?.[measures[0]];
+  const comparison = previousColumn(result, measures[0]);
   const compared = comparison && rows.some((row) => row[comparison] !== undefined) ? [comparison] : [];
-  // Time series have no `by`: the engine names the time column
-  const labelKey = element.by || meta.time_col || Object.keys(rows[0]).find((key) => !measures.includes(key) && key !== repeat && key !== comparison);
+  // Time series have no `by`: their periods are in the column date
+  const labelKey = labelKeyOf(spec, element.by);
   const { panels, extent, cut } = splitPanels(rows, { repeat, labelKey, measures: [...measures, ...compared] });
 
   // The instances are kept while the panels are the same: a new selection only draws them again
@@ -51,7 +53,7 @@ export function drawPanels(element, { rows, meta = {} }, spec, echarts) {
   const bounds = sharedBounds(extent, references);
   const horizontal = element.is_horizontal;
   panels.forEach((panel, index) => {
-    const option = element.chart_option({ rows: panel.rows, meta }, spec);
+    const option = element.chart_option({ ...result, rows: panel.rows }, spec);
     shareValueAxis(option, horizontal ? 'xAxis' : 'yAxis', bounds);
     // A panel is narrow: labels that would overlap are left out
     const labelAxis = horizontal ? 'yAxis' : 'xAxis';

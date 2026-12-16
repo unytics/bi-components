@@ -1,4 +1,7 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
+import { answerColumn, previousColumn, variationColumn, variationFormat } from './answer.js';
+import { displayName } from './query_spec.js';
+import { msg } from './i18n.js';
 
 // Numbers follow `variables.locale`, else the language of the page (<html lang>), else English. A component
 // gives its own (the language of the element: i18n.js, localeOf) with the `locale` option.
@@ -276,9 +279,66 @@ export function localizeDigits(text, pattern, locale) {
   return String(text).replace(/\d[\d,]*(\.\d+)?|\.\d+/g, (number) => number.replace(/[,.]/g, (char) => (char === ',' ? group : decimal)));
 }
 
-// 0.042 -> "+4,2 %"
-export function formatDelta(ratio, { locale } = {}) {
-  return numberFormat(locale || pageLocale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(ratio);
+// The displayed name of a column of an answer: its label, else the alias of the query ("sum(ca) as CA" -> "CA"),
+// else its name
+export function columnLabel(answer, name) {
+  return answerColumn(answer, name)?.label || displayName(name);
+}
+
+const finite = (value) => {
+  const number = typeof value === 'bigint' ? Number(value) : value;
+  return typeof number === 'number' && Number.isFinite(number) ? number : null;
+};
+
+// The variation of a value against its previous one, as `format` says. "ratio": (N - N-1) / |N-1|, null when one is
+// missing or N-1 is 0. "absolute": N - N-1 in the unit of the measure, null only when one is missing.
+// For a reader that has the two values and no column of variation: a score card or an output in table mode.
+export function variationBetween(value, previous, format = 'ratio') {
+  const current = finite(value);
+  const before = finite(previous);
+  if (current === null || before === null) {
+    return null;
+  }
+  if (format === 'absolute') {
+    return current - before;
+  }
+  return before === 0 ? null : (current - before) / Math.abs(before);
+}
+
+// The variation of `measure` in a row of an answer: { value, format }, with format "ratio" or "absolute" (the
+// `variation` attribute of the tag, `attr`, wins over the column's). The column of role variation, when the answer
+// has one, is shown as it is: it may be computed on another base than the previous value (a like-for-like
+// comparison), so it is never recomputed. Without it, the variation is computed from the column of role previous.
+export function readVariation(row, answer, measure, { attr } = {}) {
+  const format = variationFormat(answer, measure, attr);
+  if (!row) {
+    return { value: null, format };
+  }
+  const column = variationColumn(answer, measure);
+  if (column) {
+    return { value: finite(row[column]), format };
+  }
+  const previous = previousColumn(answer, measure);
+  return { value: previous ? variationBetween(row[measure], row[previous], format) : null, format };
+}
+
+// A variation for display, with its sign. A ratio: "+6.7%" ("+6,7 %" in French). Absolute, on a measure of format
+// pct: in points, the value x 100 with one decimal, "+2.0 pts". Absolute, on another format: the value in the format
+// of the measure, "+3", "+€1,200". "—" for no value.
+export function formatVariation({ value, format } = {}, measureFormat, { locale } = {}) {
+  const number = finite(value);
+  if (number === null) {
+    return '—';
+  }
+  const at = locale || pageLocale();
+  if (format !== 'absolute') {
+    return numberFormat(at, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(number);
+  }
+  if (measureFormat === 'pct') {
+    const points = numberFormat(at, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(number * 100);
+    return `${points} ${msg('variation.points', {}, at)}`;
+  }
+  return numberFormat(at, { ...numberOptions(measureFormat, number, false, false), signDisplay: 'exceptZero' }).format(number);
 }
 
 export function escapeHtml(value) {
@@ -291,24 +351,4 @@ export function slugify(text) {
 
 export function titleify(text) {
   return text.replace(/[^\w ]+/g, ' ').toLowerCase().split(' ').map((word) => word.charAt(0).toUpperCase() + word.substring(1)).join(' ');
-}
-
-// Variation between a value and its comparison value, read from the first row of a result.
-// `meta.comparisons[measure]` names the column holding the comparison value (previous period);
-// a `<measure>_variation` column (already a ratio) is also understood.
-export function readDelta(row, meta, measure) {
-  if (!row) {
-    return null;
-  }
-  const variation = row[`${measure}_variation`];
-  if (typeof variation === 'number' && Number.isFinite(variation)) {
-    return variation;
-  }
-  const column = meta?.comparisons?.[measure];
-  const previous = column ? row[column] : undefined;
-  const value = row[measure];
-  if (typeof previous !== 'number' || typeof value !== 'number' || previous === 0) {
-    return null;
-  }
-  return (value - previous) / Math.abs(previous);
 }

@@ -46,8 +46,14 @@ function text(value) {
   return quote(guard(typeof value === 'object' ? JSON.stringify(value) : String(value).replace(MIDNIGHT, '$1')));
 }
 
+// The headers an answer gives its columns: { column: label }, from the `label` of each entry of its `columns`
+export function answerLabels(answer) {
+  const columns = Array.isArray(answer?.columns) ? answer.columns : [];
+  return Object.fromEntries(columns.filter((column) => column?.name && column.label).map((column) => [column.name, column.label]));
+}
+
 // rows: [{ column: value }], columns: the keys to write, in order.
-// labels: { column: header }, as `meta.labels` of an answer; else the alias of the column, or its name.
+// labels: { column: header }, as answerLabels gives them; else the alias of the column, or its name.
 // Starts with a byte order mark, so that Excel reads the accents.
 export function toCsv(rows, columns, { labels = {} } = {}) {
   const lines = [
