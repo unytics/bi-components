@@ -59,7 +59,7 @@ Behind your backend, any engine: a [file of measures](../guides/measures-and-sql
     --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
     ```
 
-The four answer the same contract, below. To put another engine behind a tag or a Host: [write a connector](write-a-connector.md).
+The four answer the same contract, below. To put another engine behind a tag or a Host: [write a connector](../guides/write-a-connector.md).
 
 ## What stays in your engine
 
@@ -503,7 +503,7 @@ The page, and the Host of a sandbox, run in the viewer's browser. Whatever they 
 - **Apply the rights of the session to every query.** Intersect what was asked with what the viewer may see, so a click still narrows the result. Fail closed: a viewer allowed nothing is refused, an empty list never means "no restriction".
 - **Say why you refuse, in words safe to display.** `Unknown measures: margin` helps the author, and a model; a stack trace does not.
 
-In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
+In Python, the package (`pip install bi-components`) makes the checks that do not depend on your data: `sanitize_spec` for the shape and the bounds of a query, `restrict_filters` for the rights, `compile_sql` for SQL expressions. See [Python, FastAPI, Streamlit](python/engines.md#what-each-function-checks). Its engines make them all: the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), which the playground runs on, and those of [MetricFlow, the dbt Semantic Layer and Cube](../guides/semantic-layers.md). When you have an engine of your own, keep it: the [backend guide](#a-complete-server) has a short endpoint to start from, in any language.
 
 These checks are the security boundary. The browser checks queries too (the Host of a sandbox rebuilds each one, and refuses statements in SQL expressions), to give a quick error to the author or to a model: a first line, never a reason to check less here. See [Security model](../guides/security.md).
 
@@ -649,7 +649,7 @@ Give the same capabilities to the prompt of a model, so it is never told about a
 
 ## Comparison methods
 
-Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, `<source-supabase>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](write-a-connector.md); your engine may too.
+Four methods have one definition, in JavaScript ([`src/connectors/comparisons.js`](https://github.com/unytics/bi-components/blob/main/src/connectors/comparisons.js), `comparisonRange`) and in Python (`bi_components.comparisons.comparison_range`), checked on the same cases ([`tests/fixtures/comparison_ranges.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/comparison_ranges.json)). `<source-cube>`, `<source-supabase>`, the Cube, MetricFlow and dbt Semantic Layer engines of the package use them, through [the layer of the engines](../guides/write-a-connector.md); your engine may too.
 
 | Method | `compare` | The period compared with | 1-30 November 2026 compares with |
 |---|---|---|---|
@@ -746,4 +746,4 @@ report.ok;       // false when a case fails
 report.results;  // [{ id, title, status: 'pass' | 'fail' | 'skip', reason }]
 ```
 
-A connector built on [the layer of the engines](write-a-connector.md) is tested the same way: serve it behind an endpoint, then run the command. The repository runs the same cases at each change on the Python engine of a file of measures (`python/tests/test_conformance.py`), on the engine of the browser, on DuckDB-WASM (`tests/e2e/run.mjs`), on the Cube and dbt Semantic Layer engines of the package, and on `<source-cube>` and `<source-supabase>`.
+A connector built on [the layer of the engines](../guides/write-a-connector.md) is tested the same way: serve it behind an endpoint, then run the command. The repository runs the same cases at each change on the Python engine of a file of measures (`python/tests/test_conformance.py`), on the engine of the browser, on DuckDB-WASM (`tests/e2e/run.mjs`), on the Cube and dbt Semantic Layer engines of the package, and on `<source-cube>` and `<source-supabase>`.

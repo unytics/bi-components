@@ -62,7 +62,7 @@ npm install bi-components
 There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<source-api>` is `SourceApi`.
 
 - **Props are the attributes.** In camelCase (`breakdownBy`) or as in HTML (`breakdown-by`). `true` writes an attribute with no value (`horizontal`, `compare`), `false` or `undefined` none, a number its text, an object its JSON (`body={{ workspace }}`).
-- **Types.** Each prop has the type and the description of its attribute, from the [manifest](../reference/generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
+- **Types.** Each prop has the type and the description of its attribute, from the [manifest](generative-ai.md#the-system-prompt): an editor completes `measure`, `breakdownBy`, `compare="year"`, and TypeScript refuses an attribute that does not exist. No `.d.ts` to write.
 - **The components are imported for you**, once, by the first wrapper on screen, in the browser only: server rendering (Next.js, Nuxt) writes the tags, and the browser draws them. A page that already loads `bi-components.js` with a `<script>` tag keeps it.
 - **ECharts** is loaded when the first chart renders, from jsDelivr unless you serve it: see [Install](#install) below.
 - **Vue needs no setting**: no `isCustomElement` in `vite.config.js`.
@@ -71,11 +71,11 @@ There is one component per tag, named after it: `<bar-chart>` is `BarChart`, `<s
 |---|---|
 | `SourceApi` | `headers`: an object, or a function called for each request. A new function at each render never asks again. |
 | `SourceTable` | `data`: records from the state of your app, instead of `url`. A new list loads the table again. |
-| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](../reference/evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
+| `Dashboard` | The callbacks of the dashboard of the page: `onChange(state, change)` (a filter, the period, an option changed: `state` is `{ filters, dateRange, options, variables, theme }`), `onEvent(event)` ([observability](evals.md#observability)), `onReady(dashboard)` (`window.dashboard`). In Vue, `@change`, `@event`, `@ready`. It adds no element to the page. |
 | `SandboxedDashboard` | A dashboard written by someone else: the options of `embedDashboard` as props. See [below](#a-sandboxed-dashboard-in-a-component). |
 | Every component | `className` (React) or `class`, `style`, `ref` (the element), and the events of the DOM (`onClick`). |
 
-**What they are not.** The wrappers do not hold any state of their own and do not change what a tag does: the [components page](../components.md) is the reference of every prop. One dashboard per page still applies (see [What to know](#what-to-know)).
+**What they are not.** The wrappers do not hold any state of their own and do not change what a tag does: the [components page](components.md) is the reference of every prop. One dashboard per page still applies (see [What to know](#what-to-know)).
 
 ## Without the wrappers
 
@@ -100,7 +100,7 @@ import 'bi-components/components';
 window.BIComponents.librariesFolder('/assets/bi-components/');
 ```
 
-or in the page, which also works for the import below: `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](../guides/install.md#where-echartsjs-and-ssfjs-come-from).
+or in the page, which also works for the import below: `<meta name="bi-components-libraries" content="/assets/bi-components/">`. See [Where echarts.js and ssf.js come from](install.md#where-echartsjs-and-ssfjs-come-from).
 
 To keep the components out of the first download too, import them when they are needed, as a separate file:
 
@@ -317,9 +317,9 @@ With the wrappers, `SandboxedDashboard` creates the frame when it is mounted and
 - The other options are read once. Give the component another `key` to start again with new ones.
 - The `<div>` is 600px high, unless `autoHeight`; `style` changes it.
 - The module of the Host is imported when the first sandbox is shown.
-- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](../guides/install.md#a-host-with-npm).
+- `components` is the address of `bi-components.js` in a copy of the folder `dist/` of the package: the frame loads ECharts next to it. See [A Host with npm](install.md#a-host-with-npm).
 
-Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](../guides/install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/code/ai-sdk.md) does this in Next.js.
+Without the wrappers (Svelte, or any framework), create the frame when the component is mounted, and destroy it when it is removed. Copy the folder `node_modules/bi-components/dist/` to your public folder (here as `/bi-components/`), and give `components` the address of the `bi-components.js` in it: see [A Host with npm](install.md#a-host-with-npm). The [example on the Vercel AI SDK](../examples/code/ai-sdk.md) does this in Next.js.
 
 ``` svelte
 <script>
@@ -340,7 +340,7 @@ Without the wrappers (Svelte, or any framework), create the frame when the compo
 
 The [React app](../examples/code/react-sandbox.md), the [Vue app](../examples/code/vue-sandbox.md) and the [SvelteKit app](../examples/code/svelte-sandbox.md) of the examples do this with a FastAPI server, and change the viewer with `setState`.
 
-To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](../reference/embed-dashboard.md#the-handle).
+To show another dashboard in the same frame, call `dashboard.load(otherHtml)` instead of creating a new one; `dashboard.setState(...)` changes the theme or the filters without reloading. See [Drive the dashboard](embed-dashboard.md#the-handle).
 
 ## What to know
 
@@ -364,7 +364,7 @@ A page has either a `<source-api>` or `<source-table>` elements, not both.
 
 ## Charts in your docs
 
-The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](../components.md) hold dashboards on a CSV file.
+The tags work in any page that accepts HTML, and that includes the Markdown of a documentation site. No plugin, no build step: the figures in the page are live, and filter each other. This site is written with MkDocs, and its [home page](../index.md) and [components page](components.md) hold dashboards on a CSV file.
 
 It suits the documentation of a data product (its volumes, its freshness, read from the published file), a report published as a page (a Parquet file written each night by a job, the page written once), or the docs of a team that show what they describe. Use [named measures](../guides/measures-and-sql.md) when the page is for many readers: each figure is defined once, in a file next to the data. The components (about 470 kB compressed with ECharts) and DuckDB-WASM (a few MB, downloaded by the first table) are kept by the browser: fine for a report, heavy for a page that shows one figure.
 
@@ -415,4 +415,4 @@ A page of [Docusaurus](https://docusaurus.io) is MDX: use the React components o
 {% bar-chart measure="revenue" by="country" horizontal=true /%}
 ```
 
-Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](../reference/generative-ui-catalogs.md#markdoc).
+Each one renders as its element, `<bar-chart measure="revenue" by="country" horizontal>`. Load the script once in the layout of the site. See [Markdoc](generative-ui-catalogs.md#markdoc).

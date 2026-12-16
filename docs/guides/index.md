@@ -55,5 +55,5 @@ The same tags work with every answer: only the source tag changes, and Claude ne
 
 ## Next
 
-- Every tag, live: [Components](../components.md)
+- Every tag, live: [Components](../reference/components.md)
 - Every example, with how it works and how it is built: [Examples](../examples/README.md)

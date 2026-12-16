@@ -72,7 +72,7 @@ if (!result.ok) {
 }
 ```
 
-`validateA2ui` reads the surfaces of the messages (`createSurface`, `updateComponents`, `deleteSurface`), turns each one into the [JSON form](../guides/api.md#the-json-form) of the tags and runs the validator on it. Each problem names the component the agent wrote, in the words of the catalog:
+`validateA2ui` reads the surfaces of the messages (`createSurface`, `updateComponents`, `deleteSurface`), turns each one into the [JSON form](window-dashboard.md#the-json-form) of the tags and runs the validator on it. Each problem names the component the agent wrote, in the words of the catalog:
 
 ``` text
 The components have problems. Fix them and send the components again:
@@ -251,7 +251,7 @@ line 7: Invalid attribute: 'group-by'. Did you mean 'by'?
 line 7: Attribute 'horizontal' must be type of 'Boolean'
 ```
 
-`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](../guides/api.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), as for the catalogs. Give `config` when yours has tags of its own.
+`setup`, `capabilities` and `dictionary` are those of [`validateDashboard`](window-dashboard.md#validatedashboardhtml-options); `measures` is the JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures), as for the catalogs. Give `config` when yours has tags of its own.
 
 The config is written from the [manifest](generative-ai.md#the-system-prompt), as the catalogs are. `bi-components/markdoc/schema.json` is the same schema as JSON, without functions, for an editor or a tool in another language.
 

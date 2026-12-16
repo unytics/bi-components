@@ -1,0 +1,201 @@
+# Artifacts and stores
+
+`bi_components` (`Artifact`) and `bi_components.store`: a dashboard, its check, and where the dashboards, the conversations and the results of `query_data` are kept. Guides: [Claude and ChatGPT](../../guides/claude-chatgpt.md), [Generative AI](../../guides/generative-ai.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
+
+## Artifact { #artifact }
+
+``` python
+# bi_components
+@dataclass(frozen=True)
+class Artifact:
+    html: str; title: str = ""; id: str | None = None; version: int | None = None
+    author: str | None = None; created_at: str = ""
+    metadata: Mapping[str, Any] = {}  # read-only: a copy of the dict given
+    def validate(self, engine=None, **options) -> dict  # {"ok", "errors", "warnings"}
+    outputs: list  # the output tags it declares
+    def plan(self, *, outputs=None, today=None, timezone=None) -> Plan
+    def render(self, engine, *, rights, outputs=None, today=None, timezone=None, link=None,
+               link_hosts=None, allow_errors=False, lang=None, now=None, frozen_by=None,
+               computed_at=None) -> RenderResult
+```
+
+``` python
+artifact = Artifact(html=html)
+if artifact.validate(engine, setup="sandbox")["ok"]:
+    artifact.render(engine, rights=rights, outputs="email").write("out/")
+```
+
+A dashboard: `id`, `version` (from 1), `title`, `html`, `author`, `created_at`, `metadata`. A version never changes, but for its `metadata`. A [store](#store) gives it with its `id` and `version`; `Artifact(html=...)` is one not saved, to [validate](#check-a-dashboard-before-you-show-it) or [render](outputs.md#outputs).
+
+`metadata` is read-only, like the rest: `artifact.metadata["status"] = "draft"` raises `TypeError`. A store changes it with `update_metadata(id, version, changes)`; a new artifact takes another dict, `dataclasses.replace(artifact, metadata={**artifact.metadata, "status": "draft"})`. `to_dict()` gives it as a dict.
+
+## Check a dashboard before you show it
+
+A dashboard written by a model, or by a person in a form, is checked before it is shown:
+
+``` python
+from bi_components import Artifact, MeasuresEngine
+
+engine = MeasuresEngine("measures.yaml", connection)
+result = Artifact(html=html).validate(engine, setup="sandbox")
+if not result["ok"]:
+    for error in result["errors"]:
+        print(error["line"], error["code"], error["message"])
+```
+
+For this dashboard, with a file of measures that has `revenue` (synonym `turnover`) and `orders`:
+
+``` html
+<score-card measure="turnover"></score-card>
+<h2>By country</h2>
+<bar-chart measure="revenue" by="country" sort-by="orders"></bar-chart>
+```
+
+it prints:
+
+```
+1 unknown-measure "turnover" is not a measure the server knows. Did you mean "revenue"? The measures are: revenue, orders.
+3 refused-query The engine refuses the query of <bar-chart>: Invalid sort_by: orders.
+```
+
+It returns `{"ok", "errors", "warnings"}`, each problem a dict with `code`, `line`, `tag`, `attribute` and `message`. It runs in Python, with the standard library: no Node.js, no JavaScript engine.
+
+It says what [`validateDashboard`](../generative-ai.md#check-before-you-show) says in JavaScript: the same rules, the same codes, the same messages. The rules of each tag and attribute come from the manifest of the components, which the package carries, and the test cases are shared ([`tests/fixtures/validate_dashboard.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/validate_dashboard.json)). Then, because it runs next to the engine, it checks each query the dashboard sends as the page loads, as the server would:
+
+| What | Checked with | The problem |
+|---|---|---|
+| Every query | `sanitize_spec`: the `limit` (up to `max_limit`), a sort on a column of the query, `bins`, the comparisons the engine knows, its `param-*` values (from `capabilities` or the file of measures) | `refused-query` |
+| With `measures=` | The check of its engine: the names, an attribute shown without its dimension, a time series on a file without `time_column` | `refused-query` |
+| SQL expressions (`table="..."`), with sqlglot | Each expression read as a syntax tree, as `compile_sql(..., check="ast")` reads it: against `tables` when given, else it must be one valid expression | `invalid-table-query` |
+
+Without sqlglot, the SQL expressions are checked word by word, as in the browser: `pip install "bi-components[sqlglot]"` adds the syntax tree. A query that depends on the viewer (an `*-option` attribute, a filter value) is not guessed. `checks="browser"` gives exactly what the JavaScript validator gives, without these checks.
+
+`Artifact(html=html).validate(engine, **options)` is the one way to check a dashboard. With an engine, it gives what `engine.validation_options()` returns: its capabilities (and, for a file of measures or views, their checks); an option you give wins. Without, `validate(**options)` takes them as arguments:
+
+<div class="py-api" markdown>
+
+| Argument | |
+|---|---|
+| `setup` | `"page"`, `"backend"` or `"sandbox"`. With `"sandbox"`, what a sandboxed frame refuses is reported. |
+| `measures` | A [file of measures](../../guides/measures-and-sql.md#a-file-of-measures): a `Measures`, its JSON or its path. Gives the names, the capabilities and the checks of its engine. |
+| `dictionary` | Or the names alone: `{"measures", "dimensions", "attributes", "synonyms"}`. |
+| `capabilities` | Or what your engine answers to `{"mode": "capabilities"}`: its modes, comparisons, params, names and tables. |
+| `tables`, `date_columns` | `{table: [columns]}` for the SQL expressions, `{table: column}` for their date column. |
+| `checks` | `"engine"` (the default) or `"browser"`. |
+| `max_limit` | The biggest `limit` your engine accepts, as given to `sanitize_spec` (10000). |
+| `frozen_only`, `figures` | Every component reads a result of `query_data` and no filter (a visual of a conversation); a figure typed in the text of a `<bi-markdown>` is a warning. |
+
+</div>
+
+The [MCP tools](conversation.md#mcp) use it: `show_dashboard` and `save_artifact` refuse a dashboard with problems, and the model reads them and corrects it.
+
+## Keep artifacts and conversations { #store }
+An application that saves the dashboards of a model, and the conversations that wrote them, keeps both with `bi_components.store`: a base class each, `ArtifactStore` and `ConversationStore`, and their implementations in a folder and in memory (`MemoryArtifactStore`, `MemoryConversationStore`: tests, demos).
+
+<figure class="dg-figure">
+--8<-- "docs/assets/diagrams/py-store.svg"
+<figcaption>An artifact keeps every version; a conversation cites the versions it showed.</figcaption>
+</figure>
+
+```python
+from bi_components import Artifact, Conversation, FileSystemArtifactStore, FileSystemConversationStore
+
+artifacts = FileSystemArtifactStore("data/artifacts")
+saved = artifacts.save(Artifact(html=html, title="Sales", author="ana"))                # version 1, a new id
+artifacts.save(Artifact(html=html2, title="Sales", author="ana", id=saved.id))         # version 2, by ana too
+
+conversations = FileSystemConversationStore("data/conversations")
+conversation = Conversation(title="Sales")
+conversation.add_message({"role": "user", "content": "How are sales?"})
+conversation.add_artifact(saved)                                    # {"id", "version"}
+conversations.save(conversation)
+```
+
+### ArtifactStore { #artifactstore }
+
+``` python
+# bi_components; FileSystemArtifactStore(root, *, limit=None), MemoryArtifactStore(*, limit=None)
+class ArtifactStore:
+    def save(self, artifact: Artifact) -> Artifact
+    def get(self, artifact_id, version=None) -> Artifact | None
+    def versions(self, artifact_id) -> list[Artifact]
+    def list(self, *, limit=None, cursor=None, author=None) -> Page[ArtifactSummary]
+    def update_metadata(self, artifact_id, version, changes) -> Artifact
+    def delete(self, artifact_id) -> bool
+    # the extension points: read_version, version_numbers, write_version, summaries, set_summary, remove;
+    # new_id() and now(), for fixed ids and times
+```
+
+<div class="py-sig" markdown>
+
+| | |
+|---|---|
+| `save(artifact)` | Saves an `Artifact` (its `html`, `title`, `author`, `metadata`) as a new version of `artifact.id` (its first if it has none), or as a new artifact under a random id when `id` is `None`; returns it saved, with its `id`, `version` and `created_at`. Its `metadata` records `library_version`, the version of the library of the package, unless you give one. |
+| `get(id, version=None)`, `versions(id)`, `delete(id)` | The latest or one version, every version, and deletion. |
+| `list(*, limit=None, cursor=None, author=None)` | A summary of each artifact (with `author`: those whose latest version is by them), the most recently saved first, without its HTML: an `ArtifactSummary` (`id`, `title`, `version`, `author`, `created_at` of its first version, `updated_at` of its latest, `metadata`). `get()` reads the HTML. |
+| `update_metadata(id, version, changes)` | A status, a pull request, a review: merged into the `metadata` of a version. |
+
+</div>
+
+### Conversation, ConversationStore { #conversationstore }
+
+``` python
+# bi_components
+@dataclass
+class Conversation:
+    id: str; title: str; messages: list[dict]; artifacts: list[dict]; metadata: dict
+    def add_message(self, message) -> dict
+    def add_artifact(self, artifact) -> None           # {"id", "version"}
+class ConversationStore:  # FileSystemConversationStore(root), MemoryConversationStore()
+    def save(self, conversation) -> Conversation
+    def get(self, conversation_id) -> Conversation | None
+    def list(self, *, limit=None, cursor=None) -> Page[ConversationSummary]
+    def delete(self, conversation_id) -> bool
+    # the extension points: read, write, summaries, remove; now(), for fixed times
+```
+
+A `Conversation` has `id`, `title`, `messages` (JSON objects with a `role`, in the format of your model), `artifacts` (`{"id", "version"}`), `metadata`, `created_at`, `updated_at`. `ConversationStore.list()` gives a `ConversationSummary` of each, the most recently saved first, without its messages: `id`, `title`, `created_at`, `updated_at`, `message_count`, `artifacts`.
+
+### Pages of a list { #page }
+
+`list()` answers a `Page`: a list, and `next_cursor`, which gives the next page (`None` on the last one).
+
+```python
+page = artifacts.list(limit=20, author="ana")       # the artifacts whose latest version is by ana
+while page:
+    for summary in page:
+        print(summary.id, summary.title, summary.version)
+    page = artifacts.list(limit=20, author="ana", cursor=page.next_cursor) if page.next_cursor else []
+```
+
+In the folder, an artifact is a folder of JSON files, one per version (`<id>/1.json`), and a conversation one JSON file (`<id>.json`); `.index.json` holds the summaries, so `list()` reads one file, not every one. It is replaced at once after each save, update and deletion, and rebuilt from the files when it is missing; after copying files into the folder yourself, call `rebuild_index()`. A version is written in a temporary file, then linked to its number only if no other writer took it: two processes that save at once get two versions, and no reader sees half a file. An id is 1 to 64 lowercase letters, digits, `-` and `_`, so never a path: anything else raises `ValueError`. `FileSystemArtifactStore(root, limit=500)` keeps the 500 artifacts saved last (no limit by default). The methods are synchronous: call them from a thread in an async server.
+
+### ResultStore { #resultstore }
+
+``` python
+# bi_components; MemoryResultStore() by default
+class ResultStore:
+    def save(self, name, spec, result, *, rights) -> None  # PermissionError: kept for other rights
+    def get(self, name, *, rights) -> dict | None          # None for other rights
+    def spec(self, name) -> dict | None
+```
+
+``` python
+create_mcp_server(engine, rights=rights_of_caller, results=MyRedisResults())  # shared by the instances of a server
+```
+
+The results of `query_data`, kept with the rights they were computed with: `results` of [`create_mcp_server`](conversation.md#mcp).
+
+### Write a storage { #write-a-storage }
+
+Another storage, a database or object storage, is a subclass that writes a few primitives, the extension points of its class, and the base class does the rest (new ids, version numbers, `created_at`, `library_version`, the order of `list`, pagination, `limit`):
+
+| Class | The primitives a subclass writes |
+|---|---|
+| `ArtifactStore` | `read_version(id, version)`, `version_numbers(id)`, `write_version(artifact, *, replace=False)` (False when that version is taken), `summaries()` (`(order, summary)` pairs), `set_summary(id, summary, *, keep_order=False)` and `remove(id)` |
+| `ConversationStore` | `read(id)`, `write(conversation)`, `summaries()` and `remove(id)` |
+| `ResultStore` | `save(name, spec, result, *, rights)` (raises `PermissionError` when `name` is kept for other rights), `get(name, *, rights)` (None for other rights) and `spec(name)`; compare the rights as `bi_components.store.canonical_rights(rights)` writes them (`None` and `{}` are the same) |
+
+Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
+
+The [Datastore store](https://github.com/unytics/bi-components/blob/main/docs/examples/server/cloud_store.py) of the example server is one, written with the public API only. The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).

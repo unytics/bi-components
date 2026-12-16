@@ -156,4 +156,4 @@ Named measures answered by Postgres, from the browser, with the token of the sig
     --8<-- "docs/examples/supabase-sandbox/index.html:resolve"
     ```
 
-The chats run on the FastAPI server. To put one on another engine, change its `resolveQuery` to one of the sandbox pieces above. Your own engine: [write a connector](../reference/write-a-connector.md).
+The chats run on the FastAPI server. To put one on another engine, change its `resolveQuery` to one of the sandbox pieces above. Your own engine: [write a connector](../guides/write-a-connector.md).

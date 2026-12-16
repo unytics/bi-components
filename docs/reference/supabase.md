@@ -129,13 +129,13 @@ The time column is named `date` in the answers. The measures of [the sample](htt
 - Measures and dimensions by name, totals, the values of a dimension (`<value-filter>`).
 - Time series by day, week (Monday), month, quarter or year: `date_trunc` of the time column. A period, both days included.
 - Filters: values and lists (`in`, `is null`), `{"between": [a, b]}`, `{"contains": "text"}` (case-insensitive). Params, and options of the page named in `bi.params`.
-- Comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`), weeks a year before, histograms, the order and the limit: computed in the browser by [the layer of the engines](write-a-connector.md), from one `bi.bi_query` call per simple query. A comparison by week, or a histogram, of a measure that is not `additive` (a distinct count) is refused; so is a ratio of measures that are not.
+- Comparisons (`yoy`, `mom`, `prev_period`, `yoy_364`), weeks a year before, histograms, the order and the limit: computed in the browser by [the layer of the engines](../guides/write-a-connector.md), from one `bi.bi_query` call per simple query. A comparison by week, or a histogram, of a measure that is not `additive` (a distinct count) is refused; so is a ratio of measures that are not.
 
 On the orders of the examples, the answers are those of Cube and of the measures engine on the same queries: [`tests/supabase.test.mjs`](https://github.com/unytics/bi-components/blob/main/tests/supabase.test.mjs) runs the cases of [`cube_cases.json`](https://github.com/unytics/bi-components/blob/main/tests/fixtures/cube_cases.json) on Postgres in WebAssembly (PGlite), and CI runs them again through a real PostgREST 13 and Postgres 17. The conformance suite passes.
 
 ## `bi.bi_query`, directly
 
-The function takes one simple query (the [definition](write-a-connector.md#a-simple-query)) and returns one `jsonb` value:
+The function takes one simple query (the [definition](../guides/write-a-connector.md#a-simple-query)) and returns one `jsonb` value:
 
 ``` sql
 select bi.bi_query('{"measures": ["revenue"], "dimensions": ["country"], "date_granularity": "month",

@@ -13,7 +13,7 @@ One HTML document holds a dashboard and, after it, one output tag per channel: a
 | [Google Chat](https://unytics.io/bi-components/examples/playground/?c=outputs-google-chat) | Key figures, text bars, collapsible sections | [Code](../code/outputs-google-chat.md) |
 | [Excel](https://unytics.io/bi-components/examples/playground/?c=outputs-xlsx) | A sheet per component, a detail for the file only | [Code](../code/outputs-xlsx.md) |
 | [PNG](https://unytics.io/bi-components/examples/playground/?c=outputs-png) | One chart as an image | [Code](../code/outputs-png.md) |
-| [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../components.md#text) |
+| [Commentary](https://unytics.io/bi-components/examples/playground/?c=outputs-commentary) | A `<bi-markdown>` text with its `<bi-value>` figures, in the email, Teams, Slack and Google Chat | [Text](../../reference/components.md#text) |
 
 ## How it works
 

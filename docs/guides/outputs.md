@@ -45,7 +45,7 @@ Give an `id` to what an output takes, then add the tags after the content:
 | Excel | sheet | values | every row |
 | PNG | no | images | no |
 
-A [`<bi-markdown>`](../components.md#text) goes into every message as text, its `<bi-value>` computed at the render; Excel takes the values only.
+A [`<bi-markdown>`](../reference/components.md#text) goes into every message as text, its `<bi-value>` computed at the render; Excel takes the values only.
 
 `max-rows` changes the number of rows. The [reference](../reference/outputs.md) has every attribute, component and limit.
 

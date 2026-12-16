@@ -4,7 +4,7 @@ The guide: [Claude and ChatGPT](../guides/claude-chatgpt.md). This page holds th
 
 Give an assistant one MCP server, and "how did each country do in November?" is answered with figures the model read, and a chart of those figures in the conversation. Ask for a dashboard to explore, and you get a [Claude artifact](claude-artifacts.md) that filters and compares, on data the server checks for whoever opens it; ask to save it, and it becomes a page of your application.
 
-This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of [A model in your app](../guides/model-in-your-app.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com): the [Python package](python.md#mcp) has it, `create_mcp_server(engine, ...)` of `bi_components.mcp`, and the tools of your application go next to them; the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`). A dashboard is the same HTML wherever it is shown; what changes is who loads the library and who answers the queries: [Who loads what](../components.md#who-loads-what-who-runs-the-queries).
+This works with clients of [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps), an extension of the Model Context Protocol: Claude, ChatGPT, VS Code GitHub Copilot, Goose and others. It is the sealed frame of [A model in your app](../guides/model-in-your-app.md), with the client as the page. The server is written in Python with [FastMCP](https://gofastmcp.com): the [Python package](python/conversation.md#mcp) has it, `create_mcp_server(engine, ...)` of `bi_components.mcp`, and the tools of your application go next to them; the browser keeps the JavaScript of the library (`showMcpDashboard`, `embedDashboard`). A dashboard is the same HTML wherever it is shown; what changes is who loads the library and who answers the queries: [Who loads what](components.md#who-loads-what-who-runs-the-queries).
 
 ## How it works
 
@@ -66,13 +66,13 @@ client (Claude, ChatGPT...)
 
 ## In your own chat
 
-The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`Agent` of [`bi_components.agent`](python.md#agent) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
+The [playground](https://unytics.io/bi-components/examples/playground/) is this model in a page of your own, the Host. Its model calls the same tools as a model in Claude, `bi_components_reference`, `query_data`, `show_dashboard` and `save_artifact`, from the same MCP server (`Agent` of [`bi_components.agent`](python/conversation.md#agent) calls it through the in-memory client of FastMCP): there is no second set of tools to keep in step.
 
 - **The thread** holds the messages. Each visual of `show_dashboard` is a sandboxed frame of its own (`embedDashboard`), under the text of its answer, with its frozen figures: it sends no query, and its `resolveQuery` refuses any.
 - **The panel** shows the artifacts `save_artifact` keeps: a card in the thread opens a version. Its frame asks the Host, which sends the queries to `/api/queries`, with the rights of the viewer, as the page `/artifacts/{id}`.
 - **One look.** The playground, the page `/artifacts/{id}` and your own Host link `chat.css` (the thread, the visual cards, the panel; `mountVisual` and `mountArtifactPanel` of the [host library](embed-dashboard.md#conversation-parts) draw them), and `embedDashboard` gives every frame `layout.css` and Inter: a visual looks the same in Claude, in the playground, on the page of an artifact and on a static page.
 
-**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python.md#visual).
+**In Streamlit**, the [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is the same model in a Python app: it imports the tools and the loop of the example server, shows each visual with `visual` (a frame of its own, frozen) and each saved dashboard with `dashboard` (live, in a panel beside the thread), with the look of the playground. See [Python, FastAPI, Streamlit](python/streamlit.md#visual).
 
 Another chat can follow the same model: one frame per visual, its figures written in it, and the live dashboards apart. The [Open WebUI example](../examples/code/open-webui.md) already shows one frame per dashboard, but a live one, whose queries its page asks the server with a signed token.
 
@@ -98,7 +98,7 @@ app.mount(f"{mcp_path}/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp_app)
 ```
 
-The parts that come from the package: `bi_components.mcp` (the tools, the resource, their limits: [An MCP server](python.md#mcp)), on `bi_components._mcp_app` (the page of the interface, its origins, the reference), `bi_components._state` (the entries of state), `Artifact.validate`, `Engine.answer`, `MemoryResultStore`, and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
+The parts that come from the package: `bi_components.mcp` (the tools, the resource, their limits: [An MCP server](python/conversation.md#mcp)), on `bi_components._mcp_app` (the page of the interface, its origins, the reference), `bi_components._state` (the entries of state), `Artifact.validate`, `Engine.answer`, `MemoryResultStore`, and the engine of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) on DuckDB.
 
 The two files below are those of the repository, included as they are, and run by the tests of the example server (`docs/examples/server/tests`).
 

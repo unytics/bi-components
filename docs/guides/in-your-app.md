@@ -44,7 +44,7 @@ engine = MeasuresEngine("measures.yaml", connection)
 dashboard(html, engine=engine, rights={"country": ["France"]}, state={"variables": {"profile": profile}}, key="sales")
 ```
 
-`rights` are those of who is looking (`rights=None`: every row). Whatever else changes the answers, a widget, goes in `state["variables"]`: the dashboard asks again when it changes. Every argument: [Python, FastAPI, Streamlit](../reference/python.md).
+`rights` are those of who is looking (`rights=None`: every row). Whatever else changes the answers, a widget, goes in `state["variables"]`: the dashboard asks again when it changes. Every argument: [Python, FastAPI, Streamlit](../reference/python/index.md).
 
 ## Where it runs
 

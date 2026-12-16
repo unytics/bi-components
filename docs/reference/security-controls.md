@@ -13,7 +13,7 @@ In short:
 When you write the dashboard yourself, there is no frame:
 
 - on a [file](../guides/on-a-file.md), whoever opens the page can read every file it loads: serve each viewer a file with only what they may see (see [Data for each viewer](#a-static-page));
-- with [your server](../guides/your-server.md), your endpoint is the only guard, as for any API: see [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+- with [your server](../guides/your-server.md), your endpoint is the only guard, as for any API: see [What your server must check](query-contract.md#what-your-server-must-check).
 
 ## The case to design for
 
@@ -29,7 +29,7 @@ A malicious author writes a dashboard (HTML **and JavaScript**, both allowed), a
 | Attack | Stopped by |
 |---|---|
 | Read the Host page, its cookies, storage or tokens | `sandbox="allow-scripts"` without `allow-same-origin`: the dashboard has its own empty origin. `embedDashboard` creates the iframe itself, with this attribute and no other. |
-| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. There is no option to open it: an engine in the browser (DuckDB-WASM, [Cube](../reference/semantic-layers.md#in-a-sandboxed-frame)) is called by the Host, in `resolveQuery`, after its checks. |
+| Send data out with `fetch`, images, CSS, fonts, forms, beacons | The content security policy of the dashboard (`default-src 'none'`, `connect-src 'none'`, `form-action 'none'`). The frame downloads `bi-components.js`, the libraries next to it (`echarts.js`, `ssf.js`) and the [files the Host gives it](#what-the-frame-can-reach): the policy names each file, and no other address can be requested. There is no option to open it: an engine in the browser (DuckDB-WASM, [Cube](semantic-layers.md#in-a-sandboxed-frame)) is called by the Host, in `resolveQuery`, after its checks. |
 | Navigate itself to `https://evil.example/?data=...` | `embedDashboard` puts the dashboard in a second sandboxed frame, inside a small document written by the library whose policy is `frame-src 'none'`. The Host needs no configuration for this. |
 | Navigate the Host page, open popups or dialogs, start downloads | The sandbox (no `allow-top-navigation`, `allow-popups`, `allow-modals`, `allow-downloads`). |
 | Drop files on the viewer's disk, or a file that is not what it claims | A frame never saves a file. A Host that passed `downloads` saves it, after [its checks](#downloads). Without the option, the request is ignored. |
@@ -49,7 +49,7 @@ The browser no longer lets data out directly, so the remaining ways out go **thr
 1. **Anything the Host stores or shows to other people is a way out.** The dashboard chooses the filter values, the options and the text of its error reports. If the Host saves that state in a shared place (a saved view, a shareable URL) or shows a dashboard's errors to its author, the author can encode the viewer's data in it and read it later.
     - Keep what comes from the iframe private to the viewer. Do not persist it in anything the author can read.
     - Never give `onRuntimeError` messages to the author or to a shared log without review. `embedDashboard` clips them (500 characters, 2000 for the stack) and bounds filter values (256 characters), which limits the volume but does not close the channel.
-    - The same holds for the events of `onEvent` (see [Observability](../reference/evals.md#observability)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
+    - The same holds for the events of `onEvent` (see [Observability](evals.md#observability)): they hold no data row, but the names of a refused query and the message of a runtime error are written by the dashboard. Keep the log private to your team.
 2. **`variables` are readable by the dashboard.** Never put tokens, e-mail addresses or anything secret in them.
 3. **Other message listeners of your page.** The dashboard can call `postMessage` on any window above it. `embedDashboard` only accepts messages from its own iframe; your other `message` listeners must check `event.source` or `event.origin` (which is `"null"` for the dashboard) too.
 4. **The viewer can be fooled.** The dashboard can ask the viewer to copy a text, scan a QR code or type a password. Show clearly, outside the frame, who wrote the dashboard, and never let a dashboard's content look like your own interface.
@@ -92,7 +92,7 @@ Your engine is the security boundary. The Host and the frame run in the viewer's
 - applies the rights of the session to every query, failing closed;
 - bounds rows, names and values.
 
-The list, field by field: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
+The list, field by field: [What your server must check](query-contract.md#what-your-server-must-check).
 
 ## Views written by the model
 
@@ -133,7 +133,7 @@ Which names, tables and columns exist, and who may read them, is for `resolveQue
 
 ## Downloads
 
-A sandboxed frame cannot save a file: its sandbox has no `allow-downloads`, on purpose. The [`download`](../components.md#download) button of a component therefore asks the Host, with a `DOWNLOAD_REQ` message, and the Host saves the file from its own page.
+A sandboxed frame cannot save a file: its sandbox has no `allow-downloads`, on purpose. The [`download`](components.md#download) button of a component therefore asks the Host, with a `DOWNLOAD_REQ` message, and the Host saves the file from its own page.
 
 This is **off by default**: without the `downloads` option of `embedDashboard`, the message is ignored like any unknown one, the frame is told nothing, and the components show no button.
 
@@ -186,7 +186,7 @@ The library renders the outputs and never sends them: no option of `embedDashboa
 
 ## Links
 
-A sandboxed frame cannot open a page: its sandbox has no `allow-popups` and no `allow-top-navigation`, on purpose. A link of a [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, with an `OPEN_REQ` message holding the address, and the Host opens it in a new tab from its own page.
+A sandboxed frame cannot open a page: its sandbox has no `allow-popups` and no `allow-top-navigation`, on purpose. A link of a [`<data-table link="...">`](components.md#data-table) therefore asks the Host, with an `OPEN_REQ` message holding the address, and the Host opens it in a new tab from its own page.
 
 This is **off by default**: without the `links` option of `embedDashboard`, the message is ignored like any unknown one, the frame is told nothing, and the tables write their values as text.
 
@@ -208,7 +208,7 @@ The prefixes bound where a viewer can be sent, not what the address carries: bel
 
 ## Markdown text
 
-A [`<bi-markdown>`](../components.md#text) holds text written by someone else, often a model, and its `<bi-value>` hold data. Neither is ever read as HTML:
+A [`<bi-markdown>`](components.md#text) holds text written by someone else, often a model, and its `<bi-value>` hold data. Neither is ever read as HTML:
 
 - the reader of the library parses the Markdown itself, in linear time, and builds the blocks with `createElement` and text nodes: no `innerHTML`, no Markdown library, no sanitizer to trust. Raw HTML in the text is not read: `<img src=x onerror=...>` written as text stays text (a `<` before a letter must be written `&lt;`, or the browser reads a tag, and the validator says so);
 - an element other than `<bi-value>` inside it is not drawn: its text is shown as text, and the text of a `<script>`, `<style>` or `<template>` not at all (`markdown-tag`). The block is not a sandbox: a classic `<script>` there runs under the page's own rules, as anywhere in the page;
@@ -221,7 +221,7 @@ In the outputs, each channel escapes the text and the values for its format, as 
 
 ## Print
 
-A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](../reference/embed-dashboard.md#print)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
+A dashboard cannot print: its sandbox has no `allow-modals`, so a print dialog opened by its scripts would show nothing, and `Ctrl` + `P` on the Host prints the frame cut at its height. With the `print` option, `dashboard.print()` of the Host prints a copy instead ([how to use it](embed-dashboard.md#print)). It is **off by default**: without it the Host never asks for a copy, ignores any copy it is sent, and `print()` is refused.
 
 The copy is written by the frame, so by the author of the dashboard. The threats are:
 
@@ -270,7 +270,7 @@ A dashboard can still change its height as often as it likes, within the bound. 
 
 In an [MCP App](../guides/claude-chatgpt.md) the Host is the interface the client shows, `showMcpDashboard`. It can call `ui/message` (write in the conversation as the user), `ui/open-link`, `ui/update-model-context` and the tools the client lets it call. So the dashboard, written by a model, never runs in it: it runs one level below, in the frame of `embedDashboard`, with the guarantees of this page. Two more points:
 
-- **What the model is told after a click.** The interface tells the model what is on screen with `ui/update-model-context`. The text is written by [`describeView`](../guides/api.md#describeviewstate-answers-options) from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.
+- **What the model is told after a click.** The interface tells the model what is on screen with `ui/update-model-context`. The text is written by [`describeView`](window-dashboard.md#describeviewstate-answers-options) from the state the interface holds and the answers it received, never from text the frame sends: a script of the dashboard cannot write in the context of the model. The values come from your database, so text stored in your data reaches the model, as in any tool result.
 - **The client must check the sender.** A script of the dashboard can post a message to every window above it, the client included. The specification of MCP Apps asks the client to accept messages from the frame of the interface only; the browser tests check that a client that does so ignores them. The tool that answers the queries (`run_queries`) is meant for the dashboards, not the model, and anyone who sees the page can call it: your server checks every query and applies the rights of the user of the session.
 
 ## How the frame is written

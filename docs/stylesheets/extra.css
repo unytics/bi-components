@@ -172,7 +172,7 @@
   .md-typeset .outputs-demo__shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---- the tables of an API (reference/python.md). py-api: a name in the first column is cut between its words only.
+/* ---- the tables of an API (reference/python/). py-api: a name in the first column is cut between its words only.
    py-sig: a signature, then what it does; on a phone, one under the other, the full width each */
 .md-typeset .py-api td:first-child code { word-break: normal; overflow-wrap: normal; }
 @media screen and (max-width: 44.9375em) {

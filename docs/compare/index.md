@@ -50,7 +50,7 @@ Many products below are better choices when what you need is a whole product. So
 | [Embeddable](embedded-analytics.md#embeddable) | Your own React components, assembled in a no-code builder | Your engine is not Cube, or a model writes the dashboard |
 | [Metabase](embedded-analytics.md#metabase) | One BI tool for analysts, and a few charts in the product | The dashboard is part of your interface |
 | [Cube Cloud](embedded-analytics.md#cube-cloud) | Dashboards and a chat built in Cube, embedded | Your measures are in Cube: BI Components [sits on it](../reference/semantic-layers.md#cube) |
-| [Streamlit](../reference/python.md#streamlit-alone-or-with-bi-components) | A data app in Python that computes | Inside Streamlit, for the dashboards a model or a user writes |
+| [Streamlit](../reference/python/streamlit.md#streamlit-alone-or-with-bi-components) | A data app in Python that computes | Inside Streamlit, for the dashboards a model or a user writes |
 
 </div>
 
@@ -83,4 +83,4 @@ What BI tools call subscriptions or scheduled deliveries, BI Components writes a
 
 ## What BI Components does not have
 
-The BI tools above have an editor, accounts, a scheduler, alerts, drill-down, maps and many more chart types; most have an agent. BI Components has [ten chart types](../components.md#charts), key figures, a table with pivots and subtotals, filters, CSV and Excel downloads, print, and [outputs](../guides/outputs.md) your scheduler sends, and leaves the rest to your application or to a [custom chart](../guides/custom-charts.md). Each page says what the product has that BI Components does not.
+The BI tools above have an editor, accounts, a scheduler, alerts, drill-down, maps and many more chart types; most have an agent. BI Components has [ten chart types](../reference/components.md#charts), key figures, a table with pivots and subtotals, filters, CSV and Excel downloads, print, and [outputs](../guides/outputs.md) your scheduler sends, and leaves the rest to your application or to a [custom chart](../guides/custom-charts.md). Each page says what the product has that BI Components does not.

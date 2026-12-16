@@ -147,7 +147,7 @@ Two tags, for what the order of the tags cannot say. They have no attribute and 
 <data-table by="country" measure="revenue, orders" title="Countries"></data-table>
 ```
 
-Tabs are a component, [`<tab-group>`](../components.md#tabs): they need behaviour (keys, roles for a screen reader, a print that shows every tab).
+Tabs are a component, [`<tab-group>`](../reference/components.md#tabs): they need behaviour (keys, roles for a screen reader, a print that shows every tab).
 
 ### Use it
 
@@ -208,7 +208,7 @@ The layout could have been components with a script (`<dashboard-row>`, `<dashbo
 
 - **A currency** is any code of ISO 4217, in lower or upper case: `usd`, `GBP`, `chf`. `currency:USD` says the same thing, longer. Amounts from 1,000 on have no cents; below, the digits of the currency (none for `jpy`). Charts write their axes short: $1.2M.
 - **The symbol and its place** follow the language of the page, not the currency: `usd` is `$1,234` in English and `1 234 $US` in French.
-- **A wrong code** (`currency:XYZ`) is reported by the [validator](api.md#validatedashboardhtml-options), and the number is written without a currency.
+- **A wrong code** (`currency:XYZ`) is reported by the [validator](../reference/window-dashboard.md#validatedashboardhtml-options), and the number is written without a currency.
 - **The Excel file** of a download keeps the currency: `#,##0.00 "$"`.
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`. Its separators are those of the language of the page: `1 234,5` in French.
@@ -240,7 +240,7 @@ A language without its own texts (`lang="de"`) gets the English ones, with Germa
 window.dashboard.sync({ variables: { locale: 'en-GB' } });
 ```
 
-See the [live example](../components.md#language).
+See the [live example](../reference/components.md#language).
 
 ## The dictionary
 
@@ -271,7 +271,7 @@ embedDashboard(container, {
 
 `dashboard.setState({ variables: { messages } })` changes them later. A text is written as text, never as HTML. `{name}` in a text is replaced by a value: `'period.days': 'Last {n} days'`.
 
-The errors written by your server or your database are shown as they are: write them in the language of the viewer. The errors of an author (a wrong attribute) stay in English: the [validator](api.md#validatedashboardhtml-options) reports them before any viewer sees them.
+The errors written by your server or your database are shown as they are: write them in the language of the viewer. The errors of an author (a wrong attribute) stay in English: the [validator](../reference/window-dashboard.md#validatedashboardhtml-options) reports them before any viewer sees them.
 
 ## Accessibility
 

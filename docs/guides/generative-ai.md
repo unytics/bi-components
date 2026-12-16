@@ -36,7 +36,7 @@ const answer = await conversation.ask('Revenue by country, compared with last ye
 if (answer.ok) dashboard.load(answer.html);                      // dashboard: embedDashboard(element, { resolveQuery })
 ```
 
-In Python, `Conversation`; in Streamlit, `conversation`. Some mistakes only show when the dashboard runs, a refused query or a failing script: `correctionMessage` turns them into the next question. Options and events: [The conversation loop](../reference/generative-ai.md#the-conversation-loop).
+In Python, [`HtmlPrompt`](../reference/python/conversation.md#html-prompt) for a model without tools, [`Agent`](../reference/python/conversation.md#agent) for one that calls them; in Streamlit, [`dashboard` and `visual`](../reference/python/streamlit.md) show what they write. Some mistakes only show when the dashboard runs, a refused query or a failing script: `correctionMessage` turns them into the next question. Options and events: [The conversation loop](../reference/generative-ai.md#the-conversation-loop).
 
 ## 3. Answer its queries
 
@@ -44,7 +44,7 @@ The dashboard asks for measures by name, as one you wrote would. The Host checks
 
 ## Commentary: text and figures
 
-A model that comments on a dashboard writes a [`<bi-markdown>`](../components.md#text) after the components it comments on: its own words in Markdown, each figure as a `<bi-value>`. The figures come from the engine and follow the filters; only the words are the model's. The default instructions ask for it, and the validator warns (`markdown-figure`) when the text holds a number typed by hand.
+A model that comments on a dashboard writes a [`<bi-markdown>`](../reference/components.md#text) after the components it comments on: its own words in Markdown, each figure as a `<bi-value>`. The figures come from the engine and follow the filters; only the words are the model's. The default instructions ask for it, and the validator warns (`markdown-figure`) when the text holds a number typed by hand.
 
 ``` html
 <bi-markdown>

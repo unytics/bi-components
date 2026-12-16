@@ -13,7 +13,7 @@
 
 ## Send it with SendGrid
 
-`bi_components.channels` sends the email as rendered: HTML and text, the charts inline, the files attached ([reference](../reference/python.md#channels)).
+`bi_components.channels` sends the email as rendered: HTML and text, the charts inline, the files attached ([reference](../reference/python/outputs.md#channels)).
 
 1. **An account.** At [sendgrid.com](https://sendgrid.com), sign up (the free plan sends 100 emails a day).
 2. **A sender.** **Settings**, **Sender Authentication**: **Authenticate Your Domain** (records to add at your DNS, the best for delivery), or **Verify a Single Sender** (one address, a confirmation email). SendGrid refuses any other `From`.

@@ -84,7 +84,7 @@ It sends the queries of every component, a refused name, a comparison, and says 
 | To | See |
 |---|---|
 | Cube, MetricFlow, the dbt Semantic Layer behind it | [C · Semantic layers and hosted engines](semantic-layers.md) |
-| Another engine | [Write a connector](../reference/write-a-connector.md) |
+| Another engine | [Write a connector](write-a-connector.md) |
 | Take SQL expressions and named queries too | [Three kinds of queries](../reference/query-contract.md#three-kinds-of-queries) |
 | Batches, time-outs, the latest query wins | [How queries travel](../reference/query-contract.md#how-queries-travel) |
 | Pass your own switches (`param-calendar`) | [Your own parameters](../reference/query-contract.md#your-own-parameters) |

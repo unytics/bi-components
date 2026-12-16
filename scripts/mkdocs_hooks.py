@@ -128,8 +128,20 @@ def on_page_markdown(markdown, page, config, files):
     return markdown
 
 
+# A page split in several keeps the ids of its former sections on links with the class `moved` (attr_list:
+# `[Agent](conversation.md#agent){ #agent .moved }`): an old address (reference/python/#agent, in a docstring or a
+# published README) lands on that link, and this script follows it to the section's new page.
+_MOVED_SCRIPT = (
+    '<script>(function(){var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));'
+    'if(a&&a.tagName==="A"&&a.classList.contains("moved"))location.replace(a.href)})()</script>'
+)
+
+
 def on_page_content(html, page, config, files):
-    return example_pages.page_content(html, page.file.src_uri, page.url)
+    html = example_pages.page_content(html, page.file.src_uri, page.url)
+    if 'class="moved"' in html:
+        html += _MOVED_SCRIPT
+    return html
 
 
 def on_page_context(context, page, config, nav):

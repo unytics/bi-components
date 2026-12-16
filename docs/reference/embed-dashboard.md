@@ -16,7 +16,7 @@ const dashboard = embedDashboard(container, options);
 |---|---|
 | `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
-| `json` | The dashboard in its [JSON form](../guides/api.md#the-json-form), in place of `html`. |
+| `json` | The dashboard in its [JSON form](window-dashboard.md#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
 | `components` | The address of `bi-components.js`, which each frame loads. By default the file next to `bi-components-host.js`. |
 | `resources` | A list of addresses, stylesheets (`.css`), classic scripts (`.js`) and fonts (`.woff2`, `.woff`), every dashboard gets, in this order, before the components. A font is only allowed by the policy of the frame: the `@font-face` of a stylesheet you give loads it. Anything else is refused. |
@@ -31,7 +31,7 @@ const dashboard = embedDashboard(container, options);
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
-| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](../components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security-controls.md#downloads) (CSV, Excel and PNG; with [outputs](outputs.md), the files of the Email, Excel and PNG tabs: `.eml`, `.xlsx`, `.png`, never the cards, which are copied from their Code view; a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
+| `downloads` | `false` by default: a dashboard cannot save a file, and its components show no [download](components.md#download) button. `true`: the Host saves the files the dashboard asks for, after [its checks](security-controls.md#downloads) (CSV, Excel and PNG; with [outputs](outputs.md), the files of the Email, Excel and PNG tabs: `.eml`, `.xlsx`, `.png`, never the cards, which are copied from their Code view; a name it rebuilds, 20 MB, one per second and five per minute). A function `downloads({ name, type, content })` is called with each checked file before it is saved, to log it or send it to your own export service; return `false` to refuse it, or when you handled it yourself. |
 | `clipboard` | `true` by default: **Copy** in the Code view of a card of the [outputs](outputs.md) asks the Host to copy the JSON, as the frame may not write the clipboard. The Host copies only a JSON object or list of 1 MB at most, only right after a click of the viewer, and tells the frame, which shows the JSON to copy by hand otherwise. `false`: the request is ignored. See [its checks](security-controls.md#copy-the-code-of-a-card). |
 | `outputs` | `true` (the default): a page with two outputs or more shows a tab bar, the dashboard then each [output](outputs.md) as it will be sent. `'always'`: the tab bar for one output too. `'preview'`: the tab bar for one output too, the messages first and open (a playground). `false`: the dashboard only. |
 | `print` | `false` by default. `true`: `print()` of the handle can ask the frame for a copy of the dashboard and print it. See [Print a dashboard](#print) and [its checks](security-controls.md#print). |
@@ -88,7 +88,7 @@ embedDashboard(element, {
 });
 ```
 
-`readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](../components.md#selection-in-the-address).
+`readUrlState` returns the filters, the period and the options written in the address; add your `variables` and `theme` to it. `writeUrlState` never writes those two: who is looking, and how, is not for a link. The address is written by anyone, like the dashboard: it only sets a selection, within limits, and its queries reach `resolveQuery` validated like the others. The format is the one of [`<url-state>`](components.md#selection-in-the-address).
 
 ### `readUrlState(options)` and `writeUrlState(state, options)`
 
@@ -105,10 +105,10 @@ embedDashboard(element, { html, resolveQuery, state: readUrlState(), onStateChan
 | `prefix` | For several dashboards in one page: `'sales'` gives `?sales.f.region=North`. |
 | `mode` | `'hash'` uses the fragment (`#f.region=North`) instead of the query string. |
 
-The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](../components.md#selection-in-the-address).
+The format is `f.<dimension>=<value>` (repeated for several values), `from` and `to`, `o.<option>=<value>`; a number or a boolean is written `json:2026`, `json:true`. Reading is bounded: at most 100 filters, 1000 values per filter and 256 characters per value, dates as `YYYY-MM-DD`. What does not fit is ignored. See [Selection in the address](components.md#selection-in-the-address).
 ## Links
 
-A frame cannot open a page: its sandbox has no `allow-popups`. A [`<data-table link="...">`](../components.md#data-table) therefore asks the Host, which opens the page in a new tab if the address starts with one of the prefixes you give. Without `links`, the tables write their values as text.
+A frame cannot open a page: its sandbox has no `allow-popups`. A [`<data-table link="...">`](components.md#data-table) therefore asks the Host, which opens the page in a new tab if the address starts with one of the prefixes you give. Without `links`, the tables write their values as text.
 
 ``` js
 embedDashboard(element, {
@@ -134,7 +134,7 @@ printButton.onclick = () => dashboard.print();
 
 - It returns a promise, resolved once the dialog was asked for, and rejected when the frame does not answer within 10 seconds, or when a print is already running.
 - The copy has no script and loads nothing but your stylesheets: anything that is not a component, a text, a table, an image or a drawing is left out. A [custom chart](../guides/custom-charts.md) prints as an image.
-- The classes `page-break`, `print-only` and `no-print` of [Print](../components.md#print) work in the copy too.
+- The classes `page-break`, `print-only` and `no-print` of [Print](components.md#print) work in the copy too.
 
 The option is off by default: without it the frame is never asked, and `print()` is refused.
 
@@ -150,7 +150,7 @@ import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-co
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
 
-One `POST` per query, in the protocol of [`<source-api>`](../components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { rows, meta } | { error } } }`, which `engine.answer(body, rights=...)` of the Python package answers. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
+One `POST` per query, in the protocol of [`<source-api>`](components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { rows, meta } | { error } } }`, which `engine.answer(body, rights=...)` of the Python package answers. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
 
 ### DuckDB-WASM: dashboards with `<source-table>`
 
@@ -180,7 +180,7 @@ darkToggle.onchange = (event) => dashboard.setState({ theme: { mode: event.targe
 
 ### `createDuckDBEngine(settings)`
 
-DuckDB-WASM in the Host page, for dashboards written with [`<source-table>`](../components.md) and `<source-view>`: the frame has no network, so the Host loads their files and answers the frame with the engine of a page of its own (same download, format detection, gzip, retries and time zones, same SQL, same named measures, same messages). The same HTML gives the same figures in a page of its own and in `embedDashboard`.
+DuckDB-WASM in the Host page, for dashboards written with [`<source-table>`](components.md) and `<source-view>`: the frame has no network, so the Host loads their files and answers the frame with the engine of a page of its own (same download, format detection, gzip, retries and time zones, same SQL, same named measures, same messages). The same HTML gives the same figures in a page of its own and in `embedDashboard`.
 
 ``` js
 import { embedDashboard, createDuckDBEngine } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -232,7 +232,7 @@ The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-
 
 ## Conversation parts { #conversation-parts }
 
-The parts of a conversation tied to the sealed frame, for a Host whose model calls the tools of an MCP server: the `visual` and `artifact` parts of [`bi_components.agent`](python.md#agent). Their look is `chat.css` (also published as `conversation.css`); the [chat kit](../guides/chat-kit.md) puts them in a thread.
+The parts of a conversation tied to the sealed frame, for a Host whose model calls the tools of an MCP server: the `visual` and `artifact` parts of [`bi_components.agent`](python/conversation.md#agent). Their look is `chat.css` (also published as `conversation.css`); the [chat kit](../guides/chat-kit.md) puts them in a thread.
 
 ### `mountVisual(element, part, options)`
 
@@ -287,5 +287,5 @@ A Host uses these files, in one folder, and loads only the first two itself:
 | `echarts.js` | In a frame that draws a chart, or whose scripts use `echarts` | 369 kB, once |
 | `ssf.js` | In a frame whose score cards have a spreadsheet format | 8 kB, once |
 
-Each frame loads the `bi-components.js` and `layout.css` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](../guides/install.md#a-host-with-npm).
+Each frame loads the `bi-components.js` and `layout.css` found next to `bi-components-host.js`, and may load `echarts.js` and `ssf.js` from the same folder: its policy names these files, and your application lists none of them. When your application serves them elsewhere, for instance with npm and a bundler, copy the folder and give the address of `bi-components.js` with the `components` option: see [Install and versions](install.md#a-host-with-npm).
 

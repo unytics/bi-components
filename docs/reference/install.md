@@ -4,13 +4,13 @@ There is nothing to build. You load one file, and it loads the others it needs f
 
 | File | You load it | For |
 |---|---|---|
-| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: [your page or app](page-or-app.md). |
-| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: [a model in your app](model-in-your-app.md). Each frame then loads `bi-components.js` by itself. |
+| `bi-components.js` | `<script src="..." defer>` | The components, in a page of your own: [your page or app](../guides/page-or-app.md). |
+| `bi-components-host.js` | `import { embedDashboard } from '...'` | `embedDashboard`, in the page that shows sandboxed dashboards: [a model in your app](../guides/model-in-your-app.md). Each frame then loads `bi-components.js` by itself. |
 | `echarts.js` | Never: `bi-components.js` does | [Apache ECharts](https://echarts.apache.org/), whole, loaded when the first chart renders. A page with only score cards, tables and filters never downloads it. |
 | `ssf.js` | Never: `bi-components.js` does | SSF, which writes the spreadsheet formats (`format='#,##0.0,"k"'`), loaded when a score card needs it. |
-| `layout.css` | Never in a page with a classic `<script>`: `bi-components.js` adds it, with Inter, from its folder (`data-layout="false"` leaves both out). A module or a bundle: `<link rel="stylesheet" href="...">`, if you want it. A Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](customization.md#layout). |
+| `layout.css` | Never in a page with a classic `<script>`: `bi-components.js` adds it, with Inter, from its folder (`data-layout="false"` leaves both out). A module or a bundle: `<link rel="stylesheet" href="...">`, if you want it. A Host adds it to each frame | The page around the components: a grid, the score cards in one row, a card for each chart and table. Optional: see [Layout](../guides/customization.md#layout). |
 | `chat.css` | `<link rel="stylesheet" href="...">` in the page or the frame that shows a conversation with a model | The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy); and the chat kit. The [playground](https://unytics.io/bi-components/examples/playground/) uses it. Light and dark, from the `--bic-*` variables. `conversation.css`, its former name, is the same file. |
-| `bi-components-chat.js` | `import { createChat } from '...'`, optional | The [chat kit](chat-kit.md): a thread, a composer and the panel, on `bi-components-host.js`, to copy and adapt. |
+| `bi-components-chat.js` | `import { createChat } from '...'`, optional | The [chat kit](../guides/chat-kit.md): a thread, a composer and the panel, on `bi-components-host.js`, to copy and adapt. |
 
 Their weight, in version 1.18.0:
 
@@ -60,7 +60,7 @@ A page with a strict policy or no Internet access gives the folder (2) and serve
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
 ```
 
-The script adds `layout.css` and the font Inter from its own folder: no `<link>` to write. `data-layout="false"` on the `<script>` leaves them out ([Layout](customization.md#layout)).
+The script adds `layout.css` and the font Inter from its own folder: no `<link>` to write. `data-layout="false"` on the `<script>` leaves them out ([Layout](../guides/customization.md#layout)).
 
 ``` js
 import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
@@ -82,7 +82,7 @@ import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.18.
 npm install bi-components
 ```
 
-In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see [React, Vue, Svelte](in-your-app.md)):
+In a page of your own, import the components once; the tags then work in any framework, as standard custom elements (see [React, Vue, Svelte](../guides/in-your-app.md)):
 
 ``` js
 import 'bi-components/components';
@@ -92,14 +92,14 @@ The package also holds:
 
 | Import | |
 |---|---|
-| `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](../reference/frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
-| `bi-components/theme.css` | The [theme file](customization.md#the-theme-file), to copy and change. |
-| `bi-components/layout.css` | The [layout](customization.md#layout) of the page around the components, for a page of your own. |
-| `bi-components/chat.css` (`bi-components/conversation.css`) | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. `bi-components/chat`: the [chat kit](chat-kit.md). |
+| `bi-components/react`, `bi-components/vue` | Components for React and Vue, with types: see [React, Vue, Svelte](frameworks.md#react-and-vue-components). React and Vue are not installed with the package: your app has its own. |
+| `bi-components/theme.css` | The [theme file](../guides/customization.md#the-theme-file), to copy and change. |
+| `bi-components/layout.css` | The [layout](../guides/customization.md#layout) of the page around the components, for a page of your own. |
+| `bi-components/chat.css` (`bi-components/conversation.css`) | The look of a conversation with a model: `<bi-conversation>`, `<bi-message from="user">`, `<bi-message from="assistant">` (`pending` while the agent thinks), `<bi-artifact-card>`, and the panel of a dashboard: `<bi-artifact-panel>`, `<bi-panel-header>`, `<bi-panel-title>`, `<bi-versions>`, `<bi-panel-actions>`, `<bi-panel-body>`, `<bi-code-view>`, `<bi-segmented>`. The comment at the top of the file lists them. `bi-components/chat`: the [chat kit](../guides/chat-kit.md). |
 | `bi-components/manifest`, `bi-components/validate` | The tags as data, and the validator. |
-| `bi-components/schema/*.json` | The [contract](../reference/query-contract.md#the-contract). |
+| `bi-components/schema/*.json` | The [contract](query-contract.md#the-contract). |
 
-See [the files of a Host](../reference/embed-dashboard.md#the-files-of-a-host).
+See [the files of a Host](embed-dashboard.md#the-files-of-a-host).
 
 ### A Host with npm
 
@@ -125,20 +125,20 @@ Two numbers, which move apart:
 | | What it is | Who chooses |
 |---|---|---|
 | The version of BI Components | `1.18.0`: the tags, the components, the validator | Each app, pinned |
-| The version of the contract | `"1"`: what a query and an answer look like ([schemas](../reference/query-contract.md#the-contract)) | The engine says it in its capabilities |
+| The version of the contract | `"1"`: what a query and an answer look like ([schemas](query-contract.md#the-contract)) | The engine says it in its capabilities |
 
 **Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.18.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
-**The engine follows the contract, not the library.** Apps on 1.14.0 and on 1.18.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](../reference/platform.md#upgrading).
+**The engine follows the contract, not the library.** Apps on 1.14.0 and on 1.18.0 talk to the same engine, as long as both use contract `"1"`. A new contract version is said in the changelog, before any app needs it: upgrade the engine first, then the apps. How a team with many apps upgrades: [Many apps, one engine](platform.md#upgrading).
 
 ## What the browser downloads
 
 | | From | When |
 |---|---|---|
 | `bi-components.js` | Where you load it from | Always. Once for every frame of a Host. |
-| `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](custom-charts.md)). Once. |
+| `echarts.js` | The folder of `bi-components.js`, or [the one the page gives](#where-echartsjs-and-ssfjs-come-from) | When the first chart renders, or when a script asks for it ([custom charts](../guides/custom-charts.md)). Once. |
 | `ssf.js` | The same folder | When a score card has a spreadsheet format. Once. |
-| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>` (served, or opened from disk), unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
+| `layout.css`, `inter.woff2` | The same folder | In a page of its own that loads `bi-components.js` with a classic `<script>` (served, or opened from disk), unless it links a `layout.css` itself or the script says `data-layout="false"` ([Layout](../guides/customization.md#layout)). A frame of a Host gets `layout.css` from the Host. |
 | DuckDB-WASM | jsDelivr | In a static page only, when the first `<source-table>` loads: only `<source-table>` installs it (a `<source-view>` uses the connector of the page). |
 | The Parquet and JSON readers of DuckDB | `extensions.duckdb.org` | The first time a static page reads such a file. CSV files and records pushed by a script need none. |
 | The `resources` of a Host | The addresses you list | In each sandboxed frame. |

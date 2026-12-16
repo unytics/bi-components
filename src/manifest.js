@@ -7,7 +7,7 @@
 // text to paste in the system prompt of a model.
 //
 // tests/manifest.test.mjs keeps it true: a tag defined or an attribute read by a component and missing here
-// (or the reverse) fails the tests. So does a tag or an attribute that docs/components.md does not mention.
+// (or the reverse) fails the tests. So does a tag or an attribute that docs/reference/components.md does not mention.
 //
 // An attribute:
 // - type: measure | measures | dimension | dimensions | table | sql | enum | boolean | integer | css-length |

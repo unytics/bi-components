@@ -31,7 +31,7 @@ def ask(*, system, messages, tools):
     return {"text": reply.text, "tool_calls": [{"id": c.id, "name": c.name, "arguments": c.input} for c in reply.calls]}
 ```
 
-The shapes of `messages` and `tools` are in the [reference](../reference/python.md#agent). Adapt them to your provider in this function: the package has no SDK of its own.
+The shapes of `messages` and `tools` are in the [reference](../reference/python/conversation.md#agent). Adapt them to your provider in this function: the package has no SDK of its own.
 
 ### 2. Serve the kit
 
@@ -61,7 +61,7 @@ turn = await Agent(ask, server).turn([*history, {"role": "user", "content": ques
 # turn.parts: what to show; turn.history: what to send back with the next question
 ```
 
-`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
+`Agent(ask, server).stream(messages)` gives the same turn as events, as they happen: the thinking and the text as the model writes them, each call as it starts and ends, then the turn ([streaming](../reference/python/conversation.md#agent)). Each part is a `text`, a `thinking`, a `tool` (a call, shortened), a `visual` or an `artifact`: the [parts format](../reference/python/conversation.md#agent) is the contract any interface renders. Show a visual and an artifact in sealed frames:
 
 ``` js
 import { mountVisual, mountArtifactPanel, httpResolver } from 'bi-components';   // dist/bi-components-host.js
@@ -76,7 +76,7 @@ A visual holds its figures, read by `query_data` with the rights of who asked. A
 
 A skill is a markdown document that teaches the model one kind of analysis: a `SKILL.md` whose front matter gives its `name` (a slug) and its `description` (when to use it), then its steps, as the Agent Skills convention writes it. The certified skills live in a folder of your repository, `skills/<name>/SKILL.md`, reviewed like code; each user may keep their own, in a store your server gives them.
 
-Give them to the server: `create_mcp_server(engine, rights=..., skills=Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=lambda: store_of(current_user())))`, `personal` optional (`create_chat_app` takes `skills=` too, with `personal=lambda request: ...`). At each question, the prompt lists the name and description of every skill the person can use, certified and their own; the model reads one with `get_skill` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A personal skill cannot take the name of a certified one. Without skills, nothing changes. Examples and a storage of yours: [Skills](../reference/python.md#skills).
+Give them to the server: `create_mcp_server(engine, rights=..., skills=Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=lambda: store_of(current_user())))`, `personal` optional (`create_chat_app` takes `skills=` too, with `personal=lambda request: ...`). At each question, the prompt lists the name and description of every skill the person can use, certified and their own; the model reads one with `get_skill` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A personal skill cannot take the name of a certified one. Without skills, nothing changes. Examples and a storage of yours: [Skills](../reference/python/skills.md#skills).
 
 ## Who checks what
 
@@ -90,8 +90,8 @@ Give them to the server: `create_mcp_server(engine, rights=..., skills=Skills(ce
 
 | To | See |
 |---|---|
-| The loop and the parts | [`bi_components.agent`](../reference/python.md#agent) |
+| The loop and the parts | [`bi_components.agent`](../reference/python/conversation.md#agent) |
 | The options of `mountVisual` and `mountArtifactPanel` | [Conversation parts](../reference/embed-dashboard.md#conversation-parts) |
 | The tools the model calls | [MCP server](../reference/mcp-server.md) |
-| Skills: stores, tools, a storage of yours | [Skills](../reference/python.md#skills) |
+| Skills: stores, tools, a storage of yours | [Skills](../reference/python/skills.md#skills) |
 | A complete app on the kit | [Playground](../examples/code/server.md) |

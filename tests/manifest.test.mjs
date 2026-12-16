@@ -1,6 +1,6 @@
 // src/manifest.js describes every tag and attribute for models and tools. These tests keep it true: what the
 // components define and read is in the manifest, what the manifest says exists is read by a component, and
-// what a dashboard may use is in docs/components.md.
+// what a dashboard may use is in docs/reference/components.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -16,7 +16,7 @@ const sources = [
   read('../src/connectors/claude-mcp.js'),
   read('../src/query_spec.js'),
 ];
-const documentation = read('../docs/components.md');
+const documentation = read('../docs/reference/components.md');
 
 // Names the extraction below takes for attributes and that are not: options of the page given as the second
 // argument of choice() in query_spec.js, with their default
@@ -132,7 +132,7 @@ test('each example uses its own tag, closed, and attributes it has', () => {
   }
 });
 
-test('docs/components.md mentions every tag and attribute a dashboard may use', () => {
+test('docs/reference/components.md mentions every tag and attribute a dashboard may use', () => {
   const missing = [];
   for (const [name, tag] of tags.filter(([, tag]) => shown(tag))) {
     const uses = [...documentation.matchAll(new RegExp(`<${name}(?![\\w-])[^>]*>`, 'g'))].map((match) => match[0]);
@@ -160,7 +160,7 @@ test('docs/components.md mentions every tag and attribute a dashboard may use', 
 // named in the line of <tab-group> (1.12.0): 18,337 -> 18,440, 105 more. <source-claude-mcp> came (18,807) and went:
 // a page of Claude gets its connector with no tag, 18,440 again. The output tags (1.15.0, docs/reference/outputs.md: one
 // page, every output): a group "Outputs" of six tags, their six shared attributes once, 2,650 more (21,082); a host
-// that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/components.md):
+// that does not render outputs leaves it out with { outputs: false }. <bi-markdown> and <bi-value> (docs/reference/components.md):
 // commentary in Markdown with its figures, in place of <inline-value>, 756 more (21,838); a line that repeats the line of
 // an earlier tag is printed "as <tag>". <output-chat> renamed <output-google-chat>, its kind google_chat: 29 more (21,879).
 // The tag of the explorer named after its measures (1.18.0): 3 more (21,882).

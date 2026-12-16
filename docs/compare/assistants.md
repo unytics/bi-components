@@ -88,7 +88,7 @@ A nao tag draws a result that exists: the agent ran SQL first and names the resu
 
 **Where nao wins.** It is a product, ready for your company. Everything around the agent: the context layer as files in Git, that any agent can read; `nao test` to score the agent on your key questions; bots in Slack and Teams; scheduled stories and automations to e-mail and Slack; PDFs and slides; maps.
 
-**Where BI Components wins.** It is bricks, for your product. Its dashboards live in your app, for your users, with your sign-in. Every display asks your engine again, as the reader, with no Enterprise licence. The model writes no SQL statement unless your server allows it. The [Python package](../reference/python.md) brings the MCP server, the [agent loop](../reference/python.md#agent), the [stores](../reference/python.md#store) and the [outputs](../reference/python.md#outputs), Teams and Google Chat cards included.
+**Where BI Components wins.** It is bricks, for your product. Its dashboards live in your app, for your users, with your sign-in. Every display asks your engine again, as the reader, with no Enterprise licence. The model writes no SQL statement unless your server allows it. The [Python package](../reference/python/index.md) brings the MCP server, the [agent loop](../reference/python/conversation.md#agent), the [stores](../reference/python/artifacts.md#store) and the [outputs](../reference/python/outputs.md#outputs), Teams and Google Chat cards included.
 
 ## When to use which
 

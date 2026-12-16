@@ -1,6 +1,6 @@
 """What every engine that is not the measures engine needs, written once: the port of
 src/connectors/engine_layer.js, the same rules (tests/fixtures/engine_layer.json checks both). The Cube and
-MetricFlow engines use it. Guide: https://unytics.io/bi-components/reference/write-a-connector/
+MetricFlow engines use it. Guide: https://unytics.io/bi-components/guides/write-a-connector/
 
     from bi_components.engine_layer import EngineLayer
 
@@ -383,7 +383,7 @@ class EngineLayer:
     - `dimensions`: `{name: {"label"}}`; and optionally `row_limit`, `ratio_hint`, `native` (`{"comparisons",
       "bins"}` the engine answers itself) and `values_measure` (for an engine that cannot ask without a measure).
 
-    Guide: https://unytics.io/bi-components/reference/write-a-connector/
+    Guide: https://unytics.io/bi-components/guides/write-a-connector/
     Extension points: none; your engine gives `run(simple_query)`, or runs the queries of `plan` itself."""
 
     def __init__(self, *, time_column: str, measures: dict[str, dict], dimensions: dict[str, dict] | None = None,

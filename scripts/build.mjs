@@ -176,7 +176,7 @@ export async function buildAll(outdir = path.join(ROOT, 'dist')) {
 
 // ---------------------------------------------------------------------------
 // The weight of each file, compressed as a server sends it (gzip). scripts/sizes.json records it; the build fails
-// when bi-components.js grows by more than 5%, and the weights are published in docs/guides/install.md.
+// when bi-components.js grows by more than 5%, and the weights are published in docs/reference/install.md.
 // ---------------------------------------------------------------------------
 
 export const SIZES_FILE = path.join(ROOT, 'scripts', 'sizes.json');

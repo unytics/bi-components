@@ -129,7 +129,7 @@ const fixed = await conversation.ask(correctionMessage(shown));
 |---|---|
 | `model` | Your function `({ system, messages }) => text`. Required. |
 | `measures` | The JSON of a [file of measures](../guides/measures-and-sql.md#a-file-of-measures): names, labels, descriptions and synonyms for the prompt and the validator. |
-| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](../reference/query-contract.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
+| `capabilities` | Or what your engine answers to `{ "mode": "capabilities" }` ([the contract](query-contract.md#capabilities)). The reference in the prompt then leaves out what the engine refuses. |
 | `dictionary` | Or the names alone: `{ measures, dimensions, attributes, synonyms }`. |
 | `instructions` | Replace the instructions of the prompt, to describe your own look: a CSS framework the frame loads, your classes. The reference of the tags and the dictionary are kept. |
 | `system` | Replace the whole system prompt. |
@@ -158,7 +158,7 @@ With the `query` events of the dashboard that shows the answer, an `answer` is w
 
 ### In Python
 
-In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python.md#mcp)) and the loop ([`Agent`](python.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
+In Python, the loop is the one of an MCP server: the model calls tools, `query_data` to read figures, `show_dashboard` to draw them frozen, `save_artifact` to keep a live dashboard, and reads their refusals to correct itself, as in Claude. The package has both: the tools (`create_mcp_server` of [`bi_components.mcp`](python/conversation.md#mcp)) and the loop ([`Agent`](python/conversation.md#agent) of `bi_components.agent`), which calls them for the model of your choice, through the in-memory client of FastMCP:
 
 ``` python
 from bi_components.agent import Agent
@@ -176,7 +176,7 @@ turn = agent.turn_sync([*history, {"role": "user", "content": "Revenue by countr
 
 The playground of the [example server](https://github.com/unytics/bi-components/tree/main/docs/examples/server) runs this loop (`agent.py` adds its viewer and its engine), and so does the [chat kit](../guides/chat-kit.md), served by `python -m bi_components chat`.
 
-The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: [`HtmlPrompt`](python.md#html-prompt) of `bi_components.prompt` (`HtmlPrompt.for_engine(engine).system()`, then `extract(reply)` and `correction(problems)`), and the validator, [`Artifact(html=html).validate(engine)`](python.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (The loop with tools, above, tells its model the instructions of the MCP server.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
+The package gives the parts of a loop of your own, for a model that writes its HTML in its text, without tools: [`HtmlPrompt`](python/conversation.md#html-prompt) of `bi_components.prompt` (`HtmlPrompt.for_engine(engine).system()`, then `extract(reply)` and `correction(problems)`), and the validator, [`Artifact(html=html).validate(engine)`](python/artifacts.md#check-a-dashboard-before-you-show-it), in Python: nothing else to install. (The loop with tools, above, tells its model the instructions of the MCP server.) The validator also checks each query of the dashboard as the engine of the file of measures would: a sort on a measure the chart does not ask for, a `limit` above the maximum, an attribute without its dimension.
 
 ### In Streamlit
 
@@ -193,7 +193,7 @@ for part in answer["parts"]:
         dashboard(part["html"], engine=engine, rights=rights, key=f"artifact-{part['id']}")
 ```
 
-`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python.md#streamlit), whose queries `engine` answers with `rights`, those of the viewer. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
+`visual` shows the HTML `show_dashboard` returned in a sandboxed frame of its own, with the look of the playground (`chat.css`): its figures are written in it, and it asks nothing. A dashboard saved with `save_artifact` is a [`dashboard`](python/streamlit.md#streamlit), whose queries `engine` answers with `rights`, those of the viewer. The [Streamlit example](https://github.com/unytics/bi-components/tree/main/docs/examples/streamlit) is this conversation, with the tools and the loop of the example server, imported, and a toy model that needs no key.
 
 ### In a chat you do not build
 
@@ -215,7 +215,7 @@ const problems = [...errors, ...warnings.filter((warning) => ['unknown-tag', 'un
 const report = problems.map((problem) => `line ${problem.line}: ${problem.message}`).join('\n');   // for the model
 ```
 
-An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, since a page may have its own; the conversation loop treats both as problems. With `dictionary` (a [file of measures](../guides/measures-and-sql.md#the-validator) gives it), an unknown measure is an error, with the names it knows and its synonyms: `measure="turnover"` gets `Did you mean "revenue"?`. With `setup: 'sandbox'`, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: [JavaScript API](../guides/api.md#validatedashboardhtml-options).
+An unknown element (`<my-widget>`) and an attribute that looks like one of the component (`group-by`) are warnings, since a page may have its own; the conversation loop treats both as problems. With `dictionary` (a [file of measures](../guides/measures-and-sql.md#the-validator) gives it), an unknown measure is an error, with the names it knows and its synonyms: `measure="turnover"` gets `Did you mean "revenue"?`. With `setup: 'sandbox'`, so is what a sandboxed frame refuses. The validator reads text and runs nothing: your application still checks every query. Every code and option: [JavaScript API](window-dashboard.md#validatedashboardhtml-options).
 
 On a server, or in a test, the same check is a command. It exits with 1 when the dashboard has an error:
 
@@ -243,7 +243,7 @@ A tool takes JSON, and so do A2UI and structured outputs. The same dashboard has
 ] }
 ```
 
-Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](../guides/api.md#the-json-form).
+Give the model `dashboardJsonSchema({ descriptions: false })` as the input of a tool, and the [reference](#the-system-prompt) in its prompt. Check what it wrote with `validateDashboardJson`: each error has the path of its node (`dashboard[0].children[1]`), which the model finds more easily than a line. Show it with `embedDashboard(container, { json, resolveQuery })`. See the [JavaScript API](window-dashboard.md#the-json-form).
 
 The [**Vercel AI SDK** example](../examples/code/ai-sdk.md) draws a dashboard as the result of a tool, in a React app: the tool `showDashboard` takes the JSON form; the page draws the input of each call that passed the validator.
 
@@ -277,4 +277,4 @@ A generated dashboard runs with the rights of its **viewer**, not of its author:
 
 ## Want this on your data?
 
-The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](../reference/semantic-layers.md#metricflow), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).
+The playground runs on sample data. Setting it up in a company means plugging your measures (a semantic layer, [dbt metrics](semantic-layers.md#metricflow), or plain SQL views) behind the Host, and connecting the model of your choice. [Contact me on LinkedIn](https://www.linkedin.com/in/paul-marcombes) or [open an issue](https://github.com/unytics/bi-components/issues).

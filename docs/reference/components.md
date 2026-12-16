@@ -1,6 +1,6 @@
 # Components
 
-Every tag, with its attributes. The tags are the same in the three [setups](guides/index.md); one script makes them work:
+Every tag, with its attributes. The tags are the same in the three [setups](../guides/index.md); one script makes them work:
 
 ``` html
 <script src="https://unytics.io/bi-components/dist/bi-components.js" defer></script>
@@ -18,11 +18,11 @@ Every tag, with its attributes. The tags are the same in the three [setups](guid
 | [Explore a table](#explore-a-table) | `<measures-explorer>` `<bar-chart-grid>` `<tables-list>` `<table-columns>` |
 | [Outputs](#outputs) | `<output-email>` `<output-teams>` `<output-slack>` `<output-google-chat>` `<output-xlsx>` `<output-png>` |
 
-The examples of this page are live. They form one dashboard, a page on a [CSV file](guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
+The examples of this page are live. They form one dashboard, a page on a [CSV file](../guides/on-a-file.md) of orders: click a bar, a slice or a row and everything else on the page is filtered. Each example has its HTML in the next tab, and the reference of each tag is in the boxes that open on a click.
 
 <source-table
   name="orders"
-  url="../examples/data/orders.csv"
+  url="../../examples/data/orders.csv"
   columns="*, date_trunc('month', date) as month"
   date-column="date">
 </source-table>
@@ -36,7 +36,7 @@ The examples of this page are live. They form one dashboard, a page on a [CSV fi
 </source-table>
 ```
 
-With `table`, `measure` and `by` are SQL expressions: `<bar-chart table="orders" measure="sum(revenue)" by="country">`. Without `table`, they are names of measures and dimensions: `<bar-chart measure="revenue" by="country">`, answered by your engine, or in a static page by a [file of measures](guides/measures-and-sql.md) next to the data. The two work on a file as on an API: see [Measures and SQL](guides/measures-and-sql.md). The examples below use SQL expressions; the [dashboard on a FastAPI backend](examples/fastapi-direct.md) and the [home page](index.md) use named measures.
+With `table`, `measure` and `by` are SQL expressions: `<bar-chart table="orders" measure="sum(revenue)" by="country">`. Without `table`, they are names of measures and dimensions: `<bar-chart measure="revenue" by="country">`, answered by your engine, or in a static page by a [file of measures](../guides/measures-and-sql.md) next to the data. The two work on a file as on an API: see [Measures and SQL](../guides/measures-and-sql.md). The examples below use SQL expressions; the [dashboard on a FastAPI backend](../examples/fastapi-direct.md) and the [home page](../index.md) use named measures.
 
 The attributes every component shares (`measure`, `by`, `sort-by`, `limit`, `format`...) are at the [end of the page](#attributes-of-every-component).
 
@@ -443,7 +443,7 @@ How the values of a number spread: `by` is cut into bins of the same width, and 
 <histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
 ```
 
-The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](reference/query-contract.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](query-contract.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
 
 ### Heatmap
 
@@ -714,7 +714,7 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `heatmap` | The cell is shaded, from nothing for the smallest value of the column to the primary color for the largest: `format="Price:eur:heatmap"`. |
     | `delta` | A variation: `format="Web_vs_Store:pct:delta"`. The value is written with its sign, in green when positive and in red when negative, as the badge of a score card. |
 
-    One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](guides/customization.md).
+    One cell format per column. The number format may be left out (`Price:heatmap`), and the order of the two words does not matter. Bars and shades are measured on the rows loaded, never on the total row, and use the colors of the [theme](../guides/customization.md).
 
 A pivot table puts the values of a dimension in columns: `breakdown-by`, the same attribute as on charts. With `totals`, the "Total" column at the right is each row without the breakdown, and the total row is each column without the rows. Every number is computed by the engine: the price of a row in the "Total" column is the price of all its orders, not a sum of prices.
 
@@ -802,11 +802,11 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
 ??? info "Rules, sparklines, widths, links and labels"
     | Word or attribute | |
     |---|---|
-    | Rules | `good`, `bad` or `warn`, an operator (`<`, `<=`, `>`, `>=`, `=`) and a number: `format="Margin_rate:pct:bad<0.1:warn<0.2:good>=0.3"`. The first rule that matches colors the cell: the text in the color of the level, and a light shade of it behind. A rule compares the value, not its text: 0.1 is `0.1`, not `10%`. A rule is absolute, so it colors the total row too, and it wins over the colors of `delta`. The colors come from the [theme](guides/customization.md): `--bic-success`, `--bic-error` and `--bic-warning`. |
+    | Rules | `good`, `bad` or `warn`, an operator (`<`, `<=`, `>`, `>=`, `=`) and a number: `format="Margin_rate:pct:bad<0.1:warn<0.2:good>=0.3"`. The first rule that matches colors the cell: the text in the color of the level, and a light shade of it behind. A rule compares the value, not its text: 0.1 is `0.1`, not `10%`. A rule is absolute, so it colors the total row too, and it wins over the colors of `delta`. The colors come from the [theme](../guides/customization.md): `--bic-success`, `--bic-error` and `--bic-warning`. |
     | `sparkline` | A cell format that adds a column after the measure, with no header: its line over time, for the row. `format="Revenue:eur:sparkline"`, or `Revenue:eur:bar:sparkline` with a bar too. The table sends one more query for every row, once the rows are there: its own query, per period, on the rows loaded (500 at most). The line covers the selected period. If that query fails, the column stays empty. Search, pages and the CSV ignore it. The table needs `by`; with `table`, a date column. |
     | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
     | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
-    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](reference/embed-dashboard.md#links). |
+    | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](embed-dashboard.md#links). |
     | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
@@ -897,7 +897,7 @@ Quick presets and two dates. It applies to the tables that declare a `date-colum
     | `required` | The components wait for a value. See [A filter to choose first](#a-filter-to-choose-first). |
     | `default` | The selection at start: `default="Web"`, `default="Web, Store"`; a range `default="10, 100"`, a text `default="dup"`. |
 
-`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](reference/query-contract.md#what-your-server-must-check).
+`type="range"` filters the rows from one value to another, both included: two sliders and the two values. Moving an end back to its bound removes that side of the condition, so the rows with no value come back. `type="text"` keeps the values that contain the text, whatever the case, after you stop typing. Both send a condition rather than a value: `{"between": [10, 100]}` (`null` for an open end) and `{"contains": "dup"}`. A server receives them in its filters: see [What your server must check](query-contract.md#what-your-server-must-check).
 
 === "Result"
     <value-filter dimension="revenue" type="range" table="orders" step="10" format="eur" label="Revenue of the order"></value-filter>
@@ -918,7 +918,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <value-filter dimension="country" type="select" table="orders" label="Country" searchable required></value-filter>
 ```
 
-`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](guides/your-server.md#3-who-is-looking).
+`required` is not an access rule: anyone can still send a query without that filter. To restrict the rows a person can see, use `restrictFilters` in your Host or server: see [Who is looking](../guides/your-server.md#3-who-is-looking).
 
 ### Option of the page
 
@@ -940,7 +940,7 @@ With `required`, on a `<value-filter>` or a `<period-filter>`, the components of
 <option-filter option="exclude_discounts" type="toggle" label="Exclude discounted orders"></option-filter>
 ```
 
-How your server reads an option of your own: [Your own parameters](reference/query-contract.md#your-own-parameters).
+How your server reads an option of your own: [Your own parameters](query-contract.md#your-own-parameters).
 
 ### What the viewer chooses to see
 
@@ -999,7 +999,7 @@ With `<url-state>`, the filters, the period and the options live in the address 
 
     The address is written by anyone. It only sets what a click sets, within limits (100 filters, 1000 values per filter, 256 characters per value; what does not fit is ignored), and every query still goes through the checks of your server.
 
-    In a [sandbox](reference/embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
+    In a [sandbox](embed-dashboard.md#the-selection-in-the-address) the frame cannot read the address: the tag does nothing there (the validator warns), and the Host uses `readUrlState` and `writeUrlState`. A model writing a sandboxed dashboard is not told about it.
 
 ## Text
 
@@ -1014,7 +1014,7 @@ Revenue reached **<bi-value table="orders" measure="sum(revenue)" format="eur"><
 - Orders: <bi-value table="orders" measure="count(*)" format="int"></bi-value>
 - Average order: <bi-value table="orders" measure="avg(revenue)" format="eur" compare="previous"></bi-value>
 
-> Filter a country above: the figures follow, the words stay. See [how a model writes it](guides/generative-ai.md#commentary-text-and-figures).
+> Filter a country above: the figures follow, the words stay. See [how a model writes it](../guides/generative-ai.md#commentary-text-and-figures).
 </bi-markdown>
 </div>
 
@@ -1055,7 +1055,7 @@ The text may be indented as the page around it: the indentation of its first lin
 
 ## Layout
 
-A dashboard is its tags in reading order. With [layout.css](guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<bi-row>` for components side by side. No CSS and no class.
+A dashboard is its tags in reading order. With [layout.css](../guides/customization.md#layout), the page lays them out: consecutive score cards in one row, each chart and table in a card, and `<bi-row>` for components side by side. No CSS and no class.
 
 ### Side by side
 
@@ -1066,7 +1066,7 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 </bi-row>
 ```
 
-`<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](guides/customization.md#layout).
+`<bi-row>` puts its children side by side, in equal columns that end together, and stacks them below 600 px. It has no attribute and no script: `layout.css` styles it. A row of one element is a column, so the validator warns about a `<bi-row>` with fewer than two. It replaced `<div class="bic-row">` in 1.12.0. In a page of your own, `<bi-dashboard>` gives its children the layout of a dashboard (a frame gets it on `<body>`): see [Layout](../guides/customization.md#layout).
 
 ### Tabs
 
@@ -1105,9 +1105,9 @@ A dashboard is its tags in reading order. With [layout.css](guides/customization
 
 ## Data sources
 
-Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](guides/model-in-your-app.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](reference/claude-artifacts.md): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Who loads what](#who-loads-what-who-runs-the-queries) sums up who answers in each place.
+Invisible elements that say where the data comes from. A page has one connector: `<source-table>` elements (DuckDB-WASM, in the browser), or one `<source-api>`, one `<source-cube>` or one `<source-supabase>`. A dashboard in a [sandbox](../guides/model-in-your-app.md) has none: its Host answers, and neither has a dashboard in a [Claude artifact](claude-artifacts.md): an MCP connector of the viewer answers. Anywhere else, a page with no source tag has no data: each component says "No data source" (DuckDB-WASM is installed by `<source-table>` only), and a source tag added later installs its connector. [Who loads what](#who-loads-what-who-runs-the-queries) sums up who answers in each place.
 
-A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`ViewRegistry.engine` of `bi_components.views` accepts it; see [Views written by the model](guides/measures-and-sql.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
+A `<source-view>` is not a connector: it gives its view to the one of the page, whichever it is, and again to each one installed later. With `<source-table>`, it is a view of the database in the browser. With `<source-api>` and in a Claude artifact, each table-mode query on its name leaves with its SQL, `view: { sql, date_column }`, for the server to check and run at each run (`ViewRegistry.engine` of `bi_components.views` accepts it; see [Views written by the model](../guides/measures-and-sql.md#views-written-by-the-model)). `<source-cube>` and `<source-supabase>` have no views: the components that read one say "views are not supported by this source". In a sandbox, the Host keeps the view and the frame never gets its SQL.
 
 ### Who loads what, who runs the queries
 
@@ -1131,7 +1131,7 @@ A `<source-view>` is not a connector: it gives its view to the one of the page, 
 
 ### Source table
 
-Loads a file, or records given by a script, into the database of the browser: the answer [A · On a file](guides/on-a-file.md). The `orders` table of this page is one, [at the top](#components).
+Loads a file, or records given by a script, into the database of the browser: the answer [A · On a file](../guides/on-a-file.md). The `orders` table of this page is one, [at the top](#components).
 
 ``` html
 <source-table name="orders" url="orders.parquet" columns="*, revenue - cost as margin" date-column="date"></source-table>
@@ -1145,7 +1145,7 @@ Loads a file, or records given by a script, into the database of the browser: th
     | `columns` | The columns to keep or compute, as in a SQL `select`. `*` by default. |
     | `date-column` | The column the period of the page applies to. |
     | `format` | `parquet`, `csv`, `tsv` or `json`, when the address does not end with it. |
-    | `measures-file` | A [file of measures](guides/measures-and-sql.md#a-file-of-measures) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
+    | `measures-file` | A [file of measures](../guides/measures-and-sql.md#a-file-of-measures) in JSON, for this table. Components without `table` then ask for its measures and dimensions by name: `<bar-chart measure="revenue" by="country">`, as they would a backend. The file needs no `table`: it is the table of this element. Without `time_column`, it takes `date-column`. |
 
     Without `url`: set `element.data = records`, then call `element.load(true)`; `element.measures = { ... }` gives a file of measures as an object. It emits `data-loaded` when its data is ready.
 
@@ -1164,7 +1164,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 **The format of a file** is the `format` attribute (`parquet`, `csv`, `tsv`, `json`) when it is there; else the extension of the address (`.parquet`, `.csv`, `.tsv`, `.json`, `.ndjson`, with or without `.gz`); else the `Content-Type` of the answer (`text/csv`, `application/json`, `...parquet`); else the first bytes of the file (`PAR1` is Parquet, `[` or `{` is JSON); else CSV. A gzip file (`.csv.gz`, or any file that starts as gzip) is unzipped in the page. An export API without extension (Opendatasoft, Eurostat) is read as it is, without `format`.
 
-**When it fails**: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards ([Claude artifacts](reference/claude-artifacts.md)).
+**When it fails**: a download that meets a network error or an error of the server (5xx) is tried twice more, after a short wait; then each component of the table says which file could not be read, and why (HTTP 404, or no answer, CORS included). A table that takes more than 3 minutes to load, or a DuckDB-WASM that does not start within a minute, is an error too, never a skeleton forever. DuckDB-WASM cannot run in a Claude artifact, whose page may not download it: the components say so; there, the figures come from the MCP connector of the dashboards ([Claude artifacts](claude-artifacts.md)).
 
 **Dates with a time zone** (`2026-12-10T23:15:03Z` in a CSV, `TIMESTAMP WITH TIME ZONE` in a Parquet file) are read as timestamps in UTC: `time::date`, `time - interval 7 day` and `date-column="time"` work as with any date.
 
@@ -1182,7 +1182,7 @@ Loads a file, or records given by a script, into the database of the browser: th
 
 Things to know:
 
-- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see [a static page](reference/security-controls.md#a-static-page) to serve each viewer their own.
+- **The browser downloads the file**, so a file on another domain must allow cross-origin requests (CORS). Whoever opens the page can read all of it: see [a static page](security-controls.md#a-static-page) to serve each viewer their own.
 - **Several tables** can live in one page. A click filters the components of every table that has the clicked column.
 - **Parquet and JSON files** make DuckDB-WASM download a reader from `extensions.duckdb.org` the first time; CSV files and records pushed by a script need nothing more.
 
@@ -1198,7 +1198,7 @@ A SQL query used as a table: `table="top_days"`. It takes `name` and `date-colum
 
 ### Source API
 
-Sends the queries of the page to your server, one `POST` per render: the answer [B · Your server](guides/your-server.md). The components then use named measures.
+Sends the queries of the page to your server, one `POST` per render: the answer [B · Your server](../guides/your-server.md). The components then use named measures.
 
 ``` html
 <source-api url="/api/queries" body='{"workspace": "emea"}'></source-api>
@@ -1211,11 +1211,11 @@ Sends the queries of the page to your server, one `POST` per render: the answer 
     | `body` | A JSON object added to every request. |
     | `credentials` | `same-origin` (default) or `include`, for an API on another site. |
 
-    Its `headers` and `body` properties take an object or a function: see [Who is looking](guides/your-server.md#3-who-is-looking).
+    Its `headers` and `body` properties take an object or a function: see [Who is looking](../guides/your-server.md#3-who-is-looking).
 
 ### Source Cube
 
-Sends the queries of the page to the REST API of [Cube](reference/semantic-layers.md#cube), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
+Sends the queries of the page to the REST API of [Cube](semantic-layers.md#cube), from the browser. Your backend gives a token for the viewer; Cube checks it and applies its own rules.
 
 ``` html
 <source-cube url="https://cube.example.com/cubejs-api/v1" token-url="/cube-token"></source-cube>
@@ -1229,11 +1229,11 @@ Sends the queries of the page to the REST API of [Cube](reference/semantic-layer
     | `token` | A token written in the page, instead of `token-url`. Whoever reads the page can use it: public data only. |
     | `time-dimension` | The Cube time dimension of time series and periods, when Cube has several. |
 
-    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](reference/query-contract.md#your-own-parameters) as Cube filters. See [Cube from the browser](reference/semantic-layers.md#from-the-browser).
+    Its `headers` property takes an object or a function, for an app that already holds a token: `element.headers = () => ({ authorization: token })`. Its `params` property gives the [`param-*`](query-contract.md#your-own-parameters) as Cube filters. See [Cube from the browser](semantic-layers.md#from-the-browser).
 
 ### Source Supabase
 
-Sends the queries of the page to a [Supabase](guides/semantic-layers.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
+Sends the queries of the page to a [Supabase](../guides/semantic-layers.md) project, from the browser, with the session of the signed-in user. Postgres answers them with `bi.bi_query`, a function that builds the SQL from names and values, and the row-level security of your tables decides which rows each user sees.
 
 ``` html
 <source-supabase url="https://abcdefgh.supabase.co" anon-key="sb_publishable_..."></source-supabase>
@@ -1245,11 +1245,11 @@ Sends the queries of the page to a [Supabase](guides/semantic-layers.md) project
     | `url` | The project, `https://<project>.supabase.co`, or a PostgREST of your own. |
     | `anon-key` | The publishable key of the project (`sb_publishable_...`, or the legacy anon key). Public: it is sent as `apikey`, and gives no access to `bi.bi_query` by itself. Never the secret key (`sb_secret_...`): the tag refuses it. |
     | `token-url` | An address of your backend that answers `{"token": "..."}`: the JWT of the user, when the page has no supabase-js session. |
-    | `token` | The JWT of the user, set by the page (the [live demo](reference/supabase.md#the-live-demo) signs in with `fetch` and sets it), or written in the page for tests. |
+    | `token` | The JWT of the user, set by the page (the [live demo](supabase.md#the-live-demo) signs in with `fetch` and sets it), or written in the page for tests. |
     | `storage-key` | Where supabase-js keeps the session, when not `sb-<project>-auth-token`. |
     | `rest-path` | The path of the REST API: `/rest/v1` by default, `""` for a PostgREST served at `url` itself. |
 
-    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](guides/semantic-layers.md).
+    Its `client` property takes the supabase-js client of the page: `element.client = supabase`. Its session gives the JWT, and a sign-in or sign-out makes the components ask again. Without `client`, `token-url` or `token`, it reads the session supabase-js keeps in `localStorage`. See [Supabase](../guides/semantic-layers.md).
 
 ## Explore a table
 
@@ -1367,7 +1367,7 @@ In a static page, `<tables-list>` lists the tables of the page and `<table-colum
 
 ## Outputs
 
-The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with two outputs or more gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](guides/outputs.md).
+The same page can also be sent: as an email, a Microsoft Teams card, a Slack message, a Google Chat card, an Excel file or PNG images. One tag per output, at the end of the page, after the content. They draw nothing in the dashboard; a page with two outputs or more gets a row of tabs at its top that previews each one. A render on a server (`bi-components render`, or the Python package) writes the files, and your scheduler sends them: see [One dashboard, every output](../guides/outputs.md).
 
 ``` html
 <section id="kpis">
@@ -1398,7 +1398,7 @@ The same page can also be sent: as an email, a Microsoft Teams card, a Slack mes
     | `file-name` | `<output-xlsx>`, `<output-png>` | The name of the file, without extension. |
     | `width` | `<output-png>` | The width of each image, 300 to 2000 pixels (1200). |
 
-    In `subject`, `title`, `text`, `file-name` and `preheader`, `{period}`, `{as_of}` and `{title}` are replaced when the output is rendered. `for="xlsx"` (or `dashboard`, `email`, `teams`, `slack`, `google_chat`, `png`, the `#id` of an output) on any element keeps it to those outputs. Filters are frozen at their default. Every attribute, the validator's messages and the limits of each channel: [Outputs reference](reference/outputs.md).
+    In `subject`, `title`, `text`, `file-name` and `preheader`, `{period}`, `{as_of}` and `{title}` are replaced when the output is rendered. `for="xlsx"` (or `dashboard`, `email`, `teams`, `slack`, `google_chat`, `png`, the `#id` of an output) on any element keeps it to those outputs. Filters are frozen at their default. Every attribute, the validator's messages and the limits of each channel: [Outputs reference](outputs.md).
 
 ## Attributes of every component
 
@@ -1413,7 +1413,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
     | `breakdown-by` | A second dimension: one series per value. | ✓ | ✓ |
     | `sort-by` | A measure or a dimension, with an optional direction: `sort-by="sum(revenue) desc"`. | ✓ | ✓ |
     | `limit` | The number of rows. | ✓ | ✓ |
-    | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
+    | `format` | `eur`, `pct`, `int`, `dec`, or a currency: `usd`, `gbp`, any code of ISO 4217, or `currency:USD`. See [number formats](../guides/customization.md#number-formats). Charts and tables also take one per measure (`format="revenue:usd, margin_rate:pct"`). Numbers are written in the language of the page. With named measures, your server can give it. | ✓ | ✓ |
     | `title` | A title above the component. | ✓ | ✓ |
     | `download` | A download button on the component: see [Download](#download). | ✓ | ✓ |
     | `where` | A SQL condition for this component only. Static page only. | ✓ | |
@@ -1457,7 +1457,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 
     With one format the button downloads at once; with several it opens a menu. The file is named after the `title` of the component, or its measure.
 
-    There is no button while the component is loading, empty or in error. In a [sandbox](guides/model-in-your-app.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](reference/embed-dashboard.md#options).
+    There is no button while the component is loading, empty or in error. In a [sandbox](../guides/model-in-your-app.md) there is one only when the Host accepts downloads: the `downloads` option of [`embedDashboard`](embed-dashboard.md#options).
 
 ## Print
 
@@ -1483,7 +1483,7 @@ Three classes place the rest of the page:
 <section class="page-break">...</section>
 ```
 
-A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](reference/embed-dashboard.md#print).
+A layout of its own for paper (landscape, margins) goes in your CSS, with `@page` and `@media print`. A [custom chart](../guides/custom-charts.md) prints as its canvas. A sandboxed dashboard prints from a button of its Host: see [Print a dashboard](embed-dashboard.md#print).
 
 ### A PDF on the server
 
@@ -1529,7 +1529,7 @@ The components speak the language of the page, or of the element around them: `l
     </div>
     ```
 
-English and French are shipped; an app changes some texts or adds a language with `BIComponents.setMessages`. See [Language](guides/customization.md#language) and [the dictionary](guides/customization.md#the-dictionary).
+English and French are shipped; an app changes some texts or adds a language with `BIComponents.setMessages`. See [Language](../guides/customization.md#language) and [the dictionary](../guides/customization.md#the-dictionary).
 
 ## What every component does
 
@@ -1538,10 +1538,10 @@ English and French are shipped; an app changes some texts or adds a language wit
 - **It shows its error**: an unknown table or measure, a refused query. The text comes from the database or from your server, and it is what to give back to a model that wrote the dashboard.
 - **It filters the page**: a click on a value of its `by` dimension selects it, `Ctrl` / `Cmd` + click adds to the selection, a second click or a click on the background removes it. The clicked component keeps showing every value, with the selection highlighted.
 - **Its legend filters too**, when it lists values of a dimension (a chart with `breakdown-by`, or a pie): a click on an item adds the value to the selection, a second click removes it. A chart with `breakdown-by` keeps showing every series, the selected ones in color and the others faded. A legend of measures, or of the comparison period, hides and shows the series.
-- **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP server](reference/mcp-server.md#frozen-figures-in-the-conversation)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A `<period-filter>`, `<value-filter>` or `<option-filter>` in a page with frozen figures is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
-- **It follows the theme** of the page: see [Theme, layout, formats, language](guides/customization.md).
-- **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](guides/customization.md#accessibility).
+- **Frozen figures do neither.** A component whose `table` cites a result of `query_data` (`table="q_..."`, rows written in the page, see [MCP server](mcp-server.md#frozen-figures-in-the-conversation)) is not interactive: a click on a bar, a slice, a legend or a row filters nothing, nothing shows a pointer or a selection, and the filters of the page do not change it. Tooltips, sorting and scrolling stay. A `<period-filter>`, `<value-filter>` or `<option-filter>` in a page with frozen figures is an error of the validator (`frozen-filter`). To explore, make a live dashboard.
+- **It follows the theme** of the page: see [Theme, layout, formats, language](../guides/customization.md).
+- **It is read by screen readers**: a chart is an image whose text says what it shows (its measures, its extremes, its total); the headers of a table are buttons that sort from the keyboard. See [Accessibility](../guides/customization.md#accessibility).
 
-When no component fits, write the chart yourself: [Custom charts and scripts](guides/custom-charts.md).
+When no component fits, write the chart yourself: [Custom charts and scripts](../guides/custom-charts.md).
 
-<script type="module" src="../src/bi-components.js"></script>
+<script type="module" src="../../src/bi-components.js"></script>

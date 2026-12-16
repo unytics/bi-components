@@ -1,5 +1,5 @@
 // The validator on what the repository shows: every dashboard of docs/examples/ and every HTML block of
-// docs/components.md validates without error. A false error is a bug of the validator or of the manifest:
+// docs/reference/components.md validates without error. A false error is a bug of the validator or of the manifest:
 // fix it there, never by loosening the example.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,11 +95,11 @@ test('every dashboard of docs/examples/ validates without error', () => {
   }
 });
 
-test('every HTML block of docs/components.md validates without error', () => {
-  const blocks = htmlBlocks(read('docs/components.md'));
+test('every HTML block of docs/reference/components.md validates without error', () => {
+  const blocks = htmlBlocks(read('docs/reference/components.md'));
   assert.ok(blocks.length >= 10, `${blocks.length} blocks found`);
   for (const block of blocks) {
-    assert.deepEqual(problems('docs/components.md', block.html, {}, block.line), []);
+    assert.deepEqual(problems('docs/reference/components.md', block.html, {}, block.line), []);
   }
 });
 

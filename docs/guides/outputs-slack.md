@@ -7,7 +7,7 @@
 
 ## Two ways to deliver it
 
-The message is the same; only the way it travels changes. `bi_components.channels` has both ([reference](../reference/python.md#channels)).
+The message is the same; only the way it travels changes. `bi_components.channels` has both ([reference](../reference/python/outputs.md#channels)).
 
 | | Webhook | Bot |
 |---|---|---|
@@ -88,4 +88,4 @@ Check a message in the [Block Kit Builder](https://app.slack.com/block-kit-build
 
 ## Send it from your server
 
-Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.
+Rendering never touches the network; `bi_components.channels` is an optional sending brick, stateless, with no scheduling. Your server renders with [`Artifact.render`](../reference/python/outputs.md#outputs) and posts the `payload` of the card, on a schedule of its own or on demand. In the [playground](https://unytics.io/bi-components/examples/playground/?c=outputs-slack), **Schedule** in the header of the panel does it on its server; **Send now** runs the same render and send at once, to a destination of the server or an incoming webhook you paste (at [api.slack.com/apps](https://api.slack.com/apps), **Incoming Webhooks**, **Add New Webhook**), used for that send only.

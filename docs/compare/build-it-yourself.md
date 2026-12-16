@@ -32,7 +32,7 @@ The first week goes well: a `BarChart` takes rows and draws them, an endpoint ru
 - **Comparisons.** "Revenue vs last year" is a second query, a badge, a dashed series, a "Δ" column. What "last year" means is not a date subtraction for every business: a retail calendar compares week 12 with week 12. With BI Components the tag says `compare="year"` and [your engine decides](../guides/your-server.md).
 - **Pivots and totals.** The total of a margin rate is not the sum of the rates: the engine must compute it. A home-made table usually sums what it received.
 - **Exports.** CSV, Excel with real numbers, a PNG, a page that prints on A4. Each one is a day, with edge cases (a cell that starts with `=` is a formula in Excel).
-- **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../components.md#selection-in-the-address).
+- **State in the URL.** A filtered view, sent as a link, opens the same view: [`<url-state>`](../reference/components.md#selection-in-the-address).
 - **A validator, with errors written for the model.** A model writes `<bar-chart metric="revenue">`; nothing appears. BI Components [reads the HTML before it is shown](../reference/generative-ai.md#check-before-you-show) and answers: "`<bar-chart>` needs one of these attributes: measure, measures". That sentence goes back to the model. Keeping such messages true for every tag, at each release, is ongoing work.
 - **Isolation of generated code.** What a model writes is untrusted code. It must run in a [sandboxed frame](../guides/model-in-your-app.md) with no network, a policy written before the first byte, a second frame so it cannot navigate away with data, and queries rebuilt from a strict schema. Almost right is easy; the [security model](../guides/security.md) lists what right took.
 - **MCP Apps.** The same dashboards in Claude, ChatGPT and other clients: see [MCP Apps](../guides/claude-chatgpt.md).
@@ -109,7 +109,7 @@ In Claude, a model can write a live dashboard with no library at all: an artifac
 |---|---|---|
 | The page holds | Chart code and SQL statements, written by the model | Tags with names of measures, and one script line |
 | The connector | Any connector with a `query` tool | Your MCP server, whose `run_queries` checks every query |
-| Filters, comparisons, totals | Wired again in each artifact, by the model | Built in: [`<period-filter>`](../components.md#filters), `compare="year"`, totals from your engine |
+| Filters, comparisons, totals | Wired again in each artifact, by the model | Built in: [`<period-filter>`](../reference/components.md#filters), `compare="year"`, totals from your engine |
 | What a figure means | What the SQL of the day computes | Your definitions, in your engine |
 | Outside Claude | Nothing: the page calls `window.claude` | The same HTML, saved with `save_artifact`, is a page of your app |
 

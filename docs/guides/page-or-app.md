@@ -55,6 +55,6 @@ The tags are HTML elements: React, Vue and Svelte render them as they are, with 
 | Theme, layout, formats, language | [Customization](customization.md) |
 | Charts in MkDocs, Docusaurus or Markdoc | [Charts in your docs](../reference/frameworks.md#charts-in-your-docs) |
 | A single-page app | [In a single-page application](../reference/frameworks.md#in-a-single-page-application) |
-| A PDF on the server | [Print](../components.md#a-pdf-on-the-server) |
+| A PDF on the server | [Print](../reference/components.md#a-pdf-on-the-server) |
 | Your own chart on the same data | [Custom charts and scripts](custom-charts.md) |
-| Pin a version, host the files yourself | [Install and versions](install.md) |
+| Pin a version, host the files yourself | [Install and versions](../reference/install.md) |

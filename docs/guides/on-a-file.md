@@ -27,7 +27,7 @@ The data is a file. The browser downloads it once and queries it with DuckDB-WAS
 <score-card measure="revenue" compare="year"></score-card>
 ```
 
-`<source-table>` loads the file into the database of the browser and names it. A file on another site must allow cross-origin requests (CORS). A script can give the records instead of a file, and a `<source-view>` prepares them with SQL. Every way to load: [Source table](../components.md#source-table).
+`<source-table>` loads the file into the database of the browser and names it. A file on another site must allow cross-origin requests (CORS). A script can give the records instead of a file, and a `<source-view>` prepares them with SQL. Every way to load: [Source table](../reference/components.md#source-table).
 
 ## 2. Serve each viewer their rows
 
@@ -56,5 +56,5 @@ Detail: [DuckDB-WASM in the Host](../reference/embed-dashboard.md#duckdb-wasm-da
 | To | See |
 |---|---|
 | Ask by name, or with any SQL expression | [Measures and SQL](measures-and-sql.md) |
-| Formats, failures, time zones, data from a script, views | [Source table](../components.md#source-table) |
+| Formats, failures, time zones, data from a script, views | [Source table](../reference/components.md#source-table) |
 | Signed addresses, tokens, a file per viewer | [Security controls](../reference/security-controls.md#a-static-page) |

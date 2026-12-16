@@ -54,7 +54,7 @@ The same checks run on every pull request, with the browser tests in Chromium, F
 | `src/` | The library: `dashboard.js` (the `window.dashboard` contract), `connectors/`, `components/` |
 | `packages/` | The React and Vue components (`bi-components/react`, `bi-components/vue`): thin wrappers of the tags, plain ES modules. `attributes.d.ts` is written by `npm run build` from the manifest |
 | `python/` | The Python package (`pip install bi-components`): the checks and the SQL compiler of `src/connectors/`, ported, and the Streamlit component |
-| `docs/` | The documentation site (mkdocs): `index.md`, `components.md`, `guides/` (Get started, one guide per answer to its two questions, then topics) and `examples/` |
+| `docs/` | The documentation site (mkdocs): `index.md`, `guides/` (Get started, one guide per answer to its two questions, then topics), `reference/` (the tags, the JavaScript, the Python library in `reference/python/`, the engines) and `examples/` |
 | `docs/examples/server/` | The example server: the playground and the MCP server in one FastAPI app, with its engines, stores and identity as parts to swap |
 | `evals/` | The public set of [evaluations](https://unytics.io/bi-components/guides/evals/): 50 questions on the sample data, the recorded answers and their results |
 | `tests/` | Unit tests (`*.test.mjs`), the cases shared with the Python package (`fixtures/`) and browser tests (`e2e/`) |

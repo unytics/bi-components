@@ -187,7 +187,7 @@ Click a bar: the rest of the page is filtered.
 
     *Dashboards in your product*: one script, answered by your API, themed like your app.
 
-    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](components.md)
+    [Your page or app](guides/page-or-app.md) · [React, Vue, Svelte](reference/frameworks.md) · [Components](reference/components.md)
 
 -   **AI builders**
 
@@ -201,6 +201,6 @@ Click a bar: the rest of the page is filtered.
 
 ## Open source
 
-MIT licensed, on [GitHub](https://github.com/unytics/bi-components), made by [Unytics](https://unytics.io). Built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). The library and the Python package ([`pip install bi-components`](reference/python.md)) share one validator.
+MIT licensed, on [GitHub](https://github.com/unytics/bi-components), made by [Unytics](https://unytics.io). Built on [Apache ECharts](https://echarts.apache.org/), [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) and standard [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_Components). The library and the Python package ([`pip install bi-components`](reference/python/index.md)) share one validator.
 
 <script type="module" src="src/bi-components.js"></script>

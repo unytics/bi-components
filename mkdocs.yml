@@ -74,6 +74,7 @@ nav:
       - B · Your server: guides/your-server.md
       - C · Semantic layers and hosted engines: guides/semantic-layers.md
       - Measures and SQL: guides/measures-and-sql.md
+      - Write a connector: guides/write-a-connector.md
     - Generative AI:
       - Generative AI: guides/generative-ai.md
       - A conversational app: guides/chat-kit.md
@@ -92,24 +93,35 @@ nav:
       - Security model: guides/security.md
       - Many apps, one engine: guides/platform.md
   - Reference:
-    - Components: components.md
-    - JavaScript API: guides/api.md
-    - embedDashboard options: reference/embed-dashboard.md
-    - Outputs: reference/outputs.md
-    - Query contract: reference/query-contract.md
-    - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
-    - Supabase: reference/supabase.md
-    - Write a connector: reference/write-a-connector.md
-    - Dashboards written by a model: reference/generative-ai.md
-    - MCP server: reference/mcp-server.md
-    - Claude artifacts: reference/claude-artifacts.md
-    - Generative UI catalogs: reference/generative-ui-catalogs.md
+    - Tags:
+      - Components: reference/components.md
+      - Outputs: reference/outputs.md
+    - JavaScript:
+      - JavaScript API: reference/window-dashboard.md
+      - embedDashboard options: reference/embed-dashboard.md
+      - Dashboards written by a model: reference/generative-ai.md
+      - React, Vue, Svelte: reference/frameworks.md
+      - Generative UI catalogs: reference/generative-ui-catalogs.md
+    - Python library:
+      - Overview: reference/python/index.md
+      - Engines and queries: reference/python/engines.md
+      - Artifacts and stores: reference/python/artifacts.md
+      - Outputs and channels: reference/python/outputs.md
+      - MCP server, agent and chat: reference/python/conversation.md
+      - Skills: reference/python/skills.md
+      - Streamlit: reference/python/streamlit.md
+      - Errors: reference/python/errors.md
+    - Engines:
+      - Query contract: reference/query-contract.md
+      - Cube, MetricFlow, dbt Semantic Layer: reference/semantic-layers.md
+      - Supabase: reference/supabase.md
+    - Claude and MCP:
+      - MCP server: reference/mcp-server.md
+      - Claude artifacts: reference/claude-artifacts.md
     - Evaluations and observability: reference/evals.md
-    - React, Vue, Svelte: reference/frameworks.md
-    - Python, FastAPI, Streamlit: reference/python.md
     - Security controls: reference/security-controls.md
     - Many apps, one engine (detail): reference/platform.md
-    - Install and versions: guides/install.md
+    - Install and versions: reference/install.md
   - Compare:
     - When to use something else: compare/index.md
     - Building it yourself, or a chart from the model: compare/build-it-yourself.md
@@ -163,8 +175,8 @@ plugins:
         integrations.md: guides/index.md
         frame_resources.md: guides/model-in-your-app.md
         customization.md: guides/customization.md
-        architecture.md: guides/api.md
-        bi_components.md: components.md
+        architecture.md: reference/window-dashboard.md
+        bi_components.md: reference/components.md
         # Removed examples: their page leads to the closest one
         examples/copilotkit.md: examples/code/ai-sdk.md
         # Merged examples: their page leads to the page that holds them
@@ -196,7 +208,7 @@ plugins:
         guides/measures.md: guides/measures-and-sql.md#a-file-of-measures
         guides/metricflow.md: reference/semantic-layers.md#metricflow
         guides/supabase.md: guides/semantic-layers.md#supabase
-        guides/engines.md: reference/write-a-connector.md
+        guides/engines.md: guides/write-a-connector.md
         guides/dbt-semantic-layer.md: reference/semantic-layers.md#dbt-semantic-layer
         guides/cube.md: reference/semantic-layers.md#cube
         # Merged comparisons: their page leads to the section that holds them
@@ -211,7 +223,7 @@ plugins:
         compare/embeddable.md: compare/embedded-analytics.md#embeddable
         compare/metabase.md: compare/embedded-analytics.md#metabase
         compare/cube.md: compare/embedded-analytics.md#cube-cloud
-        compare/streamlit.md: reference/python.md#streamlit-alone-or-with-bi-components
+        compare/streamlit.md: reference/python/streamlit.md#streamlit-alone-or-with-bi-components
         # Merged guides of the AI and of the apps
         guides/conversation.md: reference/generative-ai.md#the-conversation-loop
         guides/observability.md: reference/evals.md#observability
@@ -233,6 +245,11 @@ plugins:
         guides/query-engine.md: guides/your-server.md
         guides/sandbox.md: guides/model-in-your-app.md
         guides/connect.md: guides/semantic-layers.md
+        # The reference regrouped by surface (tags, JavaScript, Python, engines), each page under the path of its menu
+        components.md: reference/components.md
+        guides/api.md: reference/window-dashboard.md
+        guides/install.md: reference/install.md
+        reference/write-a-connector.md: guides/write-a-connector.md
 extra_css:
   - stylesheets/extra.css
 extra:
