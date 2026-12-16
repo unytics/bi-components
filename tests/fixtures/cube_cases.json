@@ -45,7 +45,7 @@
   {
    "name": "totals",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -57,7 +57,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "revenue": 1121103.01,
@@ -91,7 +91,7 @@
   {
    "name": "totals of a filtered measure and a ratio",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "web_revenue",
@@ -99,7 +99,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "web_revenue": 346136.45,
@@ -121,7 +121,7 @@
   {
    "name": "nothing found: no revenue, 0 orders",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -133,7 +133,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "revenue": null,
@@ -158,7 +158,7 @@
   {
    "name": "by country, sorted, limited",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -171,7 +171,7 @@
     "limit": 3
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "country": "France",
@@ -205,7 +205,7 @@
   {
    "name": "two dimensions, ascending",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -218,7 +218,7 @@
     "sort_ascending": true
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "country": "Belgium",
@@ -311,7 +311,7 @@
   {
    "name": "a ratio by two dimensions",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "avg_order_value"
@@ -322,7 +322,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Accessories",
@@ -440,7 +440,7 @@
   {
    "name": "sorted by its dimension",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "units"
@@ -451,7 +451,7 @@
     "sort_by": "channel"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Web",
@@ -480,7 +480,7 @@
   {
    "name": "sorted by a ratio, limited",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "discount_rate"
@@ -492,7 +492,7 @@
     "limit": 2
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Web",
@@ -517,7 +517,7 @@
   {
    "name": "a share by customer type",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "web_share"
@@ -527,7 +527,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "customer_type": "New",
@@ -552,7 +552,7 @@
   {
    "name": "time series by day",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -565,7 +565,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-11-12",
@@ -1144,7 +1144,7 @@
   {
    "name": "time series by week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1157,7 +1157,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-11-10",
@@ -1261,7 +1261,7 @@
   {
    "name": "time series by month",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1274,7 +1274,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-11-01",
@@ -1318,7 +1318,7 @@
   {
    "name": "time series by quarter",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1331,7 +1331,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-10-01",
@@ -1360,7 +1360,7 @@
   {
    "name": "time series by year",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1373,7 +1373,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-01-01",
@@ -1402,7 +1402,7 @@
   {
    "name": "time series with a dimension, sorted by a measure",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "orders"
@@ -1415,7 +1415,7 @@
     "limit": 5
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2025-12-01",
@@ -1458,7 +1458,7 @@
   {
    "name": "filters {\"country\": [\"France\", \"Spain\"]}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1475,7 +1475,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Accessories",
@@ -1514,7 +1514,7 @@
   {
    "name": "filters {\"channel\": \"Web\", \"category\": [\"Glasses\"]}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1531,7 +1531,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Glasses",
@@ -1555,7 +1555,7 @@
   {
    "name": "filters {\"order_amount\": {\"between\": [100, 300]}}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1574,7 +1574,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Accessories",
@@ -1613,7 +1613,7 @@
   {
    "name": "filters {\"order_amount\": {\"between\": [null, 50.5]}}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1632,7 +1632,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Accessories",
@@ -1661,7 +1661,7 @@
   {
    "name": "filters {\"country\": {\"contains\": \"AN\"}}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1677,7 +1677,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Accessories",
@@ -1716,7 +1716,7 @@
   {
    "name": "filters {\"country\": \"O'Brien\"}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1730,7 +1730,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [],
     "meta": {
      "formats": {
@@ -1748,7 +1748,7 @@
   {
    "name": "filters {\"country\": \"' OR 1=1 --\"}",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1762,7 +1762,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [],
     "meta": {
      "formats": {
@@ -1780,7 +1780,7 @@
   {
    "name": "row-level filters",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -1796,7 +1796,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "country": "France",
@@ -1821,7 +1821,7 @@
   {
    "name": "a param",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1835,7 +1835,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Store",
@@ -1864,7 +1864,7 @@
   {
    "name": "a param from the options of the page",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -1874,7 +1874,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "revenue": 778781.98
@@ -1893,7 +1893,7 @@
   {
    "name": "another param",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -1906,7 +1906,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "country": "Belgium",
@@ -1943,7 +1943,7 @@
   {
    "name": "yoy by no time",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -1960,7 +1960,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Marketplace",
@@ -2022,7 +2022,7 @@
   {
    "name": "yoy by month",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -2040,7 +2040,7 @@
     "date_granularity": "month"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-06-01",
@@ -2262,7 +2262,7 @@
   {
    "name": "yoy by quarter",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -2280,7 +2280,7 @@
     "date_granularity": "quarter"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-07-01",
@@ -2385,7 +2385,7 @@
   {
    "name": "mom by month",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -2403,7 +2403,7 @@
     "date_granularity": "month"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-02-01",
@@ -2547,7 +2547,7 @@
   {
    "name": "mom by day",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -2565,7 +2565,7 @@
     "date_granularity": "day"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-03-25",
@@ -2982,7 +2982,7 @@
   {
    "name": "prev_period by no time",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -2999,7 +2999,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Marketplace",
@@ -3061,7 +3061,7 @@
   {
    "name": "prev_period by day",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -3079,7 +3079,7 @@
     "date_granularity": "day"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-04-01",
@@ -3769,7 +3769,7 @@
   {
    "name": "prev_period by week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -3787,7 +3787,7 @@
     "date_granularity": "week"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-03-02",
@@ -3970,7 +3970,7 @@
   {
    "name": "yoy by week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -3988,7 +3988,7 @@
     "date_granularity": "week"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-06-08",
@@ -4483,7 +4483,7 @@
   {
    "name": "mom by quarter",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -4501,7 +4501,7 @@
     "date_granularity": "quarter"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-01-01",
@@ -4606,7 +4606,7 @@
   {
    "name": "prev_period by month",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -4624,7 +4624,7 @@
     "date_granularity": "month"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-03-01",
@@ -4768,7 +4768,7 @@
   {
    "name": "yoy_364 by week: the same weekdays, 364 days before",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -4785,7 +4785,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-06-08",
@@ -4929,7 +4929,7 @@
   {
    "name": "yoy_364 by month: added up again from days",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue",
@@ -4943,7 +4943,7 @@
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "date": "2026-06-01",
@@ -4993,7 +4993,7 @@
   {
    "name": "yoy without a period: the whole data",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5004,7 +5004,7 @@
     "period_comparison_method": "yoy"
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "country": "Belgium",
@@ -5054,7 +5054,7 @@
   {
    "name": "histogram",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "orders"
@@ -5070,7 +5070,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "order_amount": 0.0,
@@ -5130,7 +5130,7 @@
   {
    "name": "histogram with a ratio, a dimension, a limit",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "orders",
@@ -5150,7 +5150,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "order_amount": 0.0,
@@ -5197,14 +5197,14 @@
   {
    "name": "the values of a dimension",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "dimensions": [
      "channel"
     ]
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "channel": "Marketplace"
@@ -5227,7 +5227,7 @@
   {
    "name": "a named query",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "named",
     "name": "category_mix",
     "filters": {
@@ -5237,7 +5237,7 @@
     }
    },
    "answer": {
-    "contract": 1,
+    "contract": 2,
     "rows": [
      {
       "category": "Glasses",
@@ -5284,7 +5284,7 @@
   {
    "error": "Only semantic queries",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "table",
     "table": "orders",
     "measures": [
@@ -5295,7 +5295,7 @@
   {
    "error": "Unexpected fields",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5306,7 +5306,7 @@
   {
    "error": "Unknown measures",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "orders.revenue"
@@ -5316,7 +5316,7 @@
   {
    "error": "Unknown dimensions",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5329,7 +5329,7 @@
   {
    "error": "Unknown dimension in filters",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5342,7 +5342,7 @@
   {
    "error": "Cube has no attributes",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5358,7 +5358,7 @@
   {
    "error": "Unknown params",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5371,7 +5371,7 @@
   {
    "error": "Unknown named query",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "named",
     "name": "everything"
    }
@@ -5379,7 +5379,7 @@
   {
    "error": "Access denied",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5395,7 +5395,7 @@
   {
    "error": "cannot answer a histogram",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "countries"
@@ -5411,7 +5411,7 @@
   {
    "error": "cannot answer this comparison by week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "countries"
@@ -5429,7 +5429,7 @@
   {
    "name": "the Cube query",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5555,7 +5555,7 @@
   {
    "name": "a comparison is a second query on the period before, by day when a week a year before is not a week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5613,7 +5613,7 @@
   {
    "name": "a ratio added up again asks for its parts",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "avg_order_value"
@@ -5672,7 +5672,7 @@
   {
    "name": "a comparison without a period asks for the first and last days",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"
@@ -5728,7 +5728,7 @@
   {
    "name": "yoy_364 by week: Cube groups the period before by week",
    "spec": {
-    "contract": 1,
+    "contract": 2,
     "mode": "semantic",
     "measures": [
      "revenue"

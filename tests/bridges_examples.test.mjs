@@ -10,6 +10,7 @@ import * as aiSdkRecorded from '../docs/examples/ai-sdk/lib/recorded.mjs';
 import { answerQueries } from '../docs/examples/ai-sdk/lib/engine.mjs';
 import { resolveQuery } from '../docs/examples/ai-sdk/lib/queries.mjs';
 import { dashboardFromHtml, dashboardToHtml } from '../src/dashboard_json.js';
+import { checkAnswer } from '../src/answer.js';
 
 let hasDuckDB = true;
 try {
@@ -149,12 +150,12 @@ test('resolveQuery of the examples: the queries of a render in one POST, each wi
   const fetch = async (url, init) => {
     const { queries } = JSON.parse(init.body);
     posts.push({ url, ids: Object.keys(queries) });
-    return { status: 200, json: async () => ({ answers: { 0: { contract: 1, rows: [{ revenue: 1 }], meta: {} }, 1: { contract: 1, error: 'Unknown measures: profit' } } }) };
+    return { status: 200, json: async () => ({ answers: { 0: { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }], meta: {} }, 1: { contract: 2, error: 'Unknown measures: profit' } } }) };
   };
   const resolve = resolveQuery('/api/queries', { fetch, waitMs: 1 });
   const [first, second] = await Promise.allSettled([resolve({ measures: ['revenue'] }), resolve({ measures: ['profit'] })]);
   assert.deepEqual(posts, [{ url: '/api/queries', ids: ['0', '1'] }]);
-  assert.deepEqual(first.value, { contract: 1, rows: [{ revenue: 1 }], meta: {} });  // the Host checks the contract
+  assert.deepEqual(first.value, { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }], meta: {} });  // the Host checks the contract
   assert.match(second.reason.message, /profit/);
   // A server that fails: every query of the batch gets the error
   const down = resolveQuery('/api/queries', { fetch: async () => ({ status: 400, json: async () => ({ detail: 'Bad batch' }) }), waitMs: 1 });
@@ -165,15 +166,20 @@ test('the engine of the examples: the file of measures on orders.csv, the querie
   const run = await openDuckDB();
   await run(`create table orders as select * from read_csv('${new URL('../docs/examples/data/orders.csv', import.meta.url).pathname}', auto_detect = true)`);
   const answers = await answerQueries(run)({
-    countries: { contract: 1, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-01-01', '2026-03-31'], sort_by: 'revenue', sort_ascending: false, limit: 2 },
-    sql: { contract: 1, mode: 'table', table: 'orders', measures: ['sum(revenue)'] },
-    many: { contract: 1, mode: 'semantic', measures: ['revenue'], limit: 1000000 },
+    countries: { contract: 2, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['country'], date_range: ['2026-01-01', '2026-03-31'], sort_by: 'revenue', sort_ascending: false, limit: 2 },
+    sql: { contract: 2, mode: 'table', table: 'orders', measures: ['sum(revenue)'] },
+    many: { contract: 2, mode: 'semantic', measures: ['revenue'], limit: 1000000 },
     old: { mode: 'semantic', measures: ['revenue'] },
   });
-  assert.equal(answers.countries.contract, 1);
-  assert.deepEqual(answers.old, { contract: 1, error: 'This query has no contract: this engine answers contract 1. Load a version of BI Components that sends contract 1.' });
+  assert.equal(answers.countries.contract, 2);
+  assert.deepEqual(answers.old, { contract: 2, error: 'This query has no contract: this engine answers contract 2. Load a version of BI Components that sends contract 2.' });
   assert.deepEqual(answers.countries.rows.map((row) => row.country), ['France', 'Germany']);
-  assert.deepEqual(answers.countries.meta.formats, { revenue: 'eur', orders: 'int' });
+  assert.deepEqual(answers.countries.columns, [
+    { name: 'country', label: 'Country' },
+    { name: 'revenue', label: 'Revenue', format: 'eur' },
+    { name: 'orders', label: 'Orders', format: 'int' },
+  ]);
+  assert.doesNotThrow(() => checkAnswer({ mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['country'] }, answers.countries));
   assert.equal(answers.countries.sql, undefined);
   assert.ok(answers.sql.error);
   assert.equal(answers.many.error, 'Invalid limit');
