@@ -17,6 +17,7 @@ from typing import Any, Callable, Iterable
 
 from ._js import as_list, fail, is_integer, is_number, length, pattern, same, text, truthy
 from ._rights import checked_rights, refuse_unknown_rights
+from .answer import DATE as DATE_COLUMN, check_date_name
 from .contract import CONTRACT, _check_query_contract
 
 __all__ = ["sanitize_spec", "restrict_filters"]
@@ -182,6 +183,14 @@ def _sanitize_params(params: Any, sanitize_params: Callable[[dict], dict | None]
     return {"params": clean} if clean else {}
 
 
+def _check_date_name(spec: dict) -> None:
+    """`check_date_name` of bi_components.answer (`date` taken by a name of a time series), as a `QueryError`."""
+    try:
+        check_date_name(spec)
+    except ValueError as error:
+        fail(str(error))
+
+
 # Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: a page cannot
 # add arguments to the query. What depends on the user (rights, cache keys...) is added by
 # the code that calls this function, which is yours.
@@ -190,7 +199,6 @@ def sanitize_spec(
     *,
     max_limit: int = 10000,
     comparisons: list[str] | None = None,
-    time_column: str = "date",
     values_measure: str | None = None,
     sanitize_params: Callable[[dict], dict | None] | None = None,
     state: dict[str, Any] | None = None,
@@ -198,7 +206,7 @@ def sanitize_spec(
     """A clean query, rebuilt from what a page sent (`sanitizeSpec` of the JavaScript): a new dict, never the one
     given. Raises `QueryError` when it is refused.
 
-    The query says its `contract` (`bi_components.contract.CONTRACT`, 1): one of another contract, or of none, is
+    The query says its `contract` (`bi_components.contract.CONTRACT`, 2): one of another contract, or of none, is
     refused first, with a message naming both and what to load. The result keeps it, then has a `mode`, and the
     fields of that mode:
 
@@ -209,7 +217,6 @@ def sanitize_spec(
 
     - `max_limit`: the biggest `limit` accepted.
     - `comparisons`: the values of `period_comparison_method` you know (`yoy`, `mom`, `prev_period`, `yoy_364` by default).
-    - `time_column`: the name of the time column of a time series, which it may be sorted on.
     - `values_measure`: the measure to add to a query asking for the values of a dimension (`<value-filter>`),
       for an engine that cannot run a query without one.
     - `sanitize_params`: a function that gets the `param-*` attributes and returns those to keep (or raises).
@@ -307,8 +314,10 @@ def sanitize_spec(
         measures = [values_measure] if values_measure else []
     attributes = _names(raw.get("attributes"), None, "attributes")
     date_granularity = _one_of(raw.get("date_granularity"), GRANULARITIES, "date_granularity")
-    # A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
-    sortable = [*measures, *(dimensions or []), *(attributes or []), *([time_column or "date"] if date_granularity else [])]
+    # A time series has its periods in the column `date` of the answer, which it can be sorted on: so no dimension,
+    # attribute or measure of it may be named date.
+    _check_date_name({"date_granularity": date_granularity, "measures": measures, "dimensions": dimensions, "attributes": attributes})
+    sortable = [*measures, *(dimensions or []), *(attributes or []), *([DATE_COLUMN] if date_granularity else [])]
     return {
         "contract": contract,
         "mode": "semantic",
@@ -322,7 +331,7 @@ def sanitize_spec(
         "sort_by": _one_of(raw.get("sort_by"), sortable, "sort_by"),
         "sort_ascending": raw.get("sort_ascending") is True,
         "limit": _sanitize_limit(raw.get("limit"), max_limit),
-        # A histogram: one dimension cut into bins, by an engine that says so in `meta.bins`
+        # A histogram: one dimension cut into bins, by an engine that says so with `bin_width` on its column
         **({"bins": _validate_bins(raw["bins"], dimensions)} if raw.get("bins") is not None else {}),
         **_sanitize_params(raw.get("params"), sanitize_params),
     }

@@ -120,7 +120,8 @@ def dashboard(
       values}`; required with an engine, `rights=None` reads every row): `engine.query(spec, rights=rights)`. Errors
       are handled as by `Engine.answer`: a `QueryError` is shown where the chart would be, anything else is logged.
     - `resolve_query(spec)`, instead of `engine`, for advanced uses: your function. It gets each query as the page
-      sent it and returns `{"rows": [...], "meta": {...}}`. The page runs in the browser of the viewer: check the
+      sent it and returns `{"columns": [...], "rows": [...], "meta": {...}}` (`columns_for(spec)` writes the columns of
+      a query; the rows alone get them). The page runs in the browser of the viewer: check the
       query there (`sanitize_spec`) and apply the rights of the user (`restrict_filters`). When the dashboard has
       options (`<option-filter option="with_tax" type="toggle">`), the query holds them under `"options"`:
       `sanitize_spec` drops that key, so read it before, as any input of the page.
@@ -148,7 +149,7 @@ def dashboard(
         rights = checked_rights(rights)
         resolve_query = lambda spec: engine.query(spec, rights=rights)  # noqa: E731
     elif not callable(resolve_query):
-        raise TypeError("resolve_query is a function resolve_query(spec), which returns {'rows': [...], 'meta': {...}}")
+        raise TypeError("resolve_query is a function resolve_query(spec), which returns {'columns': [...], 'rows': [...], 'meta': {...}}")
     if on_event is not None and not callable(on_event):
         raise TypeError("on_event is a function, called with each event")
     host_state = _host_state(state, theme)

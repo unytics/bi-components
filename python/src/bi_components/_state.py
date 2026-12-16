@@ -1,7 +1,7 @@
 """Results kept in the document: the entries of state a server writes in the result of `show_dashboard`. Private:
 `bi_components.mcp` uses it.
 
-    html = _with_state(html, {result_id: {"contract": 1, "columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
+    html = _with_state(html, {result_id: {"contract": 2, "columns": [...], "rows": [...], "meta": {"computed_at": ...}}})
 
 A component whose `table` names a result of the tool `query_data` (`q_` and eight hexadecimal digits) reads its
 rows in the page, in `<script type="application/json" data-bi-state="q_...">`, never from the engine: the client

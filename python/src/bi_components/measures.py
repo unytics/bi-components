@@ -4,7 +4,7 @@
 
     measures = Measures.load("measures.yaml")    # or .json, or a dict
     engine = MeasuresEngine(measures, connection)  # any DuckDB connection with the table (or the path of the file)
-    engine.query(spec, rights={"country": ["France"]})  # {"rows": [...], "meta": {...}}, with the rights of the viewer
+    engine.query(spec, rights={"country": ["France"]})  # {"contract", "columns", "rows", "meta"}, with the rights of the viewer
     measures.dictionary                          # the `dictionary` of the validator: {"measures", "dimensions", ...}
     measures.prompt_text()                       # the text a model reads
 
@@ -26,6 +26,7 @@ from typing import Any, Iterable
 
 from ._js import fail
 from ._rights import Rights, checked_rights, refuse_unknown_rights
+from .answer import DATE, VARIATIONS, columns_for
 from .batch import _plain
 from .contract import COMPARISON_LABELS, CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
 from .engine import Engine
@@ -67,7 +68,7 @@ def _is_number_format(fmt):
 KEYS = {
     "file": ("contract", "table", "sql", "time_column", "dimensions", "measures", "params"),
     "dimension": ("name", "sql", "label", "description", "synonyms", "attribute_of"),
-    "measure": ("name", "sql", "filter", "label", "format", "description", "synonyms"),
+    "measure": ("name", "sql", "filter", "label", "format", "variation", "description", "synonyms"),
     "param": ("type", "where", "label", "description"),
 }
 # How a day of the comparison period is moved onto the current period
@@ -228,6 +229,9 @@ class Measures:
             fmt = item.get("format")
             if fmt is not None and not (isinstance(fmt, str) and (_is_number_format(fmt) or ("0" in fmt or "#" in fmt))):
                 errors.append(f"{where}: format {json.dumps(fmt)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00")
+            # How its variation reads: a ratio (+6.7 %, by default), or absolute (+2.0 pts for a rate, +3 for a count)
+            if "variation" in item and item["variation"] not in VARIATIONS:
+                errors.append(f"{where}: variation is ratio or absolute")
             self.measures[name] = item
 
         for name, item in self.measures.items():
@@ -525,7 +529,7 @@ class MeasuresEngine(Engine):
         raw.pop("options", None)
         spec = sanitize_spec(
             raw, max_limit=self.max_limit, comparisons=list(COMPARISONS) if model.time_column else [""],
-            time_column=model.time_column or "date", sanitize_params=model.sanitize_params,
+            sanitize_params=model.sanitize_params,
         )
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
@@ -559,7 +563,10 @@ class MeasuresEngine(Engine):
         }
 
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
-        """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`.
+        """Checks, applies the rights of the viewer, runs. Returns `{"contract", "columns", "rows", "meta"}`: the
+        columns with the labels, formats and variations of the file, the periods of a time series in `date`, the
+        previous period and the variation of each measure in `<measure>_prev` and `<measure>_variation` (in the
+        format of its `variation`: a ratio, or the difference when absolute).
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, as `restrict_filters` takes them
           (None: every row). A right on no dimension of the file is refused: "Access denied".
@@ -614,7 +621,8 @@ class MeasuresEngine(Engine):
         if start is not None:
             values["start"], values["end"] = start, end
 
-        columns = [*([time_column] if granularity else []), *dimensions, *attributes]
+        # The columns of a group: the periods (always named date), the dimensions, the attributes
+        columns = [*([DATE] if granularity else []), *dimensions, *attributes]
         # A histogram (`bins`, checked by sanitize_spec): the dimension named is cut into bins of this width
         bins = spec.get("bins") or {}
         for name, width in bins.items():
@@ -627,7 +635,7 @@ class MeasuresEngine(Engine):
         source = f"(select *, cast({_quote(time_column)} as date) as {DAY} from {model.source}) as source" if time_column else f"{model.source}"
 
         def aggregate(day: str) -> str:
-            selected = [f"strftime(date_trunc('{granularity}', {day}), '%Y-%m-%d') as {_quote(time_column)}"] if granularity else []
+            selected = [f"strftime(date_trunc('{granularity}', {day}), '%Y-%m-%d') as {_quote(DATE)}"] if granularity else []
             selected += [f"{dimension_sql(name)} as {_quote(name)}" for name in [*dimensions, *attributes]]
             selected += [f"{model.expand(name)} as {_quote(name)}" for name in measures]
             where = [*conditions, *([f"cast({day} as date) between $start and $end"] if start is not None else [])]
@@ -640,17 +648,22 @@ class MeasuresEngine(Engine):
         if comparison and measures:
             values["period_days"] = (end - start).days + 1 if start is not None else 0
             join = " and ".join(f"cur.{_quote(column)} is not distinct from previous.{_quote(column)}" for column in columns) or "true"
-            compared = ", ".join(
-                f'previous.{_quote(name)} as "{name}_prev", '
-                f'(cur.{_quote(name)} - previous.{_quote(name)}) / nullif(abs(previous.{_quote(name)}), 0) as "{name}_variation"'
-                for name in measures
-            )
+
+            def variation(name: str) -> str:
+                """The variation of a measure in its format: the difference when absolute (null only when a value is
+                missing), else the ratio (null when the previous value is 0 too)."""
+                difference = f"cur.{_quote(name)} - previous.{_quote(name)}"
+                if model.measures[name].get("variation") == "absolute":
+                    return difference
+                return f"({difference}) / nullif(abs(previous.{_quote(name)}), 0)"
+
+            compared = ", ".join(f'previous.{_quote(name)} as "{name}_prev", {variation(name)} as "{name}_variation"' for name in measures)
             shifted = COMPARISONS[comparison].format(day=DAY)
             sql = f"select cur.*, {compared} from ({aggregate(DAY)}) cur left join ({aggregate(shifted)}) previous on {join}"
         else:
             sql = f"select * from ({aggregate(DAY)}) cur"
 
-        sort_by = spec["sort_by"] or (time_column if granularity else (dimensions[0] if dimensions else None))
+        sort_by = spec["sort_by"] or (DATE if granularity else (dimensions[0] if dimensions else None))
         if sort_by:
             ascending = spec["sort_ascending"] or spec["sort_by"] is None
             # Then by the other columns of the group: the same query gives the rows in the same order
@@ -667,17 +680,15 @@ class MeasuresEngine(Engine):
 
         described = [*measures, *dimensions, *attributes]
         labels = {name: (model.measures.get(name) or model.dimensions.get(name)).get("label") for name in described}
-        meta: dict[str, Any] = {
-            "formats": {name: model.measures[name]["format"] for name in measures if model.measures[name].get("format")},
-            "labels": {name: label for name, label in labels.items() if label},
-        }
-        if granularity:
-            meta["time_col"] = time_column
-        if comparison and measures:
-            meta["comparisons"] = {name: f"{name}_prev" for name in measures}
-        if bins:
-            meta["bins"] = dict(bins)  # the bins were computed: the histogram can draw them
-        return {"rows": rows, "meta": meta}
+        # The columns of the answer, from the query and the file (`bin_width`: the bins were computed, the histogram
+        # can draw them). Without a measure there is no comparison: no column of the previous period either.
+        columns = columns_for(
+            {**spec, "period_comparison_method": comparison if measures else None},
+            labels={name: label for name, label in labels.items() if label},
+            formats={name: model.measures[name]["format"] for name in measures if model.measures[name].get("format")},
+            variations={name: model.measures[name]["variation"] for name in measures if model.measures[name].get("variation")},
+        )
+        return {"contract": spec["contract"], "columns": columns, "rows": rows, "meta": {}}
 
 
 class CombinedEngine(Engine):

@@ -24,6 +24,10 @@
   its instructions); `SkillStore` keeps them, in a folder (`FileSystemSkillStore`: read-only for the certified ones,
   kept in Git) or in memory (`MemorySkillStore`); `Skills` pairs a certified store and a personal one, for
   `create_mcp_server(..., skills=...)`.
+- An answer of rows (`{"contract", "columns", "rows", "meta"}`) describes its columns in `columns`: `columns_for(spec)`
+  writes them for a server of its own, next to `compile_sql(spec)`; `label_of(answer, column)` and
+  `format_of(answer, column)` read a label or a format; `check_answer(spec, answer)` refuses an answer that does not
+  describe its rows (`bi_components.answer`).
 - `static_dir()` is the folder of the JavaScript library the package carries, at its version (a `Path`): mount it in
   FastAPI (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin.
 
@@ -43,6 +47,7 @@ from typing import Any
 
 from .errors import BIComponentsError, QueryError
 from ._rights import Rights
+from .answer import check_answer, columns_for, format_of, label_of
 from .batch import Limits
 from .cube import CubeEngine
 from .engine import Engine
@@ -92,4 +97,5 @@ __all__ = [
     "ResultStore", "MemoryResultStore",
     "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "Skills",
     "static_dir",
+    "columns_for", "label_of", "format_of", "check_answer",
 ]

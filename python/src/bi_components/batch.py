@@ -1,10 +1,11 @@
 """The protocol of `<source-api>`, answered: one request holds the queries of a whole page.
 
-    POST <url>   { ...body, "queries": { id: { "contract": 1, "mode": ... } } }
-             ->  { "answers": { id: { "contract": 1, rows, meta } | { "contract": 1, error } } }
+    POST <url>   { ...body, "queries": { id: { "contract": 2, "mode": ... } } }
+             ->  { "answers": { id: { "contract": 2, columns, rows, meta } | { "contract": 2, error } } }
 
-Every answer says the contract (`bi_components.contract.CONTRACT`): `resolve` returns rows, `{rows, meta}` or
-`{capabilities}`, and the answer gets `contract` here.
+Every answer says the contract (`bi_components.contract.CONTRACT`): `resolve` returns `{columns, rows, meta}`, the
+rows alone (their columns are then `columns_for(spec)`), or `{capabilities}`, and the answer gets `contract` here.
+An answer that does not describe its rows in `columns` is refused (`check_answer`), never sent as it is.
 
 It is described at the top of `src/connectors/http-api.js`. `Engine.answer` (`bi_components.engine`) answers it,
 with the limits of a page (`Limits`: the rows and the size of each answer, the size of the batch): it takes the body
@@ -23,6 +24,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Callable
 
+from .answer import check_answer, columns_for
 from .errors import QueryError
 from .contract import CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
 from .store import _now as _now_seconds
@@ -118,8 +120,8 @@ def _emit(on_event: Callable[[dict[str, Any]], Any] | None, event_type: str, des
 
 
 def _answer(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
-    """One answer, with its contract: `{"contract": 1, "rows", "meta"}`, `{"contract": 1, "error"}` or
-    `{"contract": 1, "capabilities"}`."""
+    """One answer, with its contract: `{"contract": 2, "columns", "rows", "meta"}`, `{"contract": 2, "error"}` or
+    `{"contract": 2, "capabilities"}`."""
     return {"contract": CONTRACT, **_result(spec, resolve, on_event)}
 
 
@@ -145,19 +147,35 @@ def _result(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
         return {"error": "Query failed"}
     if isinstance(result, dict) and "capabilities" in result:  # the answer to {"mode": "capabilities"}
         return {"capabilities": _plain(result["capabilities"])}
-    if isinstance(result, dict):
-        rows, meta = result.get("rows"), result.get("meta")
-    else:
-        rows, meta = result, None  # the rows alone
     try:
-        answer = {"rows": [_plain(row) for row in (rows or [])], "meta": _plain(meta) or {}}
+        if isinstance(result, dict):
+            rows, meta = [_plain(row) for row in (result.get("rows") or [])], _plain(result.get("meta")) or {}
+            answer = {**({"columns": _plain(result["columns"])} if "columns" in result else {}), "rows": rows, "meta": meta}
+        else:  # the rows alone: their columns are those of the query
+            rows = [_plain(row) for row in (result or [])]
+            answer = {"columns": _columns_of(spec, rows), "rows": rows, "meta": {}}
     except Exception as error:  # noqa: BLE001 - what `resolve` returned is not rows
-        log.exception("The answer of a query is not { rows, meta }")
+        log.exception("The answer of a query is not { columns, rows, meta }")
         _emit(on_event, "query_refused", described, started, refused_by="engine", error="Query failed", exception=type(error).__name__)
         return {"error": "Query failed"}
+    try:
+        check_answer(spec, answer)
+    except ValueError as error:  # an answer of another shape (contract 1), or columns that do not describe the rows
+        log.error("The answer of a query is refused: %s", error)
+        _emit(on_event, "query_refused", described, started, refused_by="engine", error=str(error)[:500], exception="columns")
+        return {"error": str(error)}
     # A count, never the rows
     _emit(on_event, "query", described, started, row_count=len(answer["rows"]))
     return answer
+
+
+def _columns_of(spec: Any, rows: list) -> list[dict]:
+    """The columns of rows given alone: those of the query (`columns_for`). A named query names none: the keys of
+    its rows, in the order they come."""
+    if isinstance(spec, dict) and spec.get("mode") in ("semantic", "table"):
+        return columns_for(spec)
+    names = dict.fromkeys(key for row in rows if isinstance(row, dict) for key in row)
+    return [{"name": str(name)} for name in names]
 
 
 def _answer_batch(
@@ -170,7 +188,7 @@ def _answer_batch(
 ) -> dict[str, Any]:
     """The answers of one request of `<source-api>`, without limits on their size: `{"answers": {id: ...}}`.
 
-    `resolve(spec)` answers one query (`{"rows", "meta"}`, or the rows alone); `capabilities` (or a function returning
+    `resolve(spec)` answers one query (`{"columns", "rows", "meta"}`, or the rows alone); `capabilities` (or a function returning
     them) answers `{"mode": "capabilities"}`. What `resolve` raises is the answer of that query: see `Engine.answer`.
     Raises `QueryError` when the body is not a batch of at most `max_queries` queries."""
     queries = body_or_queries
@@ -209,7 +227,7 @@ class Limits:
 def _answer_queries(batch: Any, resolve: Callable[[Any], Any], *, limits: Limits = Limits(),
                     on_event: Callable[[dict[str, Any]], Any] | None = None, capabilities: Any = None) -> dict[str, dict]:
     """The answers of a batch of queries of a live dashboard, `{id: query}` (or the body `{"queries": ...}`) ->
-    `{id: {contract, rows, meta} | {contract, error}}`: `_answer_batch`, then the `limits`. An answer of more than `max_rows` rows or
+    `{id: {contract, columns, rows, meta} | {contract, error}}`: `_answer_batch`, then the `limits`. An answer of more than `max_rows` rows or
     `max_bytes` bytes is refused, and so is each answer past `max_batch_bytes` for the whole batch. Each answer's
     `meta` gets `computed_at`, the time of the batch to the second. A query refused does not refuse the others."""
     computed_at = _now_seconds()

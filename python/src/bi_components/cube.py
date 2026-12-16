@@ -3,7 +3,7 @@
     from bi_components import CubeEngine
 
     engine = CubeEngine("http://localhost:4000", api_secret=os.environ["CUBEJS_API_SECRET"])
-    engine.query(spec, rights={"country": ["France"]})   # {"rows": [...], "meta": {...}}
+    engine.query(spec, rights={"country": ["France"]})   # {"contract", "columns", "rows", "meta"}
     engine.capabilities()                              # the answer to {"mode": "capabilities"}
 
 No dependency: the engine calls the REST API of Cube (`/cubejs-api/v1/meta` and `/load`) with the standard
@@ -35,6 +35,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Iterable
 
+from .answer import DATE
 from ._js import fail
 from .errors import QueryError
 from .comparisons import COMPARISON_METHODS
@@ -154,7 +155,6 @@ class CubeEngine(Engine):
       rules Cube applies itself, per viewer. Needs `api_secret`.
     - `time_dimension`: the Cube time dimension of the time series and periods (`orders.order_date`). By
       default the only time dimension of `/meta`; with several, name one.
-    - `time_column`: the name of the time column for the components: `"date"` by default.
     - `cubes`: the cubes and views to read from `/meta` (all by default).
     - `measures`, `dimensions`: `{name: Cube member}` to choose the names of the components yourself. By
       default, each measure and dimension by its short name when no other member has it (`country`), else
@@ -178,7 +178,6 @@ class CubeEngine(Engine):
         token: str | None = None,
         security_context: dict | Callable[[dict | None], dict] | None = None,
         time_dimension: str | None = None,
-        time_column: str = "date",
         cubes: Iterable[str] | None = None,
         measures: dict[str, str] | None = None,
         dimensions: dict[str, str] | None = None,
@@ -195,7 +194,6 @@ class CubeEngine(Engine):
         if security_context is not None and not api_secret:
             raise TypeError("security_context needs api_secret: the engine signs the token of each query")
         self.security_context = security_context if callable(security_context) else dict(security_context or {})
-        self.time_column = time_column
         self.max_limit = max_limit
         self.row_limit = row_limit
         self.timeout = timeout
@@ -302,16 +300,16 @@ class CubeEngine(Engine):
             out = {}
             for full in members:
                 name = full.rsplit(".", 1)[-1]
-                if short[name] != 1 or name == self.time_column or not NAME.fullmatch(name):
+                if short[name] != 1 or name == DATE or not NAME.fullmatch(name):
                     name = full.replace(".", "__")
                 out[name] = full
             return out
 
         measure_names = names(measures, chosen_measures, "measures")
         dimension_names = names(dimensions, chosen_dimensions, "dimensions")
-        clash = set(measure_names) & set(dimension_names) | ({self.time_column} & (set(measure_names) | set(dimension_names)))
+        clash = set(measure_names) & set(dimension_names) | ({DATE} & (set(measure_names) | set(dimension_names)))
         if clash:
-            raise ValueError(f"{', '.join(sorted(clash))}: the name of a measure, of a dimension or of the time column twice")
+            raise ValueError(f"{', '.join(sorted(clash))}: the name of a measure, of a dimension or of the column of the periods ({DATE}) twice")
 
         self.measures = {}
         for name, full in measure_names.items():
@@ -414,7 +412,7 @@ class CubeEngine(Engine):
 
     def prompt_text(self) -> str:
         """The text a model reads, written as for a file of measures (`Measures.prompt_text`)."""
-        return _measures_text({**self._described(), "time_column": self.time_column})
+        return _measures_text({**self._described(), "time_column": DATE})
 
     # ------------------------------------------------------------------------------------- checking
 
@@ -449,7 +447,7 @@ class CubeEngine(Engine):
             fail("params must be an object")
         raw = {**raw, "params": {**from_options, **(params or {})}}
         raw.pop("options", None)
-        spec = sanitize_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS, time_column=self.time_column,
+        spec = sanitize_spec(raw, max_limit=self.max_limit, comparisons=COMPARISONS,
                              sanitize_params=lambda asked: _sanitize_params(self.params, asked))
 
         def known(names: list[str] | None, allowed: Iterable[str], label: str) -> list[str]:
@@ -530,7 +528,7 @@ class CubeEngine(Engine):
     def _layer(self) -> dict[str, Any]:
         """Cube as the layer of the engines reads it (`bi_components.engine_layer`)."""
         self._read_meta()
-        return {"name": "Cube", "time_column": self.time_column, "measures": self.measures, "dimensions": self.dimensions,
+        return {"name": "Cube", "time_column": DATE, "measures": self.measures, "dimensions": self.dimensions,
                 "row_limit": self.row_limit, "ratio_hint": " (meta.ratio)"}
 
     def _cube_query(self, simple: dict) -> dict[str, Any]:
@@ -538,7 +536,7 @@ class CubeEngine(Engine):
         The queries of the first and last days have no `dimensions`."""
 
         def member(column: str) -> str:
-            if column == self.time_column:
+            if column == DATE:
                 return self.time_dimension
             return (self.dimensions.get(column) or self.measures[column])["member"]
 
@@ -568,7 +566,7 @@ class CubeEngine(Engine):
         def renamed(row: dict) -> dict:
             out = {}
             if time_key:
-                out[self.time_column] = row.get(time_key)
+                out[DATE] = row.get(time_key)
             for name in simple["dimensions"]:
                 item = self.dimensions[name]
                 value = row.get(item["member"])
@@ -580,7 +578,7 @@ class CubeEngine(Engine):
         return [renamed(row) for row in found]
 
     def query(self, spec: Any, *, rights: Rights, options: dict | None = None) -> dict[str, Any]:
-        """Checks, applies the rights of the viewer, runs. Returns `{"rows": [...], "meta": {...}}`, as the
+        """Checks, applies the rights of the viewer, runs. Returns `{"contract", "columns", "rows", "meta"}`, as the
         measures engine (`MeasuresEngine.query`) does, with the same arguments.
 
         - `rights`: the rights of the viewer, `{dimension: allowed values}`, applied by the engine (`restrict_filters`),
