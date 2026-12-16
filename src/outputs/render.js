@@ -33,7 +33,7 @@ function computedAt(answers) {
 // each answer that says one. A file of before ("version": 1, "contract": "1") is refused with the same message.
 export function checkAnswersFile(answers) {
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
-    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "rows", "meta" } } }`);
+    throw new TypeError(`answers file: an object { "contract": ${CONTRACT}, "answers": { key: { "columns", "rows", "meta" } } }`);
   }
   checkContract(answers.contract, 'answers file');
   for (const [key, answer] of Object.entries(answers.answers || {})) {

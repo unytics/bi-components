@@ -6,8 +6,10 @@
 // kpis { items } · chart · table · tabs { sections: [{ title, blocks }] } · row { blocks } · unavailable { title, message }
 // · divider. A list of a <bi-markdown> may have a second level: sub[i] is the list inside its item i, or null.
 // A part of a text: { text, strong, em, code, href, mailto, tone } (tone: good, bad or neutral, of a change)
-import { displayName, namedIn, splitList } from '../query_spec.js';
-import { formatValue, formatDelta, isDateColumn, parseFormat, parseFormats, readDelta, ruleOf, splitRules } from '../format.js';
+import { namedIn, splitList } from '../query_spec.js';
+import { columnLabel, formatValue, formatVariation, isDateColumn, parseFormat, parseFormats, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
+import { binWidth, checkAnswer, formatOf as columnFormat, labelKey as labelKeyOf, previousColumn, variationColumn, variationFormat } from '../answer.js';
+import { answerLabels } from '../export.js';
 import { readMarkdown, isSafeMarkdownLink } from '../markdown.js';
 import { sourceOfNode } from '../markdown_check.js';
 import { describeChart } from '../describe.js';
@@ -40,8 +42,12 @@ export function labelText(value, lang) {
   return typeof value === 'number' ? String(value) : String(value);
 }
 
-// The value of a cell in a text: a number in its format, a day without its midnight
+// The value of a cell in a text: a number in its format, a day without its midnight. The format of the column of a
+// variation is { variation: "ratio" | "absolute", of: the format of its measure }: "+6.7%", "+2.0 pts".
 export function cellText(value, format, locale) {
+  if (format && typeof format === 'object' && format.variation) {
+    return formatVariation({ value, format: format.variation }, format.of, { locale });
+  }
   if (typeof value === 'number' || typeof value === 'bigint') {
     return formatValue(value, format, { locale });
   }
@@ -49,22 +55,24 @@ export function cellText(value, format, locale) {
   return day ? day[1] : formatValue(value, undefined, { locale });
 }
 
-// "▲ +4.2%": a variation is never a colour alone
-export function deltaText(ratio, locale) {
-  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) {
+// "▲ +4.2%", "▲ +2.0 pts": a variation ({ value, format } of readVariation) is never a colour alone. measureFormat:
+// the format of its measure, which an absolute variation is written in.
+export function deltaText(variation, measureFormat, locale) {
+  const value = variation?.value;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
     return '';
   }
-  const arrow = ratio > 0 ? '▲' : ratio < 0 ? '▼' : '■';
-  return `${arrow} ${formatDelta(ratio, { locale })}`;
+  const arrow = value > 0 ? '▲' : value < 0 ? '▼' : '■';
+  return `${arrow} ${formatVariation(variation, measureFormat, { locale })}`;
 }
 
-// The format of a measure: its own (format="revenue:eur"), else the one of the component, else the one the engine gives
-function formatOf(attrs, meta, name) {
+// The format of a measure: its own (format="revenue:eur"), else the one of the component, else the one of its column
+function formatOf(attrs, answer, name) {
   const { shared } = parseFormat(attrs.format);
-  return namedIn(parseFormats(attrs.format), name) ?? (shared || meta?.formats?.[name] || (present(attrs, 'normalized') ? 'pct' : undefined));
+  return namedIn(parseFormats(attrs.format), name) ?? (shared || columnFormat(answer, name) || (present(attrs, 'normalized') ? 'pct' : undefined));
 }
 
-const labelOf = (meta, name) => meta?.labels?.[name] || displayName(name);
+const labelOf = (answer, name) => columnLabel(answer, name);
 
 // The parts of an inline text: strong, em, code, links (safe ones only), the values of <bi-value>
 function partsOf(node, ctx, style = {}) {
@@ -156,7 +164,19 @@ export function buildContent(root, output, options) {
     linkAllowed: (href) => !linkHosts || linkHosts.some((host) => new URL(href).host === host),
   };
 
-  // The answer of a query of a component: { rows, meta }, { error }, or null when the answers have none
+  // An answer of the file, checked against its query (src/answer.js): one without `columns`, or with the `meta` keys of
+  // contract 1, is an error of that query, with what to write instead
+  const given = (key, spec, attrs) => {
+    try {
+      checkAnswer(spec, options.answers[key]);
+    }
+    catch (error) {
+      return { error: error.message, key, spec };
+    }
+    return { ...options.answers[key], key, spec, ...(attrs ? { attrs } : {}) };
+  };
+
+  // The answer of a query of a component: { columns, rows, meta }, { error }, or null when the answers have none
   const answerOf = (node, role = 'main') => {
     const query = componentQueries(node, options.state).find((one) => one.role === role);
     if (!query) {
@@ -167,7 +187,7 @@ export function buildContent(root, output, options) {
       return { error: options.errors[key].message || 'refused', key, spec: query.spec };
     }
     if (options.answers?.[key]) {
-      return { ...options.answers[key], key, spec: query.spec, attrs: query.attrs };
+      return given(key, query.spec, query.attrs);
     }
     return { missing: true, key, spec: query.spec };
   };
@@ -187,22 +207,28 @@ export function buildContent(root, output, options) {
   const values = [];
 
   // The value of a key figure or of a <bi-value>: its row, format, rule, and change against the period compared
+  // (variation: { value, format } of readVariation; delta: its value). variation="absolute" on the tag wins over the
+  // column of the measure. A column of variation in the answer is shown as it is, never recomputed.
   const figure = (node, answer) => {
     const measure = answer.spec.measures[0];
     const row = answer.rows?.[0];
     const { format, rules } = splitRules(node.attrs.format);
-    const used = format || answer.meta?.formats?.[measure];
+    const used = format || columnFormat(answer, measure) || undefined;
     const compared = present(node.attrs, 'compare');
-    let delta = compared ? readDelta(row, answer.meta, measure) : null;
-    let previous = compared ? row?.[answer.meta?.comparisons?.[measure]] ?? null : null;
+    const attr = node.attrs.variation;
+    let variation = compared ? readVariation(row, answer, measure, { attr }) : { value: null, format: 'ratio' };
+    const column = compared ? previousColumn(answer, measure) : null;
+    let previous = column ? row?.[column] ?? null : null;
     if (compared && answer.spec.mode === 'table') {
+      // Table mode: the same query on the period compared with, a second answer
       const before = answerOf(node, 'previous')?.rows?.[0]?.[measure];
       previous = typeof before === 'number' ? before : null;
-      delta = typeof before === 'number' && before !== 0 && typeof row?.[measure] === 'number' ? (row[measure] - before) / Math.abs(before) : null;
+      variation = { value: variationBetween(row?.[measure], before, variation.format), format: variation.format };
     }
+    const delta = variation.value;
     const good = node.attrs.good || 'up';
-    const tone = delta === null || delta === undefined ? null : good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-    return { measure, row, raw: row?.[measure] ?? null, used, rule: ruleOf(row?.[measure], rules), delta: delta ?? null, previous, tone };
+    const tone = delta === null ? null : good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
+    return { measure, row, raw: row?.[measure] ?? null, used, rule: ruleOf(row?.[measure], rules), delta, variation, previous, tone };
   };
 
   // The parts of a <bi-value>, as it shows in the page (show: value, change, both, previous); "—" when it has no
@@ -213,14 +239,14 @@ export function buildContent(root, output, options) {
       failed(node, answer);
       return [{ text: '—', ...style }];
     }
-    const { raw, used, rule, delta, previous, tone } = figure(node, answer);
+    const { raw, used, rule, delta, variation, previous, tone } = figure(node, answer);
     if (!values.some((item) => item.node === node)) {
       values.push({ node, item: null });
     }
     const written = (node.attrs.show || '').trim();
     const show = ['value', 'change', 'both', 'previous'].includes(written) ? written : present(node.attrs, 'compare') ? 'both' : 'value';
     const label = (node.attrs['compare-label'] || '').trim();
-    const change = () => [{ text: formatDelta(delta, { locale }), ...style, tone }, ...(label ? [{ text: ` ${label}`, ...style }] : [])];
+    const change = () => [{ text: formatVariation(variation, used, { locale }), ...style, tone }, ...(label ? [{ text: ` ${label}`, ...style }] : [])];
     if (show === 'previous') {
       return [{ text: previous === null ? '—' : formatValue(previous, used, { locale }), ...style }];
     }
@@ -235,11 +261,11 @@ export function buildContent(root, output, options) {
     const answer = answerOf(node);
     const unavailable = failed(node, answer);
     const measure = answer?.spec?.measures?.[0];
-    const title = node.attrs.title || labelOf(answer?.meta, measure) || '';
+    const title = node.attrs.title || (measure ? labelOf(answer, measure) : '');
     if (unavailable) {
       return { ref: options.ref(node), title, value: '—', raw: null, delta: null, deltaText: '', tone: null, compareLabel: '', unavailable: unavailable.message };
     }
-    const { row, used, delta, tone: toneOf } = figure(node, answer);
+    const { row, used, delta, variation, tone: toneOf } = figure(node, answer);
     // (the badge of a card counts no change as good, unless good="none")
     const tone = delta === 0 && node.attrs.good !== 'none' ? 'good' : toneOf;
     return {
@@ -249,7 +275,9 @@ export function buildContent(root, output, options) {
       raw: row?.[measure] ?? null,
       format: used,
       delta,
-      deltaText: deltaText(delta, locale),
+      // (ratio or absolute: how the Excel file writes the change)
+      variation: variation.format,
+      deltaText: deltaText(variation, used, locale),
       tone,
       compareLabel: delta === null ? '' : (node.attrs['compare-label'] || '').trim(),
     };
@@ -265,11 +293,12 @@ export function buildContent(root, output, options) {
     const rows = answer.rows || [];
     const meta = answer.meta || {};
     const spec = answer.spec;
+    const labels = answerLabels(answer);
     const tag = attrsOverride ? 'bar-chart' : node.tag;
     const block = {
       type: 'chart', ref: options.ref(node), tag, id: node.attrs.id || null, title: attrs.title || null,
       horizontal: present(attrs, 'horizontal'), stacked: present(attrs, 'stacked') ? (attrs.stacked === 'percent' ? 'percent' : 'value') : null,
-      categories: [], series: [], rows, meta, spec, attrs,
+      categories: [], series: [], columns: answer.columns || [], rows, meta, spec, attrs,
     };
     const drawn = ['bar-chart', 'line-chart', 'area-chart'].includes(tag) ? splitList(attrs.measure).length || 1 : 1;
     const measures = spec.measures.slice(0, Math.max(1, drawn));
@@ -278,73 +307,73 @@ export function buildContent(root, output, options) {
     let time = false;
     if (['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag)) {
       const breakdown = (attrs['breakdown-by'] || attrs['repeat-by'] || '').trim() || null;
-      const labelKey = by || meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && key !== breakdown);
+      const labelKey = labelKeyOf(spec, by);
       const built = buildSeries(rows, {
         measures: ['pie-chart', 'doughnut-chart'].includes(tag) ? measures.slice(0, 1) : measures,
         breakdown: ['pie-chart', 'doughnut-chart'].includes(tag) ? null : breakdown,
         labelKey,
-        labels: meta.labels,
-        comparison: { column: meta.comparisons?.[measures[0]], name: msg('chart.comparison', {}, lang) },
+        labels,
+        comparison: { column: previousColumn(answer, measures[0]), name: msg('chart.comparison', {}, lang) },
         stacked: Boolean(block.stacked),
       });
       time = !by && Boolean(labelKey);
       block.categories = built.labels.map((label) => labelText(label, lang));
       // The days of a time series, as ISO dates: a channel that draws a time axis takes them (Teams)
       block.days = built.labels.length && built.labels.every((label) => ISO_DAY.test(String(label))) ? built.labels.map((label) => ISO_DAY.exec(String(label))[1]) : null;
-      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, meta, item.measure) }));
+      block.series = built.series.map((item) => ({ name: item.name, kind: item.kind, values: item.values.map((value) => (typeof value === 'number' ? value : value === null || value === undefined ? null : Number(value))), format: formatOf(attrs, answer, item.measure) }));
       if (!dimensions.length && labelKey) {
         dimensions = [labelKey];
       }
     }
     else if (tag === 'histogram-chart') {
-      const width = Number(attrs['bin-width']) || meta.bins?.[by] || 1;
+      const width = Number(attrs['bin-width']) || binWidth(answer, by) || 1;
       const bars = histogramBars(rows, { by, measure: measures[0], width });
       block.categories = bars.map((bar) => `${formatValue(bar.start, undefined, { locale })}–${formatValue(bar.end, undefined, { locale })}`);
-      block.series = [{ name: labelOf(meta, measures[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, meta, measures[0]) }];
+      block.series = [{ name: labelOf(answer, measures[0]), kind: 'main', values: bars.map((bar) => bar.value), format: formatOf(attrs, answer, measures[0]) }];
     }
     else if (tag === 'funnel-chart') {
-      const steps = funnelSteps(rows, { measures: measures.length > 1 || !by ? spec.measures : measures, by, labels: meta.labels });
+      const steps = funnelSteps(rows, { measures: measures.length > 1 || !by ? spec.measures : measures, by, labels });
       block.categories = steps.map((step) => labelText(step.name, lang));
-      block.series = [{ name: labelOf(meta, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.measures[0]) }];
+      block.series = [{ name: labelOf(answer, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, answer, spec.measures[0]) }];
       block.shares = steps.map((step) => step.share);
     }
     else if (tag === 'waterfall-chart') {
       const values = by ? rows.map((row) => row[spec.measures[0]]) : spec.measures.map((measure) => rows[0]?.[measure]);
-      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.measures.map((measure) => measureName(measure, meta.labels));
+      const names = by ? rows.map((row) => labelText(row[by], lang)) : spec.measures.map((measure) => measureName(measure, labels));
       const total = present(attrs, 'total');
       const steps = waterfallSteps(values, { start: !by, total });
       block.categories = [...names, ...(total ? [attrs.total?.trim() || msg('output.total', {}, lang)] : [])];
       block.steps = steps;
-      block.series = [{ name: labelOf(meta, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, meta, spec.measures[0]) }];
+      block.series = [{ name: labelOf(answer, spec.measures[0]), kind: 'main', values: steps.map((step) => step.value), format: formatOf(attrs, answer, spec.measures[0]) }];
     }
     else if (tag === 'scatter-chart') {
       const [x, y, size] = spec.measures;
       const color = (attrs.color || '').trim() || null;
       const { groups } = scatterPoints(rows, { by, x, y, size: size || null, color });
       block.points = groups.flatMap((group) => group.points);
-      block.axes = { x: { name: labelOf(meta, x), format: formatOf(attrs, meta, x) }, y: { name: labelOf(meta, y), format: formatOf(attrs, meta, y) } };
+      block.axes = { x: { name: labelOf(answer, x), format: formatOf(attrs, answer, x) }, y: { name: labelOf(answer, y), format: formatOf(attrs, answer, y) } };
       block.series = [];
     }
     else if (tag === 'heatmap-chart') {
       const byList = splitList(attrs.by);
-      const timeColumn = meta.time_col || Object.keys(rows[0] || {}).find((key) => !spec.measures.includes(key) && !byList.includes(key));
+      const timeColumn = labelKeyOf(spec);
       const [x, y] = byList.length >= 2 ? byList : [timeColumn, byList[0]];
       const { values, ...cells } = heatmapCells(rows, { x, y, measure: spec.measures[0], sorted: !attrs['sort-by'] });
       block.cells = cells;
-      block.format = formatOf(attrs, meta, spec.measures[0]);
+      block.format = formatOf(attrs, answer, spec.measures[0]);
       block.series = [];
     }
     // The name of what the categories are (Country, date): the head of their column where a chart becomes a table
-    block.categoryLabel = by ? labelOf(meta, by) : dimensions[0] ? labelOf(meta, dimensions[0]) : null;
+    block.categoryLabel = by ? labelOf(answer, by) : dimensions[0] ? labelOf(answer, dimensions[0]) : null;
     const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? measures : spec.measures;
     const first = dimensions[0];
     time = time || (Boolean(first) && isDateColumn(rows.map((row) => row[first])));
     block.alt = describeChart({
       tag,
       title: attrs.title || null,
-      measures: described.map((name) => ({ key: name, label: labelOf(meta, name), format: formatOf(attrs, meta, name) })),
+      measures: described.map((name) => ({ key: name, label: labelOf(answer, name), format: formatOf(attrs, answer, name) })),
       dimensions,
-      dimensionLabel: dimensions.map((name) => labelOf(meta, name)).join(', '),
+      dimensionLabel: dimensions.map((name) => labelOf(answer, name)).join(', '),
       rows,
       time,
       lang,
@@ -362,27 +391,28 @@ export function buildContent(root, output, options) {
     }
     const attrs = node.attrs;
     const rows = answer.rows || [];
-    const meta = answer.meta || {};
     const spec = answer.spec;
     const breakdown = (attrs['breakdown-by'] || '').trim();
     const keys = [...splitList(attrs.by), ...splitList(attrs.attributes), ...(breakdown ? [breakdown] : []), ...spec.measures];
     const present_ = (key) => !rows.length || rows.some((row) => Object.hasOwn(row, key));
     const columns = keys.filter((key, index) => keys.indexOf(key) === index && present_(key)).map((key) => ({
-      key, label: labelOf(meta, key), format: spec.measures.includes(key) ? formatOf(attrs, meta, key) : undefined, numeric: spec.measures.includes(key),
+      key, label: labelOf(answer, key), format: spec.measures.includes(key) ? formatOf(attrs, answer, key) : undefined, numeric: spec.measures.includes(key),
     }));
-    // A comparison the engine answered: its change, as a column after its measure
+    // A comparison the engine answered: its change, as a column after its measure. A column of variation is shown
+    // as it is (readVariation), never recomputed from the previous value. variation="absolute" on the tag wins.
+    const attr = attrs.variation;
     for (const measure of spec.measures) {
-      const column = meta.comparisons?.[measure];
+      const column = previousColumn(answer, measure) || variationColumn(answer, measure);
       if (column && rows.some((row) => row[column] !== undefined)) {
         const index = columns.findIndex((one) => one.key === measure);
-        columns.splice(index + 1, 0, { key: `${measure}__change`, label: `${labelOf(meta, measure)} · ${msg('output.change', {}, lang)}`, format: 'pct', numeric: true, change: { measure, column } });
+        const format = { variation: variationFormat(answer, measure, attr), of: formatOf(attrs, answer, measure) };
+        columns.splice(index + 1, 0, { key: `${measure}__change`, label: `${labelOf(answer, measure)} · ${msg('output.change', {}, lang)}`, format, numeric: true, change: { measure } });
       }
     }
     const withChanges = rows.map((row) => {
       const out = { ...row };
       for (const column of columns.filter((one) => one.change)) {
-        const before = row[column.change.column];
-        out[column.key] = typeof before === 'number' && before !== 0 && typeof row[column.change.measure] === 'number' ? (row[column.change.measure] - before) / Math.abs(before) : null;
+        out[column.key] = readVariation(row, answer, column.change.measure, { attr }).value;
       }
       const link = (attrs.link || '').trim();
       const href = link ? linkOf(link, row, keys) : null;
@@ -508,7 +538,7 @@ export function buildContent(root, output, options) {
       else if (node.tag === 'bar-chart-grid') {
         for (const query of componentQueries(node, options.state)) {
           const key = queryKey(query.spec);
-          const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? { ...options.answers[key], key, spec: query.spec } : { missing: true, key, spec: query.spec };
+          const answer = options.errors?.[key] ? { error: options.errors[key].message, key, spec: query.spec } : options.answers?.[key] ? given(key, query.spec) : { missing: true, key, spec: query.spec };
           blocks.push(chart(node, query.attrs, answer));
         }
       }

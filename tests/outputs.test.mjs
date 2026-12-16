@@ -136,7 +136,7 @@ test('the key of a query: the cases of tests/fixtures/frozen_keys.json, which Py
 test('the plan: filters frozen at their default, one query once, the outputs that need each', () => {
   const plan = planOutputs(WEEKLY, { today: '2026-12-01' });
   assert.equal('version' in plan, false);
-  assert.ok(plan.queries.every((query) => query.spec.contract === 1), 'every query says its contract');
+  assert.ok(plan.queries.every((query) => query.spec.contract === 2), 'every query says its contract');
   assert.equal(plan.as_of, '2026-12-01');
   assert.deepEqual(plan.state, { filters: { channel: 'Web' }, dateRange: ['2026-11-23', '2026-11-29'], options: {} });
   const keys = plan.queries.map((query) => query.key);
@@ -179,21 +179,21 @@ test('the answers file says its contract: another, none, or the version of befor
   const { contract: _, ...before } = { ...ANSWERS, version: 1 };
   const current = ANSWERS;
   for (const [answers, message] of [
-    [{ ...current, contract: 2 }, 'answers file: contract is 1 (this version of BI Components), not 2'],
-    [{ ...current, contract: '1' }, 'answers file: contract is 1 (this version of BI Components), not "1"'],
-    [{ ...current, contract: undefined }, 'answers file: contract is 1 (this version of BI Components), not none'],
-    [before, 'answers file: contract is 1 (this version of BI Components), not none'],
-    [{ ...before, contract: '1' }, 'answers file: contract is 1 (this version of BI Components), not "1"'],
-    [undefined, 'answers file: an object { "contract": 1, "answers": { key: { "rows", "meta" } } }'],
+    [{ ...current, contract: 1 }, 'answers file: contract is 2 (this version of BI Components), not 1'],
+    [{ ...current, contract: '2' }, 'answers file: contract is 2 (this version of BI Components), not "2"'],
+    [{ ...current, contract: undefined }, 'answers file: contract is 2 (this version of BI Components), not none'],
+    [before, 'answers file: contract is 2 (this version of BI Components), not none'],
+    [{ ...before, contract: '1' }, 'answers file: contract is 2 (this version of BI Components), not "1"'],
+    [undefined, 'answers file: an object { "contract": 2, "answers": { key: { "columns", "rows", "meta" } } }'],
   ]) {
     await assert.rejects(renderOutputs(WEEKLY, answers, { now: NOW }), (error) => error instanceof TypeError && error.message === message, JSON.stringify(answers?.contract));
   }
   // An answer copied as the engine gave it may say its contract: the same one
   const key = Object.keys(ANSWERS.answers)[0];
-  const copied = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { contract: 1, ...ANSWERS.answers[key] } } };
+  const copied = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { contract: 2, ...ANSWERS.answers[key] } } };
   assert.equal((await renderOutputs(WEEKLY, copied, { now: NOW })).ok, true);
-  const other = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { ...ANSWERS.answers[key], contract: 2 } } };
-  await assert.rejects(renderOutputs(WEEKLY, other, { now: NOW }), new RegExp(`^TypeError: answers file: contract is 1 \\(this version of BI Components\\), not 2 in the answer ${key}$`));
+  const other = { ...ANSWERS, answers: { ...ANSWERS.answers, [key]: { ...ANSWERS.answers[key], contract: 1 } } };
+  await assert.rejects(renderOutputs(WEEKLY, other, { now: NOW }), new RegExp(`^TypeError: answers file: contract is 2 \\(this version of BI Components\\), not 1 in the answer ${key}$`));
 });
 
 test('a query that failed: the output is not rendered, unless allowErrors', async () => {
@@ -334,7 +334,7 @@ test('an injection in the data and the titles reaches no channel as markup', asy
 <output-google-chat include="#countries"></output-google-chat>`;
   const plan = planOutputs(html, { today: '2026-12-01' });
   const evil = ['<script>alert(1)</script>', '<!channel>', '[x](javascript:alert(1))', '<users/all>', '*bold*'];
-  const answers = { contract: 1, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
+  const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { columns: [{ name: 'country' }, { name: 'revenue' }], rows: evil.map((country, index) => ({ country, revenue: 10 - index })), meta: {} }])) };
   const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
   const out = Object.fromEntries(files.map((one) => [one.name, text(one.bytes)]));
   assert.doesNotMatch(out['email.html'], /<script/i);
@@ -383,8 +383,8 @@ test('the JSON protocol of the Python package: plan and render in, base64 files 
   assert.equal(JSON.parse(Buffer.from(result.files[0].data, 'base64').toString()).type, 'AdaptiveCard');
   assert.equal((await handleRequest({ command: 'send', html: WEEKLY })).usage, true);
   // An answers file of another contract is a wrong usage: the host wrote it for another version
-  const other = await handleRequest({ command: 'render', html: WEEKLY, answers: { ...ANSWERS, contract: 2 }, options: { outputs: ['teams'] } });
-  assert.deepEqual([other.ok, other.usage, other.error], [false, true, 'answers file: contract is 1 (this version of BI Components), not 2']);
+  const other = await handleRequest({ command: 'render', html: WEEKLY, answers: { ...ANSWERS, contract: 1 }, options: { outputs: ['teams'] } });
+  assert.deepEqual([other.ok, other.usage, other.error], [false, true, 'answers file: contract is 2 (this version of BI Components), not 1']);
   assert.equal((await handleRequest({})).usage, true);
   assert.equal((await handleRequest({ command: 'plan', html: '<p>No output</p>', options: { outputs: ['teams'] } })).usage, true);
 });
@@ -538,12 +538,14 @@ const COMMENTARY = `<h1>Weekly sales</h1>
 <output-xlsx include="#comment"></output-xlsx>`;
 
 const commentaryAnswers = (plan, values = {}) => ({
-  contract: 1,
+  contract: 2,
   computed_at: NOW,
   answers: Object.fromEntries(plan.queries.map((query) => {
     const measure = query.spec.measures[0];
     const row = { [measure]: values[measure] ?? (measure === 'revenue' ? 851204 : 4210), [`${measure}__previous`]: measure === 'revenue' ? 816900 : 4400 };
-    return [query.key, { rows: [row], meta: { formats: { revenue: 'eur', orders: 'int' }, comparisons: { [measure]: `${measure}__previous` } } }];
+    // The column of the period compared with says its role: its name means nothing
+    const columns = [{ name: measure, format: measure === 'revenue' ? 'eur' : 'int' }, { name: `${measure}__previous`, role: 'previous', of: measure }];
+    return [query.key, { columns, rows: [row], meta: {} }];
   })),
 });
 
@@ -608,7 +610,7 @@ test('a chart by a date column is described as a time series: with a null period
 <output-slack include="#daily"></output-slack>`;
   const plan = planOutputs(html, { today: '2026-12-01' });
   const described = async (days) => {
-    const answers = { contract: 1, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 1, rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
+    const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 2, columns: [{ name: 'day' }, { name: 'revenue' }], rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
     const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
     return text(files.find((one) => one.name === 'slack.json').bytes);
   };
@@ -619,4 +621,67 @@ test('a chart by a date column is described as a time series: with a null period
   const timestamps = await described(['2026-03-15T13:45:30.000Z', '2026-03-16T13:45:30.000Z']);
   assert.match(timestamps, /first /);
   assert.doesNotMatch(timestamps, /total /);
+});
+
+// A document with a key figure and a table that compare, and the outputs that show them
+const COMPARED = `<score-card id="rate" measure="placement_rate" compare="year"></score-card>
+<data-table id="stores" measure="placement_rate" by="store" compare="year"></data-table>
+<output-email include="#rate, #stores"></output-email>
+<output-teams include="#rate, #stores"></output-teams>
+<output-xlsx id="data" include="#rate, #stores" file-name="rates"></output-xlsx>`;
+
+// The answers of a plan: the columns a query asks, with `describe` for the measure and the roles of a comparison
+const comparedAnswers = (html, measure, describe, values) => {
+  const plan = planOutputs(html, { today: '2026-12-01' });
+  return {
+    contract: 2,
+    computed_at: NOW,
+    answers: Object.fromEntries(plan.queries.map((query) => {
+      const byStore = (query.spec.dimensions || []).includes('store');
+      const columns = [...(byStore ? [{ name: 'store' }] : []), { name: measure, ...describe }, ...Object.keys(values).filter((key) => key !== measure).map((key) => ({ name: key, role: key.endsWith('lfl') ? 'variation' : 'previous', of: measure }))];
+      return [query.key, { columns, rows: [{ ...(byStore ? { store: 'Paris' } : {}), ...values }], meta: {} }];
+    })),
+  };
+};
+
+test('a rate read in points: the email, Teams and the Excel file show +2.0 pts, as the page does', async () => {
+  const answers = comparedAnswers(COMPARED, 'placement_rate', { label: 'Placement rate', format: 'pct', variation: 'absolute' }, { placement_rate: 0.32, placement_rate_ly: 0.30 });
+  const { ok, files, report } = await renderOutputs(COMPARED, answers, { now: NOW });
+  assert.ok(ok, JSON.stringify(report.messages));
+  const out = Object.fromEntries(files.map((one) => [one.name, one]));
+  const email = text(out['email.html'].bytes);
+  assert.match(email, /▲ \+2\.0 pts/);
+  assert.match(email, />\+2\.0 pts</);
+  assert.doesNotMatch(email, /6\.7%/);
+  const teams = JSON.stringify(JSON.parse(text(out['teams.json'].bytes)).body);
+  assert.match(teams, /▲ \+2\.0 pts/);
+  assert.match(teams, /"text":"\+2\.0 pts"/);
+  // The file: the change in points, its value x 100, in the key figures and in the column of the table
+  const sheets = unzip(out['rates.xlsx'].bytes);
+  assert.match(sheets['xl/styles.xml'], /formatCode="\+0\.0 &quot;pts&quot;;-0\.0 &quot;pts&quot;;0\.0 &quot;pts&quot;"/);
+  const cells = Object.entries(sheets).filter(([name]) => name.startsWith('xl/worksheets/')).map(([, xml]) => xml).join('');
+  assert.match(cells, /<v>2\.0000\d*<\/v>/);
+  assert.doesNotMatch(cells, /<v>0\.02\d*<\/v>/);
+});
+
+test('a column of variation is authoritative: Teams shows its +1.5 %, never the +6.7 % of the previous value', async () => {
+  const answers = comparedAnswers(COMPARED.replaceAll('placement_rate', 'revenue'), 'revenue', { label: 'Revenue', format: 'eur' }, { revenue: 1067, revenue_ly: 1000, revenue_lfl: 0.015 });
+  const { ok, files } = await renderOutputs(COMPARED.replaceAll('placement_rate', 'revenue'), answers, { now: NOW });
+  assert.ok(ok);
+  for (const name of ['teams.json', 'email.html']) {
+    const body = text(files.find((one) => one.name === name).bytes);
+    assert.match(body, /\+1\.5%/, name);
+    assert.doesNotMatch(body, /6\.7%/, name);
+  }
+  const teams = JSON.stringify(JSON.parse(text(files.find((one) => one.name === 'teams.json').bytes)).body);
+  assert.match(teams, /▲ \+1\.5%/);
+  assert.match(teams, /"text":"\+1\.5%"/);
+});
+
+test('an answer without columns, or with the meta of contract 1, is an error of its query, with what to write', async () => {
+  const plan = planOutputs(COMPARED, { today: '2026-12-01' });
+  const answers = { contract: 2, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: [{ placement_rate: 0.3 }], meta: { formats: { placement_rate: 'pct' } } }])) };
+  const { ok, report } = await renderOutputs(COMPARED, answers, { now: NOW });
+  assert.equal(ok, false);
+  assert.ok(report.messages.some((one) => /meta\.formats is contract 1: write it as "format" on the column placement_rate \(contract 2\)/.test(one.message)), JSON.stringify(report.messages));
 });

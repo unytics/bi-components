@@ -2,37 +2,66 @@
 // them, every one), a "Key figures" sheet for the score cards, and an "About" sheet (title, selection, data at,
 // link, contents). Tab names prefix the sheet names. Values only: xlsx.js writes no formula. Pure module.
 import { msg } from '../i18n.js';
-import { titleify } from '../format.js';
-import { displayName } from '../query_spec.js';
+import { columnLabel, titleify } from '../format.js';
+import { formatOf, variationFormat } from '../answer.js';
 import { xlsxFiles, zip, uniqueSheetNames } from '../xlsx.js';
 import { safeUrl } from './escape.js';
 
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-// The columns of the rows of a chart: its dimensions, then its measures, then what else the engine answered
-function chartColumns(block) {
-  const rows = block.rows || [];
-  const measures = block.spec?.measures || [];
-  const keys = [];
-  for (const row of rows) {
-    for (const key of Object.keys(row)) {
-      if (!keys.includes(key)) {
-        keys.push(key);
-      }
-    }
+// A variation in a sheet: a ratio in "pct"; absolute, in the format of its measure, or in points on a measure of
+// format pct, its value x 100 (`scale`) written "+2.0 pts"
+export function variationCell(variation, measureFormat) {
+  if (variation !== 'absolute') {
+    return { format: 'pct', scale: 1 };
   }
-  const ordered = [...keys.filter((key) => !measures.includes(key) && !keys.some((other) => measures.includes(other) && key.startsWith(`${other}_`))), ...measures.filter((key) => keys.includes(key)), ...keys.filter((key) => !measures.includes(key) && measures.some((measure) => key.startsWith(`${measure}_`)))];
-  const labels = block.meta?.labels || {};
-  const formats = block.meta?.formats || {};
-  return ordered.map((key) => {
-    const measure = measures.find((name) => key === name || key.startsWith(`${name}_`));
-    const variation = measure && key.endsWith('_variation');
-    return {
-      key,
-      label: labels[key] || (measure && key !== measure ? `${labels[measure] || displayName(measure)} (${key.slice(measure.length + 1).replace(/_/g, ' ')})` : displayName(key)),
-      format: variation ? 'pct' : measure ? formats[measure] : undefined,
-    };
+  return measureFormat === 'pct' ? { format: '+0.0 "pts";-0.0 "pts";0.0 "pts"', scale: 100 } : { format: measureFormat || undefined, scale: 1 };
+}
+
+const scaled = (value, scale) => (scale !== 1 && typeof value === 'number' ? value * scale : value);
+
+// The columns of the rows of a chart, as its answer describes them: its dimensions, then its measures, then the
+// columns of their period compared with and of their variation (roles previous and variation)
+function chartSheet(block) {
+  const answer = { columns: block.columns || [] };
+  const measures = block.spec?.measures || [];
+  const roled = (column) => column.role === 'previous' || column.role === 'variation';
+  const ordered = [
+    ...answer.columns.filter((column) => !measures.includes(column.name) && !roled(column)),
+    ...answer.columns.filter((column) => measures.includes(column.name)),
+    ...answer.columns.filter(roled),
+  ];
+  const lang = block.lang;
+  const columns = ordered.map((column) => {
+    const key = column.name;
+    if (!roled(column)) {
+      return { key, label: columnLabel(answer, key), format: formatOf(answer, key) ?? undefined, scale: 1 };
+    }
+    const measure = column.of;
+    const word = column.role === 'previous' ? msg('chart.comparison', {}, lang) : msg('output.change', {}, lang);
+    const label = column.label || `${columnLabel(answer, measure)} (${word})`;
+    if (column.role === 'previous') {
+      return { key, label, format: formatOf(answer, measure) ?? undefined, scale: 1 };
+    }
+    return { key, label, ...variationCell(variationFormat(answer, measure, block.attrs?.variation), formatOf(answer, measure)) };
   });
+  const rows = (block.rows || []).map((row) => Object.fromEntries(columns.map(({ key, scale }) => [key, scaled(row[key], scale)])));
+  return { columns: columns.map(({ key, label, format }) => ({ key, label, ...(format ? { format } : {}) })), rows };
+}
+
+// The columns of a table: the column of a variation ({ variation, of } in content.js) in its format of a sheet
+function tableSheet(block) {
+  const columns = block.columns.map(({ key, label, format }) => (format && typeof format === 'object'
+    ? { key, label, ...variationCell(format.variation, format.of) }
+    : { key, label, format, scale: 1 }));
+  const rows = (block.total ? [...block.rows, block.total] : block.rows).map(({ __link, ...row }) => {
+    const out = { ...row };
+    for (const { key, scale } of columns) {
+      out[key] = scaled(out[key], scale);
+    }
+    return out;
+  });
+  return { columns: columns.map(({ key, label, format }) => ({ key, label, format })), rows };
 }
 
 export function xlsxSheets(content) {
@@ -54,13 +83,7 @@ export function xlsxSheets(content) {
         count += 1;
         const base = block.title || (block.id ? titleify(block.id.replace(/[-_]+/g, ' ')) : '') || heading || `${block.type === 'chart' ? 'Chart' : 'Table'} ${count}`;
         const name = prefix ? `${prefix} · ${base}` : base;
-        if (block.type === 'chart') {
-          sheets.push({ name, columns: chartColumns(block), rows: block.rows || [] });
-        }
-        else {
-          const rows = block.total ? [...block.rows, block.total] : block.rows;
-          sheets.push({ name, columns: block.columns.map(({ key, label, format }) => ({ key, label, format })), rows: rows.map(({ __link, ...row }) => row) });
-        }
+        sheets.push({ name, ...(block.type === 'chart' ? chartSheet({ ...block, lang }) : tableSheet(block)) });
         contents.push(name);
       }
       else if (block.type === 'tabs') {
@@ -86,8 +109,20 @@ export function xlsxSheets(content) {
         { key: 'change', label: msg('output.change', {}, lang), format: 'pct' },
         { key: 'compared', label: msg('output.compared', {}, lang) },
       ],
-      rows: figures.map((item) => ({ title: item.title, value: item.raw, change: item.delta, compared: item.compareLabel || null, __format: item.format })),
+      rows: figures.map((item) => {
+        const { scale } = variationCell(item.variation, item.format);
+        return { title: item.title, value: item.raw, change: scaled(item.delta ?? null, scale), compared: item.compareLabel || null, __format: item.format };
+      }),
     });
+    // The change in the format its figures share (a ratio, points, a currency); figures of different ones keep
+    // their values without a format
+    const changes = new Set(figures.filter((item) => item.delta !== null && item.delta !== undefined).map((item) => variationCell(item.variation, item.format).format));
+    if (changes.size === 1) {
+      out[0].columns[2].format = [...changes][0];
+    }
+    else if (changes.size > 1) {
+      delete out[0].columns[2].format;
+    }
     // A value keeps the format of its card when all cards share one
     const shared = new Set(figures.map((item) => item.format || ''));
     if (shared.size === 1) {
