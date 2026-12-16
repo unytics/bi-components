@@ -6,7 +6,7 @@
 //   const dashboard = embedDashboard(container, {
 //     components: 'https://cdn.jsdelivr.net/npm/bi-components@1.18.0/dist/bi-components.js',  // what each frame loads
 //     html: dashboardHtml,                      // untrusted
-//     // a validated query -> { rows, meta }; your rules go here, and your server checks the names it knows
+//     // a validated query -> { contract, columns, rows, meta }; your rules go here, and your server checks the names it knows
 //     resolveQuery: (spec) => backend({ ...spec, filters: restrictFilters(spec.filters, { region: user.regions }) }),
 //   });
 //
@@ -26,6 +26,7 @@ import { extractSourceTables, extractViews } from '../views.js';
 import { withoutPageTags } from '../page_tags.js';
 import { FONT_FILE, fontCss } from '../page_style.js';
 import { CONTRACT, checkQueryContract, showContract } from '../capabilities.js';
+import { DATE as DATE_COLUMN, checkDateName } from '../answer.js';
 
 // Content Security Policy of the sandboxed iframe. No network at all by default.
 // `scripts` and `styles` list what the iframe may download, as addresses of files
@@ -176,10 +177,11 @@ function sanitizeParams(params, config) {
 
 // Rebuilds a clean QuerySpec from an untrusted message. Unknown keys are dropped: an iframe cannot
 // add arguments to the query. What depends on the user (rights, cache keys...) is added by
-// `resolveQuery`, which is Host code. The query says its contract (`contract: 1`): another one, or none, is
-// refused, and the clean query keeps it.
+// `resolveQuery`, which is Host code. The query says its contract (`contract: 2`): another one, or none, is
+// refused, and the clean query keeps it. A time series has its periods in the column "date": with
+// `date_granularity`, no name of the query may be date.
 //
-// config: { valuesMeasure, timeColumn, comparisons, sanitizeParams, maxLimit, state }
+// config: { valuesMeasure, comparisons, sanitizeParams, maxLimit, state }
 export function sanitizeSpec(raw, config = {}) {
   const maxLimit = config.maxLimit || 10000;
   if (typeof raw === 'string') {
@@ -268,8 +270,9 @@ export function sanitizeSpec(raw, config = {}) {
   }
   const attributes = names(raw.attributes, null, 'attributes');
   const date_granularity = oneOf(raw.date_granularity, GRANULARITIES, 'date_granularity');
-  // A time series also has a time column (`meta.time_col` of the answer), which can be sorted on.
-  const sortable = [...measures, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [config.timeColumn || 'date'] : [])];
+  // A time series also has the column of its periods, `date`, which can be sorted on.
+  const sortable = [...measures, ...(dimensions || []), ...(attributes || []), ...(date_granularity ? [DATE_COLUMN] : [])];
+  checkDateName({ measures, dimensions, attributes, date_granularity });
   return {
     contract,
     mode: 'semantic',
@@ -283,7 +286,7 @@ export function sanitizeSpec(raw, config = {}) {
     sort_by: oneOf(raw.sort_by, sortable, 'sort_by'),
     sort_ascending: raw.sort_ascending === true,
     limit: sanitizeLimit(raw.limit, maxLimit),
-    // A histogram: one dimension cut into bins, by an engine that says so in `meta.bins`
+    // A histogram: one dimension cut into bins, by an engine that says so with `bin_width` on its column
     ...(raw.bins !== undefined && raw.bins !== null ? { bins: checkBins(raw.bins, dimensions) } : {}),
     ...sanitizeParams(raw.params, config),
   };
@@ -299,6 +302,7 @@ const REMOVED = {
   allowTableMode: 'table-mode queries reach resolveQuery (spec.mode === "table"): throw there to refuse them',
   tables: 'check the table and columns in resolveQuery, for instance with validateTableSpec(spec, tables) of bi-components-host.js',
   namedQueries: 'named queries reach resolveQuery as { mode: "named", name, filters, date_range }: build the query there, and throw for a name you do not know',
+  timeColumn: 'the periods of a time series are always in the column "date" of the answer (contract 2), and sort_by "date" sorts by them: remove the option',
   webhooks: 'the library renders the outputs and never sends them: sending and scheduling are the job of your server, which renders them with the Python package (see https://unytics.io/bi-components/guides/outputs/ and the playground example, docs/examples/server)',
 };
 
@@ -747,7 +751,7 @@ export class HostBridge {
 
   // options:
   // - iframe: the sandboxed <iframe> element
-  // - resolveQuery(spec): async, returns { rows, meta }. Gets every query once validated, by its `mode`:
+  // - resolveQuery(spec): async, returns { contract, columns, rows, meta }. Gets every query once validated, by its `mode`:
   //   'semantic', 'table' or 'named'. Where the Host's rules go (which names exist, row-level security...)
   // - state: initial { filters, dateRange, options, variables, theme }
   // - onStateChange(state), onLog({ direction, message }), onReady(), onRuntimeError(message)
@@ -985,13 +989,14 @@ export class HostBridge {
     try {
       clean = sanitizeSpec(spec, this);
       const answer = await this.resolveQuery(clean);
-      // resolveQuery is the Host's code, which may write { rows, meta } alone; an answer it passes on from an
-      // engine of another contract is refused, as the frame would refuse it
+      // resolveQuery is the Host's code, which may write { columns, rows, meta } without contract; an answer it
+      // passes on from an engine of another contract is refused, as the frame would refuse it. `columns` goes on as
+      // it is: the frame refuses an answer that has none, with a message that says what to write.
       if (answer?.contract !== undefined && answer.contract !== CONTRACT) {
         fail(msg('error.contract', { got: showContract(answer.contract), contract: CONTRACT }, this.iframe?.ownerDocument?.documentElement));
       }
-      const { rows, meta } = answer || {};
-      post({ type: 'QUERY_RES', reqId, rows, meta: meta || {} });
+      const { columns, rows, meta } = answer || {};
+      post({ type: 'QUERY_RES', reqId, ...(columns === undefined ? {} : { columns }), rows, meta: meta || {} });
       // Counts and names only: the rows stay out of the events
       this.emit('query', { ...describeQuery(clean), row_count: Array.isArray(rows) ? rows.length : 0, duration_ms: since(started) });
       if (!this.figureShown && generation === this.generation) {
@@ -1286,7 +1291,7 @@ export function buildSrcdoc(options = {}) {
 const DOCUMENT_OPTIONS = ['components', 'html', 'resources', 'css', 'theme', 'lang', 'title', 'base', 'layout', 'outputs'];
 const BRIDGE_OPTIONS = [
   'resolveQuery', 'state', 'valuesMeasure',
-  'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
+  'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'onReady', 'onStateChange', 'onRuntimeError', 'onLog',
   'downloads', 'print', 'autoHeight', 'links', 'clipboard',
   'onEvent', 'dashboardId', 'now',
@@ -1313,7 +1318,7 @@ export function embedDashboard(container, options = {}) {
     }
   }
   if (typeof options.resolveQuery !== 'function') {
-    fail('embedDashboard needs resolveQuery(spec), which returns { rows, meta }');
+    fail('embedDashboard needs resolveQuery(spec), which returns { contract, columns, rows, meta }');
   }
   const { components, html, resources = [], css: hostCss = '', theme, lang = 'en', base, layout = true, outputs = true, ...bridgeOptions } = options;
   if (typeof outputs !== 'boolean' && outputs !== 'always' && outputs !== 'preview') {

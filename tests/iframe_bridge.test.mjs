@@ -19,7 +19,7 @@ function setup({ sync = true } = {}) {
     clearTimeout,
   };
   const dashboard = createIframeBridge(win);
-  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 1, ...data } : data }));
+  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 2, ...data } : data }));
   const requests = () => posted.filter((message) => message.type === 'QUERY_REQ');
   if (sync) {
     receive({ type: 'STATE_SYNC', payload: { filters: {}, dateRange: ['2026-01-01', '2026-11-30'], options: {}, variables: {}, theme: { mode: 'light' } } });
@@ -34,7 +34,7 @@ const card = (measure, extra = {}) => ({
 
 test('announces itself and waits for the first STATE_SYNC before querying', async () => {
   const { dashboard, posted, receive, requests } = setup({ sync: false });
-  assert.deepEqual(posted[0], { contract: 1, type: 'BRIDGE_READY', target: '*' });
+  assert.deepEqual(posted[0], { contract: 2, type: 'BRIDGE_READY', target: '*' });
   const pending = dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] });
   await sleep(5);
   assert.equal(requests().length, 0);
@@ -44,7 +44,7 @@ test('announces itself and waits for the first STATE_SYNC before querying', asyn
   assert.deepEqual(requests()[0].spec.filters, { channel: 'Web' });  // global state filled in for custom scripts
   assert.equal(dashboard.variables.profile, 'idf');
   assert.equal(dashboard.theme.mode, 'dark');
-  receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, rows: [{ region: 'Bretagne', revenue: 1 }], meta: {} });
+  receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, columns: [{ name: 'region' }, { name: 'revenue' }], rows: [{ region: 'Bretagne', revenue: 1 }], meta: {} });
   assert.deepEqual((await pending).rows, [{ region: 'Bretagne', revenue: 1 }]);
 });
 
@@ -63,23 +63,31 @@ test('score cards sharing the same context are batched into one QUERY_REQ', asyn
   const batch = sent.find((request) => request.batched === 3);
   assert.deepEqual(batch.spec.measures, ['revenue', 'gross_margin', 'margin_rate']);
   assert.equal(batch.spec.period_comparison_method, 'yoy');
+  // The columns of a comparison say whose they are by `of`, whatever their names: a server may name them its way
+  const batchColumns = [
+    { name: 'revenue', format: 'eur' }, { name: 'revenue_prev', role: 'previous', of: 'revenue' },
+    { name: 'gross_margin', format: 'eur' }, { name: 'last_year_margin', role: 'previous', of: 'gross_margin' },
+    { name: 'margin_rate', format: 'pct', variation: 'absolute' }, { name: 'margin_rate_prev', role: 'previous', of: 'margin_rate' },
+    { name: 'rate_change', role: 'variation', of: 'margin_rate' },
+  ];
   for (const request of sent) {
-    const rows = request.spec.dimensions
-      ? [{ region: 'Bretagne', revenue: 5 }]
-      : [{ revenue: 100, revenue_prev: 80, gross_margin: 40, gross_margin_prev: 50, margin_rate: 0.4, margin_rate_prev: 0.5 }];
-    receive({
-      type: 'QUERY_RES', reqId: request.reqId, rows,
-      meta: { formats: { revenue: 'eur', gross_margin: 'eur', margin_rate: 'pct' }, comparisons: { revenue: 'revenue_prev', gross_margin: 'gross_margin_prev', margin_rate: 'margin_rate_prev' } },
-    });
+    const answer = request.spec.dimensions
+      ? { columns: [{ name: 'region' }, { name: 'revenue', format: 'eur' }], rows: [{ region: 'Bretagne', revenue: 5 }] }
+      : { columns: batchColumns, rows: [{ revenue: 100, revenue_prev: 80, gross_margin: 40, last_year_margin: 50, margin_rate: 0.4, margin_rate_prev: 0.5, rate_change: -0.1 }] };
+    receive({ type: 'QUERY_RES', reqId: request.reqId, ...answer, meta: { sql: 'select' } });
   }
   const [ca, marge, taux, constant, byRegion] = await results;
-  // Each caller only gets its own measure (and its comparison column)
+  // Each caller only gets its own measure, and the columns whose `of` is that measure
   assert.deepEqual(ca.rows, [{ revenue: 100, revenue_prev: 80 }]);
-  assert.deepEqual(ca.meta, { formats: { revenue: 'eur' }, comparisons: { revenue: 'revenue_prev' } });
-  assert.deepEqual(marge.rows, [{ gross_margin: 40, gross_margin_prev: 50 }]);
-  assert.deepEqual(taux.rows, [{ margin_rate: 0.4, margin_rate_prev: 0.5 }]);
+  assert.deepEqual(ca.columns, [{ name: 'revenue', format: 'eur' }, { name: 'revenue_prev', role: 'previous', of: 'revenue' }]);
+  assert.deepEqual(ca.meta, { sql: 'select' });
+  assert.deepEqual(marge.rows, [{ gross_margin: 40, last_year_margin: 50 }]);
+  assert.deepEqual(marge.columns.map((column) => column.name), ['gross_margin', 'last_year_margin']);
+  assert.deepEqual(taux.rows, [{ margin_rate: 0.4, margin_rate_prev: 0.5, rate_change: -0.1 }]);
+  assert.deepEqual(taux.columns, batchColumns.slice(4));
   assert.deepEqual(constant.rows, [{ revenue: 100, revenue_prev: 80 }]);
   assert.deepEqual(byRegion.rows, [{ region: 'Bretagne', revenue: 5 }]);
+  assert.deepEqual(byRegion.columns, [{ name: 'region' }, { name: 'revenue', format: 'eur' }]);
 });
 
 test('batching compares the whole query except its measures, unknown fields included', async () => {
@@ -112,8 +120,8 @@ test('a newer query of the same component replaces the previous one', async () =
   await assert.rejects(first, { name: 'AbortError' });
   await sleep(5);
   const [stale, fresh] = requests();
-  receive({ type: 'QUERY_RES', reqId: stale.reqId, rows: [{ stale: true }], meta: {} });  // ignored
-  receive({ type: 'QUERY_RES', reqId: fresh.reqId, rows: [{ fresh: true }], meta: {} });
+  receive({ type: 'QUERY_RES', reqId: stale.reqId, columns: [{ name: 'stale' }], rows: [{ stale: true }], meta: {} });  // ignored
+  receive({ type: 'QUERY_RES', reqId: fresh.reqId, columns: [{ name: 'fresh' }], rows: [{ fresh: true }], meta: {} });
   assert.deepEqual((await second).rows, [{ fresh: true }]);
 });
 
@@ -130,7 +138,7 @@ test('messages from another window are ignored', async () => {
   const { dashboard, receive, requests } = setup();
   const pending = dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] }, { timeoutMs: 60 });
   await sleep(5);
-  receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, rows: [{ forged: true }], meta: {} }, { postMessage() {} });
+  receive({ type: 'QUERY_RES', reqId: requests()[0].reqId, columns: [{ name: 'forged' }], rows: [{ forged: true }], meta: {} }, { postMessage() {} });
   receive({ type: 'STATE_SYNC', payload: { variables: { admin: true } } }, { postMessage() {} });
   assert.equal(dashboard.variables.admin, undefined);
   await assert.rejects(pending, /No answer after/);
@@ -138,22 +146,22 @@ test('messages from another window are ignored', async () => {
 
 test('contract: every message and query says it; a Host of another contract, or of none, is not read', async () => {
   const { dashboard, posted, receive, requests } = setup();
-  const message = 'The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.';
+  const message = 'The engine answered contract 3, this page reads contract 2: update the engine or the version of BI Components on the page.';
   const first = dashboard.query({ mode: 'semantic', measures: ['revenue'], dimensions: ['region'] });
   const second = dashboard.query({ mode: 'semantic', measures: ['orders'], dimensions: ['region'] });
   const third = dashboard.query({ mode: 'semantic', measures: ['units'], dimensions: ['region'] });
   await sleep(5);
-  assert.ok(posted.every((one) => one.contract === 1));
-  assert.ok(requests().every((request) => request.spec.contract === 1));
+  assert.ok(posted.every((one) => one.contract === 2));
+  assert.ok(requests().every((request) => request.spec.contract === 2));
   const [a, b, c] = requests();
-  receive({ contract: 2, type: 'QUERY_RES', reqId: a.reqId, rows: [{ revenue: 1 }], meta: {} });
+  receive({ contract: 3, type: 'QUERY_RES', reqId: a.reqId, rows: [{ revenue: 1 }], meta: {} });
   receive({ contract: undefined, type: 'QUERY_RES', reqId: b.reqId, rows: [{ orders: 1 }], meta: {} });
-  receive({ type: 'QUERY_RES', reqId: c.reqId, rows: [{ units: 1 }], meta: {} });
+  receive({ type: 'QUERY_RES', reqId: c.reqId, columns: [{ name: 'units' }], rows: [{ units: 1 }], meta: {} });
   await assert.rejects(first, { message });
-  await assert.rejects(second, { message: message.replace('contract 2', 'contract none') });
-  assert.deepEqual(await third, { contract: 1, rows: [{ units: 1 }], meta: {} });
+  await assert.rejects(second, { message: message.replace('contract 3', 'contract none') });
+  assert.deepEqual(await third, { contract: 2, columns: [{ name: 'units' }], rows: [{ units: 1 }], meta: {} });
   // Any other message of another contract is ignored
-  receive({ contract: 2, type: 'STATE_SYNC', payload: { variables: { admin: true } } });
+  receive({ contract: 3, type: 'STATE_SYNC', payload: { variables: { admin: true } } });
   assert.equal(dashboard.variables.admin, undefined);
 });
 
@@ -165,7 +173,7 @@ test('user interactions are sent to the Host as FILTER_SET, Host pushes are not 
   dashboard.filters.toggle('region', 'Occitanie', { multi: true });
   const sets = posted.filter((message) => message.type === 'FILTER_SET');
   assert.equal(sets.length, 2);
-  assert.deepEqual(sets[1], { contract: 1, type: 'FILTER_SET', filters: { region: ['Bretagne', 'Occitanie'] }, dateRange: ['2026-01-01', '2026-11-30'], options: {}, target: '*' });
+  assert.deepEqual(sets[1], { contract: 2, type: 'FILTER_SET', filters: { region: ['Bretagne', 'Occitanie'] }, dateRange: ['2026-01-01', '2026-11-30'], options: {}, target: '*' });
   receive({ type: 'STATE_SYNC', payload: { filters: {}, theme: { mode: 'dark' } } });
   assert.equal(posted.filter((message) => message.type === 'FILTER_SET').length, 2);
   assert.equal(notifications, 4);
@@ -202,7 +210,7 @@ test('download: offered only when the Host says it takes them, and sent as DOWNL
   receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { downloads: true } } });
   assert.deepEqual(changes, ['capabilities']);  // once: the components show their button
   await dashboard.download({ name: 'revenue.csv', type: 'text/csv', content: 'a,b\r\n', other: 'not sent' });
-  assert.deepEqual(posted.at(-1), { contract: 1, type: 'DOWNLOAD_REQ', file: { name: 'revenue.csv', type: 'text/csv', content: 'a,b\r\n' }, target: '*' });
+  assert.deepEqual(posted.at(-1), { contract: 2, type: 'DOWNLOAD_REQ', file: { name: 'revenue.csv', type: 'text/csv', content: 'a,b\r\n' }, target: '*' });
   // `capabilities` is not a part of the state of the dashboard
   assert.equal(dashboard.variables.capabilities, undefined);
 
@@ -228,7 +236,7 @@ test('print: the frame answers PRINT_REQ with a copy of its page, only for a Hos
   };
   const win = { parent: host, document, addEventListener: (type, callback) => (listeners[type] ||= []).push(callback), setTimeout, clearTimeout };
   createIframeBridge(win);
-  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 1, ...data } : data }));
+  const receive = (data, source = host) => listeners.message.forEach((callback) => callback({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 2, ...data } : data }));
   const prints = () => posted.filter((message) => message.type === 'PRINT_RES');
 
   receive({ type: 'STATE_SYNC', payload: { theme: { mode: 'light' } } });
@@ -244,7 +252,7 @@ test('print: the frame answers PRINT_REQ with a copy of its page, only for a Hos
   loading = false;
   await sleep(100);
   assert.deepEqual(prints(), [{
-    contract: 1,
+    contract: 2,
     type: 'PRINT_RES',
     reqId: 'p3',
     html: '<style>:root { --bic-bg: #fff; }</style>\n<h1 class="big &quot;one&quot;">Sales &amp; &lt;margin&gt;</h1><div class="bic-print"><svg></svg></div>',
@@ -280,7 +288,7 @@ test('SIZE: the height of the content, measured with height: max-content, sent w
   observers[0].callback();
   assert.equal(frames.length, 1);
   frames.shift()();
-  assert.deepEqual(sizes(), [{ contract: 1, type: 'SIZE', height: 641 }]);
+  assert.deepEqual(sizes(), [{ contract: 2, type: 'SIZE', height: 641 }]);
   assert.equal(root.style.height, '100%');  // put back
   // The same height again: nothing sent
   observers[0].callback();
@@ -289,7 +297,7 @@ test('SIZE: the height of the content, measured with height: max-content, sent w
   content = 200;
   observers[0].callback();
   frames.shift()();
-  assert.deepEqual(sizes().at(-1), { contract: 1, type: 'SIZE', height: 200 });
+  assert.deepEqual(sizes().at(-1), { contract: 2, type: 'SIZE', height: 200 });
 });
 
 test('copy: offered only when the Host says it copies, sent as COPY_REQ, resolved with its answer', async () => {
@@ -347,10 +355,10 @@ test('open: offered only when the Host says it takes links, and sent as OPEN_REQ
   assert.deepEqual(changes, ['capabilities']);  // once: the tables draw their links
   assert.equal(dashboard.download, undefined);
   await dashboard.open('https://shop.example.com/stores/M001');
-  assert.deepEqual(posted.at(-1), { contract: 1, type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001', target: '*' });
+  assert.deepEqual(posted.at(-1), { contract: 2, type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001', target: '*' });
   // Whatever it is given, a text crosses the frame: the Host checks it
   await dashboard.open({ toString: () => 'javascript:alert(1)' });
-  assert.deepEqual(posted.at(-1), { contract: 1, type: 'OPEN_REQ', url: 'javascript:alert(1)', target: '*' });
+  assert.deepEqual(posted.at(-1), { contract: 2, type: 'OPEN_REQ', url: 'javascript:alert(1)', target: '*' });
 
   receive({ type: 'STATE_SYNC', payload: { filters: {}, capabilities: { downloads: true } } });
   assert.equal(dashboard.open, undefined);

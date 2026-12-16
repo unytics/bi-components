@@ -173,7 +173,7 @@ export const Dashboard = defineComponent({
 // The ref exposes `dashboard`, the one of embedDashboard (setState, load, print, emit...), null until shown.
 const OPTION_PROPS = [
   'html', 'components', 'resources', 'css', 'theme', 'lang', 'title', 'base',
-  'resolveQuery', 'state', 'valuesMeasure', 'timeColumn', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
+  'resolveQuery', 'state', 'valuesMeasure', 'comparisons', 'maxLimit', 'sanitizeParams', 'maxPendingQueries',
   'downloads', 'print', 'autoHeight', 'links', 'dashboardId',
 ];
 // true, false or a value: written as a bare attribute (auto-height), it is true

@@ -12,7 +12,7 @@
 // The page asks Claude for its MCP capability (`await window.claude.use("mcp")`, null when it cannot run here), then
 // calls `run_queries` with the same protocol as <source-api>:
 //
-//   run_queries({ "queries": { id: QuerySpec } })  ->  structuredContent { "answers": { id: { contract, rows, meta } | { contract, error } } }
+//   run_queries({ "queries": { id: QuerySpec } })  ->  structuredContent { "answers": { id: { contract, columns, rows, meta } | { contract, error } } }
 //
 // The artifact declares what it calls: { mcp: { servers: [{ server: "Sales MCP", tools: ["run_queries"] }] } }.
 //
@@ -218,7 +218,7 @@ export function createClaudeMcpConnector(options = {}) {
   // --- the answers ---
 
   // The answer goes on with its contract, which window.dashboard checks
-  function settle(caller, { contract, rows = [], meta = {}, error, capabilities } = {}) {
+  function settle(caller, { contract, columns, rows = [], meta = {}, error, capabilities } = {}) {
     if (caller.done) {
       return;
     }
@@ -244,7 +244,8 @@ export function createClaudeMcpConnector(options = {}) {
       caller.resolve({ contract, capabilities });
     }
     else {
-      caller.resolve({ contract, rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
+      // columns as the server wrote them: window.dashboard refuses an answer without, with what to write
+      caller.resolve({ contract, ...(columns === undefined ? {} : { columns }), rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
     }
   }
 

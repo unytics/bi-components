@@ -17,26 +17,26 @@ function setup(options = {}) {
     target: null,  // no window in Node: messages are given to handleMessage directly
     resolveQuery: async (spec) => {
       resolved.push(spec);
-      return { rows: [{ revenue: 1 }], meta: { formats: { revenue: 'eur' } } };
+      return { contract: 2, columns: [{ name: 'revenue', format: 'eur' }], rows: [{ revenue: 1 }], meta: { sql: 'select' } };
     },
     ...options,
   });
-  // A message of a frame of this version says contract 1, unless the test writes its own (or `contract: undefined`)
-  const receive = (data, source = frame) => bridge.handleMessage({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 1, ...data } : data, origin: 'null' });
+  // A message of a frame of this version says contract 2, unless the test writes its own (or `contract: undefined`)
+  const receive = (data, source = frame) => bridge.handleMessage({ source, data: data && typeof data === 'object' && !('contract' in data) ? { contract: 2, ...data } : data, origin: 'null' });
   return { bridge, sent, resolved, receive, frame };
 }
 
-const semantic = (extra = {}) => ({ contract: 1, mode: 'semantic', measures: ['revenue'], ...extra });
+const semantic = (extra = {}) => ({ contract: 2, mode: 'semantic', measures: ['revenue'], ...extra });
 
 test('answers a valid semantic query', async () => {
   const { sent, resolved, receive } = setup();
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ dimensions: ['region'], filters: { channel: ['Web', 'Magasin'] }, date_range: ['2026-01-01', '2026-11-30'], limit: 5 }) });
   assert.deepEqual(resolved[0], {
-    contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['region'], attributes: null, date_granularity: null,
+    contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['region'], attributes: null, date_granularity: null,
     date_range: ['2026-01-01', '2026-11-30'], filters: { channel: ['Web', 'Magasin'] }, period_comparison_method: null,
     sort_by: null, sort_ascending: false, limit: 5,
   });
-  assert.deepEqual(sent[0], { contract: 1, type: 'QUERY_RES', reqId: 'q1', rows: [{ revenue: 1 }], meta: { formats: { revenue: 'eur' } }, target: '*' });
+  assert.deepEqual(sent[0], { contract: 2, type: 'QUERY_RES', reqId: 'q1', columns: [{ name: 'revenue', format: 'eur' }], rows: [{ revenue: 1 }], meta: { sql: 'select' }, target: '*' });
 });
 
 test('rejects messages whose source is not the sandboxed iframe', async () => {
@@ -60,7 +60,7 @@ test('ignores malformed messages', async () => {
 test('SQL is never sent as a string, and an unknown mode is refused', async () => {
   const { sent, resolved, receive } = setup();
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'select * from users' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 1, mode: 'sql', sql: 'select 1' } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 2, mode: 'sql', sql: 'select 1' } });
   assert.equal(resolved.length, 0);
   assert.match(sent[0].error, /Invalid named query: select \* from users/);  // a string is only ever a name
   assert.match(sent[1].error, /Unsupported query mode/);
@@ -69,12 +69,12 @@ test('SQL is never sent as a string, and an unknown mode is refused', async () =
 
 test('table mode: obvious checks before resolveQuery, which decides on the table and its columns', async () => {
   const { sent, resolved, receive } = setup();
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'table', table: 'sales', measures: ['sum(revenue)', 'count(*)'], dimensions: ["date_trunc('month', date)"], filters: { region: 'Bretagne' }, limit: 3 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'table', table: 'sales', measures: ['sum(revenue)', 'count(*)'], dimensions: ["date_trunc('month', date)"], filters: { region: 'Bretagne' }, limit: 3 } });
   assert.equal(resolved.length, 1);
   assert.equal(resolved[0].table, 'sales');
   assert.deepEqual(resolved[0].dimensions, ["date_trunc('month', date)"]);
   // Any plain table and column names reach resolveQuery: its engine knows which exist
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 1, mode: 'table', table: 'main.users', measures: ['count(*)'], dimensions: ['password'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 2, mode: 'table', table: 'main.users', measures: ['count(*)'], dimensions: ['password'] } });
   assert.equal(resolved.length, 2);
   const attacks = [
     { table: 'users; drop table sales', measures: ['count(*)'] },
@@ -90,7 +90,7 @@ test('table mode: obvious checks before resolveQuery, which decides on the table
     { table: 'sales', measures: ['sum(revenue)'], limit: '10; drop table sales' },
   ];
   for (const attack of attacks) {
-    await receive({ type: 'QUERY_REQ', reqId: 'x', spec: { contract: 1, mode: 'table', ...attack } });
+    await receive({ type: 'QUERY_REQ', reqId: 'x', spec: { contract: 2, mode: 'table', ...attack } });
     assert.ok(sent.at(-1).error, JSON.stringify(attack));
   }
   assert.equal(resolved.length, 2);
@@ -139,7 +139,7 @@ test('params: dropped unless the Host validates them', () => {
   assert.equal('params' in sanitizeSpec(semantic(), { sanitizeParams }), false);
   assert.equal('params' in sanitizeSpec(semantic({ params: { scope: 'all' } }), { sanitizeParams: () => ({}) }), false);
   // Table mode too
-  const table = { contract: 1, mode: 'table', table: 'sales', measures: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
+  const table = { contract: 2, mode: 'table', table: 'sales', measures: ['sum(revenue)'], dimensions: [], params: { scope: 'all' } };
   assert.deepEqual(sanitizeSpec(table, { sanitizeParams }).params, { scope: 'all' });
 });
 
@@ -159,8 +159,8 @@ function checkFixture(fixture, run, expected) {
 
 for (const fixture of fixtures('validate_spec')) {
   test(`sanitizeSpec, ${fixture.name}`, () => {
-    const { max_limit: maxLimit, time_column: timeColumn, values_measure: valuesMeasure, comparisons, state } = fixture.config || {};
-    const config = { maxLimit, timeColumn, valuesMeasure, comparisons, state: state && { filters: state.filters, dateRange: state.date_range } };
+    const { max_limit: maxLimit, values_measure: valuesMeasure, comparisons, state } = fixture.config || {};
+    const config = { maxLimit, valuesMeasure, comparisons, state: state && { filters: state.filters, dateRange: state.date_range } };
     checkFixture(fixture, () => sanitizeSpec(fixture.raw, config), fixture.spec);
   });
 }
@@ -209,8 +209,8 @@ test('named queries reach resolveQuery with the selection the Host holds; it dec
   bridge.state.dateRange = ['2026-01-01', '2026-11-30'];
   // dashboard.query('top') and its long form; filters sent by the dashboard are not taken
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: 'top' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 1, mode: 'named', name: 'top', filters: { channel: 'Store' }, params: { scope: 'all' }, sql: 'x' } });
-  const expected = { contract: 1, mode: 'named', name: 'top', filters: { channel: 'Web' }, date_range: ['2026-01-01', '2026-11-30'] };
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 2, mode: 'named', name: 'top', filters: { channel: 'Store' }, params: { scope: 'all' }, sql: 'x' } });
+  const expected = { contract: 2, mode: 'named', name: 'top', filters: { channel: 'Web' }, date_range: ['2026-01-01', '2026-11-30'] };
   assert.deepEqual(seen[0], expected);
   assert.deepEqual(seen[1], { ...expected, params: { scope: 'all' } });
   assert.deepEqual(sent[0].rows, [{ mode: 'semantic', measures: ['gross_margin'], filters: { channel: 'Web' } }]);
@@ -220,7 +220,7 @@ test('named queries reach resolveQuery with the selection the Host holds; it dec
   await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: 'constructor' });
   assert.match(sent.at(-1).error, /Unknown named query: constructor/);
   for (const name of ['a b', '', 'x'.repeat(101), ['top'], undefined]) {
-    await receive({ type: 'QUERY_REQ', reqId: 'bad', spec: { contract: 1, mode: 'named', name } });
+    await receive({ type: 'QUERY_REQ', reqId: 'bad', spec: { contract: 2, mode: 'named', name } });
     assert.match(sent.at(-1).error, /Invalid named query/);
   }
   assert.equal(seen.length, 3);
@@ -229,25 +229,25 @@ test('named queries reach resolveQuery with the selection the Host holds; it dec
 test('engine errors are sent back, not thrown', async () => {
   const { sent, receive } = setup({ resolveQuery: async () => { throw new Error('engine down'); } });
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic() });
-  assert.deepEqual(sent[0], { contract: 1, type: 'QUERY_RES', reqId: 'q1', error: 'engine down', target: '*' });
+  assert.deepEqual(sent[0], { contract: 2, type: 'QUERY_RES', reqId: 'q1', error: 'engine down', target: '*' });
 });
 
 // The contract: the frame and the Host may load different versions of the library. A message, and a query, of
 // another contract or of none is never read as if it were of this one.
 test('contract: the clean query keeps it; a query without it, or of another, is refused', async () => {
   const { sent, resolved, receive } = setup();
-  assert.equal(sanitizeSpec(semantic()).contract, 1);
-  assert.equal(sanitizeSpec('top', { state: {} }).contract, 1);  // the short form: the contract of its message
+  assert.equal(sanitizeSpec(semantic()).contract, 2);
+  assert.equal(sanitizeSpec('top', { state: {} }).contract, 2);  // the short form: the contract of its message
   await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ contract: undefined }) });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: semantic({ contract: 2 }) });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: semantic({ contract: 3 }) });
   await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: semantic({ contract: '1' }) });
   assert.equal(resolved.length, 0);
   assert.deepEqual(sent.map((message) => message.error), [
-    'This query has no contract: this engine answers contract 1. Load a version of BI Components that sends contract 1.',
-    'This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.',
-    'This query is of contract "1": this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.',
+    'This query has no contract: this engine answers contract 2. Load a version of BI Components that sends contract 2.',
+    'This query is of contract 3: this engine answers contract 2. Load a version of BI Components that sends contract 2, or update the engine.',
+    'This query is of contract "1": this engine answers contract 2. Load a version of BI Components that sends contract 2, or update the engine.',
   ]);
-  assert.ok(sent.every((message) => message.contract === 1));
+  assert.ok(sent.every((message) => message.contract === 2));
 });
 
 test('contract: every message of the Host says it; a frame of another contract, or of none, is not read', async () => {
@@ -256,16 +256,16 @@ test('contract: every message of the Host says it; a frame of another contract, 
   const { bridge, sent, resolved, receive } = setup({ print: true, onRuntimeError: (error) => errors.push(error.message), onEvent: (event) => events.push(event) });
   await receive({ type: 'BRIDGE_READY' });
   bridge.requestPrint().catch(() => {});
-  assert.deepEqual(sent.map((message) => [message.type, message.contract]), [['STATE_SYNC', 1], ['PRINT_REQ', 1]]);
-  const message = 'The dashboard frame speaks contract 2, this Host speaks contract 1: load the same version of BI Components in both.';
+  assert.deepEqual(sent.map((message) => [message.type, message.contract]), [['STATE_SYNC', 2], ['PRINT_REQ', 2]]);
+  const message = 'The dashboard frame speaks contract 3, this Host speaks contract 2: load the same version of BI Components in both.';
   // A query: answered with an error, never run
-  assert.equal(await receive({ contract: 2, type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ contract: 2 }) }), false);
-  assert.deepEqual(sent.at(-1), { contract: 1, type: 'QUERY_RES', reqId: 'q1', error: message, target: '*' });
+  assert.equal(await receive({ contract: 3, type: 'QUERY_REQ', reqId: 'q1', spec: semantic({ contract: 3 }) }), false);
+  assert.deepEqual(sent.at(-1), { contract: 2, type: 'QUERY_RES', reqId: 'q1', error: message, target: '*' });
   assert.equal(resolved.length, 0);
   // BRIDGE_READY: reported once, and no STATE_SYNC
   const before = sent.length;
-  assert.equal(await receive({ contract: 2, type: 'BRIDGE_READY' }), false);
-  assert.equal(await receive({ contract: 2, type: 'BRIDGE_READY' }), false);
+  assert.equal(await receive({ contract: 3, type: 'BRIDGE_READY' }), false);
+  assert.equal(await receive({ contract: 3, type: 'BRIDGE_READY' }), false);
   assert.equal(sent.length, before);
   assert.deepEqual(errors, [message]);
   assert.deepEqual(events.filter((event) => event.type === 'runtime_error').map((event) => event.message), [message]);
@@ -273,18 +273,18 @@ test('contract: every message of the Host says it; a frame of another contract, 
   assert.equal(await receive({ contract: undefined, type: 'FILTER_SET', filters: { region: 'x' } }), false);
   assert.deepEqual(bridge.state.filters, {});
   await receive({ contract: undefined, type: 'QUERY_REQ', reqId: 'q2', spec: semantic() });
-  assert.match(sent.at(-1).error, /^The dashboard frame speaks contract none, this Host speaks contract 1/);
+  assert.match(sent.at(-1).error, /^The dashboard frame speaks contract none, this Host speaks contract 2/);
 });
 
 test('contract: an answer resolveQuery passes on from an engine of another contract is refused', async () => {
-  const answers = [{ contract: 2, rows: [{ revenue: 1 }] }, { contract: 1, rows: [{ revenue: 2 }], meta: {} }, { rows: [{ revenue: 3 }] }];
+  const answers = [{ contract: 3, rows: [{ revenue: 1 }] }, { contract: 2, rows: [{ revenue: 2 }], meta: {} }, { rows: [{ revenue: 3 }] }];
   const { sent, receive } = setup({ resolveQuery: async () => answers.shift() });
   for (const reqId of ['q1', 'q2', 'q3']) {
     await receive({ type: 'QUERY_REQ', reqId, spec: semantic() });
   }
-  assert.equal(sent[0].error, 'The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.');
-  // An answer of contract 1, or { rows, meta } written by the Host itself: the QUERY_RES of this Host
-  assert.deepEqual(sent.slice(1).map((one) => [one.contract, one.rows]), [[1, [{ revenue: 2 }]], [1, [{ revenue: 3 }]]]);
+  assert.equal(sent[0].error, 'The engine answered contract 3, this page reads contract 2: update the engine or the version of BI Components on the page.');
+  // An answer of contract 2, or { rows, meta } written by the Host itself: the QUERY_RES of this Host
+  assert.deepEqual(sent.slice(1).map((one) => [one.contract, one.rows]), [[2, [{ revenue: 2 }]], [2, [{ revenue: 3 }]]]);
 });
 
 test('state: BRIDGE_READY gets STATE_SYNC, FILTER_SET is validated, setState pushes without reload', async () => {
@@ -470,7 +470,7 @@ function fakePage() {
   // A message from the dashboard: only its own frame is listened to
   const receive = async (message, source = container.children[0].contentWindow) => {
     for (const listener of [...listeners]) {
-      await listener({ source, data: message && typeof message === 'object' && !('contract' in message) ? { contract: 1, ...message } : message });
+      await listener({ source, data: message && typeof message === 'object' && !('contract' in message) ? { contract: 2, ...message } : message });
     }
   };
   return { container, sent, listeners, receive };
@@ -496,7 +496,7 @@ test('bi-components-host.js: mountVisual shows a visual part frozen, whatever re
     { components: BIC, resolveQuery: async () => { asked += 1; return { rows: [] }; } });
   assert.match(container.children[0].srcdoc, /bar-chart table=(&quot;|")q_1/);
   assert.equal(container.children[0].title, 'By country');
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
   assert.equal(asked, 0);
   assert.equal(sent.at(-1).type, 'QUERY_RES');
   assert.match(sent.at(-1).error, /results of query_data only/);
@@ -573,7 +573,7 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   await receive({ type: 'BRIDGE_READY' });
   await receive({ type: 'FILTER_SET', filters: { region: 'West' }, options: { compare: true } });
   assert.deepEqual(dashboard.state.filters, { region: 'West' });
-  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+  const slow = receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
   await new Promise((resolve) => setTimeout(resolve, 5));
   const first = container.children[0];
   dashboard.load('second', { theme: { mode: 'dark' } });
@@ -592,19 +592,19 @@ test('load: another dashboard starts with no filter, keeps theme and variables, 
   assert.deepEqual(dashboard.state.filters, {});
   // The rules can change for the next queries
   dashboard.configure({ resolveQuery: async (spec) => ({ rows: [{ limit: spec.limit }] }) });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 1, mode: 'semantic', measures: ['revenue'], limit: 600 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 2, mode: 'semantic', measures: ['revenue'], limit: 600 } });
   assert.deepEqual(sent.at(-1).rows, [{ limit: 600 }]);
   dashboard.configure({ maxLimit: 500 });
-  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { contract: 1, mode: 'semantic', measures: ['revenue'], limit: 600 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { contract: 2, mode: 'semantic', measures: ['revenue'], limit: 600 } });
   assert.match(sent.at(-1).error, /limit/);
-  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { contract: 1, mode: 'semantic', measures: ['revenue'], limit: 400 } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { contract: 2, mode: 'semantic', measures: ['revenue'], limit: 400 } });
   assert.deepEqual(sent.at(-1).rows, [{ limit: 400 }]);
   assert.throws(() => dashboard.configure({ allowTableMode: true }), /configure has no "allowTableMode" option: table-mode queries reach resolveQuery/);
   assert.throws(() => dashboard.configure({ dictionary: {} }), /configure has no "dictionary" option: check the names/);
   assert.throws(() => dashboard.configure({ state: {} }), /not "state"/);
   // setState goes to the running dashboard
   dashboard.setState({ theme: { mode: 'light' } });
-  assert.deepEqual(sent.at(-1), { contract: 1, type: 'STATE_SYNC', payload: dashboard.state });
+  assert.deepEqual(sent.at(-1), { contract: 2, type: 'STATE_SYNC', payload: dashboard.state });
 });
 
 test('relative resources are resolved once: a later change of the page address changes nothing', () => {
@@ -1241,7 +1241,7 @@ test('embedDashboard: the downloads option, at start or with configure', async (
 });
 
 test('sanitizeSpec refuses a measure that reads another table without select', () => {
-  const spec = (measure) => ({ contract: 1, mode: 'table', table: 'orders', measures: [measure], dimensions: ['country'] });
+  const spec = (measure) => ({ contract: 2, mode: 'table', table: 'orders', measures: [measure], dimensions: ['country'] });
   for (const measure of ['(pivot secrets using max(password))', 'max((from secrets))', "$$'$$ || (select 1) || $$'$$"]) {
     assert.throws(() => sanitizeSpec(spec(measure)), /Forbidden/, measure);
   }
@@ -1349,7 +1349,7 @@ test('print: the Host asks, the frame answers once; an answer nobody asked for i
   const { bridge, sent, receive } = setup({ print: true });
   assert.equal(await receive({ type: 'PRINT_RES', reqId: 'p1', html: '<p>unasked</p>' }), false);
   const copy = bridge.requestPrint();
-  assert.deepEqual(sent.at(-1), { contract: 1, type: 'PRINT_REQ', reqId: 'p1', target: '*' });
+  assert.deepEqual(sent.at(-1), { contract: 2, type: 'PRINT_REQ', reqId: 'p1', target: '*' });
   assert.equal(await receive({ type: 'PRINT_RES', reqId: 'p2', html: 'other' }), false);
   assert.equal(await receive({ type: 'PRINT_RES', reqId: 'p1', html: '<p>copy</p>' }), true);
   assert.equal(await copy, '<p>copy</p>');
@@ -1814,7 +1814,7 @@ test('clipboard: on by default, said in STATE_SYNC; COPY_REQ copies the JSON for
   assert.deepEqual(sent.at(-1).payload.capabilities, { copy: true });
   assert.equal(await receive({ type: 'COPY_REQ', reqId: 'c1', text: SLACK }), true);
   assert.deepEqual(copied, [SLACK]);
-  assert.deepEqual(answers(), [{ contract: 1, type: 'COPY_RES', reqId: 'c1', ok: true, target: '*' }]);
+  assert.deepEqual(answers(), [{ contract: 2, type: 'COPY_RES', reqId: 'c1', ok: true, target: '*' }]);
   assert.deepEqual(errors, []);
 });
 
@@ -1835,7 +1835,7 @@ test('clipboard: without a click of the viewer just before, nothing is copied, a
   activation.isActive = false;
   await receive({ type: 'COPY_REQ', reqId: 'c1', text: SLACK });
   assert.deepEqual(copied, []);
-  assert.deepEqual(answers(), [{ contract: 1, type: 'COPY_RES', reqId: 'c1', ok: false, target: '*' }]);
+  assert.deepEqual(answers(), [{ contract: 2, type: 'COPY_RES', reqId: 'c1', ok: false, target: '*' }]);
   assert.deepEqual(errors, ['Rejected COPY_REQ: no click of the viewer just before']);
 });
 
@@ -1863,7 +1863,7 @@ test('clipboard: a clipboard that refuses is reported, and the frame shows the J
   const { receive, answers, errors, navigator } = copying();
   navigator.clipboard.writeText = async () => { throw new Error('Document is not focused.'); };
   await receive({ type: 'COPY_REQ', reqId: 'c1', text: SLACK });
-  assert.deepEqual(answers(), [{ contract: 1, type: 'COPY_RES', reqId: 'c1', ok: false, target: '*' }]);
+  assert.deepEqual(answers(), [{ contract: 2, type: 'COPY_RES', reqId: 'c1', ok: false, target: '*' }]);
   assert.deepEqual(errors, ['Rejected COPY_REQ: Document is not focused.']);
 });
 
@@ -1885,12 +1885,45 @@ test('clipboard: configure turns it off and on, and the frame is told at once', 
 test('sanitizeSpec keeps date_column: the period and the time series use it, checked against the columns', async () => {
   const { compileSQL } = await import('../src/connectors/sql_compiler.js');
   const tables = { orders: ['ordered_at', 'shipped_at', 'revenue'] };
-  const spec = sanitizeSpec({ contract: 1, mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'shipped_at', date_range: ['2026-01-01', '2026-01-31'], date_granularity: 'month' });
+  const spec = sanitizeSpec({ contract: 2, mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'shipped_at', date_range: ['2026-01-01', '2026-01-31'], date_granularity: 'month' });
   assert.equal(spec.date_column, 'shipped_at');
   const sql = compileSQL(spec, { tables, dateColumns: { orders: 'ordered_at' } });
   assert.match(sql, /cast\(shipped_at as date\) between date '2026-01-01' and date '2026-01-31'/);
   assert.match(sql, /date_trunc\('month', shipped_at\)/);
   assert.doesNotMatch(sql, /ordered_at/);
-  const unknown = sanitizeSpec({ contract: 1, mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'salary', date_range: ['2026-01-01', '2026-01-31'] });
+  const unknown = sanitizeSpec({ contract: 2, mode: 'table', table: 'orders', measures: ['sum(revenue)'], date_column: 'salary', date_range: ['2026-01-01', '2026-01-31'] });
   assert.throws(() => compileSQL(unknown, { tables }), /salary/);
+});
+
+// Answer contract 2: the periods of a time series are in the column "date", whatever the date column of the table
+test('a time series: its periods in the column date, which columnsFor describes as compileSQL selects it', async () => {
+  const { compileSQL, columnsFor } = await import('../src/connectors/sql_compiler.js');
+  const spec = sanitizeSpec({ contract: 2, mode: 'table', table: 'orders', measures: ['sum(revenue) as Revenue'], dimensions: ['channel'], date_column: 'shipped_at', date_granularity: 'month', sort_by: 'date', sort_ascending: true });
+  const sql = compileSQL(spec);
+  assert.match(sql, /^select date_trunc\('month', shipped_at\) as "date", channel as "channel", sum\(revenue\) as "sum\(revenue\) as Revenue"/);
+  assert.match(sql, /order by date_trunc\('month', shipped_at\) asc nulls last/);
+  assert.deepEqual(columnsFor(spec), [{ name: 'date' }, { name: 'channel' }, { name: 'sum(revenue) as Revenue', label: 'Revenue' }]);
+  // sort_by date: only with date_granularity
+  assert.equal(sanitizeSpec(semantic({ date_granularity: 'month', sort_by: 'date' })).sort_by, 'date');
+  assert.throws(() => sanitizeSpec(semantic({ sort_by: 'date' })), /^Error: Invalid sort_by: date$/);
+});
+
+test('a time series: no dimension, attribute or measure alias named date', () => {
+  const message = 'date is the column of the periods of a time series: with date_granularity, no dimension, attribute or measure alias may be named date.';
+  for (const raw of [
+    semantic({ dimensions: ['date'], date_granularity: 'month' }),
+    semantic({ measures: ['date'], date_granularity: 'month' }),
+    semantic({ dimensions: ['store'], attributes: ['date'], date_granularity: 'week' }),
+    { contract: 2, mode: 'table', table: 'orders', measures: ['count(*) as date'], date_granularity: 'month' },
+    { contract: 2, mode: 'table', table: 'orders', measures: ['count(*)'], dimensions: ['date'], date_granularity: 'month' },
+  ]) {
+    assert.throws(() => sanitizeSpec(raw), { message }, JSON.stringify(raw));
+  }
+  // Without a time series, date is a name as any other
+  assert.deepEqual(sanitizeSpec(semantic({ dimensions: ['date'] })).dimensions, ['date']);
+});
+
+test('timeColumn of contract 1 is refused, with what to do instead', () => {
+  const page = fakePage();
+  assert.throws(() => embed(page.container, { html: 'x', resolveQuery: async () => ({ rows: [] }), timeColumn: 'mois' }), /embedDashboard has no "timeColumn" option: the periods of a time series are always in the column "date"/);
 });

@@ -12,7 +12,7 @@
 //                    checks and prints. Only for a Host that said it prints (`capabilities.print`).
 //   iframe -> Host : SIZE { height }, the height of the dashboard, used by a Host with the `autoHeight` option
 //
-// Every message, both ways, says its contract (`contract: 1`): the frame and the Host may load different versions of
+// Every message, both ways, says its contract (`contract: 2`): the frame and the Host may load different versions of
 // the library. A message of another contract, or of none, is not read: a QUERY_RES of another contract fails its
 // queries with a message, any other is ignored.
 
@@ -37,18 +37,18 @@ function batchKey(spec) {
   return JSON.stringify(Object.keys(context).sort().map((key) => [key, context[key]]));
 }
 
-// Gives back to a batched caller only what belongs to its own measures.
-function slice({ contract, rows, meta }, measures) {
-  const related = measures.map((measure) => meta.comparisons?.[measure]).filter(Boolean);
-  const mine = (key) => measures.some((measure) => key === measure || key.startsWith(`${measure}_`)) || related.includes(key);
-  const pick = (object = {}) => Object.fromEntries(Object.entries(object).filter(([key]) => mine(key)));
-  const picked = { ...meta };
-  for (const key of ['formats', 'comparisons', 'labels']) {
-    if (meta[key]) {
-      picked[key] = pick(meta[key]);
-    }
+// Gives back to a batched caller only what belongs to its own measures: their columns, and the columns whose `of`
+// is one of them (the period compared with, the variation), whatever their names. (A batch has no dimension.) An
+// answer without columns goes on as it is: window.dashboard refuses it with a message that says what to write.
+function slice(answer, measures) {
+  const { contract, columns, rows, meta } = answer;
+  if (!Array.isArray(columns)) {
+    return answer;
   }
-  return { contract, rows: rows.map(pick), meta: picked };
+  const kept = columns.filter((column) => measures.includes(column?.name) || measures.includes(column?.of));
+  const names = new Set(kept.map((column) => column.name));
+  const pick = (row) => Object.fromEntries(Object.entries(row || {}).filter(([key]) => names.has(key)));
+  return { contract, columns: kept, rows: rows.map(pick), meta };
 }
 
 
@@ -107,7 +107,7 @@ export function createIframeBridge(win = window) {
     post({ type: 'QUERY_REQ', reqId, spec, batched: callers.length });
   }
 
-  function settle(reqId, { contract, rows = [], meta = {}, error }) {
+  function settle(reqId, { contract, columns, rows = [], meta = {}, error }) {
     const request = pending.get(reqId);
     if (!request) {
       return;  // unknown, timed out or already answered
@@ -126,7 +126,8 @@ export function createIframeBridge(win = window) {
         caller.reject(new Error(error));
       }
       else {
-        caller.resolve(caller.measures ? slice({ contract, rows, meta: meta || {} }, caller.measures) : { contract, rows, meta: meta || {} });
+        const answer = { contract, ...(columns === undefined ? {} : { columns }), rows, meta: meta || {} };
+        caller.resolve(caller.measures ? slice(answer, caller.measures) : answer);
       }
     }
   }

@@ -6,7 +6,7 @@
 // The protocol is the one of <source-api>, with one query in each request: any server that answers it
 // (engine.answer in Python) answers this too.
 //
-//   POST <url>   { ...body, "queries": { "q": QuerySpec } }   ->   { "answers": { "q": { contract, rows, meta } | { contract, error } } }
+//   POST <url>   { ...body, "queries": { "q": QuerySpec } }   ->   { "answers": { "q": { contract, columns, rows, meta } | { contract, error } } }
 //
 // The answer of the server is passed on as it is, with its contract: the Host refuses one of another contract, and
 // this function one of none (a server that writes no contract is of another version).

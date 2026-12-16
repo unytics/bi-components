@@ -7,7 +7,7 @@
 // The protocol, one request per batch:
 //
 //   POST <url>   { ...body, "queries": { id: QuerySpec } }
-//            ->  { "answers": { id: { contract, rows, meta } | { contract, error } } }
+//            ->  { "answers": { id: { contract, columns, rows, meta } | { contract, error } } }
 //
 // Each query and each answer says its contract (`contract: 1`): window.dashboard refuses an answer of another one.
 //
@@ -76,7 +76,7 @@ export function createHttpConnector(settings, options = {}) {
 
 
 // The dashboard of a connector that answers batches of queries: `send({ id: QuerySpec })` resolves to
-// `{ answers: { id: { contract, rows, meta } | { contract, error } } }`, or throws (every query of the batch fails with its message).
+// `{ answers: { id: { contract, columns, rows, meta } | { contract, error } } }`, or throws (every query of the batch fails with its message).
 // Batching, the latest query of each component, timeouts and the `bic:event` events are here: <source-api>
 // and <source-cube> (cube.js) share them.
 // A <source-view> of the page: its view goes with every table-mode query on its name, as `view: { sql, date_column }`
@@ -101,7 +101,7 @@ export function createBatchConnector(send, options = {}) {
   const report = (type, fields) => emitEvent((detail) => win.document?.dispatchEvent(new CustomEvent('bic:event', { detail })), null, type, fields);
 
   // The answer goes on with its contract, which window.dashboard checks
-  function settle(caller, { contract, rows = [], meta = {}, error, capabilities } = {}) {
+  function settle(caller, { contract, columns, rows = [], meta = {}, error, capabilities } = {}) {
     if (caller.done) {
       return;  // replaced by a newer query of the same component, or timed out
     }
@@ -127,7 +127,8 @@ export function createBatchConnector(send, options = {}) {
       caller.resolve({ contract, capabilities });
     }
     else {
-      caller.resolve({ contract, rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
+      // columns as the server wrote them: window.dashboard refuses an answer without, with what to write
+      caller.resolve({ contract, ...(columns === undefined ? {} : { columns }), rows: Array.isArray(rows) ? rows : [], meta: meta || {} });
     }
   }
 

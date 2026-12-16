@@ -220,7 +220,7 @@ export function createDuckDBEngine(settings = {}) {
       await evict();
       return { ...names, errors };
     },
-    // The resolveQuery of embedDashboard: (spec) -> { rows, meta }, on the tables and views of the last dashboard loaded
+    // The resolveQuery of embedDashboard: (spec) -> { contract, columns, rows, meta }, on the tables and views of the last dashboard loaded
     resolveQuery: (spec) => query(spec),
     // The same, with options: names (the tables and views it may reach; those of the last load() by default), options
     // (the options of the viewer, dashboard.state.options, for the params of a file of measures), timeoutMs
