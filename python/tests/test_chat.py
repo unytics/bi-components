@@ -76,7 +76,7 @@ class ChatAppTest(unittest.TestCase):
         def rights(request):
             return {"country": [request.headers["x-country"]]}
 
-        query = {"q1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}
+        query = {"q1": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}
         for country in ("France", "Spain"):
             status, _, body = call(self.app(None, rights), "POST", "/api/queries", {"queries": query}, headers=[(b"x-country", country.encode())])
             self.assertEqual(status, 200, body)
@@ -118,7 +118,7 @@ class ChatAppTest(unittest.TestCase):
         # The saved dashboard, and its queries, answered by the engine
         status, _, body = call(self.app(model), "GET", f"/api/artifacts/{artifact['id']}")
         self.assertEqual((status, json.loads(body)["html"]), (200, LIVE))
-        query = {"q1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}
+        query = {"q1": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}
         status, _, body = call(self.app(model), "POST", "/api/queries", {"queries": query})
         self.assertEqual(status, 200, body)
         self.assertTrue(json.loads(body)["answers"]["q1"]["rows"])
@@ -185,7 +185,7 @@ class CommandTest(unittest.TestCase):
         self.assertEqual({item["name"] for item in guessed["dimensions"]}, {"country", "category", "channel", "customer_type"})
         self.assertEqual({item["name"] for item in guessed["measures"]}, {"rows", "quantity", "revenue"})
         engine = load_engine(data=[str(DATA / "orders.csv")])
-        answer = engine.query({"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}, rights=None)
+        answer = engine.query({"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}, rights=None)
         self.assertTrue(answer["rows"])
 
     def test_the_command_says_what_is_wrong(self):

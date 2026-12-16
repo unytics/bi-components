@@ -114,7 +114,7 @@ class HostileExpressionsTest(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "columns"):
             check_expression("revenue", check="ast")  # the syntax tree needs the columns
         with self.assertRaisesRegex(TypeError, "tables"):
-            check_table_spec({"contract": 1, "mode": "table", "table": "sales", "measures": ["revenue"]}, check="ast")
+            check_table_spec({"contract": 2, "mode": "table", "table": "sales", "measures": ["revenue"]}, check="ast")
 
     def test_casts(self):
         self.assertEqual(validate_expression_tree("cast(revenue as decimal(10, 2)) + revenue::double", TABLES["sales"]), "cast(revenue as decimal(10, 2)) + revenue::double")
@@ -192,7 +192,7 @@ class HostileExpressionsTest(unittest.TestCase):
 
 @unittest.skipIf(sqlglot is None, "sqlglot is not installed")
 class CompileTest(unittest.TestCase):
-    SPEC = {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)", "limit": 10}
+    SPEC = {"contract": 2, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "dimensions": ["region"], "sort_by": "sum(revenue)", "limit": 10}
 
     def test_a_hostile_expression_in_any_part_of_the_query_is_refused(self):
         call = "getvariable('x')"
@@ -226,7 +226,7 @@ class CompileTest(unittest.TestCase):
             compile_sql(self.SPEC, tables=TABLES, check="ast", dialect="snowflake"),
             'SELECT region AS "region", SUM(revenue) AS "sum(revenue)" FROM sales GROUP BY 1 ORDER BY SUM(revenue) DESC NULLS LAST LIMIT 10',
         )
-        spec = {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "date_granularity": "month",
+        spec = {"contract": 2, "mode": "table", "table": "sales", "measures": ["sum(revenue)"], "date_granularity": "month",
                 "date_range": ["2026-01-01", "2026-03-31"], "filters": {"region": ["North", "South"]}}
         self.assertEqual(
             compile_sql(spec, tables=TABLES, date_columns={"sales": "date"}, check="ast", dialect="snowflake"),
@@ -240,7 +240,7 @@ class CompileTest(unittest.TestCase):
             compile_sql(self.SPEC, tables=TABLES, check="ast", dialect="bigquery"),
             "SELECT region AS `region`, SUM(revenue) AS `sum(revenue)` FROM sales GROUP BY 1 ORDER BY SUM(revenue) DESC LIMIT 10",
         )
-        spec = {"contract": 1, "mode": "table", "table": "sales", "measures": ["count(*)"], "dimensions": ["strftime(date, '%Y')"],
+        spec = {"contract": 2, "mode": "table", "table": "sales", "measures": ["count(*)"], "dimensions": ["strftime(date, '%Y')"],
                 "filters": {"region": {"contains": "no"}}}
         sql_text = compile_sql(spec, tables=TABLES, check="ast", dialect="bigquery")
         self.assertIn("FORMAT_DATE('%Y', date) AS `strftime(date, '%Y')`", sql_text)
@@ -254,13 +254,13 @@ class CompileTest(unittest.TestCase):
 
     def test_a_dialect_without_the_tree_check(self):
         # A query of your own code: written in the dialect, its expressions not checked
-        self.assertEqual(compile_sql({"contract": 1, "mode": "table", "table": "t", "measures": ["sum(x)"]}, dialect="snowflake"), 'SELECT SUM(x) AS "sum(x)" FROM t')
+        self.assertEqual(compile_sql({"contract": 2, "mode": "table", "table": "t", "measures": ["sum(x)"]}, dialect="snowflake"), 'SELECT SUM(x) AS "sum(x)" FROM t')
 
 
 class WithoutSqlglotTest(unittest.TestCase):
 
     def test_the_word_check_needs_nothing_and_the_tree_asks_for_the_extra(self):
-        spec = {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"]}
+        spec = {"contract": 2, "mode": "table", "table": "sales", "measures": ["sum(revenue)"]}
         with mock.patch.dict(sys.modules, {"sqlglot": None}):  # `import sqlglot` then fails
             self.assertEqual(compile_sql(spec, tables=TABLES), 'select sum(revenue) as "sum(revenue)"\nfrom sales')
             for call in (

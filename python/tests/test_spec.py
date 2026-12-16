@@ -16,7 +16,7 @@ from bi_components.spec import restrict_filters, sanitize_spec  # noqa: E402
 from bi_components.sql import compile_sql  # noqa: E402
 from bi_components._js import number_text, parse_int, same, text, truthy  # noqa: E402
 
-TABLE = {"contract": 1, "mode": "table", "table": "sales", "measures": ["sum(revenue)"]}
+TABLE = {"contract": 2, "mode": "table", "table": "sales", "measures": ["sum(revenue)"]}
 
 
 class ValidateSpecTest(unittest.TestCase):
@@ -27,23 +27,23 @@ class ValidateSpecTest(unittest.TestCase):
                 raise QueryError("Invalid scope")
             return {"scope": params["scope"]}
 
-        raw = {"contract": 1, "mode": "semantic", "measures": ["revenue"], "params": {"scope": "like_for_like", "debug": True}}
+        raw = {"contract": 2, "mode": "semantic", "measures": ["revenue"], "params": {"scope": "like_for_like", "debug": True}}
         self.assertNotIn("params", sanitize_spec(raw))
         self.assertEqual(sanitize_spec(raw, sanitize_params=sanitize_params)["params"], {"scope": "like_for_like"})
         self.assertEqual(sanitize_spec({**TABLE, "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
-        self.assertEqual(sanitize_spec({"contract": 1, "mode": "named", "name": "top", "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
+        self.assertEqual(sanitize_spec({"contract": 2, "mode": "named", "name": "top", "params": {"scope": "all"}}, sanitize_params=sanitize_params)["params"], {"scope": "all"})
         with self.assertRaisesRegex(QueryError, "Invalid scope"):
             sanitize_spec({**raw, "params": {"scope": "everything"}}, sanitize_params=sanitize_params)
         with self.assertRaisesRegex(QueryError, "params must be an object"):
             sanitize_spec({**raw, "params": ["scope"]}, sanitize_params=sanitize_params)
         self.assertNotIn("params", sanitize_spec({**raw, "params": {"scope": "all"}}, sanitize_params=lambda params: {}))
-        self.assertNotIn("params", sanitize_spec({"contract": 1, "mode": "semantic", "measures": ["revenue"]}, sanitize_params=sanitize_params))
+        self.assertNotIn("params", sanitize_spec({"contract": 2, "mode": "semantic", "measures": ["revenue"]}, sanitize_params=sanitize_params))
 
     def test_a_named_query_keeps_the_selection_sent_with_it_once_checked(self):
         # <source-api> and the Streamlit component send the selection of the page with the name
-        sent = {"contract": 1, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "sql": "select 1"}
-        self.assertEqual(sanitize_spec(sent), {"contract": 1, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
-        self.assertEqual(sanitize_spec("top"), {"contract": 1, "mode": "named", "name": "top", "filters": None, "date_range": None})
+        sent = {"contract": 2, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "sql": "select 1"}
+        self.assertEqual(sanitize_spec(sent), {"contract": 2, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
+        self.assertEqual(sanitize_spec("top"), {"contract": 2, "mode": "named", "name": "top", "filters": None, "date_range": None})
         with self.assertRaisesRegex(QueryError, "Filter values must be primitives"):
             sanitize_spec({**sent, "filters": {"channel": {"$ne": None}}})
         with self.assertRaisesRegex(QueryError, "date_range must be"):
@@ -51,22 +51,22 @@ class ValidateSpecTest(unittest.TestCase):
 
     def test_with_a_state_a_named_query_gets_that_selection_as_in_javascript(self):
         held = {"filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]}
-        spec = sanitize_spec({"contract": 1, "mode": "named", "name": "top", "filters": {"channel": "Store"}}, state=held)
-        self.assertEqual(spec, {"contract": 1, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
+        spec = sanitize_spec({"contract": 2, "mode": "named", "name": "top", "filters": {"channel": "Store"}}, state=held)
+        self.assertEqual(spec, {"contract": 2, "mode": "named", "name": "top", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"]})
         spec["filters"]["channel"] = "changed"  # a copy: the state of the application does not change
         self.assertEqual(held["filters"], {"channel": "Web"})
         self.assertEqual(sanitize_spec("top", state={"filters": {}, "dateRange": ["2026-01-01", "2026-01-31"]})["date_range"], ["2026-01-01", "2026-01-31"])
 
     def test_a_refusal_is_a_value_error(self):
         with self.assertRaises(ValueError):
-            sanitize_spec({"contract": 1, "mode": "sql", "sql": "select 1"})
-        self.assertEqual(sanitize_spec({"contract": 1, "mode": "semantic", "measures": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
+            sanitize_spec({"contract": 2, "mode": "sql", "sql": "select 1"})
+        self.assertEqual(sanitize_spec({"contract": 2, "mode": "semantic", "measures": ["revenue"], "limit": 5.0})["limit"], 5)  # JSON: 5.0 is 5
 
 
     def test_date_column_is_kept_and_checked_against_the_columns(self):
         # date-column on a component in a sandbox: dropped, the period would apply to another column, silently
         tables = {"orders": ["ordered_at", "shipped_at", "revenue"]}
-        raw = {"contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
+        raw = {"contract": 2, "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "date_column": "shipped_at", "date_range": ["2026-01-01", "2026-01-31"], "date_granularity": "month"}
         spec = sanitize_spec(raw)
         self.assertEqual(spec["date_column"], "shipped_at")
         sql = compile_sql(spec, tables=tables, date_columns={"orders": "ordered_at"})

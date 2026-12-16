@@ -23,7 +23,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from bi_components import Artifact, MeasuresEngine, outputs  # noqa: E402
+from bi_components import Artifact, MeasuresEngine, columns_for, outputs  # noqa: E402
 from datetime import date  # noqa: E402
 
 from bi_components.errors import RenderError  # noqa: E402
@@ -188,16 +188,21 @@ class RenderTest(unittest.TestCase):
     def test_answers_from_your_own_runs(self):
         the_plan = plan(WEEKLY, "teams", today="2026-12-01")
         keys = [query.key for query in the_plan.queries]
-        file = the_plan.answers_from_results({keys[0]: {"rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
-        self.assertEqual(file["answers"][keys[0]], {"rows": [], "meta": {}})
+        columns = columns_for(the_plan.queries[0].spec)
+        file = the_plan.answers_from_results({keys[0]: {"columns": columns, "rows": [], "meta": {"sql": "select 1"}}}, errors={keys[1]: "Timeout"}, computed_at=NOW)
+        self.assertEqual(file["answers"][keys[0]], {"columns": columns, "rows": [], "meta": {}})
         self.assertEqual(file["errors"], {keys[1]: {"message": "Timeout"}})
+        # The rows alone get the columns of their query; an answer that does not describe its rows is refused
+        self.assertEqual(the_plan.answers_from_results({keys[0]: []})["answers"][keys[0]], {"columns": columns, "rows": []})
+        with self.assertRaisesRegex(ValueError, "^The answer has no columns: contract 2"):
+            the_plan.answers_from_results({keys[0]: {"rows": [], "meta": {}}})
         # The file says its contract, once: it is saved, and read again by the renderer of any version
-        self.assertEqual(file["contract"], 1)
+        self.assertEqual(file["contract"], 2)
         self.assertNotIn("version", file)
         self.assertNotIn("version", the_plan.raw)
-        self.assertTrue(all(query.spec["contract"] == 1 for query in the_plan.queries))
-        with self.assertRaisesRegex(ValueError, "answers file: contract is 1 \\(this version of BI Components\\), not 2"):
-            render(WEEKLY, {**file, "contract": 2}, "teams", allow_errors=True, now=NOW)
+        self.assertTrue(all(query.spec["contract"] == 2 for query in the_plan.queries))
+        with self.assertRaisesRegex(ValueError, "answers file: contract is 2 \\(this version of BI Components\\), not 1"):
+            render(WEEKLY, {**file, "contract": 1}, "teams", allow_errors=True, now=NOW)
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
             the_plan.answers_from_results({"0000000000000000": {"rows": []}})
 

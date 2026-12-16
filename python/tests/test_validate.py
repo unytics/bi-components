@@ -127,14 +127,14 @@ class ReadingTest(unittest.TestCase):
             validate_dashboard(html, setup="iframe")
         with self.assertRaisesRegex(ValueError, "checks"):
             validate_dashboard(html, checks="all")
-        for capabilities, message in (({"contract": 1, "modes": []}, 'not 1 inside capabilities'), ({"modes": ["sql"]}, "modes is a list"),
+        for capabilities, message in (({"contract": 2, "modes": []}, 'not 2 inside capabilities'), ({"modes": ["sql"]}, "modes is a list"),
                                       ({"modes": [], "comparisons": [1]}, "1 is not a comparison")):
             with self.assertRaisesRegex(TypeError, message):
                 validate_dashboard(html, capabilities=capabilities)
 
 
 MEASURES = {
-    "contract": 1, "table": "orders", "time_column": "ordered_at",
+    "contract": 2, "table": "orders", "time_column": "ordered_at",
     "dimensions": [{"name": "country", "sql": "country"}, {"name": "city", "sql": "city", "attribute_of": "country"}, {"name": "channel", "sql": "channel"}],
     "measures": [{"name": "revenue", "sql": "sum(amount)", "synonyms": ["turnover"]}, {"name": "orders", "sql": "count(*)"}],
     "params": {"scope": {"type": ["web", "all"]}},
@@ -156,7 +156,7 @@ class EngineTest(unittest.TestCase):
     def test_a_valid_dashboard_stays_valid(self):
         html = ('<period-filter></period-filter><value-filter dimension="channel"></value-filter>'
                 '<score-card measure="revenue" compare="year" param-scope="web"></score-card>'
-                '<line-chart measure="revenue, orders" time="month" sort-by="ordered_at"></line-chart>'
+                '<line-chart measure="revenue, orders" time="month" sort-by="date"></line-chart>'
                 '<data-table by="country" attributes="city" measure="revenue" sort-by="revenue desc" limit="20"></data-table>')
         self.assertEqual(validate_dashboard(html, setup="sandbox", measures=MEASURES), {"ok": True, "errors": [], "warnings": []})
 

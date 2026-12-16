@@ -159,7 +159,7 @@ class ServerTest(unittest.TestCase):
         extract = self.query(mcp, measures=["revenue"], by=["country"])
         self.assertEqual([row["country"] for row in extract["rows"]], ["France"])
         caller["rights"] = {"country": ["Spain"]}
-        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
+        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]
         self.assertEqual([row["country"] for row in answers["a"]["rows"]], ["Spain"])
         self.assertEqual(self.engine.rights[-1], {"country": ["Spain"]})
 
@@ -173,7 +173,7 @@ class ServerTest(unittest.TestCase):
         results = MemoryResultStore()
         mcp = self.server(results=results, result_secret=SECRET)
         extract = self.query(mcp, measures=["revenue", "orders"], by=["country"], sort="revenue desc")
-        spec = {"contract": 1, "mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
+        spec = {"contract": 2, "mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"], "sort_by": "revenue", "sort_ascending": False}
         # The name of a result signs its query and the rights of the caller with the key of the server
         self.assertEqual(extract["id"], result_id(spec, None, SECRET.encode()))
         self.assertNotEqual(extract["id"], result_id(spec, {"country": ["France"]}, SECRET.encode()))
@@ -224,7 +224,7 @@ class ServerTest(unittest.TestCase):
         refused = call(mcp, "query_data", {"measures": ["revenue"], "by": ["country"]})
         self.assertTrue(refused.is_error)
         self.assertIn("Access denied", refused.content[0].text)
-        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"]}}}).structured_content["answers"]
+        answers = call(mcp, "run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"]}}}).structured_content["answers"]
         self.assertIn("Access denied", answers["a"]["error"])
         # {} restricts nothing, as None
         everything = self.server(rights=lambda: {})
@@ -255,14 +255,14 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(shown.is_error)
         self.assertIn("more than 500, which a client does not show", shown.content[0].text)
         self.assertIn("at most 100 characters", call(mcp, "save_artifact", {"title": "A", "html": ARTIFACT}).content[0].text)
-        batch = call(mcp, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
+        batch = call(mcp, "run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}})
         self.assertIn("more than 4 rows", batch.structured_content["answers"]["a"]["error"])
-        too_many = call(mcp, "run_queries", {"queries": {str(index): {"contract": 1, "mode": "semantic", "measures": ["revenue"]} for index in range(3)}})
+        too_many = call(mcp, "run_queries", {"queries": {str(index): {"contract": 2, "mode": "semantic", "measures": ["revenue"]} for index in range(3)}})
         self.assertTrue(too_many.is_error)
         self.assertIn("at most 2 queries", too_many.content[0].text)
         # The Limits of answer_queries are enough
         small = self.server(limits=Limits(max_bytes=100))
-        answer = call(small, "run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]["a"]
+        answer = call(small, "run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}}).structured_content["answers"]["a"]
         self.assertIn("more than 0 KB", answer["error"])
 
     def test_save_artifact_in_an_artifact_store_with_its_author(self):
@@ -313,6 +313,32 @@ class ColumnTypeTest(unittest.TestCase):
         for value in ["2026-01-01 promo", "2026-1-1", "20260101", None, True]:
             self.assertEqual(_column_type(value), "text", value)
         self.assertEqual(_column_type(3.5), "number")
+
+    def test_the_columns_of_an_entry_come_from_those_of_the_answer(self):
+        """`query_data` keeps a result with the columns of the answer: `date` is a date, the measures are numbers, the
+        others text (the grain of the result); their labels and formats are kept. An answer without `columns` is
+        refused, never read with columns guessed from its rows."""
+        from bi_components.mcp import _compute
+
+        class Engine:
+            def __init__(self, answer):
+                self.answer = answer
+
+            def query(self, spec, *, rights):
+                return self.answer
+
+        spec = {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "date_granularity": "month"}
+        answer = {"contract": 2, "columns": [{"name": "date"}, {"name": "country", "label": "Country"}, {"name": "revenue", "label": "Revenue", "format": "eur"}],
+                  "rows": [{"date": "2026-01-01", "country": "France", "revenue": 3.5}], "meta": {}}
+        entry = _compute(Engine(answer), spec, None, ToolLimits(), clock=lambda: "2026-01-02T03:04:05Z")
+        self.assertEqual(entry["columns"], [
+            {"name": "date", "type": "date"},
+            {"name": "country", "type": "text", "label": "Country"},
+            {"name": "revenue", "type": "number", "label": "Revenue", "format": "eur"},
+        ])
+        self.assertEqual(entry["meta"], {"certified": True, "computed_at": "2026-01-02T03:04:05Z", "row_count": 1})
+        with self.assertRaisesRegex(ValueError, "^The answer has no columns"):
+            _compute(Engine({"rows": answer["rows"], "meta": {}}), spec, None, ToolLimits())
 
 
 class OptionalTest(unittest.TestCase):
