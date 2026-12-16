@@ -85,7 +85,12 @@ class ConformanceTest(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
         self.assertIn(result.returncode, (0, 1), result.stderr)
-        return result.returncode, json.loads(result.stdout), seen
+        report = json.loads(result.stdout)
+        # A note is what a passing case saw and is worth a look (a variation on another base): shown, never a failure
+        for case in report["results"]:
+            for note in case.get("notes", []):
+                print(f"{case['id']}: note: {note}", file=sys.stderr)
+        return result.returncode, report, seen
 
     def test_the_engine_of_a_file_of_measures_passes_every_case(self):
         status, report, seen = self.run_suite(engine(), "--header", "Authorization: Bearer token")
@@ -95,10 +100,14 @@ class ConformanceTest(unittest.TestCase):
         self.assertEqual(report["names"], {"measure": "revenue", "dimension": "country", "comparison": "prev_period"})
         self.assertEqual([case["id"] for case in report["results"]], [
             "capabilities", "contract", "key-figure", "rows-by-dimension", "time-series", "comparison", "sort-and-limit",
-            "dimension-values", "totals", "filter", "unknown-name", "failing-query-in-batch",
+            "dimension-values", "bins", "totals", "filter", "unknown-name", "failing-query-in-batch",
         ])
-        comparison = next(case for case in report["results"] if case["id"] == "comparison")
-        self.assertRegex(comparison["reason"], r"^prev_period on \d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}: 5 variations checked$")
+        reasons = {case["id"]: case["reason"] for case in report["results"]}
+        self.assertRegex(reasons["comparison"], r"^prev_period on \d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}: 5 variations checked$")
+        # The engine of the package computes its variations from the previous values: nothing to note
+        self.assertEqual([case["notes"] for case in report["results"] if case["notes"]], [])
+        # The only numeric dimension of the file, cut into bins: bin_width on its column
+        self.assertRegex(reasons["bins"], r"^order_amount: \d+ bins of 10$")
         self.assertTrue(all(headers.get("Authorization") == "Bearer token" for headers in seen))
 
     def test_a_mistake_of_the_engine_fails_its_case(self):

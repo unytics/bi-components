@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unytics.io/bi-components/schema/answer.schema.json",
-  "title": "The answer of an engine to BI Components, contract 1",
-  "description": "What an engine answers to one query of query-spec.schema.json: rows and meta, an error, or its capabilities. And the answer to a batch of <source-api>. Described in https://unytics.io/bi-components/reference/query-contract/#the-contract",
+  "title": "The answer of an engine to BI Components, contract 2",
+  "description": "What an engine answers to one query of query-spec.schema.json: columns, rows and meta, an error, or its capabilities. And the answer to a batch of <source-api>. Described in https://unytics.io/bi-components/reference/query-contract/#the-contract",
   "$ref": "#/$defs/answer",
   "$defs": {
     "contract": {
       "description": "The contract number these schemas describe: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. Every answer says it, at its top: the components refuse an answer of another contract, or of none.",
-      "const": 1
+      "const": 2
     },
     "answer": {
       "oneOf": [
@@ -29,15 +29,45 @@
     },
 
     "result": {
-      "description": "Rows, keyed by the names the query used (`row.country`, `row[\"sum(revenue)\"]`), in the order to display, and help for the display.",
+      "description": "Rows, keyed by the names of their columns (`row.country`, `row[\"sum(revenue)\"]`), in the order to display, and the columns that describe them.",
       "type": "object",
-      "required": ["contract", "rows"],
+      "required": ["contract", "columns", "rows"],
       "properties": {
         "contract": { "$ref": "#/$defs/contract" },
+        "columns": {
+          "description": "One entry per column of the rows, in the order to display, even with no row. A row holds no key that columns does not list. In modes semantic and table, every name of the query has a column, plus date with date_granularity.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/column" }
+        },
         "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
         "meta": { "$ref": "#/$defs/meta" }
       },
       "not": { "anyOf": [{ "required": ["error"] }, { "required": ["capabilities"] }] }
+    },
+    "column": {
+      "description": "What a column of the rows is. Only name is required.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "description": "The key of the column in the rows.", "type": "string", "minLength": 1 },
+        "label": { "description": "The displayed name: titles of score cards, legends, column headers.", "type": "string" },
+        "format": { "description": "eur, pct, int, dec, a currency or a spreadsheet pattern such as #,##0.00. A format attribute on the tag wins.", "type": "string", "minLength": 1 },
+        "variation": {
+          "description": "On a measure, how its variation reads. ratio (default): (N - N-1) / |N-1|, shown \"+6.7 %\". absolute: N - N-1 in the unit of the measure, shown \"+2.0 pts\" for a pct and \"+3\" for a count. A variation attribute on the tag wins.",
+          "enum": ["ratio", "absolute"]
+        },
+        "role": {
+          "description": "previous: the value of the measure named by of on the period compared with. variation: its variation, in the format of the measure's variation; when present, every reader shows it as it is, never recomputed from previous (it may be computed on another base, such as a like-for-like basis). measure, dimension: only in the answer to a query of mode named.",
+          "enum": ["previous", "variation", "measure", "dimension"]
+        },
+        "of": { "description": "With role previous or variation: the name of a measure of the query.", "type": "string", "minLength": 1 },
+        "bin_width": { "description": "This dimension was cut into bins of this width (bins of the query). Without it, a histogram says the engine does not compute bins.", "type": "number", "exclusiveMinimum": 0 }
+      },
+      "anyOf": [
+        { "not": { "required": ["role"] } },
+        { "properties": { "role": { "enum": ["measure", "dimension"] } } },
+        { "required": ["of"] }
+      ]
     },
     "row": {
       "type": "object",
@@ -48,34 +78,18 @@
       "type": ["number", "string", "boolean", "null"]
     },
     "meta": {
-      "description": "Optional help for the display. Everything in it can be left out; an engine may add its own keys (the SQL it ran, for instance).",
+      "description": "Optional, about the whole answer. Everything in it can be left out; an engine may add its own keys, but not those of contract 1 (formats, labels, time_col, comparisons, bins): contract 2 writes them on the columns.",
       "type": "object",
+      "not": {
+        "anyOf": [
+          { "required": ["formats"] },
+          { "required": ["labels"] },
+          { "required": ["time_col"] },
+          { "required": ["comparisons"] },
+          { "required": ["bins"] }
+        ]
+      },
       "properties": {
-        "formats": {
-          "description": "{ column: format }: eur, pct, int, dec, a currency or a spreadsheet pattern such as #,##0.00. A format attribute on the tag wins.",
-          "type": "object",
-          "additionalProperties": { "type": "string", "minLength": 1 }
-        },
-        "labels": {
-          "description": "{ column: displayed name }: titles of score cards, legends, column headers.",
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "time_col": {
-          "description": "The column holding the first day of each period of a time series (date_granularity).",
-          "type": "string",
-          "minLength": 1
-        },
-        "comparisons": {
-          "description": "{ measure: column holding its value on the period of comparison }, usually <measure>_prev. A column <measure>_variation, a ratio (0.082), is read as the variation when present.",
-          "type": "object",
-          "additionalProperties": { "type": "string", "minLength": 1 }
-        },
-        "bins": {
-          "description": "{ dimension: width }: the bins asked by the query were computed. Without it, a histogram says the engine does not compute bins.",
-          "type": "object",
-          "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
-        },
         "sql": {
           "description": "The SQL the engine ran, for the author. Never required.",
           "type": "string"
@@ -87,6 +101,15 @@
         "view": {
           "description": "The <source-view> the answer was computed from.",
           "type": "string"
+        },
+        "computed_at": {
+          "description": "When the answer was computed (ISO 8601).",
+          "type": "string"
+        },
+        "row_count": {
+          "description": "The number of rows before a limit, when the engine knows it.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

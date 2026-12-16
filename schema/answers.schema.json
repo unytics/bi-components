@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unytics.io/bi-components/schema/answers.schema.json",
-  "title": "The answers of a plan of outputs, contract 1",
+  "title": "The answers of a plan of outputs, contract 2",
   "description": "What a host writes after running the queries of `bi-components render plan` (or bi_components.outputs.plan): the answer of each query by its key, and the queries that failed. The same block as a frozen dashboard. Described in https://unytics.io/bi-components/reference/outputs/#the-answers-file",
   "type": "object",
   "required": ["contract", "answers"],
@@ -32,14 +32,19 @@
   "$defs": {
     "contract": {
       "description": "The contract number this schema describes: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. The renderer refuses an answers file of another contract, or of none.",
-      "const": 1
+      "const": 2
     },
     "result": {
-      "description": "The answer of the engine to the query (answer.schema.json, result): rows and meta. Its contract may be left out: the file says it once, at the top.",
+      "description": "The answer of the engine to the query (answer.schema.json, result): columns, rows and meta. Its contract may be left out: the file says it once, at the top.",
       "type": "object",
-      "required": ["rows"],
+      "required": ["columns", "rows"],
       "properties": {
         "contract": { "$ref": "#/$defs/contract" },
+        "columns": {
+          "description": "One entry per column of the rows, in the order to display: { name, label?, format?, variation?, role?, of?, bin_width? } (answer.schema.json, column).",
+          "type": "array",
+          "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "minLength": 1 } } }
+        },
         "rows": { "type": "array", "items": { "type": "object" } },
         "meta": { "type": "object" },
         "computed_at": { "type": "string" }
