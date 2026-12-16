@@ -127,14 +127,15 @@ Every option, the plan it prints and the files it writes: [`bi-components render
 The frozen block of a dashboard: the answer of each query by its key. JSON Schema: [answers.schema.json](https://unytics.io/bi-components/schema/answers.schema.json).
 
 ```json
-{ "contract": 1,
+{ "contract": 2,
   "computed_at": "2026-12-14T06:58:00Z", "as_of": "2026-12-14", "timezone": "Europe/Paris",
   "state": { "filters": { "channel": "Web" }, "dateRange": ["2026-12-07", "2026-12-13"], "options": {} },
-  "answers": { "3f9a0c1d2e4b5a69": { "contract": 1, "rows": [], "meta": {} } },
+  "answers": { "3f9a0c1d2e4b5a69": { "contract": 2, "columns": [{ "name": "revenue", "label": "Revenue", "format": "eur" }], "rows": [], "meta": {} } },
   "errors":  { "8b21d0e44f0c9a12": { "message": "Access denied on store" } } }
 ```
 
-- `contract`: `1`, the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract, or without one (a file of before, with `version`), is refused: `answers file: contract is 1 (this version of BI Components), not 2`. Each answer may say its contract too, as an engine answers it; another one than `1` is refused.
+- `contract`: `2`, the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract, or without one (a file of before, with `version`), is refused: `answers file: contract is 2 (this version of BI Components), not 1`. Each answer may say its contract too, as an engine answers it; another one than `2` is refused.
+- Each answer is an [answer of the contract](query-contract.md#the-answer): its `columns` (label, format, `variation`, the columns of role `previous` and `variation`, `date` for a time series) and its `rows`. An answer without `columns`, or with a key of `meta` of contract 1, is refused with a message that says what to write. A `variation` column is shown as it is in every output, never recomputed from `previous`.
 - **Key**: the SHA-256 of the canonical JSON of the query (keys sorted, the values of each filter sorted, `measures` and `dimensions` in their order), 16 hexadecimal characters. `queryKey` in JavaScript, `query_key` in Python: the same, on the same cases.
 - `computed_at` is the "Data at" line of every output. `meta.sql` is dropped.
 - `errors`: a query refused or failed. Its component shows "Not available", and the render fails unless `--allow-errors`.

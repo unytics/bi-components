@@ -51,7 +51,7 @@ With the modules of `src/` (no build), ECharts comes with the modules: `window.e
 
 ## Ask for data
 
-`dashboard.query` takes the same description a component sends, and returns `{ rows, meta }`:
+`dashboard.query` takes the same description a component sends, and returns `{ contract, columns, rows, meta }`:
 
 ``` js
 // SQL expressions on a table: a static page, or a server that accepts them
@@ -64,7 +64,7 @@ await dashboard.query({ measures: ['revenue', 'orders'], dimensions: ['country']
 await dashboard.query('top_days');
 ```
 
-Leave `filters` and `date_range` out and the current selection of the page is used. As a table or a chart with `measures`, a script may ask for several measures at once. The fields are those of [a query](../reference/query-contract.md#from-a-tag-to-a-query); `meta.formats` and `meta.labels` describe each measure when your server gives them.
+Leave `filters` and `date_range` out and the current selection of the page is used. As a table or a chart with `measures`, a script may ask for several measures at once. The fields are those of [a query](../reference/query-contract.md#from-a-tag-to-a-query). The `columns` of the answer describe each column; read them with `dashboard.labelOf(answer, column)` and `dashboard.formatOf(answer, column)`, which give the label (else the name) and the format your server gives, never by reading the structure of the answer. A time series has its periods in the column `date`.
 
 In a static page only, `dashboard.sql('select ...')` runs any SQL on the local database and returns the rows.
 

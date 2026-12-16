@@ -12,7 +12,7 @@ from bi_components.spec import restrict_filters, sanitize_spec
 
 LAYER = EngineLayer(
     name="My engine",
-    time_column="date",
+    time_column="date",  # the column of the periods in the rows of run; the answer has them in "date"
     measures={
         "revenue": {"parts": {"add": "sum"}, "label": "Revenue", "format": "eur"},
         "orders": {"parts": {"add": "sum"}, "label": "Orders"},
@@ -50,7 +50,7 @@ import { answerQuery } from 'bi-components/engine-layer';
 const answer = await answerQuery(spec, { name: 'My engine', timeColumn: 'date', measures, dimensions }, async (simple) => rowsOf(simple));
 ```
 
-`LAYER.query(spec, run)` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"rows", "meta"}`, the answer of [the contract](../reference/query-contract.md#the-contract). Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
+`LAYER.query(spec, run)` asks `run` one simple query, or two (a comparison), or four (a comparison without a period: the first and last days first), or a few more (a distinct count compared by day, below), and returns `{"columns", "rows", "meta"}`, the answer of [the contract](../reference/query-contract.md#the-contract): the periods in the column `date`, the label and format of each measure and dimension on its column, and the columns of role `previous` and `variation` of a comparison. Check the query and apply the rights of the viewer before: the layer trusts the spec it gets.
 
 ## A simple query
 
@@ -72,7 +72,7 @@ What `run` gets. A subset of the [QuerySpec](../reference/query-contract.md#the-
 
 No comparison, no bins: those are the layer's. Each field: [A simple query](../reference/python/engines.md#a-simple-query). The [Supabase connector](../reference/supabase.md) sends each simple query as it is to a Postgres function, `bi.bi_query(spec jsonb)`, which builds the SQL from these fields: a small engine to read, in [`sql/supabase/install.sql`](https://github.com/unytics/bi-components/blob/main/sql/supabase/install.sql). `first_day` and `last_day` have no dimension, `order` on the time column and `limit` 1: write them another way if your engine has a cheaper one, as long as the answer is one row with the day in the time column.
 
-The rows of `run` are named as the components name them: the time column (the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.
+The rows of `run` are named as the components name them: the time column of the engine (`time_column`, the first day of the period, as a date or text that starts with `YYYY-MM-DD`), the dimensions, the measures. Numbers are numbers: an engine that writes them as text converts them first.
 
 ## The engine
 
@@ -96,9 +96,10 @@ The layer above answers on a server, or in your page. To have the components the
 
 ``` js
 import { createDashboard, installDashboard } from 'https://unytics.io/bi-components/src/dashboard.js';
+import { columnsFor } from 'https://unytics.io/bi-components/src/answer.js';
 
 const { dashboard } = createDashboard({
-  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
+  query: async (spec, { timeoutMs }) => ({ contract: 2, columns: columnsFor(spec), rows: await askMyEngine(spec) }),
 });
 installDashboard(dashboard);
 ```

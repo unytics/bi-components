@@ -83,7 +83,7 @@ Write a class with the same methods, instantiate it in the block "Configuration"
 
 | Piece | File | Methods to write |
 |---|---|---|
-| Engine | `engines/` | `query(spec, rights) -> {"rows", "meta"}` (a `ValueError` refuses), `capabilities`; `select(sql, rights)` to take SQL too |
+| Engine | `engines/` | `query(spec, rights) -> {"columns", "rows", "meta"}` (a `ValueError` refuses), `capabilities`; `select(sql, rights)` to take SQL too |
 | Stores | `stores.py` | subclasses of `ResultStore` (`save`, `get`, `spec`), `ArtifactStore`, `ConversationStore` |
 | Identity | `identity.py` | `rights(profile)`, `session_rights()`, `author()`, from your session or token |
 | Model | `BIC_MODEL=module:function` | `ask(*, system, messages, tools) -> {"text", "tool_calls"}` |

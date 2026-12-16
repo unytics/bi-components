@@ -38,7 +38,7 @@ One file is one model: one table (or a `select` with its joins), its date column
 
 ``` yaml
 # measures.yaml
-contract: 1
+contract: 2
 table: orders
 time_column: date
 dimensions:
@@ -92,9 +92,9 @@ def queries(body: dict):
     return engine.answer(body, rights=rights, options=body.get("options"))
 ```
 
-`engine.query(spec, *, rights, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with `<measure>_prev` and `<measure>_variation`), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown measures: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
+`engine.query(spec, *, rights, options=None)` answers every semantic query of [Your server](your-server.md): a key figure, rows by dimensions, `breakdown-by`, attributes, a time series, a comparison (`yoy`, `mom`, `prev_period`, with the columns of role `previous` and `variation` of each measure), sort and limit, the values of a dimension, the total row of a table. It checks the query with `sanitize_spec`, looks each name up in the file (`Unknown measures: salary`), applies the rights of the viewer (`rights`) with `restrict_filters`, failing closed, and writes DuckDB SQL where every value is a query parameter.
 
-`meta.formats` and `meta.labels` come from the file, for dimensions too. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `MeasuresEngine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
+The `label` and `format` of each column come from the file, for dimensions too, and `variation` for a measure read in points; a time series has its periods in the column `date`. `options` are the options of the page: those named in `params` are applied, the others are ignored. In Streamlit, `bi_components.streamlit.dashboard` puts them in the query. `MeasuresEngine(measures, connection, named_queries={"category_mix": {...}})` also answers named queries, whose definition stays on the server.
 
 A server may load several files, one per table. `MeasuresEngine.combine(engine_a, engine_b)` of `bi_components.measures` sends each query to the file that has all its names, and refuses a query that mixes them: `revenue and sessions come from two models`.
 
@@ -130,7 +130,7 @@ On a static page, the expressions run on DuckDB-WASM, on the file of the `<sourc
 The tag sends the expressions, and your engine checks them:
 
 ``` json
-{ "contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "dimensions": ["country"], "filters": { "channel": "Web" } }
+{ "contract": 2, "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "dimensions": ["country"], "filters": { "channel": "Web" } }
 ```
 
 1. **Choose who gets it.** Accept `mode: "table"` on the tables you expose, for the users you choose: a profile that explores gets the expressions, another gets the measures only. An engine says it accepts them in its [capabilities](../reference/query-contract.md#capabilities), with the tables and their columns.

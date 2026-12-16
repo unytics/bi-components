@@ -29,7 +29,7 @@ The server has five tools, one resource, and two routes of its own. The limits b
 
 ```html
 <bar-chart table="q_9250f54d" by="country" measure="revenue"></bar-chart>
-<script type="application/json" data-bi-state="q_9250f54d">{"contract": 1, "columns": [...], "rows": [...], "meta": {"computed_at": "..."}}</script>
+<script type="application/json" data-bi-state="q_9250f54d">{"contract": 2, "columns": [...], "rows": [...], "meta": {"computed_at": "..."}}</script>
 ```
 
 A tag whose `table` names an entry of state in the page reads it (`src/state_results.js`): the rows are already aggregated, never aggregated again, and no query leaves. The entry says the [contract](query-contract.md#the-contract) it was computed with: a page of another contract says so instead of reading it. The client keeps the result of the tool with the conversation: reopened, the visual shows the same figures, the ones the model read. A tag that cites a result the page does not hold says "figures not kept"; it never asks the engine instead. Only the server writes these entries: one written by the model is removed.

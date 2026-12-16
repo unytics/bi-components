@@ -30,7 +30,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--measures file.json` | A [file of measures](measures-file.md) in JSON, whose names and synonyms are the dictionary, instead of `--dictionary`. For a YAML file, write its JSON with [`python -m bi_components measures`](#python-measures). |
 | `--tables file.json` | `{ "table": ["column", ...] }`: the tables and columns of the SQL expressions. |
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
-| `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 1, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
+| `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 2, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 
 ``` bash
@@ -62,7 +62,7 @@ Sends the queries the components send to the `<source-api>` endpoint of an engin
 | `--measure name`, `--dimension name` | The names of the cases, instead of the first measure and the first dimension of the capabilities. |
 | `--comparison name` | The comparison of the case `comparison`, instead of `prev_period`, `yoy` or `mom`, in this order. |
 | `--timeout seconds` | How long to wait for each request (30). |
-| `--json` | Print `{ ok, url, capabilities, names, results: [{ id, title, status, reason }] }`. |
+| `--json` | Print `{ ok, url, capabilities, names, results: [{ id, title, status, reason, notes }] }`. `notes`: what passes but deserves a look, printed under the case otherwise (a `variation` column that differs from the one computed from `previous`, for instance). |
 
 ``` bash
 python -m bi_components chat --data orders=orders.csv &     # an engine, on http://127.0.0.1:8000/api/queries
@@ -143,7 +143,7 @@ bi-components render --stdin
 Renders the [outputs](outputs.md) a document declares, in three steps. It sends nothing: your server delivers.
 
 1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
-2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 1`. A file of another contract, or without one, is refused with exit code 2.
+2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 2`. A file of another contract, or without one, is refused with exit code 2.
 3. Without `plan`, the outputs are written: `email.eml`, `email.html`, `teams.json`, `teams.message.json`, `slack.json`, `google_chat.json`, `<file-name>.xlsx`, `<file-name>.png`, and `report.json`, the verdicts of each output, its size and its messages.
 
 | Option | |

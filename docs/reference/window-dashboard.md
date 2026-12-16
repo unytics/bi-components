@@ -34,7 +34,9 @@ The same members in every setup. See [Custom charts and scripts](../guides/custo
 
 | Member | Description |
 |---|---|
-| `query(specOrName, { timeoutMs = 30000 })` | Returns `Promise<{ rows, meta }>`. Takes a [query](query-contract.md#from-a-tag-to-a-query) object, or the name (string) of a named query: a `<source-view>` of a static page, or a query your server or Host defines (`'region_profile'` is short for `{ mode: 'named', name: 'region_profile' }`). When `filters` / `date_range` are omitted, the current selection is used. |
+| `query(specOrName, { timeoutMs = 30000 })` | Returns `Promise<{ contract, columns, rows, meta }>`, the [answer of the contract](query-contract.md#the-answer), refused with a message when it does not follow it (no `columns`, a name of the query without its column). Takes a [query](query-contract.md#from-a-tag-to-a-query) object, or the name (string) of a named query: a `<source-view>` of a static page, or a query your server or Host defines (`'region_profile'` is short for `{ mode: 'named', name: 'region_profile' }`). When `filters` / `date_range` are omitted, the current selection is used. |
+| `labelOf(answer, column)` | The displayed name of a column of an answer: its `label`, else its name. `dashboard.labelOf(answer, 'revenue')` → `"Revenue"`. |
+| `formatOf(answer, column)` | The format of a column: its `format`; the column of the period compared with takes the format of its measure, a variation `pct` (a ratio) or the format of its measure (absolute). `null` when none is said. |
 | `filters.get(dimension)` / `filters.getAll()` | Current selection: `string`, `string[]` or `undefined`. |
 | `filters.set(dimension, value)` | Sets a filter, or removes it with `null`. |
 | `filters.toggle(dimension, value, { multi })` | What a click does. Simple click: select / unselect the value. `multi: true` (`Ctrl` / `Cmd` + click): add / remove the value of a multi-selection. |
@@ -65,14 +67,14 @@ The page dispatches `dashboard-ready` on `document` each time a connector instal
 
 ## Messages between a frame and its Host
 
-A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only. Every message, both ways, says its `type` and the [contract](query-contract.md#the-contract) of the library that sent it, `"contract": 1`: the frame and its Host may load two versions of BI Components.
+A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboard` with serialized `postMessage` messages only. Every message, both ways, says its `type` and the [contract](query-contract.md#the-contract) of the library that sent it, `"contract": 2`: the frame and its Host may load two versions of BI Components.
 
 | Message | Direction | Payload |
 |---|---|---|
 | `BRIDGE_READY` | frame → Host | the bridge is installed, waiting for the state |
 | `STATE_SYNC` | Host → frame | `{ payload: { filters, dateRange, options, variables, theme } }`, with `capabilities` in the payload when the Host accepts downloads or prints: `{ downloads: true, print: true }`, each key only when it is true |
 | `QUERY_REQ` | frame → Host | `{ reqId, spec }`, the query with its own `contract` |
-| `QUERY_RES` | Host → frame | `{ reqId, rows, meta }` or `{ reqId, error }` |
+| `QUERY_RES` | Host → frame | `{ reqId, columns, rows, meta }` or `{ reqId, error }` |
 | `FILTER_SET` | frame → Host | `{ filters, dateRange, options }` after a user interaction |
 | `DASHBOARD_READY` | frame → Host | initial render done |
 | `RUNTIME_ERROR` | frame → Host | `{ message, line, stack }` from `window.onerror` / unhandled rejections |
@@ -81,7 +83,7 @@ A sandboxed frame has no network. `iframe-bridge.js` implements `window.dashboar
 | `PRINT_RES` | frame → Host | `{ reqId, html }`: the copy, as HTML. Ignored unless it answers a pending `PRINT_REQ`; the Host [cleans it](security-controls.md#print) before printing. |
 | `SIZE` | frame → Host | `{ height }`: the height of the content, in pixels, when it changes. Ignored unless the Host passed `autoHeight`. |
 
-- **Another contract**: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first `BRIDGE_READY` as a runtime error: `The dashboard frame speaks contract 2, this Host speaks contract 1: load the same version of BI Components in both.` The frame fails a `QUERY_RES` of another contract and ignores the other messages. An answer of `resolveQuery` of another contract is refused too.
+- **Another contract**: the Host answers a query of a frame of another contract, or of none, with an error, and reports the first `BRIDGE_READY` as a runtime error: `The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.` The frame fails a `QUERY_RES` of another contract and ignores the other messages. An answer of `resolveQuery` of another contract is refused too.
 - **Batching**: queries for named measures without dimensions (score cards) that are identical apart from their measures, issued within 4 ms, travel as one `QUERY_REQ` with all their measures. Each caller gets back its own measure.
 - **Timeouts and replacement**: a request times out after 30 s by default; a new query of a component replaces its previous one, whose late answer is ignored.
 - **No flicker**: theme or filter changes are pushed with `STATE_SYNC`; the frame is never reloaded.

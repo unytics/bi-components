@@ -23,16 +23,16 @@ The page has one `<source-api url="/api/queries">`. The components of a render s
 ``` text
 POST /api/queries
 { "queries": {
-    "q1": { "contract": 1, "mode": "semantic", "measures": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
-    "q2": { "contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"] } } }
+    "q1": { "contract": 2, "mode": "semantic", "measures": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
+    "q2": { "contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"] } } }
 
 200
 { "answers": {
-    "q1": { "contract": 1, "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" } } },
-    "q2": { "contract": 1, "error": "Unknown names: margin" } } }
+    "q1": { "contract": 2, "columns": [{ "name": "revenue", "label": "Revenue", "format": "eur" }], "rows": [{ "revenue": 592881.64 }] },
+    "q2": { "contract": 2, "error": "Unknown names: margin" } } }
 ```
 
-Each query and each answer says its [contract](../reference/query-contract.md#the-contract), `1`: refuse a query of another contract, or without one, with an error; the engines of the Python package do.
+Each query and each answer says its [contract](../reference/query-contract.md#the-contract), `2`: refuse a query of another contract, or without one, with an error; the engines of the Python package do. An answer describes its columns in `columns`, one entry per key of the rows, with its label and format: `columns_for(spec)` of `bi_components.answer` (`columnsFor` in JavaScript) writes them from the query.
 
 What each component asks, field by field: [What each component expects](../reference/query-contract.md#what-each-component-expects).
 
@@ -56,7 +56,7 @@ def queries(body: dict) -> dict:                # a sync endpoint: FastAPI runs 
     return engine.answer(body, rights=rights)
 ```
 
-Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a subclass of `Engine`, a method from a query to `{ rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).
+Names come from the file, values are query parameters, and the rights are added to every query: a click on France stays France, a click outside them is refused. Your own engine is a subclass of `Engine`, a method from a query to `{ columns, rows, meta }`: [a complete server in 60 lines](../reference/query-contract.md#a-complete-server).
 
 **Check everything.** Anyone can call your endpoint with any query. Rebuild each query from names you own, pass values as parameters, add the rights to every query, cap the rows: [What your server must check](../reference/query-contract.md#what-your-server-must-check).
 

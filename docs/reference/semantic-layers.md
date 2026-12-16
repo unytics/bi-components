@@ -4,7 +4,7 @@ The three engines of the Python package that answer from a semantic layer, on yo
 
 The three have the same arguments and the same answers as the engine of a [file of measures](measures-file.md) (`MeasuresEngine(...)`). An application switches from one to another without changing a dashboard: the [playground](https://unytics.io/bi-components/examples/playground/) does it from **Measures engine** in its account menu.
 
-All three are an `Engine`: `engine.answer(body, rights=...)` answers a request of `<source-api>`, and `engine.query(spec, *, rights, options=None)` one query, `{"rows", "meta"}`; `rights`, required, is the rights of the viewer, `{dimension: [allowed values]}` (`None` or `{}`: every row; a name that is no dimension of the engine is refused, "Access denied"). `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
+All three are an `Engine`: `engine.answer(body, rights=...)` answers a request of `<source-api>`, and `engine.query(spec, *, rights, options=None)` one query, `{"columns", "rows", "meta"}`; `rights`, required, is the rights of the viewer, `{dimension: [allowed values]}` (`None` or `{}`: every row; a name that is no dimension of the engine is refused, "Access denied"). `engine.capabilities()` is the answer to `{"mode": "capabilities"}` (see [Capabilities](query-contract.md#capabilities)), `engine.dictionary` is what the validator of dashboards takes, and `engine.prompt_text()` is the text a model reads, written as for a file of measures.
 
 ## The three engines { #which-one }
 
@@ -31,7 +31,6 @@ The extra installs MetricFlow 0.214 (Apache-2.0), not dbt. `MetricFlowEngine(man
 
 | Argument | |
 |---|---|
-| `time_column` | The name of the time column for the components: `"date"` by default. MetricFlow calls it `metric_time`. |
 | `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`, as in a file of measures. `where` is a filter of MetricFlow: `"{{ Dimension('order__customer_type') }} = 'Returning'"`. |
 | `dimensions` | `{name: MetricFlow name}`, to choose the names of the dimensions yourself. |
 | `named_queries` | `{name: semantic query}`, as for the measures engine. |
@@ -84,9 +83,9 @@ connection = duckdb.connect()   # the database dbt calls "memory" (profiles.yml)
 connection.execute("create table orders as " + Path("models/orders.sql").read_text())
 engine = MetricFlowEngine(".", connection)
 
-engine.query({"contract": 1, "mode": "semantic", "measures": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
-# {"rows": [{"country": "France", "revenue": 417942.98, "avg_order_value": 286.85}, ...],
-#  "meta": {"formats": {"revenue": "eur", "avg_order_value": "eur"}, "labels": {...}}}
+engine.query({"contract": 2, "mode": "semantic", "measures": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
+# {"columns": [{"name": "country", "label": "Country"}, {"name": "revenue", "label": "Revenue", "format": "eur"}, ...],
+#  "rows": [{"country": "France", "revenue": 417942.98, "avg_order_value": 286.85}, ...], "meta": {...}}
 ```
 
 `semantic_manifest.json` in the folder is what `dbt parse --profiles-dir .` writes: the examples read it without dbt. With dbt installed (`pip install "dbt-metricflow[dbt-duckdb]"`), `dbt build --profiles-dir .` builds the two models on DuckDB. In the playground, the MetricFlow choice appears when MetricFlow is installed.
@@ -112,7 +111,6 @@ In dbt, [create a service token](https://docs.getdbt.com/docs/use-dbt-semantic-l
 | `host` | `us` (`semantic-layer.cloud.getdbt.com`, the default), `emea`, `au`, or the host of your account (single tenant, multi-cell). `DBT_SL_HOST` when not given. |
 | `measures` | The metrics of dbt a page may ask: a list of names, or `{name: {label, format, description, synonyms, parts}}`. `None`: every metric of the project. |
 | `dimensions` | `{name: dbt name}` to choose the names of the dimensions yourself: `{"country": "order__country"}`. |
-| `time_column` | The name of the time column for the components: `"date"`. dbt calls it `metric_time`. |
 | `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, where, label, description}}`. `where` is a filter of dbt, written by you. |
 | `named_queries` | `{name: semantic query}`, as for the measures engine. The saved queries of the project are named queries too (`saved_queries=False` to leave them out). |
 | `dialect` | The SQL of the warehouse, for the literals of the filters. By default, what dbt says (`environmentInfo`). |
@@ -156,7 +154,6 @@ Nothing to install: the module calls Cube's REST API with the standard library o
 | `token` | Or a token you signed yourself, sent as it is. |
 | `security_context` | The claims of every token: what Cube's `query_rewrite` and access policies read. A dict, the same for every query, or a function of the viewer, `security_context(rights) -> claims`, called for each query with the `rights` of `engine.answer` or `engine.query` (`lambda rights: {"rights": rights or {}}`). Needs `api_secret`. |
 | `time_dimension` | The Cube time dimension of time series and periods (`orders.order_date`). By default the only one of `/meta`; name it when there are several. |
-| `time_column` | The name of the time column for the components: `"date"` by default. |
 | `cubes` | The cubes and views to offer (all by default). |
 | `measures`, `dimensions` | `{name: Cube member}`, to choose the names yourself. |
 | `params` | The [`param-*`](query-contract.md#your-own-parameters) the engine reads: `{name: {type, filters, label, description}}`. `filters` are Cube filters; `"{value}"` in their `values` is the value of the param. |
@@ -257,7 +254,7 @@ browser                      your backend                      Cube
 The mapping is two pure functions, with no network, for a Node server, an MCP server, or an app that calls Cube itself (`import { cubeModel, toCubeQueries, fromCubeResults } from 'bi-components/cube'`):
 
 - `toCubeQueries(spec, model, { rowLevelFilters, options, period })`: a QuerySpec of the components becomes the Cube queries that answer it, in order (the `query` of `POST /cubejs-api/v1/load`).
-- `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ rows, meta }`: comparison columns aligned, bins, totals.
+- `fromCubeResults(spec, results, model, context)`: the answers of Cube, one per query, become `{ contract, columns, rows, meta }`: the periods in `date`, comparison columns aligned, bins, totals.
 
 `model` is `cubeModel(meta, options)`, from the answer of `/meta`. A comparison without a period asks first for the first and last days of the data: `fromCubeResults` then gives `{ period }`, to pass back to `toCubeQueries`. `createCubeEngine({ url, token })` does the requests around them. The generic parts (the period before, days grouped again into weeks or bins, the order of the rows) are [the layer of the engines](../guides/write-a-connector.md), `bi-components/engine-layer`.
 
@@ -293,7 +290,7 @@ The [playground](https://unytics.io/bi-components/examples/playground/?c=cube-we
 | A measure, `measure="revenue"` | A metric. Its `label` and `description` | A metric. Its `label` and `description` | A measure, `orders.revenue`: its short name when no other member has it, else `orders__revenue`. Its `shortTitle` and `description` |
 | Its format and synonyms | `config.meta.format`, `config.meta.synonyms` of the metric | `measures=` of the engine | `meta.format`, `meta.synonyms` of the member |
 | A dimension, `by="country"` | A categorical dimension, `order__country` | A categorical dimension, `order__country` | A dimension, `orders.country` |
-| `time="month"`, in the column `date` (`time_column`) | `metric_time__month` | `metric_time` by `month` | The time dimension, by `month` (weeks start on Monday) |
+| `time="month"`, in the column `date` | `metric_time__month` | `metric_time` by `month` | The time dimension, by `month` (weeks start on Monday) |
 | A named query, `query="category_mix"` | `named_queries=` | `named_queries=`, and the saved queries of metrics, categorical dimensions and `metric_time` (their `where` is sent as it is) | `named_queries=` |
 | The filters of the page, the rights of the viewer | A filter of MetricFlow, written by the engine | A `where` of dbt, written by the engine | A Cube filter, written by the engine |
 
@@ -302,7 +299,7 @@ With MetricFlow and dbt, a dimension takes its own name when no other dimension 
 ## What they answer
 
 - Measures and dimensions, by their names.
-- Time series by day, week, month, quarter or year.
+- Time series by day, week, month, quarter or year, with the periods in the column `date` (MetricFlow and dbt call it `metric_time`). With a granularity, no dimension may be named `date`.
 - A period (`date_range`), day by day: `2026-01-15` to `2026-02-10` is those days, also by month. (The time constraint of MetricFlow would widen it to whole months; the engine filters `metric_time` by day instead.)
 - Filters: values, lists, `{"between": [a, b]}`, `{"contains": "text"}`. Row-level security with `restrict_filters`.
 - `sort_by`, `sort_ascending`, `limit`, in the order of the measures engine.
@@ -314,7 +311,7 @@ With MetricFlow and dbt, a dimension takes its own name when no other dimension 
 
 ### Comparisons and histograms
 
-A comparison is a second query on the period before, joined in Python on the columns of the query by [the layer of the engines](../guides/write-a-connector.md), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row. dbt has no offset at query time: the second query has a shifted filter on `metric_time`. Cube has `compareDateRange`, but it does not move one period onto the other, and it applies the granularity, the order and the limit to both: the engine sends two plain queries and joins them itself.
+A comparison is a second query on the period before, joined in Python on the columns of the query by [the layer of the engines](../guides/write-a-connector.md), as the measures engine joins it in SQL. `revenue_prev` and `revenue_variation` are added to each row, described in `columns` with `role: "previous"` and `role: "variation"`. dbt has no offset at query time: the second query has a shifted filter on `metric_time`. Cube has `compareDateRange`, but it does not move one period onto the other, and it applies the granularity, the order and the limit to both: the engine sends two plain queries and joins them itself.
 
 When the periods of the period before are periods of the current one (a month a year before is a month), both queries are grouped the same way, and any measure works. When they are not (a week a year before does not start on a Monday; a month before a quarter is not a quarter), the period before is asked by day, and the engine adds the days up again into the periods of the query. A histogram is added up the same way, from the values of its dimension.
 

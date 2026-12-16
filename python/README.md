@@ -19,12 +19,12 @@ from bi_components import Artifact, MeasuresEngine
 
 db = duckdb.connect()
 db.execute("create table sales as select * from (values (date '2026-01-05', 'France', 120.0), (date '2026-01-06', 'Spain', 80.0)) t(date, country, revenue)")
-engine = MeasuresEngine({"contract": 1, "table": "sales", "time_column": "date",
+engine = MeasuresEngine({"contract": 2, "table": "sales", "time_column": "date",
                         "dimensions": [{"name": "country"}],
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
 print(Artifact(html='<bar-chart measure="revenue" by="country"></bar-chart>').validate(engine)["ok"])  # True
-print(engine.answer({"queries": {"q1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
+print(engine.answer({"queries": {"q1": {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
                     rights={"country": ["France"]}))  # France only: the rights of the viewer
 ```
 
@@ -43,7 +43,7 @@ Any data an engine of the package does not read: subclass `Engine`, with `query`
 ```python
 import duckdb
 from fastapi import FastAPI, HTTPException
-from bi_components import Engine, QueryError
+from bi_components import Engine, QueryError, columns_for
 from bi_components.contract import build_capabilities
 from bi_components.spec import restrict_filters, sanitize_spec
 from bi_components.sql import compile_sql
@@ -62,7 +62,8 @@ class Sales(Engine):
         spec["filters"] = restrict_filters(spec["filters"], rights, dimensions=TABLES["sales"])
         cursor = db.cursor().execute(compile_sql(spec, tables=TABLES, date_columns={"sales": "date"}))
         names = [column[0] for column in cursor.description]
-        return {"rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
+        # The columns of the answer, from the same query as the SQL: their order, labels, the column date
+        return {"columns": columns_for(spec), "rows": [dict(zip(names, row)) for row in cursor.fetchall()], "meta": {}}
 
 @app.post("/api/queries")
 def queries(body: dict):
@@ -121,6 +122,9 @@ At the root of `bi_components`:
 | `Limits` | What an answer and a batch may hold: rows, bytes, queries. |
 | `QueryError` | A refused query: a `ValueError` whose message is shown where the chart would be. |
 | `Rights` | The type of `rights`: `{dimension: allowed values}`, or `None`. |
+| `columns_for(spec, labels=..., formats=..., variations=...)` | The `columns` of the answer to a query, from the query alone: what an engine of your own returns next to its rows (`compile_sql` gives the SQL of the same query). |
+| `label_of(answer, column)`, `format_of(answer, column)` | The displayed name and the format of a column of an answer, for code that reads answers. |
+| `check_answer(spec, answer)` | Checks an answer against its query as the components do (its `columns`), and raises a `ValueError` that says what to write. |
 | `Artifact(html=..., title=...)` | A dashboard: `validate(engine)`, `outputs`, `render(engine, rights=...)` (an email, cards, Excel, PNG). |
 | `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore` | Where the versions of the artifacts are kept: `save(artifact)`, `get`, `versions`, `list` give `Artifact`s. |
 | `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore` | Where the conversations are kept. |
@@ -141,7 +145,7 @@ A refused query raises `bi_components.QueryError`, a `ValueError`. Its message i
 
 Three things differ, on purpose:
 
-- A named query (`{"contract": 1, "mode": "named", "name": "top"}`) keeps the filters and the period sent with it, once checked. In JavaScript they come from the Host, which holds the selection of the viewer; a server holds none. Give `state=` to get the JavaScript behaviour.
+- A named query (`{"contract": 2, "mode": "named", "name": "top"}`) keeps the filters and the period sent with it, once checked. In JavaScript they come from the Host, which holds the selection of the viewer; a server holds none. Give `state=` to get the JavaScript behaviour.
 - A table-mode query written by hand with a wrong type (`"measures": "sum(x)"` instead of a list) is refused with a `QueryError`. The JavaScript stops on a `TypeError`, or reads the text letter by letter.
 - `restrict_filters` also takes a tuple or a set of allowed values.
 

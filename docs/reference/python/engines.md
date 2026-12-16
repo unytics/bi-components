@@ -47,7 +47,7 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 ``` python
 # bi_components
 class Engine:
-    def query(self, spec, *, rights, options=None) -> dict  # yours: {"rows", "meta"}
+    def query(self, spec, *, rights, options=None) -> dict  # yours: {"columns", "rows", "meta"}
     def capabilities(self) -> dict                               # yours
     def check_select(self, sql) -> None                          # optional: one SELECT for query_data
     def select(self, sql, *, rights) -> tuple[list[str], list[tuple]]  # optional
@@ -65,7 +65,7 @@ answers = engine.answer(body, rights={"region": ["West"]})   # {"answers": {id: 
 system = engine.reference(setup="sandbox") + engine.prompt_text()
 ```
 
-The base of every engine. Write `query(spec, *, rights, options=None) -> {"rows", "meta"}` and `capabilities() -> dict`; it gives `answer(batch, ...)` (a request of `<source-api>`, `{"answers": {id: answer}}`: it checks the `contract` of each query before `query` and writes it in each answer, so `query` returns no contract), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary` (the names, for the validator), `validation_options()` (what [`Artifact.validate(engine)`](artifacts.md#check-a-dashboard-before-you-show-it) gives the validator) and `Engine.schema(name)` (the JSON Schemas of the contract). Optional: `check_select(sql) -> None` (raises `QueryError`) and `select(sql, *, rights) -> (columns, rows)`, one `SELECT` for `query_data`. `rights`: see [Rights](index.md#rights).
+The base of every engine. Write `query(spec, *, rights, options=None) -> {"columns", "rows", "meta"}` (`columns_for(spec)` of `bi_components.answer` writes the columns of a query) and `capabilities() -> dict`; it gives `answer(batch, ...)` (a request of `<source-api>`, `{"answers": {id: answer}}`: it checks the `contract` of each query before `query` and writes it in each answer, so `query` returns no contract), `reference(*, setup=None, outputs=True)` and `prompt_text()` (the tags it accepts and its names, for a model), `dictionary` (the names, for the validator), `validation_options()` (what [`Artifact.validate(engine)`](artifacts.md#check-a-dashboard-before-you-show-it) gives the validator) and `Engine.schema(name)` (the JSON Schemas of the contract). Optional: `check_select(sql) -> None` (raises `QueryError`) and `select(sql, *, rights) -> (columns, rows)`, one `SELECT` for `query_data`. `rights`: see [Rights](index.md#rights).
 
 Every engine of the package is a subclass of `Engine` (`MeasuresEngine` in `bi_components.measures`, `CubeEngine`, `MetricFlowEngine`, `DbtSemanticLayerEngine`), made by its class: subclass one to change a step. The contract: [Query contract](../query-contract.md).
 
@@ -104,10 +104,10 @@ For named measures, `MeasuresEngine("measures.yaml", connection)` reads a [file 
 # bi_components
 CubeEngine(url, *, api_secret=None, token=None, security_context=None, ...) -> CubeEngine
 CubeEngine.page_token(security_context=None, *, expires_in=900) -> dict
-MetricFlowEngine(manifest, connection=None, *, time_column="date", params=None, dimensions=None,
+MetricFlowEngine(manifest, connection=None, *, params=None, dimensions=None,
                  named_queries=None, max_limit=10000, sql_client=None)
 DbtSemanticLayerEngine(environment_id=None, token=None, host=None, *, measures=None, dimensions=None,
-                       time_column="date", params=None, named_queries=None, saved_queries=True,
+                       params=None, named_queries=None, saved_queries=True,
                        dialect=None, max_limit=10000, row_limit=50000, timeout=60, transport=None)
 ```
 
@@ -154,7 +154,7 @@ What `run` gets: a subset of the [QuerySpec](../query-contract.md#the-contract),
 | `order` | `[[column, "asc" \| "desc"]]`, by the names of the components; the time column by its name. `[]`: any order. |
 | `limit` | A number, or `null`. |
 
-The rows of `run` are named as the components name them: the time column (the first day of the period, as a date, or a text `YYYY-MM-DD` optionally followed by a time: `2026-03-01T00:00:00Z`), the dimensions, the measures. Numbers are numbers.
+The rows of `run` are named as the components name them: the time column of the engine, `time_column` (the first day of the period, as a date, or a text `YYYY-MM-DD` optionally followed by a time: `2026-03-01T00:00:00Z`), the dimensions, the measures. Numbers are numbers.
 
 ### The engine of the layer
 
@@ -163,25 +163,25 @@ The arguments of `EngineLayer`, a dict in Python or an object in JavaScript:
 | Key | |
 |---|---|
 | `name` | In the messages: `My engine cannot answer a histogram (bins) with customers: ...`. |
-| `time_column` | The name of the time column, `"date"`. |
+| `time_column` | The name of the time column in the rows of `run` (`"date"`, `"metric_time"`). The answer has the periods in the column `date`, whatever it is. |
 | `measures` | `{name: {parts, label, format}}`. `parts` says how a measure is added up again from smaller groups: `{"add": "sum"}` (sums and counts), `{"add": "min"}`, `{"add": "max"}`, or `{"ratio": [numerator, denominator]}`, two measures added up first. `null` when it cannot be: distinct counts, averages, percentiles, cumulative measures. |
 | `dimensions` | `{name: {label}}`. |
 | `row_limit` | The most rows of one query the layer adds up again (`null`: no limit). A query that reaches it is refused, never cut. |
 | `ratio_hint` | Text added to the refusal, where your engine says how to declare a ratio: `" (meta.ratio)"` for Cube, `" (parts in measures=)"` for the dbt Semantic Layer. |
-| `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`; the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
+| `native` | What your engine does itself. `{"comparisons": ["retail_445"]}`: those comparisons are sent in the simple query (`period_comparison_method`), and its rows give `<measure>_prev`, and `<measure>_variation` if it computes it (shown as it is, on its own base); the layer adds `<measure>_variation` when it is missing. `{"bins": true}`: `bins` is sent, and the rows hold the start of each bin. |
 | `values_measure` | For an engine that cannot group without a measure: the measure asked for the values of a dimension, then dropped. |
 
-`label` and `format` go to `meta.labels` and `meta.formats`.
+`label` and `format` go to the `label` and `format` of each column of the answer.
 
 ### What the layer does
 
-- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](../query-contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`.
+- **A comparison** (`compare="year"`): a second query on the period compared with, as the [comparison methods](../query-contract.md#comparison-methods) define it (`yoy`, `mom`, `prev_period`, `yoy_364`). Its rows are moved onto the current period and joined on the columns: `revenue_prev`, `revenue_variation`, the columns of role `previous` and `variation` of `revenue`.
 - **A comparison whose periods do not match**: a week a year before does not start on a Monday, a month before a quarter is not a quarter. The period compared with is asked by day, and its days are added up again into the periods of the query, from `parts`. A measure without `parts` is refused, before any query.
 - **Several days compared with one day**: by day, `mom` moves 30 and 31 March both onto 30 April, and `yoy` moves 28 and 29 February 2024 both onto 28 February 2025. The rows of those days are added up again from `parts`, as the measures engine does: their sum, their minimum or maximum, a ratio of their summed parts. A measure without `parts` (a distinct count) cannot be added up: the layer asks it again for those days together, one more `compared` query for each such day (no `date_granularity`, a `date_range` of two to four days), and gives that value. It is the number the measures engine computes: 4 customers over 30 and 31 March, not 2 + 3 when one customer bought on both days. The value of one of the days, or of the last one, would be a number no engine gives; an empty value would hide a day the engine can answer. Mom by day finds about five such days a year, yoy one each leap year; beyond 31 in one query, the query is refused, before any query: ask for a shorter period.
 - **A comparison without a period**: the first and last days of the data first (with the filters), then the whole data and the period before it.
 - **A histogram** (`bins`): the values of the dimension, cut into bins and added up again.
 - **The order** of the [measures engine](../measures-file.md): by `sort_by`, else the time, else the first dimension, then by the other columns, missing values last. Then the limit.
-- **`meta`**: formats, labels, `time_col`, `comparisons`, `bins`.
+- **`columns`**: the periods in `date`, the labels and formats of the measures and dimensions, the columns of role `previous` and `variation`, `bin_width` on the dimension of a histogram.
 
 ## ViewRegistry, ViewsEngine { #views }
 
@@ -212,14 +212,14 @@ Three row limits, each in its place: `sanitize_spec(max_limit=...)` (and `max_li
 
 | Function | It checks | It leaves to you |
 |---|---|---|
-| `sanitize_spec(raw, max_limit=10000)` | The shape of the query: its `contract` (`1`, kept in the copy; another one, or none, is refused), a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
+| `sanitize_spec(raw, max_limit=10000)` | The shape of the query: its `contract` (`2`, kept in the copy; another one, or none, is refused), a known `mode`, lists of at most 50 names, filter values that are plain and short, dates as `YYYY-MM-DD`, a `limit` between 1 and `max_limit`, a sort on a column of the query (or `date` with `date_granularity`), no name `date` beside a granularity, `bins` on one dimension of the query with a width above 0. Unknown fields are dropped. In table mode: a plain table name, and expressions with no statement, sub-query, comment or unsafe function. | Which measures, dimensions, tables and named queries exist. |
 | `restrict_filters(filters, rights, *, dimensions=None)` | Row-level security, `rights` as `{"region": [...]}`. The values asked are intersected with the allowed ones, so a click on an allowed value still narrows the result. A condition (`{"between": [a, b]}`, `{"contains": "text"}`) on a limited dimension becomes the allowed values that pass it. Refused: only values outside the allowed ones, or a user allowed nothing (an empty list never means "no restriction"); with `dimensions`, the names your engine knows, a right on any other name. | Who the user is, and what they may see. |
 | `compile_sql(spec, tables=..., date_columns=..., check="words", dialect="duckdb")` | With `tables`: the table is one of them, and every word of every expression is one of its columns or a safe function. With `check="ast"` as well: each expression, read as a syntax tree, holds only columns of the table, literals, operators and safe functions, and the whole statement reads that table only ([details](#the-check-on-the-syntax-tree)). Values are written as escaped literals. `bins` (a [histogram](../query-contract.md#a-histogram)) groups its dimension by `floor(x / width) * width`. `dialect` writes the SQL for another database. | Running the SQL. Without `tables` nothing is checked: only for queries your own code wrote. |
-| `engine.answer(body, *, rights, limits=Limits(), on_event=None)` | The body is a batch, of at most `limits.max_queries` queries (100). Each answer says `"contract": 1`; a query of another contract, or without one, is answered with an error that says what to update. A `QueryError` raised by `query` becomes the error of that query alone, its message shown. Any other exception (a plain `ValueError` too) is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. An answer of more than `max_rows` rows (2,000) or `max_bytes` (256 KB) is refused, and so is each answer past `max_batch_bytes` (1 MB) for the batch. Dates and `Decimal` values are made plain for JSON; each answer gets `meta.computed_at`. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](../evals.md#observability). | The HTTP layer: `answer` takes a `dict` and returns one. Answer a `QueryError` it raises itself (not a batch) with a 400. |
+| `engine.answer(body, *, rights, limits=Limits(), on_event=None)` | The body is a batch, of at most `limits.max_queries` queries (100). Each answer says `"contract": 2`; a query of another contract, or without one, is answered with an error that says what to update. A `QueryError` raised by `query` becomes the error of that query alone, its message shown. Any other exception (a plain `ValueError` too) is logged (logger `bi_components`) and answered with "Query failed": its detail never reaches the browser. An answer of more than `max_rows` rows (2,000) or `max_bytes` (256 KB) is refused, and so is each answer past `max_batch_bytes` (1 MB) for the batch. Dates and `Decimal` values are made plain for JSON; each answer gets `meta.computed_at`. `on_event` is called after each query, answered or refused, with its names and duration, never its rows: see [Observability](../evals.md#observability). | The HTTP layer: `answer` takes a `dict` and returns one. Answer a `QueryError` it raises itself (not a batch) with a 400. |
 
-Other arguments of `sanitize_spec`: `comparisons` (the values of `compare` you know), `time_column` (the name of the time column of a time series, `"date"`), `values_measure` (a measure to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](../query-contract.md#your-own-parameters) and returns those to keep. Without it they are dropped.
+Other arguments of `sanitize_spec`: `comparisons` (the values of `compare` you know), `values_measure` (a measure to add when a filter asks for the values of a dimension), and `sanitize_params`, a function that gets the [`param-*` attributes](../query-contract.md#your-own-parameters) and returns those to keep. Without it they are dropped.
 
-`answer` also answers `{"mode": "capabilities"}` with `capabilities()`, what your engine accepts, built by `bi_components.contract.build_capabilities(modes=[...], comparisons=[...], dictionary=..., tables=..., params=...)`, which checks the shape; `answer` adds the `contract` of the answer (`CONTRACT`, `1`): see [Capabilities](../query-contract.md#capabilities). `bi_components.comparisons` has the four comparison methods of the library, `COMPARISON_METHODS` (each with its label), and `comparison_range(method, (start, end))`, the period a period compares with: see [Comparison methods](../query-contract.md#comparison-methods). The JSON Schemas of the contract are in the package: `Engine.schema("query-spec")`, `Engine.schema("answer")` and `Engine.schema("answers")`.
+`answer` also answers `{"mode": "capabilities"}` with `capabilities()`, what your engine accepts, built by `bi_components.contract.build_capabilities(modes=[...], comparisons=[...], dictionary=..., tables=..., params=...)`, which checks the shape; `answer` adds the `contract` of the answer (`CONTRACT`, `2`): see [Capabilities](../query-contract.md#capabilities). `bi_components.comparisons` has the four comparison methods of the library, `COMPARISON_METHODS` (each with its label), and `comparison_range(method, (start, end))`, the period a period compares with: see [Comparison methods](../query-contract.md#comparison-methods). The JSON Schemas of the contract are in the package: `Engine.schema("query-spec")`, `Engine.schema("answer")` and `Engine.schema("answers")`.
 
 The parts of these functions are public in their modules: `sanitize_spec` and `restrict_filters` in `bi_components.spec`; `compile_sql`, `check_table_spec(spec, tables=None, *, check="words")` and `check_expression(expression, columns=None, *, check="words")` in `bi_components.sql`. Without `tables` or `columns`, the two `check_*` check only the shape of the query or the words of the expression; with them, the names too.
 
