@@ -29,10 +29,10 @@ const WIDTH = 360;
 const MIN_TEXT = 12;
 const LIGHT_INK = 'rgb(29, 42, 51)';   // --dg-ink of kit.css, light
 
-// The home page, Get started and every guide (docs/guides/*.md, not the pages that only redirect): the pages a
-// reader opens first, on any screen. Then the gallery and the example pages, whose head (scripts/example_pages.py)
+// The home page, Get started, the index of the reference and every guide (docs/guides/*.md, not the pages that only
+// redirect): the pages a reader opens first, on any screen. Then the gallery and the example pages, whose head (scripts/example_pages.py)
 // holds the code spelled out and a screenshot
-const pages = ['', 'guides/', ...readdirSync(path.join(ROOT, 'docs/guides'))
+const pages = ['', 'guides/', 'reference/', ...readdirSync(path.join(ROOT, 'docs/guides'))
   .filter((name) => name.endsWith('.md') && name !== 'index.md')
   .sort().map((name) => `guides/${name.replace(/\.md$/, '')}/`),
 'examples/', 'examples/cube/', 'examples/fastapi-direct/', 'examples/conference-proposals/', 'examples/generative-ui/',

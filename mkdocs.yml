@@ -93,6 +93,7 @@ nav:
       - Security model: guides/security.md
       - Many apps, one engine: guides/platform.md
   - Reference:
+    - All the reference: reference/index.md
     - Tags:
       - Components: reference/components.md
       - Outputs: reference/outputs.md
