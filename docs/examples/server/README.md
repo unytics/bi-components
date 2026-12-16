@@ -37,7 +37,6 @@ The playground is at <http://localhost:8080/>, the MCP endpoint at `http://local
 | `PLAYGROUND_PATH` | The path of the playground page, empty (the root) by default; `bi-components/examples/playground` online. |
 | `BIC_MODEL` | The model of the playground, as `module:function`. None by default: the reply box says that no model is connected. |
 | `CONTACT_URL`, `CONTACT_LABEL` | The contact button of that dialog. |
-| `PRIVACY_URL` | The privacy policy linked from the sign-in dialog and How it works; the policy of the hosted playground by default. |
 | `DBT_SL_TOKEN`, `DBT_SL_ENVIRONMENT_ID`, `DBT_SL_HOST` | The dbt Semantic Layer of the playground (`DBT_SL_HOST` outside the US); shown disabled without them. |
 | `CUBE_URL` | Another Cube for the playground page, e.g. `http://localhost:4000/cubejs-api/v1`. |
 | `CORS_ORIGINS` | Other origins allowed to call the API, e.g. `http://localhost:8000`. |
