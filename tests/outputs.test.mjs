@@ -608,7 +608,7 @@ test('a chart by a date column is described as a time series: with a null period
 <output-slack include="#daily"></output-slack>`;
   const plan = planOutputs(html, { today: '2026-12-01' });
   const described = async (days) => {
-    const answers = { computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
+    const answers = { contract: 1, computed_at: NOW, answers: Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 1, rows: days.map((day, index) => ({ day, revenue: 10 + index })), meta: {} }])) };
     const { files } = await renderOutputs(html, answers, { now: NOW, png: async () => ({ bytes: new Uint8Array([137, 80, 78, 71]), width: 600, height: 300, alt: 'chart' }) });
     return text(files.find((one) => one.name === 'slack.json').bytes);
   };
