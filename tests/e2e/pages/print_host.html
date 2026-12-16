@@ -43,7 +43,7 @@
       ].join('\n');
       addEventListener('message', (event) => {
         if (event.data?.type === 'PRINT_REQ') {
-          parent.postMessage({ type: 'PRINT_RES', reqId: event.data.reqId, html: copy }, '*');
+          parent.postMessage({ contract: 1, type: 'PRINT_RES', reqId: event.data.reqId, html: copy }, '*');
         }
       });
     </script>

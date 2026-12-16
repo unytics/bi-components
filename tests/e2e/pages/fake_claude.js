@@ -27,7 +27,7 @@
   }
   const result = (input, factor, cache) => ({
     content: [{ type: 'text', text: 'ok' }],
-    structuredContent: { answers: Object.fromEntries(Object.entries(input.queries).map(([id, spec]) => [id, answer(spec, factor)])) },
+    structuredContent: { answers: Object.fromEntries(Object.entries(input.queries).map(([id, spec]) => [id, { contract: 1, ...answer(spec, factor) }])) },
     ...(cache ? { cache } : {}),
   });
 

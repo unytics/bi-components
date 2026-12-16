@@ -29,6 +29,8 @@ console.log(`${process.env.BROWSER || 'chromium'}: serving ${url} (${offline ? '
 
 const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i).replace(/[  ]/g, ' '), [selector, index]);
 const states = (frame) => frame.evaluate(() => window.bic.states());
+// The answers of a mocked <source-api> server, each with the contract of this library, as a server answers
+const stamped = (answers) => Object.fromEntries(Object.entries(answers).map(([id, answer]) => [id, { contract: 1, ...answer }]));
 
 // Clicks on a category of a chart (optionally with Ctrl), inside the page or inside its iframe.
 // The point is taken once the chart is drawn: no animation running (a bar growing from the axis may not reach the
@@ -901,7 +903,7 @@ await check('source-api: one POST per batch, and the right connector after each 
     const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, spec.dimensions?.length
       ? { rows: [{ country: 'France', revenue: total / 2 }, { country: 'Spain', revenue: total / 2 }], meta: {} }
       : { rows: [{ revenue: total }], meta: { formats: { revenue: 'int' } } }]));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   // Observability: what an application would log, from the events of the page
   await page.addInitScript(() => {
@@ -1135,7 +1137,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
       const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
       return { rows: spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))], meta: {} };
     };
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
   await plain.goto(`${url}/tests/e2e/pages/same_html_plain.html`);
   await drawn(plain, '150');
@@ -1211,7 +1213,7 @@ await check('the same HTML with a <source-view>: its view goes with the queries 
       const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
       return { rows: spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)], meta: {} };
     };
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   }));
   await drawn(plain, '150');
   assert.ok(posted.length >= 2);
@@ -1571,7 +1573,7 @@ await check('score card with source-api: the queries of every card leave in one 
     if (Object.values(body.queries).some((spec) => spec.date_range?.[0] === '2026-01-01')) {
       await new Promise((resolve) => setTimeout(resolve, 700));  // the answers for this period arrive late
     }
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/score_card_api.html`);
   await settle(page);
@@ -1831,7 +1833,7 @@ await check('data table · totals: one row computed by the engine, in the three 
       const rows = stores.map((store) => ({ store: store.store, city: store.city, ...figures([store]) })).sort((a, b) => b.revenue - a.revenue);
       return { rows: rows.slice(0, spec.limit || rows.length), meta };
     };
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/data_table_api.html`);
   await settle(api);
@@ -2103,7 +2105,7 @@ await check('data table · cell formats bar, heatmap, delta: drawn from the rows
     const { queries } = JSON.parse(route.request().postData());
     const rows = Array.from({ length: 30 }, (_, index) => ({ store: `S${index + 1}`, city: 'Lyon', revenue: 3000 - 100 * index, margin_rate: 0.2 + index / 100, growth: (15 - index) / 100 }));
     const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: spec.dimensions ? rows : [{ revenue: 46500, margin_rate: 0.31, growth: 0.004 }], meta: { formats: { margin_rate: 'pct', growth: 'pct' } } }]));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/data_table_api.html`);
   await settle(api);
@@ -2139,7 +2141,7 @@ await check('data table · compare: the variation of each measure in a column na
       const rows = spec.dimensions ? stores : [{ revenue: 2600, revenue_prev: 2000, margin_rate: 0.26, growth: 0.3 }];
       return { rows: rows.map(keep), meta: { formats: { margin_rate: 'pct', growth: 'pct' }, labels: { revenue: 'Revenue' }, ...(compared ? { comparisons: { revenue: 'revenue_prev' } } : {}) } };
     };
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/data_table_api.html`);
   await settle(page);
@@ -2287,7 +2289,7 @@ await check('pivot table · breakdown-by, totals and subtotals: every number com
   await api.route('**/fake-api/queries', async (route) => {
     const body = JSON.parse(route.request().postData());
     requests.push(body);
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, { rows: group(spec.dimensions || []), meta: {} }])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, { rows: group(spec.dimensions || []), meta: {} }]))) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/pivot_api.html`);
   await settle(api);
@@ -2934,7 +2936,7 @@ await check('several measures in a chart, answered by a backend (source-api): la
     const body = JSON.parse(route.request().postData());
     requests.push(body);
     const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/multi_measures_api.html`);
   await settle(page);
@@ -3417,7 +3419,7 @@ await check('small multiples answered by a backend (source-api): one query, the 
       { date: '2026-03-01', region: 'North', revenue: 120 },
     ];
     const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } }]));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/small_multiples_api.html`);
   await settle(page);
@@ -3595,7 +3597,7 @@ await check('chart types · histogram: the bins of the engine add up to the tabl
       // One row per value, as a server that does not know `bins`
       return [id, { rows: [{ old_amount: 12.5, orders: 1 }, { old_amount: 13, orders: 2 }], meta: {} }];
     }));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/chart_types_api.html`);
   await settle(api);
@@ -3981,7 +3983,7 @@ await check('chart settings, answered by a backend (source-api) and in a sandbox
   await page.route('**/fake-api/measures', async (route) => {
     const body = JSON.parse(route.request().postData());
     requests.push(body);
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)])) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/chart_settings_api.html`);
   await settle(page);
@@ -4237,7 +4239,7 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   // Posted by a script of the dashboard, as its author could write it
   const post = (frame, file, times = 1) => frame.evaluate(([f, n]) => {
     for (let k = 0; k < n; k += 1) {
-      window.parent.postMessage({ type: 'DOWNLOAD_REQ', file: f }, '*');
+      window.parent.postMessage({ contract: 1, type: 'DOWNLOAD_REQ', file: f }, '*');
     }
   }, [file, times]);
   const csv = { name: 'report.csv', type: 'text/csv', content: 'a,b\r\n' };
@@ -4345,10 +4347,10 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
   step('a query refused by the browser, one refused by resolveQuery, a runtime error, a download, an event of the application');
   await page.evaluate(() => window.embedded.configure({ resolveQuery: () => { throw new Error('Unknown measures: margin'); } }));
   await frame.evaluate(() => {
-    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x1', spec: { mode: 'sql', query: 'select * from stores' } }, '*');
-    window.parent.postMessage({ type: 'QUERY_REQ', reqId: 'x2', spec: { mode: 'semantic', measures: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
+    window.parent.postMessage({ contract: 1, type: 'QUERY_REQ', reqId: 'x1', spec: { contract: 1, mode: 'sql', query: 'select * from stores' } }, '*');
+    window.parent.postMessage({ contract: 1, type: 'QUERY_REQ', reqId: 'x2', spec: { contract: 1, mode: 'semantic', measures: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
     setTimeout(() => { throw new Error('boom in a script of the dashboard'); });
-    window.parent.postMessage({ type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
+    window.parent.postMessage({ contract: 1, type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
   });
   await page.evaluate(() => window.embedded.emit('validation', { ok: true, errors: [] }));
   await page.waitForFunction(() => ['query_refused', 'runtime_error', 'download', 'validation'].every((type) => window.events.some((event) => event.type === type)) && window.events.filter((event) => event.type === 'query_refused').length === 2);
@@ -4837,7 +4839,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
   const opened = [];
   const record = (tab) => opened.push(tab);
   context.on('page', record);
-  const post = (frame, url) => frame.evaluate((u) => window.parent.postMessage({ type: 'OPEN_REQ', url: u }, '*'), url);
+  const post = (frame, url) => frame.evaluate((u) => window.parent.postMessage({ contract: 1, type: 'OPEN_REQ', url: u }, '*'), url);
   try {
     step('without the option: text, and a request of the dashboard opens nothing');
     let page = await open(context, `${url}/tests/e2e/pages/table_cells_host.html`);
@@ -4858,7 +4860,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
 
     step('a request a script sends on its own, long after any click: the Host page has no activation to open a tab with');
     // (Playwright runs `evaluate` as a gesture: the request leaves 6 s later, once that activation has expired)
-    await frame.evaluate(() => setTimeout(() => window.parent.postMessage({ type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001' }, '*'), 6000));
+    await frame.evaluate(() => setTimeout(() => window.parent.postMessage({ contract: 1, type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001' }, '*'), 6000));
     await page.waitForTimeout(6500);
     const scripted = await page.evaluate(() => window.activations.at(-1));
     assert.ok(scripted === false || scripted === 'unknown', `no activation without a click: ${scripted}`);
@@ -5049,7 +5051,7 @@ async function fakeApi(page, requests = []) {
       const measures = spec.measures?.length ? spec.measures : ['revenue'];
       return [id, { rows: rows.map((row) => ({ ...row, ...Object.fromEntries(measures.map((measure) => [measure, measure === 'revenue' ? 100 : 7])) })), meta: {} }];
     }));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   return requests;
 }
@@ -5822,7 +5824,7 @@ await check('explorer · an HTTP API: names and comparisons from its capabilitie
       }
       return [id, { rows: [{ sales: total, ...prev(total) }], meta }];
     }));
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/measures_explorer_api.html`);
   await settle(page);
