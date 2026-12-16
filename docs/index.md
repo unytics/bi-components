@@ -14,7 +14,7 @@ budget: home
 A dashboard is a few HTML tags. Claude, your developers or your app write them; your engine answers each query, with your definitions and the rights of the person looking. The same document is also the email, the Teams card, the Slack message and the Excel file.
 
 <div class="hero__actions" markdown>
-[See one document, every output](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary }
+[Try the live demo](https://unytics.io/bi-components/examples/playground/?c=outputs-complete){ .md-button .md-button--primary }
 [Get started](guides/index.md){ .md-button }
 </div>
 
