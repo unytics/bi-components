@@ -21,6 +21,10 @@ The tools, which `bi_components_reference` teaches to the model by these names:
   `engine.answer` with the `limits`;
 - `save_artifact` (the model, only when the person asks), with `artifacts`: keeps the HTML of a Claude artifact, a
   new version of an artifact, and gives its address (`artifact_url`);
+- `get_skill` (the model), with `skills`: the markdown of a skill (`bi_components.skills`), a document that teaches a
+  kind of analysis; without a name, the list of the skills of the caller. The instructions of the server list the
+  name and the description of each certified skill;
+- `save_skill` (the model, when the person asks), with a personal store in `skills`: keeps a skill of the caller;
 
 and the `ui://` resource of the interface (`_mcp_app_page`). Every tool reads with `rights()`, the rights of whoever
 calls it, and a result of query_data is shown only to a caller with the same rights: another caller who cites its
@@ -60,15 +64,19 @@ from .batch import Limits
 from .engine import Engine
 from ._mcp_app import RESOURCE_URI, _artifact_problems, _library_version, _mcp_app_page, _reference_text, _resource_domains, _result_problems
 from ._state import _cited_results, _with_state, _without_state
+from .errors import SkillError
+from .skills import Skill, Skills, SkillStore
 from .store import Artifact, ArtifactStore, MemoryResultStore, ResultStore, _now
 
-__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
+__all__ = ["create_mcp_server", "ToolLimits", "TOOLS", "SKILL_TOOLS", "INSTRUCTIONS", "TOOL_WARNINGS"]
 
 log = logging.getLogger("bi_components")
 
 TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "run_queries", "save_artifact")
 # The tools a model calls: run_queries is for the dashboards themselves (a Claude artifact)
 MODEL_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "save_artifact")
+# The tools of the skills: registered by `skills=` alone, never by `tools=` (a server without skills is unchanged)
+SKILL_TOOLS = ("get_skill", "save_skill")
 INSTRUCTIONS = (
     "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
     "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
@@ -222,6 +230,7 @@ def create_mcp_server(
     result_secret: bytes | str | None = None,
     artifacts: ArtifactStore | Callable[..., Any] | None = None,
     artifact_url: Callable[[Any], str] | None = None,
+    skills: Skills | SkillStore | None = None,
     script: str | None = None,
     context: str = "",
     limits: Limits | None = None,
@@ -246,6 +255,11 @@ def create_mcp_server(
       `ArtifactStore.save`: an `Artifact`, whose `id` is None for a new one) that returns what was saved (its `id`
       and `version`) and raises `ValueError` to refuse it (a pull request, a review...). With `artifact_url(saved)`, the address the tool gives.
       None: no save_artifact.
+    - `skills`: the skills the model may read (`bi_components.skills`): a `Skills(certified=..., personal=...)`, or a
+      `SkillStore` alone, the certified skills. With a certified skill or a personal store, the tool get_skill, and
+      the instructions end with the name and the description of each certified skill (read once, here); with a
+      personal store (a store, or a function that gives the store of whoever calls), save_skill. A certified skill
+      wins its name: save_skill refuses it. None, or no skill and no personal store: no tool, no word of them.
     - `script`: the address of `bi-components-host.js` the interface loads: jsDelivr at the version of this package
       by default; your server's (`static_dir()`) to load it from your origin.
     - `context`: what the model is told of the data, at the end of the reference.
@@ -301,6 +315,14 @@ def create_mcp_server(
         entry = _compute(engine, spec, caller, limits, clock)
         results.save(result, spec, entry, rights=caller)
         return entry
+
+    if isinstance(skills, SkillStore):
+        skills = Skills(certified=skills)
+    elif skills is not None and not isinstance(skills, Skills):
+        raise TypeError("skills is a Skills(certified=..., personal=...), or a SkillStore of certified skills")
+    told = skills.instructions() if skills is not None else ""
+    if told:
+        instructions = f"{instructions}\n\n{told}" if instructions else told
 
     mcp = FastMCP(name, version=version, instructions=instructions, **server_options)
     read_only = ToolAnnotations(readOnlyHint=True)
@@ -502,4 +524,61 @@ def create_mcp_server(
                 structured_content={"id": saved.id, "version": saved.version, "url": url},
             )
 
+    if told:
+        _skill_tools(mcp, skills)
     return mcp
+
+
+def _skill_tools(mcp: FastMCP, skills: Skills) -> None:
+    """get_skill, and save_skill with a personal store: each reads the personal store of whoever calls."""
+
+    def listed() -> str:
+        found = skills.list()
+        if not found:
+            return "No skill yet."
+        return "\n".join(f"- {summary.name}{' (certified)' if summary.certified else ''}: {' '.join(summary.description.split())}"
+                         for summary in found)
+
+    @mcp.tool(title="Read a skill", annotations=ToolAnnotations(readOnlyHint=True), app=AppConfig(visibility=["model"]))
+    def get_skill(
+        name: Annotated[str | None, Field(description="The name of the skill, as the instructions or the list give it")] = None,
+    ) -> ToolResult:
+        """Reads a skill: a document, in markdown, that teaches a specific kind of analysis. Call it before such an
+        analysis, with the name of the skill that fits, and follow it. Without a name: the list of the skills."""
+        try:
+            if name is None or not str(name).strip():
+                return ToolResult(content=_text(listed()))
+            skill = skills.get(str(name).strip())
+        except SkillError as error:
+            return _refused(f"get_skill refused: {str(error)[:500]}\nThe skills:\n{listed()}")
+        except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+            log.exception("get_skill failed")
+            return _refused("get_skill failed: the skills could not be read.")
+        if skill is None:
+            return _refused(f"There is no skill named {str(name)[:80]!r}. The skills:\n{listed()}")
+        return ToolResult(content=_text(skill.markdown))
+
+    if not skills.writable:
+        return
+
+    @mcp.tool(
+        title="Save a skill",
+        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False),
+        app=AppConfig(visibility=["model"]),
+    )
+    def save_skill(
+        name: Annotated[str, Field(description="A slug: lowercase letters, digits and hyphens (churn-analysis)")],
+        description: Annotated[str, Field(description="When to use the skill, in one or two sentences")],
+        markdown: Annotated[str, Field(description="The instructions of the skill, in markdown, without front matter")],
+    ) -> ToolResult:
+        """Call only when the person asks to keep a way of analysing for later: saves it as one of their own skills
+        (it replaces their skill of that name). The name of a certified skill is refused. Gives { name, updated_at }."""
+        try:
+            saved = skills.save(Skill.write(str(name or "").strip(), str(description or ""), str(markdown or "")))
+        except SkillError as error:
+            return _refused(f"The skill was not saved: {str(error)[:500]}")
+        except Exception:  # noqa: BLE001 - the detail goes to the log, never to the model
+            log.exception("save_skill failed")
+            return _refused("save_skill failed: the skill could not be saved.")
+        return ToolResult(content=_text(f"Skill {saved.name} saved: get_skill(name={json.dumps(saved.name)}) reads it."),
+                          structured_content={"name": saved.name, "updated_at": saved.updated_at})

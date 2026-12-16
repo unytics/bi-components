@@ -151,6 +151,7 @@ This endpoint answers the components written with `table="sales"` (SQL expressio
 | `Rights` | The type of `rights`: `Mapping[str, Any] | None`. See [Rights](#rights). |
 | `Artifact` | A dashboard: `html`, `title`, `id`, `version`, `author`, `created_at`, `metadata`. `Artifact(html=...)` needs no store. `validate(engine=None, **options)`, `outputs`, `plan(*, outputs=None, today=None, timezone=None)`, `render(engine, *, rights, outputs=None, ...)`. |
 | `ArtifactStore`, `FileSystemArtifactStore`, `MemoryArtifactStore`, `Conversation`, `ConversationStore`, `FileSystemConversationStore`, `MemoryConversationStore`, `ResultStore`, `MemoryResultStore` | Where artifacts, conversations and the results of `query_data` are kept: [Keep artifacts and conversations](#store). |
+| `Skill`, `SkillSummary`, `SkillStore`, `FileSystemSkillStore`, `MemorySkillStore`, `Skills` | Markdown documents that teach the model a kind of analysis, and their certified and personal stores: [Skills](#skills). |
 | `static_dir()` | The folder (a `Path`) of the JavaScript library the package carries. |
 
 </div>
@@ -465,7 +466,7 @@ if not result["ok"]:
 `HtmlPrompt(dictionary="", instructions=DEFAULT_INSTRUCTIONS, reference=None)` takes the parts yourself (`reference=None`: every tag). `MODEL_WARNINGS` names the warnings of the validator that are mistakes when a model writes the page (an unknown tag or attribute, a figure typed in a `<bi-markdown>`). The cases of `tests/fixtures/conversation.json` run against `src/conversation.js` too.
 
 ## An MCP server { #mcp }
-`bi_components.mcp` is an [MCP server](mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the five tools and the `ui://` resource of the example server, by the same names, with the same answers.
+`bi_components.mcp` is an [MCP server](mcp-server.md) whose answers are dashboards, with [FastMCP](https://gofastmcp.com): the five tools and the `ui://` resource of the example server, by the same names, with the same answers; with `skills`, `get_skill` and `save_skill` ([Skills](#skills)).
 
 <figure class="dg-figure">
 --8<-- "docs/assets/diagrams/py-mcp.svg"
@@ -508,6 +509,7 @@ app = mcp.http_app(path="/mcp", stateless_http=True, json_response=True)   # uvi
 | `author()` | Who saves an artifact: the email or subject of the OAuth token by default. |
 | `results` | Where the results of `query_data` are kept, a `ResultStore`: a `MemoryResultStore()` by default. A result is kept with the rights it was computed with, and `show_dashboard` gives it only to a caller with the same rights. Another storage (shared by the instances of a server) is a subclass with `save(name, spec, result, *, rights)`, `get(name, *, rights)` and `spec(name)`. |
 | `result_secret` | The key that signs the name of each result (`q_` and 8 hexadecimal digits, an HMAC of the query and the rights of the caller): a name another caller cites is refused, and only its own caller computes it again once it is forgotten. Random by default; give the same key (32 characters or more) to every instance that shares `results`. |
+| `skills` | The skills the model may read: a `Skills(certified=..., personal=...)`, or a `SkillStore` of certified skills. Adds `get_skill`, and `save_skill` with a personal store; the instructions list the certified skills. None (the default): no tool, no word of them. See [Skills](#skills). |
 | `artifacts`, `artifact_url` | Where `save_artifact` saves: an `ArtifactStore`, or a function `save(artifact)` (an `Artifact` with its `title`, `author`, and `id` for a new version) that returns what it saved (`id`, `version`) and raises `ValueError` to refuse (a review, a pull request); `artifact_url(saved)`, the address the tool gives. Without `artifacts`, no `save_artifact`. |
 | `script` | The address of `bi-components-host.js` the interface loads: jsDelivr at the version of the package by default, or your server's ([`static_dir()`](#static-dir)). |
 | `context` | What the model is told of the data, at the end of the reference. |
@@ -582,6 +584,55 @@ Another storage, a database or object storage, is a subclass that writes a few p
 Two more extension points give fixed ids and times, for tests and recordings: `new_id()` (the id of a new artifact, 16 random hexadecimal digits) and `now()` (the time of a save, `2026-12-13T09:30:00Z`) on `ArtifactStore`, `now()` on `ConversationStore`; `create_mcp_server(clock=...)` gives the time of a result of `query_data`. [`record.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/record.py) of the example server records its conversations with them.
 
 The [Datastore store](https://github.com/unytics/bi-components/blob/main/docs/examples/server/cloud_store.py) of the example server is one, written with the public API only. `ResultStore` and `MemoryResultStore`, the results of `query_data`, are in `bi_components.store` too: see [An MCP server](#mcp). The example server keeps the artifacts of `save_artifact` and the conversations of the playground with them ([`stores.py`](https://github.com/unytics/bi-components/blob/main/docs/examples/server/stores.py)).
+
+## Skills { #skills }
+A skill is a markdown document that teaches the model a specific kind of analysis, as the [Agent Skills](https://agentskills.io) convention writes it: a `SKILL.md` whose YAML front matter gives its `name` (a slug: lowercase letters, digits and single hyphens, 64 characters at most) and its `description` (when to use it, 1024 at most), then its instructions. `bi_components.skills` reads and writes them, and keeps them in stores; the rights on who may read or share a skill stay with your application.
+
+```
+skills/                          # the certified skills, kept in Git
+  churn-analysis/SKILL.md
+  margins/SKILL.md
+```
+
+```python
+from bi_components import FileSystemSkillStore, MemorySkillStore, Skill, Skills
+
+certified = FileSystemSkillStore("skills", read_only=True)          # skills/<name>/SKILL.md
+personal = MemorySkillStore()                                        # or FileSystemSkillStore("data/skills/ana")
+personal.save(Skill.write("weekly-review", "Review the week: revenue, orders, and what changed.",
+                          "1. Read revenue by day for the last two weeks.\n2. Compare the weeks."))
+skills = Skills(certified=certified, personal=personal)
+[summary.name for summary in skills.list()]      # the certified ones first, then the personal ones
+skills.get("weekly-review").markdown              # the whole SKILL.md, front matter included
+```
+
+`Skill.parse(markdown)` reads a SKILL.md and `Skill.write(name, description, body)` writes one (`body`: markdown without front matter); both raise `SkillError` (`bi_components.errors`) with what is wrong: no front matter, a name that is no slug, no description, no instructions. Other keys of the front matter (`license`, `metadata`) stay in the document, unread.
+
+**The MCP server.** `create_mcp_server(..., skills=skills)` adds the tools of the skills, and `create_chat_app` takes `skills=` too:
+
+<div class="py-api" markdown>
+
+| | |
+|---|---|
+| `get_skill(name)` | The markdown of the skill. Without a name, the list of the skills of the caller (`name (certified): description`); an unknown name is refused with that list. With a certified skill or a personal store. |
+| `save_skill(name, description, markdown)` | Saves one of the caller's skills (it replaces theirs of that name). Only with a personal store. |
+| The instructions | End with `Skills: ...` and one line per certified skill, `- name: description`, read once when the server is made, so the model knows when to call `get_skill` (the prompt of `Agent` by default). With a personal store, a line says that `get_skill` without a name lists them all and that `save_skill` keeps one. |
+| No skills | `skills=None`, or no certified skill and no personal store: no tool, and the instructions are those of a server without skills, to the byte. |
+
+</div>
+
+```python
+from bi_components.mcp import create_mcp_server
+
+mcp = create_mcp_server(engine, rights=lambda: None, skills=skills)
+print(mcp.instructions)          # ends with "Skills: ..." and "- <name>: <description>" per certified skill
+```
+
+**Certified and personal.** The certified store is read-only (`read_only=True`: `save` and `delete` raise `SkillError`), the same for everyone; a change goes through your review, in Git. `personal` is a writable store, or a function that gives the store of whoever calls, read at each call as `rights()` is: `personal=lambda: FileSystemSkillStore(f"data/skills/{user_id()}")`, or `None` for a caller who keeps none. A certified skill wins its name: `save_skill` refuses it ("choose another name"), and a personal skill of that name, saved before the certified one appeared, is not read or listed. No namespace: a name always says which skill it is. The certified skills are listed in the instructions when the server is made; the personal ones change with the caller, so the model lists them with `get_skill`.
+
+**One text per skill.** A store keeps the latest text of each skill, with `updated_at`: the history of a certified skill is that of Git, and a personal one is short enough to be rewritten whole. `list()` gives a `SkillSummary` of each (`name`, `description`, `updated_at`, `certified`), by name, without its body; skills are few, so there is no page.
+
+**A storage of yours** (a database): a subclass of `SkillStore` writes `read(name)`, `write(skill)`, `names()` and `remove(name)`, and may override `summaries()` to read an index; `get`, `save`, `list` and `delete` come with the base class, which checks the names (never a path) and sets `updated_at` (`now()`, to override for fixed times). In a folder, a `SKILL.md` is written to a temporary file then renamed; its `updated_at` is the time of the file. A `SKILL.md` whose name is not that of its folder is refused, with its path: test your certified folder with `FileSystemSkillStore("skills", read_only=True).list()`.
 
 ## Streamlit in five lines { #streamlit }
 
@@ -707,6 +758,7 @@ class ViewError(QueryError)                            # a refused <source-view>
 class MeasuresError(BIComponentsError, ValueError)     # a refused file of measures; .errors, every problem
 class ChannelError(BIComponentsError, ValueError)      # a channel refused before sending; never the address
 class RenderError(BIComponentsError, RuntimeError)     # the renderer of the outputs could not run
+class SkillError(BIComponentsError, ValueError)        # a refused skill: its front matter, its name, a read-only store
 ```
 
 ``` python
@@ -927,12 +979,44 @@ create_mcp_server(engine, rights=rights_of_caller, results=MyRedisResults())  # 
 
 See [An MCP server](#mcp).
 
+### Skill, SkillStore, Skills
+
+``` python
+# bi_components; FileSystemSkillStore(root, *, read_only=False), MemorySkillStore(skills=(), *, read_only=False)
+@dataclass(frozen=True)
+class Skill:
+    name: str; description: str; markdown: str; updated_at: str
+    body: str                                          # the markdown after its front matter
+    @classmethod
+    def parse(cls, markdown, *, updated_at="") -> Skill
+    @classmethod
+    def write(cls, name, description, body) -> Skill
+class SkillStore:
+    def get(self, name) -> Skill | None
+    def save(self, skill) -> Skill                     # SkillError in a read-only store
+    def list(self) -> list[SkillSummary]               # name, description, updated_at, certified
+    def delete(self, name) -> bool
+    # the extension points: read, write, names, remove; summaries(), read_only, now()
+class Skills:
+    def __init__(self, *, certified=None, personal=None)   # personal: a store, or a function that gives one
+    def list(self) -> list[SkillSummary]
+    def get(self, name) -> Skill | None                # the certified one first
+    def save(self, skill) -> Skill                     # SkillError: no personal store, or a certified name
+    def instructions(self) -> str                      # what create_mcp_server adds to its instructions
+```
+
+``` python
+skills = Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=MemorySkillStore())
+```
+
+See [Skills](#skills).
+
 ### create_mcp_server
 
 ``` python
 # bi_components.mcp
 create_mcp_server(engine, *, rights, author=..., results=None, result_secret=None,
-                  artifacts=None, artifact_url=None, script=None, context="",
+                  artifacts=None, artifact_url=None, skills=None, script=None, context="",
                   limits=None, tools=None, clock=None, name=..., version=..., instructions=...,
                   **server_options) -> FastMCP
 ```

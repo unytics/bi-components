@@ -97,7 +97,8 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
       api/queries. Required: `rights=lambda request: None` reads every row;
     - `context`: what the model is told of the data; `system`: the whole prompt (the instructions of the server by default);
     - `name`: the name of the model the page shows; `title`: the title of the page;
-    - `server_options` go to `create_mcp_server` (limits, tools...)."""
+    - `server_options` go to `create_mcp_server` (limits, tools, skills...): with `skills`, the model reads them
+      with get_skill, and the instructions of the server, its prompt unless `system` is given, list them."""
     if artifacts is not None and not isinstance(artifacts, ArtifactStore):
         raise TypeError("artifacts is an ArtifactStore (FileSystemArtifactStore(folder), MemoryArtifactStore()), or None: nothing saved")
     if not callable(rights):

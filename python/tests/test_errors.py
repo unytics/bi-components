@@ -25,7 +25,7 @@ from bi_components.errors import (  # noqa: E402
 
 class ErrorsTest(unittest.TestCase):
     def test_one_module_one_base(self):
-        self.assertEqual(errors.__all__, ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError"])
+        self.assertEqual(errors.__all__, ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "SkillError"])
         for name in errors.__all__:
             with self.subTest(name):
                 error = getattr(errors, name)
@@ -45,9 +45,9 @@ class ErrorsTest(unittest.TestCase):
         self.assertIn("QueryError", bi_components.__all__)
         self.assertIn("BIComponentsError", bi_components.__all__)
         # The other modules use them, and do not list them as their own
-        from bi_components import channels, measures, outputs, spec, sql, views
+        from bi_components import channels, measures, outputs, skills, spec, sql, views
 
-        for module in (channels, measures, outputs, spec, sql, views):
+        for module in (channels, measures, outputs, skills, spec, sql, views):
             with self.subTest(module.__name__):
                 self.assertFalse(set(module.__all__) & set(errors.__all__))
 

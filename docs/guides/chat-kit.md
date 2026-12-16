@@ -72,6 +72,12 @@ const panel = mountArtifactPanel(side, { artifact: part, resolveQuery: httpResol
 
 A visual holds its figures, read by `query_data` with the rights of who asked. An artifact holds none: its queries go to your server with the rights of who looks at it.
 
+## Skills: analyses the model learns
+
+A skill is a markdown document that teaches the model one kind of analysis: a `SKILL.md` whose front matter gives its `name` (a slug) and its `description` (when to use it), then its steps, as the Agent Skills convention writes it. The certified skills live in a folder of your repository, `skills/<name>/SKILL.md`, reviewed like code; each user may keep their own, in a store your server gives them.
+
+Give them to the server: `create_mcp_server(engine, rights=..., skills=Skills(certified=FileSystemSkillStore("skills", read_only=True), personal=lambda: store_of(current_user())))`, `personal` optional (`create_chat_app` takes `skills=` too). The instructions of the server list each certified skill by name and description; the model reads one with `get_skill` when a question calls for it, and keeps a new one with `save_skill` when the person asks. A personal skill cannot take the name of a certified one. Without skills, nothing changes. Examples and a storage of yours: [Skills](../reference/python.md#skills).
+
 ## Who checks what
 
 | Check | The frame | The tools | Your server |
@@ -87,4 +93,5 @@ A visual holds its figures, read by `query_data` with the rights of who asked. A
 | The loop and the parts | [`bi_components.agent`](../reference/python.md#agent) |
 | The options of `mountVisual` and `mountArtifactPanel` | [Conversation parts](../reference/embed-dashboard.md#conversation-parts) |
 | The tools the model calls | [MCP server](../reference/mcp-server.md) |
+| Skills: stores, tools, a storage of yours | [Skills](../reference/python.md#skills) |
 | A complete app on the kit | [Playground](../examples/code/server.md) |

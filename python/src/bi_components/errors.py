@@ -14,6 +14,8 @@
 - `MeasuresError` (also a `ValueError`): a file of measures that is refused; `errors` lists every problem found.
 - `ChannelError` (also a `ValueError`): a channel of `bi_components.channels` refused before anything was sent.
 - `RenderError` (also a `RuntimeError`): the renderer of the outputs could not run, or refused the request.
+- `SkillError` (also a `ValueError`): a skill (`bi_components.skills`) that is refused: a document without its front
+  matter, a name that is no slug, a save the store refuses. Its message can be shown to the model.
 
 `QueryError` and `BIComponentsError` are also at the root (`from bi_components import QueryError`).
 Extension points: none (raise them, catch them).
@@ -21,7 +23,7 @@ Extension points: none (raise them, catch them).
 
 from __future__ import annotations
 
-__all__ = ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError"]
+__all__ = ["BIComponentsError", "QueryError", "ViewError", "MeasuresError", "ChannelError", "RenderError", "SkillError"]
 
 
 class BIComponentsError(Exception):
@@ -55,3 +57,8 @@ class ChannelError(BIComponentsError, ValueError):
 
 class RenderError(BIComponentsError, RuntimeError):
     """The renderer could not run, or refused the request (a document without the outputs asked, a wrong day)."""
+
+
+class SkillError(BIComponentsError, ValueError):
+    """A skill that is refused: a document without its front matter, a name that is no slug, a description missing,
+    a save the store refuses (read-only, a name of a certified skill). Its message can be shown to the model."""

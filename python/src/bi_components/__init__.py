@@ -20,6 +20,10 @@
   (`FileSystemArtifactStore`, `FileSystemConversationStore`) or in memory (`MemoryArtifactStore`,
   `MemoryConversationStore`); `list()` gives a `Page` of `ArtifactSummary` or `ConversationSummary`. `ResultStore`
   and `MemoryResultStore` keep the results of `query_data`, each bound to the rights of its caller.
+- `Skill` is a markdown document that teaches the model a kind of analysis (a SKILL.md: `name`, `description`, then
+  its instructions); `SkillStore` keeps them, in a folder (`FileSystemSkillStore`: read-only for the certified ones,
+  kept in Git) or in memory (`MemorySkillStore`); `Skills` pairs a certified store and a personal one, for
+  `create_mcp_server(..., skills=...)`.
 - `static_dir()` is the folder of the JavaScript library the package carries, at its version (a `Path`): mount it in
   FastAPI (`app.mount("/bi", StaticFiles(directory=static_dir()))`) and pages load the library from your own origin.
 
@@ -58,6 +62,7 @@ from .store import (
     Page,
     ResultStore,
 )
+from .skills import FileSystemSkillStore, MemorySkillStore, Skill, Skills, SkillStore, SkillSummary
 from .validate import static_dir
 
 try:
@@ -85,5 +90,6 @@ __all__ = [
     "ArtifactStore", "FileSystemArtifactStore", "MemoryArtifactStore",
     "ConversationStore", "FileSystemConversationStore", "MemoryConversationStore",
     "ResultStore", "MemoryResultStore",
+    "Skill", "SkillSummary", "SkillStore", "FileSystemSkillStore", "MemorySkillStore", "Skills",
     "static_dir",
 ]

@@ -2,6 +2,13 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Added
+
+- **Skills** (`bi_components.skills`): markdown documents that teach the model a specific kind of analysis, as the Agent Skills convention writes them: a `SKILL.md` whose front matter gives a `name` (a slug) and a `description` (when to use it), then the instructions. `Skill.parse(markdown)` reads one and `Skill.write(name, description, body)` writes one, both checked (`SkillError`, new in `bi_components.errors`). A `SkillStore` keeps the latest text of each skill, with `updated_at`: `FileSystemSkillStore(folder, read_only=True)` reads the certified skills of a folder kept in Git (`<folder>/<name>/SKILL.md`), `FileSystemSkillStore(folder)` and `MemorySkillStore()` are writable, for the personal ones; another storage is a subclass with `read`, `write`, `names` and `remove`. `Skills(certified=..., personal=...)` pairs them: `personal` is a store, or a function that gives the store of whoever calls. All at the root: `from bi_components import Skill, Skills, FileSystemSkillStore`.
+- `create_mcp_server(..., skills=...)` (and so `create_chat_app`): the tool `get_skill(name)` gives the markdown of a skill (without a name, the list of the skills of the caller), and with a personal store `save_skill(name, description, markdown)` keeps one of the caller's. The instructions of the server, the prompt of `Agent` by default, end with the name and the description of each certified skill. A personal skill never shadows a certified one: `save_skill` refuses a certified name. Without skills, a server is unchanged: no tool, the same instructions.
+
 ## 1.18.0 (2026-12-15)
 
 The Python package gets the API it will keep from 2.0: rights required on every path that reads data and failing closed, results of `query_data` bound to the rights of their caller (a security fix), generic errors wherever a reader sees them, one class per engine, public extension points. A query names its measures `measures`, no longer `metrics`. The chat kit and the playground stream their answers. `bi_components.channels` sends a render, optionally.
