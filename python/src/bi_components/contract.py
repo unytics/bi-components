@@ -28,7 +28,7 @@ from .errors import QueryError
 
 __all__ = ["CONTRACT", "build_capabilities"]
 
-CONTRACT = 1
+CONTRACT = 2
 MODES = ("semantic", "table", "named")
 NAME = re.compile(r"\w{1,100}")
 # The comparisons of the components (compare="year | month | previous"), and what a page may call them
