@@ -10,7 +10,7 @@
 // dist/bi-components-host.js) do not carry it, and neither a page without <source-table> nor a frame of
 // embedDashboard downloads it.
 const DUCKDB_URL = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm';
-import { compileSQL, applicableFilters } from './sql_compiler.js';
+import { compileSQL, applicableFilters, columnsFor } from './sql_compiler.js';
 import { loadMeasures, queryMeasures, modelFor } from './measures_engine.js';
 import { measuresCapabilities } from '../measures.js';
 import { msg } from '../i18n.js';
@@ -191,17 +191,24 @@ export class DuckDBEngine {
 
   // Runs raw SQL and returns plain rows (dates as ISO strings, no BigInt).
   async sql(query) {
+    return (await this.select(query)).rows;
+  }
+
+  // Runs raw SQL: its rows, and the names of its columns from the schema of the result, in their order (also when
+  // there is no row). The columns of an answer, for a query that names none (mode named).
+  async select(query) {
     await this.started;
     const table = await this.conn.query(query);
     const fields = table.schema.fields;
-    const columns = fields.map((field, index) => table.getChildAt(index));
-    return Array.from({ length: table.numRows }, (_, index) => {
+    const vectors = fields.map((field, index) => table.getChildAt(index));
+    const rows = Array.from({ length: table.numRows }, (_, index) => {
       const row = {};
       fields.forEach((field, column) => {
-        row[field.name] = toPlainValue(columns[column].get(index), field.type);
+        row[field.name] = toPlainValue(vectors[column].get(index), field.type);
       });
       return row;
     });
+    return { rows, columns: fields.map((field) => ({ name: field.name })) };
   }
 
   async columnsOf(table) {
@@ -396,7 +403,8 @@ export class DuckDBEngine {
       // sends it as { mode: 'named', name }.
       const name = typeof spec === 'string' ? spec : spec.name;
       await this.whenSource(name, timeoutMs);
-      return { rows: await this.sql(`select * from ${name}`), meta: {} };
+      const { rows, columns } = await this.select(`select * from ${name}`);
+      return { columns, rows, meta: {} };
     }
     if (spec.mode === 'tables') {
       return { rows: await this.sql('show tables'), meta: {} };
@@ -418,9 +426,11 @@ export class DuckDBEngine {
     // A filter set from a chart of another table only applies here if this table has the column.
     const filters = applicableFilters(spec.filters, await this.columnsOf(spec.table));
     const sql = compileSQL({ ...spec, filters }, { dateColumns: this.dateColumns });
+    // The columns compileSQL selects, from the same query: `date` for a time series, `bin_width` for the bins this
+    // engine computed. compileSQL compares no period: a table query has no columns of a comparison.
+    const columns = columnsFor({ ...spec, period_comparison_method: null });
     try {
-      // `meta.bins`: this engine computed the bins a histogram asked for (compileSQL)
-      return { rows: await this.sql(sql), meta: { sql, ...(spec.bins ? { bins: { ...spec.bins } } : {}) } };
+      return { columns, rows: await this.sql(sql), meta: { sql } };
     }
     catch (error) {
       console.error('ERROR in QUERY\n' + sql);
@@ -491,8 +501,8 @@ export class DuckDBEngine {
     // The filters of the page are shared by every component: those on a dimension this file does not have
     // come from another table, and do not apply here.
     const filters = Object.fromEntries(Object.entries(spec.filters || {}).filter(([name]) => Object.hasOwn(model.dimensions, name)));
-    const { rows, meta, sql } = await queryMeasures(model, { ...spec, filters: Object.keys(filters).length ? filters : null }, (query) => this.sql(query), { options: options || this.options?.() || {} });
-    return { rows, meta: { ...meta, sql } };
+    const { columns, rows, meta, sql } = await queryMeasures(model, { ...spec, filters: Object.keys(filters).length ? filters : null }, (query) => this.sql(query), { options: options || this.options?.() || {} });
+    return { columns, rows, meta: { ...meta, sql } };
   }
 
 }

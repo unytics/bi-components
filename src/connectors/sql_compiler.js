@@ -4,6 +4,11 @@
 // Pure functions, no DOM: this file runs in the browser and in Node (tests).
 
 import { isAggregate, isCondition, splitAlias } from '../query_spec.js';
+import { DATE as DATE_COLUMN, checkDateName, columnsFor } from '../answer.js';
+
+// The columns of the answer to a query, from the query alone: what compileSQL selects, in its order. A server of its
+// own answers { contract, columns: columnsFor(spec), rows, meta } next to the rows of compileSQL (src/answer.js).
+export { columnsFor };
 
 // The SQL of a measure / dimension written with an alias: "sum(ca) as ca" -> "sum(ca)".
 // Result columns are always named after the full string of the spec, so the alias never reaches the SQL.
@@ -71,8 +76,8 @@ function whereClause(spec, { dateColumns = {} } = {}) {
 
 
 // time="month" with table (`date_granularity` of a table-mode query): the date column of the table, truncated.
-// The column is named after the date column, or "date" when that is an expression. The grain is one of a fixed
-// list: it is written in the SQL.
+// The column is always named "date", whatever the date column: the components read the periods there. The grain is
+// one of a fixed list: it is written in the SQL.
 const GRANULARITIES = ['day', 'week', 'month', 'quarter', 'year'];
 
 function timeColumn(spec, { dateColumns = {} } = {}) {
@@ -86,7 +91,7 @@ function timeColumn(spec, { dateColumns = {} } = {}) {
   if (!column) {
     throw new Error(`A time series needs the date column of ${spec.table}: date-column on the component or on its <source-table>`);
   }
-  return { expression: `date_trunc('${spec.date_granularity}', ${column})`, name: /^\w+$/.test(column) ? column : 'date' };
+  return { expression: `date_trunc('${spec.date_granularity}', ${column})`, name: DATE_COLUMN };
 }
 
 
@@ -106,8 +111,9 @@ export function checkBins(bins, dimensions) {
 }
 
 
-function orderClause(spec, fallback) {
-  const expression = sql(spec.sort_by || fallback || '');
+// sort_by "date" of a time series: its periods, whatever the columns of the table
+function orderClause(spec, fallback, time = null) {
+  const expression = time && spec.sort_by === DATE_COLUMN ? time.expression : sql(spec.sort_by || fallback || '');
   return expression ? `${expression} ${spec.sort_ascending ? 'asc' : 'desc'} nulls last` : '';
 }
 
@@ -123,6 +129,7 @@ export function compileSQL(spec, options = {}) {
   if (options.tables) {
     validateTableSpec(spec, options.tables);
   }
+  checkDateName(spec);
   const limit = spec.limit === null || spec.limit === undefined ? null : parseInt(spec.limit, 10);
   if (limit !== null && !(limit > 0)) {
     throw new Error('limit must be a positive integer');
@@ -163,7 +170,7 @@ export function compileSQL(spec, options = {}) {
   }
 
   // A time series goes from the first period to the last, unless it is sorted otherwise. Bins come in their order.
-  const order = bins ? `${binned(Object.keys(bins)[0])} asc nulls last` : time && !spec.sort_by ? `${time.expression} asc nulls last` : orderClause(spec);
+  const order = bins ? `${binned(Object.keys(bins)[0])} asc nulls last` : time && !spec.sort_by ? `${time.expression} asc nulls last` : orderClause(spec, null, time);
   return [
     `select ${selected.length ? selected.join(', ') : '*'}`,
     `from ${spec.table}`,
@@ -196,7 +203,7 @@ function compileBreakdown(spec, where, limit, time) {
   const numbers = (count) => Array.from({ length: count }, (_, i) => i + 1).join(', ');
   return [
     'with',
-    `__by__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('k', i)}`).join(', ')}, row_number() over (order by ${orderClause(ordered, by)}) as rn from ${spec.table} ${where} group by ${numbers(keys.length)}),`,
+    `__by__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('k', i)}`).join(', ')}, row_number() over (order by ${orderClause(ordered, by, time)}) as rn from ${spec.table} ${where} group by ${numbers(keys.length)}),`,
     `__breakdown__ as (select ${breakdown} as k from ${spec.table} ${where} group by 1 order by ${first} desc nulls last limit ${breakdownLimit}),`,
     `__groups__ as (select ${keys.map((key, i) => `${key.expression} as ${nth('d', i)}`).join(', ')}, ${breakdown} as b, ${spec.measures.map((text, i) => `${measure(text)} as ${nth('m', i)}`).join(', ')} from ${spec.table} ${where} group by ${numbers(keys.length + 1)})`,
     `select ${keys.map((key, i) => `g.${nth('d', i)} as ${alias(key.name)}`).join(', ')}, g.b as ${alias(spec.breakdown)}, ${spec.measures.map((text, i) => `g.${nth('m', i)} as ${alias(text)}`).join(', ')}`,
@@ -352,6 +359,7 @@ function tableExpressions(spec) {
 // The obvious checks of a whole table-mode spec: a plain table name (`sales`, `schema.sales`), one expression
 // each. Which table and which columns exist, and who may read them, is for the engine to say.
 export function checkTableSpec(spec) {
+  checkDateName(spec);
   if (typeof spec.table !== 'string' || !TABLE_NAME.test(spec.table)) {
     throw new Error(`Invalid table: ${String(spec.table).slice(0, 50)}`);
   }

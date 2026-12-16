@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compileSQL, validateExpression, checkExpression, checkTableSpec, validateTableSpec, applicableFilters } from '../src/connectors/sql_compiler.js';
+import { compileSQL, columnsFor, validateExpression, checkExpression, checkTableSpec, validateTableSpec, applicableFilters } from '../src/connectors/sql_compiler.js';
 
 // The cases are data, in tests/fixtures/: the Python package (python/src/bi_components/sql.py) is a port of
 // this compiler, and python/tests/test_fixtures.py reads the same files. A case added here fails there
@@ -17,12 +17,54 @@ function check(fixture, run, expected) {
   }
 }
 
+// `columns`: the columns of the answer, as columnsFor describes them from the same query (and the Python columns_for)
 for (const fixture of fixtures('compile_sql')) {
   test(`compileSQL: ${fixture.name}`, () => {
     const { tables, date_columns: dateColumns } = fixture.options || {};
     check(fixture, () => compileSQL(fixture.spec, { tables, dateColumns }), fixture.sql);
+    if ('columns' in fixture) {
+      assert.deepEqual(columnsFor(fixture.spec), fixture.columns);
+    }
   });
 }
+
+// The names compileSQL selects, read from its SQL: `... as "name"` of the outer select
+function selected(sql) {
+  const last = sql.split('\n').find((line) => line.startsWith('select '));
+  return Array.from(last.matchAll(/ as "((?:[^"]|"")*)"(?:,|$)/g), (match) => match[1].replace(/""/g, '"'));
+}
+
+test('columnsFor: the columns compileSQL selects, in its order', () => {
+  const base = { contract: 2, mode: 'table', table: 'orders', filters: {} };
+  const dateColumns = { orders: 'ordered_at' };
+  for (const spec of [
+    { ...base, measures: ['sum(revenue) as Revenue', 'count(*)'], dimensions: ['country'], attributes: ['city'] },
+    { ...base, measures: ['sum(revenue)'], dimensions: ['channel'], date_granularity: 'month' },
+    { ...base, measures: ['sum(revenue)'], dimensions: [], breakdown: 'channel', date_granularity: 'quarter' },
+    { ...base, measures: ['sum(revenue)', 'count(*)'], dimensions: ['country', 'category'], breakdown: 'channel', normalized: true },
+    { ...base, measures: ['count(*)'], dimensions: ['amount'], bins: { amount: 50 } },
+  ]) {
+    assert.deepEqual(columnsFor(spec).map((column) => column.name), selected(compileSQL(spec, { dateColumns })), JSON.stringify(spec));
+  }
+  assert.deepEqual(columnsFor({ ...base, measures: ['sum(revenue) as Revenue'], dimensions: ['amount'], bins: { amount: 50 }, date_granularity: 'month' }), [
+    { name: 'date' }, { name: 'amount', bin_width: 50 }, { name: 'sum(revenue) as Revenue', label: 'Revenue' },
+  ]);
+  assert.deepEqual(columnsFor({ ...base, measures: ['count(*)'], dimensions: ['country'], normalized: true })[1], { name: 'count(*)', format: 'pct' });
+});
+
+test('a time series: the periods in the column date, sortable by it; date taken is refused', () => {
+  const spec = { contract: 2, mode: 'table', table: 'orders', measures: ['sum(revenue)'], dimensions: ['channel'], filters: {}, date_granularity: 'month', date_column: 'shipped_at' };
+  assert.match(compileSQL(spec), /^select date_trunc\('month', shipped_at\) as "date", /);
+  assert.match(compileSQL({ ...spec, sort_by: 'date', sort_ascending: false }), /order by date_trunc\('month', shipped_at\) desc nulls last/);
+  assert.match(compileSQL({ ...spec, dimensions: [], breakdown: 'channel', sort_by: 'date' }), /row_number\(\) over \(order by date_trunc\('month', shipped_at\) desc nulls last\)/);
+  const message = 'date is the column of the periods of a time series: with date_granularity, no dimension, attribute or measure alias may be named date.';
+  for (const taken of [{ dimensions: ['date'] }, { attributes: ['date'] }, { measures: ['max(day) as date'] }, { dimensions: [], breakdown: 'date' }]) {
+    assert.throws(() => compileSQL({ ...spec, ...taken }), { message }, JSON.stringify(taken));
+    assert.throws(() => checkTableSpec({ ...spec, ...taken }), { message }, JSON.stringify(taken));
+    assert.throws(() => columnsFor({ ...spec, ...taken }), { message }, JSON.stringify(taken));
+  }
+  assert.ok(compileSQL({ ...spec, dimensions: ['date'], date_granularity: undefined }));  // no time series: a name as any other
+});
 
 // An accepted expression, or spec, is returned as it is
 for (const fixture of fixtures('expressions')) {
