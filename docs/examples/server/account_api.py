@@ -13,7 +13,7 @@ sign-in is not configured, 401 without a valid token.
     PATCH  api/me/conversations/{id}        {title}: renamed
     DELETE api/me/conversations/{id}
     GET    api/me/artifacts                 their dashboards (summaries, no HTML), each with the conversation it comes
-                                            from and its outline: the Artifacts view
+                                            from, its outline and its outputs: the Artifacts view
     GET    api/admin                        the sends and the questions to the model (the admins of settings.yaml)
 """
 
@@ -172,7 +172,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
         try:
             previous = space.conversations.get(conversation)
             messages = [message for message in body.messages if isinstance(message, dict)]
-            # Its dashboards, linked to it (their outline too): the Artifacts view lists them without reading it
+            # Its dashboards, linked to it (their outline and outputs too): the Artifacts view lists them without reading it
             kept = Conversation(id=conversation, title=body.title.strip()[:200], messages=messages, artifacts=artifact_links(messages),
                                 metadata={"history": body.history, "engine": body.engine},
                                 **({"created_at": previous.created_at} if previous else {}))
@@ -216,7 +216,7 @@ def account_router(*, auth: Auth, spaces: Spaces, usage: Usage, identity: Any, e
     @router.get("/api/me/artifacts")
     def artifacts(account: tuple = Depends(signed_in)) -> dict:
         """The dashboards of the user, the most recent first, each with the conversation of theirs it comes from (or
-        None: a schedule set on a recorded one, a conversation deleted) and its outline. The lists of their two stores
+        None: a schedule set on a recorded one, a conversation deleted), its outline and its outputs. The lists of their two stores
         only: no HTML, nothing of anyone else."""
         _, space = account
         return {"artifacts": artifact_cards(space.artifacts, space.conversations, limit=100)}

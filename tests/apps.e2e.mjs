@@ -526,7 +526,7 @@ if (API_URL && !SITE) {
   // Artifacts, in the sidebar under New chat: a card per dashboard (theirs, then the examples), a search box that
   // filters the titles, and a card opens its conversation with the dashboard in the panel. Signed out, the examples;
   // signed in, theirs too (api/me/artifacts), whose conversation is read from the server when opened
-  await check('playground: Artifacts lists the dashboards, filters them by title and opens one in its conversation', async () => {
+  await check('playground: Artifacts lists the dashboards, filters them by title and by output and opens one in its conversation', async () => {
     const page = await context.newPage();
     page.problems = [];
     page.on('pageerror', (error) => page.problems.push(`exception: ${error.message}`));
@@ -561,9 +561,54 @@ if (API_URL && !SITE) {
     await search.press('Escape');
     assert.equal(await cards.count(), config.artifacts.length);
     assert.equal(await view.isVisible(), true);
-    // By the keyboard: a card opens its conversation, the dashboard in the panel
+    // The filter by output: All, then each kind some example declares, with its count; a card of two outputs is
+    // under each, once under All; "Web only", none
+    const LABELS = { '': 'All', email: 'Email', teams: 'Teams', slack: 'Slack', google_chat: 'Google Chat', xlsx: 'Excel', png: 'PNG', web: 'Web only' };
+    const of = (kind, list = config.artifacts) => list.filter((card) => !kind || (kind === 'web' ? !card.outputs.length : card.outputs.includes(kind)));
+    assert.ok(config.artifacts.some((card) => card.outputs.length > 1) && of('web').length > 0);
+    const filter = view.locator('[data-slot="library-filter"]');
+    const chips = () => filter.locator('.pg-art-chip').evaluateAll((nodes) => nodes.map((node) => [node.dataset.output, node.textContent.trim(), node.getAttribute('aria-pressed')]));
+    assert.deepEqual(await chips(), Object.keys(LABELS).filter((kind) => of(kind).length).map((kind) => [kind, `${LABELS[kind]}${of(kind).length}`, String(kind === '')]));
+    assert.equal(await filter.getAttribute('role'), 'group');
+    await filter.locator('[data-output="email"]').click();
+    assert.equal(await filter.locator('[aria-pressed="true"]').getAttribute('data-output'), 'email');
+    assert.equal(new URL(page.url()).search, '?view=artifacts&output=email');
+    assert.equal(await cards.count(), of('email').length);
+    for (const text of await cards.locator('.pg-art-outputs').allTextContents()) { assert.ok(text.includes('Email'), text); }
+    assert.equal(await view.locator('[data-slot="library-count"]').textContent(), `${of('email').length} of ${config.artifacts.length} artifacts`);
+    // With the search: both, and the counts of the chips are those of the titles that match
+    await search.fill('monthly');
+    assert.equal(await cards.count(), of('email', monthly).length);
+    assert.equal(await view.locator('[data-slot="library-count"]').textContent(), `${of('email', monthly).length} of ${config.artifacts.length} artifacts`);
+    assert.equal(await filter.locator('[data-output="png"]').textContent(), `PNG${of('png', monthly).length}`);
+    await search.fill('zzz');
+    await view.locator('.pg-art-none', { hasText: 'No artifact with an Email output matches “zzz”.' }).waitFor({ timeout: 5000 });
+    await search.press('Escape');
+    // Nothing of a kind: said so, and Show all goes back to All, the focus on its chip
+    await page.goto(`${API_URL}/?view=artifacts&output=web`);
+    await filter.locator('[data-output="web"][aria-pressed="true"]').waitFor({ timeout: 10000 });
+    assert.equal(await cards.count(), of('web').length);
+    assert.equal(await cards.locator('.pg-art-outputs').count(), 0);
+    await search.fill('every output');
+    await view.locator('.pg-art-none', { hasText: 'No artifact for the web only matches' }).waitFor({ timeout: 5000 });
+    await view.locator('.pg-art-none [data-action="library-output"]', { hasText: 'Show all artifacts' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.output), '');
+    assert.equal(await cards.count(), 1);
+    assert.equal(new URL(page.url()).search, '?view=artifacts');
+    await search.press('Escape');
+    // By the keyboard: a chip is a button (Space, Enter), the focus stays on it
+    await filter.locator('[data-output="slack"]').focus();
+    await page.keyboard.press('Space');
+    assert.equal(await filter.locator('[data-output="slack"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.output), 'slack');
+    assert.equal(await cards.count(), of('slack').length);
+    await filter.locator('[data-output=""]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await filter.locator('[aria-pressed="true"]').getAttribute('data-output'), '');
+    assert.equal(await cards.count(), config.artifacts.length);
+    // By the keyboard: a card opens its conversation, the dashboard in the panel (past the chips)
     await search.fill('slack');
-    await page.keyboard.press('Tab');
+    for (let step = 0; step < 10 && !await page.evaluate(() => document.activeElement.classList.contains('pg-art-card')); step++) { await page.keyboard.press('Tab'); }
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('pg-art-card')), true);
     await page.keyboard.press('Enter');
     const slack = config.artifacts.find((card) => card.title.toLowerCase().includes('slack'));
@@ -591,26 +636,36 @@ if (API_URL && !SITE) {
     const sales = config.conversations.find((item) => item.id === example.conversation.id);
     const part = sales.messages.flatMap((message) => message.parts || []).filter((item) => item.type === 'artifact').at(-1);
     const mine = { ...part, id: 'a1b2c3d4e5f60718', title: 'My revenue' };
+    // A dashboard of the conversation the server does not list (not kept yet): its outputs read in the page
+    const draft = { ...part, id: 'f0e1d2c3b4a59687', title: 'My draft', html: part.html.replace(/<\/body>|$/, '<output-slack></output-slack><output-email></output-email>$&') };
     const tokens = [];
     await signed.route('**/api/me', (route) => route.fulfill({ json: { email: 'ana@example.com', admin: false, destinations: [] } }));
     await signed.route('**/api/me/conversations', (route) => route.fulfill({ json: { conversations: [{ id: 'c-ana', title: 'Revenue by country' }] } }));
     await signed.route('**/api/me/artifacts', (route) => {
       tokens.push(route.request().headers().authorization);
       return route.fulfill({ json: { artifacts: [{ id: mine.id, title: 'My revenue', version: 2, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
-        conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']] }] } });
+        conversation: { id: 'c-ana', title: 'Revenue by country' }, outline: [['kpi', 'kpi'], ['line']], outputs: ['email', 'xlsx'] }] } });
     });
     await signed.route('**/api/me/conversations/c-ana', (route) => route.fulfill({ json: { id: 'c-ana', title: 'Revenue by country', messages: [
-      { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, mine] }], history: [], engine: null, mine: true } }));
+      { role: 'user', text: 'Revenue by country?' }, { role: 'assistant', parts: [{ type: 'text', text: 'Here it is.' }, draft, mine] }], history: [], engine: null, mine: true } }));
     await signed.goto(`${API_URL}/?view=artifacts`);
     const yours = signed.locator('[aria-labelledby="pg-art-mine"] .pg-art-card');
     await yours.first().waitFor({ timeout: 15000 });
     assert.deepEqual(tokens, ['Bearer fake-token']);
-    assert.match(await yours.first().textContent(), /My revenue\s*from Revenue by country\s*2 Dec 2026 · version 2/);
+    assert.match(await yours.first().textContent(), /My revenue\s*Email\s*Excel\s*from Revenue by country\s*2 Dec 2026 · version 2/);
     assert.equal(await signed.locator('[aria-labelledby="pg-art-examples"] .pg-art-card').count(), config.artifacts.length);
     await yours.first().click();
     await signed.locator('bi-artifact-panel', { hasText: 'My revenue' }).first().waitFor({ timeout: 15000 });
     assert.equal(new URL(signed.url()).searchParams.get('c'), 'c-ana');
     assert.equal(await signed.locator('[data-slot="mine"] .pg-recent[aria-current="true"] span').textContent(), 'Revenue by country');
+    // Back in the view: the draft of that conversation is a card too, its outputs read from its HTML; Slack keeps it
+    await signed.locator('.pg-nav [data-action="artifacts"]').click();
+    const local = signed.locator('[aria-labelledby="pg-art-mine"] .pg-art-card', { hasText: 'My draft' });
+    assert.match(await local.textContent(), /My draft\s*Email\s*Slack\s*from Revenue by country\s*(version \d+ · )?not saved yet/);
+    await signed.locator('[data-slot="library-filter"] [data-output="slack"]').click();
+    assert.deepEqual(await yours.locator('.pg-art-text > b').allTextContents(), ['My draft']);
+    await signed.locator('[data-slot="library-filter"] [data-output="xlsx"]').click();
+    assert.deepEqual(await yours.locator('.pg-art-text > b').allTextContents(), ['My revenue']);
     assert.deepEqual([...page.problems, ...signed.problems], []);
     await signed.close();
   });

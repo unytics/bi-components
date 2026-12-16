@@ -272,8 +272,9 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/me/artifacts").status_code, 401)
         space = self.spaces.by_key(auth.User(uid="a1", email="alice@example.com", email_verified=True, name="", provider="password").key)
         html = '<score-card measure="revenue"></score-card><score-card measure="orders"></score-card><bi-row><line-chart measure="revenue" time="month"></line-chart><bar-chart measure="revenue" by="country"></bar-chart></bi-row>'
+        output = lambda kind: f"<output-{kind}></output-{kind}>"   # written so: this file is no dashboard (validate_examples)
         first = space.artifacts.save(Artifact(html=html, title="Revenue", author="alice@example.com"))
-        second = space.artifacts.save(Artifact(html=html + '<data-table by="country" measure="revenue"></data-table>', title="Revenue", id=first.id, author="alice@example.com"))
+        second = space.artifacts.save(Artifact(html=html + '<data-table by="country" measure="revenue"></data-table>' + output("xlsx") + output("email"), title="Revenue", id=first.id, author="alice@example.com"))
         alone = space.artifacts.save(Artifact(html="<bar-chart measure=\"orders\" by=\"channel\"></bar-chart>", title="Orders", author="alice@example.com"))
         part = lambda saved: {"type": "artifact", "id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html}
         kept = {"title": "Revenue by country", "messages": [{"role": "user", "text": "Revenue?"}, {"role": "assistant", "parts": [{"type": "text", "text": "Here."}, part(first)]},
@@ -283,6 +284,9 @@ class AccountRouteTest(unittest.TestCase):
         self.assertEqual([(item["id"], item["title"], item["version"], item["conversation"]) for item in listed],
                          [(alone.id, "Orders", 1, None), (first.id, "Revenue", 2, {"id": "c-1", "title": "Revenue by country"})])
         self.assertEqual(listed[1]["outline"], [["kpi", "kpi"], ["line", "bar"], ["table"]])
+        # The kinds of its outputs, those of its latest version, in the order of the filter; none: the web only
+        self.assertEqual(listed[1]["outputs"], ["email", "xlsx"])
+        self.assertEqual(listed[0]["outputs"], [])
         self.assertNotIn("html", listed[0])
         # Renamed, the conversation keeps its dashboards; Bob sees none of them
         self.client.patch("/api/me/conversations/c-1", headers=alice, json={"title": "Countries"})
@@ -302,6 +306,17 @@ class OutlineTest(unittest.TestCase):
         self.assertEqual(outline(f"{kpi}<p>x</p>{kpi}"), [["kpi"], ["kpi"]])
         self.assertEqual(outline("no tags <"), [])
         self.assertEqual(len(outline('<bar-chart measure="revenue" by="country"></bar-chart>' * 9)), 4)
+
+    def test_the_kinds_of_the_outputs_of_a_dashboard(self):
+        """The filter of the Artifacts view: each kind once, in the order of the tabs, whatever the order of the page."""
+        from stores import output_kinds
+
+        chart = '<bar-chart measure="revenue" by="country"></bar-chart>'
+        output = lambda tag, attrs="": "<output-" + tag + attrs + "></output-" + tag + ">"   # written so: this file is no dashboard (validate_examples)
+        self.assertEqual(output_kinds(chart + output("png", ' id="a"') + output("google-chat") + output("png", ' id="b"') + output("email")),
+                         ["email", "google_chat", "png"])
+        self.assertEqual(output_kinds(chart), [])
+        self.assertEqual(output_kinds(""), [])
 
 
 class SettingsTest(unittest.TestCase):

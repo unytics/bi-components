@@ -35,7 +35,7 @@ from bi_components import Conversation, ConversationStore
 from bi_components.mcp import MODEL_TOOLS
 from accounts import Spaces, Vault
 from auth import Auth
-from stores import artifact_cards, outline, seeded_conversation_store, usage_log, user_spaces
+from stores import artifact_cards, outline, output_kinds, seeded_conversation_store, usage_log, user_spaces
 from usage import Usage
 
 HERE = Path(__file__).resolve().parent
@@ -216,11 +216,12 @@ class Playground:
     @cached_property
     def recorded_artifacts(self) -> list[dict]:
         """The dashboards of the recorded conversations, for the Artifacts view: a card each (stores.artifact_card),
-        the most recent first, with the conversation it comes from and its outline, read once from its HTML."""
+        the most recent first, with the conversation it comes from, its outline and its outputs, read once from its HTML."""
         cards = artifact_cards(self.artifacts, self.conversations, only_linked=True)
         for card in cards:
             saved = self.artifacts.get(card["id"])
             card["outline"] = card["outline"] or (outline(saved.html) if saved is not None else [])
+            card["outputs"] = card["outputs"] or (output_kinds(saved.html) if saved is not None else [])
         return cards
 
     def config(self) -> dict:

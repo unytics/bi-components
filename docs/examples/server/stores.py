@@ -29,7 +29,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-from bi_components import FileSystemArtifactStore, FileSystemConversationStore
+from bi_components import Artifact, FileSystemArtifactStore, FileSystemConversationStore
 
 
 def store_folder(name: str) -> Path:
@@ -130,7 +130,8 @@ def artifact_json(saved: Any) -> dict:
     return {"id": saved.id, "version": saved.version, "title": saved.title, "html": saved.html, "author": saved.author, "created_at": saved.created_at}
 
 
-# --- the Artifacts view of the playground: a card per dashboard, the conversation it comes from, its outline ---
+# --- the Artifacts view of the playground: a card per dashboard, the conversation it comes from, its outline and its
+# outputs ---
 
 # The components a card draws, by the kind of their glyph; the others (filters, sources, outputs) are not drawn
 OUTLINE_KINDS = {
@@ -200,8 +201,22 @@ def outline(html: str, *, rows: int = 4, per_row: int = 4) -> list[list[str]]:
     return [row[:per_row] for row in parser.rows if row][:rows]
 
 
+# The kinds of the outputs, in the order of the filter of the Artifacts view (that of the tabs of the outputs)
+OUTPUT_KINDS = ("email", "teams", "slack", "google_chat", "xlsx", "png")
+
+
+def output_kinds(html: str) -> list[str]:
+    """The kinds of the outputs a dashboard declares (`Artifact.outputs`), once each, in the order of OUTPUT_KINDS:
+    the filter of the Artifacts view. None: a dashboard for the web only."""
+    try:
+        declared = {output["kind"] for output in Artifact(html=html or "").outputs}
+    except Exception:  # noqa: BLE001 - like the outline: a dashboard it cannot read declares nothing
+        return []
+    return [kind for kind in OUTPUT_KINDS if kind in declared]
+
+
 def artifact_links(messages: Any) -> list[dict]:
-    """The dashboards of a conversation of the page, from its `artifact` parts: `{"id", "version", "outline"}`, the
+    """The dashboards of a conversation of the page, from its `artifact` parts: `{"id", "version", "outline", "outputs"}`, the
     latest version of each, in the order they first appear. Kept with the conversation (Conversation.artifacts), so
     that the Artifacts view reads the list of the conversations only."""
     found: dict[str, dict] = {}
@@ -211,30 +226,31 @@ def artifact_links(messages: Any) -> list[dict]:
                 continue
             version = part.get("version") if isinstance(part.get("version"), int) and not isinstance(part.get("version"), bool) else 1
             if version >= found.get(part["id"], {}).get("version", 0):
-                found[part["id"]] = {"id": part["id"], "version": version, "outline": outline(str(part.get("html") or ""))}
+                html = str(part.get("html") or "")
+                found[part["id"]] = {"id": part["id"], "version": version, "outline": outline(html), "outputs": output_kinds(html)}
     return list(found.values())
 
 
-def artifact_card(summary: Any, conversation: Any = None, shape: list | None = None) -> dict:
+def artifact_card(summary: Any, conversation: Any = None, shape: list | None = None, outputs: list | None = None) -> dict:
     """A card of the Artifacts view: an artifact (an ArtifactSummary), the conversation it comes from (a
-    ConversationSummary, or None) and its outline."""
+    ConversationSummary, or None), its outline and the kinds of its outputs (output_kinds)."""
     return {"id": summary.id, "title": summary.title, "version": summary.version, "created_at": summary.created_at,
             "updated_at": summary.updated_at, "conversation": {"id": conversation.id, "title": conversation.title} if conversation is not None else None,
-            "outline": shape or []}
+            "outline": shape or [], "outputs": [kind for kind in OUTPUT_KINDS if kind in (outputs or [])]}
 
 
 def artifact_cards(artifacts: Any, conversations: Any, *, limit: int | None = None, only_linked: bool = False) -> list[dict]:
     """The cards of the artifacts of a store (`ArtifactStore`), the most recent first, each with the most recent
     conversation of `conversations` (`ConversationStore`) that holds it: the list of each store, nothing else read.
-    `only_linked`: those of a conversation only. The outline is the one kept with the conversation."""
+    `only_linked`: those of a conversation only. The outline and the outputs are those kept with the conversation."""
     links: dict[str, tuple] = {}
     for summary in conversations.list(limit=limit):
         for link in summary.artifacts:
             if isinstance(link, dict) and isinstance(link.get("id"), str):
-                links.setdefault(link["id"], (summary, link.get("outline")))
+                links.setdefault(link["id"], (summary, link))
     cards = []
     for item in artifacts.list(limit=limit):
-        conversation, shape = links.get(item.id, (None, None))
+        conversation, link = links.get(item.id, (None, {}))
         if conversation is not None or not only_linked:
-            cards.append(artifact_card(item, conversation, shape))
+            cards.append(artifact_card(item, conversation, link.get("outline"), link.get("outputs")))
     return cards

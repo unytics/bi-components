@@ -442,7 +442,7 @@ class ConversationsTest(unittest.TestCase):
 
     def test_the_artifacts_view_lists_every_dashboard_of_the_examples(self):
         """api/config gives a card per dashboard of the recorded conversations: the conversation it comes from, its
-        latest version, its outline; no HTML."""
+        latest version, its outline, the kinds of its outputs; no HTML."""
         cards = {card["id"]: card for card in PAGE.config()["artifacts"]}
         for conversation in PAGE.recorded_conversations:
             for part in (part for message in conversation["messages"] for part in message.get("parts", []) if part["type"] == "artifact"):
@@ -451,7 +451,12 @@ class ConversationsTest(unittest.TestCase):
                                                                   {p["id"] for m in item["messages"] for p in m.get("parts", []) if p["type"] == "artifact"}))
                 self.assertEqual(card["version"], len(PAGE.artifacts.versions(part["id"])))
                 self.assertTrue(card["outline"])
+                self.assertEqual(card["outputs"], stores.output_kinds(PAGE.artifacts.get(part["id"]).html))
                 self.assertNotIn("html", card)
+        # The outputs of the examples: one of each kind, one of every kind, and dashboards for the web only
+        self.assertEqual(cards["4b0b986b43099143"]["outputs"], ["email", "teams", "slack", "google_chat", "xlsx", "png"])
+        self.assertEqual(cards["720f18b3cbe8d020"]["outputs"], ["email", "xlsx", "png"])
+        self.assertEqual(cards["e9b01c96c1aebe56"]["outputs"], [])
         self.assertEqual(len(cards), len({part["id"] for conversation in PAGE.recorded_conversations for message in conversation["messages"]
                                           for part in message.get("parts", []) if part["type"] == "artifact"}))
 

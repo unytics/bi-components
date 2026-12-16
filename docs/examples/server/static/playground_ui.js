@@ -129,6 +129,7 @@ function skeleton(data) {
   <div class="pg-library-body">
     <p class="pg-library-lead">The dashboards of your conversations and of the examples. Open one to see it live, in its conversation.</p>
     <label class="pg-search" data-slot="library-search-box" hidden>${icon("search")}<input type="search" data-slot="library-search" placeholder="Search artifacts" aria-label="Search artifacts by title" autocomplete="off" spellcheck="false"></label>
+    <div class="pg-art-filter" data-slot="library-filter" role="group" aria-label="Filter artifacts by output"></div>
     <p class="pg-library-count" data-slot="library-count" role="status" aria-live="polite"></p>
     <div data-slot="library-list"></div>
   </div>
@@ -795,7 +796,9 @@ function create(root, data, { api = "api" }) {
   // Every dashboard the user can open: theirs (GET api/me/artifacts, signed in), those of the conversations of this
   // visit not kept yet, and those of the examples (api/config). A card each: its outline (the rows of its components,
   // read from its HTML by the server: no frame, no query), its title, the conversation it comes from, its date and
-  // version. A card opens its conversation, the dashboard in the panel. A search box filters the titles of a long list.
+  // version, the outputs it declares. A card opens its conversation, the dashboard in the panel. A search box filters
+  // the titles of a long list; a row of chips, the outputs (?view=artifacts&output=email): a dashboard with two
+  // outputs is under each, "Web only" is one that declares none.
   let libraryOpen = false;
   let mineCards = null;       // the user's, from the server: null until asked
   let mineError = "";
@@ -803,6 +806,23 @@ function create(root, data, { api = "api" }) {
   let mineFor = null;         // the user they are of (asked once for a sign-in, again each time the view opens)
   let mineLoading = null;
   const LIBRARY_SEARCH = 7;   // the search box, from this many artifacts
+  // The kinds of the outputs, in the order of their tabs (src/outputs/kinds.js): the chips of the filter, the labels
+  // of a card. The tag of each is output-<kind>, "_" written "-"
+  const OUTPUT_LABELS = { email: "Email", teams: "Teams", slack: "Slack", google_chat: "Google Chat", xlsx: "Excel", png: "PNG" };
+  const OUTPUT_FILTERS = { "": "All", ...OUTPUT_LABELS, web: "Web only" };
+  let libraryOutput = "";     // the chip chosen: "" for all
+  const localOutputs = new Map();   // id@version -> its kinds: the HTML of a card not saved yet, read once
+  // The kinds a dashboard of this visit declares, read from its HTML as the server reads the others (stores.output_kinds)
+  function outputsOf(part) {
+    const key = `${part.id}@${part.version}`;
+    if (!localOutputs.has(key)) {
+      const page = new DOMParser().parseFromString(String(part.html || ""), "text/html");
+      localOutputs.set(key, Object.keys(OUTPUT_LABELS).filter((kind) => page.querySelector(`output-${kind.replace("_", "-")}`)));
+    }
+    return localOutputs.get(key);
+  }
+  const outputsIn = (card, filter) => !filter || (filter === "web" ? !card.outputs?.length : Boolean(card.outputs?.includes(filter)));
+  const libraryAddress = () => `?view=artifacts${libraryOutput ? `&output=${encodeURIComponent(libraryOutput)}` : ""}`;
   const GLYPHS = {
     kpi: '<i class="pg-g-kpi"><b></b><s></s></i>',
     line: '<svg viewBox="0 0 40 20" preserveAspectRatio="none"><path d="M1 16 9 11l7 3 8-8 7 4 8-7"/></svg>',
@@ -831,7 +851,7 @@ function create(root, data, { api = "api" }) {
         const last = versions.at(-1);
         if (known.has(id)) { continue; }
         known.add(id);
-        cards.push({ id, title: last.title || "Dashboard", version: last.version, conversation: { id: conversation.id, title: conversation.title }, outline: null, local: true });
+        cards.push({ id, title: last.title || "Dashboard", version: last.version, conversation: { id: conversation.id, title: conversation.title }, outline: null, outputs: outputsOf(last), local: true });
       }
     }
     return cards;
@@ -852,13 +872,15 @@ function create(root, data, { api = "api" }) {
     const search = slot("library-search");
     slot("library-search-box").hidden = total < LIBRARY_SEARCH && !search.value;
     const query = folded(search.value.trim());
-    const match = (card) => !query || folded(card.title).includes(query);
+    const titled = (card) => !query || folded(card.title).includes(query);
+    const match = (card) => titled(card) && outputsIn(card, libraryOutput);
+    renderOutputFilter([...mine, ...examples], titled);
     const card = (item) => {
       const from = item.conversation?.title ? `from ${item.conversation.title}` : item.local ? "" : "Opened on its own";
       const meta = [day(item.updated_at || item.created_at), item.version > 1 ? `version ${item.version}` : "", item.local ? "not saved yet" : ""].filter(Boolean).join(" · ");
       return `<li><button type="button" class="pg-art-card" data-action="open-artifact" data-id="${escapeHtml(item.id)}">
         ${thumbnail(item.outline)}
-        <span class="pg-art-text"><b>${escapeHtml(item.title || "Dashboard")}</b>${from ? `<small class="pg-art-from">${escapeHtml(from)}</small>` : ""}${meta ? `<small class="pg-art-meta">${escapeHtml(meta)}</small>` : ""}</span>
+        <span class="pg-art-text"><b>${escapeHtml(item.title || "Dashboard")}</b>${item.outputs?.length ? `<span class="pg-art-outputs">${item.outputs.map((kind) => `<span class="pg-art-output">${escapeHtml(OUTPUT_LABELS[kind] || kind)}</span>`).join("")}</span>` : ""}${from ? `<small class="pg-art-from">${escapeHtml(from)}</small>` : ""}${meta ? `<small class="pg-art-meta">${escapeHtml(meta)}</small>` : ""}</span>
       </button></li>`;
     };
     const section = (id, label, items, empty) => {
@@ -868,11 +890,29 @@ function create(root, data, { api = "api" }) {
         ${shown.length ? `<ul class="pg-art-grid" role="list">${shown.map(card).join("")}</ul>` : `<p class="pg-art-empty">${empty}</p>`}</section>`;
     };
     const signedIn = Boolean(account.state.user);
-    const mineEmpty = !signedIn ? "" : mineCards === null && !mineError ? "Loading your artifacts…" : mineError || (query ? "" : "None yet: ask the model for a dashboard to keep, it lands here.");
+    const mineEmpty = !signedIn ? "" : mineCards === null && !mineError ? "Loading your artifacts…" : mineError || (query || libraryOutput ? "" : "None yet: ask the model for a dashboard to keep, it lands here.");
     const shownCount = [...mine, ...examples].filter(match).length;
+    const kind = libraryOutput === "web" ? "for the web only" : libraryOutput ? `with ${libraryOutput === "email" ? "an" : "a"} ${OUTPUT_FILTERS[libraryOutput]} output` : "";
+    const none = [`No artifact${kind ? ` ${kind}` : ""}`, query ? ` matches “${escapeHtml(search.value.trim())}”` : "", "."].join("");
     slot("library-list").innerHTML = section("mine", "Yours", mine, mineEmpty) + section("examples", "Examples", examples, "")
-      + (query && !shownCount ? `<p class="pg-art-none">No artifact matches “${escapeHtml(search.value.trim())}”.</p>` : "");
-    slot("library-count").textContent = query ? `${shownCount} of ${total} artifact${total === 1 ? "" : "s"}` : `${total} artifact${total === 1 ? "" : "s"}`;
+      + ((query || libraryOutput) && !shownCount ? `<p class="pg-art-none">${none}${libraryOutput ? ` <button type="button" class="pg-link" data-action="library-output" data-output="">Show all artifacts</button>` : ""}</p>` : "");
+    slot("library-count").textContent = query || libraryOutput ? `${shownCount} of ${total} artifact${total === 1 ? "" : "s"}` : `${total} artifact${total === 1 ? "" : "s"}`;
+  }
+
+  // The chips of the filter: All, then each kind some artifact declares (and the one chosen), with the number of the
+  // artifacts of that kind whose title matches the search. One choice at a time: buttons with aria-pressed
+  function renderOutputFilter(cards, titled) {
+    const box = slot("library-filter");
+    const chips = Object.entries(OUTPUT_FILTERS).filter(([filter]) => !filter || filter === libraryOutput || cards.some((card) => outputsIn(card, filter)));
+    box.hidden = chips.length < 3 && !libraryOutput;   // All and one kind: every artifact is of it, nothing to filter
+    const focused = box.contains(document.activeElement) ? document.activeElement.dataset.output : null;
+    box.innerHTML = chips.map(([filter, label]) => `<button type="button" class="pg-art-chip" data-action="library-output" data-output="${filter}" aria-pressed="${filter === libraryOutput}">${escapeHtml(label)}<span class="pg-art-chip-count">${cards.filter((card) => titled(card) && outputsIn(card, filter)).length}</span></button>`).join("");
+    if (focused !== null && focused !== undefined) { box.querySelector(`[data-output="${focused}"]`)?.focus(); }
+  }
+
+  function setLibraryOutput(filter) {
+    libraryOutput = Object.hasOwn(OUTPUT_FILTERS, filter) ? filter : "";
+    if (libraryOpen) { window.history.replaceState(null, "", libraryAddress()); renderLibrary(); }
   }
 
   function loadMine({ fresh = false } = {}) {
@@ -897,7 +937,7 @@ function create(root, data, { api = "api" }) {
     slot("library").hidden = false;
     slot("artifacts-item").setAttribute("aria-current", "page");
     if (narrow()) { root.dataset.nav = "closed"; }
-    window.history.replaceState(null, "", "?view=artifacts");
+    window.history.replaceState(null, "", libraryAddress());
     if (!account.state.user) { mineCards = null; }
     renderLibrary();
     renderNav();
@@ -1044,6 +1084,11 @@ function create(root, data, { api = "api" }) {
     "new-chat": newChat,
     artifacts: () => openLibrary(),
     "open-artifact": (target) => openArtifact(target.dataset.id),
+    "library-output": (target) => {
+      const wasChip = target.classList.contains("pg-art-chip");
+      setLibraryOutput(target.dataset.output);
+      if (!wasChip) { slot("library-filter").querySelector('[aria-pressed="true"]')?.focus(); }
+    },
     "sign-in": () => account.need("ask the model and send dashboards"),
     "sign-out": () => account.signOut(),
     engine: () => openEngine(),
@@ -1132,7 +1177,7 @@ function create(root, data, { api = "api" }) {
   }
   const address = new URLSearchParams(window.location.search);
   if (address.get("artifact")) { openSaved(address.get("artifact"), address.get("version")); }
-  else if (address.get("view") === "artifacts") { openLibrary({ focus: false, fresh: false }); }
+  else if (address.get("view") === "artifacts") { setLibraryOutput(address.get("output") || ""); openLibrary({ focus: false, fresh: false }); }
   slot("library-search").addEventListener("input", renderLibrary);
   slot("library-search").addEventListener("keydown", (event) => {
     // Escape clears the search first
