@@ -100,8 +100,8 @@ export function parseLabels(raw) {
 // Long rows -> { labels, labelValues, series }.
 // - measures: the measures of the query; with `breakdown`, only the first is drawn
 // - breakdown: the column whose values make the series, when there is one
-// - labelKey: the column of the labels (the dimension, or the time column)
-// - labels: { measure: displayed name } (`meta.labels`)
+// - labelKey: the column of the labels (the dimension, or `date` for a time series: labelKey of answer.js)
+// - labels: { measure: displayed name }, from the `label` of the columns of the answer (answerLabels of export.js)
 // - comparison: { column, name }, the comparison period of the first measure, drawn as one more series.
 //   Ignored with a breakdown or several measures: the legend would be unreadable.
 // - lines: measures drawn as lines whatever the chart (format="m:line"); rightAxis: measures on the second

@@ -263,7 +263,7 @@ function create(root, data, { api = "api" }) {
     if (note) { note.innerHTML = lastQuery(); }
     const answer = body.answers?.[rpcId];
     if (!answer || answer.error) { throw new Error(answer?.error || "No answer"); }
-    return { rows: answer.rows, meta: answer.meta };
+    return { columns: answer.columns, rows: answer.rows, meta: answer.meta };
   }
 
   const model = data.model;

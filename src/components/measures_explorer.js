@@ -27,6 +27,7 @@
 
 import { ChartElement, escapeHtml, titleify } from './base_chart.js';
 import { parseFormat, parseFormats } from '../format.js';
+import { answerColumn, formatOf } from '../answer.js';
 import { buildQuerySpec, COMPARISONS, comparisonMethod, displayName, namedIn, splitList } from '../query_spec.js';
 import { previousRange } from '../periods.js';
 import {
@@ -153,7 +154,8 @@ class MeasuresExplorer extends ChartElement {
     return this.cache.get(json);
   }
 
-  // A query and, with table and a comparison, the same query on the period before, merged (`_prev` columns)
+  // A query and, with table and a comparison, the same query on the period before, merged (a column of role previous
+  // per measure)
   async ask_compared(name, spec, method, { dimensions = [], time = false } = {}) {
     const previous = previousSpec(spec, method);
     if (!previous) {
@@ -167,8 +169,7 @@ class MeasuresExplorer extends ChartElement {
     if (current.meta?.sql && current.meta.sql === before.meta?.sql) {
       return current;
     }
-    const timeKey = time ? timeColumn(current.rows, current.meta, [...spec.measures, ...dimensions]) : null;
-    return { ...current, rows: mergePrevious(current.rows, before.rows, { measures: spec.measures, dimensions, time: timeKey }) };
+    return mergePrevious(current, before.rows, { measures: spec.measures, dimensions, time });
   }
 
   // ---- Setup: measures, dimensions, comparisons ----
@@ -324,7 +325,7 @@ class MeasuresExplorer extends ChartElement {
     const totals = this.ask_compared('totals', this.spec_for({ measures: setup.measures, filters, method }), method);
     // A time series fails on an engine without a time column: the explorer goes on without charts
     const series = this.ask_compared('series', this.spec_for({ measures: setup.measures, time: grain, filters, method }), method, { time: true })
-      .catch((error) => (error?.name === 'AbortError' ? Promise.reject(error) : { rows: [], meta: {}, error: error?.message || String(error) }));
+      .catch((error) => (error?.name === 'AbortError' ? Promise.reject(error) : { columns: [], rows: [], error: error?.message || String(error) }));
     const parts = { totals, series };
     if (view === 'overview') {
       parts.boards = Promise.all(setup.dimensions.map((name) => this.load_board(name, measure, filters, method).catch((error) => {
@@ -386,7 +387,7 @@ class MeasuresExplorer extends ChartElement {
     const top = await this.ask_compared(`board:${dimension}`, this.spec_for({ measures: [measure], by: dimension, filters: others, limit: size + 1, sort: `${measure} desc`, method }), method, { dimensions: [dimension] });
     const values = Array.from(new Set([...top.rows.slice(0, size).map((row) => row[dimension]), ...(this.selection_of(dimension).mode === 'include' ? this.selected_values(dimension) : [])]));
     if (!values.length) {
-      return { dimension, top, series: { rows: [], meta: {} }, values };
+      return { dimension, top, series: { columns: [], rows: [] }, values };
     }
     const series = await this.ask(`detail:${dimension}`, this.spec_for({ measures: [measure], by: dimension, time: grain, filters: { ...others, [dimension]: values } }));
     return { dimension, top, series, values };
@@ -394,13 +395,14 @@ class MeasuresExplorer extends ChartElement {
 
   // ---- Labels and numbers ----
 
-  label(name, meta, setup) {
-    return meta?.labels?.[name] || setup?.labels?.[name] || titleify(displayName(name)).trim();
+  // The displayed name of a column: its label in the answer, else in the dictionary of the engine, else its name
+  label(name, answer, setup) {
+    return answerColumn(answer, name)?.label || setup?.labels?.[name] || titleify(displayName(name)).trim();
   }
 
-  format_of(measure, meta) {
+  format_of(measure, answer) {
     const own = parseFormats(this.getAttribute('format'));
-    return namedIn(own, measure) ?? parseFormat(this.getAttribute('format')).shared ?? meta?.formats?.[measure] ?? meta?.formats?.[displayName(measure)] ?? null;
+    return namedIn(own, measure) ?? parseFormat(this.getAttribute('format')).shared ?? formatOf(answer, measure);
   }
 
   // As Rill: big values shortened (€140.2K), the whole value in the tooltip
@@ -418,7 +420,7 @@ class MeasuresExplorer extends ChartElement {
 
   // Rounded first: a change of -0.004% would read "-0%"
   ratio(value) {
-    return isNumber(value) ? this.format_delta(Math.round(value * 1000) / 1000 || 0) : '—';
+    return isNumber(value) ? this.format_variation({ value: Math.round(value * 1000) / 1000 || 0, format: 'ratio' }) : '—';
   }
 
   // "3 Mar", "Mar 2026", "Q1 2026", "2026": a period of a time series, at its grain
@@ -474,15 +476,13 @@ class MeasuresExplorer extends ChartElement {
     this.result = result;
     this.charts = [];
     const { setup, totals, view } = result;
-    const meta = totals.meta || {};
-    this.meta = meta;
     const body = view === 'dimension' ? this.dimension_html(result)
       : view === 'measure' ? this.measure_html(result)
         : this.overview_html(result);
     this.contentElement.innerHTML = `
       <div class="mx" part="explorer" data-view="${view}">
         ${this.toolbar_html(result)}
-        ${this.filters_html(setup, meta)}
+        ${this.filters_html(setup, totals)}
         ${body}
       </div>
     `;
@@ -519,10 +519,10 @@ class MeasuresExplorer extends ChartElement {
   }
 
   // The filters of the page, as pills: a click on the name turns an include into an exclude, the cross removes it
-  filters_html(setup, meta) {
+  filters_html(setup, answer) {
     const filters = this.dashboard.filters.getAll();
     const pills = Object.entries(filters).map(([dimension, filter]) => {
-      const label = this.label(dimension, meta, setup);
+      const label = this.label(dimension, answer, setup);
       let text;
       let mode = 'include';
       if (filter && typeof filter === 'object' && !Array.isArray(filter)) {
@@ -560,33 +560,32 @@ class MeasuresExplorer extends ChartElement {
   // The time series of every measure, by measure: { periods, values: { measure: [...] }, previous: { measure: [...] } }
   series_of(series, setup) {
     const rows = series?.rows || [];
-    const time = timeColumn(rows, series?.meta, setup.measures);
+    const time = timeColumn(series);
     const periods = rows.map((row) => dayOf(row[time]));
     const values = {};
     const previous = {};
     for (const measure of setup.measures) {
       values[measure] = rows.map((row) => (isNumber(row[measure]) ? row[measure] : null));
-      previous[measure] = rows.map((row) => previousOf(row, series?.meta, measure));
+      previous[measure] = rows.map((row) => previousOf(row, series, measure));
     }
     return { periods, values, previous };
   }
 
   overview_html(result) {
     const { setup, totals, series, measure, method, boards, grain } = result;
-    const meta = totals.meta || {};
     const row = totals.rows?.[0] || {};
     const trend = this.series_of(series, setup);
     const hasSeries = trend.periods.length > 0;
     const cards = setup.measures.map((name, index) => {
-      const format = this.format_of(name, meta);
-      const { value, delta: exact, ratio } = change(row[name], previousOf(row, meta, name));
+      const format = this.format_of(name, totals);
+      const { value, delta: exact, ratio } = change(row[name], previousOf(row, totals, name));
       // A change too small to be written is no change
       const delta = exact !== null && !/[1-9]/.test(this.number(exact, format)) ? 0 : exact;
       const selected = name === measure;
       const tone = ratio === null && delta === null ? '' : (delta ?? 0) > 0 ? 'up' : (delta ?? 0) < 0 ? 'down' : '';
       return `
         <button type="button" class="mx-kpi${selected ? ' selected' : ''}" part="measure" data-action="measure" data-index="${index}" aria-pressed="${selected}">
-          <span class="mx-kpi-name">${escapeHtml(this.label(name, meta, setup))}</span>
+          <span class="mx-kpi-name">${escapeHtml(this.label(name, totals, setup))}</span>
           <span class="mx-kpi-value" title="${escapeHtml(this.number(value, format, { full: true }))}">${escapeHtml(this.number(value, format))}</span>
           ${method ? `<span class="mx-kpi-change ${tone}">
             ${delta === null ? `<span class="mx-muted">${escapeHtml(this.msg('explorer.no_previous'))}</span>` : delta === 0 ? `<span class="mx-muted">${escapeHtml(this.msg('explorer.no_change'))}</span>` : `
@@ -597,8 +596,8 @@ class MeasuresExplorer extends ChartElement {
         </button>
       `;
     }).join('');
-    const label = this.label(measure, meta, setup);
-    const format = this.format_of(measure, meta);
+    const label = this.label(measure, totals, setup);
+    const format = this.format_of(measure, totals);
     const chart = hasSeries ? `
       <section class="mx-panel mx-main-chart" part="chart">
         <div class="mx-panel-head">
@@ -615,7 +614,7 @@ class MeasuresExplorer extends ChartElement {
           <div class="mx-boards-head">
             <span class="mx-muted">${escapeHtml(this.msg('explorer.showing'))}</span>
             <select class="mx-select" data-action="measure-select" aria-label="${escapeHtml(this.msg('explorer.measure'))}">
-              ${setup.measures.map((name, index) => `<option value="${index}" ${name === measure ? 'selected' : ''}>${escapeHtml(this.label(name, meta, setup))}</option>`).join('')}
+              ${setup.measures.map((name, index) => `<option value="${index}" ${name === measure ? 'selected' : ''}>${escapeHtml(this.label(name, totals, setup))}</option>`).join('')}
             </select>
           </div>
           <div class="mx-boards" part="leaderboards">${this.boards_html(result, boards)}</div>
@@ -693,7 +692,6 @@ class MeasuresExplorer extends ChartElement {
 
   boards_html(result, boards = []) {
     const { setup, totals, measure, method } = result;
-    const meta = totals.meta || {};
     const filters = this.dashboard.filters.getAll();
     const total = totals.rows?.[0]?.[measure];
     // Shares only for a measure whose values add up (a sum, a count): read from the answers
@@ -701,11 +699,11 @@ class MeasuresExplorer extends ChartElement {
       values: [...board.answer.rows, ...(board.extra?.rows || [])].map((row) => row[measure]),
       total: board.total ? board.total.rows?.[0]?.[measure] : total,
     })));
-    const format = this.format_of(measure, meta);
+    const format = this.format_of(measure, totals);
     const ascending = this.view.sort === 'measure:asc';
     return boards.map((board) => {
       const index = setup.dimensions.indexOf(board.dimension);
-      const label = this.label(board.dimension, board.answer?.meta || meta, setup);
+      const label = this.label(board.dimension, board.answer, setup);
       const head = `<button type="button" class="mx-dim-name" data-action="open-dimension" data-index="${index}" title="${escapeHtml(this.msg('explorer.open_dimension', { dimension: label }))}">${escapeHtml(label)}</button>`;
       if (board.error) {
         return `<section class="mx-board" part="leaderboard"><div class="mx-board-title">${head}</div><p class="mx-error" role="alert">${escapeHtml(board.error)}</p></section>`;
@@ -714,7 +712,7 @@ class MeasuresExplorer extends ChartElement {
       const { rows, more } = leaderboardRows({
         rows: board.answer.rows,
         extra: board.extra?.rows || [],
-        meta: board.answer.meta,
+        answer: board.answer,
         dimension: board.dimension,
         measure: measure,
         total: board.total ? board.total.rows?.[0]?.[measure] : total,
@@ -731,7 +729,7 @@ class MeasuresExplorer extends ChartElement {
               <tr>
                 <th class="mx-gutter" aria-hidden="true"></th>
                 <th class="mx-dim">${head}</th>
-                <th class="mx-num mx-value"><button type="button" class="mx-sort" data-action="sort-board" aria-label="${escapeHtml(this.msg('explorer.sort', { label: this.label(measure, meta, setup) }))}">#<span aria-hidden="true">${ascending ? '↑' : '↓'}</span></button></th>
+                <th class="mx-num mx-value"><button type="button" class="mx-sort" data-action="sort-board" aria-label="${escapeHtml(this.msg('explorer.sort', { label: this.label(measure, totals, setup) }))}">#<span aria-hidden="true">${ascending ? '↑' : '↓'}</span></button></th>
                 ${share ? `<th class="mx-num mx-share" title="${escapeHtml(this.msg('explorer.share'))}">%</th>` : ''}
                 ${method ? `<th class="mx-num mx-change" title="${escapeHtml(this.msg('explorer.change'))}">Δ</th><th class="mx-num mx-ratio-col" title="${escapeHtml(this.msg('explorer.change_ratio'))}">Δ%</th>` : ''}
               </tr>
@@ -774,9 +772,8 @@ class MeasuresExplorer extends ChartElement {
   // its changes. A click on a header sorts.
   dimension_html(result) {
     const { setup, totals, table, measure, method } = result;
-    const meta = totals.meta || {};
     const { dimension, answer, total: ownTotal } = table;
-    const label = this.label(dimension, answer.meta || meta, setup);
+    const label = this.label(dimension, answer, setup);
     const filters = this.dashboard.filters.getAll();
     const selection = this.selection_of(dimension);
     const total = ownTotal ? ownTotal.rows?.[0]?.[measure] : totals.rows?.[0]?.[measure];
@@ -784,14 +781,14 @@ class MeasuresExplorer extends ChartElement {
     const additive = looksAdditive([{ values, total }]);
     const [key = 'measure', direction = 'desc'] = (this.view.sort || '').split(':');
     let rows = answer.rows.map((row) => {
-      const { previous, delta, ratio } = change(row[measure], previousOf(row, answer.meta, measure));
+      const { previous, delta, ratio } = change(row[measure], previousOf(row, answer, measure));
       return { row, value: row[dimension], measure: row[measure], previous, delta, ratio, share: additive && isNumber(row[measure]) && isNumber(total) && total ? row[measure] / total : null };
     });
     if (['value', 'measure', 'share', 'delta', 'ratio'].includes(key)) {
       rows = sortRows(rows, key, direction === 'asc');
     }
     const widths = barWidths(rows.map((one) => one.measure));
-    const format = this.format_of(measure, meta);
+    const format = this.format_of(measure, totals);
     const arrow = (name) => (key === name ? (direction === 'asc' ? '↑' : '↓') : '');
     const sortButton = (name, text, title) => `<button type="button" class="mx-sort" data-action="sort-table" data-key="${name}" title="${escapeHtml(title)}">${escapeHtml(text)}<span aria-hidden="true">${arrow(name)}</span></button>`;
     const others = setup.measures.filter((name) => name !== measure);
@@ -811,16 +808,16 @@ class MeasuresExplorer extends ChartElement {
               <tr>
                 <th class="mx-gutter" aria-hidden="true"></th>
                 <th class="mx-dim" aria-sort="${key === 'value' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}">${sortButton('value', label, this.msg('explorer.sort', { label }))}</th>
-                <th class="mx-num" aria-sort="${sorted}">${sortButton('measure', this.label(measure, meta, setup), this.msg('explorer.sort', { label: this.label(measure, meta, setup) }))}</th>
+                <th class="mx-num" aria-sort="${sorted}">${sortButton('measure', this.label(measure, totals, setup), this.msg('explorer.sort', { label: this.label(measure, totals, setup) }))}</th>
                 ${additive ? `<th class="mx-num" aria-sort="${key === 'share' ? sorted : 'none'}">${sortButton('share', '%', this.msg('explorer.share'))}</th>` : ''}
                 ${method ? `<th class="mx-num">${sortButton('delta', 'Δ', this.msg('explorer.change'))}</th><th class="mx-num">${sortButton('ratio', 'Δ%', this.msg('explorer.change_ratio'))}</th>` : ''}
-                ${others.map((name) => `<th class="mx-num"><button type="button" class="mx-sort" data-action="measure-header" data-index="${setup.measures.indexOf(name)}" title="${escapeHtml(this.msg('explorer.sort', { label: this.label(name, meta, setup) }))}">${escapeHtml(this.label(name, meta, setup))}</button></th>`).join('')}
+                ${others.map((name) => `<th class="mx-num"><button type="button" class="mx-sort" data-action="measure-header" data-index="${setup.measures.indexOf(name)}" title="${escapeHtml(this.msg('explorer.sort', { label: this.label(name, totals, setup) }))}">${escapeHtml(this.label(name, totals, setup))}</button></th>`).join('')}
               </tr>
             </thead>
             <tbody>
               ${rows.map((one, position) => this.row_html(dimension, one, widths[position], {
                 selection, share: additive, method, format,
-                extra: others.map((name) => `<td class="mx-num" title="${escapeHtml(this.number(one.row[name], this.format_of(name, meta), { full: true }))}">${escapeHtml(this.number(one.row[name], this.format_of(name, meta)))}</td>`).join(''),
+                extra: others.map((name) => `<td class="mx-num" title="${escapeHtml(this.number(one.row[name], this.format_of(name, totals), { full: true }))}">${escapeHtml(this.number(one.row[name], this.format_of(name, totals)))}</td>`).join(''),
               })).join('')}
             </tbody>
           </table>
@@ -835,15 +832,14 @@ class MeasuresExplorer extends ChartElement {
   // with a comparison, the period before and the change), or the first values of a dimension.
   measure_html(result) {
     const { setup, totals, series, measure, method, grain, detail } = result;
-    const meta = totals.meta || {};
-    const label = this.label(measure, meta, setup);
-    const format = this.format_of(measure, meta);
+    const label = this.label(measure, totals, setup);
+    const format = this.format_of(measure, totals);
     const trend = this.series_of(series, setup);
     const values = trend.values[measure] || [];
     const previous = method ? trend.previous[measure] : null;
     const rowsDimension = detail?.dimension || '';
     const row = totals.rows?.[0] || {};
-    const total = change(row[measure], previousOf(row, meta, measure));
+    const total = change(row[measure], previousOf(row, totals, measure));
     let lines = [{ label, values, previous }];
     let tableRows;
     const head = (text) => `<th class="mx-dim" scope="row">${escapeHtml(text)}</th>`;
@@ -851,7 +847,7 @@ class MeasuresExplorer extends ChartElement {
     if (detail) {
       const filters = this.dashboard.filters.getAll();
       const selection = this.selection_of(rowsDimension);
-      const time = timeColumn(detail.series.rows, detail.series.meta, [measure, rowsDimension]);
+      const time = timeColumn(detail.series);
       const at = new Map(trend.periods.map((period, index) => [period, index]));
       const byValue = new Map();
       for (const one of detail.series.rows) {
@@ -862,7 +858,7 @@ class MeasuresExplorer extends ChartElement {
           list[index] = isNumber(one[measure]) ? one[measure] : null;
         }
       }
-      const topRows = leaderboardRows({ rows: detail.top.rows, meta: detail.top.meta, dimension: rowsDimension, measure: measure, size: this.rows_per_board, selected: selection.values, additive: false }).rows;
+      const topRows = leaderboardRows({ rows: detail.top.rows, answer: detail.top, dimension: rowsDimension, measure: measure, size: this.rows_per_board, selected: selection.values, additive: false }).rows;
       const known = new Set(topRows.map((one) => String(one.value)));
       const listed = [...topRows, ...detail.values.filter((value) => !known.has(String(value))).map((value) => ({ value, measure: null, ratio: null }))];
       const palette = ['var(--mx-c1)', 'var(--mx-c2)', 'var(--mx-c3)', 'var(--mx-c4)', 'var(--mx-c5)', 'var(--mx-c6)', 'var(--mx-c7)'];
@@ -897,7 +893,7 @@ class MeasuresExplorer extends ChartElement {
         <div class="mx-detail-bar">
           <button type="button" class="mx-link mx-back" data-action="back">${ICONS.back}${escapeHtml(this.msg('explorer.all_measures'))}</button>
           <select class="mx-select mx-title-select" data-action="measure-select" aria-label="${escapeHtml(this.msg('explorer.measure'))}">
-            ${setup.measures.map((name, index) => `<option value="${index}" ${name === measure ? 'selected' : ''}>${escapeHtml(this.label(name, meta, setup))}</option>`).join('')}
+            ${setup.measures.map((name, index) => `<option value="${index}" ${name === measure ? 'selected' : ''}>${escapeHtml(this.label(name, totals, setup))}</option>`).join('')}
           </select>
           <span class="mx-kpi-value mx-inline" title="${escapeHtml(this.number(total.value, format, { full: true }))}">${escapeHtml(this.number(total.value, format))}</span>
           ${method && total.ratio !== null ? `<span class="mx-kpi-change ${total.delta > 0 ? 'up' : total.delta < 0 ? 'down' : ''}"><span class="mx-delta">${escapeHtml(this.number(total.delta, format, { sign: true }))}</span> <span class="mx-ratio">${escapeHtml(this.ratio(total.ratio))}</span></span>` : ''}
@@ -905,7 +901,7 @@ class MeasuresExplorer extends ChartElement {
             <span>${escapeHtml(this.msg('explorer.rows'))}</span>
             <select class="mx-select" data-action="rows">
               <option value="">${escapeHtml(this.msg('explorer.total'))}</option>
-              ${setup.dimensions.map((name) => `<option value="${escapeHtml(name)}" ${name === rowsDimension ? 'selected' : ''}>${escapeHtml(this.label(name, meta, setup))}</option>`).join('')}
+              ${setup.dimensions.map((name) => `<option value="${escapeHtml(name)}" ${name === rowsDimension ? 'selected' : ''}>${escapeHtml(this.label(name, totals, setup))}</option>`).join('')}
             </select>
           </label>
         </div>
@@ -915,7 +911,7 @@ class MeasuresExplorer extends ChartElement {
           <table class="mx-table mx-time-table">
             <thead>
               <tr>
-                <th class="mx-dim">${escapeHtml(rowsDimension ? this.label(rowsDimension, meta, setup) : label)}</th>
+                <th class="mx-dim">${escapeHtml(rowsDimension ? this.label(rowsDimension, totals, setup) : label)}</th>
                 <th class="mx-num">${escapeHtml(this.msg('explorer.total'))}</th>
                 ${method ? '<th class="mx-num">Δ%</th>' : ''}
                 ${trend.periods.map((period) => `<th class="mx-num">${escapeHtml(this.period_label(period, grain, { long: grain === 'day' || grain === 'week' }))}</th>`).join('')}

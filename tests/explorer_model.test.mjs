@@ -27,10 +27,11 @@ test('dayOf: the day of what engines answer', () => {
   assert.equal(dayOf('2026-01-01 promo'), '2026-01-01 promo');
 });
 
-test('timeColumn: meta.time_col, else the first column not asked', () => {
-  assert.equal(timeColumn([{ month: 'x', revenue: 1 }], { time_col: 'month' }, ['revenue']), 'month');
-  assert.equal(timeColumn([{ revenue: 1, revenue_prev: 1, d: 'x' }], {}, ['revenue']), 'd');
-  assert.equal(timeColumn([], {}, []), null);
+test('timeColumn: date, the column of the periods of every time series; never guessed', () => {
+  assert.equal(timeColumn({ columns: [{ name: 'date' }, { name: 'revenue' }], rows: [] }), 'date');
+  assert.equal(timeColumn({ columns: [{ name: 'month' }, { name: 'revenue' }], rows: [{ month: 'x', revenue: 1 }] }), null);
+  assert.equal(timeColumn({ columns: [] }), null);
+  assert.equal(timeColumn(null), null);
 });
 
 test('change: delta and ratio against the previous value', () => {
@@ -40,9 +41,12 @@ test('change: delta and ratio against the previous value', () => {
   assert.deepEqual(change(5, null), { value: 5, previous: null, delta: null, ratio: null });
 });
 
-test('previousOf: the column meta.comparisons names, else <measure>_prev', () => {
-  assert.equal(previousOf({ revenue_ly: 7 }, { comparisons: { revenue: 'revenue_ly' } }, 'revenue'), 7);
-  assert.equal(previousOf({ revenue_prev: 3 }, {}, 'revenue'), 3);
+test('previousOf: the column of role previous of the measure, whatever its name; no other', () => {
+  const answer = { columns: [{ name: 'revenue' }, { name: 'revenue_ly', role: 'previous', of: 'revenue' }] };
+  assert.equal(previousOf({ revenue_ly: 7 }, answer, 'revenue'), 7);
+  assert.equal(previousOf({ revenue_ly: 'x' }, answer, 'revenue'), null);
+  // A name that looks like one is not read
+  assert.equal(previousOf({ revenue_prev: 3 }, { columns: [{ name: 'revenue' }, { name: 'revenue_prev' }] }, 'revenue'), null);
   assert.equal(previousOf({}, {}, 'revenue'), null);
 });
 
@@ -55,26 +59,30 @@ test('previousSpec: a table compares on the period before, named measures do not
   assert.equal(previousSpec(spec, null), null);
 });
 
-test('mergePrevious: rows matched on their dimensions, periods on their rank', () => {
-  const rows = [{ country: 'FR', revenue: 10 }, { country: 'ES', revenue: 5 }];
-  const merged = mergePrevious(rows, [{ country: 'ES', revenue: 4 }], { measures: ['revenue'], dimensions: ['country'] });
-  assert.deepEqual(merged, [{ country: 'FR', revenue: 10, revenue_prev: null }, { country: 'ES', revenue: 5, revenue_prev: 4 }]);
+test('mergePrevious: rows matched on their dimensions, periods on their rank, the columns saying their role', () => {
+  const answer = { contract: 2, columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'FR', revenue: 10 }, { country: 'ES', revenue: 5 }], meta: { sql: 's' } };
+  const merged = mergePrevious(answer, [{ country: 'ES', revenue: 4 }], { measures: ['revenue'], dimensions: ['country'] });
+  assert.deepEqual(merged.rows, [{ country: 'FR', revenue: 10, revenue_prev: null }, { country: 'ES', revenue: 5, revenue_prev: 4 }]);
+  assert.deepEqual(merged.columns, [{ name: 'country' }, { name: 'revenue' }, { name: 'revenue_prev', role: 'previous', of: 'revenue' }]);
+  assert.deepEqual([merged.contract, merged.meta], [2, { sql: 's' }]);
+  assert.equal(previousOf(merged.rows[1], merged, 'revenue'), 4);
   const series = mergePrevious(
-    [{ week: '2026-07-06', revenue: 2 }, { week: '2026-07-13', revenue: 3 }],
-    [{ week: '2026-04-06', revenue: 1 }],
-    { measures: ['revenue'], time: 'week' },
+    { columns: [{ name: 'date' }, { name: 'revenue' }], rows: [{ date: '2026-07-06', revenue: 2 }, { date: '2026-07-13', revenue: 3 }] },
+    [{ date: '2026-04-06', revenue: 1 }],
+    { measures: ['revenue'], time: true },
   );
-  assert.deepEqual(series.map((row) => row.revenue_prev), [1, null]);
+  assert.deepEqual(series.rows.map((row) => row.revenue_prev), [1, null]);
 });
 
 test('leaderboardRows: the first values, then the selected ones under a rule', () => {
   const rows = [{ c: 'FR', m: 60, m_prev: 50 }, { c: 'DE', m: 30 }, { c: 'IT', m: 10 }];
-  const { rows: out, more } = leaderboardRows({ rows, extra: [{ c: 'IT', m: 10 }], meta: {}, dimension: 'c', measure: 'm', total: 100, size: 2, selected: ['IT'] });
+  const answer = { columns: [{ name: 'c' }, { name: 'm' }, { name: 'm_prev', role: 'previous', of: 'm' }], rows };
+  const { rows: out, more } = leaderboardRows({ rows, extra: [{ c: 'IT', m: 10 }], answer, dimension: 'c', measure: 'm', total: 100, size: 2, selected: ['IT'] });
   assert.equal(more, true);
   assert.deepEqual(out.map((row) => [row.value, row.below, row.selected]), [['FR', false, false], ['DE', false, false], ['IT', true, true]]);
   assert.equal(out[0].share, 0.6);
   assert.equal(out[0].ratio, 0.2);
-  const average = leaderboardRows({ rows, meta: {}, dimension: 'c', measure: 'm', total: 100, additive: false });
+  const average = leaderboardRows({ rows, answer, dimension: 'c', measure: 'm', total: 100, additive: false });
   assert.equal(average.rows[0].share, null);
   assert.deepEqual(missingSelected(rows, 'c', ['IT', 'FR'], 2), ['IT']);
 });

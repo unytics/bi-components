@@ -1,6 +1,7 @@
 import { ChartElement, escapeHtml, formatValue, titleify } from './base_chart.js';
 import { sparklinePoints } from './sparkline.js';
-import { isNumberFormat, localizeDigits, readDelta, ruleOf, splitRules } from '../format.js';
+import { isNumberFormat, localizeDigits, readVariation, ruleOf, splitRules, variationBetween } from '../format.js';
+import { answerColumn, formatOf, labelKey, previousColumn, variationFormat } from '../answer.js';
 import { localeOf } from '../i18n.js';
 import { layoutAttributes } from '../print.js';
 import { previousRange } from '../periods.js';
@@ -44,9 +45,14 @@ class ValueElement extends ChartElement {
     return spec.mode === 'table' ? { ...spec, limit: 1 } : spec;
   }
 
-  async formatted_value({ rows, meta = {} }, spec) {
+  // The format of the measure: the one of the tag, else the one of its column
+  measure_format(result, measure) {
+    return this.format_rules.format || formatOf(result, measure);
+  }
+
+  async formatted_value(result, spec) {
     const measure = spec.measures[0];
-    return format(rows[0][measure], this.format_rules.format || meta.formats?.[measure], localeOf(this));
+    return format(result.rows[0][measure], this.measure_format(result, measure), localeOf(this));
   }
 
   async generate_html(result, spec) {
@@ -139,7 +145,8 @@ class ScoreCard extends ValueElement {
     // A failed comparison or sparkline must not hide the value: the card is drawn without that part
     const optional = (name) => (extras[name] ? this.dashboard.query(extras[name], { key: `${this.uid}:${name}` }).catch(() => null) : null);
     const [result, previous, trend] = await Promise.all([super.get_data(spec), optional('previous'), optional('trend')]);
-    return { ...result, previous, trend };
+    // (the query of the trend says which column holds its periods: labelKey)
+    return { ...result, previous, trend, trend_spec: extras.trend ?? null };
   }
 
   // `render` asks again when the query of the value changed. The comparison and the sparkline may change
@@ -170,20 +177,25 @@ class ScoreCard extends ValueElement {
     super.on_attributes_change(names);
   }
 
-  // The variation against the period of comparison, as a ratio, or null.
-  read_delta(result, measure) {
+  // The variation against the period of comparison, { value, format } (readVariation), value null when there is
+  // none. variation="absolute" (or "ratio") on the tag wins over the column of the measure.
+  read_variation(result, measure) {
+    const attr = this.getAttribute('variation');
     if (!result.previous) {
-      return readDelta(result.rows[0], result.meta, measure);
+      return readVariation(result.rows[0], result, measure, { attr });
     }
+    // Table mode: the same query on the period of comparison, a second answer
+    const format = variationFormat(result, measure, attr);
     // The same SQL for both periods (duckdb-wasm gives it): no date column is known for this table,
     // the period did not apply and the variation would always be 0.
     if (result.meta?.sql && result.meta.sql === result.previous.meta?.sql) {
-      return null;
+      return { value: null, format };
     }
-    return readDelta({ [measure]: result.rows[0][measure], previous: result.previous.rows?.[0]?.[measure] }, { comparisons: { [measure]: 'previous' } }, measure);
+    return { value: variationBetween(result.rows[0][measure], result.previous.rows?.[0]?.[measure], format), format };
   }
 
-  badge_html(delta) {
+  badge_html(variation, measureFormat) {
+    const delta = variation.value;
     if (delta === null) {
       return '';
     }
@@ -192,7 +204,7 @@ class ScoreCard extends ValueElement {
     const tone = good === 'none' ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
     const label = this.getAttribute('compare-label');
     // Read as a whole by a screen reader: "+4.2% compared with the previous period" (the badge alone says "+4.2%")
-    const text = this.format_delta(delta);
+    const text = this.format_variation(variation, measureFormat);
     const spoken = `${text} ${label || this.msg('scorecard.change')}`;
     return `<p class="delta-row"><span class="delta ${delta < 0 ? 'down' : 'up'} ${tone}" role="img" aria-label="${escapeHtml(spoken)}">${escapeHtml(text)}</span>${label ? ` <span class="delta-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''}</p>`;
   }
@@ -210,7 +222,7 @@ class ScoreCard extends ValueElement {
       return '';
     }
     // First and last values, with their period: for screen readers and the tooltip
-    const time = result.trend.meta?.time_col || Object.keys(rows[0] || {}).find((key) => key !== measure);
+    const time = labelKey(result.trend_spec);
     const describe = async (index) => {
       // (a period that is a number, such as a year, is written as it is: 2026, not 2,026)
       const at = time ? rows[index][time] : null;
@@ -254,11 +266,12 @@ class ScoreCard extends ValueElement {
 
   async generate_html(result, spec) {
     const measure = spec.measures[0];
-    const title = this.getAttribute('title') || result.meta?.labels?.[measure] || titleify(displayName(measure));
+    const title = this.getAttribute('title') || answerColumn(result, measure)?.label || titleify(displayName(measure));
     const value = await this.formatted_value(result, spec);
+    const pattern = this.measure_format(result, measure);
     // Comparison (compare="year"): colored badge with the variation versus the comparison period
-    const badge = this.badge_html(this.read_delta(result, measure));
-    const sparkline = await this.sparkline_html(result, spec, this.format_rules.format || result.meta?.formats?.[measure]);
+    const badge = this.badge_html(this.read_variation(result, measure), pattern);
+    const sparkline = await this.sparkline_html(result, spec, pattern);
     const level = this.rule_class(result, spec);
     this.contentElement.innerHTML = `
       <div class="container" part="card" role="group" aria-labelledby="bic-card-title">
@@ -352,7 +365,7 @@ class BiValue extends ScoreCard {
       }
       return result.previous.rows?.[0]?.[measure] ?? null;
     }
-    const column = result.meta?.comparisons?.[measure];
+    const column = previousColumn(result, measure);
     return column ? result.rows[0]?.[column] ?? null : null;
   }
 
@@ -363,9 +376,10 @@ class BiValue extends ScoreCard {
       this.placeholder('—', this.msg('value.empty'));
       return;
     }
-    const pattern = this.format_rules.format || result.meta?.formats?.[measure];
+    const pattern = this.measure_format(result, measure);
     const show = this.shown;
-    const delta = this.hasAttribute('compare') ? this.read_delta(result, measure) : null;
+    const variation = this.hasAttribute('compare') ? this.read_variation(result, measure) : { value: null };
+    const delta = variation.value;
     const label = (this.getAttribute('compare-label') || '').trim();
     const good = this.getAttribute('good');
     const span = (part, className, text) => {
@@ -379,7 +393,7 @@ class BiValue extends ScoreCard {
     };
     const change = () => {
       const tone = good === 'none' || delta === 0 ? 'neutral' : (good === 'down' ? delta <= 0 : delta >= 0) ? 'good' : 'bad';
-      return [span('change', `bic-change ${tone}`, this.format_delta(delta)), ...(label ? [` ${label}`] : [])];
+      return [span('change', `bic-change ${tone}`, this.format_variation(variation, pattern)), ...(label ? [` ${label}`] : [])];
     };
     let nodes;
     if (show === 'previous') {

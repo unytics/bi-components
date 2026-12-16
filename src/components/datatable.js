@@ -1,6 +1,7 @@
 import { ChartElement, escapeHtml } from './base_chart.js';
-import { parseFormat, readDelta, ruleOf } from '../format.js';
-import { displayName, namedIn, splitList } from '../query_spec.js';
+import { columnLabel, parseFormat, readVariation, ruleOf } from '../format.js';
+import { formatOf, previousColumn, variationColumn } from '../answer.js';
+import { namedIn, splitList } from '../query_spec.js';
 import { toCsv } from '../export.js';
 import { sparklinePoints } from './sparkline.js';
 import {
@@ -285,7 +286,7 @@ class DataTable extends ChartElement {
     }
     const answer = { ...result, sparklines: undefined };
     this.dashboard.query(trend, { key: `${this.uid}:sparkline` })
-      .then((lines) => sparklineSeries(lines, spec.dimensions, measures), () => null)
+      .then((lines) => sparklineSeries(lines, trend, measures), () => null)
       .then((series) => {
         answer.sparklines = series;
         if (this.drawn?.[0] === answer) {
@@ -346,18 +347,21 @@ class DataTable extends ChartElement {
     if (result.pivot) {
       return this.generate_pivot_html(result, spec);
     }
-    const { rows, meta = {}, totals } = result;
+    const { rows, totals } = result;
     if (result !== this.drawn?.[0]) {
       this.page = 0;  // another answer (a filter, another order): back to its first page
     }
     this.drawn = [result, spec];
     const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.measures || [])];
-    const names = declared.length ? declared : Object.keys(rows[0]);
+    // (a named query names no column: the ones its answer describes, in their order)
+    const names = declared.length ? declared : (result.columns || []).map((column) => column.name);
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
     // A column's own format, else for a measure the format of every measure, else the one the server gives
-    const format_of = (name) => namedIn(own, name) ?? ((shared && spec.measures?.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && spec.measures?.includes(name) ? shared : null) || formatOf(result, name));
     const formats = Object.fromEntries(names.map((name) => [name, format_of(name)]));
+    // variation="absolute" (or "ratio"): how the "Δ" columns read, winning over the columns of the answer
+    const variation_attr = this.getAttribute('variation');
     // The scales of bars and colors are measured on every row loaded (not on a page, never on the total row)
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), names);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
@@ -366,7 +370,7 @@ class DataTable extends ChartElement {
     const sparklines = result.sparklines;
     const columns = names.flatMap((name) => [{
       name,
-      label: meta.labels?.[name] || displayName(name),
+      label: columnLabel(result, name),
       format: formats[name] ?? undefined,
       number: rows.some((row) => typeof row[name] === 'number'),
       bars: bars.includes(name) ? columnScale(rows, name) : null,
@@ -375,9 +379,9 @@ class DataTable extends ChartElement {
       rules: entry_of(name)?.rules || [],
       width: entry_of(name)?.width || null,
     },
-    // With `compare`, the answer names the column that holds the comparison value of a measure: its
-    // variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
-    ...(typeof meta.comparisons?.[name] === 'string' && spec.measures?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
+    // With `compare`, the answer has a column of the period compared with (role previous) of a measure, or of its
+    // variation: the variation is shown next to it. The engine cannot sort on it: its header has no `data-column`.
+    ...((previousColumn(result, name) || variationColumn(result, name)) && spec.measures?.includes(name) ? [{ variation_of: name, label: 'Δ', number: true, delta: true }] : []),
     // A line over time: no header text, no sort, nothing to search or to export
     ...(spec.measures?.includes(name) && entry_of(name)?.sparkline && spec.dimensions?.length ? [{ sparkline_of: name, label: '', format: formats[name] ?? undefined }] : []),
     ]);
@@ -388,18 +392,19 @@ class DataTable extends ChartElement {
     const by = this.by;
     // Only values are highlighted: a condition on the dimension (a range) selects no row
     const selection = this.selected_values(by);
-    // (the total row is another answer, with its own `meta`)
-    const value = (row, column, answer = meta) => (column.variation_of ? readDelta(row, answer, column.variation_of) : column.sparkline_of ? null : row[column.name]);
+    // (the total row is another answer, with its own `columns`). A column of variation is shown as it is.
+    const variation = (row, column, answer) => readVariation(row, answer, column.variation_of, { attr: variation_attr });
+    const value = (row, column, answer = result) => (column.variation_of ? variation(row, column, answer).value : column.sparkline_of ? null : row[column.name]);
     // A delta is written with its sign: +4.2%
     const signed = (number) => typeof number === 'number' && number > 0;
     const text = (row, column, answer) => {
       if (column.sparkline_of) {
         return '';
       }
-      const number = value(row, column, answer);
       if (column.variation_of) {
-        return number === null ? '—' : this.format_delta(number);
+        return this.format_variation(variation(row, column, answer ?? result), formats[column.variation_of]);
       }
+      const number = value(row, column, answer);
       return (column.delta && signed(number) ? '+' : '') + this.format_value(number, column.format);
     };
     // Pages are made here, from the rows loaded: `limit` still bounds what is asked from the engine
@@ -438,7 +443,7 @@ class DataTable extends ChartElement {
         ${columns.map((column) => cell(row, column)).join('')}
       </tr>
     `).join('') || `<tr><td class="bic-none" colspan="${columns.length}">${escapeHtml(this.msg('table.no_match'))}</td></tr>`;
-    const total_cell = (column) => `<td${this.cell_look(value(totals.rows[0], column, totals.meta), column, { total: true })}>${escapeHtml(text(totals.rows[0], column, totals.meta))}</td>`;
+    const total_cell = (column) => `<td${this.cell_look(value(totals.rows[0], column, totals), column, { total: true })}>${escapeHtml(text(totals.rows[0], column, totals))}</td>`;
     const table = `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody>${this.total_row(totals, columns, spec, total_cell)}</table>`;
     // The dimensions stay in view when the table scrolls sideways
     this.frozen_count = spec.dimensions?.length || 0;
@@ -630,7 +635,6 @@ class DataTable extends ChartElement {
   // The grid of an answer and how its cells are drawn, made once per answer: a search, a page or a group
   // closed draws it again
   pivot_view(result, spec) {
-    const meta = result.meta || {};
     const breakdown = this.pivot_breakdown ? (spec.mode === 'table' ? spec.breakdown : spec.dimensions?.at(-1)) : null;
     const stamp = JSON.stringify([this.getAttribute('format'), this.column_limit, breakdown]);
     if (this.pivot_cache?.result === result && this.pivot_cache.stamp === stamp) {
@@ -642,7 +646,7 @@ class DataTable extends ChartElement {
     const grid = pivotGrid({ '': result, ...result.pivot }, { dimensions, attributes, breakdown, measures, columnLimit: this.column_limit });
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = Object.fromEntries(entries.filter((entry) => entry.format !== null).map((entry) => [entry.column, entry.format]));
-    const format_of = (name) => namedIn(own, name) ?? ((shared && measures.includes(name) ? shared : null) || meta.formats?.[name] || meta.formats?.[displayName(name)]);
+    const format_of = (name) => namedIn(own, name) ?? ((shared && measures.includes(name) ? shared : null) || formatOf(result, name));
     const picked = (cell) => pickColumns(entries.filter((entry) => entry.cell === cell).map((entry) => entry.column), [...dimensions, ...attributes, ...measures]);
     const [bars, heatmap, deltas] = [picked('bar'), picked('heatmap'), picked('delta')];
     // The scales of bars and colors are measured on every cell of a measure, all values of the breakdown
@@ -660,7 +664,7 @@ class DataTable extends ChartElement {
         delta: deltas.includes(name),
       };
     });
-    const label_of = (name) => meta.labels?.[name] || displayName(name);
+    const label_of = (name) => columnLabel(result, name);
     const value_text = (value) => this.format_value(value);
     const signed = (number) => typeof number === 'number' && number > 0;
     const text = (row, column) => {

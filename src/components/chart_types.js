@@ -6,6 +6,8 @@
 import { ChartElement } from './base_chart.js';
 import { Chart, cssColor, echarts, themePalette } from './echarts.js';
 import { escapeHtml, parseFormat } from '../format.js';
+import { binWidth as binWidthOf, formatOf, labelKey } from '../answer.js';
+import { answerLabels } from '../export.js';
 import { displayName, splitList } from '../query_spec.js';
 import { axisTitle, checkSeriesOptions, namesMeasure } from './series.js';
 import {
@@ -55,15 +57,15 @@ class ShapeChart extends Chart {
     return spec.measures || [];
   }
 
-  described_format(name, meta) {
-    return this.format_of(name, meta);
+  described_format(name, result) {
+    return this.format_of(name, result);
   }
 
   // format="eur, margin_rate:pct": the format of a measure, else the one of the chart, else the server's
-  format_of(name, meta = {}) {
+  format_of(name, result) {
     const { shared, entries } = parseFormat(this.getAttribute('format'));
     const own = entries.find((entry) => entry.format !== null && namesMeasure(entry.column, name));
-    return own?.format ?? shared ?? meta.formats?.[name];
+    return own?.format ?? shared ?? formatOf(result, name) ?? undefined;
   }
 
   get selection() {
@@ -90,7 +92,8 @@ class ScatterChart extends ShapeChart {
     return { sort_by: splitList(this.attr('measure'))[0] || null, sort_ascending: false };
   }
 
-  generate_html({ rows, meta = {} }, spec) {
+  generate_html(result, spec) {
+    const { rows } = result;
     if (!this.chart) {
       this.mount_chart();
     }
@@ -104,15 +107,15 @@ class ScatterChart extends ShapeChart {
     const selection = this.selection;
     const palette = themePalette(this.dashboard.theme);
     const count = groups.reduce((total, group) => total + group.points.length, 0);
-    const labels = meta.labels || {};
+    const labels = answerLabels(result);
     const line = (name, value, format) => `${escapeHtml(measureName(name, labels))}: <b>${escapeHtml(this.format_value(value, format))}</b>`;
     const tooltip = (params) => {
       const [px, py, psize, label] = params.value;
       return [
         `<b>${escapeHtml(label)}</b>`,
-        line(x, px, this.format_of(x, meta)),
-        line(y, py, this.format_of(y, meta)),
-        ...(size ? [line(size, psize, this.format_of(size, meta))] : []),
+        line(x, px, this.format_of(x, result)),
+        line(y, py, this.format_of(y, result)),
+        ...(size ? [line(size, psize, this.format_of(size, result))] : []),
         ...(color ? [`${escapeHtml(labels[color] || displayName(color))}: ${escapeHtml(params.seriesName)}`] : []),
       ].join('<br>');
     };
@@ -122,7 +125,7 @@ class ScatterChart extends ShapeChart {
       name: measureName(name, labels),
       nameLocation: 'middle',
       nameGap: 34,
-      axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, meta), { compact: true, axis: true }) },
+      axisLabel: { formatter: (value) => this.format_value(value, this.format_of(name, result), { compact: true, axis: true }) },
     });
     const truncated = spec.limit && rows.length >= spec.limit;
     const muted = echarts.color.modifyAlpha(this.text_color(), 0.65);
@@ -201,19 +204,20 @@ class HistogramChart extends ShapeChart {
     }
     const bounds = readBounds((await this.dashboard.query(boundsQuery(spec), { key: this.uid })).rows);
     if (!bounds) {
-      return { rows: [], meta: {} };
+      return { columns: [], rows: [] };
     }
     const count = parseInt(this.getAttribute('bins'), 10) || HISTOGRAM_BINS;
     return super.get_data({ ...spec, bins: { [spec.dimensions[0]]: binWidth(bounds.min, bounds.max, count) } });
   }
 
-  generate_html({ rows, meta = {} }, spec) {
+  generate_html(result, spec) {
+    const { rows } = result;
     const by = spec.dimensions[0];
     const measure = spec.measures[0];
     // A server that does not compute bins (it ignores the field, or a Host drops it) answers one row per value:
     // drawn as bins, they would be wrong. The chart says so instead.
-    const width = Number(meta.bins?.[by]);
-    if (!(width > 0)) {
+    const width = binWidthOf(result, by);
+    if (width === null) {
       throw new Error(this.msg('error.no_bins'));
     }
     if (!this.chart) {
@@ -225,8 +229,8 @@ class HistogramChart extends ShapeChart {
     this.label_values = new Map();
     // The filter on by is left out of the query: every bin is drawn, the selected one highlighted
     const selected = this.frozen ? -1 : selectedBin(bars, this.dashboard.filters.get(this.by));
-    const labels = meta.labels || {};
-    const format = this.format_of(measure, meta);
+    const labels = answerLabels(result);
+    const format = this.format_of(measure, result);
     const color = themePalette(this.dashboard.theme)[0];
     const background = this.background_color;
     const bound = (value) => this.format_value(value, undefined);
@@ -296,21 +300,23 @@ class HeatmapChart extends ShapeChart {
     return { sort_by: this.by || null, sort_ascending: true };
   }
 
-  generate_html({ rows, meta = {} }, spec) {
+  generate_html(result, spec) {
+    const { rows } = result;
     if (!this.chart) {
       this.mount_chart();
     }
     const measure = spec.measures[0];
     const [first, second] = splitList(this.attr('by'));
-    const timeKey = second ? null : meta.time_col || Object.keys(rows[0]).find((key) => key !== first && key !== measure);
+    // (by="day_of_week" with time="month": the periods, in the column of a time series)
+    const timeKey = second ? null : labelKey(spec);
     const [x, y] = second ? [first, second] : [timeKey, first];
     const { xLabels, yLabels, cells, values, min, max } = heatmapCells(rows, { x, y, measure, sorted: !this.attr('sort-by') });
     // The first dimension: on X with two dimensions, on Y with time
     this.label_index = second ? 0 : 1;
     this.label_values = second ? values.x : values.y;
     const selection = this.selection;
-    const labels = meta.labels || {};
-    const format = this.format_of(measure, meta);
+    const labels = answerLabels(result);
+    const format = this.format_of(measure, result);
     const primary = cssColor('--bic-primary', '#0e7490');
     const background = this.background_color;
     const name = (column) => (labels[column] || displayName(column));
@@ -370,14 +376,15 @@ class FunnelChart extends ShapeChart {
     return { sort_by: splitList(this.attr('measure'))[0] || null, sort_ascending: false };
   }
 
-  generate_html({ rows, meta = {} }, spec) {
+  generate_html(result, spec) {
+    const { rows } = result;
     if (!this.chart) {
       this.mount_chart();
     }
     const by = this.by;
-    const labels = meta.labels || {};
+    const labels = answerLabels(result);
     const steps = funnelSteps(rows, { measures: spec.measures, by, labels });
-    const format = (index) => this.format_of(by ? spec.measures[0] : spec.measures[index], meta);
+    const format = (index) => this.format_of(by ? spec.measures[0] : spec.measures[index], result);
     this.label_values = new Map(by ? steps.map((step) => [step.name, step.raw]) : []);
     const selection = this.selection;
     const palette = themePalette(this.dashboard.theme);
@@ -444,12 +451,13 @@ class WaterfallChart extends ShapeChart {
     return { sort_by: this.by || null, sort_ascending: true };
   }
 
-  generate_html({ rows, meta = {} }, spec) {
+  generate_html(result, spec) {
+    const { rows } = result;
     if (!this.chart) {
       this.mount_chart();
     }
     const by = this.by;
-    const labels = meta.labels || {};
+    const labels = answerLabels(result);
     const measures = spec.measures;
     const named = by ? rows.map((row) => String(row[by])) : measures.map((measure) => measureName(measure, labels));
     const values = by ? rows.map((row) => row[measures[0]]) : measures.map((measure) => rows[0]?.[measure]);
@@ -459,7 +467,7 @@ class WaterfallChart extends ShapeChart {
     this.label_index = 0;  // a bar is [name, low, high]
     this.label_values = new Map(by ? rows.map((row) => [String(row[by]), row[by]]) : []);
     const selection = this.selection;
-    const format_of = (index) => this.format_of(by ? measures[0] : measures[Math.min(index, measures.length - 1)], meta) ?? this.format_of(measures[0], meta);
+    const format_of = (index) => this.format_of(by ? measures[0] : measures[Math.min(index, measures.length - 1)], result) ?? this.format_of(measures[0], result);
     const colors = {
       up: cssColor('--bic-success', '#0b7a3e'),
       down: cssColor('--bic-error', '#c62a1f'),
