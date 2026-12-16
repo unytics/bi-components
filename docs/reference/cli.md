@@ -30,7 +30,7 @@ Checks a dashboard as [`validateDashboard`](validate.md#validatedashboardhtml-op
 | `--measures file.json` | A [file of measures](measures-file.md) in JSON, whose names and synonyms are the dictionary, instead of `--dictionary`. For a YAML file, write its JSON with [`python -m bi_components measures`](#python-measures). |
 | `--tables file.json` | `{ "table": ["column", ...] }`: the tables and columns of the SQL expressions. |
 | `--date-columns orders=date,returns=day` | The date column of the tables the page does not declare (`dateColumns`), or a JSON file `{ "table": "column" }` for a date column written with a comma. |
-| `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "mode": "capabilities" }`, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
+| `--capabilities file.json` | The [capabilities](query-contract.md#capabilities) of the engine (its answer to `{ "contract": 1, "mode": "capabilities" }`, refused if it is of another contract, or what it holds): its modes, comparisons and params are checked, and its dictionary and tables are used when `--dictionary`, `--measures` and `--tables` are not given. |
 | `--json` | Print `{ ok, errors, warnings }` as JSON, instead of one line per problem. |
 
 ``` bash
@@ -142,8 +142,8 @@ bi-components render --stdin
 
 Renders the [outputs](outputs.md) a document declares, in three steps. It sends nothing: your server delivers.
 
-1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ version, as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. A query the outputs share is in it once.
-2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file).
+1. `plan` prints the queries of the outputs, with the filters frozen at their defaults, as JSON: `{ as_of, timezone, state, selection, queries: [{ key, spec, components }], outputs: [{ id, kind, queries }] }`. Each `spec` says its `contract`, as every query. A query the outputs share is in it once.
+2. Your engine answers `plan.queries`, with your credentials, into the [answers file](outputs.md#the-answers-file), with `"contract": 1`. A file of another contract, or without one, is refused with exit code 2.
 3. Without `plan`, the outputs are written: `email.eml`, `email.html`, `teams.json`, `teams.message.json`, `slack.json`, `google_chat.json`, `<file-name>.xlsx`, `<file-name>.png`, and `report.json`, the verdicts of each output, its size and its messages.
 
 | Option | |

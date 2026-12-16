@@ -38,7 +38,7 @@ One file is one model: one table (or a `select` with its joins), its date column
 
 ``` yaml
 # measures.yaml
-version: 1
+contract: 1
 table: orders
 time_column: date
 dimensions:
@@ -130,7 +130,7 @@ On a static page, the expressions run on DuckDB-WASM, on the file of the `<sourc
 The tag sends the expressions, and your engine checks them:
 
 ``` json
-{ "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "dimensions": ["country"], "filters": { "channel": "Web" } }
+{ "contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"], "dimensions": ["country"], "filters": { "channel": "Web" } }
 ```
 
 1. **Choose who gets it.** Accept `mode: "table"` on the tables you expose, for the users you choose: a profile that explores gets the expressions, another gets the measures only. An engine says it accepts them in its [capabilities](../reference/query-contract.md#capabilities), with the tables and their columns.

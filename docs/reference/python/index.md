@@ -20,12 +20,12 @@ from bi_components import Artifact, MeasuresEngine
 
 db = duckdb.connect()
 db.execute("create table sales as select * from (values (date '2026-01-05', 'France', 120.0), (date '2026-01-06', 'Spain', 80.0)) t(date, country, revenue)")
-engine = MeasuresEngine({"version": 1, "table": "sales", "time_column": "date",
+engine = MeasuresEngine({"contract": 1, "table": "sales", "time_column": "date",
                         "dimensions": [{"name": "country"}],
                         "measures": [{"name": "revenue", "sql": "sum(revenue)", "format": "eur"}]}, db)
 
 print(Artifact(html='<bar-chart measure="revenue" by="country"></bar-chart>').validate(engine)["ok"])  # True
-print(engine.answer({"queries": {"q1": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
+print(engine.answer({"queries": {"q1": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]}}},
                     rights={"country": ["France"]}))  # France only: the rights of the viewer
 ```
 

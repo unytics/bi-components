@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { sanitizeSpec } from '../../../../src/connectors/host-bridge.js';
 import { loadMeasures, queryMeasures } from '../../../../src/connectors/measures_engine.js';
+import { CONTRACT } from '../../../../src/capabilities.js';
 import { MEASURES } from './dashboard.mjs';
 
 const MAX_QUERIES = 100;
@@ -21,11 +22,12 @@ export function answerQueries(run) {
     const answers = {};
     await Promise.all(Object.entries(queries).map(async ([id, raw]) => {
       try {
-        const { rows, meta } = await queryMeasures(model, sanitizeSpec(raw), run);  // its SQL stays here
-        answers[id] = { rows, meta };
+        // Every answer says its contract; a query of another one, or of none, is refused by sanitizeSpec
+        const { contract, rows, meta } = await queryMeasures(model, sanitizeSpec(raw), run);  // its SQL stays here
+        answers[id] = { contract, rows, meta };
       }
       catch (error) {
-        answers[id] = { error: String(error?.message || error).slice(0, 500) };
+        answers[id] = { contract: CONTRACT, error: String(error?.message || error).slice(0, 500) };
       }
     }));
     return answers;

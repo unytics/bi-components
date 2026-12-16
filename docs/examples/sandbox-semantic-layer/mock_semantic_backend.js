@@ -161,6 +161,7 @@ function passes(value, filter) {
 
 // The arguments are the fields of a semantic QuerySpec (validated by the Host, with the viewer's rights applied in `resolveQuery`).
 export function query({
+  contract,
   measures,
   date_range = null,
   dimensions = null,
@@ -172,6 +173,10 @@ export function query({
   sort_ascending = false,
   limit = null,
 }) {
+  // The contract first: a query of another version of BI Components may mean something else
+  if (contract !== 1) {
+    throw new Error(`This query is of contract ${contract ?? 'none'}: this engine answers contract 1`);
+  }
   // The names a dashboard asks for are checked here, as a real engine (or your server) would: an error
   // thrown here is shown in the component that asked.
   const unknown = (label, asked, known) => {
@@ -258,7 +263,9 @@ export function query({
   }
 
   const columns = (suffix) => Object.fromEntries(measures.map((measure) => [measure, `${measure}_${suffix}`]));
+  // Every answer says its contract, as a server answers: the page refuses another one
   return {
+    contract: 1,
     rows,
     meta: {
       ...(date_granularity ? { time_col: 'date' } : {}),
@@ -310,5 +317,5 @@ export function queryTable(spec) {
   if (spec.sort_by) {
     rows.sort((a, b) => (spec.sort_ascending ? 1 : -1) * (a[spec.sort_by] < b[spec.sort_by] ? -1 : 1));
   }
-  return { rows: spec.limit ? rows.slice(0, spec.limit) : rows, meta: {} };
+  return { contract: 1, rows: spec.limit ? rows.slice(0, spec.limit) : rows, meta: {} };
 }

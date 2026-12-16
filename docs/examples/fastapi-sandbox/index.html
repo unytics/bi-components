@@ -57,7 +57,7 @@
 
     // --8<-- [start:resolve] (parts shown by docs/examples/assemble.md and docs/reference/query-contract.md)
     // One request per query, with who is looking: each component draws as soon as its own answer arrives.
-    //   POST { profile, queries: { q: query } }  ->  { answers: { q: { rows, meta } | { error } } }
+    //   POST { profile, queries: { q: { contract: 1, ... } } }  ->  { answers: { q: { contract: 1, rows, meta } | { contract: 1, error } } }
     // A real application identifies the viewer from its session instead (its cookies go with each request).
     const resolveQuery = httpResolver(QUERIES_URL, { body: () => ({ profile: profile.value }) });
     // --8<-- [end:resolve]

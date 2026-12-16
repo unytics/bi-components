@@ -8,7 +8,7 @@ One file is one model: one table, its dimensions, its measures and its params. Y
 
 ``` yaml
 # measures.yaml
-version: 1
+contract: 1
 table: orders              # or sql: select ... from ... (joins go there)
 time_column: date
 dimensions:
@@ -48,7 +48,7 @@ In YAML, quote a text holding `: ` or starting with `{`, as above.
 
 | Key | |
 |---|---|
-| `version` | `1`. |
+| `contract` | `1`: the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract is refused; a file of before, with `version: 1`, is refused with `version is now contract: write "contract": 1`. |
 | `table` or `sql` | The name of a table (`schema.table` is fine), or a `select`. One of the two. |
 | `time_column` | The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused. |
 | `dimensions` | What to group and filter by: `name`, `sql` (by default the column of that name), `label`, `description`, `synonyms`, `attribute_of`. |

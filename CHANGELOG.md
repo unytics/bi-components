@@ -4,6 +4,36 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: every query and answer says its contract
+
+- **Breaking:** every format that two versions of BI Components may exchange, or that is saved and read again, says its contract, `"contract": 1`, an integer: each query (the components, `dashboard.query`, `<source-api>`, `resolveQuery`, `run_queries`, the plan of the outputs), each answer at its top level (rows, error, capabilities), each message between a dashboard frame and its Host, the file of measures (in place of `version`), the answers file of the outputs (in place of `version` and `contract: "1"`), and the entries of state that `show_dashboard` writes in a visual. The capabilities no longer hold `contract`: the answer that carries them does. `PLAN_VERSION` of `bi-components/render` and the `version` of the plan and of the report are removed. JSON Schemas: `query-spec`, `answer` and `answers` say it.
+- Until 2.0.0 there is one contract, and each end refuses another, or none, with a message that names both and what to update. An engine of the packages (Python and the browser) answers a query of another contract with an error (`This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.`, or `This query has no contract: ...`); the page refuses an answer of another contract, or without one (`The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.`); a Host refuses a frame of another contract (`The dashboard frame speaks contract 2, this Host speaks contract 1: load the same version of BI Components in both.`); `Measures.load` and `<source-table measures-file>` refuse a file with `version` (`version is now contract: write "contract": 1`); `renderOutputs` and `bi-components render` refuse an answers file of another contract, or without one (exit code 2). `bi-components test-engine` has a new case, `contract`: a query of contract 99 and one without contract are refused, and the batch answers the others.
+- `resolveQuery` of `embedDashboard` may still return `{ rows, meta }`: the Host adds the contract, and refuses an answer of another one. `httpResolver` refuses an answer without contract: the server is of another version. A Python `Engine.query` returns `{"rows", "meta"}`: `engine.answer` checks the contract of each query before it and writes it in each answer.
+- The key of a query of the outputs is a hash of its canonical JSON, contract included: answers files computed before are computed again. A visual of a saved conversation whose entries have no contract says so instead of showing its figures: ask for the result again.
+
+  **From 1.18.0, for a server of your own:**
+
+  | Before (1.18.0) | Now |
+  |---|---|
+  | The query: `{"mode": "semantic", "measures": ["revenue"]}` | `{"contract": 1, "mode": "semantic", "measures": ["revenue"]}`: refuse another contract, or none, with an error |
+  | The answer: `{"rows": [...], "meta": {...}}`, `{"error": "..."}` | `{"contract": 1, "rows": [...], "meta": {...}}`, `{"contract": 1, "error": "..."}` |
+  | `{"capabilities": {"contract": "1", "modes": [...]}}` | `{"contract": 1, "capabilities": {"modes": [...]}}` |
+  | `build_capabilities(...)` gives `contract` | It gives none: `engine.answer` writes it in the answer |
+  | A file of measures: `version: 1` | `contract: 1` |
+  | An answers file: `{"version": 1, "contract": "1", "answers": {...}}` | `{"contract": 1, "answers": {...}}` |
+  | `PLAN_VERSION`, `plan.version`, `report.version` | Removed |
+
+  A server written like the complete server of the [query contract](https://unytics.io/bi-components/reference/query-contract/#a-complete-server):
+
+  ``` python
+  # Before
+  answers[id] = answer(spec, countries)
+  # Now
+  if spec.get("contract") != 1:
+      raise ValueError(f"This query is of contract {spec.get('contract')}: this engine answers contract 1.")
+  answers[id] = {"contract": 1, **answer(spec, countries)}
+  ```
+
 ### Added
 
 - **Skills** (`bi_components.skills`): markdown documents that teach the model a specific kind of analysis, as the Agent Skills convention writes them: a `SKILL.md` whose front matter gives a `name` (a slug) and a `description` (when to use it), then the instructions. `Skill.parse(markdown)` reads one and `Skill.write(name, description, body)` writes one, both checked (`SkillError`, new in `bi_components.errors`). A `SkillStore` keeps the latest text of each skill, with `updated_at`: `FileSystemSkillStore(folder, read_only=True)` reads the certified skills of a folder kept in Git (`<folder>/<name>/SKILL.md`), `FileSystemSkillStore(folder)` and `MemorySkillStore()` are writable, for the personal ones; another storage is a subclass with `read`, `write`, `names` and `remove`. `Skills(certified=..., personal=...)` pairs them: `personal` is a store, or a function that gives the store of whoever calls. All at the root: `from bi_components import Skill, Skills, FileSystemSkillStore`.

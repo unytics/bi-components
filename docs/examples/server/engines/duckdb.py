@@ -5,7 +5,7 @@ rights of the viewer, values that never become SQL of the page, and the check of
 run. `PlaygroundEngine` only puts them together:
 
     engine = PlaygroundEngine(connection, Measures.load("measures.yaml"))
-    engine.query({"mode": "semantic", "measures": ["revenue"], "dimensions": ["region"]}, rights=rights)
+    engine.query({"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["region"]}, rights=rights)
 
 Delete this file if your data is not in DuckDB: write an `Engine` with `query` and `capabilities` (see
 engines/__init__.py), or use another engine of the package (metricflow.py, dbt_semantic_layer.py).

@@ -85,7 +85,7 @@ const dashboard = embedDashboard($('sandbox'), {
       if (!named) {
         throw new Error(`Unknown named query: ${query.name}`);
       }
-      query = { mode: 'semantic', ...named, filters: query.filters, date_range: query.date_range };
+      query = { contract: query.contract, mode: 'semantic', ...named, filters: query.filters, date_range: query.date_range };
     }
     // Table mode (SQL expressions) only when the checkbox allows it, and only on the columns of TABLES:
     // the demo engine runs them as they are.

@@ -84,7 +84,7 @@ connection = duckdb.connect()   # the database dbt calls "memory" (profiles.yml)
 connection.execute("create table orders as " + Path("models/orders.sql").read_text())
 engine = MetricFlowEngine(".", connection)
 
-engine.query({"mode": "semantic", "measures": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
+engine.query({"contract": 1, "mode": "semantic", "measures": ["revenue", "avg_order_value"], "dimensions": ["country"], "sort_by": "revenue", "limit": 3}, rights=None)
 # {"rows": [{"country": "France", "revenue": 417942.98, "avg_order_value": 286.85}, ...],
 #  "meta": {"formats": {"revenue": "eur", "avg_order_value": "eur"}, "labels": {...}}}
 ```

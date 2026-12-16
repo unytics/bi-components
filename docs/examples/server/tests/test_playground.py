@@ -64,7 +64,7 @@ def reference(engine=None) -> str:
 
 
 def semantic(**fields) -> dict:
-    return {"mode": "semantic", "measures": ["revenue"], **fields}
+    return {"contract": 1, "mode": "semantic", "measures": ["revenue"], **fields}
 
 
 def sanitize_spec(raw) -> dict:
@@ -214,7 +214,7 @@ class ValidationTest(unittest.TestCase):
 
     def test_rejections(self):
         bad = [
-            None, "select * from orders", [], {"mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
+            None, "select * from orders", [], {"contract": 1, "mode": "table", "table": "orders", "measures": ["sum(revenue)"]},
             semantic(measures=["salary"]), semantic(measures=["sum(revenue)"]), semantic(measures="revenue"), semantic(measures=[]),
             semantic(dimensions=["customer_email"]), semantic(attributes=["anything"]),
             semantic(filters={"password": "x"}), semantic(filters={"country": {"$ne": None}}), semantic(filters={"country": "x" * 300}),
@@ -234,7 +234,7 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(sanitize_spec(semantic(dimensions=["country"], sort_by="country"))["sort_by"], "country")
 
     def test_values_of_a_dimension(self):
-        self.assertEqual(sanitize_spec({"mode": "semantic", "measures": [], "dimensions": ["channel"]})["measures"], [])
+        self.assertEqual(sanitize_spec({"contract": 1, "mode": "semantic", "measures": [], "dimensions": ["channel"]})["measures"], [])
 
 
 class RowLevelSecurityTest(unittest.TestCase):
@@ -350,25 +350,25 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(sum(count for _, count in bars), 3836)
         self.assertEqual(bars[0][0], 0)
         self.assertTrue(all(start % 100 == 0 for start, _ in bars))
-        sql = compile_sql({"mode": "table", "table": "orders", "measures": ["count(*)"], "dimensions": ["revenue"], "bins": {"revenue": 100}, "filters": {}})
+        sql = compile_sql({"contract": 1, "mode": "table", "table": "orders", "measures": ["count(*)"], "dimensions": ["revenue"], "bins": {"revenue": 100}, "filters": {}})
         self.assertEqual([tuple(row) for row in self.engine.connection.execute(sql).fetchall()], bars)
         with self.assertRaises(QueryError):
             self.engine.query(semantic(measures=["orders"], dimensions=["order_amount"], bins={"order_amount": 0}), rights=None)
 
     def test_values_of_a_dimension(self):
-        rows = self.engine.query({"mode": "semantic", "measures": [], "dimensions": ["channel"]}, rights=None)["rows"]
+        rows = self.engine.query({"contract": 1, "mode": "semantic", "measures": [], "dimensions": ["channel"]}, rights=None)["rows"]
         self.assertEqual(rows, [{"channel": "Marketplace"}, {"channel": "Store"}, {"channel": "Web"}])
 
     def test_named_queries_stay_on_the_server(self):
         self.assertEqual(list(NAMED_QUERIES), ["category_mix"])
-        result = self.engine.query({"mode": "named", "name": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}}, rights=None)
+        result = self.engine.query({"contract": 1, "mode": "named", "name": "category_mix", "filters": {"channel": "Web"}, "date_range": ["2026-01-01", "2026-11-30"], "params": {}}, rights=None)
         self.assertEqual({row["category"] for row in result["rows"]}, {"Glasses", "Sunglasses", "Lenses", "Accessories"})
         self.assertEqual(set(result["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
-        for hostile in ({"mode": "named", "name": "users"}, {"mode": "named", "name": ["category_mix"]}, {"mode": "named", "name": "category_mix", "filters": {"password": "x"}}):
+        for hostile in ({"contract": 1, "mode": "named", "name": "users"}, {"contract": 1, "mode": "named", "name": ["category_mix"]}, {"contract": 1, "mode": "named", "name": "category_mix", "filters": {"password": "x"}}):
             with self.subTest(payload=hostile), self.assertRaises(ValueError):
                 self.engine.query(hostile, rights=None)
         # The stored definition wins over anything sent next to the name
-        overridden = self.engine.query({"mode": "named", "name": "category_mix", "measures": ["units"], "dimensions": ["country"]}, rights=None)
+        overridden = self.engine.query({"contract": 1, "mode": "named", "name": "category_mix", "measures": ["units"], "dimensions": ["country"]}, rights=None)
         self.assertEqual(set(overridden["rows"][0]), {"category", "revenue", "orders", "avg_order_value"})
 
     def test_row_level_security_in_queries(self):
@@ -377,13 +377,13 @@ class EngineTest(unittest.TestCase):
         self.assertEqual({row["country"] for row in rows}, {"France", "Germany", "Spain"})
         clicked = self.engine.query(semantic(dimensions=["country"], filters={"country": "Spain"}), rights=western_europe)["rows"]
         self.assertEqual([row["country"] for row in clicked], ["Spain"])
-        values = self.engine.query({"mode": "semantic", "measures": [], "dimensions": ["country"]}, rights=western_europe)["rows"]
+        values = self.engine.query({"contract": 1, "mode": "semantic", "measures": [], "dimensions": ["country"]}, rights=western_europe)["rows"]
         self.assertEqual(len(values), 3)  # filter controls only list what the user may see
         for filters, allowed in (({"country": "Italy"}, western_europe), (None, {"country": []}), (None, {"country": None})):
             with self.subTest(filters=filters, allowed=allowed), self.assertRaisesRegex(QueryError, "Access denied"):
                 self.engine.query(semantic(filters=filters) if filters else semantic(), rights=allowed)
         with self.assertRaisesRegex(QueryError, "Access denied"):
-            self.engine.query({"mode": "named", "name": "category_mix"}, rights={"country": []})
+            self.engine.query({"contract": 1, "mode": "named", "name": "category_mix"}, rights={"country": []})
 
 
 class ConversationsTest(unittest.TestCase):
@@ -563,9 +563,9 @@ class ApiTest(unittest.TestCase):
     of the viewer it names."""
 
     BATCH = {
-        "by_country": {"mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"]},
-        "unknown": {"mode": "semantic", "measures": ["salary"]},
-        "named": {"mode": "named", "name": "category_mix"},
+        "by_country": {"contract": 1, "mode": "semantic", "measures": ["revenue", "orders"], "dimensions": ["country"]},
+        "unknown": {"contract": 1, "mode": "semantic", "measures": ["salary"]},
+        "named": {"contract": 1, "mode": "named", "name": "category_mix"},
     }
 
     def test_batches_are_answered_for_the_viewer(self):
@@ -586,9 +586,9 @@ class ApiTest(unittest.TestCase):
         with a comparison (the first and last days of the data read first) never fails on the shared connection."""
         from concurrent.futures import ThreadPoolExecutor
 
-        whole = {"mode": "semantic", "measures": ["revenue", "orders", "avg_order_value", "discount_rate"], "period_comparison_method": "yoy"}
-        weekly = {"mode": "semantic", "measures": ["revenue"], "date_granularity": "week", "period_comparison_method": "yoy"}
-        plain = {"mode": "semantic", "measures": ["revenue"], "dimensions": ["channel"]}
+        whole = {"contract": 1, "mode": "semantic", "measures": ["revenue", "orders", "avg_order_value", "discount_rate"], "period_comparison_method": "yoy"}
+        weekly = {"contract": 1, "mode": "semantic", "measures": ["revenue"], "date_granularity": "week", "period_comparison_method": "yoy"}
+        plain = {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["channel"]}
         asked = [{"whole": whole}, {"weekly": weekly}, {"plain": plain}] * 20
         for engine in ("measures", "explore"):
             with self.subTest(engine=engine), ThreadPoolExecutor(8) as pool:
@@ -607,8 +607,8 @@ class ApiTest(unittest.TestCase):
 
     COMPARED = {
         **BATCH,
-        "series": {"mode": "semantic", "measures": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
-        "params": {"mode": "semantic", "measures": ["net_revenue"], "dimensions": ["channel"], "params": {"exclude_discounts": True}},
+        "series": {"contract": 1, "mode": "semantic", "measures": ["revenue", "discount_rate"], "date_granularity": "month", "period_comparison_method": "yoy", "date_range": ["2026-06-01", "2026-11-29"]},
+        "params": {"contract": 1, "mode": "semantic", "measures": ["net_revenue"], "dimensions": ["channel"], "params": {"exclude_discounts": True}},
     }
 
     def assert_same_answers(self, engine_id):
@@ -746,8 +746,8 @@ class ExplorationTest(unittest.TestCase):
         if "explore" not in server.engines:
             self.skipTest("the exploration engine needs sqlglot")
         self.queries = {
-            "regions": {"mode": "table", "table": "regional_sales", "measures": ["sum(revenue)"], "dimensions": ["region"], "view": self.VIEW},
-            "certified": {"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]},
+            "regions": {"contract": 1, "mode": "table", "table": "regional_sales", "measures": ["sum(revenue)"], "dimensions": ["region"], "view": self.VIEW},
+            "certified": {"contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"]},
         }
 
     def test_a_view_is_answered_and_marked_exploratory(self):

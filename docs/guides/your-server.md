@@ -23,14 +23,16 @@ The page has one `<source-api url="/api/queries">`. The components of a render s
 ``` text
 POST /api/queries
 { "queries": {
-    "q1": { "mode": "semantic", "measures": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
-    "q2": { "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"] } } }
+    "q1": { "contract": 1, "mode": "semantic", "measures": ["revenue"], "date_range": ["2026-09-01", "2026-11-29"] },
+    "q2": { "contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"] } } }
 
 200
 { "answers": {
-    "q1": { "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" } } },
-    "q2": { "error": "Unknown names: margin" } } }
+    "q1": { "contract": 1, "rows": [{ "revenue": 592881.64 }], "meta": { "formats": { "revenue": "eur" } } },
+    "q2": { "contract": 1, "error": "Unknown names: margin" } } }
 ```
+
+Each query and each answer says its [contract](../reference/query-contract.md#the-contract), `1`: refuse a query of another contract, or without one, with an error; the engines of the Python package do.
 
 What each component asks, field by field: [What each component expects](../reference/query-contract.md#what-each-component-expects).
 

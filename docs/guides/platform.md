@@ -51,7 +51,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine.
 
     ``` bash
     curl -s -X POST https://measures.example.com/api/queries -H 'content-type: application/json' \
-      -d '{"queries": {"c": {"mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
+      -d '{"queries": {"c": {"contract": 1, "mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
     npx bi-components validate src/pages/store-performance.html --setup backend --capabilities capabilities.json
     ```
 

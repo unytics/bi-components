@@ -127,13 +127,14 @@ Every option, the plan it prints and the files it writes: [`bi-components render
 The frozen block of a dashboard: the answer of each query by its key. JSON Schema: [answers.schema.json](https://unytics.io/bi-components/schema/answers.schema.json).
 
 ```json
-{ "version": 1, "contract": "1",
+{ "contract": 1,
   "computed_at": "2026-12-14T06:58:00Z", "as_of": "2026-12-14", "timezone": "Europe/Paris",
   "state": { "filters": { "channel": "Web" }, "dateRange": ["2026-12-07", "2026-12-13"], "options": {} },
-  "answers": { "3f9a0c1d2e4b5a69": { "rows": [], "meta": {} } },
+  "answers": { "3f9a0c1d2e4b5a69": { "contract": 1, "rows": [], "meta": {} } },
   "errors":  { "8b21d0e44f0c9a12": { "message": "Access denied on store" } } }
 ```
 
+- `contract`: `1`, the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract, or without one (a file of before, with `version`), is refused: `answers file: contract is 1 (this version of BI Components), not 2`. Each answer may say its contract too, as an engine answers it; another one than `1` is refused.
 - **Key**: the SHA-256 of the canonical JSON of the query (keys sorted, the values of each filter sorted, `measures` and `dimensions` in their order), 16 hexadecimal characters. `queryKey` in JavaScript, `query_key` in Python: the same, on the same cases.
 - `computed_at` is the "Data at" line of every output. `meta.sql` is dropped.
 - `errors`: a query refused or failed. Its component shows "Not available", and the render fails unless `--allow-errors`.
@@ -154,8 +155,9 @@ Charts as images need `echarts` and `@resvg/resvg-wasm`, optional dependencies o
 
 | Export | |
 |---|---|
-| `planOutputs(html, { today, timezone, outputs })` | The plan: `{ version, as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }`. |
+| `planOutputs(html, { today, timezone, outputs })` | The plan: `{ as_of, today, timezone, state, selection, queries: [{ key, spec, components }], outputs }`. |
 | `renderOutputs(html, answers, { today, timezone, outputs, link, linkHosts, allowErrors, lang, now })` | Resolves to `{ ok, files, report, results }`. `files`: `[{ name, type, bytes }]`. `results`: each output by name, as data (the card, the HTML of the email and its images). |
+| `checkAnswersFile(answers)` | Throws a `TypeError` for an answers file of another contract, or without one. `renderOutputs` calls it first. |
 | `checkOutputs(root)` | The problems of the output tags of a tree, as the [validator](#the-validator) reports them. |
 | `parseTree(html)` | The tree the outputs read: `{ tag, attrs, children, offset }`, without a DOM. |
 | `toEml(email, { date })` | The bytes of an `.eml` from the email of `results`. |

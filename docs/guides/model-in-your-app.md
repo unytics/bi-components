@@ -37,7 +37,7 @@ A model or one of your users writes the dashboard, so its code may be hostile. I
 `resolveQuery` receives a description of a chart, never SQL. Return `{ rows, meta }`, most often from [your server](your-server.md#2-answer-the-queries), which says which names exist, or from a [file](on-a-file.md#3-in-a-sealed-frame). Throw an `Error` to refuse: its message shows in the chart, and goes back to the model. With a server like FastAPI, [`httpResolver`](../reference/embed-dashboard.md#httpresolver) sends one request per query, not a batch: each chart draws as soon as its own answer arrives, and a fast score card never waits for a slow table.
 
 ``` json
-{ "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "filters": { "channel": "Web" } }
+{ "contract": 1, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "filters": { "channel": "Web" } }
 ```
 
 ## 3. Apply the viewer's rights
