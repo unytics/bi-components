@@ -194,6 +194,7 @@
 .md-typeset .ref-map__zone > p { margin: 0; }
 .md-typeset .ref-map__zone > p:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: .45rem; }
 .md-typeset :is(.ref-map__model, .ref-map__guard) > p:last-child { grid-template-columns: minmax(0, 1fr); }
+.md-typeset .ref-map__browser > p:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .md-typeset .ref-map__where { padding: 0 .15rem .4rem; color: var(--md-default-fg-color--light); font-size: .65rem; font-weight: 600; }
 .md-typeset .ref-map__browser { grid-area: browser; }
 .md-typeset .ref-map__model { grid-area: model; }

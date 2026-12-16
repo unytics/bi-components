@@ -99,6 +99,7 @@ nav:
       - Outputs: reference/outputs.md
       - Theme, layout and language: reference/theme.md
     - JavaScript:
+      - Install and versions: reference/install.md
       - window.dashboard and frames: reference/window-dashboard.md
       - "Host library: embedDashboard, engines": reference/embed-dashboard.md
       - Validator and JSON form: reference/validate.md
@@ -125,7 +126,6 @@ nav:
     - Evaluations and observability: reference/evals.md
     - Command line: reference/cli.md
     - Security controls: reference/security-controls.md
-    - Install and versions: reference/install.md
   - Compare:
     - When to use something else: compare/index.md
     - Building it yourself, or a chart from the model: compare/build-it-yourself.md

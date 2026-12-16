@@ -13,8 +13,7 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 <div class="ref-map__zone ref-map__browser" markdown>
 <p class="ref-map__where">In the browser</p>
 [**Tags**<span>the page</span>](components.md){ .ref-map__node .ref-map__node--main }
-[**JavaScript**<span>the host around it</span>](embed-dashboard.md){ .ref-map__node }
-[**Install**<span>the script, its versions</span>](install.md){ .ref-map__node }
+[**JavaScript**<span>the script and its APIs</span>](install.md){ .ref-map__node }
 </div>
 <p class="ref-map__arrow ref-map__ask">asks for figures, by name</p>
 [**Query contract**<span>names and values in, rows out</span>](query-contract.md){ .ref-map__node .ref-map__node--main .ref-map__contract }
@@ -31,7 +30,7 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 </div>
 </div>
 
-## Write a dashboard: tags, then one script
+## Write a dashboard: tags and JavaScript
 
 <div class="ref-groups" markdown>
 <div class="ref-row" markdown>
@@ -40,24 +39,19 @@ Every tag, API, command and setting. Open a piece of the map, or find it below b
 [Components](components.md){ .ref-main } [Outputs](outputs.md) [Theme, layout and language](theme.md)
 </div>
 <div class="ref-row" markdown>
-**Install and versions**: the script to load, from a CDN or npm.
+**JavaScript**: the script to load, from a CDN or npm, and what a page, a Host and a model call in the browser.
 
-[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading)
+[From a CDN](install.md#from-a-cdn){ .ref-main } [With npm](install.md#with-npm) [Versions](install.md#versions) [Upgrading](install.md#upgrading) [Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
 </div>
 </div>
 
-## Answer it: a contract, your engine, a host
+## Answer it: a contract and your engine
 
 <div class="ref-groups" markdown>
 <div class="ref-row" markdown>
 **Engines**: what a tag asks, what an engine answers, and the engines.
 
 [Query contract](query-contract.md){ .ref-main } [File of measures](measures-file.md) [Cube, MetricFlow, dbt](semantic-layers.md) [Supabase](supabase.md)
-</div>
-<div class="ref-row" markdown>
-**JavaScript**: what a page, a Host and a model call in the browser.
-
-[Host library](embed-dashboard.md){ .ref-main } [window.dashboard and frames](window-dashboard.md) [Validator](validate.md) [Prompt and chat kit](generative-ai.md) [React, Vue, Svelte](frameworks.md) [Generative UI catalogs](generative-ui-catalogs.md)
 </div>
 <div class="ref-row" markdown>
 **Python library**: the package that answers queries, renders outputs and serves a model.
