@@ -6,7 +6,7 @@
 //
 //   import { loadMeasures, queryMeasures } from 'bi-components/src/connectors/measures_engine.js';
 //   const model = loadMeasures(json);                          // throws MeasuresError with every problem
-//   const { rows, meta } = await queryMeasures(model, spec, (sql) => runOnDuckDB(sql), { rowLevelFilters });
+//   const { contract, columns, rows } = await queryMeasures(model, spec, (sql) => runOnDuckDB(sql), { rowLevelFilters });
 //
 // The file is trusted: its SQL goes into the queries as written. What comes from a page never does: names are
 // looked up in the file, and values are written as SQL literals, quoted.
@@ -14,6 +14,7 @@ import { sanitizeSpec, restrictFilters } from './host-bridge.js';
 import { measuresDictionary, measuresCapabilities } from '../measures.js';
 import { isNumberFormat } from '../format.js';
 import { CONTRACT, checkContract, checkQueryContract } from '../capabilities.js';
+import { DATE as DATE_COLUMN, columnsFor, isVariation } from '../answer.js';
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 const TABLE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
@@ -22,7 +23,7 @@ const PARAM_TYPES = ['boolean', 'string', 'number'];
 const KEYS = {
   file: ['contract', 'table', 'sql', 'time_column', 'dimensions', 'measures', 'params'],
   dimension: ['name', 'sql', 'label', 'description', 'synonyms', 'attribute_of'],
-  measure: ['name', 'sql', 'filter', 'label', 'format', 'description', 'synonyms'],
+  measure: ['name', 'sql', 'filter', 'label', 'format', 'variation', 'description', 'synonyms'],
   param: ['type', 'where', 'label', 'description'],
 };
 // How a day of the comparison period is moved onto the current period
@@ -197,6 +198,10 @@ export function loadMeasures(data, { source = 'The file of measures', defaults =
     const format = item.format;
     if (format !== undefined && format !== null && !(typeof format === 'string' && (isNumberFormat(format) || format.includes('0') || format.includes('#')))) {
       errors.push(`${where}: format ${json(format)} is not eur, pct, int, dec, a currency (usd, currency:USD) or a spreadsheet pattern such as #,##0.00`);
+    }
+    // How its variation reads: a ratio (+6.7 %, by default), or absolute, in the unit of the measure (+2.0 pts)
+    if (item.variation !== undefined && item.variation !== null && !isVariation(item.variation)) {
+      errors.push(`${where}: variation is ratio or absolute`);
     }
     measures[name] = item;
   });
@@ -396,7 +401,6 @@ export function checkMeasuresQuery(model, payload, { options = {}, maxLimit = 10
   const spec = sanitizeSpec({ ...rest, params: { ...fromOptions, ...(raw.params || {}) } }, {
     maxLimit,
     comparisons: model.time_column ? Object.keys(COMPARISONS) : [''],
-    timeColumn: model.time_column || 'date',
     sanitizeParams: (params) => sanitizeParams(model, params),
   });
 
@@ -434,7 +438,7 @@ export function boundsSQL(model) {
   return `select strftime(min(cast(${column} as date)), '%Y-%m-%d') as start, strftime(max(cast(${column} as date)), '%Y-%m-%d') as "end" from ${model.source}`;
 }
 
-// The SQL of a checked query, and the meta of its answer. `bounds`: [first, last] day of the data, needed by a
+// The SQL of a checked query, and the columns of its answer. `bounds`: [first, last] day of the data, needed by a
 // comparison without a period (see boundsSQL). `rowLevelFilters`: { dimension: allowed values }.
 export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, bounds = null } = {}) {
   const filters = restrictFilters(spec.filters, rowLevelFilters);
@@ -484,7 +488,8 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     [start, end] = bounds;
   }
 
-  const columns = [...(granularity ? [timeColumn] : []), ...dimensions, ...attributes];
+  // The periods of a time series are in the column "date", whatever the time column of the file
+  const columns = [...(granularity ? [DATE_COLUMN] : []), ...dimensions, ...attributes];
   // A histogram (`bins`, checked by sanitizeSpec): the dimension named is cut into bins of this width
   const bins = spec.bins || {};
   const dimensionSQL = (name) => (Object.hasOwn(bins, name) ? `floor((${model.dimensions[name].sql}) / ${literal(bins[name])}) * ${literal(bins[name])}` : model.dimensions[name].sql);
@@ -492,7 +497,7 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
 
   const aggregate = (day) => {
     const selected = [
-      ...(granularity ? [`strftime(date_trunc('${granularity}', ${day}), '%Y-%m-%d') as ${quote(timeColumn)}`] : []),
+      ...(granularity ? [`strftime(date_trunc('${granularity}', ${day}), '%Y-%m-%d') as ${quote(DATE_COLUMN)}`] : []),
       ...[...dimensions, ...attributes].map((name) => `${dimensionSQL(name)} as ${quote(name)}`),
       ...measures.map((name) => `${expandMeasure(model, name)} as ${quote(name)}`),
     ];
@@ -506,14 +511,20 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
   if (comparison && measures.length) {
     const periodDays = start !== null ? daysBetween(start, end) + 1 : 0;
     const join = columns.map((column) => `cur.${quote(column)} is not distinct from previous.${quote(column)}`).join(' and ') || 'true';
-    const compared = measures.map((name) => `previous.${quote(name)} as "${name}_prev", (cur.${quote(name)} - previous.${quote(name)}) / nullif(abs(previous.${quote(name)}), 0) as "${name}_variation"`).join(', ');
+    // The variation in the format of the measure: a ratio, null when the period compared with is 0; absolute, the
+    // difference in the unit of the measure (0.02 from 30 % to 32 %)
+    const change = (name) => {
+      const [current, before] = [`cur.${quote(name)}`, `previous.${quote(name)}`];
+      return model.measures[name].variation === 'absolute' ? `${current} - ${before}` : `(${current} - ${before}) / nullif(abs(${before}), 0)`;
+    };
+    const compared = measures.map((name) => `previous.${quote(name)} as "${name}_prev", ${change(name)} as "${name}_variation"`).join(', ');
     sql = `select cur.*, ${compared} from (${aggregate(DAY)}) cur left join (${aggregate(COMPARISONS[comparison](DAY, periodDays))}) previous on ${join}`;
   }
   else {
     sql = `select * from (${aggregate(DAY)}) cur`;
   }
 
-  const sortBy = spec.sort_by || (granularity ? timeColumn : (dimensions[0] ?? null));
+  const sortBy = spec.sort_by || (granularity ? DATE_COLUMN : (dimensions[0] ?? null));
   if (sortBy) {
     const ascending = spec.sort_ascending || !spec.sort_by;
     // Then by the other columns of the group: the same query gives the rows in the same order
@@ -524,31 +535,28 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     sql += ` limit ${literal(spec.limit)}`;
   }
 
-  const described = [...measures, ...dimensions, ...attributes];
+  // The columns of the rows, in the order of the SQL: label, format and variation from the file; the period
+  // compared with and the variation by their role; `bin_width` on the dimension cut into bins
   const labels = {};
-  for (const name of described) {
-    const label = (model.measures[name] || model.dimensions[name]).label;
-    if (label) {
-      labels[name] = label;
-    }
-  }
   const formats = {};
-  for (const name of measures) {
-    if (model.measures[name].format) {
-      formats[name] = model.measures[name].format;
+  const variations = {};
+  for (const name of [...measures, ...dimensions, ...attributes]) {
+    const item = model.measures[name] || model.dimensions[name];
+    if (item.label) {
+      labels[name] = item.label;
     }
   }
-  const meta = { formats, labels };
-  if (granularity) {
-    meta.time_col = timeColumn;
+  for (const name of measures) {
+    const { format, variation } = model.measures[name];
+    if (format) {
+      formats[name] = format;
+    }
+    if (variation) {
+      variations[name] = variation;
+    }
   }
-  if (comparison && measures.length) {
-    meta.comparisons = Object.fromEntries(measures.map((name) => [name, `${name}_prev`]));
-  }
-  if (Object.keys(bins).length) {
-    meta.bins = { ...bins };  // the bins were computed: the histogram can draw them
-  }
-  return { sql, meta };
+  const asked = { measures, dimensions, attributes, date_granularity: granularity, bins: spec.bins, period_comparison_method: comparison };
+  return { sql, columns: columnsFor(asked, { labels, formats, variations }) };
 }
 
 // Checks, applies the rights of the viewer, runs. `run(sql)` returns the rows (a promise or not).
@@ -564,7 +572,8 @@ export async function queryMeasures(model, payload, run, { rowLevelFilters = nul
     const [row] = await run(boundsSQL(model));
     compiled = compileMeasuresQuery(model, spec, { rowLevelFilters, bounds: [row?.start ?? null, row?.end ?? null] });
   }
-  return { contract: CONTRACT, rows: await run(compiled.sql), meta: compiled.meta, sql: compiled.sql };
+  // The SQL stays out of meta: the caller says whether the viewer may see it
+  return { contract: CONTRACT, columns: compiled.columns, rows: await run(compiled.sql), meta: {}, sql: compiled.sql };
 }
 
 // The model of several, whose names a query asks for: the one that has them all. Throws when they come from two.
