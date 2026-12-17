@@ -122,7 +122,7 @@ At the root of `bi_components`:
 | `Limits` | What an answer and a batch may hold: rows, bytes, queries. |
 | `QueryError` | A refused query: a `ValueError` whose message is shown where the chart would be. |
 | `Rights` | The type of `rights`: `{dimension: allowed values}`, or `None`. |
-| `columns_for(spec, labels=..., formats=..., variations=...)` | The `columns` of the answer to a query, from the query alone: what an engine of your own returns next to its rows (`compile_sql` gives the SQL of the same query). |
+| `columns_for(spec, labels=..., formats=..., variations=..., variation_columns=False)` | The `columns` of the answer to a query, from the query alone: what an engine of your own returns next to its rows (`compile_sql` gives the SQL of the same query). For a comparison, `<m>_prev`, and `<m>_variation` with `variation_columns=True`, when the rows hold it. |
 | `label_of(answer, column)`, `format_of(answer, column)` | The displayed name and the format of a column of an answer, for code that reads answers. |
 | `check_answer(spec, answer)` | Checks an answer against its query as the components do (its `columns`), and raises a `ValueError` that says what to write. |
 | `Artifact(html=..., title=...)` | A dashboard: `validate(engine)`, `outputs`, `render(engine, rights=...)` (an email, cards, Excel, PNG). |

@@ -318,6 +318,8 @@ function readRows(plan, part, found) {
   }
   const time = engine.timeColumn;
   const extra = query.period_comparison_method ? measures.flatMap((name) => [`${name}_prev`, `${name}_variation`]) : [];
+  // The variation of each measure, by the name the engine writes it under (not by a suffix)
+  const variations = new Set(query.period_comparison_method ? measures.map((name) => `${name}_variation`) : []);
   const rows = found.map((row) => {
     const out = {};
     if (part.day) {  // the days of a period compared with that move onto one day: that day
@@ -344,7 +346,7 @@ function readRows(plan, part, found) {
       out[name] = row[name] ?? null;
     }
     for (const name of extra) {  // a variation the engine did not write stays undefined: composeAnswer computes it
-      out[name] = row[name] === undefined && name.endsWith('_variation') ? undefined : row[name] ?? null;
+      out[name] = row[name] === undefined && variations.has(name) ? undefined : row[name] ?? null;
     }
     return out;
   });

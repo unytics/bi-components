@@ -28,7 +28,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from ..answer import check_answer, columns_for
+from ..answer import check_answer, columns_for, holds_variations
 from ..contract import CONTRACT
 from ..errors import QueryError, RenderError
 from .._rights import Rights, checked_rights
@@ -157,8 +157,9 @@ class Plan:
     def answers_from(self, run: Callable[[dict], Any], *, frozen_by: str | None = None,
                      computed_at: datetime | str | None = None) -> dict:
         """The answers file of the plan from your own function ``run(spec) -> {"columns", "rows", "meta"}`` (which
-        applies the rights itself; the rows alone get the columns of the query, ``columns_for(spec)``). What it raises,
-        or an answer that does not describe its rows in ``columns``, is written as ``answers`` writes it."""
+        applies the rights itself; the rows alone get the columns of the query, ``columns_for(spec)``, with the
+        variation columns when the first row holds ``<m>_variation``). What it raises, or an answer
+        that does not describe its rows in ``columns``, is written as ``answers`` writes it."""
         return _answers_from(self, run, frozen_by=frozen_by, computed_at=computed_at)[0]
 
     def answers_from_results(self, results: dict[str, dict], *, errors: dict[str, str] | None = None,
@@ -249,7 +250,7 @@ def _clean(answer: Any, spec: Any) -> dict:
     else:
         rows = list(answer or [])
         if isinstance(spec, dict) and spec.get("mode") in ("semantic", "table"):
-            columns = columns_for(spec)
+            columns = columns_for(spec, variation_columns=holds_variations(spec, rows))
         else:  # a named query names no column: the keys of its rows
             columns = [{"name": str(name)} for name in dict.fromkeys(key for row in rows if isinstance(row, dict) for key in row)]
         answer = {"columns": columns, "rows": rows}

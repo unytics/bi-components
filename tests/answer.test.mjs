@@ -6,6 +6,7 @@ import {
   DATE, VARIATIONS, answerColumn, binWidth, checkAnswer, checkDateName, columnsFor, formatOf, isVariation, labelKey, labelOf,
   previousColumn, variationColumn, variationError, variationFormat,
 } from '../src/answer.js';
+import { formatVariation, readVariation } from '../src/format.js';
 
 // The example of the contract: a time series by country, with a comparison, of a rate read in points
 const ANSWER = {
@@ -21,7 +22,7 @@ const ANSWER = {
     { name: 'orders_change', role: 'variation', of: 'orders' },
     { name: 'price', bin_width: 10 },
   ],
-  rows: [{ date: '2026-10-01', country: 'France', placement_rate: 0.32, placement_rate_prev: 0.30, placement_rate_variation: 0.02 }],
+  rows: [{ date: '2026-10-01', country: 'France', placement_rate: 0.32, placement_rate_prev: 0.30, placement_rate_variation: 0.02, orders: 12, orders_ly: 10, orders_change: 0.25 }],
   meta: { sql: 'select ...', computed_at: '2026-12-16T09:00:00Z' },
 };
 
@@ -114,12 +115,20 @@ test('columnsFor: the columns of the answer, from the query alone', () => {
   assert.deepEqual(columnsFor({ measures: ['n'], dimensions: ['price'], bins: { price: 5 }, normalized: true }), [
     { name: 'price', bin_width: 5 }, { name: 'n', format: 'pct' },
   ]);
-  // A comparison: the columns of the previous period and of the variation of each measure
+  // A comparison: the column of the previous period of each measure, and of its variation with variationColumns
   assert.deepEqual(columnsFor({ measures: ['revenue'], period_comparison_method: 'year' }), [
     { name: 'revenue' },
     { name: 'revenue_prev', role: 'previous', of: 'revenue' },
-    { name: 'revenue_variation', role: 'variation', of: 'revenue' },
   ]);
+  assert.deepEqual(columnsFor({ measures: ['revenue', 'orders'], period_comparison_method: 'year' }, { variationColumns: true }), [
+    { name: 'revenue' },
+    { name: 'orders' },
+    { name: 'revenue_prev', role: 'previous', of: 'revenue' },
+    { name: 'revenue_variation', role: 'variation', of: 'revenue' },
+    { name: 'orders_prev', role: 'previous', of: 'orders' },
+    { name: 'orders_variation', role: 'variation', of: 'orders' },
+  ]);
+  assert.deepEqual(columnsFor({ measures: ['revenue'] }, { variationColumns: true }), [{ name: 'revenue' }]);
   // A time series in breakdown: the periods in place of the dimensions
   assert.deepEqual(columnsFor({ date_granularity: 'month', dimensions: ['country'], breakdown: 'channel', measures: ['revenue'] }).map((column) => column.name), ['date', 'channel', 'revenue']);
   assert.throws(() => columnsFor({ measures: ['rate'] }, { variations: { rate: 'points' } }), { message: 'rate: variation is ratio or absolute, not "points"' });
@@ -187,4 +196,25 @@ test('checkAnswer: a time series without date, a name of the query with no colum
 test('checkAnswer: a key of the rows that columns does not describe', () => {
   const answer = { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1, revenue_prev: 2 }] };
   assert.throws(() => checkAnswer({ measures: ['revenue'] }, answer), { message: 'The rows hold revenue_prev, which "columns" does not describe: each key of the rows has a column.' });
+});
+
+test('checkAnswer: a variation column that no row holds', () => {
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], period_comparison_method: 'year' };
+  const columns = columnsFor(spec, { variationColumns: true });
+  const message = 'The column revenue_variation has role "variation" but no row holds it: write its values, or leave it out and the components compute the variation from the previous value.';
+  assert.throws(() => checkAnswer(spec, { contract: 2, columns, rows: [{ revenue: 110, revenue_prev: 100 }] }), { message });
+  // Held by one row, null or not, it passes; with no rows there is nothing to check
+  assert.doesNotThrow(() => checkAnswer(spec, { contract: 2, columns, rows: [{ revenue: 1, revenue_prev: null }, { revenue: 110, revenue_prev: 100, revenue_variation: null }] }));
+  assert.doesNotThrow(() => checkAnswer(spec, { contract: 2, columns, rows: [] }));
+  // A previous column no row holds is not refused
+  assert.doesNotThrow(() => checkAnswer(spec, { contract: 2, columns: columnsFor(spec), rows: [{ revenue: 110 }] }));
+});
+
+test('columnsFor for a comparison with previous values only: the readers compute the variation from them', () => {
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['country'], period_comparison_method: 'year' };
+  const answer = checkAnswer(spec, { contract: 2, columns: columnsFor(spec, { formats: { revenue: 'eur' } }), rows: [{ country: 'France', revenue: 110, revenue_prev: 100 }] });
+  assert.equal(variationColumn(answer, 'revenue'), null);
+  const variation = readVariation(answer.rows[0], answer, 'revenue');
+  assert.ok(Math.abs(variation.value - 0.1) < 1e-12);
+  assert.equal(formatVariation(variation, 'eur', { locale: 'en' }), '+10%');
 });

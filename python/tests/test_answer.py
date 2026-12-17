@@ -15,8 +15,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 import bi_components  # noqa: E402
 from bi_components.answer import (  # noqa: E402
-    DATE, bin_width, check_answer, check_date_name, columns_for, format_of, label_of, previous_column, variation_column,
-    variation_format,
+    DATE, bin_width, check_answer, check_date_name, columns_for, format_of, holds_variations, label_of, previous_column,
+    variation_column, variation_format,
 )
 
 # The example of the contract: a time series by country, with a comparison, of a rate read in points
@@ -95,10 +95,29 @@ class ColumnsForTest(unittest.TestCase):
     def test_the_names_of_the_query_in_the_order_of_the_columns(self):
         self.assertEqual(columns_for({"mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "attributes": ["city"]}),
                          [{"name": "country"}, {"name": "city"}, {"name": "revenue"}])
-        self.assertEqual(columns_for(SPEC, labels={"country": "Country", "placement_rate": "Placement rate"}, formats={"placement_rate": "pct"}, variations={"placement_rate": "absolute"}),
-                         ANSWER["columns"][:3] + [{"name": "placement_rate_prev", "role": "previous", "of": "placement_rate"},
-                                                  {"name": "placement_rate_variation", "role": "variation", "of": "placement_rate"}])
+        self.assertEqual(columns_for(SPEC, labels={"country": "Country", "placement_rate": "Placement rate"}, formats={"placement_rate": "pct"}, variations={"placement_rate": "absolute"},
+                                     variation_columns=True), ANSWER["columns"])
         self.assertEqual(columns_for({"mode": "named", "name": "top"}), [])
+
+    def test_a_comparison_the_variation_column_only_when_asked(self):
+        # Without variation_columns, the previous period alone: the components compute the variation from it
+        spec = {"mode": "semantic", "measures": ["revenue", "orders"], "period_comparison_method": "year"}
+        self.assertEqual(columns_for(spec), [{"name": "revenue"}, {"name": "orders"},
+                                             {"name": "revenue_prev", "role": "previous", "of": "revenue"},
+                                             {"name": "orders_prev", "role": "previous", "of": "orders"}])
+        self.assertEqual(columns_for(spec, variation_columns=True), [
+            {"name": "revenue"}, {"name": "orders"},
+            {"name": "revenue_prev", "role": "previous", "of": "revenue"}, {"name": "revenue_variation", "role": "variation", "of": "revenue"},
+            {"name": "orders_prev", "role": "previous", "of": "orders"}, {"name": "orders_variation", "role": "variation", "of": "orders"},
+        ])
+        self.assertEqual(columns_for({"measures": ["revenue"]}, variation_columns=True), [{"name": "revenue"}])
+
+    def test_holds_variations_reads_the_first_row(self):
+        spec = {"mode": "semantic", "measures": ["revenue"], "period_comparison_method": "year"}
+        self.assertTrue(holds_variations(spec, [{"revenue": 1, "revenue_prev": 1, "revenue_variation": None}]))
+        self.assertFalse(holds_variations(spec, [{"revenue": 1, "revenue_prev": 1}]))
+        self.assertFalse(holds_variations(spec, []))
+        self.assertFalse(holds_variations({"measures": ["revenue"]}, [{"revenue": 1, "revenue_variation": 0.1}]))
 
     def test_a_table_mode_query(self):
         spec = {"mode": "table", "table": "sales", "measures": ["sum(ca) as CA", "count(*)"], "dimensions": ["region"], "breakdown": "channel"}
@@ -220,6 +239,19 @@ class CheckAnswerTest(unittest.TestCase):
     def test_a_key_of_the_rows_that_columns_does_not_describe(self):
         self.assertEqual(self.refused(SPEC, {**ANSWER, "rows": [{**ANSWER["rows"][0], "margin": 1, "cost": 2}]}),
                          'The rows hold margin, cost, which "columns" does not describe: each key of the rows has a column.')
+
+    def test_a_variation_column_that_no_row_holds(self):
+        spec = {"contract": 2, "mode": "semantic", "measures": ["revenue"], "period_comparison_method": "year"}
+        columns = columns_for(spec, variation_columns=True)
+        self.assertEqual(self.refused(spec, {"contract": 2, "columns": columns, "rows": [{"revenue": 110, "revenue_prev": 100}]}),
+                         'The column revenue_variation has role "variation" but no row holds it: write its values, '
+                         "or leave it out and the components compute the variation from the previous value.")
+        # Held by one row, null or not, it passes; with no rows there is nothing to check
+        self.assertTrue(check_answer(spec, {"columns": columns, "rows": [{"revenue": 1, "revenue_prev": None},
+                                                                         {"revenue": 110, "revenue_prev": 100, "revenue_variation": None}]}))
+        self.assertTrue(check_answer(spec, {"columns": columns, "rows": []}))
+        # A previous column that no row holds is not refused
+        self.assertTrue(check_answer(spec, {"columns": columns_for(spec), "rows": [{"revenue": 110}]}))
 
 
 if __name__ == "__main__":

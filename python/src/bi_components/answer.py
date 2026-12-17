@@ -184,6 +184,7 @@ def columns_for(
     labels: Mapping[str, str] | None = None,
     formats: Mapping[str, str] | None = None,
     variations: Mapping[str, str] | None = None,
+    variation_columns: bool = False,
 ) -> list[dict]:
     """The columns of the answer to a query, from the query alone: what `compile_sql` selects, and what a server of
     its own writes next to rows it computed (`columnsFor` of `src/answer.js`, the same output).
@@ -191,9 +192,12 @@ def columns_for(
     - labels: {"revenue": "Revenue"}; a measure written "sum(ca) as CA" is labelled "CA" without it
     - formats: {"revenue": "eur"}; a measure of a `normalized` query is "pct" without it
     - variations: {"placement_rate": "absolute"}
+    - variation_columns: True when the rows hold `<m>_variation` (False by default)
 
-    With `period_comparison_method`, each measure gets the column of its previous period, `<m>_prev`, and of its
-    variation, `<m>_variation`: the names the engines of the package write."""
+    With `period_comparison_method`, each measure gets the column of its previous period, `<m>_prev`, and, with
+    `variation_columns`, the column of its variation, `<m>_variation`: the names the engines of the package write. A
+    variation column is shown as it is, never recomputed: a server that writes the previous value alone leaves it
+    out, and the components compute the variation from the previous value."""
     if not isinstance(spec, Mapping):
         raise ValueError("columns_for reads a query")
     labels, formats, variations = labels or {}, formats or {}, variations or {}
@@ -222,8 +226,18 @@ def columns_for(
     if spec.get("period_comparison_method"):
         for measure in measures:
             columns.append({"name": f"{measure}_prev", "role": "previous", "of": measure})
-            columns.append({"name": f"{measure}_variation", "role": "variation", "of": measure})
+            if variation_columns:
+                columns.append({"name": f"{measure}_variation", "role": "variation", "of": measure})
     return columns
+
+
+def holds_variations(spec: Any, rows: Any) -> bool:
+    """Whether rows given alone hold the variation of a measure of a comparison (`<m>_variation`), read on the first
+    row: the `variation_columns` of `columns_for` for them, so their columns describe what they hold."""
+    if not isinstance(spec, Mapping) or not spec.get("period_comparison_method") or not isinstance(rows, list) or not rows:
+        return False
+    first = rows[0]
+    return isinstance(first, Mapping) and any(f"{measure}_variation" in first for measure in _list(spec.get("measures")))
 
 
 def check_answer(spec: Any, answer: Any) -> Any:
@@ -289,4 +303,12 @@ def check_answer(spec: Any, answer: Any) -> Any:
             f'The rows hold {", ".join(_short(k) for k in unknown[:5])}, which "columns" does not describe: '
             "each key of the rows has a column."
         )
+    held = [row for row in rows if isinstance(row, Mapping)] if isinstance(rows, list) else []
+    if held:
+        for column in columns:
+            if column.get("role") == "variation" and not any(column["name"] in row for row in held):
+                raise ValueError(
+                    f'The column {_short(column["name"])} has role "variation" but no row holds it: write its values, '
+                    "or leave it out and the components compute the variation from the previous value."
+                )
     return answer

@@ -4,7 +4,8 @@
              ->  { "answers": { id: { "contract": 2, columns, rows, meta } | { "contract": 2, error } } }
 
 Every answer says the contract (`bi_components.contract.CONTRACT`): `resolve` returns `{columns, rows, meta}`, the
-rows alone (their columns are then `columns_for(spec)`), or `{capabilities}`, and the answer gets `contract` here.
+rows alone (their columns are then `columns_for(spec)`, with a variation column per measure when the first row holds
+`<m>_variation`), or `{capabilities}`, and the answer gets `contract` here.
 An answer that does not describe its rows in `columns` is refused (`check_answer`), never sent as it is.
 
 It is described at the top of `src/connectors/http-api.js`. `Engine.answer` (`bi_components.engine`) answers it,
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Callable
 
-from .answer import check_answer, columns_for
+from .answer import check_answer, columns_for, holds_variations
 from .errors import QueryError
 from .contract import CONTRACT, _check_query_contract, _is_capabilities_query, _is_contract, _show_contract
 from .store import _now as _now_seconds
@@ -170,10 +171,11 @@ def _result(spec: Any, resolve: Callable[[Any], Any], on_event: Callable[[dict[s
 
 
 def _columns_of(spec: Any, rows: list) -> list[dict]:
-    """The columns of rows given alone: those of the query (`columns_for`). A named query names none: the keys of
-    its rows, in the order they come."""
+    """The columns of rows given alone: those of the query (`columns_for`), with the variation of each measure only
+    when the first row holds it (else the components compute it from the previous value). A named query names none:
+    the keys of its rows, in the order they come."""
     if isinstance(spec, dict) and spec.get("mode") in ("semantic", "table"):
-        return columns_for(spec)
+        return columns_for(spec, variation_columns=holds_variations(spec, rows))
     names = dict.fromkeys(key for row in rows if isinstance(row, dict) for key in row)
     return [{"name": str(name)} for name in names]
 

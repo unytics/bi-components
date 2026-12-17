@@ -55,6 +55,17 @@ class AnswerBatchTest(unittest.TestCase):
         self.assertEqual(answer_batch({"a": 1}, lambda spec: {"contract": 2, "columns": [{"name": "x"}], "rows": ({"x": 1},)}), {"answers": {"a": {"contract": 2, "columns": [{"name": "x"}], "rows": [{"x": 1}], "meta": {}}}})
         self.assertEqual(answer_batch({"a": 1}, lambda spec: None), {"answers": {"a": {"contract": 2, "columns": [], "rows": [], "meta": {}}}})
 
+    def test_rows_alone_of_a_comparison(self):
+        # The previous value alone: no variation column, the components compute it; the variation too: its column
+        spec = {"contract": 2, "mode": "semantic", "measures": ["revenue"], "dimensions": ["country"], "period_comparison_method": "yoy"}
+        previous = [{"country": "France", "revenue": 110, "revenue_prev": 100}]
+        self.assertEqual(answer_batch({"a": spec}, lambda spec: previous)["answers"]["a"],
+                         {"contract": 2, "columns": [{"name": "country"}, {"name": "revenue"}, {"name": "revenue_prev", "role": "previous", "of": "revenue"}],
+                          "rows": previous, "meta": {}})
+        both = [{"country": "France", "revenue": 110, "revenue_prev": 100, "revenue_variation": 0.08}]
+        self.assertEqual(answer_batch({"a": spec}, lambda spec: both)["answers"]["a"]["columns"][-1],
+                         {"name": "revenue_variation", "role": "variation", "of": "revenue"})
+
     def test_an_answer_that_does_not_describe_its_rows_is_refused(self):
         """A dict without `columns` (an engine of contract 1, or one that forgot them) is refused with the message of
         check_answer, and logged: never sent as it is, never read with columns guessed from its rows."""

@@ -157,9 +157,12 @@ export function checkDateName(spec) {
 // - labels: { revenue: "Revenue" }; a measure written "sum(ca) as CA" is labelled "CA" without it
 // - formats: { revenue: "eur" }; a measure of a `normalized` query is "pct" without it
 // - variations: { placement_rate: "absolute" }
-// With `period_comparison_method`, each measure gets the column of its previous period, `<m>_prev`, and of its
-// variation, `<m>_variation`: the names the engines of the package write.
-export function columnsFor(spec, { labels = {}, formats = {}, variations = {} } = {}) {
+// - variationColumns: true when the rows hold `<m>_variation` (false by default)
+// With `period_comparison_method`, each measure gets the column of its previous period, `<m>_prev`, and, with
+// `variationColumns`, the column of its variation, `<m>_variation`: the names the engines of the package write. A
+// variation column is shown as it is, never recomputed: a server that writes the previous value alone leaves it out,
+// and the components compute the variation from the previous value.
+export function columnsFor(spec, { labels = {}, formats = {}, variations = {}, variationColumns = false } = {}) {
   if (!isObject(spec)) {
     throw new Error('columnsFor reads a query');
   }
@@ -191,7 +194,9 @@ export function columnsFor(spec, { labels = {}, formats = {}, variations = {} } 
   if (spec.period_comparison_method) {
     for (const measure of measures) {
       columns.push({ name: `${measure}_prev`, role: 'previous', of: measure });
-      columns.push({ name: `${measure}_variation`, role: 'variation', of: measure });
+      if (variationColumns) {
+        columns.push({ name: `${measure}_variation`, role: 'variation', of: measure });
+      }
     }
   }
   return columns;
@@ -205,6 +210,8 @@ export function columnsFor(spec, { labels = {}, formats = {}, variations = {} } 
 // - a column of role previous or variation names a measure of the query (in mode named, a column of the answer)
 // - in modes semantic and table, every name of the query has a column, and a time series has `date`
 // - a row holds no key that `columns` does not list
+// - when there are rows, a column of role variation is a key of at least one of them (else every reader would show
+//   an empty variation instead of computing it from the previous value)
 export function checkAnswer(spec, answer) {
   if (!isObject(answer) || 'error' in answer || 'capabilities' in answer) {
     return answer;
@@ -268,6 +275,14 @@ export function checkAnswer(spec, answer) {
   }
   if (unknown.size) {
     throw new Error(`The rows hold ${Array.from(unknown).slice(0, 5).map(short).join(', ')}, which "columns" does not describe: each key of the rows has a column.`);
+  }
+  const rows = Array.isArray(answer.rows) ? answer.rows.filter(isObject) : [];
+  if (rows.length) {
+    for (const column of answer.columns) {
+      if (column.role === 'variation' && !rows.some((row) => Object.hasOwn(row, column.name))) {
+        throw new Error(`The column ${short(column.name)} has role "variation" but no row holds it: write its values, or leave it out and the components compute the variation from the previous value.`);
+      }
+    }
   }
   return answer;
 }

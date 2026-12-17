@@ -687,6 +687,7 @@ class MeasuresEngine(Engine):
             labels={name: label for name, label in labels.items() if label},
             formats={name: model.measures[name]["format"] for name in measures if model.measures[name].get("format")},
             variations={name: model.measures[name]["variation"] for name in measures if model.measures[name].get("variation")},
+            variation_columns=True,
         )
         return {"contract": spec["contract"], "columns": columns, "rows": rows, "meta": {}}
 

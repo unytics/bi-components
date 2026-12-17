@@ -556,7 +556,7 @@ export function compileMeasuresQuery(model, spec, { rowLevelFilters = null, boun
     }
   }
   const asked = { measures, dimensions, attributes, date_granularity: granularity, bins: spec.bins, period_comparison_method: comparison };
-  return { sql, columns: columnsFor(asked, { labels, formats, variations }) };
+  return { sql, columns: columnsFor(asked, { labels, formats, variations, variationColumns: true }) };
 }
 
 // Checks, applies the rights of the viewer, runs. `run(sql)` returns the rows (a promise or not).

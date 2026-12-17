@@ -206,6 +206,19 @@ class RenderTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Not a key of the plan"):
             the_plan.answers_from_results({"0000000000000000": {"rows": []}})
 
+    @needs_renderer
+    def test_rows_alone_of_a_comparison_with_the_previous_value_only(self):
+        # No variation column for rows that hold none: the score card computes it from the previous value
+        the_plan = plan(WEEKLY, "teams", today="2026-12-01")
+        orders = next(query.key for query in the_plan.queries if query.spec["measures"] == ["orders"])
+        results = {query.key: ANSWERS["answers"][query.key] for query in the_plan.queries}
+        results[orders] = [{"orders": 17, "orders_prev": 14}]
+        file = the_plan.answers_from_results(results, computed_at=NOW)
+        self.assertEqual(file["answers"][orders]["columns"], [{"name": "orders"}, {"name": "orders_prev", "role": "previous", "of": "orders"}])
+        result = render(WEEKLY, file, "teams", now=NOW)
+        self.assertTrue(result.ok)
+        self.assertIn("+21.4%", json.dumps(result.teams.card, ensure_ascii=False))
+
     def test_with_an_engine(self):
         try:
             import duckdb
