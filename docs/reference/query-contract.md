@@ -537,7 +537,7 @@ def named(spec: dict, countries: list[str]) -> dict:
     }
     ```
 
-`compile_sql` and `compileSQL` return the SQL text alone; `columns_for` and `columnsFor` give the columns of its answer, from the same query, so the two cannot disagree. A time series has its periods in the column `date`; an alias (`sum(revenue) as total`) is the label of its column; `bins` gives `bin_width`; a query with `period_comparison_method` also gets `<m>_prev` (role `previous`) and `<m>_variation` (role `variation`) for each measure, which your rows then hold. Options: `labels`, `formats` and `variations`, each keyed by name ([`columns_for`](python/engines.md#answer-helpers)).
+`compile_sql` and `compileSQL` return the SQL text alone; `columns_for` and `columnsFor` give the columns of its answer, from the same query, so the two cannot disagree. A time series has its periods in the column `date`; an alias (`sum(revenue) as total`) is the label of its column; `bins` gives `bin_width`; a query with `period_comparison_method` also gets `<m>_prev` (role `previous`) for each measure, and `<m>_variation` (role `variation`) with `variation_columns=True` (`variationColumns: true`) when your rows hold it. Options: `labels`, `formats` and `variations`, each keyed by name, and `variation_columns` ([`columns_for`](python/engines.md#answer-helpers)).
 
 It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
 
