@@ -3436,7 +3436,8 @@ await check('small multiples on a static page: one panel per value, the same lab
   });
   assert.ok(width.image > 2 * width.panel, JSON.stringify(width));
   const csv = await page.evaluate(() => window.bic.find('#weeks').export_csv());
-  assert.match(csv.split(/\r?\n/)[0], /^\uFEFF?order_date,country,/);
+  // The periods of a time series are in the column date (contract 2), whatever the date column of the table
+  assert.match(csv.split(/\r?\n/)[0], /^\uFEFF?date,country,/);
 
   step('dark theme: drawn again, the same panels');
   await page.evaluate(() => window.dashboard.sync({ theme: { mode: 'dark' } }));
