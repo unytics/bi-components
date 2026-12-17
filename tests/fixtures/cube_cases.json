@@ -58,34 +58,49 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "net_revenue",
+      "label": "Net revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     },
+     {
+      "name": "units",
+      "label": "Units",
+      "format": "int"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     }
+    ],
     "rows": [
      {
       "revenue": 1121103.01,
       "net_revenue": 1092887.31,
       "orders": 3836,
-      "units": 9598.0,
+      "units": 9598,
       "avg_order_value": 292.2583446298227,
       "discount_rate": 0.025167803269032344
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "net_revenue": "eur",
-      "orders": "int",
-      "units": "int",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "net_revenue": "Net revenue",
-      "orders": "Orders",
-      "units": "Units",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -100,22 +115,25 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "web_revenue",
+      "label": "Web revenue",
+      "format": "eur"
+     },
+     {
+      "name": "web_share",
+      "label": "Web share",
+      "format": "pct"
+     }
+    ],
     "rows": [
      {
       "web_revenue": 346136.45,
       "web_share": 0.30874633901839227
      }
     ],
-    "meta": {
-     "formats": {
-      "web_revenue": "eur",
-      "web_share": "pct"
-     },
-     "labels": {
-      "web_revenue": "Web revenue",
-      "web_share": "Web share"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -134,6 +152,23 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "revenue": null,
@@ -141,18 +176,7 @@
       "avg_order_value": null
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "avg_order_value": "Average order value"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -172,6 +196,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "country": "France",
@@ -189,17 +229,7 @@
       "orders": 573
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "country": "Country"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -219,6 +249,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "country": "Belgium",
@@ -296,16 +341,7 @@
       "revenue": 240118.23
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "country": "Country",
-      "channel": "Channel"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -323,6 +359,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "category": "Accessories",
@@ -425,16 +476,7 @@
       "avg_order_value": 328.42
      }
     ],
-    "meta": {
-     "formats": {
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "avg_order_value": "Average order value",
-      "category": "Category",
-      "country": "Country"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -452,29 +494,32 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "units",
+      "label": "Units",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "channel": "Web",
-      "units": 2946.0
+      "units": 2946
      },
      {
       "channel": "Store",
-      "units": 5632.0
+      "units": 5632
      },
      {
       "channel": "Marketplace",
-      "units": 1020.0
+      "units": 1020
      }
     ],
-    "meta": {
-     "formats": {
-      "units": "int"
-     },
-     "labels": {
-      "units": "Units",
-      "channel": "Channel"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -493,6 +538,17 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     }
+    ],
     "rows": [
      {
       "channel": "Web",
@@ -503,15 +559,7 @@
       "discount_rate": 0.050000764517353545
      }
     ],
-    "meta": {
-     "formats": {
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -528,6 +576,17 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "customer_type",
+      "label": "Customer type"
+     },
+     {
+      "name": "web_share",
+      "label": "Web share",
+      "format": "pct"
+     }
+    ],
     "rows": [
      {
       "customer_type": "New",
@@ -538,15 +597,7 @@
       "web_share": 0.3226944204283502
      }
     ],
-    "meta": {
-     "formats": {
-      "web_share": "pct"
-     },
-     "labels": {
-      "web_share": "Web share",
-      "customer_type": "Customer type"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -566,6 +617,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "date": "2025-11-12",
@@ -1034,7 +1100,7 @@
      },
      {
       "date": "2026-02-13",
-      "revenue": 956.0,
+      "revenue": 956,
       "avg_order_value": 136.57142857142858
      },
      {
@@ -1128,17 +1194,7 @@
       "avg_order_value": 191.33142857142857
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1158,6 +1214,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "date": "2025-11-10",
@@ -1245,17 +1316,7 @@
       "avg_order_value": 200.64071428571427
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1275,10 +1336,25 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "date": "2025-11-01",
-      "revenue": 39219.0,
+      "revenue": 39219,
       "avg_order_value": 294.8796992481203
      },
      {
@@ -1302,17 +1378,7 @@
       "avg_order_value": 232.74142857142857
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1332,6 +1398,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "date": "2025-10-01",
@@ -1344,17 +1425,7 @@
       "avg_order_value": 281.7344239631337
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1374,6 +1445,21 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "date": "2025-01-01",
@@ -1386,17 +1472,7 @@
       "avg_order_value": 281.7344239631337
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1416,6 +1492,20 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "date": "2025-12-01",
@@ -1443,16 +1533,7 @@
       "orders": 129
      }
     ],
-    "meta": {
-     "formats": {
-      "orders": "int"
-     },
-     "labels": {
-      "orders": "Orders",
-      "channel": "Channel"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -1476,6 +1557,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "category": "Accessories",
@@ -1498,17 +1595,7 @@
       "orders": 452
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1532,6 +1619,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "category": "Glasses",
@@ -1539,17 +1642,7 @@
       "orders": 413
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1575,6 +1668,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "category": "Accessories",
@@ -1597,17 +1706,7 @@
       "orders": 416
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1633,6 +1732,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "category": "Accessories",
@@ -1645,17 +1760,7 @@
       "orders": 34
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1678,6 +1783,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "category": "Accessories",
@@ -1700,17 +1821,7 @@
       "orders": 568
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1731,18 +1842,24 @@
    },
    "answer": {
     "contract": 2,
-    "rows": [],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
      },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
      }
-    }
+    ],
+    "rows": [],
+    "meta": {}
    }
   },
   {
@@ -1763,18 +1880,24 @@
    },
    "answer": {
     "contract": 2,
-    "rows": [],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
      },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "category": "Category"
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
      }
-    }
+    ],
+    "rows": [],
+    "meta": {}
    }
   },
   {
@@ -1797,6 +1920,17 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "country": "France",
@@ -1807,15 +1941,7 @@
       "revenue": 271401.16
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "country": "Country"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1836,6 +1962,22 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
       "channel": "Store",
@@ -1848,17 +1990,7 @@
       "orders": 445
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "channel": "Channel"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1875,19 +2007,19 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "revenue": 778781.98
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1907,6 +2039,17 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "country": "Belgium",
@@ -1929,15 +2072,7 @@
       "revenue": 103597.74
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "country": "Country"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -1961,6 +2096,57 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "channel": "Marketplace",
@@ -1972,23 +2158,23 @@
       "avg_order_value_prev": 309.61911764705883,
       "avg_order_value_variation": 0.004480185268271404,
       "discount_rate_prev": 0.049998337615951294,
-      "discount_rate_variation": 4.188737914246548e-05
+      "discount_rate_variation": 0.00004188737914246548
      },
      {
       "channel": "Store",
       "revenue": 109919.74,
       "avg_order_value": 289.26247368421053,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 113402.08,
       "revenue_variation": -0.030707902359462864,
       "avg_order_value_prev": 304.84430107526885,
       "avg_order_value_variation": -0.051114051783474265,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
       "channel": "Web",
-      "revenue": 58880.0,
+      "revenue": 58880,
       "avg_order_value": 298.88324873096445,
       "discount_rate": 0.06634341032608695,
       "revenue_prev": 63232.06,
@@ -1999,24 +2185,7 @@
       "discount_rate_variation": 0.04626229002422975
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -2041,6 +2210,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-06-01",
@@ -2053,19 +2276,19 @@
       "avg_order_value_prev": 255.025,
       "avg_order_value_variation": 0.19047544358396232,
       "discount_rate_prev": 0.04999789936560841,
-      "discount_rate_variation": 3.87205177923455e-05
+      "discount_rate_variation": 0.0000387205177923455
      },
      {
       "date": "2026-06-01",
       "channel": "Store",
       "revenue": 15875.16,
       "avg_order_value": 260.2485245901639,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 20111.74,
       "revenue_variation": -0.2106520867910982,
       "avg_order_value_prev": 335.1956666666667,
       "avg_order_value_variation": -0.2235922165158343,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2092,19 +2315,19 @@
       "avg_order_value_prev": 376.55619047619047,
       "avg_order_value_variation": -0.1957349914790881,
       "discount_rate_prev": 0.04999570038241305,
-      "discount_rate_variation": 8.813022324345855e-05
+      "discount_rate_variation": 0.00008813022324345855
      },
      {
       "date": "2026-07-01",
       "channel": "Store",
       "revenue": 37684.29,
       "avg_order_value": 311.4404132231405,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 38763.96,
       "revenue_variation": -0.02785241755486277,
       "avg_order_value_prev": 287.1404444444444,
       "avg_order_value_variation": 0.08462746801730198,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2131,19 +2354,19 @@
       "avg_order_value_prev": 321.02458333333334,
       "avg_order_value_variation": 0.06996478722423909,
       "discount_rate_prev": 0.05000006489637995,
-      "discount_rate_variation": 4.237204666401114e-05
+      "discount_rate_variation": 0.00004237204666401114
      },
      {
       "date": "2026-08-01",
       "channel": "Store",
       "revenue": 36373.73,
       "avg_order_value": 269.43503703703703,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 37258.48,
       "revenue_variation": -0.02374627198962491,
       "avg_order_value_prev": 298.06784000000005,
       "avg_order_value_variation": -0.09606136295335654,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2177,12 +2400,12 @@
       "channel": "Store",
       "revenue": 32321.6,
       "avg_order_value": 276.25299145299147,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 40183.26,
       "revenue_variation": -0.19564515173731556,
       "avg_order_value_prev": 311.49813953488376,
       "avg_order_value_variation": -0.11314721858216843,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2209,19 +2432,19 @@
       "avg_order_value_prev": 248.6786956521739,
       "avg_order_value_variation": 0.27128494321712054,
       "discount_rate_prev": 0.04999991258145224,
-      "discount_rate_variation": 6.96974420637408e-05
+      "discount_rate_variation": 0.0000696974420637408
      },
      {
       "date": "2026-10-01",
       "channel": "Store",
       "revenue": 40213.01,
       "avg_order_value": 319.15087301587306,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 34395.35,
       "revenue_variation": 0.1691408867768464,
       "avg_order_value_prev": 284.2590909090909,
       "avg_order_value_variation": 0.12274640714284464,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2238,25 +2461,7 @@
       "discount_rate_variation": 0.4771202054958689
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -2281,6 +2486,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-07-01",
@@ -2293,19 +2552,19 @@
       "avg_order_value_prev": 307.1091666666667,
       "avg_order_value_variation": -0.023324062290553706,
       "discount_rate_prev": 0.049998055342246196,
-      "discount_rate_variation": 8.512698910269615e-05
+      "discount_rate_variation": 0.00008512698910269615
      },
      {
       "date": "2026-07-01",
       "channel": "Store",
       "revenue": 106379.62,
       "avg_order_value": 285.20005361930293,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 116205.7,
       "revenue_variation": -0.08455764218106343,
       "avg_order_value_prev": 298.7293059125964,
       "avg_order_value_variation": -0.04528933728802587,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2332,19 +2591,19 @@
       "avg_order_value_prev": 274.4011627906977,
       "avg_order_value_variation": 0.0974996684503644,
       "discount_rate_prev": 0.05000233065660953,
-      "discount_rate_variation": -2.078568526150301e-05
+      "discount_rate_variation": -0.00002078568526150301
      },
      {
       "date": "2026-10-01",
       "channel": "Store",
       "revenue": 72752.41,
       "avg_order_value": 295.74150406504066,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 72721.86,
       "revenue_variation": 0.0004200937654785358,
       "avg_order_value_prev": 296.82391836734695,
       "avg_order_value_variation": -0.003646654583161667,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2361,25 +2620,7 @@
       "discount_rate_variation": 0.5767036451746154
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -2404,6 +2645,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-02-01",
@@ -2416,19 +2711,19 @@
       "avg_order_value_prev": 298.34,
       "avg_order_value_variation": -0.21417817478939014,
       "discount_rate_prev": 0.05000067037608098,
-      "discount_rate_variation": 2.036031799250208e-05
+      "discount_rate_variation": 0.00002036031799250208
      },
      {
       "date": "2026-02-01",
       "channel": "Store",
       "revenue": 32736.03,
       "avg_order_value": 297.60027272727274,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 35824.69,
       "revenue_variation": -0.08621595888198902,
       "avg_order_value_prev": 298.53908333333334,
       "avg_order_value_variation": -0.0031446824167151734,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2455,19 +2750,19 @@
       "avg_order_value_prev": 234.44208333333333,
       "avg_order_value_variation": 0.20380067626455767,
       "discount_rate_prev": 0.05000168840562968,
-      "discount_rate_variation": -5.5571255572633986e-05
+      "discount_rate_variation": -0.000055571255572633986
      },
      {
       "date": "2026-03-01",
       "channel": "Store",
       "revenue": 34925.48,
       "avg_order_value": 272.8553125,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 32736.03,
       "revenue_variation": 0.06688196461208046,
       "avg_order_value_prev": 297.60027272727274,
       "avg_order_value_variation": -0.08314831166149342,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2501,12 +2796,12 @@
       "channel": "Store",
       "revenue": 34003.01,
       "avg_order_value": 274.2178225806452,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 34925.48,
       "revenue_variation": -0.026412521746301012,
       "avg_order_value_prev": 272.8553125,
       "avg_order_value_variation": 0.0049935259393022275,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2523,25 +2818,7 @@
       "discount_rate_variation": 0.349786444035932
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -2566,18 +2843,72 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-03-25",
       "channel": "Store",
       "revenue": 1126.2,
       "avg_order_value": 375.40000000000003,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 714.83,
       "revenue_variation": 0.5754794846327098,
       "avg_order_value_prev": 357.415,
       "avg_order_value_variation": 0.05031965642180662,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2598,12 +2929,12 @@
       "channel": "Store",
       "revenue": 1902.9,
       "avg_order_value": 317.15000000000003,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 904.32,
       "revenue_variation": 1.1042330148619957,
       "avg_order_value_prev": 226.08,
       "avg_order_value_variation": 0.40282200990799727,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2611,13 +2942,13 @@
       "channel": "Web",
       "revenue": 583.5,
       "avg_order_value": 583.5,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1343.5,
       "revenue_variation": -0.5656866393747674,
       "avg_order_value_prev": 671.75,
       "avg_order_value_variation": -0.1313732787495348,
       "discount_rate_prev": 0.09999999999999999,
-      "discount_rate_variation": -1.0
+      "discount_rate_variation": -1
      },
      {
       "date": "2026-03-27",
@@ -2637,12 +2968,12 @@
       "channel": "Store",
       "revenue": 1251.06,
       "avg_order_value": 250.212,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1392.04,
       "revenue_variation": -0.1012758254073159,
       "avg_order_value_prev": 348.01,
       "avg_order_value_variation": -0.2810206603258527,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2650,13 +2981,13 @@
       "channel": "Web",
       "revenue": 23.98,
       "avg_order_value": 23.98,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1766.62,
       "revenue_variation": -0.9864260565373425,
       "avg_order_value_prev": 588.8733333333333,
       "avg_order_value_variation": -0.9592781696120275,
       "discount_rate_prev": 0.10000452842150548,
-      "discount_rate_variation": -1.0
+      "discount_rate_variation": -1
      },
      {
       "date": "2026-03-28",
@@ -2676,12 +3007,12 @@
       "channel": "Store",
       "revenue": 698.72,
       "avg_order_value": 349.36,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 448.65,
       "revenue_variation": 0.5573832608937926,
       "avg_order_value_prev": 224.325,
       "avg_order_value_variation": 0.5573832608937926,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2715,7 +3046,7 @@
       "channel": "Store",
       "revenue": 945.63,
       "avg_order_value": 236.4075,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": null,
       "revenue_variation": null,
       "avg_order_value_prev": null,
@@ -2754,7 +3085,7 @@
       "channel": "Store",
       "revenue": 303.39,
       "avg_order_value": 303.39,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": null,
       "revenue_variation": null,
       "avg_order_value_prev": null,
@@ -2793,7 +3124,7 @@
       "channel": "Store",
       "revenue": 1179.05,
       "avg_order_value": 294.7625,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": null,
       "revenue_variation": null,
       "avg_order_value_prev": null,
@@ -2832,12 +3163,12 @@
       "channel": "Store",
       "revenue": 1059.73,
       "avg_order_value": 211.946,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1043.79,
       "revenue_variation": 0.015271271041109855,
       "avg_order_value_prev": 347.93,
       "avg_order_value_variation": -0.39083723737533416,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2845,25 +3176,25 @@
       "channel": "Web",
       "revenue": 455.95,
       "avg_order_value": 455.95,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 818.42,
       "revenue_variation": -0.4428899587009115,
       "avg_order_value_prev": 272.8066666666667,
       "avg_order_value_variation": 0.6713301238972654,
       "discount_rate_prev": 0.0999975562669534,
-      "discount_rate_variation": -1.0
+      "discount_rate_variation": -1
      },
      {
       "date": "2026-04-02",
       "channel": "Store",
       "revenue": 493.2,
       "avg_order_value": 246.6,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 960.97,
       "revenue_variation": -0.48676857758306713,
       "avg_order_value_prev": 240.2425,
       "avg_order_value_variation": 0.02646284483386573,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2876,7 +3207,7 @@
       "revenue_variation": 6.927388637183753,
       "avg_order_value_prev": 249.41,
       "avg_order_value_variation": 0.5854777274367509,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2884,12 +3215,12 @@
       "channel": "Store",
       "revenue": 737.59,
       "avg_order_value": 184.3975,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 843.24,
       "revenue_variation": -0.1252905459892794,
       "avg_order_value_prev": 168.648,
       "avg_order_value_variation": 0.09338681751340076,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2923,12 +3254,12 @@
       "channel": "Store",
       "revenue": 1243.9,
       "avg_order_value": 310.975,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1447.39,
       "revenue_variation": -0.14059099482516807,
       "avg_order_value_prev": 289.478,
       "avg_order_value_variation": 0.07426125646853997,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -2949,34 +3280,16 @@
       "channel": "Store",
       "revenue": 1373.82,
       "avg_order_value": 196.26,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1478.03,
       "revenue_variation": -0.07050601138001261,
       "avg_order_value_prev": 295.606,
       "avg_order_value_variation": -0.33607572241429473,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -3000,6 +3313,57 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "channel": "Marketplace",
@@ -3011,18 +3375,18 @@
       "avg_order_value_prev": 246.51266666666666,
       "avg_order_value_variation": 0.14485613367347636,
       "discount_rate_prev": 0.05000148741511592,
-      "discount_rate_variation": -5.155178825566501e-05
+      "discount_rate_variation": -0.00005155178825566501
      },
      {
       "channel": "Store",
       "revenue": 34925.48,
       "avg_order_value": 272.8553125,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 34443.88,
       "revenue_variation": 0.01398216461095573,
       "avg_order_value_prev": 291.8972881355932,
       "avg_order_value_variation": -0.06523519199927524,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3038,24 +3402,7 @@
       "discount_rate_variation": -0.25278406536165887
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -3080,6 +3427,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-04-01",
@@ -3099,12 +3500,12 @@
       "channel": "Store",
       "revenue": 1059.73,
       "avg_order_value": 211.946,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 2020.77,
       "revenue_variation": -0.47558109037644064,
       "avg_order_value_prev": 404.154,
       "avg_order_value_variation": -0.47558109037644064,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3112,12 +3513,12 @@
       "channel": "Web",
       "revenue": 455.95,
       "avg_order_value": 455.95,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 476.22,
       "revenue_variation": -0.04256436100961748,
       "avg_order_value_prev": 238.11,
       "avg_order_value_variation": 0.9148712779807651,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3125,12 +3526,12 @@
       "channel": "Store",
       "revenue": 493.2,
       "avg_order_value": 246.6,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1597.39,
       "revenue_variation": -0.6912463456012621,
       "avg_order_value_prev": 399.3475,
       "avg_order_value_variation": -0.38249269120252416,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3143,7 +3544,7 @@
       "revenue_variation": 2.514031813738559,
       "avg_order_value_prev": 281.325,
       "avg_order_value_variation": 0.4056127254954236,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3151,12 +3552,12 @@
       "channel": "Store",
       "revenue": 737.59,
       "avg_order_value": 184.3975,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 2373.7,
       "revenue_variation": -0.6892657033323503,
       "avg_order_value_prev": 474.73999999999995,
       "avg_order_value_variation": -0.611582129165438,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3190,12 +3591,12 @@
       "channel": "Store",
       "revenue": 1243.9,
       "avg_order_value": 310.975,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 632.62,
       "revenue_variation": 0.9662672694508553,
       "avg_order_value_prev": 210.87333333333333,
       "avg_order_value_variation": 0.4747004520881415,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3216,12 +3617,12 @@
       "channel": "Store",
       "revenue": 1373.82,
       "avg_order_value": 196.26,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1390.86,
       "revenue_variation": -0.012251412794961366,
       "avg_order_value_prev": 278.17199999999997,
       "avg_order_value_variation": -0.2944652948535438,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3242,12 +3643,12 @@
       "channel": "Store",
       "revenue": 1484.32,
       "avg_order_value": 371.08,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1023.46,
       "revenue_variation": 0.45029605456002175,
       "avg_order_value_prev": 341.15333333333336,
       "avg_order_value_variation": 0.08772204092001627,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3268,12 +3669,12 @@
       "channel": "Store",
       "revenue": 451.23,
       "avg_order_value": 90.24600000000001,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 908.2,
       "revenue_variation": -0.5031600968949571,
       "avg_order_value_prev": 181.64000000000001,
       "avg_order_value_variation": -0.503160096894957,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3307,12 +3708,12 @@
       "channel": "Store",
       "revenue": 1226.55,
       "avg_order_value": 306.6375,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 557.14,
       "revenue_variation": 1.2015112898014861,
       "avg_order_value_prev": 185.71333333333334,
       "avg_order_value_variation": 0.6511334673511145,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3346,12 +3747,12 @@
       "channel": "Store",
       "revenue": 1213.62,
       "avg_order_value": 303.405,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 836.21,
       "revenue_variation": 0.45133399504909033,
       "avg_order_value_prev": 418.105,
       "avg_order_value_variation": -0.27433300247545483,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3372,12 +3773,12 @@
       "channel": "Store",
       "revenue": 623.83,
       "avg_order_value": 124.766,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 606.16,
       "revenue_variation": 0.029150719282037867,
       "avg_order_value_prev": 202.0533333333333,
       "avg_order_value_variation": -0.38250956843077727,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3411,12 +3812,12 @@
       "channel": "Store",
       "revenue": 438.21,
       "avg_order_value": 219.105,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1056.06,
       "revenue_variation": -0.5850519856826316,
       "avg_order_value_prev": 211.212,
       "avg_order_value_variation": 0.03737003579342083,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3443,19 +3844,19 @@
       "avg_order_value_prev": 247.55,
       "avg_order_value_variation": 0.6050494849525347,
       "discount_rate_prev": 0.05001009896990507,
-      "discount_rate_variation": -2.5798212763207862e-05
+      "discount_rate_variation": -0.000025798212763207862
      },
      {
       "date": "2026-04-12",
       "channel": "Store",
       "revenue": 1619.57,
       "avg_order_value": 323.914,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 363.3,
       "revenue_variation": 3.4579410955133496,
       "avg_order_value_prev": 181.65,
       "avg_order_value_variation": 0.7831764382053398,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3463,25 +3864,25 @@
       "channel": "Web",
       "revenue": 177.78,
       "avg_order_value": 177.78,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1290.53,
       "revenue_variation": -0.8622426444948975,
       "avg_order_value_prev": 322.6325,
       "avg_order_value_variation": -0.4489705779795898,
       "discount_rate_prev": 0.04023153278110544,
-      "discount_rate_variation": -1.0
+      "discount_rate_variation": -1
      },
      {
       "date": "2026-04-13",
       "channel": "Store",
       "revenue": 1749.06,
       "avg_order_value": 349.812,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1738.56,
       "revenue_variation": 0.006039480949751519,
       "avg_order_value_prev": 248.3657142857143,
       "avg_order_value_variation": 0.40845527332965215,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3515,12 +3916,12 @@
       "channel": "Store",
       "revenue": 1562.34,
       "avg_order_value": 390.585,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1126.2,
       "revenue_variation": 0.38726691529035684,
       "avg_order_value_prev": 375.40000000000003,
       "avg_order_value_variation": 0.04045018646776757,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3554,12 +3955,12 @@
       "channel": "Store",
       "revenue": 1248.97,
       "avg_order_value": 416.3233333333333,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1902.9,
       "revenue_variation": -0.34364916706080195,
       "avg_order_value_prev": 317.15000000000003,
       "avg_order_value_variation": 0.312701665878396,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3572,7 +3973,7 @@
       "revenue_variation": 0.40054841473864616,
       "avg_order_value_prev": 583.5,
       "avg_order_value_variation": -0.5331505284204513,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3586,19 +3987,19 @@
       "avg_order_value_prev": 396.26,
       "avg_order_value_variation": -0.285267248776056,
       "discount_rate_prev": 0.04999242921314288,
-      "discount_rate_variation": 8.081149138693059e-05
+      "discount_rate_variation": 0.00008081149138693059
      },
      {
       "date": "2026-04-16",
       "channel": "Store",
       "revenue": 719.75,
       "avg_order_value": 239.91666666666666,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1251.06,
       "revenue_variation": -0.4246878646907422,
       "avg_order_value_prev": 250.212,
       "avg_order_value_variation": -0.04114644115123708,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3611,7 +4012,7 @@
       "revenue_variation": 33.56755629691409,
       "avg_order_value_prev": 23.98,
       "avg_order_value_variation": 16.283778148457046,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3632,12 +4033,12 @@
       "channel": "Store",
       "revenue": 852.49,
       "avg_order_value": 213.1225,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 698.72,
       "revenue_variation": 0.22007384932447902,
       "avg_order_value_prev": 349.36,
       "avg_order_value_variation": -0.3899630753377605,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3658,12 +4059,12 @@
       "channel": "Store",
       "revenue": 1379.33,
       "avg_order_value": 344.8325,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 945.63,
       "revenue_variation": 0.45863604158074506,
       "avg_order_value_prev": 236.4075,
       "avg_order_value_variation": 0.45863604158074506,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3697,12 +4098,12 @@
       "channel": "Store",
       "revenue": 1517.06,
       "avg_order_value": 252.84333333333333,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 303.39,
       "revenue_variation": 4.00036256962985,
       "avg_order_value_prev": 303.39,
       "avg_order_value_variation": -0.16660623839502506,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3723,12 +4124,12 @@
       "channel": "Store",
       "revenue": 310.48,
       "avg_order_value": 155.24,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 1179.05,
       "revenue_variation": -0.7366693524447648,
       "avg_order_value_prev": 294.7625,
       "avg_order_value_variation": -0.47333870488952967,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3745,25 +4146,7 @@
       "discount_rate_variation": -0.42133187453862087
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -3788,6 +4171,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-03-02",
@@ -3800,19 +4237,19 @@
       "avg_order_value_prev": 250.666,
       "avg_order_value_variation": 0.5481823089955026,
       "discount_rate_prev": 0.050002792560618514,
-      "discount_rate_variation": -8.161475832768149e-05
+      "discount_rate_variation": -0.00008161475832768149
      },
      {
       "date": "2026-03-02",
       "channel": "Store",
       "revenue": 8088.46,
       "avg_order_value": 252.764375,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 8938.1,
       "revenue_variation": -0.0950582338528323,
       "avg_order_value_prev": 357.524,
       "avg_order_value_variation": -0.2930142451975252,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3839,19 +4276,19 @@
       "avg_order_value_prev": 228.0775,
       "avg_order_value_variation": 1.14028126404402,
       "discount_rate_prev": 0.04999397134745865,
-      "discount_rate_variation": 1.814770643072486e-05
+      "discount_rate_variation": 0.00001814770643072486
      },
      {
       "date": "2026-03-09",
       "channel": "Store",
       "revenue": 9906.33,
       "avg_order_value": 300.1918181818182,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 10181.39,
       "revenue_variation": -0.027015957546071754,
       "avg_order_value_prev": 328.431935483871,
       "avg_order_value_variation": -0.08598468739176444,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3878,19 +4315,19 @@
       "avg_order_value_prev": 242.51125,
       "avg_order_value_variation": -0.255915962661526,
       "discount_rate_prev": 0.050002834920029486,
-      "discount_rate_variation": -4.976840418737991e-05
+      "discount_rate_variation": -0.00004976840418737991
      },
      {
       "date": "2026-03-16",
       "channel": "Store",
       "revenue": 6378.09,
       "avg_order_value": 245.31115384615384,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 7437.55,
       "revenue_variation": -0.14244744573145726,
       "avg_order_value_prev": 247.91833333333335,
       "avg_order_value_variation": -0.01051628353629693,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3924,12 +4361,12 @@
       "channel": "Store",
       "revenue": 8026.37,
       "avg_order_value": 276.7713793103448,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 6307.18,
       "revenue_variation": 0.2725766507377306,
       "avg_order_value_prev": 274.22521739130434,
       "avg_order_value_variation": 0.00928492989544147,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -3946,25 +4383,7 @@
       "discount_rate_variation": -0.34752224336215415
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -3989,6 +4408,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-06-08",
@@ -4008,12 +4481,12 @@
       "channel": "Store",
       "revenue": 10921.9,
       "avg_order_value": 376.6172413793103,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 7185.389999999999,
       "revenue_variation": 0.5200149191623559,
       "avg_order_value_prev": 287.4156,
       "avg_order_value_variation": 0.31035768893306537,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4040,19 +4513,19 @@
       "avg_order_value_prev": 246.21375000000003,
       "avg_order_value_variation": -0.012788684628701828,
       "discount_rate_prev": 0.0499921308212884,
-      "discount_rate_variation": 9.568674598738301e-05
+      "discount_rate_variation": 0.00009568674598738301
      },
      {
       "date": "2026-06-15",
       "channel": "Store",
       "revenue": 7671.26,
       "avg_order_value": 306.85040000000004,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 9300.48,
       "revenue_variation": -0.175175904899532,
       "avg_order_value_prev": 344.4622222222222,
       "avg_order_value_variation": -0.10918997729149442,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4079,19 +4552,19 @@
       "avg_order_value_prev": 320.645,
       "avg_order_value_variation": 0.18489295014735932,
       "discount_rate_prev": 0.0500007796784606,
-      "discount_rate_variation": -4.191355364239764e-05
+      "discount_rate_variation": -0.00004191355364239764
      },
      {
       "date": "2026-06-22",
       "channel": "Store",
       "revenue": 6040.7,
       "avg_order_value": 215.7392857142857,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 8333.52,
       "revenue_variation": -0.2751322370378904,
       "avg_order_value_prev": 320.52000000000004,
       "avg_order_value_variation": -0.3269085058208983,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4125,12 +4598,12 @@
       "channel": "Store",
       "revenue": 8150.73,
       "avg_order_value": 291.09749999999997,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 8299.649999999998,
       "revenue_variation": -0.017942925304078882,
       "avg_order_value_prev": 251.5045454545454,
       "avg_order_value_variation": 0.1574244094630498,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4164,12 +4637,12 @@
       "channel": "Store",
       "revenue": 8260.8,
       "avg_order_value": 250.3272727272727,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 7390.88,
       "revenue_variation": 0.11770181629251174,
       "avg_order_value_prev": 295.6352,
       "avg_order_value_variation": -0.15325619977840016,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4196,19 +4669,19 @@
       "avg_order_value_prev": 354.855,
       "avg_order_value_variation": -0.28382954540117333,
       "discount_rate_prev": 0.049992250355779116,
-      "discount_rate_variation": 5.4443005430182325e-05
+      "discount_rate_variation": 0.000054443005430182325
      },
      {
       "date": "2026-07-13",
       "channel": "Store",
       "revenue": 10157.66,
       "avg_order_value": 390.67923076923074,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 10755.61,
       "revenue_variation": -0.05559424337624744,
       "avg_order_value_prev": 316.3414705882353,
       "avg_order_value_variation": 0.23499214327721477,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4235,25 +4708,25 @@
       "avg_order_value_prev": 431.23500000000007,
       "avg_order_value_variation": -0.3528998754223981,
       "discount_rate_prev": 0.04999980675656351,
-      "discount_rate_variation": -2.400734675641375e-05
+      "discount_rate_variation": -0.00002400734675641375
      },
      {
       "date": "2026-07-20",
       "channel": "Store",
       "revenue": 7458.46,
       "avg_order_value": 298.3384,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 9045.72,
       "revenue_variation": -0.175470830403771,
       "avg_order_value_prev": 311.92137931034483,
       "avg_order_value_variation": -0.043546163268374516,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
       "date": "2026-07-20",
       "channel": "Web",
-      "revenue": 4167.0,
+      "revenue": 4167,
       "avg_order_value": 277.8,
       "discount_rate": 0.08669306455483561,
       "revenue_prev": 5216.51,
@@ -4269,24 +4742,24 @@
       "revenue": 1885.65,
       "avg_order_value": 314.27500000000003,
       "discount_rate": 0.050003977408320736,
-      "revenue_prev": 2357.0,
+      "revenue_prev": 2357,
       "revenue_variation": -0.19997878659312682,
       "avg_order_value_prev": 589.25,
       "avg_order_value_variation": -0.4666525243954178,
       "discount_rate_prev": 0.05000424268137462,
-      "discount_rate_variation": -5.305010928265884e-06
+      "discount_rate_variation": -0.000005305010928265884
      },
      {
       "date": "2026-07-27",
       "channel": "Store",
       "revenue": 8242.7,
       "avg_order_value": 305.2851851851852,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 8567.58,
       "revenue_variation": -0.03791969260864786,
       "avg_order_value_prev": 285.586,
       "avg_order_value_variation": 0.06897811932372445,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4313,19 +4786,19 @@
       "avg_order_value_prev": 419.0557142857143,
       "avg_order_value_variation": 0.3101042366227015,
       "discount_rate_prev": 0.049996761426199715,
-      "discount_rate_variation": 5.263174166718048e-05
+      "discount_rate_variation": 0.00005263174166718048
      },
      {
       "date": "2026-08-03",
       "channel": "Store",
       "revenue": 6553.35,
       "avg_order_value": 234.0482142857143,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 6052.959999999999,
       "revenue_variation": 0.08266864476223225,
       "avg_order_value_prev": 263.1721739130434,
       "avg_order_value_variation": -0.11066504180245204,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4352,19 +4825,19 @@
       "avg_order_value_prev": 140.98666666666665,
       "avg_order_value_variation": 1.6305856345753738,
       "discount_rate_prev": 0.05000472857953471,
-      "discount_rate_variation": -3.3901452776099836e-05
+      "discount_rate_variation": -0.000033901452776099836
      },
      {
       "date": "2026-08-10",
       "channel": "Store",
       "revenue": 9030.98,
       "avg_order_value": 301.03266666666667,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 9191.6,
       "revenue_variation": -0.01747465076809269,
       "avg_order_value_prev": 296.5032258064516,
       "avg_order_value_variation": 0.015276194206304331,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4391,19 +4864,19 @@
       "avg_order_value_prev": 294.06,
       "avg_order_value_variation": 0.0051180031286131925,
       "discount_rate_prev": 0.04999951419049563,
-      "discount_rate_variation": -4.103446659169743e-05
+      "discount_rate_variation": -0.00004103446659169743
      },
      {
       "date": "2026-08-17",
       "channel": "Store",
       "revenue": 8326.17,
       "avg_order_value": 244.88735294117646,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 9144.59,
       "revenue_variation": -0.08949772488433053,
       "avg_order_value_prev": 338.68851851851855,
       "avg_order_value_variation": -0.27695407564343905,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4437,12 +4910,12 @@
       "channel": "Store",
       "revenue": 8298.91,
       "avg_order_value": 319.18884615384616,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 9295.8,
       "revenue_variation": -0.10724090449450284,
       "avg_order_value_prev": 290.49375,
       "avg_order_value_variation": 0.098780425237535,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4459,25 +4932,7 @@
       "discount_rate_variation": 0.3903052174286488
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -4502,6 +4957,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-01-01",
@@ -4514,25 +5023,25 @@
       "avg_order_value_prev": 281.8398507462687,
       "avg_order_value_variation": -0.033830976661704815,
       "discount_rate_prev": 0.05000246249722637,
-      "discount_rate_variation": -4.288241967804995e-05
+      "discount_rate_variation": -0.00004288241967804995
      },
      {
       "date": "2026-01-01",
       "channel": "Store",
       "revenue": 103486.2,
       "avg_order_value": 289.06759776536313,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 105508.65000000001,
       "revenue_variation": -0.01916857053900331,
       "avg_order_value_prev": 288.27500000000003,
       "avg_order_value_variation": 0.0027494502310748347,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
       "date": "2026-01-01",
       "channel": "Web",
-      "revenue": 54526.0,
+      "revenue": 54526,
       "avg_order_value": 276.7817258883249,
       "discount_rate": 0.061980156255731216,
       "revenue_prev": 54345.70000000001,
@@ -4553,19 +5062,19 @@
       "avg_order_value_prev": 273.03749999999997,
       "avg_order_value_variation": -0.0017709453198136306,
       "discount_rate_prev": 0.050000134650756346,
-      "discount_rate_variation": 1.7350814370493407e-06
+      "discount_rate_variation": 0.0000017350814370493407
      },
      {
       "date": "2026-04-01",
       "channel": "Store",
       "revenue": 107118.99,
       "avg_order_value": 285.65064,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 106182.75,
       "revenue_variation": 0.00881725138970318,
       "avg_order_value_prev": 280.1655672823219,
       "avg_order_value_variation": 0.01957796873786004,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4582,25 +5091,7 @@
       "discount_rate_variation": 0.04709423722140318
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -4625,6 +5116,60 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "discount_rate",
+      "label": "Discount rate",
+      "format": "pct"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "discount_rate_prev",
+      "role": "previous",
+      "of": "discount_rate"
+     },
+     {
+      "name": "discount_rate_variation",
+      "role": "variation",
+      "of": "discount_rate"
+     }
+    ],
     "rows": [
      {
       "date": "2026-03-01",
@@ -4637,19 +5182,19 @@
       "avg_order_value_prev": 340.3158333333333,
       "avg_order_value_variation": -0.3402996610847218,
       "discount_rate_prev": 0.04999767372955025,
-      "discount_rate_variation": 4.390732556363578e-05
+      "discount_rate_variation": 0.00004390732556363578
      },
      {
       "date": "2026-03-01",
       "channel": "Store",
       "revenue": 16519.52,
       "avg_order_value": 262.21460317460316,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 20685.51,
       "revenue_variation": -0.2013965331287456,
       "avg_order_value_prev": 304.1986764705882,
       "avg_order_value_variation": -0.13801530559928107,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4676,19 +5221,19 @@
       "avg_order_value_prev": 284.0878571428571,
       "avg_order_value_variation": -0.1594114496772878,
       "discount_rate_prev": 0.05000213716581642,
-      "discount_rate_variation": 3.681926582299491e-05
+      "discount_rate_variation": 0.00003681926582299491
      },
      {
       "date": "2026-04-01",
       "channel": "Store",
       "revenue": 34003.01,
       "avg_order_value": 274.2178225806452,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 36806.95999999999,
       "revenue_variation": -0.0761798855433861,
       "avg_order_value_prev": 309.3021848739495,
       "avg_order_value_variation": -0.11343069661018497,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4715,19 +5260,19 @@
       "avg_order_value_prev": 288.01928571428573,
       "avg_order_value_variation": -0.09979407794286256,
       "discount_rate_prev": 0.04999913200256927,
-      "discount_rate_variation": -7.263526987864425e-05
+      "discount_rate_variation": -0.00007263526987864425
      },
      {
       "date": "2026-05-01",
       "channel": "Store",
       "revenue": 24424.77,
       "avg_order_value": 294.27433734939757,
-      "discount_rate": 0.0,
+      "discount_rate": 0,
       "revenue_prev": 23669.35,
       "revenue_variation": 0.03191553633707736,
       "avg_order_value_prev": 278.46294117647057,
       "avg_order_value_variation": 0.05678097094760927,
-      "discount_rate_prev": 0.0,
+      "discount_rate_prev": 0,
       "discount_rate_variation": null
      },
      {
@@ -4744,25 +5289,7 @@
       "discount_rate_variation": 0.43937320791059997
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur",
-      "discount_rate": "pct"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "discount_rate": "Discount rate",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev",
-      "discount_rate": "discount_rate_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -4786,6 +5313,45 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     }
+    ],
     "rows": [
      {
       "date": "2026-06-08",
@@ -4908,22 +5474,7 @@
       "avg_order_value_variation": 0.005316030324440567
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value",
-      "channel": "Channel"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -4944,6 +5495,41 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "date"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     },
+     {
+      "name": "avg_order_value_prev",
+      "role": "previous",
+      "of": "avg_order_value"
+     },
+     {
+      "name": "avg_order_value_variation",
+      "role": "variation",
+      "of": "avg_order_value"
+     }
+    ],
     "rows": [
      {
       "date": "2026-06-01",
@@ -4956,7 +5542,7 @@
      },
      {
       "date": "2026-07-01",
-      "revenue": 66953.0,
+      "revenue": 66953,
       "avg_order_value": 308.53917050691246,
       "revenue_prev": 66871.15,
       "revenue_variation": 0.0012239956991917415,
@@ -4973,21 +5559,7 @@
       "avg_order_value_variation": -0.02067534779265215
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "avg_order_value": "Average order value"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev",
-      "avg_order_value": "avg_order_value_prev"
-     },
-     "time_col": "date"
-    }
+    "meta": {}
    }
   },
   {
@@ -5005,6 +5577,27 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "country",
+      "label": "Country"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "revenue_prev",
+      "role": "previous",
+      "of": "revenue"
+     },
+     {
+      "name": "revenue_variation",
+      "role": "variation",
+      "of": "revenue"
+     }
+    ],
     "rows": [
      {
       "country": "Belgium",
@@ -5037,18 +5630,7 @@
       "revenue_variation": 1.8966812097934207
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "country": "Country"
-     },
-     "comparisons": {
-      "revenue": "revenue_prev"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -5071,60 +5653,61 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "order_amount",
+      "label": "Order amount",
+      "bin_width": 100
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     }
+    ],
     "rows": [
      {
-      "order_amount": 0.0,
+      "order_amount": 0,
       "orders": 61
      },
      {
-      "order_amount": 100.0,
+      "order_amount": 100,
       "orders": 74
      },
      {
-      "order_amount": 200.0,
+      "order_amount": 200,
       "orders": 49
      },
      {
-      "order_amount": 300.0,
+      "order_amount": 300,
       "orders": 26
      },
      {
-      "order_amount": 400.0,
+      "order_amount": 400,
       "orders": 38
      },
      {
-      "order_amount": 500.0,
+      "order_amount": 500,
       "orders": 13
      },
      {
-      "order_amount": 600.0,
+      "order_amount": 600,
       "orders": 29
      },
      {
-      "order_amount": 700.0,
+      "order_amount": 700,
       "orders": 9
      },
      {
-      "order_amount": 800.0,
+      "order_amount": 800,
       "orders": 7
      },
      {
-      "order_amount": 900.0,
+      "order_amount": 900,
       "orders": 2
      }
     ],
-    "meta": {
-     "formats": {
-      "orders": "int"
-     },
-     "labels": {
-      "orders": "Orders",
-      "order_amount": "Order amount"
-     },
-     "bins": {
-      "order_amount": 100
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -5151,47 +5734,54 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "order_amount",
+      "label": "Order amount",
+      "bin_width": 250
+     },
+     {
+      "name": "channel",
+      "label": "Channel"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
-      "order_amount": 0.0,
+      "order_amount": 0,
       "channel": "Store",
       "orders": 85,
       "avg_order_value": 123.53917647058823
      },
      {
-      "order_amount": 0.0,
+      "order_amount": 0,
       "channel": "Web",
       "orders": 57,
       "avg_order_value": 123.14385964912282
      },
      {
-      "order_amount": 250.0,
+      "order_amount": 250,
       "channel": "Store",
       "orders": 57,
-      "avg_order_value": 350.72614035087724
+      "avg_order_value": 350.7261403508772
      },
      {
-      "order_amount": 500.0,
+      "order_amount": 500,
       "channel": "Store",
       "orders": 30,
       "avg_order_value": 639.2576666666666
      }
     ],
-    "meta": {
-     "formats": {
-      "orders": "int",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "orders": "Orders",
-      "avg_order_value": "Average order value",
-      "order_amount": "Order amount",
-      "channel": "Channel"
-     },
-     "bins": {
-      "order_amount": 250
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -5205,6 +5795,12 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "channel",
+      "label": "Channel"
+     }
+    ],
     "rows": [
      {
       "channel": "Marketplace"
@@ -5216,12 +5812,7 @@
       "channel": "Web"
      }
     ],
-    "meta": {
-     "formats": {},
-     "labels": {
-      "channel": "Channel"
-     }
-    }
+    "meta": {}
    }
   },
   {
@@ -5238,6 +5829,27 @@
    },
    "answer": {
     "contract": 2,
+    "columns": [
+     {
+      "name": "category",
+      "label": "Category"
+     },
+     {
+      "name": "revenue",
+      "label": "Revenue",
+      "format": "eur"
+     },
+     {
+      "name": "orders",
+      "label": "Orders",
+      "format": "int"
+     },
+     {
+      "name": "avg_order_value",
+      "label": "Average order value",
+      "format": "eur"
+     }
+    ],
     "rows": [
      {
       "category": "Glasses",
@@ -5264,19 +5876,7 @@
       "avg_order_value": 67.47717171717171
      }
     ],
-    "meta": {
-     "formats": {
-      "revenue": "eur",
-      "orders": "int",
-      "avg_order_value": "eur"
-     },
-     "labels": {
-      "revenue": "Revenue",
-      "orders": "Orders",
-      "avg_order_value": "Average order value",
-      "category": "Category"
-     }
-    }
+    "meta": {}
    }
   }
  ],

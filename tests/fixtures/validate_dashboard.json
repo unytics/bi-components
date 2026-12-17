@@ -6814,7 +6814,7 @@
   },
   {
    "name": "variation: ratio or absolute, on a score card, a value and a table",
-   "html": "<score-card measure=\"placement_rate\" compare=\"year\" variation=\"absolute\"></score-card>\n<bi-value measure=\"revenue\" compare=\"year\" variation=\"ratio\"></bi-value>\n<data-table measure=\"placement_rate\" by=\"country\" compare=\"year\" variation=\"absolute\"></data-table>",
+   "html": "<score-card measure=\"placement_rate\" compare=\"year\" variation=\"absolute\"></score-card>\n<p>Revenue: <bi-value measure=\"revenue\" compare=\"year\" variation=\"ratio\"></bi-value></p>\n<data-table measure=\"placement_rate\" by=\"country\" compare=\"year\" variation=\"absolute\"></data-table>",
    "errors": [],
    "warnings": []
   },
