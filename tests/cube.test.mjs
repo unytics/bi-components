@@ -307,7 +307,8 @@ test('cube: the connector passes the conformance suite', async () => {
   const win = fakeWindow();
   const dashboard = createCubeConnector({ url: 'https://cube.example.com', token: sign({ iat: now(), exp: now() + 300 }) }, { win, transport });
   const report = await testEngine(functionEngine((spec) => dashboard.query(spec)), { schema: read('../../schema/answer.schema.json') });
-  const failed = report.results.filter((result) => result.status !== 'pass').map((result) => `${result.id}: ${result.reason}`);
+  // bins is optional, and cube_answers.json records no histogram: the case is skipped
+  const failed = report.results.filter((result) => result.status !== 'pass' && !(result.id === 'bins' && result.status === 'skip')).map((result) => `${result.id}: ${result.reason}`);
   assert.deepEqual(failed, []);
   assert.deepEqual(report.names, { measure: 'revenue', dimension: 'country', comparison: 'prev_period' });
 });

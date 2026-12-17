@@ -8,7 +8,7 @@ const card = (measure, extra = {}) => ({ mode: 'semantic', measures: [measure], 
 
 // The answers of run_queries: one row per query, its first measure and a value
 function answersOf({ queries }, value = 1) {
-  return Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { contract: 1, rows: [{ [spec.measures[0]]: value }], meta: { computed_at: '2026-12-10T09:00:00Z' } }]));
+  return Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { contract: 2, columns: [{ name: spec.measures[0] }], rows: [{ [spec.measures[0]]: value }], meta: { computed_at: '2026-12-10T09:00:00Z' } }]));
 }
 const result = (input, value, cache) => ({ content: [{ type: 'text', text: 'ok' }], structuredContent: { answers: answersOf(input, value) }, ...(cache ? { cache } : {}) });
 
@@ -101,7 +101,7 @@ test('the figures Claude kept are shown at once, then the fresh ones draw the co
   assert.equal(statuses.at(-1).revalidating, true);
   assert.deepEqual(changes, []);
   // The same figures, computed again: nothing to draw
-  watch.handler({ type: 'data', result: { structuredContent: { answers: { q1: { contract: 1, rows: [{ revenue: 1 }], meta: { computed_at: '2026-12-10T10:00:00Z' } } } } } });
+  watch.handler({ type: 'data', result: { structuredContent: { answers: { q1: { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }], meta: { computed_at: '2026-12-10T10:00:00Z' } } } } } });
   await sleep(5);
   assert.deepEqual(changes, []);
   assert.equal(statuses.at(-1).computedAt, '2026-12-10T10:00:00Z');
@@ -125,19 +125,19 @@ test('an answer that is not the one of run_queries fails its queries with a clea
 });
 
 test('an error of one query goes to its caller only', async () => {
-  const { dashboard } = setup({ reply: () => ({ structuredContent: { answers: { q1: { contract: 1, error: 'Unknown measures: margin' }, q2: { contract: 1, rows: [{ x: 1 }], meta: {} } } } }) });
+  const { dashboard } = setup({ reply: () => ({ structuredContent: { answers: { q1: { contract: 2, error: 'Unknown measures: margin' }, q2: { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }], meta: {} } } } }) });
   const [refused, ok] = await Promise.allSettled([dashboard.query(card('margin')), dashboard.query(card('revenue'))]);
   assert.equal(refused.reason.message, 'Unknown measures: margin');
-  assert.deepEqual(ok.value.rows, [{ x: 1 }]);
+  assert.deepEqual(ok.value.rows, [{ revenue: 1 }]);
 });
 
 test('contract: every query says it, and each answer goes on with its own, which window.dashboard checks', async () => {
-  const answer = (spec) => ({ contract: spec.measures[0] === 'orders' ? 2 : 1, rows: [{ x: 1 }], meta: {} });
+  const answer = (spec) => ({ contract: spec.measures[0] === 'orders' ? 1 : 2, columns: [{ name: spec.measures[0] }], rows: [{ [spec.measures[0]]: 1 }], meta: {} });
   const { dashboard, watches } = setup({ reply: ({ queries }) => ({ structuredContent: { answers: Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, answer(spec)])) } }) });
   const [current, other] = await Promise.allSettled([dashboard.query(card('revenue')), dashboard.query(card('orders'))]);
-  assert.ok(Object.values(watches[0].input.queries).every((spec) => spec.contract === 1));
-  assert.equal(current.value.contract, 1);
-  assert.equal(other.reason.message, 'The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.');
+  assert.ok(Object.values(watches[0].input.queries).every((spec) => spec.contract === 2));
+  assert.equal(current.value.contract, 2);
+  assert.equal(other.reason.message, 'The engine answered contract 1, this page reads contract 2: update the engine or the version of BI Components on the page.');
 });
 
 test('where claude.use("mcp") gives null, every query says where to open the dashboard', async () => {
@@ -356,7 +356,7 @@ test('claude.use("mcp") that never answers: the page says where to open it, afte
 });
 
 test('<source-view>: its view leaves with the table-mode queries on its name, in the input of run_queries', async () => {
-  const { dashboard, watches, changes } = setup({ reply: ({ queries }) => ({ structuredContent: { answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { contract: 1, rows: [{ n: 1 }] }])) } }) });
+  const { dashboard, watches, changes } = setup({ reply: ({ queries }) => ({ structuredContent: { answers: Object.fromEntries(Object.keys(queries).map((id) => [id, { contract: 2, columns: [{ name: 'count(*)' }], rows: [{ 'count(*)': 1 }] }])) } }) });
   await dashboard.registerSource({ name: 'top_regions', sql: 'select region, revenue from orders', dateColumn: 'day' });
   assert.deepEqual(changes, []);  // nothing asked yet
   await dashboard.query({ table: 'top_regions', measures: ['count(*)'] });

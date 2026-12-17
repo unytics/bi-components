@@ -37,23 +37,23 @@ function setup(options = {}) {
       if (spec.measures?.includes('margin')) {
         throw new Error('Unknown measures: margin');
       }
-      return { rows: [{ store: ROW_VALUE, revenue: 4812.5 }, { store: 'Store Nice', revenue: 12 }], meta: {} };
+      return { contract: 2, columns: [{ name: 'store' }, { name: 'revenue' }], rows: [{ store: ROW_VALUE, revenue: 4812.5 }, { store: 'Store Nice', revenue: 12 }], meta: {} };
     },
     onEvent: (event) => events.push(event),
     dashboardId: 'sales-42',
     ...options,
   });
-  const receive = (data) => bridge.handleMessage({ source: frame, data: { contract: 1, ...data }, origin: 'null' });
+  const receive = (data) => bridge.handleMessage({ source: frame, data: { contract: 2, ...data }, origin: 'null' });
   return { bridge, sent, events, receive };
 }
 
 test('the Host: each query answered or refused, the first figure, the end of the first render', async () => {
   const { events, receive } = setup();
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['store'], filters: { store_code: ['M001'] }, period_comparison_method: 'yoy' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 1, mode: 'semantic', measures: ['margin'] } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { contract: 1, mode: 'sql', query: 'select 1' } });
-  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['store'], filters: { store_code: ['M001'] }, period_comparison_method: 'yoy' } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q2', spec: { contract: 2, mode: 'semantic', measures: ['margin'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q3', spec: { contract: 2, mode: 'sql', query: 'select 1' } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q4', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
   await receive({ type: 'DASHBOARD_READY' });
   await receive({ type: 'RUNTIME_ERROR', message: 'x is not defined', line: 12 });
   assert.deepEqual(stable(events), [
@@ -73,7 +73,7 @@ test('the Host: each query answered or refused, the first figure, the end of the
 
 test('the Host: too many queries is a refusal of the browser', async () => {
   const { events, receive } = setup({ maxPendingQueries: 0 });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
   assert.deepEqual(stable(events), [
     { type: 'query_refused', dashboard: 'sales-42', mode: 'semantic', measures: ['revenue'], dimensions: [], refused_by: 'browser', error: 'Too many queries are running' },
   ]);
@@ -86,7 +86,7 @@ test('an onEvent that throws or rejects never breaks the dashboard', async () =>
   try {
     for (const onEvent of [() => { throw new Error('logger down'); }, async () => { throw new Error('logger down'); }, 'not a function']) {
       const { sent, receive } = setup({ onEvent });
-      await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+      await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
       await receive({ type: 'DASHBOARD_READY' });
       assert.equal(sent.at(-1).rows.length, 2);
     }
@@ -123,7 +123,7 @@ function fakePage() {
   const container = { ownerDocument: document, children: [], append: (child) => container.children.push(child) };
   const receive = async (message) => {
     for (const listener of [...listeners]) {
-      await listener({ source: container.children[0].contentWindow, data: { contract: 1, ...message } });
+      await listener({ source: container.children[0].contentWindow, data: { contract: 2, ...message } });
     }
   };
   return { container, receive };
@@ -135,17 +135,17 @@ test('embedDashboard: load, an id per dashboard, the events of the application i
   const dashboard = embedDashboard(container, {
     components: 'https://cdn.example.com/bi-components.js',
     html: '<score-card measure="revenue"></score-card>',
-    resolveQuery: async () => ({ rows: [{ revenue: 1 }] }),
+    resolveQuery: async () => ({ contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: 1 }] }),
     onEvent: (event) => events.push(event),
     dashboardId: 'first',
   });
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'] } });
   dashboard.emit('validation', { ok: true, errors: [] });
   dashboard.configure({ dashboardId: 'second' });
   dashboard.load('<bar-chart measure="revenue" by="region"></bar-chart>');
   await receive({ type: 'BRIDGE_READY' });
-  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['region'] } });
+  await receive({ type: 'QUERY_REQ', reqId: 'q1', spec: { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['region'] } });
   assert.deepEqual(stable(events).map(({ type, dashboard: id }) => `${id}:${type}`), [
     'first:load', 'first:query', 'first:first_figure', 'first:validation',
     'second:load', 'second:query', 'second:first_figure',
@@ -158,7 +158,7 @@ test('a <source-api> page: each query and the first figure are a bic:event on th
   const document = { baseURI: 'https://example.com/', dispatchEvent: (event) => events.push(event) };
   const fetch = async (url, init) => {
     const { queries } = JSON.parse(init.body);
-    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, spec.measures.includes('margin') ? { error: 'Unknown measures: margin' } : { rows: [{ store: ROW_VALUE }], meta: {} }]));
+    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, spec.measures.includes('margin') ? { contract: 2, error: 'Unknown measures: margin' } : { contract: 2, columns: [{ name: 'revenue' }], rows: [{ revenue: ROW_VALUE }], meta: {} }]));
     return { ok: true, status: 200, json: async () => ({ answers }) };
   };
   const dashboard = createHttpConnector({ url: '/api/queries' }, { win: { setTimeout, clearTimeout, document }, fetch });

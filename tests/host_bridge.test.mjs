@@ -476,10 +476,10 @@ function fakePage() {
   return { container, sent, listeners, receive };
 }
 
-test('bi-components-host.js exports embedDashboard, restrictFilters and validateTableSpec; its frames load the bi-components.js next to it', () => {
+test('bi-components-host.js exports embedDashboard, restrictFilters, validateTableSpec and the helpers of an answer; its frames load the bi-components.js next to it', () => {
   assert.deepEqual(Object.keys(published).sort(), [
-    'DashboardJsonError', 'FROZEN_MESSAGE', 'correctionMessage', 'createConversation', 'createDuckDBEngine', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
-    'embedDashboard', 'extractHtml', 'extractSourceTables', 'extractViews', 'fetchCapabilities', 'httpResolver', 'mountArtifactPanel', 'mountVisual', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
+    'DashboardJsonError', 'FROZEN_MESSAGE', 'columnsFor', 'correctionMessage', 'createConversation', 'createDuckDBEngine', 'dashboardFromHtml', 'dashboardJsonSchema', 'dashboardToHtml', 'describeView', 'dictionaryText',
+    'embedDashboard', 'extractHtml', 'extractSourceTables', 'extractViews', 'fetchCapabilities', 'formatOf', 'httpResolver', 'labelOf', 'mountArtifactPanel', 'mountVisual', 'readUrlState', 'restrictFilters', 'showMcpDashboard', 'systemPrompt', 'validateDashboard',
     'validateDashboardJson', 'validateTableSpec', 'writeUrlState',
   ]);
   // From the sources (a file: address in Node), the default address is refused: a frame cannot load a local file

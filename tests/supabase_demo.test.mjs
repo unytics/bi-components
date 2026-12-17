@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { createSupabaseEngine } from '../src/connectors/supabase.js';
 import { testEngine, functionEngine } from '../src/conformance.js';
+import { previousColumn } from '../src/answer.js';
 import { runAudit } from '../bin/check_supabase.mjs';
 import { ACCOUNTS } from '../docs/examples/supabase/accounts.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../docs/examples/supabase/config.js';
@@ -65,13 +66,13 @@ test('supabase demo: demo.sql runs again without adding a row', needsPostgres, a
 });
 
 test('supabase demo: each account sees its store, and the totals differ', needsPostgres, async () => {
-  const spec = { contract: 1, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['store'] };
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue', 'orders'], dimensions: ['store'] };
   const [north, south] = await Promise.all(ACCOUNTS.map(async (account) => (await engineFor({ store: account.store }).query(spec)).rows));
   assert.deepEqual(north.map((row) => row.store), ['North']);
   assert.deepEqual(south.map((row) => row.store), ['South']);
   assert.notEqual(north[0].revenue, south[0].revenue);
   // A filter on the other store: no row, not an error
-  const other = await engineFor({ store: 'North' }).query({ contract: 1, mode: 'semantic', measures: ['revenue'], filters: { store: ['South'] } });
+  const other = await engineFor({ store: 'North' }).query({ contract: 2, mode: 'semantic', measures: ['revenue'], filters: { store: ['South'] } });
   assert.equal(other.rows[0]?.revenue ?? null, null);
   // No claim: nothing; anon: refused
   assert.deepEqual((await engineFor({}).query(spec)).rows, []);
@@ -79,8 +80,8 @@ test('supabase demo: each account sees its store, and the totals differ', needsP
   // A comparison with the year before has rows to compare with
   const today = new Date().toISOString().slice(0, 10);
   const yearAgo = new Date(Date.now() - 89 * 86400000).toISOString().slice(0, 10);
-  const compared = await engineFor({ store: 'South' }).query({ contract: 1, mode: 'semantic', measures: ['revenue'], date_range: [yearAgo, today], period_comparison_method: 'yoy' });
-  assert.ok(compared.rows[0].revenue > 0 && compared.rows[0].revenue_prev > 0, JSON.stringify(compared.rows));
+  const compared = await engineFor({ store: 'South' }).query({ contract: 2, mode: 'semantic', measures: ['revenue'], date_range: [yearAgo, today], period_comparison_method: 'yoy' });
+  assert.ok(compared.rows[0].revenue > 0 && compared.rows[0][previousColumn(compared, 'revenue')] > 0, JSON.stringify(compared.rows));
 });
 
 test('supabase demo: named measures only, values are values', needsPostgres, async () => {
@@ -102,5 +103,6 @@ test('supabase demo: the audit finds nothing, the conformance suite passes', nee
   assert.deepEqual(checks.filter((item) => item.status !== 'ok').map((item) => `${item.status} ${item.check} ${item.object}: ${item.detail}`), []);
   const engine = engineFor({ store: 'North' });
   const report = await testEngine(functionEngine((spec) => engine.query(spec)), { schema: SCHEMA });
-  assert.deepEqual(report.results.filter((result) => result.status !== 'pass').map((result) => `${result.id}: ${result.reason}`), []);
+  // bins is optional: an engine whose dimensions hold no number skips it
+  assert.deepEqual(report.results.filter((result) => result.status !== 'pass' && !(result.id === 'bins' && result.status === 'skip')).map((result) => `${result.id}: ${result.reason}`), []);
 });

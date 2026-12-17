@@ -500,7 +500,8 @@ test('supabase: the connector answers the components with the session of the pag
 test('supabase: the connector passes the conformance suite', needsPostgres, async () => {
   const dashboard = createSupabaseConnector({ url: 'https://abcdefgh.supabase.co', anonKey: pglite.ANON_KEY, token: pglite.userToken(EVERYONE) }, { win: fakeWindow(), fetch: pglite.postgrestFetch(db) });
   const report = await testEngine(functionEngine((spec) => dashboard.query(spec)), { schema: SCHEMA });
-  const failed = report.results.filter((result) => result.status !== 'pass').map((result) => `${result.id}: ${result.reason}`);
+  // bins is optional: an engine whose dimensions hold no number skips it
+  const failed = report.results.filter((result) => result.status !== 'pass' && !(result.id === 'bins' && result.status === 'skip')).map((result) => `${result.id}: ${result.reason}`);
   assert.deepEqual(failed, []);
   assert.deepEqual(report.names, { measure: 'avg_order_value', dimension: 'category', comparison: 'prev_period' });
 });

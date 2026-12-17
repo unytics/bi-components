@@ -13,13 +13,14 @@ function fakeFetch(reply, status = 200) {
 }
 
 test('one POST per query, in the protocol of <source-api>, with the body and headers of the moment', async () => {
-  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: { contract: 1, rows: [{ n: body.queries.q.measures.length }], meta: { from: body.profile } } } }));
+  const answer = (measures, from) => ({ contract: 2, columns: measures.map((name) => ({ name })), rows: [Object.fromEntries(measures.map((name) => [name, 1]))], meta: { from } });
+  const { fetch, calls } = fakeFetch((body) => ({ answers: { q: answer(body.queries.q.measures, body.profile) } }));
   let profile = 'global_hq';
   const resolve = httpResolver('/api/queries', { body: () => ({ profile }), headers: { 'x-team': 'sales' }, fetch });
-  const spec = { contract: 1, mode: 'semantic', measures: ['revenue'] };
+  const spec = { contract: 2, mode: 'semantic', measures: ['revenue'] };
   const [first, second] = await Promise.all([resolve(spec), resolve({ ...spec, measures: ['revenue', 'orders'] })]);
-  assert.deepEqual(first, { contract: 1, rows: [{ n: 1 }], meta: { from: 'global_hq' } });  // passed on with its contract
-  assert.deepEqual(second.rows, [{ n: 2 }]);
+  assert.deepEqual(first, answer(['revenue'], 'global_hq'));  // passed on as it is, with its contract and columns
+  assert.deepEqual(second.rows, [{ revenue: 1, orders: 1 }]);
   assert.equal(calls.length, 2);   // never gathered: each component gets its answer as soon as it comes
   assert.deepEqual(calls[0].body, { profile: 'global_hq', queries: { q: spec } });
   assert.equal(calls[0].method, 'POST');
@@ -39,7 +40,7 @@ test('a refusal, an HTTP error or a reply without the answer is an error of that
 });
 
 test('an answer of another contract, or of none, is an error of that query', async () => {
-  const message = (got) => `The engine answered contract ${got}, this page reads contract 1: update the engine or the version of BI Components on the page.`;
-  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { contract: 2, rows: [] } } }))({}), { message: message('2') });
-  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { rows: [] } } }))({}), { message: message('none') });
+  const message = (got) => `The engine answered contract ${got}, this page reads contract 2: update the engine or the version of BI Components on the page.`;
+  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { contract: 1, rows: [] } } }))({}), { message: message('1') });
+  await assert.rejects(httpResolver('/q', fakeFetch({ answers: { q: { columns: [], rows: [] } } }))({}), { message: message('none') });
 });

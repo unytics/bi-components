@@ -120,9 +120,9 @@ test('a newer query of the same component replaces the previous one', async () =
   await assert.rejects(first, { name: 'AbortError' });
   await sleep(5);
   const [stale, fresh] = requests();
-  receive({ type: 'QUERY_RES', reqId: stale.reqId, columns: [{ name: 'stale' }], rows: [{ stale: true }], meta: {} });  // ignored
-  receive({ type: 'QUERY_RES', reqId: fresh.reqId, columns: [{ name: 'fresh' }], rows: [{ fresh: true }], meta: {} });
-  assert.deepEqual((await second).rows, [{ fresh: true }]);
+  receive({ type: 'QUERY_RES', reqId: stale.reqId, columns: [{ name: 'region' }, { name: 'revenue' }], rows: [{ region: 'stale', revenue: 0 }], meta: {} });  // ignored
+  receive({ type: 'QUERY_RES', reqId: fresh.reqId, columns: [{ name: 'region' }, { name: 'revenue' }], rows: [{ region: 'fresh', revenue: 1 }], meta: {} });
+  assert.deepEqual((await second).rows, [{ region: 'fresh', revenue: 1 }]);
 });
 
 test('errors and timeouts reject the promise', async () => {
@@ -156,10 +156,10 @@ test('contract: every message and query says it; a Host of another contract, or 
   const [a, b, c] = requests();
   receive({ contract: 3, type: 'QUERY_RES', reqId: a.reqId, rows: [{ revenue: 1 }], meta: {} });
   receive({ contract: undefined, type: 'QUERY_RES', reqId: b.reqId, rows: [{ orders: 1 }], meta: {} });
-  receive({ type: 'QUERY_RES', reqId: c.reqId, columns: [{ name: 'units' }], rows: [{ units: 1 }], meta: {} });
+  receive({ type: 'QUERY_RES', reqId: c.reqId, columns: [{ name: 'region' }, { name: 'units' }], rows: [{ region: 'Bretagne', units: 1 }], meta: {} });
   await assert.rejects(first, { message });
   await assert.rejects(second, { message: message.replace('contract 3', 'contract none') });
-  assert.deepEqual(await third, { contract: 2, columns: [{ name: 'units' }], rows: [{ units: 1 }], meta: {} });
+  assert.deepEqual(await third, { contract: 2, columns: [{ name: 'region' }, { name: 'units' }], rows: [{ region: 'Bretagne', units: 1 }], meta: {} });
   // Any other message of another contract is ignored
   receive({ contract: 3, type: 'STATE_SYNC', payload: { variables: { admin: true } } });
   assert.equal(dashboard.variables.admin, undefined);

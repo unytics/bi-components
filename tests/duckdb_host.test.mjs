@@ -93,6 +93,8 @@ test('load: the tables and views of a dashboard, answered as in a page of its ow
   const answer = await engine.resolveQuery(byCountry);
   assert.deepEqual(answer.rows, [{ country: 'France', 'sum(revenue)': 125 }, { country: 'Italy', 'sum(revenue)': 50 }]);
   assert.match(answer.meta.sql, /sum\(revenue\)/);
+  // The columns of the query, in the order to display
+  assert.deepEqual(answer.columns.map((column) => column.name), ['country', 'sum(revenue)']);
   // The period applies to the date column of the table
   const january = await engine.resolveQuery({ ...byCountry, date_range: ['2026-01-01', '2026-01-31'] });
   assert.deepEqual(january.rows.map((row) => row['sum(revenue)']), [100, 50]);
@@ -103,9 +105,9 @@ test('load: the tables and views of a dashboard, answered as in a page of its ow
   assert.deepEqual((await engine.resolveQuery({ mode: 'table', table: 'top', measures: ['sum(total)'], dimensions: [], filters: {} })).rows, [{ 'sum(total)': 175 }]);
   assert.equal((await engine.resolveQuery({ mode: 'named', name: 'top', filters: null, date_range: null })).rows.length, 2);
   // Every answer says its contract, as an answer of a server does
-  assert.equal(answer.contract, 1);
-  assert.equal((await engine.resolveQuery({ contract: 1, mode: 'named', name: 'top', filters: null, date_range: null })).contract, 1);
-  assert.equal((await engine.resolveQuery('top')).contract, 1);
+  assert.equal(answer.contract, 2);
+  assert.equal((await engine.resolveQuery({ contract: 2, mode: 'named', name: 'top', filters: null, date_range: null })).contract, 2);
+  assert.equal((await engine.resolveQuery('top')).contract, 2);
   assert.equal(files.asked.length, 2);
 
   // Another dashboard with the same orders file: not downloaded again, DuckDB-WASM not started again
