@@ -118,3 +118,40 @@ test('window.dashboard.query: a result of the page is read there, without the en
   await dashboard.query({ measures: ['revenue'], dimensions: [] });
   assert.deepEqual(asked.map((spec) => spec.mode), ['table', 'semantic']);
 });
+
+// A result asked with a comparison (query_data compare=...), as the server keeps it: the columns of the engine of
+// role previous and variation, whose variation is like-for-like (-0.9 %), not the gap of the two totals (-10 %)
+const COMPARED = {
+  contract: 2,
+  columns: [
+    { name: 'brand', type: 'text', label: 'Brand' },
+    { name: 'revenue', type: 'number', label: 'Revenue', format: 'eur' },
+    { name: 'revenue_prev', type: 'number', role: 'previous', of: 'revenue' },
+    { name: 'revenue_variation', type: 'number', role: 'variation', of: 'revenue' },
+  ],
+  rows: [{ brand: 'North', revenue: 900, revenue_prev: 1000, revenue_variation: -0.009 }],
+  meta: { computed_at: '2026-12-09T10:00:00Z', row_count: 1 },
+};
+
+test('answerFromState: a measure brings the comparison of the engine, with its roles, as it is', () => {
+  const answer = answerFromState('q_1a2b3c4d', COMPARED, { measures: ['revenue as CA'], dimensions: ['brand'] });
+  assert.deepEqual(answer.columns, [
+    { name: 'brand', label: 'Brand' },
+    { name: 'revenue as CA', label: 'CA', format: 'eur' },
+    { name: 'revenue_prev', role: 'previous', of: 'revenue as CA' },
+    { name: 'revenue_variation', role: 'variation', of: 'revenue as CA' },
+  ]);
+  assert.deepEqual(answer.rows, [{ brand: 'North', 'revenue as CA': 900, revenue_prev: 1000, revenue_variation: -0.009 }]);
+  // The tag names the variation itself, next to its measure: one column, which keeps its role
+  const named = answerFromState('q_1a2b3c4d', COMPARED, { measures: ['revenue', 'revenue_variation'], dimensions: ['brand'] });
+  assert.deepEqual(named.columns.slice(1), [
+    { name: 'revenue', label: 'Revenue', format: 'eur' },
+    { name: 'revenue_variation', role: 'variation', of: 'revenue' },
+    { name: 'revenue_prev', role: 'previous', of: 'revenue' },
+  ]);
+  // Alone, a plain number, in the format of a ratio
+  const alone = answerFromState('q_1a2b3c4d', COMPARED, { measures: ['revenue_variation'], dimensions: ['brand'] });
+  assert.deepEqual(alone.columns.slice(1), [{ name: 'revenue_variation', format: 'pct' }]);
+  // A measure without a comparison brings nothing
+  assert.deepEqual(answerFromState('q_1a2b3c4d', ENTRY, { measures: ['revenue'], dimensions: ['region'] }).columns.length, 2);
+});

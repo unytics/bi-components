@@ -96,7 +96,10 @@ def token(profile: str = "global_hq") -> dict:
 
 @app.post("/api/queries")
 async def queries(request: Request) -> dict:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except ValueError:  # not UTF-8, or not JSON
+        raise HTTPException(400, "The body is not JSON: send a JSON object, encoded in UTF-8.") from None
     profile = body.get("profile", "global_hq") if isinstance(body, dict) else None
     if profile not in PROFILES:
         raise HTTPException(403, "Unknown profile")

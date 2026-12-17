@@ -113,10 +113,13 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(artifact_problems('<period-filter default="90d"></period-filter>\n<bar-chart measure="revenue" by="region"></bar-chart>'), [])
 
     def test_the_comparisons_of_the_engine(self):
-        self.assertIn('compare="year" (Same period, a year before)', _engine_text(CAPABILITIES))
-        self.assertNotIn("own", _engine_text(CAPABILITIES))  # a comparison the components cannot draw
+        # In query_data and in a live dashboard: the words of the tags, and the names of the engine as they are, with
+        # what it says of them
+        self.assertIn('Comparisons, in query_data and a live dashboard: compare="year" (Same period, a year before); compare="own".', _engine_text(CAPABILITIES))
         self.assertIn('compare="yoy_364" (Same weekdays)', _engine_text({**CAPABILITIES, "comparisons": [{"name": "yoy_364", "label": "Same weekdays"}]}))
-        self.assertIn("no compare attribute", _engine_text({**CAPABILITIES, "comparisons": []}))
+        described = {"name": "like_for_like", "label": "Like for like", "description": "Stores open both years"}
+        self.assertIn('compare="like_for_like" (Like for like): Stores open both years', _engine_text({**CAPABILITIES, "comparisons": [described]}))
+        self.assertIn("The engine knows no comparison: no compare.", _engine_text({**CAPABILITIES, "comparisons": []}))
 
 
 class StateTest(unittest.TestCase):

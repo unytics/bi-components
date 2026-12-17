@@ -13,7 +13,9 @@ The tools, which `bi_components_reference` teaches to the model by these names:
 - `query_data` (the model): a query of named measures, or one SELECT the engine checks; the model reads an extract
   (`ToolLimits.extract_rows` rows, the totals) and the name of the result, `q_` and 8 hexadecimal digits: a
   signature of the query and of the rights of the caller, with the key of the server (`result_secret`). The whole
-  result stays on the server, in a `ResultStore`, bound to those rights;
+  result stays on the server, in a `ResultStore`, bound to those rights. With `compare` (year, month, previous, or a
+  comparison of the engine), the engine compares the period: its `<m>_prev` and `<m>_variation` are kept with their
+  roles, never recomputed;
 - `show_dashboard` (the model, and the interface of the MCP App): checks the HTML (`Artifact.validate`, frozen
   figures only), then writes in it one entry of state per result it cites: the visual shows those figures, with no
   query, now and when the conversation is reopened;
@@ -61,6 +63,7 @@ except ImportError as error:  # pragma: no cover - the extra is not installed
     raise ImportError('bi_components.mcp needs FastMCP: pip install "bi-components[mcp]"') from error
 
 from .answer import DATE, check_answer
+from ._attributes import COMPARISONS
 from .contract import CONTRACT
 from .errors import QueryError
 from ._rights import Rights, rights_key
@@ -83,8 +86,9 @@ MODEL_TOOLS = ("bi_components_reference", "query_data", "show_dashboard", "save_
 SKILL_TOOLS = ("get_skill", "save_skill")
 INSTRUCTIONS = (
     "To answer with figures: call bi_components_reference once, then query_data, write your answer from its extract, "
-    "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. A live dashboard, of named "
-    "measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
+    "and draw the result with show_dashboard (table=\"q_...\"): frozen figures only. For a change against a previous "
+    "period, give query_data compare and cite its m_variation as it is: never compare two results yourself. A live "
+    "dashboard, of named measures, only when asked: a Claude artifact, saved with save_artifact only when the person asks."
 )
 # The warnings of the validator a tool refuses a dashboard for (`bi_components.prompt.MODEL_WARNINGS`, and two more)
 TOOL_WARNINGS = ("unknown-tag", "unknown-attribute", "external-resource", "no-component", "markdown-figure")
@@ -134,8 +138,46 @@ def _token_author() -> str | None:
 # long as a conversation, shared by the instances (which then share result_secret).
 
 
-def _normalized(engine: Any, request: dict) -> dict:
-    """The query of query_data as the server runs it: a SELECT checked by the engine, or a query of named measures."""
+def _comparisons(capabilities: Any) -> list[dict]:
+    """The comparisons an engine declares (`capabilities().comparisons`), each as `{name, label?, description?}`."""
+    found = capabilities.get("comparisons") if isinstance(capabilities, dict) else None
+    items = [item if isinstance(item, dict) else {"name": item} for item in found or []] if isinstance(found, list) else []
+    return [item for item in items if isinstance(item.get("name"), str)]
+
+
+def _compare_words(comparisons: list[dict]) -> list[str]:
+    """What query_data(compare=...) takes for these comparisons, as the `compare` attribute of the tags: year, month
+    and previous for yoy, mom and prev_period, the name of any other one (yoy_364, a comparison of the engine)."""
+    words = {method: word for word, method in COMPARISONS.items()}
+    return list(dict.fromkeys(words.get(item["name"], item["name"]) for item in comparisons))
+
+
+def _comparison_method(compare: Any, comparisons: list[dict]) -> str:
+    """The `period_comparison_method` of query_data(compare=...): a word of the `compare` attribute (year, month,
+    previous) or the name of a comparison the engine declares, as the tags take them. Raises QueryError, with the
+    accepted values, for one the engine does not offer."""
+    word = compare.strip() if isinstance(compare, str) else ""
+    method = COMPARISONS.get(word, word)
+    if method and method in [item["name"] for item in comparisons]:
+        return method
+    accepted = _compare_words(comparisons)
+    shown = json.dumps(compare, ensure_ascii=False, default=str)[:60]
+    if not accepted:
+        raise QueryError(f"compare={shown}: this engine compares no period. Leave compare out.")
+    raise QueryError(f"compare={shown} is not a comparison of this engine. Write one of: {', '.join(accepted)}.")
+
+
+def _sort_text(value: Any) -> str:
+    """The sort of query_data, without the quotes a model may put around it: "\"revenue desc\"" is revenue desc."""
+    text = str(value or "").strip()
+    while len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
+        text = text[1:-1].strip()
+    return text
+
+
+def _normalized(engine: Any, request: dict, comparisons: list[dict] | None = None) -> dict:
+    """The query of query_data as the server runs it: a SELECT checked by the engine, or a query of named measures.
+    `comparisons`: those the engine declares (`_comparisons(engine.capabilities())` by default), which `compare` names."""
     if request.get("sql"):
         check = getattr(engine, "check_select", None)
         try:
@@ -148,7 +190,11 @@ def _normalized(engine: Any, request: dict) -> dict:
     for key, name in (("dimensions", "by"), ("filters", "filters"), ("date_range", "period"), ("date_granularity", "time"), ("limit", "limit")):
         if request.get(name):
             spec[key] = request[name]
-    sort = (request.get("sort") or "").split()
+    if request.get("compare"):
+        if comparisons is None:
+            comparisons = _comparisons(engine.capabilities())
+        spec["period_comparison_method"] = _comparison_method(request["compare"], comparisons)
+    sort = _sort_text(request.get("sort")).split()
     if sort:
         spec["sort_by"] = sort[0]
         spec["sort_ascending"] = len(sort) < 2 or sort[1].lower() != "desc"
@@ -204,9 +250,12 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Ca
                 return "date"
             return "number" if column["name"] in measures or column.get("role") in ("previous", "variation") else "text"
 
+        # As the answer describes them: a column of the period compared with (`role` previous) or of the variation
+        # the engine computed (`role` variation, shown as it is) keeps its role and its measure (`of`), and a measure
+        # how its variation reads (`variation`: ratio or absolute)
         columns = [
             {"name": column["name"], "type": column_type(column),
-             **{key: column[key] for key in ("label", "format") if column.get(key) is not None}}
+             **{key: column[key] for key in ("label", "format", "role", "of", "variation") if column.get(key) is not None}}
             for column in answer["columns"]
         ]
         meta = {"certified": True}
@@ -220,11 +269,13 @@ def _compute(engine: Any, spec: dict, rights: Any, limits: ToolLimits, clock: Ca
 
 
 def _totals(engine: Any, spec: dict, rights: Any) -> dict | None:
-    """The measures over the whole selection, as the engine computes them (an average basket is not a sum)."""
+    """The measures over the whole selection, as the engine computes them (an average basket is not a sum). With a
+    comparison, the engine compares the whole selection too: the totals hold its previous values and, when it writes
+    them, its variations, never one computed from two totals."""
     if "sql" in spec or not (spec.get("dimensions") or spec.get("date_granularity")):
         return None
     whole = {key: value for key, value in spec.items() if key not in ("dimensions", "date_granularity", "sort_by", "sort_ascending", "limit")}
-    rows = engine.query(whole, rights=rights)["rows"]
+    rows = check_answer(whole, engine.query(whole, rights=rights))["rows"]
     return rows[0] if rows else None
 
 
@@ -326,6 +377,8 @@ def create_mcp_server(
     measure_names = ", ".join(item["name"] for item in dictionary.get("measures", [])[:12])
     tables = ", ".join((capabilities.get("views") or {}).get("tables", {})) or "no table"
     save_tool = "save_artifact" if "save_artifact" in chosen else None
+    comparisons = _comparisons(capabilities)
+    compare_words = _compare_words(comparisons)
 
     def stored(result: str, caller: Any, bound: str) -> dict | None:
         """The entry of a result for this caller (`bound`: the key of their rights): kept for their rights, or
@@ -377,7 +430,15 @@ def create_mcp_server(
             return _reference_text(engine.capabilities(), context=context, artifact=True, save_tool=save_tool)
 
     if "query_data" in chosen:
-        @mcp.tool(title="Read figures", annotations=read_only)
+        # Its description says the comparisons of the engine, as compare takes them
+        compared = (f"compare takes: {', '.join(compare_words)}." if compare_words else "This engine compares no period: no compare.")
+
+        @mcp.tool(title="Read figures", annotations=read_only, description=(
+            "Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals, "
+            "the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To "
+            'draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns. '
+            "For any change against a previous period, give compare: cite m_variation as it is (the engine may compute it "
+            f"on another base than m_prev), and never compare two results of query_data yourself. {compared}"))
         def query_data(
             measures: Annotated[list[str], Field(description="Named measures, as bi_components_reference lists them")] = [],  # noqa: B006
             by: Annotated[list[str], Field(description="Dimensions, as bi_components_reference lists them")] = [],  # noqa: B006
@@ -386,19 +447,20 @@ def create_mcp_server(
             filters: Annotated[dict[str, Any] | None, Field(description="{dimension: value or [values]}")] = None,
             sort: Annotated[str | None, Field(description='A measure or a dimension, then asc or desc: "revenue desc"')] = None,
             limit: Annotated[int | None, Field(description="The number of rows")] = None,
+            compare: Annotated[str | None, Field(description=(
+                "For any change against a previous period: year, month, previous, or a comparison of the engine, as this "
+                "description and bi_components_reference list them. Each measure m gets m_prev and m_variation, computed by the engine"))] = None,
             sql: Annotated[str | None, Field(description="Instead of measures: one SELECT (DuckDB) on the tables bi_components_reference lists, for what the measures cannot say")] = None,
         ) -> ToolResult:
-            """Runs a query on the data and gives you an extract of its result: the columns, at most 20 rows, the totals,
-            the number of rows, and its name (q_ and 8 hexadecimal digits). Write your figures from this extract only. To
-            draw the result, cite its name in show_dashboard: table="q_...", by and measure naming its columns."""
+            """A query of the model, kept as a result of query_data (description: above)."""
             caller, bound = session_rights()
-            request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "sql": sql}
+            request = {"measures": measures, "by": by, "time": time, "period": period, "filters": filters, "sort": sort, "limit": limit, "compare": compare, "sql": sql}
             try:
-                if sql and (measures or by or time or period or filters):
-                    raise QueryError("Give sql, or measures with by, time, period and filters: not both.")
+                if sql and (measures or by or time or period or filters or compare):
+                    raise QueryError("Give sql, or measures with by, time, period, filters and compare: not both.")
                 if not sql and not measures:
                     raise QueryError(f"Give measures ({measure_names}), or sql: one SELECT on {tables}.")
-                spec = _normalized(engine, request)
+                spec = _normalized(engine, request, comparisons)
                 entry = _compute(engine, spec, caller, limits, clock)
                 whole = _totals(engine, spec, caller)
                 result = _result_id(spec, bound, result_key)
@@ -418,6 +480,9 @@ def create_mcp_server(
             }
             more = f" The extract holds the first {limits.extract_rows} of {len(entry['rows'])} rows." if len(entry["rows"]) > limits.extract_rows else ""
             note = f'To draw it: show_dashboard with table="{result}", by and measure naming its columns.{more}'
+            if spec.get("period_comparison_method"):
+                note += (" Each m_variation is the change the engine computed: cite it as it is, never recomputed from m_prev."
+                         " A tag citing the measure shows the comparison too (a score-card or a bi-value with compare).")
             return ToolResult(content=_text(f"{json.dumps(extract, ensure_ascii=False)}\n{note}"))
 
     if "show_dashboard" in chosen:

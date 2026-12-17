@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -301,6 +302,138 @@ class ServerTest(unittest.TestCase):
         wrong = call(mcp, "save_artifact", {"title": "Countries", "html": '<bar-chart measure="profit" by="country"></bar-chart>'})
         self.assertIn("was not saved. Fix these errors", wrong.content[0].text)
         self.assertEqual(len(proposals), 1)
+
+
+class LikeForLike(Recording):
+    """An engine with a comparison rule of its own (like-for-like days, a constant scope): the variation it writes is
+    not the gap between the value and the previous one. It declares a comparison of its own next to yoy."""
+
+    VARIATION = -0.009
+
+    def __init__(self, variation=True):
+        super().__init__()
+        self.writes_variation = variation
+
+    def capabilities(self):
+        found = super().capabilities()
+        return {**found, "comparisons": [*found["comparisons"], {"name": "like_for_like", "label": "Like for like", "description": "Same weekdays, stores open both years"}]}
+
+    def query(self, spec, *, rights, options=None):
+        method = spec.get("period_comparison_method")
+        answer = super().query({**spec, "period_comparison_method": "yoy" if method == "like_for_like" else method}, rights=rights, options=options)
+        if not method:
+            return answer
+        columns = [column for column in answer["columns"] if self.writes_variation or column.get("role") != "variation"]
+        names = {column["name"] for column in columns}
+        rows = [{key: (self.VARIATION if key.endswith("_variation") else value) for key, value in row.items() if key in names} for row in answer["rows"]]
+        return {**answer, "columns": columns, "rows": rows}
+
+
+@unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")
+class CompareTest(unittest.TestCase):
+    """query_data(compare=...): the engine computes the comparison, and its previous values and variations are kept as
+    it gives them, in the extract, the result, the totals and the dashboard that cites it."""
+
+    PERIOD = ["2026-11-01", "2026-11-30"]
+
+    def server(self, engine, **options):
+        self.engine = engine
+        options.setdefault("rights", lambda: None)
+        return create_mcp_server(engine, **options)
+
+    def query(self, mcp, **arguments):
+        result = call(mcp, "query_data", arguments)
+        self.assertFalse(result.is_error, result.content[0].text)
+        return json.loads(result.content[0].text.split("\n")[0]), result.content[0].text
+
+    def refused(self, mcp, **arguments):
+        result = call(mcp, "query_data", arguments)
+        self.assertTrue(result.is_error)
+        return result.content[0].text
+
+    def test_compare_year_asks_the_engine_and_keeps_the_roles_of_its_columns(self):
+        results = MemoryResultStore()
+        mcp = self.server(Recording(), results=results, result_secret=SECRET)
+        extract, text = self.query(mcp, measures=["revenue"], by=["country"], period=self.PERIOD, compare="year")
+        self.assertEqual(results.spec(extract["id"])["period_comparison_method"], "yoy")
+        self.assertEqual(extract["columns"], [
+            {"name": "country", "type": "text", "label": "Country"},
+            {"name": "revenue", "type": "number", "label": "Revenue", "format": "eur"},
+            {"name": "revenue_prev", "type": "number", "role": "previous", "of": "revenue"},
+            {"name": "revenue_variation", "type": "number", "role": "variation", "of": "revenue"},
+        ])
+        self.assertIn("revenue_prev", extract["rows"][0])
+        self.assertIn("cite it as it is", text)
+        # The totals: the engine compares the whole selection
+        self.assertEqual(set(extract["totals"]), {"revenue", "revenue_prev", "revenue_variation"})
+        # Another query, another name; month, previous and the names of the engine as the tags take them
+        plain, _ = self.query(mcp, measures=["revenue"], by=["country"], period=self.PERIOD)
+        self.assertNotEqual(plain["id"], extract["id"])
+        self.assertNotIn("revenue_prev", [column["name"] for column in plain["columns"]])
+        for compare, method in (("month", "mom"), ("previous", "prev_period"), ("yoy", "yoy")):
+            found, _ = self.query(mcp, measures=["revenue"], period=self.PERIOD, compare=compare)
+            self.assertEqual(results.spec(found["id"])["period_comparison_method"], method)
+
+    def test_a_variation_of_the_engine_is_kept_as_it_is_everywhere(self):
+        results = MemoryResultStore()
+        mcp = self.server(LikeForLike(), results=results)
+        extract, _ = self.query(mcp, measures=["revenue"], by=["country"], period=self.PERIOD, compare="like_for_like")
+        self.assertEqual(results.spec(extract["id"])["period_comparison_method"], "like_for_like")
+        row = extract["rows"][0]
+        self.assertNotAlmostEqual((row["revenue"] - row["revenue_prev"]) / row["revenue_prev"], LikeForLike.VARIATION)
+        self.assertEqual({row["revenue_variation"] for row in extract["rows"]}, {LikeForLike.VARIATION})
+        entry = results.get(extract["id"], rights_key=self.engine.rights_key(None))
+        self.assertEqual({row["revenue_variation"] for row in entry["rows"]}, {LikeForLike.VARIATION})
+        self.assertEqual(extract["totals"]["revenue_variation"], LikeForLike.VARIATION)
+        # The dashboard that cites it holds the variation of the engine, with its role
+        shown = call(mcp, "show_dashboard", {"html": f'<data-table table="{extract["id"]}" by="country" measure="revenue"></data-table>'})
+        self.assertFalse(shown.is_error, shown.content[0].text)
+        state = re.search(r'data-bi-state="q_[0-9a-f]{8}">(.*?)</script>', shown.structured_content["html"]).group(1)
+        kept = json.loads(state)
+        self.assertIn({"name": "revenue_variation", "type": "number", "role": "variation", "of": "revenue"}, kept["columns"])
+        self.assertEqual({row["revenue_variation"] for row in kept["rows"]}, {LikeForLike.VARIATION})
+        # A score-card of one row with compare shows it; with compare, a result asked without one is refused
+        whole, _ = self.query(mcp, measures=["revenue"], period=self.PERIOD, compare="like_for_like")
+        self.assertNotIn("totals", whole)
+        card = call(mcp, "show_dashboard", {"html": f'<score-card table="{whole["id"]}" measure="revenue" compare></score-card>'})
+        self.assertFalse(card.is_error, card.content[0].text)
+        alone, _ = self.query(mcp, measures=["revenue"], period=self.PERIOD)
+        wrong = call(mcp, "show_dashboard", {"html": f'<score-card table="{alone["id"]}" measure="revenue" compare></score-card>'})
+        self.assertTrue(wrong.is_error)
+        self.assertIn("holds no comparison of revenue. Ask query_data with compare", wrong.content[0].text)
+
+    def test_totals_without_a_variation_of_the_engine_hold_the_previous_value_only(self):
+        mcp = self.server(LikeForLike(variation=False))
+        extract, _ = self.query(mcp, measures=["revenue"], by=["country"], period=self.PERIOD, compare="year")
+        self.assertEqual(set(extract["totals"]), {"revenue", "revenue_prev"})
+        self.assertNotIn("revenue_variation", [column["name"] for column in extract["columns"]])
+
+    def test_a_comparison_the_engine_does_not_offer_is_refused_with_the_accepted_values(self):
+        mcp = self.server(LikeForLike())
+        self.assertIn('compare="week" is not a comparison of this engine. Write one of: year, month, previous, like_for_like.', self.refused(mcp, measures=["revenue"], compare="week"))
+        tool = next(tool for tool in run(mcp, lambda client: client.list_tools()) if tool.name == "query_data")
+        self.assertIn("never compare two results of query_data yourself. compare takes: year, month, previous, like_for_like.", tool.description)
+        self.assertIn("m_prev and m_variation", tool.input_schema["properties"]["compare"]["description"])
+        reference = call(mcp, "bi_components_reference", {}).content[0].text
+        self.assertIn('compare="like_for_like" (Like for like): Same weekdays, stores open both years', reference)
+        self.assertIn("Never compare two results of query_data yourself.", reference)
+        # With sql: refused
+        self.assertIn("not both", self.refused(mcp, sql="select 1", compare="year"))
+
+        class Flat(Recording):
+            def capabilities(self):
+                return {**super().capabilities(), "comparisons": []}
+
+        flat = self.server(Flat())
+        self.assertIn("this engine compares no period. Leave compare out.", self.refused(flat, measures=["revenue"], compare="year"))
+
+    def test_quotes_around_sort_are_removed(self):
+        from bi_components.mcp import _normalized
+
+        for sort in ('"revenue desc"', "'revenue desc'", ' "\'revenue desc\'" '):
+            spec = _normalized(Recording(), {"measures": ["revenue"], "by": ["country"], "sort": sort})
+            self.assertEqual((spec["sort_by"], spec["sort_ascending"]), ("revenue", False), sort)
+        self.assertEqual(_normalized(Recording(), {"measures": ["revenue"], "sort": '"revenue"'})["sort_by"], "revenue")
 
 
 @unittest.skipIf(duckdb is None, "fastmcp and duckdb are not installed")

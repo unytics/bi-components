@@ -106,3 +106,32 @@ test('<score-card> in table mode: the variation of the two answers, in the forma
   await same.generate_html({ ...current, previous: { ...previous, meta: { sql: 'a' } }, trend: null }, { mode: 'table', measures: ['avg(rate)'] });
   assert.doesNotMatch(same.contentElement.innerHTML, /class="delta /);
 });
+
+test('frozen figures: a cited result shows the variation of the engine, never one recomputed from its previous value', async () => {
+  const { answerFromState } = await import('../src/state_results.js');
+  // As query_data keeps it with compare: -0.9 % like-for-like, while (900 - 1000) / 1000 is -10 %
+  const entry = {
+    contract: 2,
+    columns: [
+      { name: 'store', type: 'text' },
+      { name: 'revenue', type: 'number', label: 'Revenue', format: 'eur' },
+      { name: 'revenue_prev', type: 'number', role: 'previous', of: 'revenue' },
+      { name: 'revenue_variation', type: 'number', role: 'variation', of: 'revenue' },
+    ],
+    rows: [{ store: 'Paris', revenue: 900, revenue_prev: 1000, revenue_variation: -0.009 }],
+    meta: { computed_at: '2026-12-09T10:00:00Z', row_count: 1 },
+  };
+  // <data-table table="q_..." by="store" measure="revenue">: no compare, the column Δ comes from the result
+  const spec = { mode: 'table', table: 'q_1a2b3c4d', dimensions: ['store'], measures: ['revenue'] };
+  const table = element('data-table', {});
+  table.generate_html(answerFromState('q_1a2b3c4d', entry, spec), spec);
+  assert.match(table.contentElement.innerHTML, /<td class="number down">-0\.9%<\/td>/);
+  assert.doesNotMatch(table.contentElement.innerHTML, /10\.0%|-10%/);
+  // <score-card table="q_..." measure="revenue" compare>, on a result of one row
+  const one = { ...entry, columns: entry.columns.slice(1), rows: [{ revenue: 900, revenue_prev: 1000, revenue_variation: -0.009 }] };
+  const cardSpec = { mode: 'table', table: 'q_1a2b3c4d', measures: ['revenue'] };
+  const card = element('score-card', { compare: '' });
+  await card.generate_html({ ...answerFromState('q_1a2b3c4d', one, cardSpec), previous: null, trend: null }, cardSpec);
+  assert.match(card.contentElement.innerHTML, />-0\.9%</);
+  assert.doesNotMatch(card.contentElement.innerHTML, /10\.0%|-10%/);
+});

@@ -32,7 +32,7 @@ from usage import Usage  # noqa: E402
 
 ANA, BOB = {"Authorization": "Bearer ana"}, {"Authorization": "Bearer bob"}
 # What a skill may name in `code`, besides the measures and the dimensions: the arguments of query_data, the table
-QUERY_WORDS = {"by", "sort", "time", "sql", "period", "filters", "orders"}
+QUERY_WORDS = {"by", "sort", "time", "sql", "period", "filters", "compare", "orders"}
 
 
 def verify(token: str) -> dict:
@@ -57,7 +57,9 @@ class SkillFilesTest(unittest.TestCase):
             certified.delete("pareto-analysis")
 
     def test_they_name_the_measures_and_dimensions_of_the_demo_engine(self):
-        known = set(MODEL.measures) | set(MODEL.dimensions) | QUERY_WORDS
+        # A result asked with compare: the previous value and the change of each measure, written by the engine
+        compared = {f"{measure}_{suffix}" for measure in MODEL.measures for suffix in ("prev", "variation")}
+        known = set(MODEL.measures) | set(MODEL.dimensions) | QUERY_WORDS | compared
         for store in (stores.certified_skills(), stores.demo_skills()):
             for summary in store.list():
                 body = store.get(summary.name).body

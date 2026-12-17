@@ -64,6 +64,14 @@ _REQUEST: contextvars.ContextVar[Request | None] = contextvars.ContextVar("bi_co
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
+async def _json_body(request: Request) -> Any:
+    """The body of a POST, read as JSON: a 400 response, which says so, for a body that is not UTF-8 or not JSON."""
+    try:
+        return await request.json()
+    except ValueError:  # json.JSONDecodeError and UnicodeDecodeError
+        return JSONResponse({"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."}, status_code=400)
+
+
 def _page_html(title: str = "BI Components chat", *, status: str = "", note: str = "", connected: bool = False) -> str:
     """The page of the kit: chat.css, and createChat on the endpoints next to it."""
     settings = json.dumps({"api": "api", "status": status, "note": note, "connected": connected, "newChatButton": True}).replace("<", "\\u003c")
@@ -145,7 +153,9 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
     async def ask(request: Request) -> Response:
         if model is None:
             return JSONResponse({"detail": "No model is connected"}, status_code=404)
-        body = await request.json()
+        body = await _json_body(request)
+        if isinstance(body, Response):
+            return body
         question = body.get("question") if isinstance(body, dict) else None
         try:
             if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
@@ -167,8 +177,10 @@ def create_chat_app(engine: Any, model: Callable[..., Any] | None, *, rights: Ca
         turn = await agent.turn(messages)
         return JSONResponse(turn.to_dict())
 
-    async def queries_endpoint(request: Request) -> JSONResponse:
-        body = await request.json()
+    async def queries_endpoint(request: Request) -> Response:
+        body = await _json_body(request)
+        if isinstance(body, Response):
+            return body
         caller = rights(request)
         try:
             # The engine and the store are synchronous: in a thread, not in the loop of the server

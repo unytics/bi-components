@@ -36,8 +36,9 @@ LIVE = '<bar-chart measure="revenue" by="country"></bar-chart>'
 
 
 def call(app, method: str, path: str, body=None, headers=()) -> tuple[int, dict, bytes]:
-    """One request to the ASGI app: its status, headers and body (all of it, when it streams)."""
-    payload = json.dumps(body).encode() if body is not None else b""
+    """One request to the ASGI app: its status, headers and body (all of it, when it streams). `body`: JSON, or bytes
+    sent as they are."""
+    payload = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else b""
     scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"}, "http_version": "1.1", "method": method, "scheme": "http",
              "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "", "server": ("test", 80),
              "client": ("test", 1), "headers": [(b"content-type", b"application/json"), (b"host", b"test"), *headers]}
@@ -173,6 +174,12 @@ class ChatAppTest(unittest.TestCase):
         self.assertEqual(call(self.app(model), "GET", "/api/artifacts/missing")[0], 404)
         self.assertEqual(call(self.app(model), "GET", "/api/artifacts/..%2Fsecret")[0], 404)
         self.assertEqual(call(self.app(model), "POST", "/api/queries", {"queries": "no"})[0], 422)
+        # A body that is not JSON, or not UTF-8: 400, with what to send (never a 500)
+        for path in ("/api/ask", "/api/queries"):
+            for body in (b"{not json", b'{"question": "\xff"}', b"\xff\xfe"):
+                status, _, answer = call(self.app(model), "POST", path, body)
+                self.assertEqual(status, 400, (path, body))
+                self.assertEqual(json.loads(answer), {"detail": "The body is not JSON: send a JSON object, encoded in UTF-8."})
 
 
 @unittest.skipIf(duckdb is None, "starlette, fastmcp and duckdb are not installed")

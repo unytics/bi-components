@@ -13,7 +13,7 @@ The server has five tools, one resource, and two routes of its own. The limits b
 | | For | Does |
 |---|---|---|
 | `bi_components_reference()` | the model | Returns the [components reference](generative-ai.md#the-system-prompt) for the engine, the measures and dimensions, the tables a query may read, and the rules of the tools. |
-| `query_data({ measures, by, time, period, filters, sort, limit } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. |
+| `query_data({ measures, by, time, period, filters, sort, limit, compare } or { sql })` | the model | Runs a query of named measures, or one `SELECT` checked as a view (`ViewRegistry.check_sql` of `bi_components.views`). The model reads an extract: the columns, at most 20 rows, the totals, the number of rows, and the name of the result, `q_` and 8 hexadecimal digits (a hash of the query). The whole result stays on the server: 2,000 rows and 100,000 characters at most. `compare` asks the engine for a [comparison](#a-comparison) (not with `sql`). |
 | `show_dashboard({ html, title })` | the model | Frozen figures only. Checks the HTML with `Artifact(html=html).validate(engine, frozen_only=True)`: every component cites a result of `query_data` (`table="q_..."`), and no filter. With errors, it answers `isError: true` and the errors as text, so the model writes again; nothing is shown. Otherwise it writes one entry of state per result the dashboard cites and answers a short summary for the model, and in `structuredContent`, for the interface only, the HTML and `version`, the version of the library that checked it. The whole result is at most 120,000 characters (see [Size](#size-and-version-of-a-result)). |
 | `run_queries({ queries })` | Claude artifacts, not the model (read-only) | Answers the queries of a live dashboard: each checked (`sanitize_spec`, and the SQL of a view), then answered by the engine (`engine.answer`), with `meta.computed_at`, in `structuredContent: {answers}`, and a short text. 2,000 rows and 256 KB per answer, 1 MB per call. Visible to the model so that a [Claude artifact](claude-artifacts.md) can call it; its description tells the model to call `query_data` instead. |
 | `save_artifact({ title, html, artifact })` | the model, only when the person asks (`visibility: ["model"]`, not read-only) | Saves the HTML of a Claude artifact in the application: see [Save an artifact](claude-artifacts.md#save-it-in-your-application). |
@@ -39,6 +39,24 @@ These figures are frozen: nothing in them is clickable. A click on a bar, a lege
 **Kept by the client.** Claude or ChatGPT keeps the result of the tool with the conversation, and draws it again with the `ui://` resource, which it reads from the server each time. The interface comes from the connector: when the person removes the connector, the visuals of the server are no longer shown; when they add it again, they come back.
 
 **Outputs.** A dashboard can carry [output tags](outputs.md) (`<output-email>`, `<output-teams>`...). The errors of an output (a component a channel refuses, an `include` that matches nothing) come back to the model as every other error, from `show_dashboard` and `save_artifact`. `save_artifact` also answers, after the address, what each channel simplifies (`Outputs:` then one line each), so that the model can tell the person or choose another component. The server renders and sends nothing: a scheduler of yours renders a saved page with `artifact.render(engine)` and sends it.
+
+### A comparison
+
+A change against a previous period is computed by the engine, never by the model: an engine may compare like-for-like days or a constant scope, and then its change cannot be derived from two totals. So `query_data` takes `compare`, which the tool description and `bi_components_reference` list, and the model is told to cite `<m>_variation` as it is and never to compare two results itself.
+
+| `compare` | `period_comparison_method` | |
+|---|---|---|
+| `year`, `month`, `previous` | `yoy`, `mom`, `prev_period` | the words of the `compare` attribute of the tags |
+| a name of `capabilities().comparisons` | the same name | `yoy_364`, or a comparison of the engine (`{name, label, description}`) |
+
+Another value, or any value when the engine declares no comparison, is refused with the values accepted. The result keeps the columns of the answer with their roles: `<m>_prev` (`role: "previous"`, `of`) and, when the engine writes it, `<m>_variation` (`role: "variation"`), with the `label` and `format` the answer gives, and on the measure its `variation` (`ratio` or `absolute`). The totals are a query of the same comparison over the whole selection: they hold the previous value of the engine, and its variation when it writes one.
+
+A tag that cites a measure of such a result gets its comparison with it, read as it is ([`src/state_results.js`](https://github.com/unytics/bi-components/blob/main/src/state_results.js)): a chart draws the previous period, a `<data-table>` a column Δ, a `<score-card>` or a `<bi-value>` the change with `compare` (the word alone). `show_dashboard` refuses `compare` on a tag whose result holds no comparison.
+
+```html
+<data-table table="q_3c1d9e07" by="brand" measure="revenue"></data-table>
+<score-card table="q_8a02f6b4" measure="revenue" compare></score-card>
+```
 
 A live dashboard, when the person asks for one, is a [Claude artifact](claude-artifacts.md): named measures, filters, periods and comparisons, asked of `run_queries` with the rights of whoever opens it.
 

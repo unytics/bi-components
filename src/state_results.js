@@ -6,7 +6,9 @@
 // The server writes these entries in the result of show_dashboard, one per result the dashboard cites, and the
 // client keeps that result with the conversation: reopened, the dashboard shows the same figures, without a query.
 // The rows are already aggregated: `by` and `measure` name columns of the result (`ca_2025 as CA 2025` shows a column
-// under a label of its own), never re-aggregated. A tag that
+// under a label of its own), never re-aggregated. A result asked with a comparison (query_data compare=...) holds the
+// columns of the engine of role previous and variation of each measure: a tag that cites the measure gets them too,
+// with their role, so it shows the comparison of the engine as it is, never recomputed. A tag that
 // cites a result the page does not hold says so; it never asks the engine instead. Every other tag queries as usual.
 //
 // Pure: `answerFromState(id, entry, spec)` takes the entry, and `readState(doc, id)` reads it from a document.
@@ -56,6 +58,8 @@ export function columnOf(columns, name) {
 // The answer of a table-mode query from the rows of an entry: the columns it names, sorted, cut to `limit`, each
 // described in `columns` with the label and the format of the result. No re-aggregation: `by` must cover the grain of the result.
 // `measure="ca_2025 as CA 2025"` reads the column ca_2025 and shows "CA 2025"; the rows keep the names the tag wrote.
+// Each measure named brings the columns of role previous and variation of the result whose `of` is its column, with
+// `of` the name the tag wrote (and the measure keeps `variation`, ratio or absolute): src/answer.js reads them.
 export function answerFromState(id, entry, spec) {
   // Kept with the conversation, and read again later, maybe by another version of the library: its contract says
   // whether this one reads it
@@ -89,14 +93,46 @@ export function answerFromState(id, entry, spec) {
   if (spec.limit) {
     rows = rows.slice(0, spec.limit);
   }
-  rows = rows.map((row) => Object.fromEntries(asked.map((name) => [name, row?.[read[name]] ?? null])));
+  // The comparison of the engine of each measure named: its columns of role previous and variation, under their
+  // name in the result, unless the tag names a column so itself
+  const compared = [];
+  for (const name of measures) {
+    for (const column of Object.values(columns)) {
+      const taken = asked.includes(column.name) || compared.some((extra) => extra.column.name === column.name);
+      if ((column.role === 'previous' || column.role === 'variation') && column.of === read[name] && !taken) {
+        compared.push({ of: name, column });
+      }
+    }
+  }
+  rows = rows.map((row) => Object.fromEntries([
+    ...asked.map((name) => [name, row?.[read[name]] ?? null]),
+    ...compared.map(({ column }) => [column.name, row?.[column.name] ?? null]),
+  ]));
   // The columns of the answer: the names the tag wrote; "ca_2025 as CA 2025" is labelled "CA 2025", else the
   // label of the result. (The entry's own `type` is its grain, not part of an answer.)
+  // A column of role previous or variation the tag names itself keeps its role when the tag names its measure too;
+  // otherwise it is a plain number, in the format its role gives it (that of its measure; "pct" for a ratio)
   const described = asked.map((name) => {
-    const { label, format } = columns[read[name]];
+    const { label, format, variation, role, of } = columns[read[name]];
     const shown = name !== read[name] ? splitAlias(name).alias : label;
-    return { name, ...(shown ? { label: shown } : {}), ...(format ? { format } : {}) };
+    const measure = measures.includes(name);
+    const comparison = measure && (role === 'previous' || role === 'variation') && Object.hasOwn(columns, of ?? '');
+    const owner = comparison ? measures.find((other) => other !== name && read[other] === of) : undefined;
+    const implied = comparison && !owner && !format
+      ? (role === 'variation' && columns[of].variation !== 'absolute' ? 'pct' : columns[of].format)
+      : null;
+    return {
+      name,
+      ...(owner ? { role, of: owner } : {}),
+      ...(shown ? { label: shown } : {}),
+      ...(format || implied ? { format: format || implied } : {}),
+      ...(measure && variation && !comparison ? { variation } : {}),
+    };
   });
+  for (const { of, column } of compared) {
+    const { name, role, label, format } = column;
+    described.push({ name, role, of, ...(label ? { label } : {}), ...(format ? { format } : {}) });
+  }
   const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
   return {
     contract: CONTRACT,

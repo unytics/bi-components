@@ -16,7 +16,6 @@ from typing import Any, Iterable
 from urllib.parse import urlsplit
 
 from ._attributes import COMPARISONS, split_list
-from .comparisons import COMPARISON_METHODS
 from .prompt import _components_reference
 from .measures import _measures_text
 from .sql import _split_alias
@@ -111,8 +110,13 @@ def _rules_text() -> str:
         "  never aggregated again: by names every text or date column of the result (a score-card cites a result of",
         "  one row). The server writes its rows in the dashboard: it shows the same figures each time, with no query.",
         '  A label of your own: measure="ca_2025 as CA 2025"; format and sort-by name the label or the column.',
+        "- For any change against a previous period, give query_data compare: each measure m gets m_prev and",
+        "  m_variation, computed by the engine. Cite m_variation as it is (the engine may compute it on another base",
+        "  than m_prev). Never compare two results of query_data yourself.",
+        "- A tag that cites the measure of such a result shows its comparison: a chart draws the previous period, a",
+        "  data-table a column Δ, a score-card or a bi-value the change with compare (the word alone).",
         '- show_dashboard shows frozen figures only: every component cites a result (table="q_..."), with no filter tag',
-        "  (<period-filter>, <value-filter>, <option-filter>), compare or time. Nothing in it is clickable.",
+        "  (<period-filter>, <value-filter>, <option-filter>) and no time. Nothing in it is clickable.",
         "- A live dashboard (named measures, filters, to explore or keep) is never shown by show_dashboard: only when",
         "  asked, as an artifact.",
         "",
@@ -184,9 +188,11 @@ def _engine_text(capabilities: dict | None) -> str:
         words = {name: word for word, name in COMPARISONS.items()}
         items = [item if isinstance(item, dict) else {"name": item} for item in comparisons]
         labelled = lambda text, item: f"{text} ({item['label']})" if item.get("label") else text  # noqa: E731
-        # year, month, previous for the usual ones; another one the components draw by its name (compare="yoy_364")
-        known = [labelled(f'compare="{words.get(item["name"], item["name"])}"', item) for item in items if item.get("name") in words or item.get("name") in COMPARISON_METHODS]
-        sections += ["", f"Comparisons, in a live dashboard: {', '.join(known)}." if known else "The engine knows no comparison: no compare attribute."]
+        # year, month, previous for the usual ones; another one by its name (compare="yoy_364", a comparison of the
+        # engine, with what it says of it)
+        described = lambda text, item: f"{text}: {item['description']}" if item.get("description") else text  # noqa: E731
+        known = [described(labelled(f'compare="{words.get(item["name"], item["name"])}"', item), item) for item in items if isinstance(item.get("name"), str)]
+        sections += ["", f"Comparisons, in query_data and a live dashboard: {'; '.join(known)}." if known else "The engine knows no comparison: no compare."]
     return "\n".join(sections).strip()
 
 
@@ -234,6 +240,13 @@ def _result_problems(html: Any, entries: dict[str, dict]) -> list[dict[str, Any]
             continue
         if "time" in attrs:
             problems.append({"line": item["line"], "message": f'{where}: time="..." cannot regroup a result. Ask query_data for a result by period (time), then cite its column date in by.'})
+            continue
+        # compare on a tag that cites a result shows the comparison of the engine the result holds: none to show
+        # without one (the page never computes it from two results)
+        compared = {column.get("of") for column in columns.values() if column.get("role") in ("previous", "variation")}
+        uncompared = [name for name in measures if name not in compared]
+        if "compare" in attrs and uncompared:
+            problems.append({"line": item["line"], "message": f'{where}: {table} holds no comparison of {", ".join(uncompared)}. Ask query_data with compare, then cite its result: the tag shows the change the engine computed.'})
             continue
         grain = [name for name, column in columns.items() if column.get("type") in ("text", "date")]
         missing = [name for name in grain if name not in by]

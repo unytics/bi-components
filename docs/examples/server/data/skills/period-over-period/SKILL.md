@@ -10,10 +10,10 @@ The question behind it: what explains the change? Answer with the size of the ch
 ## Steps
 
 1. Fix the **two periods**, of the same length: the period asked, and the one it is compared with: the same period a year before by default, which leaves the season out. Write both with their dates.
-2. Read the **totals** of both: query_data with `revenue`, `orders` and `avg_order_value`, once per period. Revenue is orders times the average order value: say which of the two moved most, **volume** (orders) or **value** (the average order).
-3. Split the change by **one dimension at a time**: `channel`, then `country`, then `category`. For each, query_data by that dimension, once per period, and compute for each value its change (now minus before) and its share of the whole change.
+2. Read the **change** of the totals: query_data with `revenue`, `orders` and `avg_order_value`, the period asked and `compare` ("year" by default). Each measure comes with its value before and its change, computed by the engine (`revenue_prev`, `revenue_variation`): cite them as they are. Revenue is orders times the average order value: say which of the two moved most, **volume** (orders) or **value** (the average order).
+3. Split the change by **one dimension at a time**: `channel`, then `country`, then `category`. For each, query_data by that dimension with the same `compare`: each value has its change (`revenue_variation`), and its gap (`revenue` minus `revenue_prev`) against the gap of the totals gives its share of the whole change.
 4. Keep the dimension where the change is **most concentrated**: one or two values make most of it. That is the explanation. When every value moves alike, the change is general: say so.
-5. Find **when** it happened, on the value that drives it only: query_data with `time` "week" (or "day" for a short period), filtered on that value, over both periods.
+5. Find **when** it happened, on the value that drives it only: query_data with `time` "week" (or "day" for a short period), filtered on that value, with the same `compare`.
 
 ## Answer
 
@@ -24,5 +24,5 @@ The question behind it: what explains the change? Answer with the size of the ch
 
 ## Care
 
-- Compare periods of the same length and the same weekdays: a Saturday sells more than a Monday.
+- Never compare two results of query_data yourself: `compare` gives the engine's change, which may follow rules of its own (the same weekdays, the same stores).
 - A value present in one period only (a new country) is named apart: its share of the change is all of it.

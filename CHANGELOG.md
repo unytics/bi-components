@@ -2,6 +2,19 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Added
+
+- `query_data` takes `compare`: a change against a previous period is asked of the engine, never computed by the model from two results (an engine that compares like-for-like days or a constant scope gives a change no two totals give). It takes what the `compare` attribute of the tags takes: `year`, `month`, `previous` (`yoy`, `mom`, `prev_period`), or the name of any comparison of `capabilities().comparisons`; another value, a value the engine does not declare, or `compare` with `sql`, is refused with the values accepted. The tool description and `bi_components_reference` list them, with the label and the description of a comparison of the engine, and tell the model to cite `<m>_variation` as it is and never to compare two results of `query_data` itself.
+- A result of `query_data` keeps the columns of the answer with their roles: `<m>_prev` (`role: "previous"`, `of`) and, when the engine writes it, `<m>_variation` (`role: "variation"`), with their `label` and `format`, and the `variation` (ratio or absolute) of a measure. Before, it kept only their names, labels and formats. The totals ask the engine the same comparison over the whole selection: its previous value, and its variation when it writes one.
+- A tag that cites a measure of a frozen result (`table="q_..."`) gets its comparison with it, as the engine computed it (`answerFromState`, `src/state_results.js`): a chart draws the previous period, a `<data-table>` a column Δ, a `<score-card>` or `<bi-value>` the change with `compare`. `show_dashboard` refuses `compare` on a tag whose result holds no comparison.
+
+### Fixed
+
+- `query_data` reads a `sort` written in quotes (`"\"revenue desc\""`, `"'revenue desc'"`) as `revenue desc`.
+- `POST /api/ask` and `POST /api/queries` of `bi_components.chat` answer 400, with a detail that says what to send, to a body that is not JSON or not UTF-8, instead of 500. The same for `/api/queries` of the Cube example.
+
 ## 1.20.0 (2026-12-17)
 
 Rights are opaque: the library carries them to the engine without reading them, and binds the results it keeps to their key, `engine.rights_key(rights)`. The engines of the package keep the convention `{dimension: allowed values}`; `ResultStore.save` and `get` take `rights_key=` instead of the rights. The download of a chart holds its period column and its comparison columns.
