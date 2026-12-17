@@ -406,8 +406,10 @@ export class DuckDBEngine {
       const { rows, columns } = await this.select(`select * from ${name}`);
       return { columns, rows, meta: {} };
     }
+    // describe and tables, the queries of the components of a page with DuckDB-WASM: their columns too, from the
+    // schema of the result, as every answer of rows (the data table draws them)
     if (spec.mode === 'tables') {
-      return { rows: await this.sql('show tables'), meta: {} };
+      return { ...(await this.select('show tables')), meta: {} };
     }
     if (spec.mode === 'semantic') {
       return this.semanticQuery(spec, timeoutMs, options, models);
@@ -420,8 +422,7 @@ export class DuckDBEngine {
     }
     await this.whenSource(spec.table, timeoutMs);
     if (spec.mode === 'describe') {
-      const rows = await this.sql(`select name as column_name, type as column_type from pragma_table_info('${spec.table}')`);
-      return { rows, meta: {} };
+      return { ...(await this.select(`select name as column_name, type as column_type from pragma_table_info('${spec.table}')`)), meta: {} };
     }
     // A filter set from a chart of another table only applies here if this table has the column.
     const filters = applicableFilters(spec.filters, await this.columnsOf(spec.table));
