@@ -228,8 +228,8 @@ def columns_for(
 
 def check_answer(spec: Any, answer: Any) -> Any:
     """An answer of rows checked against its query (`checkAnswer` of `src/answer.js`, the same messages). Raises
-    ValueError saying what to write; returns the answer. An error answer passes as it is."""
-    if not isinstance(answer, Mapping) or "error" in answer:
+    ValueError saying what to write; returns the answer. An error or capabilities answer passes as it is."""
+    if not isinstance(answer, Mapping) or "error" in answer or "capabilities" in answer:
         return answer
     meta = answer.get("meta")
     if isinstance(meta, Mapping):

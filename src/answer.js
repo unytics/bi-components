@@ -198,14 +198,15 @@ export function columnsFor(spec, { labels = {}, formats = {}, variations = {} } 
 }
 
 // An answer of rows checked against its query, as every reader checks it (dashboard.query, the conformance, the batch
-// of the packages). Throws an Error that says what to write; returns the answer. An error answer passes as it is.
+// of the packages). Throws an Error that says what to write; returns the answer. An error or capabilities answer
+// passes as it is.
 // - no `meta` key of contract 1 (formats, labels, comparisons, bins, time_col)
 // - `columns`, a list of { name, ... }, each variation ratio or absolute, each role known
 // - a column of role previous or variation names a measure of the query (in mode named, a column of the answer)
 // - in modes semantic and table, every name of the query has a column, and a time series has `date`
 // - a row holds no key that `columns` does not list
 export function checkAnswer(spec, answer) {
-  if (!isObject(answer) || 'error' in answer) {
+  if (!isObject(answer) || 'error' in answer || 'capabilities' in answer) {
     return answer;
   }
   if (isObject(answer.meta)) {
