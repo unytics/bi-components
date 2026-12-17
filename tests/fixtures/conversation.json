@@ -145,7 +145,6 @@
       "name": "the capabilities of an engine",
       "source": {
         "capabilities": {
-          "contract": "1",
           "modes": [
             "semantic"
           ],
