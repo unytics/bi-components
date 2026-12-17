@@ -131,14 +131,14 @@ export default function ({ parentElement, data, setStateValue }) {
   inst.setStateValue = setStateValue;
   inst.forward = data.events === true;
 
-  // Answers computed by Python during the last rerun
+  // Answers computed by Python during the last rerun, given whole (contract, columns, rows, meta): the library checks them
   for (const [rpcId, outcome] of Object.entries(data.settled_queries || {})) {
     const waiting = inst.inFlight.get(rpcId);
     if (waiting) {
       inst.inFlight.delete(rpcId);
       inst.unsettledSpecs.delete(rpcId);
       if (outcome.error) { waiting.reject(new Error(outcome.error)); }
-      else { waiting.resolve({ contract: outcome.contract, rows: outcome.rows, meta: outcome.meta }); }
+      else { waiting.resolve(outcome); }
     }
   }
 
