@@ -35,7 +35,9 @@ class FakeEngine(Engine):
         self.asked.append((spec, rights))
         if spec.get("measures") != ["visits"]:
             raise QueryError("Unknown measure: only visits")
-        return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
+        # Its columns describe its rows, in the order to display (columns_for(spec) gives those of a query)
+        columns = [{"name": "page"}, {"name": "visits", "label": "Visits"}]
+        return {"columns": columns, "rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
 
 
 class AuditedResults(MemoryResultStore):
