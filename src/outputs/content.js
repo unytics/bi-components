@@ -363,8 +363,10 @@ export function buildContent(root, output, options) {
       block.format = formatOf(attrs, answer, spec.measures[0]);
       block.series = [];
     }
-    // The name of what the categories are (Country, date): the head of their column where a chart becomes a table
-    block.categoryLabel = by ? labelOf(answer, by) : dimensions[0] ? labelOf(answer, dimensions[0]) : null;
+    // The name of what the categories are (Country, Month): the head of their column where a chart becomes a table.
+    // The periods of a time series without a label read as their grain; in a sentence, in lower case.
+    const head = (name, lower = false) => columnLabel(answer, name, { spec, lang, lower });
+    block.categoryLabel = by ? head(by) : dimensions[0] ? head(dimensions[0]) : null;
     const described = ['bar-chart', 'line-chart', 'area-chart', 'pie-chart', 'doughnut-chart'].includes(tag) ? measures : spec.measures;
     const first = dimensions[0];
     time = time || (Boolean(first) && isDateColumn(rows.map((row) => row[first])));
@@ -373,7 +375,7 @@ export function buildContent(root, output, options) {
       title: attrs.title || null,
       measures: described.map((name) => ({ key: name, label: labelOf(answer, name), format: formatOf(attrs, answer, name) })),
       dimensions,
-      dimensionLabel: dimensions.map((name) => labelOf(answer, name)).join(', '),
+      dimensionLabel: dimensions.map((name) => head(name, true)).join(', '),
       rows,
       time,
       lang,

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { describeChart } from '../src/describe.js';
+import { columnLabel } from '../src/format.js';
 
 const plain = (text) => text.replace(/[  ]/g, ' ');
 const COUNTRIES = [
@@ -69,4 +70,29 @@ test('describeChart: two dimensions name a point together (a breakdown, a heatma
     rows: [{ country: 'France', channel: 'Web', orders: 12 }, { country: 'Spain', channel: 'Store', orders: 30 }],
   });
   assert.equal(text, 'Heatmap, Orders by Country, Channel. 2 points. Orders: lowest 12 (France · Web), highest 30 (Spain · Store).');
+});
+
+test('describeChart: a time series without a label is described by its grain, a label of the server wins', () => {
+  const rows = [{ date: '2026-11-01', co2: 3 }, { date: '2026-11-02', co2: 5 }];
+  const describe = (columns, grain, lang) => {
+    const answer = { columns };
+    const spec = { measures: ['co2'], date_granularity: grain };
+    return plain(describeChart({
+      tag: 'line-chart',
+      measures: [{ key: 'co2', label: columnLabel(answer, 'co2') }],
+      dimensions: ['date'],
+      dimensionLabel: columnLabel(answer, 'date', { spec, lang, lower: true }),
+      rows,
+      time: true,
+      lang,
+    }));
+  };
+  const unlabelled = [{ name: 'date' }, { name: 'co2', label: 'CO2' }];
+  assert.match(describe(unlabelled, 'day', 'en'), /^Line chart, CO2 by day\. 2 points\./);
+  assert.match(describe(unlabelled, 'day', 'fr'), /^Graphique en courbes, CO2 par jour\. 2 points\./);
+  assert.match(describe(unlabelled, 'month', 'en'), /^Line chart, CO2 by month\./);
+  assert.match(describe(unlabelled, 'month', 'fr'), /^Graphique en courbes, CO2 par mois\./);
+  const labelled = [{ name: 'date', label: 'Sale day' }, { name: 'co2', label: 'CO2' }];
+  assert.match(describe(labelled, 'day', 'en'), /^Line chart, CO2 by Sale day\./);
+  assert.match(describe(labelled, 'day', 'fr'), /^Graphique en courbes, CO2 par Sale day\./);
 });

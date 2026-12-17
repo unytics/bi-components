@@ -16,6 +16,7 @@ import { escapeHtml, escapeTeams, escapeSlack, escapeGoogleChat, safeUrl, clip }
 import { withText, pngSize } from '../src/outputs/png.js';
 import { encodeWord } from '../src/outputs/mime.js';
 import { fillPlaceholders, periodText } from '../src/outputs/text.js';
+import { buildContent, flatBlocks } from '../src/outputs/content.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
@@ -684,4 +685,31 @@ test('an answer without columns, or with the meta of contract 1, is an error of 
   const { ok, report } = await renderOutputs(COMPARED, answers, { now: NOW });
   assert.equal(ok, false);
   assert.ok(report.messages.some((one) => /meta\.formats is contract 1: write it as "format" on the column placement_rate \(contract 2\)/.test(one.message)), JSON.stringify(report.messages));
+});
+
+test('a time series names its periods by their grain: the alt text, the head of its categories, its sheet; a label of the server wins', async () => {
+  const html = `<line-chart id="co2" measure="co2" time="month"></line-chart>
+<output-slack include="#co2"></output-slack>
+<output-xlsx include="#co2"></output-xlsx>`;
+  const plan = planOutputs(html, { today: '2026-12-01' });
+  const answersOf = (date) => Object.fromEntries(plan.queries.map((query) => [query.key, { contract: 2, columns: [date, { name: 'co2', label: 'CO2' }], rows: [{ date: '2026-10-01', co2: 3 }, { date: '2026-11-01', co2: 5 }], meta: {} }]));
+  const chartOf = (date, lang) => {
+    const root = parseTree(html);
+    const content = buildContent(root, readOutputs(root)[0], { answers: answersOf(date), state: plan.state, lang, ref: (node) => `#${node.attrs.id}` });
+    return [...flatBlocks(content.blocks)].find((block) => block.type === 'chart');
+  };
+  const en = chartOf({ name: 'date' }, 'en');
+  assert.match(en.alt, /^Line chart, CO2 by month\. 2 points\./);
+  assert.equal(en.categoryLabel, 'Month');
+  const fr = chartOf({ name: 'date' }, 'fr');
+  assert.match(fr.alt, /^Graphique en courbes, CO2 par mois\. 2 points\./);
+  assert.equal(fr.categoryLabel, 'Mois');
+  const labelled = chartOf({ name: 'date', label: 'Mois de vente' }, 'fr');
+  assert.match(labelled.alt, /^Graphique en courbes, CO2 par Mois de vente\./);
+  assert.equal(labelled.categoryLabel, 'Mois de vente');
+  // The sheet of the chart in Excel: its column of periods headed by the grain
+  const { files } = await renderOutputs(html, { contract: 2, computed_at: NOW, answers: answersOf({ name: 'date' }) }, { now: NOW, lang: 'fr' });
+  const sheets = Object.entries(unzip(files.find((one) => one.name.endsWith('.xlsx')).bytes)).filter(([name]) => name.startsWith('xl/worksheets/')).map(([, xml]) => xml).join('');
+  assert.match(sheets, />Mois</);
+  assert.doesNotMatch(sheets, />date</);
 });

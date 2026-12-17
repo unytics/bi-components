@@ -224,3 +224,18 @@ test('columnLabel: the label of the column, else the alias of the query, else th
   assert.equal(columnLabel(answer, 'country'), 'country');
   assert.equal(columnLabel(null, 'store'), 'store');
 });
+
+test('columnLabel: the periods of a time series without a label read as their grain, in the language asked', () => {
+  const answer = { columns: [{ name: 'date' }, { name: 'co2' }] };
+  const day = { measures: ['co2'], date_granularity: 'day' };
+  assert.equal(columnLabel(answer, 'date', { spec: day, lang: 'en' }), 'Day');
+  assert.equal(columnLabel(answer, 'date', { spec: day, lang: 'en', lower: true }), 'day');
+  for (const [grain, word] of [['day', 'jour'], ['week', 'semaine'], ['month', 'mois'], ['quarter', 'trimestre'], ['year', 'année']]) {
+    assert.equal(columnLabel(answer, 'date', { spec: { measures: ['co2'], date_granularity: grain }, lang: 'fr', lower: true }), word);
+  }
+  // A label of the server wins; without date_granularity, date is a column like another; another column keeps its name
+  assert.equal(columnLabel({ columns: [{ name: 'date', label: 'Sale day' }] }, 'date', { spec: day, lang: 'en', lower: true }), 'Sale day');
+  assert.equal(columnLabel(answer, 'date', { spec: { measures: ['co2'], dimensions: ['date'] }, lang: 'en' }), 'date');
+  assert.equal(columnLabel(answer, 'co2', { spec: day, lang: 'en' }), 'co2');
+  assert.equal(columnLabel(answer, 'date'), 'date');
+});

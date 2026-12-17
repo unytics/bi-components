@@ -550,6 +550,8 @@ class Chart extends ChartElement {
   describe(result, spec) {
     const rows = result.rows || [];
     const label = (name) => columnLabel(result, name);
+    // (the periods of a time series without a label read as their grain: "Revenue by month")
+    const dimension = (name) => columnLabel(result, name, { spec, lang: this.language, lower: true });
     const breakdown = this.attr('breakdown-by') || this.repeat_by;
     // The columns that name a point: the dimensions of the query, else the time column of a time series
     const fallback = labelKey(spec);
@@ -564,7 +566,7 @@ class Chart extends ChartElement {
       title: this.getAttribute('title'),
       measures: this.described_measures(spec).map((name) => ({ key: name, label: label(name), format: this.described_format(name, result, spec) })),
       dimensions,
-      dimensionLabel: dimensions.map(label).join(', '),
+      dimensionLabel: dimensions.map(dimension).join(', '),
       rows,
       time,
       lang: this.language,

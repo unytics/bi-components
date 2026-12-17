@@ -511,7 +511,7 @@ class MeasuresExplorer extends ChartElement {
         <label class="mx-grain">
           <span>${escapeHtml(this.msg('explorer.by'))}</span>
           <select class="mx-select" data-action="grain">
-            ${GRAINS.map((name) => `<option value="${name}" ${name === grain ? 'selected' : ''}>${escapeHtml(this.msg(`explorer.grain.${name}`))}</option>`).join('')}
+            ${GRAINS.map((name) => `<option value="${name}" ${name === grain ? 'selected' : ''}>${escapeHtml(this.msg(`grain.${name}`))}</option>`).join('')}
           </select>
         </label>
       </div>
@@ -601,7 +601,7 @@ class MeasuresExplorer extends ChartElement {
     const chart = hasSeries ? `
       <section class="mx-panel mx-main-chart" part="chart">
         <div class="mx-panel-head">
-          <h3>${escapeHtml(this.msg('explorer.chart_title', { measure: label, grain: this.msg(`explorer.grain.${grain}`).toLowerCase() }))}</h3>
+          <h3>${escapeHtml(this.msg('explorer.chart_title', { measure: label, grain: this.msg(`grain.${grain}`).toLowerCase() }))}</h3>
           <button type="button" class="mx-link" data-action="open-measure">${escapeHtml(this.msg('explorer.open_measure'))}${ICONS.expand}</button>
         </div>
         ${this.chart_html({ periods: trend.periods, grain, format, height: 200, series: [{ label, values: trend.values[measure], previous: method ? trend.previous[measure] : null }] })}

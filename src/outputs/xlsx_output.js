@@ -35,7 +35,7 @@ function chartSheet(block) {
   const columns = ordered.map((column) => {
     const key = column.name;
     if (!roled(column)) {
-      return { key, label: columnLabel(answer, key), format: formatOf(answer, key) ?? undefined, scale: 1 };
+      return { key, label: columnLabel(answer, key, { spec: block.spec, lang }), format: formatOf(answer, key) ?? undefined, scale: 1 };
     }
     const measure = column.of;
     const word = column.role === 'previous' ? msg('chart.comparison', {}, lang) : msg('output.change', {}, lang);

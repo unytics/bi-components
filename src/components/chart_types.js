@@ -5,7 +5,7 @@
 
 import { ChartElement } from './base_chart.js';
 import { Chart, cssColor, echarts, themePalette } from './echarts.js';
-import { escapeHtml, parseFormat } from '../format.js';
+import { columnLabel, escapeHtml, parseFormat } from '../format.js';
 import { binWidth as binWidthOf, formatOf, labelKey } from '../answer.js';
 import { answerLabels } from '../export.js';
 import { displayName, splitList } from '../query_spec.js';
@@ -319,7 +319,8 @@ class HeatmapChart extends ShapeChart {
     const format = this.format_of(measure, result);
     const primary = cssColor('--bic-primary', '#0e7490');
     const background = this.background_color;
-    const name = (column) => (labels[column] || displayName(column));
+    // (the periods of a time series without a label read as their grain: Month)
+    const name = (column) => columnLabel(result, column, { spec, lang: this.language });
     const axis = (data, column) => ({ type: 'category', data, name: name(column), nameLocation: 'middle', nameGap: 28, splitArea: { show: false } });
     this.chart.setOption({
       animationDuration: 250,

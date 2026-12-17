@@ -3689,6 +3689,8 @@ await check('chart types · heatmap: one cell per pair, a shade per value, time 
   step('one dimension and time: the months on X');
   const months = await page.evaluate(() => window.bic.find('#heatmap-time').chart.getOption().xAxis[0].data);
   assert.ok(months.length > 1 && months.every((month) => /^\d{4}-\d{2}-01/.test(month)), months.join(' '));
+  // (the periods, without a label, are named by their grain, not by their column date)
+  assert.equal(await page.evaluate(() => window.bic.find('#heatmap-time').chart.getOption().xAxis[0].name), 'Month');
 
   step('a click on a cell filters on its country');
   const index = cells.findIndex(([country]) => country === 'Italy');
@@ -5056,7 +5058,7 @@ await check('languages · a page in French: no English left in presets, tables, 
     return `${content.getAttribute('role')} ${content.getAttribute('aria-label')}`.replace(/[\u202f\u00a0]/g, ' ');
   }, selector);
   assert.match(await label('#chart'), /^img Graphique en barres : Chiffre d'affaires par pays, revenue par country\. 5 points\. revenue : minimum [\d ]+ € \(\w+\), maximum [\d ]+ € \(\w+\), total [\d ]+ €\.$/);
-  assert.match(await label('#months'), /^img Graphique en courbes, orders par \w+\. \d+ points\. orders : premier [\d ]+ \(\d{4}-\d{2}-\d{2}\), dernier/);
+  assert.match(await label('#months'), /^img Graphique en courbes, orders par mois\. \d+ points\. orders : premier [\d ]+ \(\d{4}-\d{2}-\d{2}\), dernier/);
 
   step('a part of the page with lang="en": in English, its numbers too');
   assert.match(await label('#english'), /^img Bar chart, revenue by channel\. 3 points\. revenue: lowest \$[\d,]+ \(\w+\), highest \$[\d,]+ \(\w+\), total \$[\d,]+\.$/);

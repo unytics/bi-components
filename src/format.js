@@ -1,7 +1,7 @@
 // Value formatting helpers shared by the components. Pure functions (browser + Node).
-import { answerColumn, previousColumn, variationColumn, variationFormat } from './answer.js';
+import { answerColumn, labelKey, previousColumn, variationColumn, variationFormat } from './answer.js';
 import { displayName } from './query_spec.js';
-import { msg } from './i18n.js';
+import { MESSAGES, msg } from './i18n.js';
 
 // Numbers follow `variables.locale`, else the language of the page (<html lang>), else English. A component
 // gives its own (the language of the element: i18n.js, localeOf) with the `locale` option.
@@ -279,10 +279,20 @@ export function localizeDigits(text, pattern, locale) {
   return String(text).replace(/\d[\d,]*(\.\d+)?|\.\d+/g, (number) => number.replace(/[,.]/g, (char) => (char === ',' ? group : decimal)));
 }
 
-// The displayed name of a column of an answer: its label, else the alias of the query ("sum(ca) as CA" -> "CA"),
-// else its name
-export function columnLabel(answer, name) {
-  return answerColumn(answer, name)?.label || displayName(name);
+// The displayed name of a column of an answer: its label; else, for the periods of a time series (the column date
+// of a query with date_granularity, `spec`), the word of its grain in `lang` ("Month", "Mois"; lower: "month", for
+// a sentence); else the alias of the query ("sum(ca) as CA" -> "CA"), else its name. A label of the server wins.
+export function columnLabel(answer, name, { spec, lang, lower = false } = {}) {
+  const label = answerColumn(answer, name)?.label;
+  if (label) {
+    return label;
+  }
+  const grain = name === labelKey(spec) ? spec?.date_granularity : null;
+  if (grain && Object.hasOwn(MESSAGES.en, `grain.${grain}`)) {
+    const word = msg(`grain.${grain}`, {}, lang);
+    return lower ? word.toLowerCase() : word;
+  }
+  return displayName(name);
 }
 
 const finite = (value) => {
