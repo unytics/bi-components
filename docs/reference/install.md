@@ -12,7 +12,7 @@ There is nothing to build. You load one file, and it loads the others it needs f
 | `chat.css` | `<link rel="stylesheet" href="...">` in the page or the frame that shows a conversation with a model | The look of the thread: the message of the person in a bubble, the answer of the assistant in a reading font, a loader while it thinks, its charts and tables as cards, the cards of the dashboards it made; the panel that shows a dashboard beside it (header, Preview and Code, versions, Copy); and the chat kit. The [playground](https://unytics.io/bi-components/examples/playground/) uses it. Light and dark, from the `--bic-*` variables. `conversation.css`, its former name, is the same file. |
 | `bi-components-chat.js` | `import { createChat } from '...'`, optional | The [chat kit](../guides/chat-kit.md): a thread, a composer and the panel, on `bi-components-host.js`, to copy and adapt. |
 
-Their weight, in version 1.19.0:
+Their weight, in version 1.19.1:
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
@@ -69,11 +69,11 @@ import { embedDashboard } from 'https://unytics.io/bi-components/dist/bi-compone
 **A fixed version**, from npm through jsDelivr, for a page that must keep working as it is:
 
 ``` html
-<script src="https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/bi-components.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/bi-components@1.19.1/dist/bi-components.js" defer></script>
 ```
 
 ``` js
-import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/bi-components-host.js';
+import { embedDashboard } from 'https://cdn.jsdelivr.net/npm/bi-components@1.19.1/dist/bi-components-host.js';
 ```
 
 ## With npm
@@ -124,10 +124,10 @@ Two numbers, which move apart:
 
 | | What it is | Who chooses |
 |---|---|---|
-| The version of BI Components | `1.19.0`: the tags, the components, the validator | Each app, pinned |
+| The version of BI Components | `1.19.1`: the tags, the components, the validator | Each app, pinned |
 | The contract | `2`: what a query, an answer, a file of measures and the answers file of the outputs look like ([schemas](query-contract.md#the-contract)) | Each query and each answer says it: `"contract": 2` |
 
-**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
+**Pin the version in each app**, exactly: `--save-exact` with npm, or the version in the address of a CDN (`https://cdn.jsdelivr.net/npm/bi-components@1.19.1/dist/bi-components.js`). An app then changes only when its team decides. An address without a version, such as `https://unytics.io/bi-components/dist/bi-components.js`, changes with each release, and a browser may keep an old copy for hours: use it to try things out, not in production. The same goes for what a bundled app loads by its address, such as `echarts.js`: a folder named after the version.
 
 **The engine follows the contract, not the library.** Apps on two versions of BI Components talk to the same engine, as long as both use contract `2`. Until 2.0.0, an engine answers one contract: it refuses a query of another, or without one, and the page refuses an answer of another, each with a message that names both contracts. A new contract is said in the changelog. How to upgrade: [below](#upgrading); a team with many apps: [Many apps, one engine](../guides/platform.md#versions-and-checks).
 
@@ -140,11 +140,11 @@ Once per version of BI Components, for the team that runs the engine:
 
     ``` bash
     for file in saved-dashboards/*.html; do
-      npx bi-components@1.19.0 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
+      npx bi-components@1.19.1 validate "$file" --setup sandbox --capabilities capabilities.json || echo "$file"
     done
     ```
 
-3. Run the [conformance suite](query-contract.md#test-your-engine) against the engine: `npx bi-components@1.19.0 test-engine https://measures.example.com/api/queries`.
+3. Run the [conformance suite](query-contract.md#test-your-engine) against the engine: `npx bi-components@1.19.1 test-engine https://measures.example.com/api/queries`.
 4. Publish the new version in the README of the engine, with what apps must change.
 
 For each app, when its team is ready: bump the pinned version, run the validator in CI, look at the pages. Nothing forces two apps to move together.
@@ -177,7 +177,7 @@ In a static page, DuckDB-WASM still comes from jsDelivr: its engine is downloade
 <script type="module" src="https://unytics.io/bi-components/src/bi-components.js"></script>
 ```
 
-To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.19.0/src/bi-components.js`.
+To pin a version this way: `https://cdn.jsdelivr.net/gh/unytics/bi-components@v1.19.1/src/bi-components.js`.
 
 These modules import ECharts from jsDelivr, at once, and load SSF from there when a format needs it. To serve ECharts from your own domain, redirect its address with an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/importmap) placed before the script:
 

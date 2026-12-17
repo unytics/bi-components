@@ -109,7 +109,7 @@ Every path that reads data takes `rights`, a required keyword: `engine.answer`, 
 | `QueryError`, `BIComponentsError` | [Errors](errors.md) |
 | `Rights` | [Rights](#rights) |
 | `static_dir` | [Below](#static-dir) |
-| `__version__` | The version of the package (`"1.19.0"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
+| `__version__` | The version of the package (`"1.19.1"`), the version of the JavaScript library it carries; `"0.0.0"` when it is not installed. |
 
 ## Serve the library from your server { #static-dir }
 

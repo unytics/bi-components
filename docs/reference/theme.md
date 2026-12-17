@@ -116,7 +116,7 @@ Where the file comes from:
 | Where | `layout.css` |
 |---|---|
 | A page that loads `bi-components.js` with a classic `<script>` (served, opened from disk, a Claude artifact) | Added from the folder of that script, with the font Inter (`inter.woff2`), unless the page links a `layout.css` itself. `<script src=".../bi-components.js" data-layout="false">` leaves both out. A script at a `blob:` or `data:` address adds nothing. Opened from disk, a browser may refuse the font (Firefox does): the page then uses the system font. |
-| A page that loads the components as a module, or in a bundle | Not added: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/layout.css">`, before or after the script. It is `dist/layout.css` in the npm package (`bi-components/layout.css`), and in the static files of the Python package. |
+| A page that loads the components as a module, or in a bundle | Not added: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bi-components@1.19.1/dist/layout.css">`, before or after the script. It is `dist/layout.css` in the npm package (`bi-components/layout.css`), and in the static files of the Python package. |
 | A frame of `embedDashboard` | Given by the Host, from the folder of `bi-components.js`; `layout: false` leaves it out. |
 
 Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no specificity (`:where()`): any rule of yours wins, whatever its order or its selector.
