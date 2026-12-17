@@ -435,6 +435,17 @@ test('bi-components test-engine: one line per case, the headers and the body sen
     broken.server.close();
   }
 
+  // A note is printed under its case, and the case still passes
+  const noted = await serve(memoryEngine({ likeForLike: true }));
+  try {
+    const run = await command(['test-engine', noted.url]);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /^pass {2}comparison .*\n {8,}note: revenue_variation differs from the variation computed from revenue_prev on 3 rows/m);
+  }
+  finally {
+    noted.server.close();
+  }
+
   const unreachable = await command(['test-engine', 'http://127.0.0.1:9/api/queries', '--json', '--timeout', '5']);
   assert.equal(unreachable.status, 1);
   assert.match(JSON.parse(unreachable.stdout).results[0].reason, /^the request failed: cannot reach http:\/\/127.0.0.1:9\/api\/queries/);

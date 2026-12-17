@@ -314,6 +314,10 @@ async function testEngineCommand(args) {
     const width = Math.max(...report.results.map((result) => result.id.length));
     for (const result of report.results) {
       console.log(`${MARKS[result.status]}  ${result.id.padEnd(width)}  ${result.reason}`);
+      // What a passing case saw and is worth a look (a variation on another base): shown under it, never a failure
+      for (const note of result.notes || []) {
+        console.log(`${' '.repeat(8 + width)}note: ${note}`);
+      }
     }
     const count = (status) => report.results.filter((result) => result.status === status).length;
     console.log(`${url}: ${count('pass')} passed, ${count('fail')} failed, ${count('skip')} skipped`);
