@@ -22,6 +22,11 @@
 
   <script type="module">
     import { embedDashboard } from '../../../dist/bi-components-host.js';
+    // The columns of an answer (contract 2): the names of the query, then any other key of the rows, described by name
+    const columnsOf = (query, rows, described = {}) => [...new Set([
+      ...(query.date_granularity ? ['date'] : []), ...(query.dimensions || []), ...(query.attributes || []),
+      ...[].concat(query.breakdown ?? []), ...(query.measures || []), ...rows.flatMap((row) => Object.keys(row)),
+    ])].map((name) => ({ name, ...described[name] }));
 
     const rows = [
       { store: 'Café Zoë', revenue: 1234.5, margin_rate: 0.25 },
@@ -35,10 +40,10 @@
       html: document.getElementById('dashboard-template').innerHTML,
       css: 'body { font-family: system-ui, sans-serif; margin: 0; background: var(--bic-bg); color: var(--bic-fg); }',
       theme: params.get('theme') || 'light',
-      resolveQuery: (query) => ({
-        rows: query.dimensions ? rows : [Object.fromEntries(query.measures.map((measure) => [measure, total[measure]]))],
-        meta: { labels: { store: 'Magasin', revenue: 'Revenue' }, formats: { revenue: 'eur', margin_rate: 'pct' } },
-      }),
+      resolveQuery: (query) => {
+        const answer = query.dimensions ? rows : [Object.fromEntries(query.measures.map((measure) => [measure, total[measure]]))];
+        return { columns: columnsOf(query, answer, { store: { label: 'Magasin' }, revenue: { label: 'Revenue', format: 'eur' }, margin_rate: { format: 'pct' } }), rows: answer };
+      },
       onRuntimeError: (error) => window.errors.push(error.message),
       // Observability: every event, as an application would log it (tests/e2e/run.mjs checks that no row is in them)
       onEvent: (event) => window.events.push(event),

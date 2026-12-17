@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://unytics.io/bi-components/schema/query-spec.schema.json",
-  "title": "A query of BI Components, contract 1",
+  "title": "A query of BI Components, contract 2",
   "description": "What the components send to an engine: one query (a semantic, table, named or capabilities query), or a batch of <source-api>. The engine answers with answer.schema.json. Described in https://unytics.io/bi-components/reference/query-contract/#the-contract",
   "$ref": "#/$defs/query",
   "$defs": {
     "contract": {
       "description": "The contract number these schemas describe: one integer for every query, answer and saved file of BI Components, raised when any of them breaks. Every query says it; an engine refuses a query of another contract, or of none.",
-      "const": 1
+      "const": 2
     },
     "query": {
       "description": "One query. `mode` says how it names data.",
@@ -51,7 +51,7 @@
         "date_range": { "$ref": "#/$defs/date_range" },
         "filters": { "oneOf": [{ "$ref": "#/$defs/filters" }, { "type": "null" }] },
         "period_comparison_method": {
-          "description": "A comparison (`compare`): yoy, mom or prev_period, or a comparison of the engine's own, named in its capabilities and chosen with <option-filter option=\"period_comparison_method\">. The answer adds <measure>_prev and names it in meta.comparisons.",
+          "description": "A comparison (`compare`): yoy, mom or prev_period, or a comparison of the engine's own, named in its capabilities and chosen with <option-filter option=\"period_comparison_method\">. The answer adds, for each measure, a column with role \"previous\" (and optionally one with role \"variation\"), of the measure.",
           "oneOf": [
             { "type": "string", "pattern": "^\\w{1,100}$", "examples": ["yoy", "mom", "prev_period"] },
             { "type": "null" }
@@ -143,7 +143,7 @@
       ]
     },
     "date_granularity": {
-      "description": "`time`: a time series, one row per period, its first day in the column named by meta.time_col.",
+      "description": "`time`: a time series, one row per period, its first day in the column date.",
       "enum": ["day", "week", "month", "quarter", "year", null]
     },
     "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
@@ -154,7 +154,7 @@
         { "type": "null" }
       ]
     },
-    "sort_by": { "description": "A column of the answer.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }] },
+    "sort_by": { "description": "A column of the answer: date sorts a time series by its periods.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 500 }, { "type": "null" }] },
     "sort_ascending": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] },
     "limit": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
     "bins": {

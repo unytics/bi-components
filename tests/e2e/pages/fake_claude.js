@@ -23,11 +23,12 @@
     const rows = spec.dimensions?.includes('region')
       ? regions.map(([region, amount]) => ({ region, ...value(amount) }))
       : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))];
-    return { rows, meta: { computed_at: `2026-12-10T0${factor}:00:00Z` } };
+    const columns = [...(spec.dimensions || []), ...(spec.measures || [])].map((name) => ({ name }));
+    return { columns, rows, meta: { computed_at: `2026-12-10T0${factor}:00:00Z` } };
   }
   const result = (input, factor, cache) => ({
     content: [{ type: 'text', text: 'ok' }],
-    structuredContent: { answers: Object.fromEntries(Object.entries(input.queries).map(([id, spec]) => [id, { contract: 1, ...answer(spec, factor) }])) },
+    structuredContent: { answers: Object.fromEntries(Object.entries(input.queries).map(([id, spec]) => [id, { contract: 2, ...answer(spec, factor) }])) },
     ...(cache ? { cache } : {}),
   });
 

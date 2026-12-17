@@ -1,7 +1,7 @@
 """The engines: what answers the queries of the dashboards. One file per engine; delete those you do not use.
 
 An engine is a `bi_components.Engine`, with
-- `query(spec, *, rights, options=None) -> {"rows": [...], "meta": {...}}`: one query of a component, checked (raise
+- `query(spec, *, rights, options=None) -> {"columns": [...], "rows": [...], "meta": {...}}`: one query of a component, checked (raise
   a bi_components.QueryError to refuse it: its message is shown in the component), with the rights of the viewer
   (`rights`: `{dimension: [allowed values]}`, as bi_components.spec.restrict_filters takes them; None: every row;
   a right on a name the engine does not know: QueryError("Access denied: ..."));

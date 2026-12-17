@@ -1,5 +1,5 @@
 {
-    "contract": 1,
+    "contract": 2,
     "computed_at": "2026-12-01T06:58:00Z",
     "as_of": "2026-12-01",
     "state": {
@@ -17,7 +17,24 @@
         "options": {}
     },
     "answers": {
-        "99803140c2a45066": {
+        "2fdb1d4346e3ab98": {
+            "columns": [
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "revenue_prev",
+                    "role": "previous",
+                    "of": "revenue"
+                },
+                {
+                    "name": "revenue_variation",
+                    "role": "variation",
+                    "of": "revenue"
+                }
+            ],
             "rows": [
                 {
                     "revenue": 42454.53999999998,
@@ -25,19 +42,26 @@
                     "revenue_variation": -0.2051902546713719
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue"
-                },
-                "comparisons": {
-                    "revenue": "revenue_prev"
-                }
-            }
+            "meta": {}
         },
-        "3a8b9c62516fed22": {
+        "f7f5a485532d1394": {
+            "columns": [
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                },
+                {
+                    "name": "orders_prev",
+                    "role": "previous",
+                    "of": "orders"
+                },
+                {
+                    "name": "orders_variation",
+                    "role": "variation",
+                    "of": "orders"
+                }
+            ],
             "rows": [
                 {
                     "orders": 155,
@@ -45,34 +69,45 @@
                     "orders_variation": -0.08823529411764706
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders"
-                },
-                "comparisons": {
-                    "orders": "orders_prev"
-                }
-            }
+            "meta": {}
         },
-        "97be749c9f9c8be4": {
+        "47b99839b1044d0b": {
+            "columns": [
+                {
+                    "name": "avg_order_value",
+                    "label": "Average order",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "avg_order_value": 273.900258064516
                 }
             ],
-            "meta": {
-                "formats": {
-                    "avg_order_value": "eur"
-                },
-                "labels": {
-                    "avg_order_value": "Average order"
-                }
-            }
+            "meta": {}
         },
-        "fcecaea447d5b719": {
+        "d1e516414e79e59a": {
+            "columns": [
+                {
+                    "name": "country",
+                    "label": "Country"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "revenue_prev",
+                    "role": "previous",
+                    "of": "revenue"
+                },
+                {
+                    "name": "revenue_variation",
+                    "role": "variation",
+                    "of": "revenue"
+                }
+            ],
             "rows": [
                 {
                     "country": "Belgium",
@@ -105,20 +140,24 @@
                     "revenue_variation": 0.1452436332214742
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "country": "Country"
-                },
-                "comparisons": {
-                    "revenue": "revenue_prev"
-                }
-            }
+            "meta": {}
         },
-        "a4246263db48e4d3": {
+        "29b5106398fc8991": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "category": "Glasses",
@@ -181,18 +220,24 @@
                     "revenue": 186.86999999999998
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "category": "Category",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "2dd4dea3346400a1": {
+        "5bbab3d5846b6231": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "category": "Accessories",
@@ -255,18 +300,24 @@
                     "revenue": 2270.77
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "category": "Category",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "d227faa3bfbf6c90": {
+        "d2f4d653e4da7e67": {
+            "columns": [
+                {
+                    "name": "date"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "date": "2026-11-01",
@@ -419,19 +470,23 @@
                     "orders": 5
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders"
-                },
-                "time_col": "date"
-            }
+            "meta": {}
         },
-        "410b2f822f9dd026": {
+        "5b0ce89d44db2b94": {
+            "columns": [
+                {
+                    "name": "date"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "date": "2026-11-01",
@@ -779,18 +834,20 @@
                     "revenue": 173.77
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "channel": "Channel"
-                },
-                "time_col": "date"
-            }
+            "meta": {}
         },
-        "ff38ef5206d2404e": {
+        "3c49fa6b68ab0f5c": {
+            "columns": [
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "channel": "Store",
@@ -805,17 +862,20 @@
                     "revenue": 4967.9800000000005
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "bdef4bee6f9cc528": {
+        "412f21f4fb8951b1": {
+            "columns": [
+                {
+                    "name": "customer_type",
+                    "label": "Customer type"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "customer_type": "New",
@@ -826,17 +886,21 @@
                     "orders": 93
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders",
-                    "customer_type": "Customer type"
-                }
-            }
+            "meta": {}
         },
-        "4f2899e78534e21e": {
+        "bb3be4e534831b6f": {
+            "columns": [
+                {
+                    "name": "order_amount",
+                    "label": "Order amount",
+                    "bin_width": 100
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "order_amount": 0,
@@ -879,38 +943,41 @@
                     "orders": 4
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders",
-                    "order_amount": "Order amount"
-                },
-                "bins": {
-                    "order_amount": 100
-                }
-            }
+            "meta": {}
         },
-        "0fbd0f2698725e72": {
+        "0f0e1579a30a1e27": {
+            "columns": [
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                },
+                {
+                    "name": "units",
+                    "label": "Units",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "orders": 155,
                     "units": 365
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int",
-                    "units": "int"
-                },
-                "labels": {
-                    "orders": "Orders",
-                    "units": "Units"
-                }
-            }
+            "meta": {}
         },
-        "326bde22e1ecb370": {
+        "292b30eb21ac6760": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "category": "Accessories",
@@ -929,17 +996,25 @@
                     "revenue": 7684.290000000004
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "category": "Category"
-                }
-            }
+            "meta": {}
         },
-        "8a4222ecfc540c8a": {
+        "0e4807bd563c1cd0": {
+            "columns": [
+                {
+                    "name": "country",
+                    "label": "Country"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "country": "France",
@@ -967,19 +1042,24 @@
                     "orders": 15
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders",
-                    "country": "Country"
-                }
-            }
+            "meta": {}
         },
-        "8a83d32823666ffb": {
+        "fdf6a94d05fefe1f": {
+            "columns": [
+                {
+                    "name": "country",
+                    "label": "Country"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "country": "Belgium",
@@ -1057,18 +1137,20 @@
                     "revenue": 2072.57
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "country": "Country",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "a13747a78d9bb0b3": {
+        "5076ddd60cb63889": {
+            "columns": [
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "channel": "Marketplace",
@@ -1083,17 +1165,20 @@
                     "revenue": 13457.240000000003
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "987a34e74047935c": {
+        "fcbf85eae3475f6d": {
+            "columns": [
+                {
+                    "name": "customer_type",
+                    "label": "Customer type"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "customer_type": "New",
@@ -1104,17 +1189,34 @@
                     "revenue": 25015.11
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "customer_type": "Customer type"
-                }
-            }
+            "meta": {}
         },
-        "ff5480adfd61288d": {
+        "a3aaa1892fd6a256": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                },
+                {
+                    "name": "avg_order_value",
+                    "label": "Average order",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "category": "Accessories",
@@ -1201,22 +1303,26 @@
                     "avg_order_value": 324.3957142857143
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int",
-                    "avg_order_value": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders",
-                    "avg_order_value": "Average order",
-                    "category": "Category",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "fd6508cbb0303dbd": {
+        "16c52d414b9795f1": {
+            "columns": [
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                },
+                {
+                    "name": "avg_order_value",
+                    "label": "Average order",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "revenue": 42454.53999999998,
@@ -1224,20 +1330,24 @@
                     "avg_order_value": 273.900258064516
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int",
-                    "avg_order_value": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders",
-                    "avg_order_value": "Average order"
-                }
-            }
+            "meta": {}
         },
-        "e390cf162818d5e9": {
+        "06f8721a02f1be11": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "category": "Accessories",
@@ -1300,18 +1410,20 @@
                     "revenue": 2270.77
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "category": "Category",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "1bc43809bdc2f7ea": {
+        "fe28dbff48e5faa5": {
+            "columns": [
+                {
+                    "name": "country",
+                    "label": "Country"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "country": "Belgium",
@@ -1334,17 +1446,20 @@
                     "orders": 34
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders",
-                    "country": "Country"
-                }
-            }
+            "meta": {}
         },
-        "bdbc34e3d3dd521c": {
+        "f7decbb42e641079": {
+            "columns": [
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "channel": "Store",
@@ -1359,15 +1474,7 @@
                     "orders": 18
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         }
     },
     "errors": {}

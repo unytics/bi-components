@@ -23,8 +23,8 @@ export function answerQueries(run) {
     await Promise.all(Object.entries(queries).map(async ([id, raw]) => {
       try {
         // Every answer says its contract; a query of another one, or of none, is refused by sanitizeSpec
-        const { contract, rows, meta } = await queryMeasures(model, sanitizeSpec(raw), run);  // its SQL stays here
-        answers[id] = { contract, rows, meta };
+        const { contract, columns, rows, meta } = await queryMeasures(model, sanitizeSpec(raw), run);  // its SQL stays here
+        answers[id] = { contract, columns, rows, meta };
       }
       catch (error) {
         answers[id] = { contract: CONTRACT, error: String(error?.message || error).slice(0, 500) };

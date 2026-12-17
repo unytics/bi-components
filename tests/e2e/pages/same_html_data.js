@@ -8,7 +8,8 @@
     const rows = spec.dimensions?.includes('region')
       ? regions.map(([region, amount]) => ({ region, ...value(amount) }))
       : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))];
-    return { rows, meta: {} };
+    const columns = [...(spec.dimensions || []), ...(spec.measures || [])].map((name) => ({ name }));
+    return { columns, rows, meta: {} };
   };
   // The fragment of same_html_plain.html, between its markers
   window.sameHtmlFragment = async () => {

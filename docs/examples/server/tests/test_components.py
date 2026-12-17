@@ -35,7 +35,9 @@ class FakeEngine(Engine):
         self.asked.append((spec, rights))
         if spec.get("measures") != ["visits"]:
             raise QueryError("Unknown measure: only visits")
-        return {"rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
+        # Its columns describe its rows, in the order to display (columns_for(spec) gives those of a query)
+        columns = [{"name": "page"}, {"name": "visits", "label": "Visits"}]
+        return {"columns": columns, "rows": [{"page": "home", "visits": 12}, {"page": "docs", "visits": 7}], "meta": {}}
 
 
 class AuditedResults(MemoryResultStore):
@@ -65,7 +67,7 @@ def test_another_engine_store_and_identity_are_other_instances():
         async with Client(app.state.mcp) as client:
             data = await client.call_tool_mcp("query_data", {"measures": ["visits"], "by": ["page"]})
             sql = await client.call_tool_mcp("query_data", {"sql": "select 1"})
-            batch = await client.call_tool_mcp("run_queries", {"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["visits"]}, "b": {"contract": 1, "mode": "semantic", "measures": ["sales"]}}})
+            batch = await client.call_tool_mcp("run_queries", {"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["visits"]}, "b": {"contract": 2, "mode": "semantic", "measures": ["sales"]}}})
             return data, sql, batch
 
     data, sql, batch = asyncio.run(calls())
@@ -75,10 +77,10 @@ def test_another_engine_store_and_identity_are_other_instances():
     # An engine with no `select` answers named measures only
     assert sql.is_error and "named measures only" in sql.content[0].text
     answers = batch.structured_content["answers"]
-    assert answers["a"]["rows"][0] == {"page": "home", "visits": 12} and answers["b"] == {"contract": 1, "error": "Unknown measure: only visits"}
+    assert answers["a"]["rows"][0] == {"page": "home", "visits": 12} and answers["b"] == {"contract": 2, "error": "Unknown measure: only visits"}
     # Every query had the rights of the session
     assert {json.dumps(rights) for _, rights in engine.asked} == {'{"page": ["home"]}'}
     # The page of a saved artifact asks the same engine; without a playground, no playground page
     client = TestClient(app)
-    assert client.post("/mcp/api/queries", json={"queries": {"a": {"contract": 1, "mode": "semantic", "measures": ["visits"]}}}).json()["answers"]["a"]["rows"][1]["visits"] == 7
+    assert client.post("/mcp/api/queries", json={"queries": {"a": {"contract": 2, "mode": "semantic", "measures": ["visits"]}}}).json()["answers"]["a"]["rows"][1]["visits"] == 7
     assert client.get("/api/config").status_code == 404

@@ -20,7 +20,8 @@ const DATA = [];
 ['France', 'Spain', 'Italy'].forEach((country, c) => {
   ['2026-01', '2026-02', '2026-03'].forEach((month, m) => {
     for (let day = 1; day <= 3; day += 1) {
-      DATA.push({ date: `${month}-0${day * 3}`, country, revenue: 100 * (c + 1) + 10 * m + day, orders: 1 });
+      const revenue = 100 * (c + 1) + 10 * m + day;
+      DATA.push({ date: `${month}-0${day * 3}`, country, revenue, amount: revenue, orders: 1 });
     }
   });
 });
@@ -29,11 +30,11 @@ const CAPABILITIES = {
   comparisons: ['yoy', 'prev_period'],
   dictionary: {
     measures: [{ name: 'revenue', format: 'eur' }, { name: 'orders' }],
-    dimensions: [{ name: 'country' }, { name: 'city', attribute_of: 'country' }],
+    dimensions: [{ name: 'country' }, { name: 'city', attribute_of: 'country' }, { name: 'amount' }],
   },
 };
 const MEASURES = { revenue: (rows) => rows.reduce((sum, row) => sum + row.revenue, 0), orders: (rows) => rows.length };
-const DIMENSIONS = ['country'];
+const DIMENSIONS = ['country', 'amount'];
 const shift = (day, days) => {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -50,8 +51,10 @@ function memoryEngine(bugs = {}) {
     }
     const groups = new Map();
     const columns = [...(spec.date_granularity ? ['date'] : []), ...(spec.dimensions || [])];
+    const bins = spec.bins || {};
+    const valueOf = (row, name) => (name === 'date' ? `${row.date.slice(0, 7)}-01` : bins[name] ? Math.floor(row[name] / bins[name]) * bins[name] : row[name]);
     for (const row of rows) {
-      const values = columns.map((name) => (name === 'date' ? `${row.date.slice(0, 7)}-01` : row[name]));
+      const values = columns.map((name) => valueOf(row, name));
       const id = JSON.stringify(values);
       if (!groups.has(id)) {
         groups.set(id, { values, rows: [] });
@@ -67,8 +70,8 @@ function memoryEngine(bugs = {}) {
     }));
   }
   return (spec) => {
-    if (spec.contract !== 1 && !bugs.ignoresContract) {
-      throw new Error(`This query is of contract ${spec.contract ?? 'none'}: this engine answers contract 1`);
+    if (spec.contract !== 2 && !bugs.ignoresContract) {
+      throw new Error(`This query is of contract ${spec.contract ?? 'none'}: this engine answers contract 2`);
     }
     if (spec.mode === 'capabilities') {
       if (bugs.noCapabilities) {
@@ -79,7 +82,7 @@ function memoryEngine(bugs = {}) {
     const unknown = [...(spec.measures || []).filter((name) => !MEASURES[name]), ...(spec.dimensions || []).filter((name) => !DIMENSIONS.includes(name))];
     if (unknown.length) {
       if (bugs.rowsForUnknown) {
-        return { rows: [] };
+        return { columns: (spec.measures || []).map((name) => ({ name })), rows: [] };
       }
       if (bugs.stackTrace) {
         throw new Error(`Traceback (most recent call last):\n  File "engine.py", line 12, in query\nKeyError: '${unknown[0]}'`);
@@ -89,11 +92,23 @@ function memoryEngine(bugs = {}) {
     if (bugs.failBatch && spec.dimensions?.includes(UNKNOWN_NAME)) {
       throw new Error('unreachable');
     }
+    const binned = Object.keys(spec.bins || {});
+    if (binned.includes('country') || (binned.length && bugs.refusesBins)) {
+      throw new Error(`Cannot cut ${binned[0]} into bins: it is not a number`);
+    }
     let rows = aggregate(spec, spec.date_range);
-    const meta = {};
+    // The columns, as columnsFor writes them: the periods, the dimensions, the measures, then the role columns
+    const columns = [
+      ...(spec.date_granularity && !bugs.noDate ? [{ name: 'date' }] : []),
+      ...(spec.dimensions || []).map((name) => ({ name, ...(spec.bins?.[name] && !bugs.noBinWidth ? { bin_width: bugs.wrongBinWidth ? 5 : spec.bins[name] } : {}) })),
+      ...(spec.measures || []).map((name) => ({ name, ...(name === 'revenue' ? { label: 'Revenue', format: 'eur' } : {}) })),
+    ];
     if (spec.date_granularity) {
-      meta.time_col = bugs.noTimeCol ? undefined : 'date';
-      rows.sort((a, b) => (a.date < b.date ? -1 : 1));
+      if (bugs.noDate) {
+        rows = rows.map(({ date, ...row }) => ({ month: date, ...row }));
+        columns.unshift({ name: 'month' });
+      }
+      rows.sort((a, b) => ((a.date ?? a.month) < (b.date ?? b.month) ? -1 : 1));
       if (bugs.timeDescending) {
         rows.reverse();
       }
@@ -109,14 +124,34 @@ function memoryEngine(bugs = {}) {
         for (const name of spec.measures) {
           const prev = before ? before[name] : null;
           added[`${name}_prev`] = prev;
-          added[`${name}_variation`] = prev ? (bugs.wrongVariation ? (row[name] - prev) : (row[name] - prev) / Math.abs(prev)) : null;
+          if (!bugs.noVariation) {
+            // A like-for-like variation: computed on another base than the previous value shown
+            const ratio = prev ? (bugs.likeForLike ? (row[name] - prev) / Math.abs(prev) / 2 : (row[name] - prev) / Math.abs(prev)) : null;
+            added[`${name}_variation`] = bugs.variationAsText && ratio !== null ? String(ratio) : ratio;
+          }
           if (bugs.changesCurrent) {
             added[name] += 1;
           }
         }
         return added;
       });
-      meta.comparisons = Object.fromEntries(spec.measures.map((name) => [name, `${name}_prev`]));
+      if (bugs.variationMissing) {
+        delete rows[0][`${spec.measures[0]}_variation`];
+      }
+      if (bugs.variationNotNull) {
+        rows[0][`${spec.measures[0]}_prev`] = null;  // nothing to compare with, and a variation all the same
+      }
+      for (const name of spec.measures) {
+        if (!bugs.noPrevious) {
+          columns.push({ name: `${name}_prev`, role: 'previous', of: name });
+        }
+        if (!bugs.noVariation) {
+          columns.push({ name: `${name}_variation`, role: 'variation', of: name });
+        }
+      }
+      if (bugs.noPrevious) {
+        rows = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => !column.endsWith('_prev'))));
+      }
     }
     if (spec.sort_by && !bugs.ignoresSort) {
       const direction = spec.sort_ascending ? 1 : -1;
@@ -134,13 +169,20 @@ function memoryEngine(bugs = {}) {
     if (bugs.numberAsText) {
       rows = rows.map((row) => ({ ...row, revenue: row.revenue === undefined ? undefined : String(row.revenue) }));
     }
-    return { rows: JSON.parse(JSON.stringify(rows)), meta: JSON.parse(JSON.stringify(meta)) };
+    if (bugs.contract1Meta) {
+      return { rows: JSON.parse(JSON.stringify(rows)), meta: { formats: { revenue: 'eur' } } };
+    }
+    if (bugs.noColumns) {
+      return { rows: JSON.parse(JSON.stringify(rows)), meta: {} };
+    }
+    return { columns, rows: JSON.parse(JSON.stringify(rows)), meta: { sql: 'select ...' } };
   };
 }
 
 const run = (bugs, options = {}) => testEngine(functionEngine(memoryEngine(bugs)), { schema: ANSWER_SCHEMA, ...options });
 const statuses = (report) => Object.fromEntries(report.results.map((result) => [result.id, result.status]));
 const reasonOf = (report, id) => report.results.find((result) => result.id === id).reason;
+const notesOf = (report, id) => report.results.find((result) => result.id === id).notes;
 
 // ------------------------------------------------------------------------------------------------ the tests
 
@@ -152,6 +194,8 @@ test('a correct engine passes every case, with what each one checked', async () 
   assert.deepEqual(report.names, { measure: 'revenue', dimension: 'country', comparison: 'prev_period' });
   assert.match(reasonOf(report, 'time-series'), /^3 months, 2026-01-01 to 2026-03-01$/);
   assert.match(reasonOf(report, 'comparison'), /^prev_period on 2026-02-01 to 2026-02-28: 3 variations checked$/);
+  assert.match(reasonOf(report, 'bins'), /^amount: \d+ bins of 10$/);
+  assert.ok(report.results.every((result) => Array.isArray(result.notes) && !result.notes.length), JSON.stringify(report.results));
   assert.match(reasonOf(report, 'sort-and-limit'), /^limit 2 of 3 values$/);
   assert.match(reasonOf(report, 'totals'), /^revenue = \d+, orders = 27$/);
 });
@@ -160,9 +204,15 @@ test('each case catches the mistake it is about, and says what is wrong', async 
   const cases = [
     [{ ignoresLimit: true }, 'sort-and-limit', /3 rows, more than the limit/],
     [{ ignoresSort: true }, 'sort-and-limit', /not sorted by "revenue" descending/],
-    [{ wrongVariation: true }, 'comparison', /revenue_variation is -?\d+ for "\w+"; \(/],
     [{ changesCurrent: true }, 'comparison', /the current period must not change/],
-    [{ noTimeCol: true }, 'time-series', /meta.time_col/],
+    [{ noPrevious: true }, 'comparison', /no column of role "previous" of revenue in "columns"/],
+    [{ variationMissing: true }, 'comparison', /revenue_variation \(role "variation"\) is missing on the row "\w+"/],
+    [{ variationAsText: true }, 'comparison', /revenue_variation is a number or null, not "/],
+    [{ variationNotNull: true }, 'comparison', /revenue_variation is [\d.]+ for "\w+", where revenue = \d+ and revenue_prev = null: it is null when there is nothing to compare with/],
+    [{ noDate: true }, 'time-series', /A query with date_granularity is answered with its periods in the column "date"; this answer has none\./],
+    [{ noColumns: true }, 'key-figure', /the answer to "figure" is refused by the components: The answer has no columns: contract 2 describes each column of the rows in "columns"/],
+    [{ contract1Meta: true }, 'key-figure', /meta\.formats is contract 1: write it as "format" on the column revenue \(contract 2\)\./],
+    [{ wrongBinWidth: true }, 'bins', /the column amount says bin_width 5, not the width asked/],
     [{ timeDescending: true }, 'time-series', /not sorted by "date" ascending/],
     [{ rowsForUnknown: true }, 'unknown-name', /answered rows instead of \{ "error": \.\.\. \}/],
     [{ stackTrace: true }, 'unknown-name', /a stack trace/],
@@ -181,6 +231,29 @@ test('each case catches the mistake it is about, and says what is wrong', async 
   }
 });
 
+test('a variation of the engine is authoritative: one that differs from the previous value passes, with a note', async () => {
+  const likeForLike = await run({ likeForLike: true });
+  assert.equal(statuses(likeForLike).comparison, 'pass');
+  assert.equal(likeForLike.ok, true);
+  assert.deepEqual(notesOf(likeForLike, 'comparison'), ['revenue_variation differs from the variation computed from revenue_prev on 3 rows: fine if it is computed on another base, such as a like-for-like basis']);
+  // Without a variation column, the components compute it from the previous value: nothing to check
+  const none = await run({ noVariation: true });
+  assert.equal(statuses(none).comparison, 'pass');
+  assert.match(reasonOf(none, 'comparison'), /no column of role "variation" \(the components compute it from revenue_prev\)$/);
+});
+
+test('bins are optional: an engine that refuses them, or answers without bin_width, is skipped', async () => {
+  const refuses = await run({ refusesBins: true });
+  assert.equal(statuses(refuses).bins, 'skip');
+  assert.match(reasonOf(refuses, 'bins'), /^the engine refused bins on country, amount \(optional in the contract\): country: "Cannot cut country/);
+  assert.equal(refuses.ok, true);
+  const ignores = await run({ noBinWidth: true });
+  assert.equal(statuses(ignores).bins, 'skip');
+  assert.match(reasonOf(ignores, 'bins'), /no answer says bin_width on country, amount/);
+  const chosen = await run({}, { binDimension: 'amount' });
+  assert.match(reasonOf(chosen, 'bins'), /^amount: /);
+});
+
 test('an engine without capabilities: every case is skipped, unless they are given', async () => {
   const without = await run({ noCapabilities: true });
   assert.equal(without.ok, true);
@@ -188,7 +261,7 @@ test('an engine without capabilities: every case is skipped, unless they are giv
   assert.match(reasonOf(without, 'capabilities'), /does not answer it \(optional in the contract\): "Unsupported query mode: capabilities"/);
   assert.match(reasonOf(without, 'key-figure'), /give them with --capabilities/);
 
-  const given = await run({ noCapabilities: true }, { capabilities: { contract: 1, capabilities: CAPABILITIES } });
+  const given = await run({ noCapabilities: true }, { capabilities: { contract: 2, capabilities: CAPABILITIES } });
   assert.deepEqual(Object.values(statuses(given)).filter((status) => status !== 'pass'), ['skip']);
 });
 
@@ -229,6 +302,7 @@ test('answers outside the schema, and a batch that fails as a whole, are failure
     for (const answer of Object.values(batch.answers)) {
       if (answer.rows) {
         answer.rows = answer.rows.map((row) => ({ ...row, extra: { nested: true } }));
+        answer.columns.push({ name: 'extra' });
       }
     }
     return batch;
@@ -262,17 +336,24 @@ test('the checker of src/json-schema.js agrees with Ajv on the schemas of the co
   await testEngine(record, { schema: ANSWER_SCHEMA });
   const wrong = [
     {}, { rows: 'x' }, { rows: [{ a: [1] }] }, { error: '' }, { error: 'x', rows: [] }, { rows: [], error: 'x' },
-    { contract: 1, capabilities: { modes: [] } }, { contract: 1, capabilities: { modes: ['semantic', 'semantic'] } },
-    { contract: 1, capabilities: { modes: ['semantic'], comparisons: ['a b'] } }, { contract: 1, rows: [], meta: { bins: { x: 0 } } },
-    { contract: 1, rows: [], meta: { time_col: '' } }, { answers: { a: { contract: 1, rows: [] }, b: { contract: 1, nope: 1 } } }, null, [], 'text',
-    { contract: 1, capabilities: { modes: ['table'], params: { 'a-b': {} } } },
-    { contract: 1, capabilities: { modes: ['table'], dictionary: { measures: [{ label: 'x' }] } } },
+    { contract: 2, capabilities: { modes: [] } }, { contract: 2, capabilities: { modes: ['semantic', 'semantic'] } },
+    { contract: 2, capabilities: { modes: ['semantic'], comparisons: ['a b'] } },
+    { answers: { a: { contract: 2, columns: [], rows: [] }, b: { contract: 2, nope: 1 } } }, null, [], 'text',
+    { contract: 2, capabilities: { modes: ['table'], params: { 'a-b': {} } } },
+    { contract: 2, capabilities: { modes: ['table'], dictionary: { measures: [{ label: 'x' }] } } },
+    // columns: required, each { name, ... }, a role previous or variation with of, a variation ratio or absolute
+    { contract: 2, rows: [] }, { contract: 2, columns: [{}], rows: [] }, { contract: 2, columns: [{ name: 'a', bin_width: 0 }], rows: [] },
+    { contract: 2, columns: [{ name: 'a_prev', role: 'previous' }], rows: [] }, { contract: 2, columns: [{ name: 'a', variation: 'points' }], rows: [] },
+    { contract: 2, columns: [{ name: 'a', role: 'measure' }, { name: 'a_prev', role: 'previous', of: 'a' }], rows: [] },
+    // the keys of meta of contract 1
+    { contract: 2, columns: [], rows: [], meta: { bins: { x: 10 } } }, { contract: 2, columns: [], rows: [], meta: { time_col: 'date' } },
+    { contract: 2, columns: [], rows: [], meta: { formats: {}, sql: 'x' } },
     // the contract: none, another, a string, or still inside the capabilities
-    { rows: [] }, { contract: 2, rows: [] }, { contract: '1', rows: [] }, { error: 'x' }, { contract: 2, error: 'x' },
-    { capabilities: { modes: ['table'] } }, { contract: 1, capabilities: { contract: 1, modes: ['table'] } },
-    { answers: { a: { rows: [] } } },
+    { columns: [], rows: [] }, { contract: 1, columns: [], rows: [] }, { contract: '2', columns: [], rows: [] }, { error: 'x' }, { contract: 1, error: 'x' },
+    { capabilities: { modes: ['table'] } }, { contract: 2, capabilities: { contract: 2, modes: ['table'] } },
+    { answers: { a: { columns: [], rows: [] } } },
   ];
-  for (const value of [...answers, ...wrong, { contract: 1, capabilities: CAPABILITIES }]) {
+  for (const value of [...answers, ...wrong, { contract: 2, capabilities: CAPABILITIES }]) {
     for (const ref of [null, 'batch', 'result', 'error', 'capabilities_answer']) {
       const ajv = validator('answer', ref)(value);
       const ours = schemaErrors(ANSWER_SCHEMA, value, ref ? `#/$defs/${ref}` : '#');
@@ -287,8 +368,8 @@ test('the checker of src/json-schema.js agrees with Ajv on the schemas of the co
   for (const value of queries) {
     assert.equal(schemaErrors(QUERY_SCHEMA, value).length === 0, validator('query')(value), JSON.stringify(value));
   }
-  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { contract: 1, rows: 'x' }, '#/$defs/result'), ['/rows: is not array']);
-  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { rows: [] }, '#/$defs/result'), ['/: has no contract']);
+  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { contract: 2, columns: [], rows: 'x' }, '#/$defs/result'), ['/rows: is not array']);
+  assert.deepEqual(schemaErrors(ANSWER_SCHEMA, { columns: [], rows: [] }, '#/$defs/result'), ['/: has no contract']);
   assert.throws(() => schemaErrors({ type: 'string', format: 'email' }, 'x'), /does not know the keyword "format"/);
 });
 
@@ -327,10 +408,10 @@ test('bi-components test-engine: one line per case, the headers and the body sen
     assert.equal(passed.status, 0, passed.stdout + passed.stderr);
     const lines = passed.stdout.trim().split('\n');
     assert.equal(lines.length, CASES.length + 1);
-    assert.match(lines[0], /^pass {2}capabilities {12}modes semantic; 2 measures, 2 dimensions$/);
+    assert.match(lines[0], /^pass {2}capabilities {12}modes semantic; 2 measures, 3 dimensions$/);
     assert.equal(lines.at(-1), `${url}: ${CASES.length} passed, 0 failed, 0 skipped`);
     assert.ok(seen.every((request) => request.headers.authorization === 'Bearer secret' && request.body.profile === 'manager'));
-    assert.deepEqual(seen[0].body.queries, { capabilities: { contract: 1, mode: 'capabilities' } });
+    assert.deepEqual(seen[0].body.queries, { capabilities: { contract: 2, mode: 'capabilities' } });
 
     const json = await command(['test-engine', url, '--json', '--measure', 'orders']);
     assert.equal(json.status, 0);

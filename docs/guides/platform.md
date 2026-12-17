@@ -51,7 +51,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine.
 
     ``` bash
     curl -s -X POST https://measures.example.com/api/queries -H 'content-type: application/json' \
-      -d '{"queries": {"c": {"contract": 1, "mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
+      -d '{"queries": {"c": {"contract": 2, "mode": "capabilities"}}}' | jq '.answers.c' > capabilities.json
     npx bi-components validate src/pages/store-performance.html --setup backend --capabilities capabilities.json
     ```
 
@@ -65,7 +65,7 @@ The engine reads who is looking from the session or the token, never from the pa
 
 ## A measure is defined once
 
-A measure exists in the engine, and every reader gets it from there: the components from each answer (`meta.formats`, `meta.labels`), the validator and a model from the [capabilities](../reference/query-contract.md#capabilities), people from the list you publish (`python -m bi_components measures` writes it from a [file of measures](measures-and-sql.md#a-file-of-measures)). Adding one is a change in the engine, and no app is deployed again. Removing one takes two steps: stop offering it in the capabilities while still answering it, then remove it once the [events](../reference/evals.md#observability) show no dashboard asks for it.
+A measure exists in the engine, and every reader gets it from there: the components from the `columns` of each answer (`label`, `format`, `variation`), the validator and a model from the [capabilities](../reference/query-contract.md#capabilities), people from the list you publish (`python -m bi_components measures` writes it from a [file of measures](measures-and-sql.md#a-file-of-measures)). Adding one is a change in the engine, and no app is deployed again. Removing one takes two steps: stop offering it in the capabilities while still answering it, then remove it once the [events](../reference/evals.md#observability) show no dashboard asks for it.
 
 ## One theme file
 

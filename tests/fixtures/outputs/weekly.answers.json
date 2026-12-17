@@ -1,5 +1,5 @@
 {
-    "contract": 1,
+    "contract": 2,
     "computed_at": "2026-12-01T06:58:00Z",
     "as_of": "2026-12-01",
     "state": {
@@ -13,7 +13,18 @@
         "options": {}
     },
     "answers": {
-        "1755ece14b8cfcf5": {
+        "dfdbc917bb828883": {
+            "columns": [
+                {
+                    "name": "country",
+                    "label": "Country"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                }
+            ],
             "rows": [
                 {
                     "country": "France",
@@ -32,17 +43,24 @@
                     "revenue": 501.45000000000005
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "country": "Country"
-                }
-            }
+            "meta": {}
         },
-        "10a06aefba00c340": {
+        "5a456c650499b4f3": {
+            "columns": [
+                {
+                    "name": "date"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "date": "2026-11-23",
@@ -80,19 +98,29 @@
                     "orders": 2
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders"
-                },
-                "time_col": "date"
-            }
+            "meta": {}
         },
-        "b00bcbbd3cae4a7e": {
+        "3fbca4b761f8d6fa": {
+            "columns": [
+                {
+                    "name": "category",
+                    "label": "Category"
+                },
+                {
+                    "name": "channel",
+                    "label": "Channel"
+                },
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                }
+            ],
             "rows": [
                 {
                     "category": "Accessories",
@@ -113,20 +141,26 @@
                     "orders": 7
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur",
-                    "orders": "int"
-                },
-                "labels": {
-                    "revenue": "Revenue",
-                    "orders": "Orders",
-                    "category": "Category",
-                    "channel": "Channel"
-                }
-            }
+            "meta": {}
         },
-        "8b4a54a8b6d7c05c": {
+        "05a1c2723072ea1c": {
+            "columns": [
+                {
+                    "name": "revenue",
+                    "label": "Revenue",
+                    "format": "eur"
+                },
+                {
+                    "name": "revenue_prev",
+                    "role": "previous",
+                    "of": "revenue"
+                },
+                {
+                    "name": "revenue_variation",
+                    "role": "variation",
+                    "of": "revenue"
+                }
+            ],
             "rows": [
                 {
                     "revenue": 6145.869999999999,
@@ -134,19 +168,26 @@
                     "revenue_variation": 0.7804620144618521
                 }
             ],
-            "meta": {
-                "formats": {
-                    "revenue": "eur"
-                },
-                "labels": {
-                    "revenue": "Revenue"
-                },
-                "comparisons": {
-                    "revenue": "revenue_prev"
-                }
-            }
+            "meta": {}
         },
-        "a81c225db85f02fb": {
+        "60c1bf50e0bf668e": {
+            "columns": [
+                {
+                    "name": "orders",
+                    "label": "Orders",
+                    "format": "int"
+                },
+                {
+                    "name": "orders_prev",
+                    "role": "previous",
+                    "of": "orders"
+                },
+                {
+                    "name": "orders_variation",
+                    "role": "variation",
+                    "of": "orders"
+                }
+            ],
             "rows": [
                 {
                     "orders": 17,
@@ -154,19 +195,26 @@
                     "orders_variation": 0.21428571428571427
                 }
             ],
-            "meta": {
-                "formats": {
-                    "orders": "int"
-                },
-                "labels": {
-                    "orders": "Orders"
-                },
-                "comparisons": {
-                    "orders": "orders_prev"
-                }
-            }
+            "meta": {}
         },
-        "31234b202cae6d88": {
+        "994797e78e7bfce6": {
+            "columns": [
+                {
+                    "name": "avg_order_value",
+                    "label": "Average order",
+                    "format": "eur"
+                },
+                {
+                    "name": "avg_order_value_prev",
+                    "role": "previous",
+                    "of": "avg_order_value"
+                },
+                {
+                    "name": "avg_order_value_variation",
+                    "role": "variation",
+                    "of": "avg_order_value"
+                }
+            ],
             "rows": [
                 {
                     "avg_order_value": 361.5217647058823,
@@ -174,32 +222,22 @@
                     "avg_order_value_variation": 0.4662628354391723
                 }
             ],
-            "meta": {
-                "formats": {
-                    "avg_order_value": "eur"
-                },
-                "labels": {
-                    "avg_order_value": "Average order"
-                },
-                "comparisons": {
-                    "avg_order_value": "avg_order_value_prev"
-                }
-            }
+            "meta": {}
         },
-        "d9153195ebc5dd72": {
+        "4bb0724b620dddaf": {
+            "columns": [
+                {
+                    "name": "web_share",
+                    "label": "Web share",
+                    "format": "pct"
+                }
+            ],
             "rows": [
                 {
                     "web_share": 1
                 }
             ],
-            "meta": {
-                "formats": {
-                    "web_share": "pct"
-                },
-                "labels": {
-                    "web_share": "Web share"
-                }
-            }
+            "meta": {}
         }
     },
     "errors": {}

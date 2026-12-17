@@ -8,7 +8,7 @@ One file is one model: one table, its dimensions, its measures and its params. Y
 
 ``` yaml
 # measures.yaml
-contract: 1
+contract: 2
 table: orders              # or sql: select ... from ... (joins go there)
 time_column: date
 dimensions:
@@ -48,14 +48,25 @@ In YAML, quote a text holding `: ` or starting with `{`, as above.
 
 | Key | |
 |---|---|
-| `contract` | `1`: the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract is refused; a file of before, with `version: 1`, is refused with `version is now contract: write "contract": 1`. |
+| `contract` | `2`: the [contract](query-contract.md#the-contract) of this version of BI Components. A file of another contract is refused; a file of before, with `version: 1`, is refused with `version is now contract: write "contract": 2`. |
 | `table` or `sql` | The name of a table (`schema.table` is fine), or a `select`. One of the two. |
-| `time_column` | The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused. |
+| `time_column` | The date column: the period of the page, time series and comparisons use it. Without it, a query with a period is refused. A time series has its periods in the column `date` of the answer, whatever this column is called; so with a granularity, no dimension or measure may be named `date`. |
 | `dimensions` | What to group and filter by: `name`, `sql` (by default the column of that name), `label`, `description`, `synonyms`, `attribute_of`. |
-| `measures` | `name`, `sql`, `filter`, `label`, `format`, `description`, `synonyms`. |
+| `measures` | `name`, `sql`, `filter`, `label`, `format`, `variation`, `description`, `synonyms`. |
 | `params` | The `param-*` and options a server understands: `{ name: { type, where, label, description } }`. |
 
 **A measure** is an aggregate (`sum(revenue)`), or a formula on other measures of the file (`{revenue} / nullif({orders}, 0)`). A formula is written in place: `(sum(revenue)) / nullif((count(*)), 0)`, so a ratio is computed on the whole group, never added up. `filter` is a condition on the rows of one aggregate: `sum(revenue) filter (where channel = 'Web')`. A formula has no filter: put it on the measures it uses. `format` is `eur`, `pct`, `int`, `dec`, a currency (`usd`, `gbp`, any code of ISO 4217, or `currency:USD`), or a spreadsheet pattern such as `#,##0.00`.
+
+**The variation** of a measure (`variation`) is `ratio` (the default) or `absolute`. A comparison (`compare="year"`) gives a ratio, `(N - N-1) / |N-1|`, shown "+6.7 %". A rate or a rank reads better in points or in places: `variation: absolute` gives `N - N-1`, shown "+2.0 pts" for a `pct` measure and "+3" for a count.
+
+``` yaml
+  - name: placement_rate
+    sql: avg(placed)
+    format: pct
+    variation: absolute    # 30 % to 32 % reads +2.0 pts, not +6.7 %
+```
+
+The engine writes it on the column of the measure, and computes its variation column in that format. The attribute `variation` of a tag wins. Another value is refused: `measure placement_rate: variation is ratio or absolute`.
 
 **An attribute** (`attribute_of`) describes a dimension: the city of a store. A query shows it next to its dimension (`<data-table by="store" attributes="city">`), and refuses it alone.
 

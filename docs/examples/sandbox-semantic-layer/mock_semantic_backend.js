@@ -174,8 +174,8 @@ export function query({
   limit = null,
 }) {
   // The contract first: a query of another version of BI Components may mean something else
-  if (contract !== 1) {
-    throw new Error(`This query is of contract ${contract ?? 'none'}: this engine answers contract 1`);
+  if (contract !== 2) {
+    throw new Error(`This query is of contract ${contract ?? 'none'}: this engine answers contract 2`);
   }
   // The names a dashboard asks for are checked here, as a real engine (or your server) would: an error
   // thrown here is shown in the component that asked.
@@ -262,18 +262,19 @@ export function query({
     rows = rows.slice(0, limit);
   }
 
-  const columns = (suffix) => Object.fromEntries(measures.map((measure) => [measure, `${measure}_${suffix}`]));
-  // Every answer says its contract, as a server answers: the page refuses another one
-  return {
-    contract: 1,
-    rows,
-    meta: {
-      ...(date_granularity ? { time_col: 'date' } : {}),
-      formats: Object.fromEntries(measures.map((measure) => [measure, MEASURES[measure].format])),
-      labels: Object.fromEntries(measures.map((measure) => [measure, MEASURES[measure].label])),
-      ...(period_comparison_method ? { comparisons: columns('prev') } : {}),
-    },
-  };
+  // Every answer says its contract, as a server answers: the page refuses another one. Its columns, in the order to
+  // display: the periods in `date`, the dimensions, the measures with their label and format, then the previous value
+  // and the variation of each measure (role and of say which measure they belong to, whatever their name).
+  const columns = [
+    ...(date_granularity ? [{ name: 'date' }] : []),
+    ...[...dimensions, ...attributes].map((name) => ({ name })),
+    ...measures.map((measure) => ({ name: measure, label: MEASURES[measure].label, format: MEASURES[measure].format })),
+    ...(period_comparison_method ? measures.flatMap((measure) => [
+      { name: `${measure}_prev`, role: 'previous', of: measure },
+      { name: `${measure}_variation`, role: 'variation', of: measure },
+    ]) : []),
+  ];
+  return { contract: 2, columns, rows };
 }
 
 
@@ -317,5 +318,6 @@ export function queryTable(spec) {
   if (spec.sort_by) {
     rows.sort((a, b) => (spec.sort_ascending ? 1 : -1) * (a[spec.sort_by] < b[spec.sort_by] ? -1 : 1));
   }
-  return { contract: 1, rows: spec.limit ? rows.slice(0, spec.limit) : rows, meta: {} };
+  const columns = [...spec.dimensions, ...spec.measures].map((name) => ({ name }));
+  return { contract: 2, columns, rows: spec.limit ? rows.slice(0, spec.limit) : rows, meta: {} };
 }

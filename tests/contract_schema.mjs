@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { checkAnswer } from '../src/answer.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../schema/${name}.schema.json`, import.meta.url), 'utf8'));
 export const QUERY_SCHEMA = read('query-spec');
@@ -35,17 +36,26 @@ export function assertInvalid(schema, value, definition, what = '') {
   assert.equal(validator(schema, definition)(value), false, `${what ? `${what}: ` : ''}should not be a valid ${definition || schema}: ${JSON.stringify(value)}`);
 }
 
-// An answer, and what the schema cannot say: a comparison names a column of the rows, <m>_variation is a number
-export function assertAnswer(answer, what = '') {
+// An answer, and what the schema cannot say: given its query, the checks of every reader (checkAnswer of
+// src/answer.js: coverage, roles, no key outside columns); a column of role previous or variation is on every row,
+// a variation is a number or null; the periods of `date` are days.
+export function assertAnswer(answer, what = '', spec = null) {
   assertValid('answer', answer, null, what);
-  for (const [measure, column] of Object.entries(answer.meta?.comparisons || {})) {
+  if (!Array.isArray(answer.columns)) {
+    return;
+  }
+  if (spec) {
+    assert.doesNotThrow(() => checkAnswer(spec, answer), `${what}: checkAnswer`);
+  }
+  for (const column of answer.columns.filter((one) => one.role === 'previous' || one.role === 'variation')) {
     for (const row of answer.rows) {
-      assert.ok(Object.hasOwn(row, column), `${what}: meta.comparisons names ${column}, which a row does not have`);
-      const variation = row[`${measure}_variation`];
-      assert.ok(variation === undefined || variation === null || typeof variation === 'number', `${what}: ${measure}_variation is a ratio`);
+      assert.ok(Object.hasOwn(row, column.name), `${what}: the column ${column.name} (role ${column.role}) is missing on a row`);
+      if (column.role === 'variation') {
+        assert.ok(row[column.name] === null || typeof row[column.name] === 'number', `${what}: ${column.name} is a number or null`);
+      }
     }
   }
-  if (answer.meta?.time_col) {
-    answer.rows.forEach((row) => assert.match(String(row[answer.meta.time_col]), /^\d{4}-\d{2}-\d{2}/, `${what}: the time column holds days`));
+  if (answer.columns.some((column) => column.name === 'date')) {
+    answer.rows.forEach((row) => assert.match(String(row.date), /^\d{4}-\d{2}-\d{2}/, `${what}: the column date holds days`));
   }
 }

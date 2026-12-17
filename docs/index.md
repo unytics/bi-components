@@ -72,7 +72,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
 
     ``` json
     {
-      "contract": 1,
+      "contract": 2,
       "mode": "semantic",
       "measures": ["revenue"],
       "dimensions": ["country"],
@@ -83,7 +83,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     }
     ```
 
-    Names and values, never a query: your engine writes the SQL and answers `{ "contract": 1, "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
+    Names and values, never a query: your engine writes the SQL and answers `{ "contract": 2, "columns": [...], "rows": [...], "meta": {...} }`. See [Your server](guides/your-server.md).
 
 === "On this page"
 
@@ -95,7 +95,7 @@ The dashboard holds names, never SQL or data: `revenue`, `country`, `compare="ye
     ```
 
     ``` json
-    { "contract": 1,
+    { "contract": 2,
       "measures": [
         { "name": "revenue", "sql": "sum(revenue)", "label": "Revenue", "format": "eur" },
         { "name": "orders", "sql": "count(*)", "label": "Orders", "format": "int" },

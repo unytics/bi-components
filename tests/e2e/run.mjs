@@ -30,7 +30,25 @@ console.log(`${process.env.BROWSER || 'chromium'}: serving ${url} (${offline ? '
 const text = (frame, selector, index = 0) => frame.evaluate(([s, i]) => window.bic.text(s, i).replace(/[  ]/g, ' '), [selector, index]);
 const states = (frame) => frame.evaluate(() => window.bic.states());
 // The answers of a mocked <source-api> server, each with the contract of this library, as a server answers
-const stamped = (answers) => Object.fromEntries(Object.entries(answers).map(([id, answer]) => [id, { contract: 1, ...answer }]));
+const stamped = (answers) => Object.fromEntries(Object.entries(answers).map(([id, answer]) => [id, { contract: 2, ...answer }]));
+// The columns of a mocked answer (contract 2): the names of the query (`date` first for a time series), then any other
+// key of its rows, each described by name ({ revenue: { label: 'Revenue', format: 'eur' } }). As the engines of the
+// package write them, with a comparison, a key <m>_prev of a measure <m> of the query is its previous value and
+// <m>_variation its variation.
+function columnsOf(spec, rows, described = {}) {
+  const names = new Set([
+    ...(spec.date_granularity ? ['date'] : []), ...(spec.dimensions || []), ...(spec.attributes || []),
+    ...[].concat(spec.breakdown ?? []), ...(spec.measures || []), ...rows.flatMap((row) => Object.keys(row)),
+  ]);
+  const measures = spec.measures || [];
+  return [...names].map((name) => {
+    const [, of, role] = name.match(/^(.+)_(prev|variation)$/) || [];
+    const roles = spec.period_comparison_method && of && measures.includes(of) ? { role: role === 'prev' ? 'previous' : 'variation', of } : {};
+    return { name, ...roles, ...described[name] };
+  });
+}
+// A mocked answer of rows: { columns, rows, meta }
+const answerOf = (spec, rows, described = {}, meta = {}) => ({ columns: columnsOf(spec, rows, described), rows, meta });
 
 // Clicks on a category of a chart (optionally with Ctrl), inside the page or inside its iframe.
 // The point is taken once the chart is drawn: no animation running (a bar growing from the axis may not reach the
@@ -901,8 +919,8 @@ await check('source-api: one POST per batch, and the right connector after each 
     requests.push(body);
     const total = body.profile === 'hq' ? 300 : 100;
     const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, spec.dimensions?.length
-      ? { rows: [{ country: 'France', revenue: total / 2 }, { country: 'Spain', revenue: total / 2 }], meta: {} }
-      : { rows: [{ revenue: total }], meta: { formats: { revenue: 'int' } } }]));
+      ? answerOf(spec, [{ country: 'France', revenue: total / 2 }, { country: 'Spain', revenue: total / 2 }])
+      : answerOf(spec, [{ revenue: total }], { revenue: { format: 'int' } })]));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   // Observability: what an application would log, from the events of the page
@@ -1135,7 +1153,7 @@ await check('the same HTML: one fragment, with its script line, in embedDashboar
     const answer = (spec) => {
       const regions = [['North', 100], ['South', 50]].filter(([region]) => !spec.filters?.region || [].concat(spec.filters.region).includes(region));
       const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
-      return { rows: spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))], meta: {} };
+      return answerOf(spec, spec.dimensions?.includes('region') ? regions.map(([region, amount]) => ({ region, ...value(amount) })) : [value(regions.reduce((sum, [, amount]) => sum + amount, 0))]);
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
@@ -1211,7 +1229,7 @@ await check('the same HTML with a <source-view>: its view goes with the queries 
         return { error: `Unknown table: ${spec.table}` };
       }
       const value = (amount) => Object.fromEntries((spec.measures || []).map((measure) => [measure, amount]));
-      return { rows: spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)], meta: {} };
+      return answerOf(spec, spec.dimensions?.includes('region') ? [{ region: 'North', ...value(100) }, { region: 'South', ...value(50) }] : [value(150)]);
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   }));
@@ -1340,7 +1358,7 @@ await check('named measures on a file: <source-table measures-file>, the same ta
   const answer = await ask({ mode: 'semantic', measures: ['revenue', 'orders', 'web_share'] });
   assert.ok(Math.abs(answer.rows[0].revenue - revenue) < 1e-6 && answer.rows[0].orders === orders);
   assert.ok(Math.abs(answer.rows[0].web_share - web / revenue) < 1e-9);
-  assert.deepEqual(answer.meta.formats, { revenue: 'eur', orders: 'int', web_share: 'pct' });
+  assert.deepEqual(answer.columns.map((column) => [column.name, column.format]), [['revenue', 'eur'], ['orders', 'int'], ['web_share', 'pct']]);
   assert.match(await text(page, '#revenue'), /^Revenue €1,121,103/);
   const countries = (await sql('select count(distinct country) as n from orders'))[0].n;
   assert.equal(await page.evaluate(() => window.bic.find('#countries').chart.getOption().xAxis[0].data.length), countries);
@@ -1549,23 +1567,31 @@ await check('score card with source-api: the queries of every card leave in one 
   const requests = [];
   const answer = (spec) => {
     const [measure] = spec.measures;
+    if (spec.table === 'rates') {
+      // A rate, in table mode: 32 % on the period, 30 % on the one before
+      return answerOf(spec, [{ [measure]: spec.date_range[0] === '2026-06-01' ? 0.32 : 0.3 }]);
+    }
+    if (measure === 'like_for_like') {
+      // The variation of the engine covers the stores open both years: +1.5 %, where 1,000 against 900 gives +11.1 %
+      return answerOf(spec, [{ like_for_like: 1000, ...(spec.period_comparison_method ? { like_for_like_prev: 900, like_for_like_variation: 0.015 } : {}) }]);
+    }
     if (spec.mode === 'table') {
       if (spec.date_granularity) {
-        return { rows: months.map((month, index) => ({ date: month, [measure]: 60 + 10 * index })), meta: {} };
+        return answerOf(spec, months.map((month, index) => ({ date: month, [measure]: 60 + 10 * index })));
       }
       if (spec.table === 'flaky' && spec.date_range[0] !== '2026-06-01') {
         return { error: 'No data before June' };  // the query of the period of comparison fails
       }
-      return { rows: [{ [measure]: { '2026-06-01': 500, '2026-01-01': 300 }[spec.date_range[0]] ?? 400 }], meta: {} };
+      return answerOf(spec, [{ [measure]: { '2026-06-01': 500, '2026-01-01': 300 }[spec.date_range[0]] ?? 400 }]);
     }
     if (spec.date_granularity) {
       return measure === 'margin' ? { error: 'No time series for margin' }
-        : { rows: months.map((month, index) => ({ date: month, [measure]: index === 2 ? null : 100 + index })), meta: { time_col: 'date', formats: { revenue: 'int' } } };
+        : answerOf(spec, months.map((month, index) => ({ date: month, [measure]: index === 2 ? null : 100 + index })), { revenue: { format: 'int' } });
     }
     const values = { revenue: [984000, 900000], churn_rate: [0.04, 0.05], margin: [0.31, 0.3] }[measure];
     return spec.period_comparison_method
-      ? { rows: [{ [measure]: values[0], [`${measure}_prev`]: values[1] }], meta: { comparisons: { [measure]: `${measure}_prev` }, formats: { revenue: 'int' } } }
-      : { rows: [{ [measure]: values[0] }], meta: { formats: { revenue: 'int' } } };
+      ? answerOf(spec, [{ [measure]: values[0], [`${measure}_prev`]: values[1] }], { revenue: { format: 'int' } })
+      : answerOf(spec, [{ [measure]: values[0] }], { revenue: { format: 'int' } });
   };
   await page.route('**/fake-api/queries', async (route) => {
     const body = JSON.parse(route.request().postData());
@@ -1641,6 +1667,21 @@ await check('score card with source-api: the queries of every card leave in one 
   assert.equal(requests.length, 4);
   assert.deepEqual(await final(), ['ready', 500, 400, '+25%', 6]);
   assert.deepEqual(Object.values(requests[3].queries).filter((spec) => spec.table === 'sales').map((spec) => spec.date_range.join(' ')).sort(), ['2026-05-02 2026-05-31', '2026-06-01 2026-06-30', '2026-06-01 2026-06-30']);
+
+  step('variation="absolute" in table mode: a rate varies in points, computed from the two queries of the card');
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', [
+    '<score-card id="points" table="rates" measure="avg(rate) as rate" format="pct" date-column="date" compare="previous" variation="absolute"></score-card>',
+    '<score-card id="like-for-like" measure="like_for_like" compare="year"></score-card>',
+  ].join('')));
+  await page.waitForFunction(() => ['points', 'like-for-like'].every((id) => document.getElementById(id)?.dataset.state === 'ready'));
+  await settle(page);
+  const points = await scoreCard(page, 'points');
+  assert.deepEqual([points.value, points.previous, points.classes], [0.32, 0.3, 'delta up good']);
+  assert.match(points.delta, /^\+2\.0\s?pts$/);
+
+  step('a variation column of the engine is shown as it is, never computed again from the previous value');
+  const likeForLike = await scoreCard(page, 'like-for-like');
+  assert.deepEqual([likeForLike.delta, likeForLike.classes], ['+1.5%', 'delta up good']);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -1826,12 +1867,12 @@ await check('data table · totals: one row computed by the engine, in the three 
     const body = JSON.parse(route.request().postData());
     requests.push(body);
     const answer = (spec) => {
-      const meta = { formats: { revenue: 'int', margin_rate: 'pct', growth: 'pct' }, ...(spec.period_comparison_method ? { comparisons: { revenue: 'revenue_prev' } } : {}) };
+      const described = { revenue: { format: 'int' }, margin_rate: { format: 'pct' }, growth: { format: 'pct' } };
       if (!spec.dimensions?.length) {
-        return { rows: [figures(stores)], meta };
+        return answerOf(spec, [figures(stores)], described);
       }
       const rows = stores.map((store) => ({ store: store.store, city: store.city, ...figures([store]) })).sort((a, b) => b.revenue - a.revenue);
-      return { rows: rows.slice(0, spec.limit || rows.length), meta };
+      return answerOf(spec, rows.slice(0, spec.limit || rows.length), described);
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
@@ -2104,7 +2145,7 @@ await check('data table · cell formats bar, heatmap, delta: drawn from the rows
   await api.route('**/fake-api/queries', async (route) => {
     const { queries } = JSON.parse(route.request().postData());
     const rows = Array.from({ length: 30 }, (_, index) => ({ store: `S${index + 1}`, city: 'Lyon', revenue: 3000 - 100 * index, margin_rate: 0.2 + index / 100, growth: (15 - index) / 100 }));
-    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, { rows: spec.dimensions ? rows : [{ revenue: 46500, margin_rate: 0.31, growth: 0.004 }], meta: { formats: { margin_rate: 'pct', growth: 'pct' } } }]));
+    const answers = Object.fromEntries(Object.entries(queries).map(([id, spec]) => [id, answerOf(spec, spec.dimensions ? rows : [{ revenue: 46500, margin_rate: 0.31, growth: 0.004 }], { margin_rate: { format: 'pct' }, growth: { format: 'pct' } })]));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/data_table_api.html`);
@@ -2132,14 +2173,17 @@ await check('data table · compare: the variation of each measure in a column na
     { store: 'Paris', city: 'Paris', revenue: 900, revenue_prev: 1000, margin_rate: 0.2, growth: -0.1 },
     { store: 'Nice', city: 'Nice', revenue: 500, revenue_prev: 0, margin_rate: 0.25, growth: 0 },  // opened this year: no variation
   ];
+  let likeForLike = null;
   await page.route('**/fake-api/queries', async (route) => {
     const body = JSON.parse(route.request().postData());
     requests.push(body);
     const answer = (spec) => {
       const compared = Boolean(spec.period_comparison_method);
       const keep = ({ revenue_prev, ...row }) => (compared ? { ...row, revenue_prev } : row);
+      // A comparison on a like-for-like basis: the variation of the engine, on the stores open both years
+      const variation = (row) => (compared && likeForLike ? { revenue_variation: likeForLike[row.store ?? 'total'] } : {});
       const rows = spec.dimensions ? stores : [{ revenue: 2600, revenue_prev: 2000, margin_rate: 0.26, growth: 0.3 }];
-      return { rows: rows.map(keep), meta: { formats: { margin_rate: 'pct', growth: 'pct' }, labels: { revenue: 'Revenue' }, ...(compared ? { comparisons: { revenue: 'revenue_prev' } } : {}) } };
+      return answerOf(spec, rows.map((row) => ({ ...keep(row), ...variation(row) })), { margin_rate: { format: 'pct' }, growth: { format: 'pct' }, revenue: { label: 'Revenue' } });
     };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answer(spec)]))) }) });
   });
@@ -2174,6 +2218,14 @@ await check('data table · compare: the variation of each measure in a column na
   await page.locator('data-table th').nth(4).click();
   await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelectorAll('th')[4].textContent.includes('▼'));
   assert.equal(Object.values(requests.at(-1).queries)[0].sort_by, 'margin_rate');
+
+  step('a variation column of the engine is shown as it is, never computed again from the previous value');
+  // Like for like: +1.5 % for Lyon where 1,200 against 1,000 would give +20 %
+  likeForLike = { Lyon: 0.015, Paris: -0.02, Nice: null, total: 0.05 };
+  await page.evaluate(() => document.querySelector('data-table').setAttribute('compare', 'month'));
+  await page.waitForFunction(() => window.bic.find('data-table').shadowRoot.querySelector('tbody tr')?.cells[3].textContent.trim() === '+1.5%');
+  await settle(page);
+  assert.deepEqual(await column(3), ['+1.5% number up', '-2% number down', '— number', '+5% number up']);
   assert.deepEqual(page.problems, []);
   await page.close();
 });
@@ -2289,7 +2341,7 @@ await check('pivot table · breakdown-by, totals and subtotals: every number com
   await api.route('**/fake-api/queries', async (route) => {
     const body = JSON.parse(route.request().postData());
     requests.push(body);
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, { rows: group(spec.dimensions || []), meta: {} }]))) }) });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answerOf(spec, group(spec.dimensions || []))]))) }) });
   });
   await api.goto(`${url}/tests/e2e/pages/pivot_api.html`);
   await settle(api);
@@ -2912,25 +2964,28 @@ await check('several measures in a chart, answered by a backend (source-api): la
   // A fake semantic API
   const requests = [];
   const months = ['2026-01-01', '2026-02-01', '2026-03-01'];
-  const meta = {
-    labels: { revenue: 'Revenue', gross_margin: 'Gross margin', margin_rate: 'Margin rate' },
-    formats: { revenue: 'eur', gross_margin: 'eur', margin_rate: 'dec' },
+  const described = {
+    revenue: { label: 'Revenue', format: 'eur' },
+    gross_margin: { label: 'Gross margin', format: 'eur' },
+    margin_rate: { label: 'Margin rate', format: 'dec' },
   };
   const answer = (spec) => {
     const [first, second] = spec.dimensions || [];
     if (spec.date_granularity && !first) {
-      return {
-        rows: months.map((date, index) => ({ date, revenue: 90000 + index * 10000, gross_margin: 30000 + index * 2000, revenue_prev: 80000, gross_margin_prev: 25000 })),
-        meta: { ...meta, time_col: 'date', comparisons: { revenue: 'revenue_prev', gross_margin: 'gross_margin_prev' } },
-      };
+      // The previous values are columns of role previous: the components draw no comparison period they were not asked
+      return answerOf(spec, months.map((date, index) => ({ date, revenue: 90000 + index * 10000, gross_margin: 30000 + index * 2000, revenue_prev: 80000, gross_margin_prev: 25000 })), {
+        ...described,
+        revenue_prev: { role: 'previous', of: 'revenue' },
+        gross_margin_prev: { role: 'previous', of: 'gross_margin' },
+      });
     }
     if (second === 'channel') {
-      return { rows: months.flatMap((month, index) => [{ month, channel: 'Web', revenue: 100 + index * 100 }, { month, channel: 'Store', revenue: 300 }]), meta };
+      return answerOf(spec, months.flatMap((month, index) => [{ month, channel: 'Web', revenue: 100 + index * 100 }, { month, channel: 'Store', revenue: 300 }]), described);
     }
     if (first === 'month') {
-      return { rows: months.map((month, index) => ({ month, revenue: 90000 + index * 10000, margin_rate: 0.3 + index * 0.02 })), meta };
+      return answerOf(spec, months.map((month, index) => ({ month, revenue: 90000 + index * 10000, margin_rate: 0.3 + index * 0.02 })), described);
     }
-    return { rows: [{ region: 'North', revenue: 120000 }, { region: 'South', revenue: 70000 }], meta };
+    return answerOf(spec, [{ region: 'North', revenue: 120000 }, { region: 'South', revenue: 70000 }], described);
   };
   await page.route('**/fake-api/measures', async (route) => {
     const body = JSON.parse(route.request().postData());
@@ -3101,7 +3156,7 @@ await check('artifact panel: no document in its frame before a dashboard, then t
     const { mountArtifactPanel } = await import('/dist/bi-components-host.js');
     const element = document.body.appendChild(document.createElement('div'));
     element.style.cssText = 'width: 800px; height: 600px;';
-    window.panel = mountArtifactPanel(element, { resolveQuery: () => Promise.resolve({ rows: [], meta: {} }) });
+    window.panel = mountArtifactPanel(element, { resolveQuery: (spec) => Promise.resolve({ columns: [...(spec.dimensions || []), ...(spec.measures || [])].map((name) => ({ name })), rows: [], meta: {} }) });
   });
   assert.equal(await page.evaluate(() => window.writes), 0);
   await page.evaluate(() => window.panel.show({ id: 'a', version: 1, title: 'Shown', html: '<h1 id="shown">Shown once</h1>' }));
@@ -3418,7 +3473,7 @@ await check('small multiples answered by a backend (source-api): one query, the 
       { date: '2026-02-01', region: 'North', revenue: 150 },
       { date: '2026-03-01', region: 'North', revenue: 120 },
     ];
-    const answers = Object.fromEntries(Object.keys(body.queries).map((id) => [id, { rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } }]));
+    const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => [id, answerOf(spec, rows, { revenue: { label: 'Revenue' } })]));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
   await page.goto(`${url}/tests/e2e/pages/small_multiples_api.html`);
@@ -3592,10 +3647,10 @@ await check('chart types · histogram: the bins of the engine add up to the tabl
       asked.push(spec);
       const [dimension] = spec.dimensions;
       if (dimension === 'basket_amount') {
-        return [id, { rows: [{ basket_amount: 0, orders: 3 }, { basket_amount: 50, orders: 5 }, { basket_amount: 150, orders: 1 }], meta: { bins: spec.bins } }];
+        return [id, answerOf(spec, [{ basket_amount: 0, orders: 3 }, { basket_amount: 50, orders: 5 }, { basket_amount: 150, orders: 1 }], { basket_amount: { bin_width: spec.bins.basket_amount } })];
       }
-      // One row per value, as a server that does not know `bins`
-      return [id, { rows: [{ old_amount: 12.5, orders: 1 }, { old_amount: 13, orders: 2 }], meta: {} }];
+      // One row per value, and no bin_width, as a server that does not know `bins`
+      return [id, answerOf(spec, [{ old_amount: 12.5, orders: 1 }, { old_amount: 13, orders: 2 }])];
     }));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
@@ -3973,12 +4028,12 @@ await check('chart settings, answered by a backend (source-api) and in a sandbox
   const answer = (spec) => {
     const [first, second] = spec.dimensions || [];
     if (second === 'channel') {
-      return { rows: ['2026-01', '2026-02'].flatMap((month) => [{ month, channel: 'Web', revenue: 100 }, { month, channel: 'Store', revenue: 300 }, { month, channel: 'Other', revenue: 50 }]), meta: {} };
+      return answerOf(spec, ['2026-01', '2026-02'].flatMap((month) => [{ month, channel: 'Web', revenue: 100 }, { month, channel: 'Store', revenue: 300 }, { month, channel: 'Other', revenue: 50 }]));
     }
     if (first === 'store') {
-      return { rows: [{ store: 'Paris', revenue: 120000, orders: 300, avg_basket: 400 }, { store: 'Lyon', revenue: 900, orders: 9, avg_basket: 100 }], meta: { formats: { revenue: 'eur', avg_basket: 'eur' } } };
+      return answerOf(spec, [{ store: 'Paris', revenue: 120000, orders: 300, avg_basket: 400 }, { store: 'Lyon', revenue: 900, orders: 9, avg_basket: 100 }], { revenue: { format: 'eur' }, avg_basket: { format: 'eur' } });
     }
-    return { rows: days.map((date, index) => ({ date, revenue: 90000 + index * 10000, margin_rate: 0.3 })), meta: { time_col: 'date' } };
+    return answerOf(spec, days.map((date, index) => ({ date, revenue: 90000 + index * 10000, margin_rate: 0.3 })));
   };
   await page.route('**/fake-api/measures', async (route) => {
     const body = JSON.parse(route.request().postData());
@@ -4239,7 +4294,7 @@ await check('download from a sandboxed dashboard: only when the Host passed down
   // Posted by a script of the dashboard, as its author could write it
   const post = (frame, file, times = 1) => frame.evaluate(([f, n]) => {
     for (let k = 0; k < n; k += 1) {
-      window.parent.postMessage({ contract: 1, type: 'DOWNLOAD_REQ', file: f }, '*');
+      window.parent.postMessage({ contract: 2, type: 'DOWNLOAD_REQ', file: f }, '*');
     }
   }, [file, times]);
   const csv = { name: 'report.csv', type: 'text/csv', content: 'a,b\r\n' };
@@ -4347,10 +4402,10 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
   step('a query refused by the browser, one refused by resolveQuery, a runtime error, a download, an event of the application');
   await page.evaluate(() => window.embedded.configure({ resolveQuery: () => { throw new Error('Unknown measures: margin'); } }));
   await frame.evaluate(() => {
-    window.parent.postMessage({ contract: 1, type: 'QUERY_REQ', reqId: 'x1', spec: { contract: 1, mode: 'sql', query: 'select * from stores' } }, '*');
-    window.parent.postMessage({ contract: 1, type: 'QUERY_REQ', reqId: 'x2', spec: { contract: 1, mode: 'semantic', measures: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
+    window.parent.postMessage({ contract: 2, type: 'QUERY_REQ', reqId: 'x1', spec: { contract: 2, mode: 'sql', query: 'select * from stores' } }, '*');
+    window.parent.postMessage({ contract: 2, type: 'QUERY_REQ', reqId: 'x2', spec: { contract: 2, mode: 'semantic', measures: ['margin'], filters: { store: 'Café Zoë' } } }, '*');
     setTimeout(() => { throw new Error('boom in a script of the dashboard'); });
-    window.parent.postMessage({ contract: 1, type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
+    window.parent.postMessage({ contract: 2, type: 'DOWNLOAD_REQ', file: { name: 'report.csv', type: 'text/csv', content: 'store\r\nCafé Zoë\r\n' } }, '*');
   });
   await page.evaluate(() => window.embedded.emit('validation', { ok: true, errors: [] }));
   await page.waitForFunction(() => ['query_refused', 'runtime_error', 'download', 'validation'].every((type) => window.events.some((event) => event.type === type)) && window.events.filter((event) => event.type === 'query_refused').length === 2);
@@ -4372,7 +4427,7 @@ await check('observability: onEvent of a Host gets the load, the queries, the fi
   }
 
   step('an onEvent that throws: the dashboard goes on');
-  await page.evaluate(() => window.embedded.configure({ onEvent: () => { throw new Error('logger down'); }, resolveQuery: () => ({ rows: [{ revenue: 7 }], meta: {} }) }));
+  await page.evaluate(() => window.embedded.configure({ onEvent: () => { throw new Error('logger down'); }, resolveQuery: () => ({ columns: [{ name: 'revenue' }], rows: [{ revenue: 7 }], meta: {} }) }));
   await page.evaluate(() => window.embedded.setState({ variables: { viewer: 'next' } }));
   await frame.waitForFunction(() => /7/.test(document.querySelector('score-card').shadowRoot.textContent));
   await page.close();
@@ -4839,7 +4894,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
   const opened = [];
   const record = (tab) => opened.push(tab);
   context.on('page', record);
-  const post = (frame, url) => frame.evaluate((u) => window.parent.postMessage({ contract: 1, type: 'OPEN_REQ', url: u }, '*'), url);
+  const post = (frame, url) => frame.evaluate((u) => window.parent.postMessage({ contract: 2, type: 'OPEN_REQ', url: u }, '*'), url);
   try {
     step('without the option: text, and a request of the dashboard opens nothing');
     let page = await open(context, `${url}/tests/e2e/pages/table_cells_host.html`);
@@ -4860,7 +4915,7 @@ await check('data table · links from a sandboxed dashboard: only with links, op
 
     step('a request a script sends on its own, long after any click: the Host page has no activation to open a tab with');
     // (Playwright runs `evaluate` as a gesture: the request leaves 6 s later, once that activation has expired)
-    await frame.evaluate(() => setTimeout(() => window.parent.postMessage({ contract: 1, type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001' }, '*'), 6000));
+    await frame.evaluate(() => setTimeout(() => window.parent.postMessage({ contract: 2, type: 'OPEN_REQ', url: 'https://shop.example.com/stores/M001' }, '*'), 6000));
     await page.waitForTimeout(6500);
     const scripted = await page.evaluate(() => window.activations.at(-1));
     assert.ok(scripted === false || scripted === 'unknown', `no activation without a click: ${scripted}`);
@@ -5049,7 +5104,7 @@ async function fakeApi(page, requests = []) {
         rows = rows.flatMap((row) => (values[dimension] || ['A', 'B']).map((value) => ({ ...row, [dimension]: value })));
       }
       const measures = spec.measures?.length ? spec.measures : ['revenue'];
-      return [id, { rows: rows.map((row) => ({ ...row, ...Object.fromEntries(measures.map((measure) => [measure, measure === 'revenue' ? 100 : 7])) })), meta: {} }];
+      return [id, answerOf(spec, rows.map((row) => ({ ...row, ...Object.fromEntries(measures.map((measure) => [measure, measure === 'revenue' ? 100 : 7])) })))];
     }));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });
@@ -5806,23 +5861,24 @@ await check('explorer · an HTTP API: names and comparisons from its capabilitie
     requests.push(body);
     const answers = Object.fromEntries(Object.entries(body.queries).map(([id, spec]) => {
       if (spec.mode === 'capabilities') {
-        return [id, { rows: [], meta: {}, capabilities: {
+        return [id, { capabilities: {
+          modes: ['semantic'],
           comparisons: [{ name: 'yoy', label: 'Year before' }, { name: 'wow', label: 'Week before' }],
           dictionary: { measures: [{ name: 'sales', label: 'Sales' }], dimensions: [{ name: 'country', label: 'Market' }] },
         } }];
       }
-      const meta = { comparisons: spec.period_comparison_method ? { sales: 'sales_prev' } : {}, time_col: 'period', formats: { sales: 'int' } };
+      const described = { sales: { format: 'int' } };
       const prev = (value) => (spec.period_comparison_method ? { sales_prev: value / 2 } : {});
       if (spec.dimensions?.includes('country')) {
         const kept = Object.entries(countries).filter(([name]) => !spec.filters?.country || [].concat(spec.filters.country).includes(name));
-        return [id, { rows: kept.map(([country, sales]) => ({ country, sales, ...prev(sales) })), meta }];
+        return [id, answerOf(spec, kept.map(([country, sales]) => ({ country, sales, ...prev(sales) })), described)];
       }
       const total = Object.entries(countries).filter(([name]) => !spec.filters?.country || [].concat(spec.filters.country).includes(name)).reduce((sum, [, sales]) => sum + sales, 0);
-      // A time series: three periods
+      // A time series: three periods, in the column date
       if (spec.date_granularity) {
-        return [id, { rows: ['2026-09-01', '2026-10-01', '2026-11-01'].map((period, index) => ({ period, sales: total * (index + 1) / 6, ...prev(total * (index + 1) / 6) })), meta }];
+        return [id, answerOf(spec, ['2026-09-01', '2026-10-01', '2026-11-01'].map((date, index) => ({ date, sales: total * (index + 1) / 6, ...prev(total * (index + 1) / 6) })), described)];
       }
-      return [id, { rows: [{ sales: total, ...prev(total) }], meta }];
+      return [id, answerOf(spec, [{ sales: total, ...prev(total) }], described)];
     }));
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ answers: stamped(answers) }) });
   });

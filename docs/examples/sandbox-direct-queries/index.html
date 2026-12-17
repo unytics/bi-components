@@ -131,9 +131,9 @@
       title: 'Sandboxed dashboard',
       async resolveQuery(spec) {
         const started = performance.now();
-        const { rows, meta } = await engine.resolveQuery(spec);
+        const { columns, rows, meta } = await engine.resolveQuery(spec);
         trace(`${(performance.now() - started).toFixed(1)} ms · ${rows.length} row(s) · ${meta.sql.replace(/\s+/g, ' ')}`, meta.sql);
-        return { rows, meta };
+        return { columns, rows, meta };
       },
       onLog({ direction, message }) {
         if (direction === 'out' && message.error) {

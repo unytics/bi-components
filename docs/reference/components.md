@@ -443,7 +443,7 @@ How the values of a number spread: `by` is cut into bins of the same width, and 
 <histogram-chart by="basket_amount" measure="orders" bin-width="50"></histogram-chart>
 ```
 
-The query carries `bins: { "basket_amount": 50 }`, and a server that computes them answers `meta.bins` (see [the query engine guide](query-contract.md#a-histogram)). Without `meta.bins` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
+The query carries `bins: { "basket_amount": 50 }`, and a server that computes them says so with `bin_width` on the column of `by` (see [the query engine guide](query-contract.md#a-histogram)). Without `bin_width` in the answer, the chart says the server does not compute bins, rather than draw one bar per value. A click on a bar filters the page on its bin, `{ "between": [start, end] }` on `by`, both ends included; the bar is highlighted, and a second click clears the filter.
 
 ### Heatmap
 
@@ -598,6 +598,7 @@ With named measures the tags are shorter, and your server computes the compariso
     |---|---|
     | `compare` | `year` (one year earlier), `month` (one month earlier) or `previous` (the same number of days, just before). Alone, it follows the option `period_comparison_method` of the page. |
     | `compare-label` | A short text after the badge: `compare-label="vs last year"`. |
+    | `variation` | How the badge reads: `ratio` ("+6.7%") or `absolute`, the difference in the unit of the measure ("+2.0 pts" for a `pct` measure, "+3" for a count). It wins over the `variation` of the column the server gives (ratio by default). With `table`, it is the only way to say it: `<score-card table="students" measure="avg(placed) as Placement rate" format="pct" compare="year" variation="absolute">`. Another value is an error of the validator: `variation is ratio or absolute, not "points"`. |
     | `good` | Which variation is green: `up` (default), `down` for a cost or a churn rate, `none` for a neutral badge. |
     | `sparkline` | The measure per `day`, `week`, `month`, `quarter` or `year`, for the selected period. Alone, it follows the option `date_granularity` of the page (`month`). With `table`, on the date column of the card or of its `<source-table>`. |
     | `target` | A number to reach: a thin progress bar and "82% of target" under the value. The bar is green from 100 %. A plain number: `1200000`, not `1,200,000`. Its name after a colon: `target="1200000:Budget"` gives "82% of Budget". |
@@ -610,7 +611,7 @@ With named measures the tags are shorter, and your server computes the compariso
 
 ### Value in a sentence
 
-`<bi-value>` is the figure alone, to place in a sentence, a title, a list item or a [text](#text). It takes the attributes of a score card that make sense in a sentence: `format` (with spreadsheet patterns and rules), `compare`, `compare-label`, `good`, and `show` for what it writes.
+`<bi-value>` is the figure alone, to place in a sentence, a title, a list item or a [text](#text). It takes the attributes of a score card that make sense in a sentence: `format` (with spreadsheet patterns and rules), `compare`, `compare-label`, `good`, `variation`, and `show` for what it writes.
 
 === "Result"
     The shop took <strong><bi-value table="orders" measure="count(*)" format="int"></bi-value></strong> orders from <strong><bi-value table="orders" measure="count(distinct country)"></bi-value></strong> countries, for <strong><bi-value table="orders" measure="sum(quantity)" format="#,##0"></bi-value></strong> items.
@@ -633,7 +634,7 @@ With named measures the tags are shorter, and your server computes the compariso
     | Attribute | |
     |---|---|
     | `show` | `value` (default without `compare`), `change` (the variation, then `compare-label`), `both` (default with `compare`: "€851,204 (+4.2% vs last year)") or `previous` (the value of the period compared). `change` and `previous` need `compare`. |
-    | `compare`, `compare-label`, `good` | As a [score card](#score-card). The change is green or red as its badge, with a sign, so it does not rely on color. |
+    | `compare`, `compare-label`, `good`, `variation` | As a [score card](#score-card). The change is green or red as its badge, with a sign, so it does not rely on color. |
 
     It reads `table` and SQL expressions in `measure` as every component, or a named measure. It has no `by`, `limit` nor `title`: one value. While it loads it shows "…", without a value "—", and an error as a dotted underline with the message in its title. A screen reader reads the value and its change in words ("up 4.2% compared with the previous period").
 
@@ -700,7 +701,8 @@ Dimensions, then measures, in the declared order. Click a column header to sort,
     | `totals` | A total row at the bottom, which stays visible when the table scrolls. The engine computes it with a second query, so the total of a rate is the rate of the whole (the price of the whole is not the sum of the prices), and rows cut by `limit` are counted. It follows the filters of the page as the rows do. There is no total row when a measure of a `table="..."` table is not an aggregate, and when the total query fails. |
     | `search` | A search box above the table. It filters the rows already loaded, on the text of every cell as displayed, ignoring case and accents; several words must all be found. The text is local to the table: it does not filter the page. When `limit` cut the result, a line under the table says how many rows the search covers. |
     | `page-size` | Shows the rows by pages of this size, with previous and next buttons and "1–20 of 143": `page-size="20"`. The pages are made in the browser from the rows loaded: `limit` still bounds what is asked. Sorting on a header goes back to the first page, and the total row stays on every page. |
-    | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. |
+    | `compare` | With named measures: a column named "Δ" next to each measure, its variation versus the comparison period, signed and colored as a `delta` column. The total row has it too. When the server gives a `variation` column, the "Δ" column shows it as it is. |
+    | `variation` | How the "Δ" columns read: `ratio` ("+6.7%", by default) or `absolute` ("+2.0 pts" for a `pct` measure, "+3" for a count), as on a [score card](#score-card). |
     | `breakdown-by` | A pivot table: a dimension in columns, a group of columns per value and a column per measure in each, values in ascending order. With `totals`, a "Total" column at the right too. See below. |
     | `breakdown-limit` | With `breakdown-by`: how many values to show in columns (12). With `table`, the biggest on the first measure; without, the first ones the server returns. |
     | `subtotals` | With two dimensions or more in `by`: a subtotal row before each group of the first dimension (two levels with three dimensions), with an arrow that closes and opens the group. See below. |
@@ -807,7 +809,7 @@ A pivot table puts the values of a dimension in columns: `breakdown-by`, the sam
     | `sparkline` (attribute) | The grain of these lines: `day`, `week`, `month`, `quarter` or `year`. Without it, or alone, the option `date_granularity` of the page (`month`). |
     | Widths | A number with `em`, `rem`, `ch`, `px` or `%`: `format="store:14em"`. Long text wraps. |
     | `link` | A link per row: `link="https://shop.example.com/stores/{store}"`. Each `{column}` is replaced by the value of that column in the row (a dimension, an attribute or a measure, by its name or its alias), encoded. The column named first shows the link; a click on the rest of the row still filters the page. Only `http:`, `https:` and addresses relative to the page: anything else is written as text. The page opens in a new tab. In a sandboxed dashboard, the Host opens it, and only if it allows the address: see [Sandbox](embed-dashboard.md#links). |
-    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the label your server gives in `meta.labels`, else its name. |
+    | Labels | The header of a column is its alias with `table` (`sum(revenue) as Revenue`, or words of letters and digits: `ca_2025 as CA 2025`; in double quotes with any other character: `sum(revenue) as "Chiffre d'affaires"`), else the `label` your server gives on the column, else its name. |
 
     When the table is wider than its box, the columns of `by` stay in view while it scrolls sideways.
 

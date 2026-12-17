@@ -119,15 +119,16 @@ export const PRESETS = [
 
         async function renderRadar() {
           // Named query: its definition lives on the Host, the page only knows its id
-          const { rows, meta } = await dashboard.query('region_profile');
-          const measures = Object.keys(meta.labels);
+          const answer = await dashboard.query('region_profile');
+          const { rows } = answer;
+          const measures = answer.columns.map((column) => column.name).filter((name) => name !== 'region');
           charts.radar.setOption({
             legend: { type: 'scroll', top: 0 },
             tooltip: {},
             radar: {
               center: ['50%', '57%'],
               radius: '62%',
-              indicator: measures.map((measure) => ({ name: meta.labels[measure], max: Math.max(...rows.map((row) => row[measure])) * 1.05 })),
+              indicator: measures.map((measure) => ({ name: dashboard.labelOf(answer, measure), max: Math.max(...rows.map((row) => row[measure])) * 1.05 })),
             },
             series: [{
               type: 'radar',

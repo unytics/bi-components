@@ -101,7 +101,7 @@
       "name": "a file of measures",
       "source": {
         "measures": {
-          "contract": 1,
+          "contract": 2,
           "table": "orders",
           "time_column": "date",
           "dimensions": [

@@ -29,9 +29,15 @@
       async resolveQuery(spec) {
         window.specs.push(spec);
         if (spec.mode === 'table') {
-          return { rows: [{ region: 'North-West', revenue: 1200 }, { region: 'South', revenue: 800 }], meta: { certified: false, view: spec.table } };
+          // The rows are keyed by the names the query used: "sum(revenue) as revenue"
+          const [measure] = spec.measures;
+          return {
+            columns: [{ name: 'region' }, { name: measure, label: 'revenue' }],
+            rows: [{ region: 'North-West', [measure]: 1200 }, { region: 'South', [measure]: 800 }],
+            meta: { certified: false, view: spec.table },
+          };
         }
-        return { rows: [{ country: 'France', revenue: 900 }, { country: 'Spain', revenue: 600 }], meta: {} };
+        return { columns: [{ name: 'country' }, { name: 'revenue' }], rows: [{ country: 'France', revenue: 900 }, { country: 'Spain', revenue: 600 }], meta: {} };
       },
     });
   </script>

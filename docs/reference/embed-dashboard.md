@@ -16,7 +16,7 @@ const dashboard = embedDashboard(container, options);
 
 | Option | |
 |---|---|
-| `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ rows, meta }`, or a promise of it. `query.contract` is `1`, and `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
+| `resolveQuery(query)` | **Required.** Gets every query once validated, and answers it: `{ contract, columns, rows, meta }`, or a promise of it. `query.contract` is `2`, and the answer says it too; and `query.mode` is `'semantic'`, `'table'` or `'named'`. Throw for what you do not accept: the message is shown in the component that asked. On an endpoint of yours: `httpResolver(url)`, below. |
 | `html` | The dashboard: a string of HTML. Without it, nothing is shown until `load(html)`. |
 | `json` | The dashboard in its [JSON form](validate.md#the-json-form), in place of `html`. |
 | `state` | `{ filters, dateRange, options, variables, theme }` at start. |
@@ -29,7 +29,6 @@ const dashboard = embedDashboard(container, options);
 | `title` | The title of the iframe, read by screen readers (`'Dashboard'`, `'Tableau de bord'` with `lang: 'fr'`). |
 | `sanitizeParams(params)` | Returns the `params` you accept, or throws. Without it, `params` are dropped. |
 | `valuesMeasure` | The measure to add to a query that asks for the values of a dimension (from `<value-filter>`), for engines that need one. |
-| `timeColumn` | The name of the time column of your time series (`'date'`), which a query may sort on. |
 | `comparisons` | The comparison methods you accept (`['yoy', 'mom', 'prev_period']`). |
 | `maxLimit` | The highest `limit` a query may ask (10000). |
 | `maxPendingQueries` | Queries running at the same time (200); the others are refused. |
@@ -152,7 +151,7 @@ import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-co
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```
 
-One `POST` per query, in the protocol of [`<source-api>`](components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { contract, rows, meta } | { contract, error } } }`, which `engine.answer(body, rights=...)` of the Python package answers. An answer of another contract, or without one, is refused: the server runs another version of BI Components. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
+One `POST` per query, in the protocol of [`<source-api>`](components.md#source-api) with one query: `{ ...body, queries: { q: query } }`, answered `{ answers: { q: { contract, columns, rows, meta } | { contract, error } } }`, which `engine.answer(body, rights=...)` of the Python package answers. An answer of another contract, or without one, is refused: the server runs another version of BI Components. Each component draws as soon as its own answer arrives: a fast score card never waits for a slow table. `body` and `headers` are objects, or functions called for each query; the cookies of the page go to its own origin. A refusal, an HTTP error or a missing answer is the error of that query, shown in its component.
 
 ### DuckDB-WASM: dashboards with `<source-table>`
 
@@ -209,7 +208,7 @@ dashboard.load(otherHtml);
 | Method | |
 |---|---|
 | `load(html, { base, lang })` | Reads the `<source-table>` and `<source-view>` of the dashboard and loads them; `base` is the address their files are relative to (the Host page by default). The same name with the same file (address, `format`, `columns`, `date-column`, `measures-file`) is kept as it is, not downloaded again; the same name with another file replaces the table, and a query asked meanwhile gets the new one. A table that failed is loaded again. Resolves once all are ready or failed: `{ tables, views, errors: [{ name, message }] }`. No need to wait for it: each query waits for its table. |
-| `resolveQuery(query)` | The `resolveQuery` of `embedDashboard`. It reaches only the tables and views of the last `load`, refuses any column or function outside them (`validateTableSpec`), and answers as in a page of its own: `{ rows, meta }`, with `meta.sql`. Errors (a file that cannot be downloaded, DuckDB-WASM that cannot start) are thrown with the message a page of its own shows, and appear in the component that asked. |
+| `resolveQuery(query)` | The `resolveQuery` of `embedDashboard`. It reaches only the tables and views of the last `load`, refuses any column or function outside them (`validateTableSpec`), and answers as in a page of its own: `{ contract, columns, rows, meta }`, with `meta.sql`. Errors (a file that cannot be downloaded, DuckDB-WASM that cannot start) are thrown with the message a page of its own shows, and appear in the component that asked. |
 | `query(query, { names, options, timeoutMs })` | The same, with `names` (the tables and views it may reach) and `options` (`dashboard.state.options`, for the `params` of a file of measures). |
 | `retain(names)` | Keeps these tables and views, drops every other one. |
 | `sql(text)` | Raw SQL, for your own code; never give it to a frame. |
@@ -236,7 +235,7 @@ const dashboard = embedDashboard(container, {
 
 | Export | |
 |---|---|
-| `createCubeEngine({ url, token, headers, timeoutMs, fetch, transport, ...modelOptions })` | Reads `/meta` once and posts each query to `/load`. `token` is a token, or a function `({ refresh }) => token`. The engine: `query(spec, { rowLevelFilters, options })` (`{ rows, meta }`, or `{ capabilities }`), `capabilities()`, `dictionary()`, `model()`, `refresh()`. |
+| `createCubeEngine({ url, token, headers, timeoutMs, fetch, transport, ...modelOptions })` | Reads `/meta` once and posts each query to `/load`. `token` is a token, or a function `({ refresh }) => token`. The engine: `query(spec, { rowLevelFilters, options })` (`{ contract, columns, rows, meta }`, or `{ contract, capabilities }`), `capabilities()`, `dictionary()`, `model()`, `refresh()`. |
 | `tokenFetcher(url, { credentials, fetch })` | A `token` function that asks your backend for `{ token }`, and again a minute before it expires or when Cube refuses it. |
 | `cubeModel(meta, options)`, `toCubeQueries(spec, model, context)`, `fromCubeResults(spec, results, model, context)` | The mapping, without network: see [Without the tag](semantic-layers.md#without-the-tag). |
 | `checkCubeQuery(model, spec, { options })`, `cubeCapabilities(model)`, `cubeDictionary(model)` | The checks of a query, and what the engine accepts. |

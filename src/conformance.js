@@ -1,12 +1,16 @@
 // The conformance suite of an engine: a fixed set of queries, as the components send them, and checks of the
-// answers against the contract (schema/answer.schema.json) and against what every engine must keep true, on any
-// data: a limit is a limit, a sort is a sort, <m>_variation follows <m> and <m>_prev, a refused query says why.
+// answers against the contract (schema/answer.schema.json, checkAnswer of src/answer.js) and against what every
+// engine must keep true, on any data: a limit is a limit, a sort is a sort, a time series has its periods in `date`,
+// a comparison gives the previous value of each measure, a refused query says why.
 //
 //   npx bi-components test-engine http://localhost:8000/api/queries     (bin/bi-components.mjs)
 //
 //   import { testEngine, httpEngine } from 'bi-components/src/conformance.js';
 //   const report = await testEngine(httpEngine('/api/queries'), { schema: answerSchema });
 //   report.results  // [{ id, title, status: 'pass' | 'fail' | 'skip', reason, notes }]
+//
+// `notes` is what a passing case saw and is worth a look, never a failure: a `variation` column that differs from the
+// variation computed from the previous value (fine on a like-for-like basis, for instance).
 //
 // The names come from the capabilities of the engine ({ "mode": "capabilities" }): its first measure, its first
 // dimension. A case the engine does not claim is skipped, with the reason. No value is expected: the cases compare
@@ -17,12 +21,15 @@
 // browser). `send(queries)` is the engine: it takes { id: query } and returns { answers: { id: answer } }.
 import { schemaErrors } from './json-schema.js';
 import { capabilitiesOfAnswer, checkCapabilities, CAPABILITIES_QUERY, CONTRACT } from './capabilities.js';
+import { DATE, binWidth, checkAnswer, previousColumn, variationColumn, variationFormat } from './answer.js';
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 // A name no engine knows: the cases of refusals use it
 export const UNKNOWN_NAME = 'bic_conformance_unknown';
 // The comparison used when the engine lists several: the first of these it knows, else its first
 const COMPARISONS = ['prev_period', 'yoy', 'mom'];
+// The width of the case "bins", in the unit of the dimension
+const BIN_WIDTH = 10;
 
 class Failure extends Error {}
 class Skip extends Error {}
@@ -109,15 +116,28 @@ export function functionEngine(query) {
 
 // ------------------------------------------------------------------------------------------------- the checks
 
-// Sends a batch and checks it as a whole: every id has an answer, every answer follows the schema (and so says
-// contract 1). Each query says the contract of this library, unless it names one itself (the case "contract").
+// Sends a batch and checks it as a whole: every id has an answer, every answer of rows is checked against its query
+// as the components check it (checkAnswer: its columns), and every answer follows the schema (and so says the
+// contract of this library). Each query says this contract, unless it names one itself (the case "contract").
 async function ask(context, queries) {
+  const sent = Object.fromEntries(Object.entries(queries).map(([id, query]) => [id, 'contract' in query ? query : { contract: CONTRACT, ...query }]));
   let batch;
   try {
-    batch = await context.send(Object.fromEntries(Object.entries(queries).map(([id, query]) => [id, 'contract' in query ? query : { contract: CONTRACT, ...query }])));
+    batch = await context.send(sent);
   }
   catch (error) {
     fail(`the request failed: ${error.message}`);
+  }
+  // Before the schema, whose message would only say "not one of the answers": what the components would refuse
+  for (const [id, answer] of Object.entries(isObject(batch?.answers) ? batch.answers : {})) {
+    if (isObject(answer) && 'rows' in answer && !('error' in answer) && Object.hasOwn(sent, id)) {
+      try {
+        checkAnswer(sent[id], answer);
+      }
+      catch (error) {
+        fail(`the answer to "${id}" is refused by the components: ${error.message}`);
+      }
+    }
   }
   const problems = schemaErrors(context.schema, batch, '#/$defs/batch');
   if (problems.length) {
@@ -319,10 +339,7 @@ export const CASES = [
         skip(`the engine lists no comparison, and refused a time series: ${show(answer.error)}`);
       }
       const rows = rowsOf(answer, 'the time series');
-      const time = answer.meta?.time_col;
-      if (!time) {
-        fail('meta.time_col does not name the column of the periods');
-      }
+      const time = DATE;  // checkAnswer refused an answer without it
       if (!rows.length) {
         fail('no row: the cases need data');
       }
@@ -340,7 +357,7 @@ export const CASES = [
   },
   {
     id: 'comparison',
-    title: 'A comparison: <m>_prev named in meta.comparisons, <m>_variation = (<m> - <m>_prev) / |<m>_prev|',
+    title: 'A comparison: a column of role "previous" per measure; a column of role "variation", when given, on every row, null when there is nothing to compare with',
     async run(context) {
       needsDimension(context);
       const { measure, dimension, comparison } = context;
@@ -361,9 +378,9 @@ export const CASES = [
       });
       const rows = rowsOf(answers.compared, `the comparison ${comparison}`);
       const plain = rowsOf(answers.plain, 'the same query without comparison');
-      const column = answers.compared.meta?.comparisons?.[measure];
+      const column = previousColumn(answers.compared, measure);
       if (!column) {
-        fail(`meta.comparisons does not name the column of ${measure} on the period of comparison (usually "${measure}_prev")`);
+        fail(`no column of role "previous" of ${measure} in "columns": { "name": "${measure}_prev", "role": "previous", "of": "${measure}" }`);
       }
       columns(rows, [dimension, measure, column], [measure, column], `the comparison ${comparison}`);
       // The current period is the one of the query without comparison
@@ -373,33 +390,44 @@ export const CASES = [
           fail(`with the comparison, ${measure} of ${show(row[dimension])} is ${row[measure]}; without it, ${current.get(key(row[dimension]))}: the current period must not change`);
         }
       }
+      const period = dateRange ? `${dateRange[0]} to ${dateRange[1]}` : 'the whole data';
+      const variation = variationColumn(answers.compared, measure);
+      if (!variation) {
+        return `${comparison} on ${period}: no column of role "variation" (the components compute it from ${column})`;
+      }
+      // The variation of the engine is authoritative: it may be computed on another base than the previous value
+      // shown (a like-for-like basis), so a value that differs from the one computed from the previous value is a
+      // note, never a failure. What is checked: it is on every row, a number or null, and null when there is
+      // nothing to compare with.
+      const format = variationFormat(answers.compared, measure);
       let checked = 0;
-      const variation = `${measure}_variation`;
+      let differs = 0;
       for (const row of rows) {
         if (!Object.hasOwn(row, variation)) {
-          continue;
+          fail(`${variation} (role "variation") is missing on the row ${show(row[dimension])}: a column is on every row`);
         }
-        const [value, previous, ratio] = [row[measure], row[column], row[variation]];
-        if (ratio !== null && !isNumber(ratio)) {
-          fail(`${variation} is a ratio (0.082) or null, not ${show(ratio)}`);
+        const [value, previous, given] = [row[measure], row[column], row[variation]];
+        if (given !== null && !isNumber(given)) {
+          fail(`${variation} is a number or null, not ${show(given)}`);
         }
-        if (!isNumber(value) || !isNumber(previous) || previous === 0) {
-          if (ratio !== null) {
-            fail(`${variation} is ${ratio} for ${show(row[dimension])}, where ${measure} = ${show(value)} and ${column} = ${show(previous)}: it is null when there is nothing to compare with`);
+        if (!isNumber(value) || !isNumber(previous) || (format === 'ratio' && previous === 0)) {
+          if (given !== null) {
+            fail(`${variation} is ${given} for ${show(row[dimension])}, where ${measure} = ${show(value)} and ${column} = ${show(previous)}: it is null when there is nothing to compare with`);
           }
           continue;
         }
-        // Divided by |prev| (the engines of the library), or by prev: the same as long as prev is positive
-        const expected = (value - previous) / Math.abs(previous);
-        if (!close(ratio, expected) && !close(ratio, (value - previous) / previous)) {
-          fail(`${variation} is ${ratio} for ${show(row[dimension])}; (${value} - ${previous}) / |${previous}| is ${expected}`);
-        }
         checked += 1;
+        const computed = format === 'absolute' ? value - previous : (value - previous) / Math.abs(previous);
+        if (given === null || !close(given, computed)) {
+          differs += 1;
+        }
       }
-      const period = dateRange ? `${dateRange[0]} to ${dateRange[1]}` : 'the whole data';
+      if (differs) {
+        context.notes.push(`${variation} differs from the variation computed from ${column} on ${plural(differs, 'row')}: fine if it is computed on another base, such as a like-for-like basis`);
+      }
       return checked
         ? `${comparison} on ${period}: ${plural(checked, 'variation')} checked`
-        : `${comparison} on ${period}: no ${variation} to check (no value on the period of comparison, or no column ${variation})`;
+        : `${comparison} on ${period}: no ${variation} to check (no value on the period of comparison)`;
     },
   },
   {
@@ -460,6 +488,49 @@ export const CASES = [
         }
       }
       return `${plural(rows.length, 'value')} of ${dimension}`;
+    },
+  },
+  {
+    id: 'bins',
+    title: 'Bins (optional, <histogram-chart>): a dimension cut into bins says bin_width on its column, one row per bin',
+    async run(context) {
+      needsMeasure(context);
+      const { measure } = context;
+      const dimensions = context.binDimension ? [context.binDimension] : context.dimensions.slice(0, 10);
+      if (!dimensions.length) {
+        skip('the capabilities name no dimension (dictionary.dimensions)');
+      }
+      // Any dimension may be the number: each one is asked, and a refusal (a text cut into bins) is not a failure
+      const width = BIN_WIDTH;
+      const queries = Object.fromEntries(dimensions.map((name, index) => [`bins${index}`, semantic({ measures: [measure], dimensions: [name], bins: { [name]: width } })]));
+      const answers = await ask(context, queries);
+      const refused = [];
+      for (const [index, name] of dimensions.entries()) {
+        const answer = answers[`bins${index}`];
+        if (isObject(answer) && 'error' in answer) {
+          refused.push(`${name}: ${show(answer.error)}`);
+          continue;
+        }
+        if (binWidth(answer, name) === null) {
+          continue;  // rows without bin_width: the engine did not cut it, and the histogram says so
+        }
+        const what = `${name} cut into bins of ${width}`;
+        const rows = rowsOf(answer, what);
+        if (binWidth(answer, name) !== width) {
+          fail(`${what}: the column ${name} says bin_width ${binWidth(answer, name)}, not the width asked`);
+        }
+        columns(rows, [name, measure], [measure], what);
+        for (const row of rows) {
+          if (row[name] !== null && (!isNumber(row[name]) || !close(Math.round(row[name] / width) * width, row[name]))) {
+            fail(`${what}: each value is the start of its bin, a multiple of ${width}, not ${show(row[name])}`);
+          }
+        }
+        distinct(rows, [name], what);
+        return `${name}: ${plural(rows.length, 'bin')} of ${width}`;
+      }
+      skip(refused.length === dimensions.length
+        ? `the engine refused bins on ${dimensions.join(', ')} (optional in the contract): ${refused[0]}`
+        : `no answer says bin_width on ${dimensions.join(', ')}: the engine does not cut bins (optional in the contract), and <histogram-chart> says so`);
     },
   },
   {
@@ -535,16 +606,19 @@ function names(capabilities, options) {
     measure,
     second: measures.find((name) => name !== measure) || null,
     dimension: options.dimension || dimensions[0] || null,
+    dimensions,
+    binDimension: options.binDimension || null,
     comparison: options.comparison || COMPARISONS.find((name) => comparisons.includes(name)) || comparisons[0] || null,
   };
 }
 
-// Runs every case against an engine. Returns { ok, capabilities, names, results: [{ id, title, status, reason }] }:
-// ok is false when a case fails; a skipped case is not a failure.
+// Runs every case against an engine. Returns { ok, capabilities, names, results: [{ id, title, status, reason, notes }] }:
+// ok is false when a case fails; a skipped case is not a failure; notes never fail a case.
 // - send: (queries) => { answers }: httpEngine(url), functionEngine(query), or your own
 // - options.schema: schema/answer.schema.json, read (required: the module reads no file)
 // - options.capabilities: what to use instead of the answer of the engine (an engine that does not answer them)
 // - options.measure, options.dimension, options.comparison: the names to use instead of the first ones
+// - options.binDimension: the dimension the case "bins" cuts (by default it tries the dimensions of the capabilities)
 export async function testEngine(send, options = {}) {
   if (typeof send !== 'function') {
     throw new TypeError('testEngine(send): send is a function (queries) => { answers }, such as httpEngine(url)');
@@ -556,6 +630,7 @@ export async function testEngine(send, options = {}) {
   const results = [];
   for (const item of CASES) {
     const result = { id: item.id, title: item.title };
+    context.notes = [];
     try {
       result.reason = (await item.run(context)) || '';
       result.status = 'pass';
@@ -567,6 +642,7 @@ export async function testEngine(send, options = {}) {
       result.status = error instanceof Skip ? 'skip' : 'fail';
       result.reason = error.message;
     }
+    result.notes = context.notes;
     results.push(result);
     if (item.id === 'capabilities') {
       // What the next cases read: the capabilities given, else those of the engine
