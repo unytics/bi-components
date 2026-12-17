@@ -234,7 +234,7 @@ class EngineTest(unittest.TestCase):
                 raise
             validator.validate({"contract": 2, **answer})
             check_answer(spec, answer)  # its columns describe its rows, and each name of the query
-            for column in answer["columns"]:
+            for column in answer.get("columns", []):  # a capabilities answer has none
                 if column.get("role") in ("previous", "variation"):
                     self.assertTrue(all(isinstance(row.get(column["name"], 0), (int, float, type(None))) for row in answer["rows"]))
             return answer
