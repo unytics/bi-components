@@ -147,7 +147,7 @@ export function mergeParts(parts) {
 }
 
 // The content of an output: { title, lang, locale, selectionText, dataAt, link, blocks, verdicts, problems }
-// ctx: { output, kind, answers: { key: { rows, meta } }, errors: { key: { message } }, state, selection, lang, locale,
+// ctx: { output, kind, answers: { key: { columns, rows, meta } }, errors: { key: { message } }, state, selection, lang, locale,
 //        timezone, computedAt, link, linkHosts, ref(node), maxRows }
 export function buildContent(root, output, options) {
   const kind = output.kind;

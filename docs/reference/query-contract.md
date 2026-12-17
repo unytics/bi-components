@@ -413,7 +413,8 @@ def answer(spec: dict, countries: list[str]) -> dict:
     measures, dimensions = spec.get("measures") or [], spec.get("dimensions") or []
     filters, granularity = spec.get("filters") or {}, spec.get("date_granularity")
     unknown = [m for m in measures if m not in MEASURES] + [d for d in [*dimensions, *filters] if d not in DIMENSIONS]
-    if spec.get("mode") != "semantic" or unknown or granularity not in [None, *GRANULARITIES]:
+    left_out = spec.get("period_comparison_method") or spec.get("bins")  # what this server does not compute: refused
+    if spec.get("mode") != "semantic" or unknown or granularity not in [None, *GRANULARITIES] or left_out:
         raise ValueError(f"Unknown names: {', '.join(unknown)}" if unknown else "Unsupported query")
 
     columns = [*(["date"] if granularity else []), *dimensions]
@@ -471,7 +472,7 @@ It runs on the [`orders.csv`](https://github.com/unytics/bi-components/blob/main
 - **The viewer's rights are added to every query**, whatever it asked. A filter of the page is a value, a list, or a condition (`{"between": [10, 100]}`, `{"contains": "dup"}`); a condition on `country` is added to the rights, never in their place.
 - **`columns` saves attributes in the page**: the label and the format of each measure. `columns_for(spec)` (`columnsFor(spec)` in JavaScript) writes them from the query alone, so they always match the rows: `date` first with a granularity, then the dimensions, then the measures. Forget them and the page refuses the answer with a message.
 
-It leaves out comparisons (`compare="year"`), stricter checks and the two other kinds of queries, which the next section adds. In Python, [a file of measures](measures-file.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
+It refuses comparisons (`compare="year"`) and bins rather than answer them without their columns. It leaves out stricter checks and the two other kinds of queries, which the next section adds. In Python, [a file of measures](measures-file.md) and the engine of the package answer all of it on DuckDB, as the [server of the playground](https://github.com/unytics/bi-components/blob/main/docs/examples/server/engines/duckdb.py) does.
 
 ## One endpoint for the three kinds
 
@@ -536,7 +537,7 @@ def named(spec: dict, countries: list[str]) -> dict:
     }
     ```
 
-`compile_sql` and `compileSQL` return the SQL text alone; `columns_for` and `columnsFor` give the columns of its answer, from the same query, so the two cannot disagree. A time series has its periods in the column `date`; an alias (`sum(revenue) as total`) is the label of its column; `bins` gives `bin_width`.
+`compile_sql` and `compileSQL` return the SQL text alone; `columns_for` and `columnsFor` give the columns of its answer, from the same query, so the two cannot disagree. A time series has its periods in the column `date`; an alias (`sum(revenue) as total`) is the label of its column; `bins` gives `bin_width`; a query with `period_comparison_method` also gets `<m>_prev` (role `previous`) and `<m>_variation` (role `variation`) for each measure, which your rows then hold. Options: `labels`, `formats` and `variations`, each keyed by name ([`columns_for`](python/engines.md#answer-helpers)).
 
 It refuses `sum(cost)` (unknown column), `(select 1)`, `read_csv('...')`, another table, and the `where` attribute (a free condition). `restrict_filters` keeps a click on an allowed country and refuses one outside the viewer's scope. What it raises is a `QueryError`, a `ValueError`: the endpoint of the complete server already turns it into the error of that query.
 

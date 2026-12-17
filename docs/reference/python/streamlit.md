@@ -32,7 +32,7 @@ dashboard(html, engine=engine, rights=rights, height=600, key="sales")
 |---|---|
 | `html` | The dashboard. A `<style>` block in it styles the frame. |
 | `engine`, `rights` | The engine that answers, and the rights of the viewer (required with an engine; `rights=None` reads every row). The answers are kept per `rights`. |
-| `resolve_query` | Advanced, instead of `engine`: your function, one query in, `{"rows": [...], "meta": {...}}` out. It checks the query (`sanitize_spec`) and applies the rights itself (`restrict_filters`). |
+| `resolve_query` | Advanced, instead of `engine`: your function, one query in, `{"columns": [...], "rows": [...], "meta": {...}}` out (`columns_for(spec)` writes the columns). It checks the query (`sanitize_spec`) and applies the rights itself (`restrict_filters`). |
 | `height` | In pixels (600). |
 | `theme` | `"light"` or `"dark"`. |
 | `state` | What the dashboard starts with: `{"filters": {...}, "date_range": [start, end], "options": {...}, "variables": {...}}`. When you change one of them later, it is pushed to the running dashboard, without a reload, and its components ask again. |

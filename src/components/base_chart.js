@@ -2,7 +2,7 @@
 //
 // A component never builds SQL and never imports a connector. It only:
 // 1. turns its HTML attributes into a QuerySpec (`build_spec`)
-// 2. asks `window.dashboard.query(spec)` for `{ rows, meta }`
+// 2. asks `window.dashboard.query(spec)` for `{ contract, columns, rows, meta }`
 // 3. renders the result (`generate_html`)
 // 4. re-renders when `window.dashboard.subscribe` reports a change
 

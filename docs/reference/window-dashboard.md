@@ -94,16 +94,17 @@ What the Host checks in each message, and how the document of the frame is writt
 
 ``` js
 import { createDashboard, installDashboard } from 'bi-components/src/dashboard.js';
+import { columnsFor } from 'bi-components/src/answer.js';
 
 const { dashboard } = createDashboard({
-  query: async (spec, { timeoutMs }) => ({ rows: await askMyEngine(spec), meta: {} }),
+  query: async (spec, { timeoutMs }) => ({ contract: 2, columns: columnsFor(spec), rows: await askMyEngine(spec), meta: {} }),
 });
 installDashboard(dashboard);
 ```
 
 | | |
 |---|---|
-| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
+| `createDashboard(engine, initialState)` | A `window.dashboard` whose queries `engine.query(spec, { timeoutMs })` answers with an [answer of the contract](query-contract.md#the-answer), `{ contract: 2, columns, rows, meta }`; `engine.download(file)`, optional, gives the `download` member. It holds the filters, the period, the options, the variables, the theme and the subscriptions, and never touches the network. `initialState`: `{ filters, dateRange, options, variables, theme }`. Returns `{ dashboard, sync, emit }`. |
 | `installDashboard(dashboard, win, { address })` | Publishes it as `win.dashboard`, reads the selection of a `<url-state>` (unless `address: false`, as in a frame) and the required filters, then dispatches `dashboard-ready`. |
 
 An engine reached another way than DuckDB-WASM, `<source-api>` or a Host: see [Write a connector: a connector in the browser](../guides/write-a-connector.md#a-connector-in-the-browser).

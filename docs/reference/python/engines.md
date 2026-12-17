@@ -1,6 +1,6 @@
 # Engines and queries
 
-`bi_components`, `bi_components.measures`, `.cube`, `.metricflow`, `.dbt_semantic_layer`, `.engine_layer`, `.views`, `.spec`, `.sql` and `.contract`: the engine that answers the queries of a page, and the checks it makes. Guides: [Your server](../../guides/your-server.md), [Semantic layers](../../guides/semantic-layers.md), [Measures and SQL](../../guides/measures-and-sql.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
+`bi_components`, `bi_components.measures`, `.cube`, `.metricflow`, `.dbt_semantic_layer`, `.engine_layer`, `.views`, `.spec`, `.sql`, `.answer` and `.contract`: the engine that answers the queries of a page, and the checks it makes. Guides: [Your server](../../guides/your-server.md), [Semantic layers](../../guides/semantic-layers.md), [Measures and SQL](../../guides/measures-and-sql.md). The other pages of the [Python library](index.md): its layers, its objects and the [rights](index.md#rights) every path takes.
 
 ## Answer the queries of a page { #answer }
 
@@ -15,7 +15,7 @@ A page with `<source-api url="/api/queries">` sends the queries of its component
 
 ``` python
 from fastapi import Depends, FastAPI
-from bi_components import Engine
+from bi_components import Engine, columns_for
 from bi_components.contract import build_capabilities
 from bi_components.spec import restrict_filters, sanitize_spec
 from bi_components.sql import compile_sql
@@ -29,7 +29,8 @@ class Sales(Engine):
     def query(self, spec, *, rights, options=None):
         spec = sanitize_spec(spec, max_limit=5000)
         spec["filters"] = restrict_filters(spec["filters"], rights, dimensions=["region"])
-        return {"rows": run(compile_sql(spec, tables=TABLES, date_columns={"sales": "date"})), "meta": {}}
+        sql = compile_sql(spec, tables=TABLES, date_columns={"sales": "date"})
+        return {"columns": columns_for(spec), "rows": run(sql), "meta": {}}
 
 app = FastAPI()
 
@@ -203,6 +204,26 @@ answer = engine.query(spec, rights=rights, options={"views": token})  # the toke
 ```
 
 `bi_components.views` checks and runs the [views a model writes](../../guides/measures-and-sql.md#views-written-by-the-model) (`<source-view>`, opt-in): `ViewRegistry(tables, secret=..., dialect=..., describe=...)` checks them on their syntax tree and signs them (`ViewRegistry.for_duckdb(connection, tables, secret=...)` on DuckDB: the columns of each view read by the database), `registry.engine(engine, connection)` (a `ViewsEngine`) answers `table="name"` with them, the token of the views given as `options={"views": token}`, and sends every other query to your engine, `extract_views(html)` takes them out of a dashboard (a tuple: the dashboard without them, and the list of views), and `registry.check_sql(sql)` checks one SELECT as a view. A refused view raises [`ViewError`](errors.md), whose `code` is the one of the validator (`view-not-select`, `view-table`...). It needs sqlglot.
+
+## columns_for, check_answer, label_of, format_of { #answer-helpers }
+
+``` python
+# bi_components (and bi_components.answer)
+columns_for(spec, *, labels=None, formats=None, variations=None) -> list[dict]
+check_answer(spec, answer) -> answer
+label_of(answer, column) -> str
+format_of(answer, column, attr_format=None) -> str | None
+```
+
+An [answer of the contract](../query-contract.md#the-answer) describes its rows in `columns`. For an engine of your own:
+
+| Function | |
+|---|---|
+| `columns_for(spec, labels=..., formats=..., variations=...)` | The `columns` of the answer to a query, from the query alone, as `compile_sql` selects them: `date` first with `date_granularity`, then the dimensions, the attributes, the breakdown, the measures. Each option is keyed by name: `labels={"revenue": "Revenue"}`, `formats={"revenue": "eur"}`, `variations={"placement_rate": "absolute"}`. An alias (`sum(ca) as CA`) is the label of its column, a measure of a `normalized` query is `pct`, `bins` gives `bin_width`. With `period_comparison_method`, each measure also gets `<m>_prev` (role `previous`) and `<m>_variation` (role `variation`): your rows then hold them. `columnsFor` of `src/answer.js` gives the same output. |
+| `check_answer(spec, answer)` | Checks an answer against its query as the components do: `columns` present, no key of `meta` of contract 1, a column for each name of the query, `date` for a time series, each `role` with the `of` of a measure, no key of a row outside `columns`. Raises a `ValueError` that says what to write; returns the answer. `engine.answer` calls it on each answer of `query`. |
+| `label_of(answer, column)`, `format_of(answer, column)` | The displayed name of a column (its `label`, else its name) and its format (`None` when none is said; a variation column: `pct` for a ratio, the format of its measure when absolute), for code that reads answers. |
+
+`query` may also return the rows alone, a list: `engine.answer` gives them the `columns_for(spec)` of their query (in mode `named`, the keys of the rows).
 
 ## What each function checks { #what-each-function-checks }
 

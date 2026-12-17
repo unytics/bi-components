@@ -268,6 +268,21 @@ The frame keeps `connect-src 'none'`. See [Cube: in a sandboxed frame](semantic-
 
 How to describe `engine`, and the same layer in Python: [Write a connector](../guides/write-a-connector.md).
 
+## `columnsFor(spec, options)`, `labelOf`, `formatOf` { #columnsfor }
+
+``` js
+import { columnsFor } from 'https://unytics.io/bi-components/dist/bi-components-host.js';
+
+resolveQuery: async (spec) => ({ contract: 2, columns: columnsFor(spec, { formats: { revenue: 'eur' } }), rows: await runOnYourDatabase(spec) }),
+```
+
+| Export | |
+|---|---|
+| `columnsFor(spec, { labels, formats, variations })` | The `columns` of the [answer](query-contract.md#the-answer) to a query, from the query alone: `date` first with `date_granularity`, then the dimensions, the attributes, the breakdown, the measures; an alias (`sum(ca) as CA`) as `label`, `bin_width` with `bins`, and with `period_comparison_method` the columns `<m>_prev` (role `previous`) and `<m>_variation` (role `variation`) of each measure. Each option is keyed by name: `{ labels: { revenue: 'Revenue' }, formats: { revenue: 'eur' }, variations: { placement_rate: 'absolute' } }`. The same as `columnsFor` of `src/connectors/sql_compiler.js` and `src/answer.js`, and `columns_for` in Python. |
+| `labelOf(answer, column)`, `formatOf(answer, column)` | The displayed name and the format of a column of an answer: as [`dashboard.labelOf` and `dashboard.formatOf`](window-dashboard.md). |
+
+`checkAnswer(spec, answer)` of `src/answer.js` checks an answer against its query as the page does (`columns`, a column for each name, `date`, roles), and throws an `Error` that says what to write.
+
 ## `describeView(state, answers, options)` { #describeview }
 
 What the viewer sees, as a short text for a model: the filters, the period and the options, then for each answer its measures and dimensions and its first rows. Pure, in a browser or in Node; exported by `bi-components-host.js`.
