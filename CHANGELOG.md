@@ -4,6 +4,49 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ## Unreleased
 
+### Changed: answer contract 2
+
+- **Breaking:** an answer describes its columns once, in an ordered list `columns`, instead of five maps in `meta`. Each column is `{ name, label?, format?, variation?, role?, of?, bin_width? }`, in the order to display, even when `rows` is empty, and a row holds no key that `columns` does not list. `meta` keeps what is about the whole answer: `sql`, `certified`, `view`, `computed_at`, and keys of an engine of its own. `meta.formats`, `meta.labels`, `meta.comparisons`, `meta.bins` and `meta.time_col` are refused with a message that says where to write them (`meta.formats is contract 1: write it as "format" on the column revenue (contract 2).`). `contract` goes from 1 to 2: every query, answer, frame message, file of measures and answers file says 2, and an end of contract 1 is refused with a message that names both.
+- **The period column is `date`**, in every answer to a query with `date_granularity`, in semantic and table modes. A query with `date_granularity` and a dimension, an attribute or a measure alias named `date` is refused (`date is the column of the periods of a time series: ...`); `sort_by: "date"` sorts a time series. The components no longer guess the time column from the rows.
+- **No more names that mean something:** the previous value and the variation of a measure are the columns with `role: "previous"` and `role: "variation"`, and `of` names the measure, whatever their name. `<m>_prev` and `<m>_variation` stay the names the engines of the package write.
+- **A `variation` column is authoritative:** when an answer has one, every reader shows it as it is (score card, table, charts, Teams, email, Slack, Google Chat, xlsx, text), never recomputed from the previous value. It may be computed on another base, such as a like-for-like basis. Without it, the components compute the variation from the previous value.
+- Every reader checks an answer against its query (`checkAnswer` of `src/answer.js`, `check_answer` of `bi_components.answer`): `dashboard.query`, the batch of the Python package and `bi-components test-engine`. An answer without `columns` is refused with `The answer has no columns: contract 2 describes each column of the rows in "columns" (...)`; a name of the query without a column, a role column whose `of` names no measure, and a time series without `date` are refused too.
+- **Removed arguments:** `timeColumn` of `embedDashboard` and of `createCubeEngine`; `time_column` of `sanitize_spec`, `CubeEngine`, `MetricFlowEngine` and `DbtSemanticLayerEngine` (the period column is always `date`; `EngineLayer(time_column=...)` stays: the time column in the rows of the engine). `readDelta` and `formatDelta` of `src/format.js` are replaced by `readVariation` and `formatVariation`, with no alias.
+- `bi-components test-engine`: every case checks the columns of its answers. `time-series` reads the periods in `date`; `comparison` checks a `previous` column per measure and, when the engine gives a `variation` column, that it is on every row, a number or null, and null when there is nothing to compare with. A variation that differs from the one computed from the previous value passes, with a note in `notes` (`revenue_variation differs from the variation computed from revenue_prev on 3 rows: fine if it is computed on another base, such as a like-for-like basis`). A new optional case, `bins`, checks `bin_width`. The JSON Schema `answer.schema.json` requires `columns` (`#/$defs/column`) and refuses the five keys of `meta`.
+- The answers files of the outputs and the frozen answers are computed again: their answers need `columns`, and the key of each query hashes its contract.
+
+  **For a server of your own:**
+
+  | Before (contract 1) | Now (contract 2) |
+  |---|---|
+  | `"meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}}` | `"columns": [{"name": "revenue", "label": "Revenue", "format": "eur"}]` |
+  | `"meta": {"time_col": "month"}`, the periods in `month` | the periods in the column `date`: `"columns": [{"name": "date"}, ...]` |
+  | `"meta": {"comparisons": {"revenue": "revenue_prev"}}`, and `revenue_variation` read by its name | `{"name": "revenue_prev", "role": "previous", "of": "revenue"}`, `{"name": "revenue_variation", "role": "variation", "of": "revenue"}` |
+  | `"meta": {"bins": {"amount": 50}}` | `{"name": "amount", "bin_width": 50}` |
+  | `{"contract": 1, "rows": [...], "meta": {...}}` | `{"contract": 2, "columns": [...], "rows": [...], "meta": {...}}` |
+  | `embedDashboard({ timeColumn })`, `createCubeEngine({ timeColumn })`, `CubeEngine(time_column=...)`, `MetricFlowEngine(time_column=...)`, `DbtSemanticLayerEngine(time_column=...)`, `sanitize_spec(time_column=...)` | Removed: the period column is `date` |
+  | `readDelta(row, measure, meta)`, `formatDelta(...)` | `readVariation(row, answer, measure, { attr })`, `formatVariation(...)` |
+
+  A server that compiles SQL with `compile_sql` / `compileSQL` takes its columns from the same query:
+
+  ``` python
+  # Before
+  return {"rows": rows, "meta": {"formats": {"revenue": "eur"}}}
+  # Now
+  from bi_components import columns_for
+  return {"columns": columns_for(spec, formats={"revenue": "eur"}), "rows": rows, "meta": {}}
+  ```
+
+  ``` js
+  // Before
+  return { contract: 1, rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } };
+  // Now
+  import { columnsFor } from 'bi-components/src/answer.js';
+  return { contract: 2, columns: columnsFor(spec, { labels: { revenue: 'Revenue' } }), rows };
+  ```
+
+  A script that read the structure of an answer reads its columns with the helpers: `meta.labels.revenue` becomes `dashboard.labelOf(answer, 'revenue')`, `meta.formats.revenue` becomes `dashboard.formatOf(answer, 'revenue')`.
+
 ### Changed: every query and answer says its contract
 
 - **Breaking:** every format that two versions of BI Components may exchange, or that is saved and read again, says its contract, `"contract": 1`, an integer: each query (the components, `dashboard.query`, `<source-api>`, `resolveQuery`, `run_queries`, the plan of the outputs), each answer at its top level (rows, error, capabilities), each message between a dashboard frame and its Host, the file of measures (in place of `version`), the answers file of the outputs (in place of `version` and `contract: "1"`), and the entries of state that `show_dashboard` writes in a visual. The capabilities no longer hold `contract`: the answer that carries them does. `PLAN_VERSION` of `bi-components/render` and the `version` of the plan and of the report are removed. JSON Schemas: `query-spec`, `answer` and `answers` say it.
@@ -36,6 +79,9 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Added
 
+- **A variation in points:** `variation: "absolute"` on a measure (a column of an answer, the file of measures, or the attribute `variation` of `<score-card>`, `<bi-value>` and `<data-table>`) shows the variation as a difference in the unit of the measure: "+2.0 pts" for a rate (format `pct`), "+3" for a count, instead of "+6.7%". `ratio` stays the default. The attribute wins over the answer, and is the only way to say it in table mode; another value is refused (`variation is ratio or absolute, not "points"`). The measures engines compute `<m>_variation` as `N - N-1` for an absolute measure.
+- `labelOf(answer, column)` and `formatOf(answer, column)` (exported by `bi-components-host.js`, on `window.dashboard`; Python `label_of`, `format_of`) give the displayed name and the format of a column, so that a script never reads the structure of an answer.
+- `columnsFor(spec, { labels, formats, variations })` (`src/answer.js`, also exported by the SQL compiler and `bi-components-host.js`; Python `columns_for` at the root of `bi_components`): the `columns` of the answer to a query, from the query alone, for a custom server next to `compileSQL` / `compile_sql`. `check_answer(spec, answer)` (Python, at the root) and `checkAnswer` check an answer as the components do.
 - **Skills** (`bi_components.skills`): markdown documents that teach the model a specific kind of analysis, as the Agent Skills convention writes them: a `SKILL.md` whose front matter gives a `name` (a slug) and a `description` (when to use it), then the instructions. `Skill.parse(markdown)` reads one and `Skill.write(name, description, body)` writes one, both checked (`SkillError`, new in `bi_components.errors`). A `SkillStore` keeps the latest text of each skill, with `updated_at`: `FileSystemSkillStore(folder, read_only=True)` reads the certified skills of a folder kept in Git (`<folder>/<name>/SKILL.md`), `FileSystemSkillStore(folder)` and `MemorySkillStore()` are writable, for the personal ones; another storage is a subclass with `read`, `write`, `names` and `remove`. `Skills(certified=..., personal=...)` pairs them: `personal` is a store, or a function that gives the store of whoever calls. All at the root: `from bi_components import Skill, Skills, FileSystemSkillStore`.
 - `create_mcp_server(..., skills=...)` (and so `create_chat_app`): the tool `get_skill(name)` gives the markdown of a skill (without a name, the list of the skills of the caller), and with a personal store `save_skill(name, description, markdown)` keeps one of the caller's. The instructions of the server end with the name and the description of each certified skill (the same for every caller); the prompt of `Agent`, at each turn, lists every skill of whoever calls, certified and personal (`caller_instructions(server)`). `create_chat_app(..., skills=...)` takes `personal(request)`, as `rights(request)`. A personal skill never shadows a certified one: `save_skill` refuses a certified name. Without skills, a server is unchanged: no tool, the same instructions.
 
