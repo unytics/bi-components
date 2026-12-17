@@ -2,7 +2,9 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.20.0 (2026-12-17)
+
+Rights are opaque: the library carries them to the engine without reading them, and binds the results it keeps to their key, `engine.rights_key(rights)`. The engines of the package keep the convention `{dimension: allowed values}`; `ResultStore.save` and `get` take `rights_key=` instead of the rights. The download of a chart holds its period column and its comparison columns.
 
 ### Fixed
 
