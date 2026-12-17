@@ -6,7 +6,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Changed: answer contract 2
 
-- **Breaking:** an answer describes its columns once, in an ordered list `columns`, instead of five maps in `meta`. Each column is `{ name, label?, format?, variation?, role?, of?, bin_width? }`, in the order to display, even when `rows` is empty, and a row holds no key that `columns` does not list. `meta` keeps what is about the whole answer: `sql`, `certified`, `view`, `computed_at`, and keys of an engine of its own. `meta.formats`, `meta.labels`, `meta.comparisons`, `meta.bins` and `meta.time_col` are refused with a message that says where to write them (`meta.formats is contract 1: write it as "format" on the column revenue (contract 2).`). `contract` goes from 1 to 2: every query, answer, frame message, file of measures and answers file says 2, and an end of contract 1 is refused with a message that names both.
+- **Breaking:** an answer describes its columns once, in an ordered list `columns`, instead of five maps in `meta`. Each column is `{ name, label?, format?, variation?, role?, of?, bin_width? }`, in the order to display, even when `rows` is empty, and a row holds no key that `columns` does not list. `meta` keeps what is about the whole answer: `sql`, `certified`, `view`, `computed_at`, and keys of an engine of its own. `meta.formats`, `meta.labels`, `meta.comparisons`, `meta.bins` and `meta.time_col` are refused with a message that says where to write them (`meta.formats is contract 1: write it as "format" on the column revenue (contract 2).`). The contract number of every exchanged format is 2 (see the next section): every query, answer, frame message, file of measures and answers file says 2.
 - **The period column is `date`**, in every answer to a query with `date_granularity`, in semantic and table modes. A query with `date_granularity` and a dimension, an attribute or a measure alias named `date` is refused (`date is the column of the periods of a time series: ...`); `sort_by: "date"` sorts a time series. The components no longer guess the time column from the rows.
 - **No more names that mean something:** the previous value and the variation of a measure are the columns with `role: "previous"` and `role: "variation"`, and `of` names the measure, whatever their name. `<m>_prev` and `<m>_variation` stay the names the engines of the package write.
 - **A `variation` column is authoritative:** when an answer has one, every reader shows it as it is (score card, table, charts, Teams, email, Slack, Google Chat, xlsx, text), never recomputed from the previous value. It may be computed on another base, such as a like-for-like basis. Without it, the components compute the variation from the previous value.
@@ -17,13 +17,12 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
   **For a server of your own:**
 
-  | Before (contract 1) | Now (contract 2) |
+  | Before (1.18.0) | Now |
   |---|---|
   | `"meta": {"formats": {"revenue": "eur"}, "labels": {"revenue": "Revenue"}}` | `"columns": [{"name": "revenue", "label": "Revenue", "format": "eur"}]` |
   | `"meta": {"time_col": "month"}`, the periods in `month` | the periods in the column `date`: `"columns": [{"name": "date"}, ...]` |
   | `"meta": {"comparisons": {"revenue": "revenue_prev"}}`, and `revenue_variation` read by its name | `{"name": "revenue_prev", "role": "previous", "of": "revenue"}`, `{"name": "revenue_variation", "role": "variation", "of": "revenue"}` |
   | `"meta": {"bins": {"amount": 50}}` | `{"name": "amount", "bin_width": 50}` |
-  | `{"contract": 1, "rows": [...], "meta": {...}}` | `{"contract": 2, "columns": [...], "rows": [...], "meta": {...}}` |
   | `embedDashboard({ timeColumn })`, `createCubeEngine({ timeColumn })`, `CubeEngine(time_column=...)`, `MetricFlowEngine(time_column=...)`, `DbtSemanticLayerEngine(time_column=...)`, `sanitize_spec(time_column=...)` | Removed: the period column is `date` |
   | `readDelta(row, measure, meta)`, `formatDelta(...)` | `readVariation(row, answer, measure, { attr })`, `formatVariation(...)` |
 
@@ -39,7 +38,7 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
   ``` js
   // Before
-  return { contract: 1, rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } };
+  return { rows, meta: { time_col: 'date', labels: { revenue: 'Revenue' } } };
   // Now
   import { columnsFor } from 'bi-components/src/answer.js';
   return { contract: 2, columns: columnsFor(spec, { labels: { revenue: 'Revenue' } }), rows };
@@ -49,8 +48,8 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
 ### Changed: every query and answer says its contract
 
-- **Breaking:** every format that two versions of BI Components may exchange, or that is saved and read again, says its contract, `"contract": 1`, an integer: each query (the components, `dashboard.query`, `<source-api>`, `resolveQuery`, `run_queries`, the plan of the outputs), each answer at its top level (rows, error, capabilities), each message between a dashboard frame and its Host, the file of measures (in place of `version`), the answers file of the outputs (in place of `version` and `contract: "1"`), and the entries of state that `show_dashboard` writes in a visual. The capabilities no longer hold `contract`: the answer that carries them does. `PLAN_VERSION` of `bi-components/render` and the `version` of the plan and of the report are removed. JSON Schemas: `query-spec`, `answer` and `answers` say it.
-- Until 2.0.0 there is one contract, and each end refuses another, or none, with a message that names both and what to update. An engine of the packages (Python and the browser) answers a query of another contract with an error (`This query is of contract 2: this engine answers contract 1. Load a version of BI Components that sends contract 1, or update the engine.`, or `This query has no contract: ...`); the page refuses an answer of another contract, or without one (`The engine answered contract 2, this page reads contract 1: update the engine or the version of BI Components on the page.`); a Host refuses a frame of another contract (`The dashboard frame speaks contract 2, this Host speaks contract 1: load the same version of BI Components in both.`); `Measures.load` and `<source-table measures-file>` refuse a file with `version` (`version is now contract: write "contract": 1`); `renderOutputs` and `bi-components render` refuse an answers file of another contract, or without one (exit code 2). `bi-components test-engine` has a new case, `contract`: a query of contract 99 and one without contract are refused, and the batch answers the others.
+- **Breaking:** every format that two versions of BI Components may exchange, or that is saved and read again, says its contract, `"contract": 2`, an integer: each query (the components, `dashboard.query`, `<source-api>`, `resolveQuery`, `run_queries`, the plan of the outputs), each answer at its top level (rows, error, capabilities), each message between a dashboard frame and its Host, the file of measures (in place of `version`), the answers file of the outputs (in place of `version` and `contract: "1"`), and the entries of state that `show_dashboard` writes in a visual. The capabilities no longer hold `contract`: the answer that carries them does. `PLAN_VERSION` of `bi-components/render` and the `version` of the plan and of the report are removed. JSON Schemas: `query-spec`, `answer` and `answers` say it.
+- Until 2.0.0 there is one contract, and each end refuses another, or none, with a message that names both and what to update. An engine of the packages (Python and the browser) answers a query of another contract with an error (`This query is of contract 1: this engine answers contract 2. Load a version of BI Components that sends contract 2, or update the engine.`, or `This query has no contract: ...`); the page refuses an answer of another contract, or without one (`The engine answered contract 1, this page reads contract 2: update the engine or the version of BI Components on the page.`); a Host refuses a frame of another contract (`The dashboard frame speaks contract 1, this Host speaks contract 2: load the same version of BI Components in both.`); `Measures.load` and `<source-table measures-file>` refuse a file with `version` (`version is now contract: write "contract": 2`); `renderOutputs` and `bi-components render` refuse an answers file of another contract, or without one (exit code 2). `bi-components test-engine` has a new case, `contract`: a query of contract 99 and one without contract are refused, and the batch answers the others.
 - `resolveQuery` of `embedDashboard` may still return `{ rows, meta }`: the Host adds the contract, and refuses an answer of another one. `httpResolver` refuses an answer without contract: the server is of another version. A Python `Engine.query` returns `{"rows", "meta"}`: `engine.answer` checks the contract of each query before it and writes it in each answer.
 - The key of a query of the outputs is a hash of its canonical JSON, contract included: answers files computed before are computed again. A visual of a saved conversation whose entries have no contract says so instead of showing its figures: ask for the result again.
 
@@ -58,12 +57,12 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
 
   | Before (1.18.0) | Now |
   |---|---|
-  | The query: `{"mode": "semantic", "measures": ["revenue"]}` | `{"contract": 1, "mode": "semantic", "measures": ["revenue"]}`: refuse another contract, or none, with an error |
-  | The answer: `{"rows": [...], "meta": {...}}`, `{"error": "..."}` | `{"contract": 1, "rows": [...], "meta": {...}}`, `{"contract": 1, "error": "..."}` |
-  | `{"capabilities": {"contract": "1", "modes": [...]}}` | `{"contract": 1, "capabilities": {"modes": [...]}}` |
+  | The query: `{"mode": "semantic", "measures": ["revenue"]}` | `{"contract": 2, "mode": "semantic", "measures": ["revenue"]}`: refuse another contract, or none, with an error |
+  | The answer: `{"rows": [...], "meta": {...}}`, `{"error": "..."}` | `{"contract": 2, "rows": [...], "meta": {...}}`, `{"contract": 2, "error": "..."}` |
+  | `{"capabilities": {"contract": "1", "modes": [...]}}` | `{"contract": 2, "capabilities": {"modes": [...]}}` |
   | `build_capabilities(...)` gives `contract` | It gives none: `engine.answer` writes it in the answer |
-  | A file of measures: `version: 1` | `contract: 1` |
-  | An answers file: `{"version": 1, "contract": "1", "answers": {...}}` | `{"contract": 1, "answers": {...}}` |
+  | A file of measures: `version: 1` | `contract: 2` |
+  | An answers file: `{"version": 1, "contract": "1", "answers": {...}}` | `{"contract": 2, "answers": {...}}` |
   | `PLAN_VERSION`, `plan.version`, `report.version` | Removed |
 
   A server written like the complete server of the [query contract](https://unytics.io/bi-components/reference/query-contract/#a-complete-server):
@@ -72,9 +71,9 @@ The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, a
   # Before
   answers[id] = answer(spec, countries)
   # Now
-  if spec.get("contract") != 1:
-      raise ValueError(f"This query is of contract {spec.get('contract')}: this engine answers contract 1.")
-  answers[id] = {"contract": 1, **answer(spec, countries)}
+  if spec.get("contract") != 2:
+      raise ValueError(f"This query is of contract {spec.get('contract')}: this engine answers contract 2.")
+  answers[id] = {"contract": 2, **answer(spec, countries)}
   ```
 
 ### Added
