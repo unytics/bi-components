@@ -25,7 +25,7 @@ The steps an app team follows, from nothing to a dashboard on the shared engine.
 1. **Install, at the version you publish.**
 
     ``` bash
-    npm install --save-exact bi-components@1.18.0
+    npm install --save-exact bi-components@1.19.0
     ```
 
 2. **Load the theme** your team publishes, in `index.html` or the root layout: `<link rel="stylesheet" href="https://design.example.com/bi-components-theme.css">`. A sandboxed dashboard gets it with the `resources` option of the Host.

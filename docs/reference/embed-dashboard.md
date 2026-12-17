@@ -146,7 +146,7 @@ The frame never calls an engine itself, even one that runs in the browser. Your 
 ### `httpResolver(url, options)`: your endpoint { #httpresolver }
 
 ``` js
-import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.18.0/dist/bi-components-host.js';
+import { embedDashboard, httpResolver } from 'https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/bi-components-host.js';
 
 embedDashboard(element, { html, resolveQuery: httpResolver('/api/queries', { body: () => ({ profile }) }) });
 ```

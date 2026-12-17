@@ -2,7 +2,9 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
-## Unreleased
+## 1.19.0 (2026-12-17)
+
+Answer contract 2: an answer describes its columns once, in `columns`, instead of five maps in `meta`, and the period column of a time series is always `date`. A `variation` column is authoritative: every reader shows it as it is, a ratio or, with `variation: "absolute"`, a difference in the unit of the measure ("+2.0 pts"), and computes the variation from the previous value only without one. Every format exchanged or saved (queries, answers, frame messages, files of measures, answers files of the outputs) carries `contract: 2`, and each end refuses another contract with a message that says what to update. Date columns are recognized by one pattern, in one place: a `null` no longer turns a time axis into categories, and a text that only starts like a day is no longer taken for a date. The Python package gets skills, markdown documents that teach the model a kind of analysis.
 
 ### Changed: answer contract 2
 

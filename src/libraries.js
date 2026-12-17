@@ -21,7 +21,7 @@ export const LIBRARIES = Object.freeze({
   ssf: Object.freeze({ file: 'ssf.js', global: 'SSF', uses: 'format', cdn: 'https://cdn.jsdelivr.net/npm/ssf@0.11.2/ssf.js' }),
   // The tabs of the outputs (src/outputs/ui.js), for a page with two outputs or more: built from src/, at the version
   // of the package (`own`: not a dependency)
-  outputs: Object.freeze({ file: 'bi-components-outputs.js', global: 'BIComponentsOutputs', uses: 'mountOutputs', cdn: 'https://cdn.jsdelivr.net/npm/bi-components@1.18.0/dist/bi-components-outputs.js', own: true }),
+  outputs: Object.freeze({ file: 'bi-components-outputs.js', global: 'BIComponentsOutputs', uses: 'mountOutputs', cdn: 'https://cdn.jsdelivr.net/npm/bi-components@1.19.0/dist/bi-components-outputs.js', own: true }),
 });
 
 // The library on the window, or null: window.echarts of a page that loaded ECharts itself, not <div id="echarts">
