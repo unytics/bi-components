@@ -41,6 +41,7 @@ from typing import Any
 from . import _attributes as A
 from ._js import SPACE, trim
 from .errors import QueryError
+from .answer import variation_error
 from .comparisons import COMPARISON_METHODS
 from .measures import MeasuresEngine, Measures, _sanitize_params
 from .spec import IDENTIFIER as _COLUMN_NAME
@@ -1077,6 +1078,9 @@ def _validate_dashboard(
                 if comparison_names is None and wrong not in COMPARISON_METHODS:
                     values = ", ".join(definition["values"])
                     warning("invalid-value", at, name, attribute, f'{attribute}="{wrong}" is not {values} nor a comparison the components know ({", ".join(COMPARISON_METHODS)}): it works only if the engine declares it. Give the capabilities of the engine to check it.')
+            elif wrong and current == "variation":
+                # (the words of the file of measures and of the columns of an answer: answer.py)
+                error("invalid-value", at, name, attribute, variation_error(wrong))
             elif wrong:
                 suggestion = _closest(wrong, definition["values"])
                 mean = f'Did you mean "{suggestion}"? ' if suggestion else ""
