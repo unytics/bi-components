@@ -267,7 +267,7 @@ export function checkAnswer(spec, answer) {
     }
   }
   if (unknown.size) {
-    throw new Error(`The rows hold ${[...unknown].slice(0, 5).map(short).join(', ')}, which "columns" does not describe: each key of the rows has a column.`);
+    throw new Error(`The rows hold ${Array.from(unknown).slice(0, 5).map(short).join(', ')}, which "columns" does not describe: each key of the rows has a column.`);
   }
   return answer;
 }

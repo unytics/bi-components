@@ -118,7 +118,7 @@ export function xlsxSheets(content) {
     // their values without a format
     const changes = new Set(figures.filter((item) => item.delta !== null && item.delta !== undefined).map((item) => variationCell(item.variation, item.format).format));
     if (changes.size === 1) {
-      out[0].columns[2].format = [...changes][0];
+      out[0].columns[2].format = Array.from(changes)[0];
     }
     else if (changes.size > 1) {
       delete out[0].columns[2].format;
