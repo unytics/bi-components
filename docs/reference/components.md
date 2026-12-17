@@ -1464,7 +1464,7 @@ Shared by charts, key figures and tables. An alias gives the displayed name of a
 ??? info "What the button saves"
     The button shows when the pointer is over the component, or when it has the focus. It saves what the component shows:
 
-    - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names. Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
+    - `csv`, for all: the rows of the last answer, so at most `limit` rows, with no new query. The columns are in the order the component shows them, under the same names: the periods of a time series first (headed as on the chart, "Day", "Month"), then the dimensions, the attributes and the measures, each followed by its comparison when there is one (the period compared with, its variation). Values are raw (`1234.5`, not `€1,235`), so a spreadsheet reads numbers as numbers. A text that a spreadsheet would run as a formula (`=1+1`) gets a leading apostrophe;
     - `xlsx`, for all: the same rows as an Excel sheet, which LibreOffice and Google Sheets open too. Numbers are numbers with the format of their column (`eur`, `pct`, `int`, `dec`, or the spreadsheet pattern of a key figure), `YYYY-MM-DD` values are dates, the header row is bold and stays in view. A cell is never a formula: `=1+1` is a text;
     - `png`, for charts: the image of the chart, on the background of the theme.
 

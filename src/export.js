@@ -6,6 +6,9 @@
 // connector decides. In a page it is `saveFile`. In a sandboxed frame the file goes to the Host, which checks
 // it first (host-bridge.js).
 
+import { DATE, answerColumn, labelKey, previousColumn, variationColumn } from './answer.js';
+import { columnLabel } from './format.js';
+import { msg } from './i18n.js';
 import { displayName } from './query_spec.js';
 import { toXlsx } from './xlsx.js';
 
@@ -50,6 +53,45 @@ function text(value) {
 export function answerLabels(answer) {
   const columns = Array.isArray(answer?.columns) ? answer.columns : [];
   return Object.fromEntries(columns.filter((column) => column?.name && column.label).map((column) => [column.name, column.label]));
+}
+
+const names = (value) => (Array.isArray(value) ? value : value === null || value === undefined || value === '' ? [] : [value]);
+const isComparison = (column) => column?.role === 'previous' || column?.role === 'variation';
+
+// The columns of a download, in the order the component shows them: the periods of a time series (`date`, contract
+// 2), the dimensions, the attributes, the breakdown, then each measure followed by the columns of its comparison
+// (the period compared with, then its variation) that the rows hold. A named query names no column: the ones its
+// answer describes, in their order, each comparison after its measure.
+// The names come from the query rather than from the order of `columns`: a table shows them in that order, the
+// answer may describe more than the component shows, and it lists the comparisons after every measure.
+export function exportColumns(answer, spec = {}) {
+  const rows = Array.isArray(answer?.rows) ? answer.rows : [];
+  const held = (name) => rows.some((row) => row && Object.hasOwn(row, name));
+  const declared = [...names(spec?.dimensions), ...names(spec?.attributes), ...names(spec?.breakdown), ...names(spec?.measures)];
+  const keys = declared.length
+    ? declared
+    : (Array.isArray(answer?.columns) ? answer.columns : []).filter((column) => column?.name && !isComparison(column)).map((column) => column.name);
+  const time = labelKey(spec) === DATE && (held(DATE) || answerColumn(answer, DATE)) ? [DATE] : [];
+  const compared = (name) => [previousColumn(answer, name), variationColumn(answer, name)].filter((column) => column && held(column));
+  const columns = [...time, ...keys].flatMap((name) => [name, ...compared(name)]);
+  return columns.filter((name, index) => columns.indexOf(name) === index);
+}
+
+// The headers of a download: the labels of the answer (answerLabels); the periods of a time series without one read
+// as their grain, as on the chart ("Day"); a comparison without one, as its measure and what it is ("Revenue
+// (Previous period)", as the sheets of the outputs write it).
+export function exportLabels(answer, spec = {}, { lang } = {}) {
+  const labels = answerLabels(answer);
+  if (labelKey(spec) === DATE && !labels[DATE]) {
+    labels[DATE] = columnLabel(answer, DATE, { spec, lang });
+  }
+  for (const column of Array.isArray(answer?.columns) ? answer.columns : []) {
+    if (isComparison(column) && column.name && !column.label && column.of) {
+      const word = msg(column.role === 'previous' ? 'chart.comparison' : 'output.change', {}, lang);
+      labels[column.name] = `${columnLabel(answer, column.of)} (${word})`;
+    }
+  }
+  return labels;
 }
 
 // rows: [{ column: value }], columns: the keys to write, in order.

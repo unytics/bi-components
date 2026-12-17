@@ -307,17 +307,6 @@ class Chart extends ChartElement {
     return ['csv', 'xlsx', 'png'];
   }
 
-  // The rows as the engine returned them: the label (a dimension, or the time of a time series), the
-  // breakdown, then each measure with its comparison.
-  export_columns(result, spec) {
-    const rows = result.rows || [];
-    const measures = spec.measures || [];
-    const breakdown = this.attr('breakdown-by', 'repeat-by');
-    const label = labelKey(spec, this.by);
-    const compared = (measure) => [previousColumn(result, measure)].filter((column) => column && rows.some((row) => row[column] !== undefined));
-    return [label, breakdown, ...measures.flatMap((measure) => [measure, ...compared(measure)])].filter(Boolean);
-  }
-
   // The image of the chart, as a data URL. Charts are transparent: the PNG gets the background of the
   // theme, or it would be unreadable once pasted in a dark slide.
   export_png() {

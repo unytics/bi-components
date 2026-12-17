@@ -47,11 +47,6 @@ class ShapeChart extends Chart {
     return spec;
   }
 
-  // The columns of the CSV: dimensions, attributes, measures
-  export_columns(result, spec) {
-    return ChartElement.prototype.export_columns.call(this, result, spec);
-  }
-
   // The text alternative speaks of every measure of the query (x, y, size...), each in its format
   described_measures(spec) {
     return spec.measures || [];

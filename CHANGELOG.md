@@ -2,6 +2,12 @@
 
 The API is still settling: until 2.0.0, a minor version (1.x.0) may change it, and its section says what to change. Pin a version for a page that must not change. From 2.0.0, versions will follow [semantic versioning](https://semver.org/): only a new major version breaks an existing dashboard or integration.
 
+## Unreleased
+
+### Fixed
+
+- The download of a component (CSV and Excel) holds every column it shows, in that order: the periods of a time series first (missing from a heatmap with `time`; headed by their grain, "Day", "Mois", instead of `date` on the other charts), then the dimensions, attributes and measures, each measure followed by the period compared with and its variation when the answer has them (a table and a score card with `compare` left them out; a chart left out the variation).
+
 ## 1.19.1 (2026-12-17)
 
 A fix of the time series of contract 2: a chart names its periods by their grain again ("CO2 by day", not "CO2 by date"), and the texts of the grains are keyed `grain.*` instead of `explorer.grain.*`.

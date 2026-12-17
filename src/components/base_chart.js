@@ -8,8 +8,8 @@
 
 import { buildQuerySpec, displayName, namedIn, selectedValues, splitList } from '../query_spec.js';
 import { isStateResult } from '../state_results.js';
-import { CSV, PNG, XLSX, answerLabels, fileName, toCsv, toTable } from '../export.js';
-import { formatOf } from '../answer.js';
+import { CSV, PNG, XLSX, exportColumns, exportLabels, fileName, toCsv, toTable } from '../export.js';
+import { answerColumn, formatOf, isVariation, variationFormat } from '../answer.js';
 import { escapeHtml, formatValue, formatVariation, parseFormat, parseFormats, slugify, titleify, unitless } from '../format.js';
 import { MESSAGES_EVENT, languageOf, localeOf, msg } from '../i18n.js';
 import { layoutAttributes, watchPrint, unwatchPrint } from '../print.js';
@@ -437,30 +437,47 @@ class ChartElement extends HTMLElement {
     return asked.length ? this.export_formats.filter((format) => asked.includes(format)) : this.export_formats;
   }
 
-  // The columns of the CSV, in the order the component shows them: dimensions, attributes, measures. A named
-  // query names none: the columns of its answer.
+  // The columns of the CSV, in the order the component shows them: the periods of a time series (`date`), the
+  // dimensions, attributes and breakdown, each measure with its comparison (exportColumns of export.js)
   export_columns(result, spec) {
-    const declared = [...(spec.dimensions || []), ...(spec.attributes || []), ...(spec.measures || [])];
-    return declared.length ? declared : (result.columns || []).map((column) => column.name);
+    return exportColumns(result, spec);
+  }
+
+  // The headers of the CSV: the labels of the answer, the periods as on the chart ("Day")
+  export_labels(result, spec) {
+    return exportLabels(result, spec, { lang: this.language });
   }
 
   // The rows of the last answer: what the component shows. No new query.
   export_csv() {
     const result = this.last_result || { rows: [] };
-    return toCsv(result.rows, this.export_columns(result, this.build_spec()), { labels: answerLabels(result) });
+    const spec = this.build_spec();
+    return toCsv(result.rows, this.export_columns(result, spec), { labels: this.export_labels(result, spec) });
   }
 
   // The same rows for Excel: the table as JSON, which whoever saves turns into a file (export.js, toTable).
-  // Each column keeps its number format: its own in `format`, else the shared one for a measure, else the one of the answer.
+  // Each column keeps its number format: its own in `format`, else the shared one for a measure, else the one of the
+  // answer. The period compared with takes the format of its measure, a variation "pct" (or, absolute, the format of
+  // its measure).
   export_xlsx() {
     const result = this.last_result || { rows: [] };
     const spec = this.build_spec();
     const columns = this.export_columns(result, spec);
     const own = parseFormats(this.getAttribute('format'));
     const { shared } = parseFormat(this.getAttribute('format'));
-    const formats = Object.fromEntries(columns.map((column) => [column,
-      namedIn(own, column) ?? ((shared && (spec.measures || []).includes(column)) ? shared : null) ?? formatOf(result, column)]));
-    return toTable(result.rows, columns, { labels: answerLabels(result), formats });
+    const format_of = (column) => namedIn(own, column) ?? ((shared && (spec.measures || []).includes(column)) ? shared : null) ?? formatOf(result, column);
+    const variation = this.getAttribute('variation');
+    const formats = Object.fromEntries(columns.map((column) => {
+      const { role, of } = answerColumn(result, column) || {};
+      if (role === 'previous' && of) {
+        return [column, format_of(of)];
+      }
+      if (role === 'variation' && of) {
+        return [column, variationFormat(result, of, isVariation(variation) ? variation : null) === 'absolute' ? format_of(of) : 'pct'];
+      }
+      return [column, format_of(column)];
+    }));
+    return toTable(result.rows, columns, { labels: this.export_labels(result, spec), formats });
   }
 
   // The file is named after the title of the component, or its first measure
