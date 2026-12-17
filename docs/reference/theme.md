@@ -147,7 +147,7 @@ Every rule of `layout.css` is in the cascade layer `bic`, with selectors of no s
 
 A score card also takes a spreadsheet pattern: `format="#,##0.0"`. Its separators are those of the language of the page: `1 234,5` in French.
 
-With named measures, your server gives the format and the label of each measure in [`meta`](query-contract.md#the-answer), and a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) takes the same formats: `format: usd`.
+With named measures, your server gives the format and the label of each measure on its column, in [`columns`](query-contract.md#the-answer), and a [file of measures](../guides/measures-and-sql.md#a-file-of-measures) takes the same formats: `format: usd`.
 
 ## Language
 

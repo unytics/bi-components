@@ -79,7 +79,7 @@ The layout could have been components with a script (`<dashboard-row>`, `<dashbo
 
 ## Formats and language
 
-With named measures, the format of each measure comes from your engine, in `meta`, and dashboards do not set it. Otherwise `format="usd"` on a score card, or `format="revenue:gbp, orders:int"` on a table, picks one of four names (`eur`, `pct`, `int`, `dec`) or any currency: [Number formats](../reference/theme.md#number-formats).
+With named measures, the format of each measure comes from your engine, on its column in `columns`, and dashboards do not set it. Otherwise `format="usd"` on a score card, or `format="revenue:gbp, orders:int"` on a table, picks one of four names (`eur`, `pct`, `int`, `dec`) or any currency: [Number formats](../reference/theme.md#number-formats).
 
 The language is the one of the page, `<html lang="fr">`, or of any parent element: the texts of the components, numbers and dates follow it. English and French are shipped. To change some texts, or add a language, give the keys of the dictionary you want to change, from the page or from the Host: [The dictionary](../reference/theme.md#the-dictionary). The errors your server writes are shown as they are: write them in the language of the viewer.
 

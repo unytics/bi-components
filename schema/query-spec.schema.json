@@ -158,7 +158,7 @@
     "sort_ascending": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] },
     "limit": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
     "bins": {
-      "description": "A histogram: one dimension of the query cut into bins of this width. The answer says it computed them in meta.bins.",
+      "description": "A histogram: one dimension of the query cut into bins of this width. The answer says it computed them with bin_width on the column of that dimension.",
       "oneOf": [
         {
           "type": "object",
