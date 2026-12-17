@@ -100,7 +100,7 @@ if (MCP_URL) {
     assert.ok(!read.isError, JSON.stringify(read.content));
     const extract = JSON.parse(read.content[0].text.split('\n')[0]);
     assert.match(extract.id, /^q_[0-9a-f]{8}$/);
-    const answered = await rpc('tools/call', { name: 'run_queries', arguments: { queries: { all: { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: [] } } } });
+    const answered = await rpc('tools/call', { name: 'run_queries', arguments: { queries: { all: { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: [] } } } });
     assert.equal(extract.totals.revenue, answered.structuredContent.answers.all.rows[0].revenue);
     const shown = await rpc('tools/call', { name: 'show_dashboard', arguments: { html: `<bar-chart table="${extract.id}" by="country" measure="revenue"></bar-chart>` } });
     assert.ok(!shown.isError, JSON.stringify(shown.content));
@@ -122,12 +122,15 @@ if (MCP_URL) {
 
   await check('MCP: run_queries answers a live dashboard from DuckDB, and refuses a view outside the allowed tables', async () => {
     const result = await rpc('tools/call', { name: 'run_queries', arguments: { queries: {
-      a: { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] },
-      b: { contract: 1, mode: 'table', table: 'leak', measures: ['count(*)'], dimensions: [], view: { sql: 'select * from information_schema.tables' } },
+      a: { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] },
+      b: { contract: 2, mode: 'table', table: 'leak', measures: ['count(*)'], dimensions: [], view: { sql: 'select * from information_schema.tables' } },
     } } });
     assert.ok(!result.isError, JSON.stringify(result.content));
     const { answers } = result.structuredContent;
     assert.deepEqual(answers.a.rows.map((row) => row.country).sort(), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
+    // contract 2: the columns of the query, in the order to display
+    assert.equal(answers.a.contract, 2);
+    assert.deepEqual(answers.a.columns.map((column) => column.name), ['country', 'revenue']);
     assert.ok(answers.a.meta.computed_at);
     assert.match(answers.b.error, /may not read/);
   });
@@ -148,11 +151,13 @@ if (PLAYGROUND_URL) {
     const ask = (profile) => fetch(new URL('api/queries', base), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ profile, queries: { a: { contract: 1, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] } } }),
+      body: JSON.stringify({ profile, queries: { a: { contract: 2, mode: 'semantic', measures: ['revenue'], dimensions: ['country'] } } }),
     }).then((response) => response.json());
     const western = await ask('western_europe');
     assert.deepEqual(western.answers.a.rows.map((row) => row.country).sort(), ['France', 'Germany', 'Spain']);
     assert.equal(western.last_batch.engine, 'File of measures');
+    assert.equal(western.answers.a.contract, 2);
+    assert.deepEqual(western.answers.a.columns.map((column) => column.name), ['country', 'revenue']);
     assert.ok(western.answers.a.meta.computed_at);
     assert.match((await ask('unprovisioned')).answers.a.error, /Access denied/);
   });

@@ -244,10 +244,10 @@ jobs:
             done
             echo "$what did not answer in 3 minutes"; return 1
           }
-          query='{"queries":{"a":{"mode":"semantic","measures":["revenue"],"dimensions":["country"]}}}'
+          query='{"queries":{"a":{"contract":2,"mode":"semantic","measures":["revenue"],"dimensions":["country"]}}}'
           url="$SITE$AI_SDK_PATH"
           wait_for "$AI_SDK_SERVICE: the page" 'Recorded answers' "$url"
-          wait_for "$AI_SDK_SERVICE: the queries" '"rows"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
+          wait_for "$AI_SDK_SERVICE: the queries" '"columns"' -X POST -H 'content-type: application/json' --data "$query" "$url/api/queries"
           wait_for "$SERVER_SERVICE: the playground" '"engines"' "$SITE$PLAYGROUND_PATH/api/config"
           wait_for "$SERVER_SERVICE: initialize" '"serverInfo"' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
             --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy","version":"1"}}}' \

@@ -54,7 +54,7 @@ test('supabase, live: the answers of Cube, through PostgREST and bi.bi_query', {
 });
 
 test('supabase, live: row-level security, anon, a JWT signed with another secret, an expired one', { skip: skip || process.env.SUPABASE_TEST_SLOW }, async () => {
-  const spec = { contract: 1, mode: 'semantic', measures: ['orders'], dimensions: ['country'] };
+  const spec = { contract: 2, mode: 'semantic', measures: ['orders'], dimensions: ['country'] };
   const countries = async (token) => (await engineFor(token).query(spec)).rows.map((row) => row.country);
   assert.deepEqual(await countries(userToken(EVERYONE)), ['Belgium', 'France', 'Germany', 'Italy', 'Spain']);
   assert.deepEqual(await countries(userToken({ countries: ['France', 'Spain'] })), ['France', 'Spain']);
@@ -71,11 +71,12 @@ test('supabase, live: row-level security, anon, a JWT signed with another secret
 test('supabase, live: the conformance suite', { skip: skip || process.env.SUPABASE_TEST_SLOW }, async () => {
   const engine = engineFor(userToken(EVERYONE));
   const report = await testEngine(functionEngine((spec) => engine.query(spec)), { schema: JSON.parse(readFileSync(new URL('../schema/answer.schema.json', import.meta.url), 'utf8')) });
-  assert.deepEqual(report.results.filter((result) => result.status !== 'pass').map((result) => `${result.id}: ${result.reason}`), []);
+  // bins is optional: an engine whose dimensions hold no number skips it
+  assert.deepEqual(report.results.filter((result) => result.status !== 'pass' && !(result.id === 'bins' && result.status === 'skip')).map((result) => `${result.id}: ${result.reason}`), []);
 });
 
 test('supabase, live: the statement_timeout of bi.bi_query stops a slow query, and the component says so', { skip: skip || (!process.env.SUPABASE_TEST_SLOW && 'SUPABASE_TEST_SLOW is not set') }, async () => {
   const started = Date.now();
-  await assert.rejects(engineFor(userToken(EVERYONE)).query({ contract: 1, mode: 'semantic', measures: ['slow'] }), /The query took too long/);
+  await assert.rejects(engineFor(userToken(EVERYONE)).query({ contract: 2, mode: 'semantic', measures: ['slow'] }), /The query took too long/);
   assert.ok(Date.now() - started < 2900, `${Date.now() - started} ms: the timeout of the function (1 s) did not apply`);
 });
