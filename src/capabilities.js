@@ -8,7 +8,7 @@
 //
 // The answer, from schema/answer.schema.json#/$defs/capabilities:
 //
-//   { "contract": 1,
+//   { "contract": 2,
 //     "capabilities": { "modes": ["semantic", "named"],
 //                       "comparisons": ["yoy", { "name": "comparable", "label": "Comparable period (4-4-5)" }],
 //                       "dialect": "bigquery", "dictionary": { "measures": [...], "dimensions": [...] },

@@ -9,7 +9,7 @@
 //   POST <url>   { ...body, "queries": { id: QuerySpec } }
 //            ->  { "answers": { id: { contract, columns, rows, meta } | { contract, error } } }
 //
-// Each query and each answer says its contract (`contract: 1`): window.dashboard refuses an answer of another one.
+// Each query and each answer says its contract (`contract: 2`): window.dashboard refuses an answer of another one.
 //
 // Each time a <source-api> is added to the page, it installs a new `window.dashboard`: a site that changes
 // pages without reloading them (mkdocs-material's instant navigation, a single-page application) gets the

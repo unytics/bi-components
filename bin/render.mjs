@@ -20,7 +20,7 @@ Renders the outputs a document declares (<output-email>, <output-teams>, <output
 
 1. "plan" prints the queries of the outputs, with the filters frozen at their defaults, as JSON.
 2. The host runs plan.queries with its own engine and credentials, and writes the answers file
-   ({ "contract": 1, "computed_at", "as_of", "answers": { key: { "rows", "meta" } }, "errors": { key: { "message" } } }).
+   ({ "contract": 2, "computed_at", "as_of", "answers": { key: { "columns", "rows", "meta" } }, "errors": { key: { "message" } } }).
    A file of another contract, or of none, is refused: write it with the version of BI Components that renders it.
 3. Without "plan", the outputs are written: email.eml, email.html, teams.json, teams.message.json, slack.json,
    google_chat.json, <file-name>.xlsx, <file-name>.png, report.json.

@@ -1464,7 +1464,7 @@ const scoreCard = (frame, id) => frame.evaluate((cardId) => {
     reached: root.querySelector('.target')?.classList.contains('reached') ?? null,
   };
 }, id);
-// 0.042 -> "+4.2%", as formatDelta of src/format.js in a page in English
+// 0.042 -> "+4.2%", as formatVariation of src/format.js in a page in English
 const variation = (value, previous) => new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format((value - previous) / Math.abs(previous));
 
 await check('score card on a static page: comparison with table, compare-label, good, sparkline, target', async () => {
